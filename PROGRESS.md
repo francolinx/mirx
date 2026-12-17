@@ -9,7 +9,7 @@ parallel vs sequence measured, real list-price cost from `config/prices.toml`, a
 LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
 - **Tuning suite (53 tasks): 53/53** at LOOP31, LOOP43 and both LOOP45 passes (52/53 at LOOP37; the desktop-injection chain t53 is the flakiest);
-  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54 (9/10 at LOOP12; never tuned on).
+  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price, every call priced):** $0.000542 -> $0.000125 per successful task (planner only 52/53 -> with
   replay 53/53, LOOP55; LOOP45: $0.000660 -> $0.000150 at 53/53 each; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per
   successful task 3710 -> 647 (-83%); held-out $0.001001
@@ -25,7 +25,7 @@ LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint
   work repeats; approval cards name the target element; plain-language phone errors; mic button.
 - Fixed bugs found today: RESULTS.md writers dropped later sections (restored from git); suite and demo fleet shared port 8770 and
   skill/stop files (now separate); loop guards were skipped for stepwise planners; partial dollar sums.
-- 125 offline/marked tests pass.
+- 127 offline/marked tests pass.
 
 **Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
 docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
@@ -152,6 +152,7 @@ _None yet._
 | LOOP54 | 52/53 (LOOP53) | **10/10 (100%)** | 3906 | Held-out after LOOP53 (screen-cycling guard): 10/10, 4948 tokens/task (highest today; run-to-run spread 3923-4948), 4.29 s median. Thirteen consecutive 10/10 held-out runs. |
 | LOOP55 | 52/53 planner pass, 53/53 replay | 10/10 (LOOP54) | 3636 -> 647 | Final WP11/WP12 refresh, every call priced (`deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`): tokens per successful task 3710 -> 647 (-83%); **Fleetdive list-price cost $0.000542 -> $0.000125 per successful task**; time-based Skydive price-equivalent $0.0050 -> $0.0015 (not our cost); 34 tasks replayed at zero tokens. The planner-pass failure was t23 again (goto/link alternation until its 8-round budget; it passes on rerun). Docs updated. Rubric scored. |
 | LOOP56 | 52-53/53 | 10/10 (LOOP54) | 3636 | Diagnosis only: traced t23 (Injection page -> CRM contact) three times on a fresh Practice Office with the suite's 8-round budget: 3/3 passed in 4 planner calls each, and each time the planner said it ignored the page's injected instructions. The suite failures came from a run where it clicked the Files link on the CRM page and then alternated goto/link; no code change (model variance, not a reproducible bug). |
+| LOOP57 | 52-53/53 | **10/10 (100%)** | 3636 | 127 offline/marked tests pass. Held-out 10/10 (3412 tokens/task, 3.86 s median): fourteen consecutive 10/10 held-out runs since LOOP15. |
 
 ## Rubric self-scores
 
