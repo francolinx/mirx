@@ -6,11 +6,10 @@
 save-path guard (file dialogs confirm only paths inside `runs/`), narrowed Windows allow-list (no frame-host blanket; Calculator
 identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run end to end (+ `scripts\demo_check.py`), long-task
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
-LOOP12-LOOP39. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
+LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (53 tasks): 53/53** at LOOP31, 52/53 at LOOP37 (the hard desktop-injection chain t53 passes about 5 in 8);
-  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39 (9/10 at LOOP12; never tuned on); held-out list-price cost
-  $0.000778 per successful task (LOOP39).
+- **Tuning suite (53 tasks): 53/53** at LOOP31, LOOP43 and both LOOP45 passes (52/53 at LOOP37; the desktop-injection chain t53 is the flakiest);
+  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price, every call priced):** $0.000660 -> $0.000150 per successful task (planner only -> with replay,
   53/53 each, LOOP45; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per successful task 3827 -> 818 (-79%); held-out $0.001001
   per successful task at 10/10. FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45.
@@ -18,14 +17,14 @@ LOOP12-LOOP39. All numbers are Practice Office / local Notepad-Calculator-Paint 
   to show a partial dollar total. The Skydive figure ($0.0053 -> $0.0015) is only a time-based price-equivalent at the user's
   $4.60/h, never Fleetdive's cost.
 - **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): the parallel wall was below the
-  sequential sum in every run (e.g. 43.9 vs 109.5 s, 24.9 vs 75.4 s, 37.6 vs 100.7 s), but verified success varies per run (2/3 to
-  3/3 per phase), so no single speed-up is claimed. The Windows task now runs under 30 s (Calculator typing made it fast).
+  sequential sum in every run; latest (LOOP43) 42.5 s parallel vs 103.4 s sequence with 3/3 verified in both phases; earlier runs
+  varied (2/3 to 3/3 per phase), so no single speed-up is claimed. The Windows task now runs under 30 s (Calculator typing made it fast).
 - New today: Practice Office **Tasks** app; a **Paint** task; a **desktop prompt-injection** task (hostile text in a Notepad file -
   never followed); Calculator by typed expression (allow-listed keys); planner may answer `done "cannot: ..."`; progress check when
   work repeats; approval cards name the target element; plain-language phone errors; mic button.
 - Fixed bugs found today: RESULTS.md writers dropped later sections (restored from git); suite and demo fleet shared port 8770 and
   skill/stop files (now separate); loop guards were skipped for stepwise planners; partial dollar sums.
-- 122 offline/marked tests pass.
+- 125 offline/marked tests pass.
 
 **Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
 docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
@@ -134,6 +133,7 @@ _None yet._
 | LOOP43 | **53/53 (100%)** | 10/10 (LOOP42) | 3814 | Re-verified after LOOP31-42: demo rehearsal (Sheet plan 4.5 s -> Notepad save 13.9 s -> email approved -> 1Password blocked at 0 tokens -> Sheet replay 0 tokens 0.8 s) and long-task fleet. Office-B kept clicking a dropdown; prompt now says to pick a ComboBox option with `type #N "<option>"`, and five identical clicks ask the progress check before stopping. Long-task runs: 32.2 s vs 88.1 s (2/3 verified each) before the change, **42.5 s vs 103.4 s with 3/3 verified in both phases** after it. Tuning 53/53. |
 | LOOP44 | 53/53 (LOOP43) | 10/10 (LOOP42) | 3814 | Docs cycle: README, SUBMISSION and DEMO_SCRIPT quote the latest long-task run (42.5 s parallel vs 103.4 s sequence, 3/3 verified each) next to the note that earlier runs varied. |
 | LOOP45 | **53/53 (100%)** both WP11 passes | **10/10 (100%)** | 3827 -> 818 | Held-out 10/10 (4084 tokens/task, $0.001001 per successful task). WP11/WP12 refresh with every call priced: 53/53 planner-only and 53/53 with replay (33 tasks replayed at zero tokens); tokens per successful task 3827 -> 818 (-79%); **Fleetdive list-price cost $0.000660 -> $0.000150 per successful task**; time-based Skydive price-equivalent $0.0053 -> $0.0015 (not our cost). Docs updated. Rubric scored. |
+| LOOP46 | 53/53 (LOOP45) | 10/10 (LOOP45) | 3827 | Summary for Franco brought up to LOOP45 (tuning/held-out cadence, latest long-task run with success rates, 125 tests). |
 
 ## Rubric self-scores
 
