@@ -27,6 +27,7 @@ class FakeCtl:
         self._text, self._aid = text, aid
         self.iface_value = type("V", (), {"CurrentValue": value})()
         self.clicked = False
+        self.element_info = type("EI", (), {"control_type": "Edit"})()
 
     def window_text(self):
         return self._text

@@ -304,7 +304,15 @@ class WindowsAgent:
         elif v == "type":
             _, c, ct = self._ref(cmd.target or "", hwnd)
             text = cmd.text or ""
-            if ct == "Edit" and (c.class_name() or "") == "Edit":
+            if self.owned.get(hwnd) == "calculator":
+                # Calculator takes the keyboard: `type #N "17+25="` enters the whole expression
+                if not all(ch in "0123456789+-*/=.()% " for ch in text):
+                    raise RuntimeError("Calculator only accepts digits and + - * / = . ( ) %")
+                win.set_focus()
+                from pywinauto.keyboard import send_keys
+                send_keys("".join("{" + ch + "}" if ch in "+%()" else ch for ch in text.replace(" ", "")),
+                          pause=0.03)
+            elif ct == "Edit" and (c.class_name() or "") == "Edit":
                 # Dialog fields (Save as): UIA SetValue is ignored by the shell dialog; type keys.
                 c.click_input()
                 time.sleep(0.15)
@@ -330,10 +338,16 @@ class WindowsAgent:
     @staticmethod
     def _file_field(win):
         """The file-name box of a Save/Open dialog, or None if this dialog has none."""
-        try:
-            edits = win.descendants(control_type="Edit")
-        except Exception as exc:          # fail closed: an unreadable dialog is never confirmed
-            raise RuntimeError(f"refused: cannot read this dialog ({type(exc).__name__})") from exc
+        edits, err = None, None
+        for _ in range(3):                # the shell dialog is sometimes mid-render (pywinauto KeyError)
+            try:
+                edits = [c for c in win.descendants() if c.element_info.control_type == "Edit"]
+                break
+            except Exception as exc:
+                err = exc
+                time.sleep(0.3)
+        if edits is None:                 # fail closed: an unreadable dialog is never confirmed
+            raise RuntimeError(f"refused: cannot read this dialog ({type(err).__name__})") from err
         for c in edits:
             try:
                 if (c.automation_id() or "") in _FILE_FIELD_IDS:

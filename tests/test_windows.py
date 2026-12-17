@@ -124,3 +124,18 @@ def test_acting_on_any_other_window_is_refused():
         assert not agent.is_allowed(fh)
     finally:
         agent.close()
+
+
+def test_calculator_takes_a_typed_expression():
+    agent = WindowsAgent()
+    try:
+        agent.act(parse('open "Calculator"'))
+        obs = agent.observe()
+        agent.act(parse(f'type {ref(obs, "Button: Equals")} "17+25="'))
+        assert "Display is 42" in wait_obs(agent, lambda o: "Display is 42" in o["text"])["text"]
+        agent.act(parse(f'type {ref(agent.observe(), "Button: Equals")} "8*7="'))
+        assert "Display is 56" in wait_obs(agent, lambda o: "Display is 56" in o["text"])["text"]
+        with pytest.raises(RuntimeError, match="only accepts"):
+            agent.act(parse(f'type {ref(agent.observe(), "Button: Equals")} "^%{{F4}}"'))
+    finally:
+        agent.close()
