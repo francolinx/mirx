@@ -195,7 +195,7 @@ def run_task(
             else:
                 recorded_steps.append({"line": cmd.raw, "ref": cmd.target if cmd.element is not None else None,
                                        "label": live.get("elements", {}).get(cmd.target or "", "")})
-            snap = f"{live.get('app')}: {(live.get('text') or '')[:500]}"
+            snap = f"{live.get('app')}: {(live.get('text') or '')[:350]}"
             if snap not in seen:
                 seen.append(snap)
             # A stepwise planner (the real Nexus planner) gets a fresh observation after any action

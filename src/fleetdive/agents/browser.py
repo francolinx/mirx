@@ -63,7 +63,7 @@ WALK_JS = r"""
       push(el, role, labelFor(el) || el.value, t === 'checkbox' ? String(el.checked) : el.value);
     }
   }
-  return {items: out, text: (document.body ? document.body.innerText : '').replace(/\n{3,}/g, '\n\n').slice(0, 2000)};
+  return {items: out, text: (document.body ? document.body.innerText : '').replace(/\n{2,}/g, '\n').slice(0, 1200)};
 }
 """
 
