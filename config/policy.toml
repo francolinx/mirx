@@ -1,0 +1,22 @@
+# Never-do rules. Enforced in code by src/fleetdive/policy.py on every command, on every machine.
+# No model can override these. Edit this file to change what the agents may do.
+# Secrets (passwords, keys, card numbers) are always blocked and are not configurable here.
+
+[policy]
+# Apps the agents may never open or act inside.
+forbidden_apps = ["Keychain Access", "1Password", "Passwords", "Wallet", "Terminal"]
+
+# Sites the agents may never visit (subdomains included). Add your bank here.
+forbidden_domains = ["paypal.com", "venmo.com", "coinbase.com"]
+
+# Verbs that are never allowed at all.
+forbidden_verbs = ["pay"]
+
+# Regular expressions that typed text may never match.
+forbidden_text = ['(?i)\bwire transfer\b', '(?i)\bssn\b']
+
+# Verbs that pause and ask for approval on the phone.
+confirm_verbs = ["send", "delete"]
+
+# Domains mail may go to without extra warning (shown to the planner as guidance).
+allowed_send_domains = []

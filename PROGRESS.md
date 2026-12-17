@@ -1,0 +1,52 @@
+# Progress
+
+## Summary for Franco
+
+_The agent writes this last: what works, measured results, what is blocked, what to do first._
+
+## Work packages
+
+| WP | Status | Commit | Notes |
+| --- | --- | --- | --- |
+| Starter | done | handoff | 32 offline tests pass: commands, policy gate, instant grammar, replay, ledger, router, executor, mock desktop. Nothing has been run against the live API or a real desktop. |
+| WP00 | done | wp00 | Python 3.14.4, Node v26.8.1, git 2.55.0.windows.5, Windows 11 Home 10.0.26300. `.venv` with dev,llm,server installed. 32 offline tests pass. |
+| WP01 | done | wp01 | Live smoke test: text ok, stream ok, image 5/5 read correctly (deepseek-v4p1-flash-1214-ultrafast, ~0.7-1.2 s). See docs/RESULTS.md. No price table -> cost not measured. |
+| WP02 | todo | | |
+| WP03 | todo | | |
+| WP04 | todo | | |
+| WP05 | todo | | |
+| WP06 | todo | | |
+| WP07 | todo | | |
+| WP08 | todo | | |
+| WP09 | todo | | |
+| WP10 | todo | | |
+| WP11 | todo | | |
+| WP12 | todo | | |
+| WP13 | todo | | |
+| WP14 | todo | | |
+| WP15 | todo | | |
+| WP16 | todo | | |
+| WP17 | todo | | |
+| WP18 | todo | | |
+| WP19 | todo | | |
+| WP20 | todo | | |
+| WP21 | todo | | |
+| WP22 | todo | | |
+| WP23 | todo | | |
+
+## Blockers
+
+_None yet._
+
+## Needs Franco
+
+_None yet._
+
+## Hardening loop
+
+| Cycle | Tuning success | Held-out success | Tokens per task | What changed |
+| --- | --- | --- | --- | --- |
+
+## Rubric self-scores
+
+_Every fifth cycle, in the format from docs/RUBRIC.md._

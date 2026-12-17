@@ -1,0 +1,57 @@
+"""Skill replay: a task that worked once is saved as its command lines and reruns with no model.
+
+A saved skill is only as good as the screen it was recorded on, so the executor
+re-validates each element before acting and falls back to the planner on a mismatch.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+
+
+def key_for(intent: str, app: str | None = None) -> str:
+    text = re.sub(r"[^a-z0-9 ]+", " ", intent.lower())
+    text = re.sub(r"\b(please|the|a|an|my|can you|could you)\b", " ", text)
+    return f"{(app or '*').lower()}::{' '.join(text.split())}"
+
+
+class SkillStore:
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self._skills: dict[str, dict] = {}
+        if self.path.exists():
+            self._skills = json.loads(self.path.read_text(encoding="utf-8"))
+
+    def get(self, intent: str, app: str | None = None) -> list[str] | None:
+        skill = self._skills.get(key_for(intent, app))
+        return list(skill["lines"]) if skill else None
+
+    def save(self, intent: str, lines: list[str], app: str | None = None,
+             expect: dict[str, str] | None = None) -> None:
+        """`expect` maps "#N" to the element label seen when the skill was recorded."""
+        self._skills[key_for(intent, app)] = {
+            "intent": intent, "app": app, "lines": list(lines),
+            "expect": expect or {}, "saved_at": round(time.time()), "runs": 0,
+        }
+        self._flush()
+
+    def expectations(self, intent: str, app: str | None = None) -> dict[str, str]:
+        skill = self._skills.get(key_for(intent, app))
+        return dict(skill["expect"]) if skill else {}
+
+    def mark_run(self, intent: str, app: str | None = None) -> None:
+        skill = self._skills.get(key_for(intent, app))
+        if skill:
+            skill["runs"] += 1
+            self._flush()
+
+    def forget(self, intent: str, app: str | None = None) -> None:
+        if self._skills.pop(key_for(intent, app), None) is not None:
+            self._flush()
+
+    def _flush(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self._skills, indent=2), encoding="utf-8")
