@@ -476,3 +476,12 @@ def test_goto_and_link_back_and_forth_is_caught(tmp_path):
     out = run_task("loop", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
                    dry_run=False, max_rounds=20)
     assert out["blocked"] == "going back and forth between two screens" and len(agent.log) == 6
+
+
+def test_five_identical_clicks_ask_the_progress_check_first(tmp_path):
+    agent = TwoLinks()
+    planner = lambda intent, obs: ["click #3"]
+    planner.stepwise = True
+    out = run_task("press one", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   dry_run=False, max_rounds=20, progress_check=lambda i, h: True)
+    assert out["success"] and len(agent.log) == 5
