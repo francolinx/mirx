@@ -82,6 +82,7 @@ def run_task(
     done_rejections = 0
     failures = 0
     progress_checks = 0
+    screens: list[int] = []        # screen state each executed command acted on
     annotated: list[str] = []      # executed commands with the label of their target, for the progress check
 
     if getattr(ledger, "on_row", None) is not None:
@@ -241,6 +242,7 @@ def run_task(
                                 note="dry-run" if dry_run else None)
             step(row)
             executed.append(cmd.raw)
+            screens.append(hash((live.get("app"), live.get("text"))))
             label_now = live.get("elements", {}).get(cmd.target or "", "") if cmd.element is not None else ""
             annotated.append(f"{cmd.raw}  [{label_now[:60]}]" if label_now else cmd.raw)
             history.append(cmd.raw)
@@ -269,6 +271,9 @@ def run_task(
             nav = all(c.startswith(("goto ", "open ")) or
                       used.get(parse(c).target or "", "").startswith(("Link:", "TabItem:", "MenuItem:"))
                       for c in executed[-2:]) if len(executed) >= 2 else False
+            # any two alternating commands while the screen cycles through the same two states
+            nav = nav or (len(screens) >= 4 and screens[-1] == screens[-3] and screens[-2] == screens[-4]
+                         and screens[-1] != screens[-2])
             if nav and len(executed) >= 4 and executed[-1] == executed[-3] and executed[-2] == executed[-4] \
                     and executed[-1] != executed[-2]:
                 if len(executed) >= 6 and executed[-5] == executed[-1] and executed[-6] == executed[-2]:

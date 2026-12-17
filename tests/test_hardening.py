@@ -491,3 +491,27 @@ def test_repeated_hint_notes_are_shown_once_but_commands_always():
     obs = {"app": "X", "elements": {}, "history": ["click #1", "(note: a)", "click #1", "(note: a)", "click #2"]}
     line = next(l for l in planner_mod.observation_text(obs).splitlines() if l.startswith("Already done"))
     assert line == "Already done: click #1 ; click #1 ; (note: a) ; click #2"
+
+
+class ToggleAgent(TwoLinks):
+    """Two folder buttons that switch the visible folder: the screen cycles between two states."""
+    def __init__(self):
+        super().__init__()
+        self.folder = "Inbox"
+
+    def observe(self):
+        return {"app": "Files", "elements": {"#7": "Button: Folder Inbox", "#8": "Button: Folder Archive"},
+                "text": f"Showing {self.folder}"}
+
+    def act(self, cmd):
+        self.log.append(cmd.raw)
+        self.folder = "Inbox" if cmd.target == "#7" else "Archive"
+
+
+def test_buttons_toggling_between_two_screens_are_caught(tmp_path):
+    agent = ToggleAgent()
+    planner = lambda intent, obs: ["click #8" if len(agent.log) % 2 == 0 else "click #7"]
+    planner.stepwise = True
+    out = run_task("check folders", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   dry_run=False, max_rounds=20)
+    assert out["blocked"] == "going back and forth between two screens" and len(agent.log) <= 7
