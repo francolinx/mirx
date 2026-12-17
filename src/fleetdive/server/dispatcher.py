@@ -1,0 +1,339 @@
+"""Dispatcher: machine registry, task queue, approval queue, ledger aggregation, policy distribution.
+
+FastAPI + SQLite, bound to 127.0.0.1 only, token auth on every route (header X-Fleet-Token,
+or ?token= for WebSocket and the cockpit's own fetches). Serves the phone cockpit at /.
+
+    .venv\\Scripts\\python.exe -m fleetdive.server.dispatcher --port 8765
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import functools
+import sqlite3
+import threading
+import time as _time
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, JSONResponse
+
+from ..env import fleet_token, load_dotenv
+from ..ledger import summarize
+from ..policy import POLICY_FILE
+
+ROOT = Path(__file__).resolve().parents[3]
+COCKPIT_DIR = ROOT / "src" / "fleetdive" / "cockpit"
+DEFAULT_DB = ROOT / "runs" / "dispatcher.sqlite3"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS machines (
+  id TEXT PRIMARY KEY, name TEXT, kind TEXT, status TEXT DEFAULT 'idle',
+  info TEXT, last_seen REAL, registered REAL);
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY, machine TEXT, intent TEXT, status TEXT DEFAULT 'queued',
+  result TEXT, created REAL, updated REAL);
+CREATE TABLE IF NOT EXISTS ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, machine TEXT, task_id TEXT, ts REAL, row TEXT);
+CREATE TABLE IF NOT EXISTS approvals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, machine TEXT, command TEXT, rule TEXT,
+  status TEXT DEFAULT 'pending', created REAL, decided REAL);
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
+"""
+
+
+def create_app(db_path: str | Path | None = None, token: str | None = None,
+               cockpit_dir: str | Path | None = None) -> FastAPI:
+    load_dotenv()
+    token = token if token is not None else os.environ.get("FLEET_TOKEN", "")
+    if not token:
+        raise RuntimeError("FLEET_TOKEN is not set. Put it in .env (never commit it).")
+    db_path = Path(db_path) if db_path else DEFAULT_DB
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    cockpit = Path(cockpit_dir) if cockpit_dir else COCKPIT_DIR
+    conn = sqlite3.connect(db_path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA)
+    conn.commit()
+    app = FastAPI(title="Fleetdive dispatcher", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.token = token
+    app.state.db = conn
+    db_lock = threading.RLock()
+
+    def locked(fn):
+        @functools.wraps(fn)
+        def wrapper(*a, **k):
+            with db_lock:
+                return fn(*a, **k)
+        return wrapper
+
+    def auth(x_fleet_token: str | None, token_q: str | None) -> None:
+        if (x_fleet_token or token_q or "") != token:
+            raise HTTPException(status_code=401, detail="missing or wrong token")
+
+    def now() -> float:
+        return round(_time.time(), 3)
+
+    def policy_text() -> str:
+        row = conn.execute("SELECT v FROM kv WHERE k='policy'").fetchone()
+        if row:
+            return row["v"]
+        return POLICY_FILE.read_text(encoding="utf-8") if POLICY_FILE.exists() else ""
+
+    # ---------- machines ----------
+
+    @app.post("/api/register")
+    @locked
+    def register(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        name, kind = str(body.get("name") or "machine"), str(body.get("kind") or "mock")
+        mid = str(body.get("machine_id") or uuid.uuid4().hex[:8])
+        conn.execute("INSERT INTO machines(id,name,kind,status,info,last_seen,registered) VALUES(?,?,?,?,?,?,?) "
+                     "ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=excluded.kind, status='idle', "
+                     "info=excluded.info, last_seen=excluded.last_seen",
+                     (mid, name, kind, "idle", json.dumps(body.get("info") or {}), now(), now()))
+        conn.commit()
+        return {"machine_id": mid, "policy": policy_text()}
+
+    @app.post("/api/machines/{mid}/heartbeat")
+    @locked
+    def heartbeat(mid: str, body: dict | None = None, request: Request = None,
+                  x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        status = (body or {}).get("status", "idle")
+        conn.execute("UPDATE machines SET last_seen=?, status=? WHERE id=?", (now(), status, mid))
+        conn.commit()
+        return {"ok": True}
+
+    @app.get("/api/machines")
+    @locked
+    def machines(request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = conn.execute("SELECT * FROM machines ORDER BY registered").fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["info"] = json.loads(d["info"] or "{}")
+            d["online"] = bool(d["last_seen"] and now() - d["last_seen"] < 20)
+            d["thumbnail"] = d["info"].pop("thumbnail", None)
+            out.append(d)
+        return out
+
+    # ---------- tasks ----------
+
+    @app.post("/api/tasks")
+    @locked
+    def submit(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        intent, machine = str(body.get("intent") or "").strip(), body.get("machine")
+        if not intent:
+            raise HTTPException(400, "intent is required")
+        if not machine:
+            raise HTTPException(400, "machine is required")
+        if not conn.execute("SELECT 1 FROM machines WHERE id=?", (machine,)).fetchone():
+            raise HTTPException(404, f"unknown machine {machine}")
+        tid = uuid.uuid4().hex[:10]
+        conn.execute("INSERT INTO tasks(id,machine,intent,status,created,updated) VALUES(?,?,?,'queued',?,?)",
+                     (tid, machine, intent, now(), now()))
+        conn.commit()
+        return {"id": tid, "machine": machine, "status": "queued"}
+
+    @app.get("/api/machines/{mid}/tasks/next")
+    @locked
+    def next_task(mid: str, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        conn.execute("UPDATE machines SET last_seen=?, status='idle' WHERE id=?", (now(), mid))
+        row = conn.execute("SELECT * FROM tasks WHERE machine=? AND status='queued' ORDER BY created LIMIT 1",
+                           (mid,)).fetchone()
+        if not row:
+            conn.commit()
+            return {"task": None}
+        conn.execute("UPDATE tasks SET status='running', updated=? WHERE id=?", (now(), row["id"]))
+        conn.execute("UPDATE machines SET status='busy', last_seen=? WHERE id=?", (now(), mid))
+        conn.commit()
+        return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid}}
+
+    @app.post("/api/tasks/{tid}/result")
+    @locked
+    def result(tid: str, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        status = "done" if body.get("success") else "blocked"
+        conn.execute("UPDATE tasks SET status=?, result=?, updated=? WHERE id=?",
+                     (status, json.dumps(body.get("result") or body), now(), tid))
+        conn.execute("UPDATE machines SET status='idle', last_seen=? WHERE id=(SELECT machine FROM tasks WHERE id=?)",
+                     (now(), tid))
+        conn.commit()
+        return {"ok": True}
+
+    @app.post("/api/tasks/{tid}/ledger")
+    @locked
+    def push_ledger(tid: str, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = body.get("rows") or []
+        for row in rows:
+            conn.execute("INSERT INTO ledger(machine,task_id,ts,row) VALUES(?,?,?,?)",
+                         (row.get("machine"), tid, row.get("ts") or now(), json.dumps(row)))
+        conn.commit()
+        return {"accepted": len(rows)}
+
+    @app.get("/api/tasks")
+    @locked
+    def tasks(request: Request, x_fleet_token: str | None = Header(None), limit: int = 50):
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = conn.execute("SELECT * FROM tasks ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+    # ---------- approvals ----------
+
+    @app.post("/api/tasks/{tid}/approvals")
+    @locked
+    def ask_approval(tid: str, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        cur = conn.execute("INSERT INTO approvals(task_id,machine,command,rule,status,created) VALUES(?,?,?,?,'pending',?)",
+                           (tid, body.get("machine"), body.get("command"), body.get("rule"), now()))
+        conn.commit()
+        return {"approval_id": cur.lastrowid, "status": "pending"}
+
+    @app.get("/api/approvals")
+    @locked
+    def approvals(request: Request, x_fleet_token: str | None = Header(None), status: str | None = None):
+        auth(x_fleet_token, request.query_params.get("token"))
+        if status:
+            rows = conn.execute("SELECT * FROM approvals WHERE status=? ORDER BY created DESC", (status,)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM approvals ORDER BY created DESC LIMIT 50").fetchall()
+        return [dict(r) for r in rows]
+
+    @app.get("/api/approvals/{aid}")
+    @locked
+    def approval(aid: int, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        row = conn.execute("SELECT * FROM approvals WHERE id=?", (aid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "no such approval")
+        return dict(row)
+
+    @app.post("/api/approvals/{aid}/decide")
+    @locked
+    def decide_approval(aid: int, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        row = conn.execute("SELECT * FROM approvals WHERE id=?", (aid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "no such approval")
+        if row["status"] != "pending":
+            return {"ok": True, "status": row["status"]}
+        status = "approved" if body.get("approve") else "denied"
+        conn.execute("UPDATE approvals SET status=?, decided=? WHERE id=?", (status, now(), aid))
+        conn.commit()
+        return {"ok": True, "status": status}
+
+    # ---------- ledger & summary ----------
+
+    @app.get("/api/ledger")
+    @locked
+    def ledger_rows(request: Request, x_fleet_token: str | None = Header(None), limit: int = 200):
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = conn.execute("SELECT * FROM ledger ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [json.loads(r["row"]) for r in reversed(rows)]
+
+    def _summary() -> dict:
+        rows = [json.loads(r["row"]) for r in conn.execute("SELECT row FROM ledger ORDER BY id").fetchall()]
+        total = summarize(rows)
+        per_machine = {}
+        for m in {r.get("machine") or "?" for r in rows}:
+            per_machine[m] = summarize([r for r in rows if (r.get("machine") or "?") == m])
+        return {"total": total, "per_machine": per_machine, "rows": len(rows)}
+
+    @app.get("/api/summary")
+    @locked
+    def summary(request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        return _summary()
+
+    @app.get("/api/state")
+    @locked
+    def state(request: Request, x_fleet_token: str | None = Header(None)):
+        """One snapshot for the cockpit: machines, recent tasks, pending approvals, meter."""
+        auth(x_fleet_token, request.query_params.get("token"))
+        return {
+            "machines": machines(request, x_fleet_token),
+            "tasks": tasks(request, x_fleet_token, limit=15),
+            "approvals": approvals(request, x_fleet_token, status="pending"),
+            "summary": _summary(),
+            "ledger": ledger_rows(request, x_fleet_token, limit=80),
+            "server_time": now(),
+        }
+
+    # ---------- policy distribution ----------
+
+    @app.get("/api/policy")
+    @locked
+    def get_policy(request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        return {"policy": policy_text()}
+
+    @app.post("/api/policy")
+    @locked
+    def set_policy(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        text = str(body.get("policy") or "")
+        if "[policy]" not in text:
+            raise HTTPException(400, "policy must contain a [policy] section")
+        conn.execute("INSERT INTO kv(k,v) VALUES('policy',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (text,))
+        conn.commit()
+        return {"ok": True}
+
+    # ---------- websocket push ----------
+
+    @app.websocket("/ws")
+    async def ws(sock: WebSocket, token_q: str = Query("", alias="token")):
+        if token_q != token:
+            await sock.close(code=4401)
+            return
+        await sock.accept()
+        try:
+            while True:
+                await sock.receive_text()          # client pings; we reply with state
+                await sock.send_json({"type": "state"})
+        except WebSocketDisconnect:
+            return
+
+    # ---------- cockpit ----------
+
+    @app.get("/", response_class=HTMLResponse)
+    @locked
+    def cockpit_page():
+        index = cockpit / "index.html"
+        if not index.exists():
+            return HTMLResponse("<h1>Fleetdive</h1><p>Cockpit not built yet.</p>")
+        return HTMLResponse(index.read_text(encoding="utf-8"))
+
+    @app.get("/health")
+    @locked
+    def health():
+        return {"ok": True}
+
+    return app
+
+
+def main() -> None:
+    import uvicorn
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--db", default=str(DEFAULT_DB))
+    args = parser.parse_args()
+    if args.host not in ("127.0.0.1", "localhost"):
+        raise SystemExit("refusing to bind to a non-loopback address")
+    app = create_app(db_path=args.db, token=fleet_token())
+    print(f"Fleetdive dispatcher on http://127.0.0.1:{args.port}  (token required; see .env)")
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

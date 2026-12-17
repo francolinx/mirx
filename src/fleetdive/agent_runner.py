@@ -1,0 +1,203 @@
+"""Machine agent runner: registers with the dispatcher, pulls tasks, runs the executor, streams
+ledger rows back, forwards "confirm" verdicts to the approval queue and waits for the phone.
+
+    .venv\\Scripts\\python.exe -m fleetdive.agent_runner --agent mock --name laptop --dry-run
+    .venv\\Scripts\\python.exe -m fleetdive.agent_runner --agent browser --name laptop --url http://127.0.0.1:8765
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+import tomllib
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+
+from .env import fleet_token, load_dotenv
+from .executor import run_task
+from .ledger import Ledger
+from .planner import make_planner
+from .policy import Policy
+from .replay import SkillStore
+from .router import Router
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class DispatcherClient:
+    def __init__(self, base_url: str, token: str, timeout: float = 30.0):
+        self.base, self.token, self.timeout = base_url.rstrip("/"), token, timeout
+
+    def _call(self, method: str, path: str, body: dict | None = None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data=data, method=method,
+                                     headers={"X-Fleet-Token": self.token, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return json.loads(resp.read().decode() or "{}")
+
+    def register(self, name: str, kind: str, info: dict | None = None, machine_id: str | None = None) -> dict:
+        return self._call("POST", "/api/register", {"name": name, "kind": kind, "info": info or {},
+                                                    "machine_id": machine_id})
+
+    def heartbeat(self, mid: str, status: str = "idle") -> None:
+        self._call("POST", f"/api/machines/{mid}/heartbeat", {"status": status})
+
+    def next_task(self, mid: str) -> dict | None:
+        return self._call("GET", f"/api/machines/{mid}/tasks/next").get("task")
+
+    def push_ledger(self, tid: str, rows: list[dict]) -> None:
+        if rows:
+            self._call("POST", f"/api/tasks/{tid}/ledger", {"rows": rows})
+
+    def finish(self, tid: str, result: dict) -> None:
+        self._call("POST", f"/api/tasks/{tid}/result", result)
+
+    def ask_approval(self, tid: str, machine: str, command: str, rule: str) -> int:
+        return int(self._call("POST", f"/api/tasks/{tid}/approvals",
+                              {"machine": machine, "command": command, "rule": rule})["approval_id"])
+
+    def approval_status(self, aid: int) -> str:
+        return self._call("GET", f"/api/approvals/{aid}")["status"]
+
+    def wait_approval(self, aid: int, timeout: float = 300.0, poll: float = 0.5) -> bool:
+        end = time.time() + timeout
+        while time.time() < end:
+            status = self.approval_status(aid)
+            if status == "approved":
+                return True
+            if status == "denied":
+                return False
+            time.sleep(poll)
+        return False
+
+
+def policy_from_text(text: str) -> Policy:
+    data = tomllib.loads(text).get("policy", {})
+    unknown = set(data) - set(Policy.__dataclass_fields__)
+    if unknown:
+        raise KeyError(f"unknown policy keys: {sorted(unknown)}")
+    return Policy(**data)
+
+
+def make_agent(kind: str, name: str, runs: Path):
+    if kind == "mock":
+        from .agents.mock import MockDesktop
+        return MockDesktop()
+    if kind == "browser":
+        from .agents.browser import BrowserAgent
+        return BrowserAgent(profile_dir=runs / f"profile_{name}")
+    if kind == "windows":
+        from .agents.windows import WindowsAgent
+        return WindowsAgent()
+    if kind in ("mac", "linux"):
+        raise RuntimeError(f"{kind} agent needs a real desktop of that OS; not runnable here")
+    raise SystemExit(f"unknown agent kind {kind}")
+
+
+class Runner:
+    def __init__(self, client: DispatcherClient, agent_kind: str, name: str, dry_run: bool = True,
+                 router: Router | None = None, runs_dir: Path | None = None, approval_timeout: float = 300.0):
+        self.client, self.kind, self.name, self.dry_run = client, agent_kind, name, dry_run
+        self.runs = runs_dir or ROOT / "runs"
+        self.runs.mkdir(parents=True, exist_ok=True)
+        self.machine_id = uuid.uuid4().hex[:8]
+        self.agent = None
+        self.router = router
+        self.approval_timeout = approval_timeout
+        self.policy: Policy | None = None
+        self.store = SkillStore(self.runs / f"skills_{name}.json")
+        self.ledger_path = self.runs / f"ledger_{name}.jsonl"
+
+    def register(self) -> None:
+        reg = self.client.register(self.name, self.kind, {"pid": os.getpid()}, machine_id=self.machine_id)
+        self.machine_id = reg["machine_id"]
+        self.policy = policy_from_text(reg.get("policy") or "[policy]\n")
+        if self.agent is None:
+            self.agent = make_agent(self.kind, self.name, self.runs)
+        if self.router is None:
+            self.router = Router(Ledger(self.ledger_path, machine=self.name))
+
+    def run_one(self, task: dict) -> dict:
+        tid = task["id"]
+        pending: list[dict] = []
+
+        def flush():
+            if pending:
+                self.client.push_ledger(tid, list(pending))
+                pending.clear()
+
+        def on_step(row: dict):
+            pending.append(row)
+            if row.get("kind") in ("plan", "decide") or str(row.get("gate") or "").startswith(("block", "confirm")):
+                flush()
+
+        def approve(cmd, rule: str) -> bool:
+            flush()
+            aid = self.client.ask_approval(tid, self.name, cmd.raw, rule)
+            ok = self.client.wait_approval(aid, timeout=self.approval_timeout)
+            pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": cmd.raw,
+                            "gate": "confirm", "note": f"phone {'approved' if ok else 'denied'} #{aid}"})
+            flush()
+            return ok
+
+        led = Ledger(self.ledger_path, machine=self.name, on_row=on_step)
+        self.router.ledger = led           # planner and decider rows stream back too
+        planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes())
+        out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
+                       approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step)
+        flush()
+        self.client.finish(tid, {"success": out["success"], "result": out})
+        return out
+
+    def _policy_notes(self) -> list[str]:
+        p = self.policy
+        notes = []
+        if p.forbidden_verbs:
+            notes.append("Never use: " + ", ".join(p.forbidden_verbs))
+        if p.forbidden_apps:
+            notes.append("Never open: " + ", ".join(p.forbidden_apps))
+        if p.forbidden_domains:
+            notes.append("Never visit: " + ", ".join(p.forbidden_domains))
+        notes.append("send and delete need the user's approval; use them only when the task asks.")
+        return notes
+
+    def loop(self, once: bool = False, poll: float = 0.4, idle_timeout: float = 20.0) -> None:
+        """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
+        self.register()
+        deadline = time.time() + idle_timeout
+        while True:
+            task = self.client.next_task(self.machine_id)
+            if task:
+                try:
+                    self.run_one(task)
+                except Exception as exc:  # noqa: BLE001 - report and keep the machine alive
+                    self.client.finish(task["id"], {"success": False, "result": {"blocked": f"runner error: {exc}"}})
+                if once:
+                    return
+            elif once and time.time() > deadline:
+                return
+            else:
+                self.client.heartbeat(self.machine_id)
+                time.sleep(poll)
+
+
+def main() -> None:
+    load_dotenv()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--agent", default="mock", choices=["mock", "browser", "windows", "mac", "linux"])
+    parser.add_argument("--name", default="machine")
+    parser.add_argument("--url", default=os.environ.get("FLEET_URL", "http://127.0.0.1:8765"))
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--once", action="store_true")
+    parser.add_argument("--approval-timeout", type=float, default=300.0)
+    args = parser.parse_args()
+    client = DispatcherClient(args.url, fleet_token())
+    Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout).loop(once=args.once)
+
+
+if __name__ == "__main__":
+    main()

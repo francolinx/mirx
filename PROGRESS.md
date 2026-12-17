@@ -12,8 +12,8 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP00 | done | wp00 | Python 3.14.4, Node v26.8.1, git 2.55.0.windows.5, Windows 11 Home 10.0.26300. `.venv` with dev,llm,server installed. 32 offline tests pass. |
 | WP01 | done | wp01 | Live smoke test: text ok, stream ok, image 5/5 read correctly (deepseek-v4p1-flash-1214-ultrafast, ~0.7-1.2 s). See docs/RESULTS.md. No price table -> cost not measured. |
 | WP02 | done | wp02 | planner.py (streamed, untrusted screen fence), decide.py (strict JSON, invalid=risky), multi-step executor loop with re-observe, stale-element check, optional confirm_done and risky hooks. 39 offline tests. |
-| WP03 | todo | | |
-| WP04 | todo | | |
+| WP03 | done | wp03 | server/dispatcher.py: FastAPI+SQLite on 127.0.0.1, token on every route, machines/tasks/approvals/ledger/summary/policy/ws/cockpit mount. 4 tests. |
+| WP04 | done | wp04 | agent_runner.py: register, pull, run executor, stream ledger rows (incl. plan rows), approval wait, never-do reason reported. 3 tests with real 127.0.0.1 uvicorn. |
 | WP05 | todo | | |
 | WP06 | todo | | |
 | WP07 | todo | | |

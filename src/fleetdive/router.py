@@ -113,16 +113,19 @@ class Router:
             stream_options={"include_usage": True}, **params,
         )
         buf, served, usage = "", MODEL, (0, 0, 0)
-        for chunk in stream:
-            served = getattr(chunk, "model", None) or served
-            if getattr(chunk, "usage", None):
-                usage = _usage(chunk)
-            for choice in getattr(chunk, "choices", None) or []:
-                buf += getattr(choice.delta, "content", None) or ""
-                while "\n" in buf:
-                    line, buf = buf.split("\n", 1)
-                    if line.strip():
-                        yield line.strip()
-        if buf.strip():
-            yield buf.strip()
-        self._log("plan", task_id, label, served, *usage, int((time.perf_counter() - t0) * 1000))
+        try:
+            for chunk in stream:
+                served = getattr(chunk, "model", None) or served
+                if getattr(chunk, "usage", None):
+                    usage = _usage(chunk)
+                for choice in getattr(chunk, "choices", None) or []:
+                    buf += getattr(choice.delta, "content", None) or ""
+                    while "\n" in buf:
+                        line, buf = buf.split("\n", 1)
+                        if line.strip():
+                            yield line.strip()
+            if buf.strip():
+                yield buf.strip()
+        finally:
+            # Runs even if the caller stops reading at `done`: the call is still logged.
+            self._log("plan", task_id, label, served, *usage, int((time.perf_counter() - t0) * 1000))

@@ -28,11 +28,12 @@ MODEL_KINDS = ("plan", "decide", "extract", "strategy")
 
 
 class Ledger:
-    def __init__(self, path: str | Path, machine: str = "local"):
+    def __init__(self, path: str | Path, machine: str = "local", on_row=None):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.machine = machine
         self._step = 0
+        self.on_row = on_row          # optional callback (used by the runner to stream rows)
 
     def record(self, **fields: Any) -> dict:
         unknown = set(fields) - set(FIELDS)
@@ -49,6 +50,8 @@ class Ledger:
         self._step = int(row["step"]) + 1
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, default=str) + "\n")
+        if self.on_row is not None:
+            self.on_row(dict(row))
         return row
 
 

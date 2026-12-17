@@ -71,6 +71,9 @@ def run_task(
     steps = 0
     done_rejections = 0
 
+    if getattr(ledger, "on_row", None) is not None:
+        on_step = None              # the ledger already streams every row to its callback
+
     def step(row: dict) -> None:
         if on_step is not None:
             on_step(row)
