@@ -116,6 +116,7 @@ _None yet._
 | LOOP32 | 53/53 (LOOP31) | 10/10 (LOOP30) | 3826 | Another long-task parallel run after LOOP31 (appended to RESULTS): parallel 37.6 s (2/3 verified) vs sequence 100.7 s (3/3 verified); office-A 29-32 s, office-B 37-44 s, Windows 19-27 s. README, SUBMISSION and DEMO_SCRIPT numbers refreshed to 53/53 and the held-out re-runs. |
 | LOOP33 | 53/53 (LOOP31) | **10/10 (100%)** | 3826 | Held-out re-run after LOOP31's progress check and cut-off-line retry: 10/10, 3975 tokens/task, 3.96 s median. The office-B long chain that failed in LOOP32's parallel phase used 71 of its 80 steps before a 5x repeated click; long chains near the step budget remain the main weakness. |
 | LOOP34 | 53/53 (LOOP31) | 10/10 (LOOP33) | 3826 | Docs cycle: README Safety lists the Day-2 guards (save-path guard incl. the live catch, Calculator identity + key allow-list, labelled approvals, nine injection tasks counted from the suite) and Limits drops two stale claims (speech "not built", demo.ps1 "not run") and adds the long-desktop-chain weakness. |
+| LOOP35 | 53/53 (LOOP31) | 10/10 (LOOP33) | 3826 | Re-captured the live 3-machine cockpit screenshots with real `auto` calls (`scripts\cockpit_shot.py`, now with its own `--runs-dir` so it never shares skill files with a running demo fleet): the meter shows list-price dollars ($0.0010 for 3 tasks, 8,938 tokens, 10 model steps) and the mic button. Rubric scored. |
 
 ## Rubric self-scores
 
@@ -142,3 +143,7 @@ next cycle: real-world breadth within the sandbox - a Paint task (the third allo
 LOOP30 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo (no recorded video; mic untested on a real microphone); technically, long desktop chains (t53: open, read, rewrite, save) still restart after finishing with the current served model.
 next cycle: a progress check for long stepwise tasks - when the planner starts repeating work it already did, ask the decider whether the task is already complete - measured on t53 and the full tuning set.
+
+LOOP35 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo - the recorded video and a real-microphone check are Franco's; the rehearsed path, screenshots and numbers are ready for it.
+next cycle: keep the held-out cadence, then look at step budget use on long chains (office-B used 71 of 80 steps).

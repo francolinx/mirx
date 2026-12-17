@@ -56,7 +56,7 @@ def main() -> int:
             stop_files.append(stop)
             procs.append(subprocess.Popen([PY, "-m", "fleetdive.agent_runner", "--agent", kind, "--name", name,
                                            "--url", f"http://127.0.0.1:{DPORT}", "--office-url", f"http://127.0.0.1:{OPORT}",
-                                           "--stop-file", str(stop)], env=env))
+                                           "--stop-file", str(stop), "--runs-dir", str(ROOT / "runs" / "shot")], env=env))
         import json
 
         def api(method, path, body=None):
