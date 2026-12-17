@@ -226,7 +226,10 @@ def run_task(
                     failures += 1
                     # Refusals (sandbox, save path, allow-list) end the task. Ordinary failures
                     # (an option that no longer exists) go back to a stepwise planner, twice at most.
-                    if "refused" in str(exc) or not stepwise or source != "planner" or failures > 2:
+                    # A refused file-dialog path is recoverable (the guard re-checks every attempt), so the
+                    # planner may correct it; every other refusal ends the task.
+                    terminal = "refused" in str(exc) and "file dialog" not in str(exc)
+                    if terminal or not stepwise or source != "planner" or failures > 2:
                         blocked = f"action failed: {exc}"
                         stop_round = True
                         break

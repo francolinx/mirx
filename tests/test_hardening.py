@@ -447,3 +447,23 @@ def test_meter_withholds_a_partial_dollar_total():
     s = summarize(rows)
     assert s["total_cost_usd"] is None and s["unpriced_calls"] == 1
     assert summarize(rows[:1])["total_cost_usd"] == 0.001
+
+
+class DialogAgent(TwoLinks):
+    def act(self, cmd):
+        self.log.append(cmd.raw)
+        if cmd.raw == "click #3" and len(self.log) == 1:
+            raise RuntimeError("refused: file dialog path '' is outside C:\\repo\\runs")
+
+
+def test_a_refused_dialog_path_can_be_corrected_but_other_refusals_end_the_task(tmp_path):
+    agent = DialogAgent()
+    planner = lambda intent, obs: ["click #3"] if not agent.log else ['done "saved"']
+    planner.stepwise = True
+    out = run_task("write the report file", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"), dry_run=False)
+    assert out["success"] and agent.log == ["click #3"]
+    agent2 = FlakyAgent()
+    p2 = lambda intent, obs: ["click #2"]
+    p2.stepwise = True
+    out2 = run_task("x", agent2, p2, Policy.load(), ledger_mod.Ledger(tmp_path / "m.jsonl"), dry_run=False)
+    assert out2["blocked"].startswith("action failed: refused")
