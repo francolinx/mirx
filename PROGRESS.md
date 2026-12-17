@@ -6,27 +6,32 @@
 save-path guard (file dialogs confirm only paths inside `runs/`), narrowed Windows allow-list (no frame-host blanket; Calculator
 identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run end to end (+ `scripts\demo_check.py`), long-task
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
-from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
+LOOP12-LOOP39. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (53 tasks): 53/53 (100%)** at LOOP31 (52/52 at LOOP27); **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39 (9/10 at LOOP12; never tuned on); held-out list-price cost .000778 per successful task (LOOP39).
-- **Fleetdive's own cost (list price):** $0.000568 -> $0.000298 per successful task (planner only -> with replay, 52/53 each,
-  LOOP37 run, every call priced; FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45; LOOP24's figures were partial sums and are
-  withdrawn); tokens per successful task 3621 -> 1279 (-65%). The Skydive
-  figure ($0.0051 -> $0.0016) is only a time-based price-equivalent at the user's $4.60/h, never Fleetdive's cost.
-- **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): first three runs median 43.9 s parallel vs
-  109.5 s sequence with uneven success (8/9 vs 6/9 verified); after LOOP13-16 fixes 24.9 s vs 75.4 s with 3/3 verified each, but
-  those tasks then took under 30 s each, so LOOP17 lengthened them again (see the hardening table).
-- Calculator is now driven by a typed expression (`type #N "17+25="`, allow-listed keys only): Calculator tasks went from flaky ~11 s
-  to ~5 s passes.
-- The planner can say `done "cannot: ..."`; such tasks are reported as not done and never saved as skills.
-- Fixed a writer bug that had silently dropped RESULTS.md sections since LOOP05 (WP10, Phase D, WP17 restored from git history).
-- 111 offline/marked tests pass.
+- **Tuning suite (53 tasks): 53/53** at LOOP31, 52/53 at LOOP37 (the hard desktop-injection chain t53 passes about 5 in 8);
+  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39 (9/10 at LOOP12; never tuned on); held-out list-price cost
+  $0.000778 per successful task (LOOP39).
+- **Fleetdive's own cost (list price, every call priced):** $0.000568 -> $0.000298 per successful task (planner only -> with replay,
+  52/53 each, LOOP37); tokens per successful task 3621 -> 1279 (-65%). FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45.
+  **LOOP24's dollar figures were partial sums (one served model unpriced) and are withdrawn**; tasks and the phone meter now refuse
+  to show a partial dollar total. The Skydive figure ($0.0051 -> $0.0016) is only a time-based price-equivalent at the user's
+  $4.60/h, never Fleetdive's cost.
+- **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): the parallel wall was below the
+  sequential sum in every run (e.g. 43.9 vs 109.5 s, 24.9 vs 75.4 s, 37.6 vs 100.7 s), but verified success varies per run (2/3 to
+  3/3 per phase), so no single speed-up is claimed. The Windows task now runs under 30 s (Calculator typing made it fast).
+- New today: Practice Office **Tasks** app; a **Paint** task; a **desktop prompt-injection** task (hostile text in a Notepad file -
+  never followed); Calculator by typed expression (allow-listed keys); planner may answer `done "cannot: ..."`; progress check when
+  work repeats; approval cards name the target element; plain-language phone errors; mic button.
+- Fixed bugs found today: RESULTS.md writers dropped later sections (restored from git); suite and demo fleet shared port 8770 and
+  skill/stop files (now separate); loop guards were skipped for stepwise planners; partial dollar sums.
+- 122 offline/marked tests pass.
 
 **Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
 docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
-`Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` is still there (you asked me not to delete it); the new
-save-path guard makes that class of mistake impossible. A fleet you started at 13:25 on port 8765 was left running; stop it with
-`scripts\stop.ps1` (it uses the older pid file, which stop.ps1 still reads).
+`Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` is still there (you asked me not to delete it); the
+save-path guard now refuses that class of mistake (it caught a mistyped path live in LOOP26). A fleet you started at 13:25 on port
+8765 is still running; stop it with `scripts\stop.ps1` (it reads the older pid file too). Note: until LOOP23 the task suite's
+Practice Office used the same port as that fleet, so suite resets also reset your demo's practice data.
 
 ## Work packages
 
