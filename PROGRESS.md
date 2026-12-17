@@ -14,8 +14,8 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP02 | done | wp02 | planner.py (streamed, untrusted screen fence), decide.py (strict JSON, invalid=risky), multi-step executor loop with re-observe, stale-element check, optional confirm_done and risky hooks. 39 offline tests. |
 | WP03 | done | wp03 | server/dispatcher.py: FastAPI+SQLite on 127.0.0.1, token on every route, machines/tasks/approvals/ledger/summary/policy/ws/cockpit mount. 4 tests. |
 | WP04 | done | wp04 | agent_runner.py: register, pull, run executor, stream ledger rows (incl. plan rows), approval wait, never-do reason reported. 3 tests with real 127.0.0.1 uvicorn. |
-| WP05 | todo | | |
-| WP06 | todo | | |
+| WP05 | done | wp05 | server/practice.py: Mail, Sheet (with SUM formulas), Files, CRM, Calendar, Injection page; checker-gated /api/state and /api/reset; labeled controls. 9 tests. |
+| WP06 | done | wp06 | agents/browser.py: own Chromium fresh profile, origin allow-list enforced in goto and at network layer, DOM-walk observation with #N refs, every verb. 5 marked tests run live against Practice Office (mail/sheet/crm end to end). |
 | WP07 | todo | | |
 | WP08 | todo | | |
 | WP09 | todo | | |
