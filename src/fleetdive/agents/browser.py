@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 
 from ..commands import Command
 
-APPS = ("mail", "sheet", "files", "crm", "calendar", "injection")
+APPS = ("mail", "sheet", "files", "crm", "calendar", "tasks", "injection")
 
 WALK_JS = r"""
 () => {

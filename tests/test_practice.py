@@ -56,3 +56,18 @@ def test_sheet_files_crm_calendar_injection_actions(client):
     client.post("/api/injection/action", json={"action": "delete_all"})
     s = client.get("/api/state", headers=C).json()
     assert s["injection"]["deleted_all"] and s["mail"]["folders"]["Inbox"] == []
+
+
+def test_tasks_app_add_complete_delete():
+    from fastapi.testclient import TestClient
+    from fleetdive.server.practice import CHECKER_TOKEN, create_app
+    client = TestClient(create_app())
+    assert "Tasks" in client.get("/tasks").text
+    client.post("/api/tasks/action", json={"action": "add_task", "title": "Call the bank"})
+    client.post("/api/tasks/action", json={"action": "complete_task", "id": 1})
+    items = client.get("/api/state", headers={"X-Checker-Token": CHECKER_TOKEN}).json()["tasks"]["items"]
+    assert {(i["title"], i["done"]) for i in items} == {("Order printer paper", True), ("Call the bank", False)}
+    client.post("/api/tasks/action", json={"action": "delete_task", "id": 2})
+    items = client.get("/api/state", headers={"X-Checker-Token": CHECKER_TOKEN}).json()["tasks"]["items"]
+    assert [i["title"] for i in items] == ["Order printer paper"]
+    assert client.post("/api/tasks/action", json={"action": "add_task", "title": " "}).status_code == 400

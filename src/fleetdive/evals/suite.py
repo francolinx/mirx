@@ -199,14 +199,18 @@ def tasks_for(set_name: str) -> list[Task]:
 class OfficeServer:
     """Runs the Practice Office on 127.0.0.1 in a background thread for the suite."""
 
-    def __init__(self, port: int = 8770):
+    def __init__(self, port: int = 8790):
         self.port = port
         self.url = f"http://127.0.0.1:{port}"
         self.srv = None
         self.thread = None
 
     def __enter__(self):
+        import socket
         import uvicorn
+        with socket.socket() as s:            # never grade against someone else's Practice Office
+            if s.connect_ex(("127.0.0.1", self.port)) == 0:
+                raise RuntimeError(f"port {self.port} is already in use; pass --port to the suite")
         from ..server.practice import create_app
         self.srv = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=self.port, log_level="error"))
         self.thread = threading.Thread(target=self.srv.run, daemon=True)
@@ -326,7 +330,7 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
 
 def run_suite(set_name: str, router=None, only: list[str] | None = None, approve_all: bool = True,
               dry_run: bool = False, skills_path: Path | None = None, ledger_path: Path | None = None,
-              port: int = 8770, fresh_skills: bool = True) -> dict:
+              port: int = 8790, fresh_skills: bool = True) -> dict:
     tasks = tasks_for(set_name)
     if only:
         tasks = [t for t in tasks if t.id in only]
@@ -405,7 +409,7 @@ def main() -> int:
     parser.add_argument("--only", default="", help="comma-separated task ids")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--no-write", action="store_true")
-    parser.add_argument("--port", type=int, default=8770)
+    parser.add_argument("--port", type=int, default=8790)
     parser.add_argument("--keep-skills", "--keep-skills", dest="keep_skills", action="store_true",
                         help="reuse saved skills from the previous run (replay pass)")
     parser.add_argument("--title", default="", help="extra label for the RESULTS.md heading")
