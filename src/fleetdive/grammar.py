@@ -25,7 +25,7 @@ _FIXED = {
     "save": ["press mod+s"],
     "select all": ["press mod+a"],
 }
-_OPEN = re.compile(r"^(?:open|launch|switch to)\s+([A-Za-z][A-Za-z .\-]{0,24})$")
+_OPEN = re.compile(r"^(?:open|launch|switch to)\s+([A-Za-z0-9][A-Za-z0-9 .\-]{0,24})$")
 _OPEN_STOP = {"and", "then", "the", "to", "in", "cell", "with", "into", "from", "a", "an", "it", "of", "for"}
 _FILLER = re.compile(r"^(?:please|can you|could you|hey|ok|okay)\s+|[.!?]+$")
 

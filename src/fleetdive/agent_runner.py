@@ -149,11 +149,14 @@ class Runner:
             flush()
             return ok
 
+        if hasattr(self.agent, "reset"):
+            self.agent.reset()             # browser tasks start from the Practice Office home page
         led = Ledger(self.ledger_path, machine=self.name, on_row=on_step)
         self.router.ledger = led           # planner and decider rows stream back too
         planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes())
         out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
-                       approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step)
+                       approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
+                       max_rounds=14, max_steps=40)
         flush()
         self.client.finish(tid, {"success": out["success"], "result": out})
         return out

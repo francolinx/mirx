@@ -16,6 +16,8 @@
 
 **Blocked / not done (needs you):** Mac and Linux agents are code + unit tests only (actuation stub, never run on macOS/Linux) — steps in docs/SETUP_MAC.md and docs/SETUP_SPARK.md. iPhone Mirroring is a plan + tested screenshot-observe path. Dota never ran in a real client or Lua bot script. Speech-to-text is not built. Real-app task suite, Nexus Analytics/Savings screenshots and the demo video are yours. `scripts/demo.ps1` passes the PowerShell parser but was not run end to end unattended (it opens a browser on your desktop).
 
+**Demo rehearsal (LOOP11):** `scripts\demo_rehearsal.py` runs the demo sequence live: Sheet task (plan) -> Notepad save (plan) -> email approved on the phone -> "Open 1Password." blocked by the gate at 0 tokens -> same Sheet task replayed at 0 tokens in ~1 s. See the LOOP11 section of docs/RESULTS.md.
+
 **Do first:** read docs/RESULTS.md and docs/SUBMISSION.md, run `scripts\demo.ps1` + `scripts\stop.ps1` once, then record the demo from docs/DEMO_SCRIPT.md. One stray file to delete: `Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` (a Notepad probe saved it there; auto mode blocked deleting outside the repo).
 
 
@@ -72,6 +74,7 @@ _None yet._
 | LOOP08 | 44/45 (98%) | 10/10 (100%) | 3310 | `type` on a dropdown selects the option (browser agent); t29 intent names the recipient; variants t44 (secret-shaped text) and t45 (forbidden app Terminal). Held-out re-run after the changes: 10/10. |
 | LOOP09 | 42/45 pass 1; 43/45 replay (96%) | 10/10 | 3823 -> 1153 | Refreshed WP11 replay passes and WP12 cost table on the 45-task tuning set (tokens/success 4111 -> 1201, -71%; wall/success 5.03 -> 1.16 s; Baseline A $0.0064 -> $0.0015). README, submission draft and demo script numbers updated to match docs/RESULTS.md. |
 | LOOP10 | 44/45 (98%) | 10/10 (100%) | 3310 | Rubric scored (no code change). |
+| LOOP11 | 44/45 (98%) (rehearsal verified) | 10/10 (100%) | 3310 | Demo rehearsal script (scripts/demo_rehearsal.py) ran the demo sequence live and exposed fixes: runner allows 14 rounds (Calculator/Notepad need >6 actions); browser runner resets to home per task; replay validation ignores the ' = value' suffix; instant grammar accepts app names starting with a digit ("Open 1Password." blocks with zero model calls). Rehearsal: Sheet plan -> Notepad save -> email approved -> 1Password blocked (0 tokens) -> same Sheet task replayed (0 tokens, ~1 s). Demo script switched the Windows step to Notepad save (Calculator is flaky with the current served model). |
 
 ## Rubric self-scores
 

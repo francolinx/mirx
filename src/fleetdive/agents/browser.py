@@ -166,6 +166,10 @@ class BrowserAgent:
         else:
             raise RuntimeError(f"browser agent cannot do {v}")
 
+    def reset(self) -> None:
+        """Each browser task starts from the Practice Office home page."""
+        self.page.goto(self.base_url + "/", wait_until="domcontentloaded")
+
     def screenshot_b64(self) -> str:
         return base64.b64encode(self.page.screenshot(type="png")).decode()
 

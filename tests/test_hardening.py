@@ -219,3 +219,28 @@ def test_desktop_observation_prompt_does_not_suggest_practice_office_apps():
     desk = planner_mod.build_messages("do x", {"app": "Notepad", "elements": {}})[0]["content"]
     assert "Practice Office" in web and "Cell A1" in web
     assert "Practice Office" not in desk and "Notepad" in desk and "ctrl+shift+s" in desk
+
+
+def test_replay_ignores_field_value_changes_when_validating(tmp_path):
+    class Desk:
+        name = "desk"
+        def __init__(self): self.val = ""
+        def observe(self):
+            return {"app": "Sheet", "elements": {"#1": f"Textbox: Cell C3 = {self.val}" if self.val else "Textbox: Cell C3"}}
+        def act(self, cmd): self.val = cmd.text or ""
+    from fleetdive.replay import SkillStore
+    desk, store = Desk(), SkillStore(tmp_path / "s.json")
+    store.save("enter 42 in C3", ['type #1 "42"', "done"], "Sheet", expect={},
+               steps=[{"line": 'type #1 "42"', "ref": "#1", "label": "Textbox: Cell C3"}, {"line": "done"}])
+    desk.val = "42"                      # the field already holds the value: label gains " = 42"
+    planner = lambda intent, obs: ['done "x"']
+    planner.stepwise = True
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    out = run_task("enter 42 in C3", desk, planner, Policy.load(), led, store=store, dry_run=False)
+    assert out["source"] == "replay" and out["success"]
+
+
+def test_instant_open_handles_app_names_starting_with_a_digit():
+    from fleetdive import grammar
+    assert grammar.instant("Open 1Password.") == ['open "1Password"']
+    assert grammar.instant("open the sheet and enter 42") is None

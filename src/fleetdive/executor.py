@@ -155,7 +155,9 @@ def run_task(
             if source == "replay" and replay_idx < len(replay_steps):
                 saved_step = replay_steps[replay_idx]
                 ref, want = saved_step.get("ref"), saved_step.get("label")
-                if ref and live.get("elements", {}).get(ref) != want:
+                # identity is role + name; the " = value" suffix changes as fields get filled
+                live_label = live.get("elements", {}).get(ref) or ""
+                if ref and live_label.split(" = ")[0] != (want or "").split(" = ")[0]:
                     # The screen changed under the saved skill: stop replaying, ask the planner.
                     row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw,
                                         gate="allow",

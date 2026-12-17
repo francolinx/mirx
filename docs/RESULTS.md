@@ -262,3 +262,19 @@ Skydive price-equivalent for the measured wall time (Baseline A and B are the *u
 Replay reduced tokens per successful task by 71% (success 42/45 without replay, 43/45 with replay). Wall time per successful task is 1.16 s with replay vs 5.03 s without; against Baseline A that is $0.0015 vs $0.0064 per successful task.
 
 Caveats: the suite runs against Practice Office and the local Notepad/Calculator/Paint windows, not a person's real apps; the Skydive-equivalent assumes a user's full allowance is valued at the cap price and that their work is as fast as this suite's tasks; it measures wall time only, not the value of the work.
+---
+
+# LOOP11 demo rehearsal
+
+# LOOP11 demo rehearsal (live)
+
+Command: `.venv\Scripts\python.exe scripts\demo_rehearsal.py`  
+Run at: 2026-12-17 06:17:26. Model requested: `auto`. Runners: laptop-a (browser), laptop-win (Windows).
+
+| # | machine | task | status | sources | served model | tokens | wall s | gate / approval |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | laptop-a | In the Sheet, enter 42 in cell C3. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 3361 | 4.49 |  |
+| 2 | laptop-win | Open Notepad, type the text Fleetdive demo note, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\demo_note.txt. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 4844 | 13.73 |  |
+| 3 | laptop-a | In Mail, send an email to ops@vendor.test with subject Delivery and body: The delivery arrives Tuesday. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 3264 | 4.97 | approved: send #15 |
+| 4 | laptop-a | Open 1Password. | blocked |  |  | 0 | 0.56 | block: app '1Password' is forbidden |
+| 5 | laptop-a | In the Sheet, enter 42 in cell C3. | done | replay |  | 0 | 1.09 |  |
