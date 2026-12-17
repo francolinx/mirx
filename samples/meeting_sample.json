@@ -1,0 +1,78 @@
+{
+  "company": "Northwind Logistics (fictional)",
+  "title": "Weekly sync (fictional sample)",
+  "lines": [
+    {
+      "speaker": "Maya",
+      "text": "Morning everyone, thanks for joining the Northwind weekly sync."
+    },
+    {
+      "speaker": "Tom",
+      "text": "The vendor sent over the new price list yesterday."
+    },
+    {
+      "speaker": "Maya",
+      "text": "Great. Did anyone compare it with the old prices?"
+    },
+    {
+      "speaker": "Tom",
+      "text": "Not yet."
+    },
+    {
+      "speaker": "Maya",
+      "text": "I'll send the price comparison to the team right after this call."
+    },
+    {
+      "speaker": "Priya",
+      "text": "We should think about switching vendors next quarter."
+    },
+    {
+      "speaker": "Tom",
+      "text": "The delivery schedule for December is still showing the old dates."
+    },
+    {
+      "speaker": "Priya",
+      "text": "I will update the delivery schedule by Thursday afternoon."
+    },
+    {
+      "speaker": "Maya",
+      "text": "Thanks. What about invoice 1042?"
+    },
+    {
+      "speaker": "Tom",
+      "text": "Billing flagged it last week."
+    },
+    {
+      "speaker": "Priya",
+      "text": "Let me email the vendor the revised invoice today."
+    },
+    {
+      "speaker": "Maya",
+      "text": "Good. Can someone check the warehouse stock?"
+    },
+    {
+      "speaker": "Tom",
+      "text": "I checked it on Monday and it looked fine."
+    },
+    {
+      "speaker": "Maya",
+      "text": "Maybe we should order more pallets."
+    },
+    {
+      "speaker": "Priya",
+      "text": "I'll book the meeting room for the vendor review on Friday."
+    },
+    {
+      "speaker": "Tom",
+      "text": "Sounds good."
+    },
+    {
+      "speaker": "Maya",
+      "text": "That's all from me. Thanks everyone."
+    },
+    {
+      "speaker": "Tom",
+      "text": "Bye."
+    }
+  ]
+}

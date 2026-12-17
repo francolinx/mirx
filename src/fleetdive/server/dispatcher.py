@@ -187,6 +187,24 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         rows = conn.execute("SELECT * FROM tasks ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
         return [dict(r) for r in rows]
 
+    # ---------- drafts (meeting commitments) ----------
+
+    @app.post("/api/drafts")
+    @locked
+    def add_draft(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        """A meeting commitment becomes a draft task in the approval queue; nothing runs until approved."""
+        auth(x_fleet_token, request.query_params.get("token"))
+        intent = str(body.get("intent") or "").strip()
+        if not intent:
+            raise HTTPException(400, "intent is required")
+        quote = str(body.get("quote") or "")[:120]
+        rule = f"draft from {body.get('speaker') or 'meeting'}: \"{quote}\""
+        cur = conn.execute("INSERT INTO approvals(task_id,machine,command,rule,status,created) "
+                           "VALUES('draft',?,?,?,'pending',?)",
+                           (str(body.get("source") or "meeting"), intent, rule, now()))
+        conn.commit()
+        return {"approval_id": cur.lastrowid, "status": "pending"}
+
     # ---------- approvals ----------
 
     @app.post("/api/tasks/{tid}/approvals")

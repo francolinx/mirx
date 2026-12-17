@@ -26,7 +26,7 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP14 | done | wp14 | dota/coach.py + validator.py: fact validator rejects invented heroes/items/numbers; live run on synthetic match: 7 tips kept, 0 rejected, 3001 tokens. |
 | WP15 | done | wp15 | dota/review.py: timeline from OpenDota match JSON (saved samples/match_9149377385.json + hero/item tables); live review passed validator, saved to docs/figures/match_review_9149377385.md. |
 | WP16 | done | wp16 | dota/bridge.py: local /intent service, fixed intent list, 10 s rate limit, invalid/late -> previous intent; Lua stub + docs/SETUP_DOTA.md. Live call: intent push_lane (0.8 s). 3 tests. |
-| WP17 | todo | | |
+| WP17 | done | wp17 | meeting.py: sliding transcript windows -> `auto` kind extract -> strict JSON commitments matched back to transcript lines -> drafts in dispatcher approval queue (/api/drafts). Live run on fictional sample: 4/4 hits, 0 false positives, 0 misses, 4 drafts pending. |
 | WP18 | todo | | |
 | WP19 | todo | | |
 | WP20 | todo | | |

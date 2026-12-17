@@ -297,3 +297,20 @@ Run at: 2026-12-17 05:25:57. Model requested: `auto` for every call.
 
 - saved to `docs/figures/match_review_9149377385.md`; served `deepseek-v4p1-flash-1214-ultrafast`; validator: passed
 - timeline rows: 28; players: 10
+---
+
+# WP17 meeting trigger
+
+# WP17 meeting trigger (live)
+
+Command: `.venv\Scripts\python.exe scripts\meeting_live.py`  
+Run at: 2026-12-17 05:27:59. Model requested: `auto` (kind `extract`). Input: fictional sample transcript `samples/meeting_sample.json` (18 lines, 4 hand-labelled commitments).
+
+- windows asked: 18; wall time: 16.6 s
+- commitments found: 4; hits 4/4; false positives 0; misses 0
+- hand-labelled commitment lines: [4, 7, 10, 14]; found lines: [4, 7, 10, 14]
+- drafts in approval queue (pending, nothing auto-run): 4
+  - draft #1 [Maya, line 4]: Send the price comparison to the team after the call  <- "I'll send the price comparison to the team right after this call."
+  - draft #2 [Priya, line 7]: Update the delivery schedule by Thursday afternoon  <- "I will update the delivery schedule by Thursday afternoon."
+  - draft #3 [Priya, line 10]: Email the vendor the revised invoice today  <- "Let me email the vendor the revised invoice today."
+  - draft #4 [Priya, line 14]: Book the meeting room for the vendor review on Friday.  <- "I'll book the meeting room for the vendor review on Friday."

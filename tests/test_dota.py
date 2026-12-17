@@ -137,3 +137,44 @@ def test_bridge_rate_limits_validates_and_falls_back(tmp_path):
     assert strat.calls == 3 and strat.fallbacks == 2 and strat.valid == 1
     stats = c.get("/stats", headers=H).json()
     assert stats["intent"] == "push_lane" and stats["calls"] == 3
+
+
+# ---------- WP17 meeting trigger ----------
+
+def test_meeting_parse_rejects_quotes_not_in_transcript():
+    from fleetdive import meeting
+    lines = [{"speaker": "Maya", "text": "I'll send the price comparison after this call."},
+             {"speaker": "Tom", "text": "Sounds good."}]
+    ok = meeting.parse_commitments('[{"quote": "I\'ll send the price comparison after this call.", "speaker": "Maya", "task": "Send price comparison"}]', lines)
+    assert len(ok) == 1 and ok[0].line_index == 0 and ok[0].speaker == "Maya"
+    invented = meeting.parse_commitments('[{"quote": "I will call the bank tomorrow", "speaker": "Tom", "task": "Call bank"}]', lines)
+    assert invented == []
+    assert meeting.parse_commitments("not json", lines) == []
+
+
+def test_meeting_watcher_dedupes_and_posts_drafts_to_approval_queue(tmp_path):
+    import json
+    from fastapi.testclient import TestClient
+    from fleetdive import meeting
+    from fleetdive.server.dispatcher import create_app
+    sample = json.loads((__import__("pathlib").Path(__file__).resolve().parents[1] / "samples" / "meeting_sample.json").read_text(encoding="utf-8"))
+    router, led, _ = router_with(tmp_path, [
+        '[]',
+        '[]',
+        '[]',
+        '[{"quote": "I\'ll send the price comparison to the team right after this call.", "speaker": "Maya", "task": "Send the price comparison to the team"}]',
+        '[{"quote": "I\'ll send the price comparison to the team right after this call.", "speaker": "Maya", "task": "Send the price comparison to the team"}]',
+    ])
+    w = meeting.MeetingWatcher(router, led, window=3)
+    found = []
+    for line in sample["lines"][:6]:
+        found += w.feed(line)
+    assert len(found) == 1 and found[0].speaker == "Maya"      # second sighting is deduped
+    app = create_app(db_path=tmp_path / "d.db", token="t")
+    c = TestClient(app)
+    H = {"X-Fleet-Token": "t"}
+    aid = c.post("/api/drafts", headers=H, json={"intent": found[0].task, "speaker": found[0].speaker,
+                                                "quote": found[0].quote}).json()["approval_id"]
+    pending = c.get("/api/approvals", headers=H, params={"status": "pending"}).json()
+    assert pending and pending[0]["id"] == aid and pending[0]["machine"] == "meeting"
+    assert "price comparison" in pending[0]["command"] and "Maya" in pending[0]["rule"]
