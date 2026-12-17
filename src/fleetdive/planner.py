@@ -53,7 +53,10 @@ def observation_text(obs: dict) -> str:
     history = obs.get("history") or []
     if history:
         # ponytail: whole recent history (long multi-app tasks lose track with only the last 12)
-        lines.append("Already done: " + " ; ".join(history[-40:]))
+        recent = history[-40:]
+        # a hint note repeated by the executor is shown once (its last occurrence), commands always
+        recent = [h for i, h in enumerate(recent) if not h.startswith("(") or h not in recent[i + 1:]]
+        lines.append("Already done: " + " ; ".join(recent))
     current = f"{obs.get('app')}: {obs.get('text') or ''}"
     n = 0
     for earlier in obs.get("seen") or []:

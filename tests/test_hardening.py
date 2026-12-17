@@ -485,3 +485,9 @@ def test_five_identical_clicks_ask_the_progress_check_first(tmp_path):
     out = run_task("press one", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
                    dry_run=False, max_rounds=20, progress_check=lambda i, h: True)
     assert out["success"] and len(agent.log) == 5
+
+
+def test_repeated_hint_notes_are_shown_once_but_commands_always():
+    obs = {"app": "X", "elements": {}, "history": ["click #1", "(note: a)", "click #1", "(note: a)", "click #2"]}
+    line = next(l for l in planner_mod.observation_text(obs).splitlines() if l.startswith("Already done"))
+    assert line == "Already done: click #1 ; click #1 ; (note: a) ; click #2"

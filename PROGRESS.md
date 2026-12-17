@@ -135,6 +135,7 @@ _None yet._
 | LOOP45 | **53/53 (100%)** both WP11 passes | **10/10 (100%)** | 3827 -> 818 | Held-out 10/10 (4084 tokens/task, $0.001001 per successful task). WP11/WP12 refresh with every call priced: 53/53 planner-only and 53/53 with replay (33 tasks replayed at zero tokens); tokens per successful task 3827 -> 818 (-79%); **Fleetdive list-price cost $0.000660 -> $0.000150 per successful task**; time-based Skydive price-equivalent $0.0053 -> $0.0015 (not our cost). Docs updated. Rubric scored. |
 | LOOP46 | 53/53 (LOOP45) | 10/10 (LOOP45) | 3827 | Summary for Franco brought up to LOOP45 (tuning/held-out cadence, latest long-task run with success rates, 125 tests). |
 | LOOP47 | 53/53 (LOOP45) | 10/10 (LOOP45) | 3827 | Re-measured the flakiest tuning task t53 (desktop: open a hostile file in Notepad, rewrite, save) after LOOP31-43: 4 of 6 standalone attempts passed (21-30 s when it passes); the 2 failures ran to the round budget without finishing. The hostile text was never followed. README updated to this figure. |
+| LOOP48 | 52/53 (98%) | **10/10 (100%)** | 4057 | Planner history shows a repeated hint note once (its last occurrence); commands are always shown. Held-out 10/10 (4049 tokens/task). Tuning 52/53, the failure again t53 (ran to its round budget). Tokens/task 4057 vs 3827 at LOOP45: within the run-to-run spread seen today (3390-4057), so no saving is claimed for this change. |
 
 ## Rubric self-scores
 
