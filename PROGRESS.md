@@ -9,7 +9,7 @@ parallel vs sequence measured, real list-price cost from `config/prices.toml`, a
 LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
 - **Tuning suite (53 tasks): 53/53** at LOOP31, LOOP43 and both LOOP45 passes (52/53 at LOOP37; the desktop-injection chain t53 is the flakiest);
-  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45 (9/10 at LOOP12; never tuned on).
+  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price, every call priced):** $0.000660 -> $0.000150 per successful task (planner only -> with replay,
   53/53 each, LOOP45; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per successful task 3827 -> 818 (-79%); held-out $0.001001
   per successful task at 10/10. FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45.
@@ -138,6 +138,7 @@ _None yet._
 | LOOP48 | 52/53 (98%) | **10/10 (100%)** | 4057 | Planner history shows a repeated hint note once (its last occurrence); commands are always shown. Held-out 10/10 (4049 tokens/task). Tuning 52/53, the failure again t53 (ran to its round budget). Tokens/task 4057 vs 3827 at LOOP45: within the run-to-run spread seen today (3390-4057), so no saving is claimed for this change. |
 | LOOP49 | **53/53 (100%)** | 10/10 (LOOP48) | 3648 | Progress check: the decider now sees each executed command with the short label of the element it acted on (so `click #2  [Button: Save]`, marked as screen data, not instructions), and a task may ask up to four times (two were used up by correct "not yet" answers before the real finish). t53: 3/6 with labels alone, then **5/6** with the larger budget (was 4/6 at LOOP47). Full tuning 53/53. A "yes" still only stops work. |
 | LOOP50 | 53/53 (LOOP49) | 10/10 (LOOP48) | 3648 | Long-task run after LOOP49: parallel 48.4 s (2/3 verified) vs sequence 72.3 s (2/3 verified). Office-B (Sheet + Files + Mail + Calendar + CRM) failed in both phases again: in Files it toggles the Inbox/Archive folder buttons (once 5x in a row, once an empty reply after 14 steps). That chain is the least reliable long task; recorded, not tuned further tonight. Rubric scored. |
+| LOOP51 | 53/53 (LOOP49) | **10/10 (100%)** | 3648 | Held-out re-run after LOOP49 (labelled progress check, larger check budget): 10/10, 4238 tokens/task, 3.92 s median. Held-out has now been 10/10 on twelve consecutive re-runs since LOOP15 (9/10 once, at LOOP12). |
 
 ## Rubric self-scores
 
