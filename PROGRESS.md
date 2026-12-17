@@ -27,9 +27,9 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP15 | done | wp15 | dota/review.py: timeline from OpenDota match JSON (saved samples/match_9149377385.json + hero/item tables); live review passed validator, saved to docs/figures/match_review_9149377385.md. |
 | WP16 | done | wp16 | dota/bridge.py: local /intent service, fixed intent list, 10 s rate limit, invalid/late -> previous intent; Lua stub + docs/SETUP_DOTA.md. Live call: intent push_lane (0.8 s). 3 tests. |
 | WP17 | done | wp17 | meeting.py: sliding transcript windows -> `auto` kind extract -> strict JSON commitments matched back to transcript lines -> drafts in dispatcher approval queue (/api/drafts). Live run on fictional sample: 4/4 hits, 0 false positives, 0 misses, 4 drafts pending. |
-| WP18 | todo | | |
-| WP19 | todo | | |
-| WP20 | todo | | |
+| WP18 | done | wp18 | agents/mac.py (AX tree) + agents/linux.py (AT-SPI), same allow-list design; tree conversion + refusal tests with recorded samples; cannot run here. docs/SETUP_MAC.md, docs/SETUP_SPARK.md. |
+| WP19 | done | wp19 | docs/IPHONE_MIRRORING.md (uses WP01: image turns 5/5) + agents/screenshot.py image observe path behind a flag, offline-tested. |
+| WP20 | done | wp20 | vendor/ cloned (7/7, licences read); docs/BASE_DECISION.md keeps our adapters, no code adapted; docs/THIRD_PARTY.md. |
 | WP21 | todo | | |
 | WP22 | todo | | |
 | WP23 | todo | | |
