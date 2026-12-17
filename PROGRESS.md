@@ -9,9 +9,10 @@ parallel vs sequence measured, real list-price cost from `config/prices.toml`, a
 from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
 
 - **Tuning suite (53 tasks): 53/53 (100%)** at LOOP31 (52/52 at LOOP27); **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33 (9/10 at LOOP12; never tuned on).
-- **Fleetdive's own cost (list price):** $0.000552 -> $0.000173 per successful task (planner only -> with replay, 51/51 each,
-  LOOP24 run; FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45); tokens per successful task 3249 -> 987 (-70%). The Skydive
-  figure ($0.0053 -> $0.0015) is only a time-based price-equivalent at the user's $4.60/h, never Fleetdive's cost.
+- **Fleetdive's own cost (list price):** $0.000568 -> $0.000298 per successful task (planner only -> with replay, 52/53 each,
+  LOOP37 run, every call priced; FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45; LOOP24's figures were partial sums and are
+  withdrawn); tokens per successful task 3621 -> 1279 (-65%). The Skydive
+  figure ($0.0051 -> $0.0016) is only a time-based price-equivalent at the user's $4.60/h, never Fleetdive's cost.
 - **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): first three runs median 43.9 s parallel vs
   109.5 s sequence with uneven success (8/9 vs 6/9 verified); after LOOP13-16 fixes 24.9 s vs 75.4 s with 3/3 verified each, but
   those tasks then took under 30 s each, so LOOP17 lengthened them again (see the hardening table).
@@ -118,6 +119,7 @@ _None yet._
 | LOOP34 | 53/53 (LOOP31) | 10/10 (LOOP33) | 3826 | Docs cycle: README Safety lists the Day-2 guards (save-path guard incl. the live catch, Calculator identity + key allow-list, labelled approvals, nine injection tasks counted from the suite) and Limits drops two stale claims (speech "not built", demo.ps1 "not run") and adds the long-desktop-chain weakness. |
 | LOOP35 | 53/53 (LOOP31) | 10/10 (LOOP33) | 3826 | Re-captured the live 3-machine cockpit screenshots with real `auto` calls (`scripts\cockpit_shot.py`, now with its own `--runs-dir` so it never shares skill files with a running demo fleet): the meter shows list-price dollars ($0.0010 for 3 tasks, 8,938 tokens, 10 model steps) and the mic button. Rubric scored. |
 | LOOP36 | 52/53 (98%) | **10/10 (100%)** | 3839 | Going back and forth between two screens now asks the progress check before stopping (a long chain that had finished kept re-checking the Sheet and Files). An empty planner reply gets up to two more looks on stepwise tasks. Windows observe retries a mid-render window (pywinauto KeyError: None crashed t53 once in the full run). Long-task run: parallel 30.5 s vs sequence 90.0 s, 2/3 verified in each (office-B failed both: one empty reply, one real back-and-forth with work unfinished - the decider correctly said "no"). Held-out 10/10 (4635 tokens/task). |
+| LOOP37 | 52/53 (98%) both WP11 passes | 10/10 (LOOP36) | 3549 -> 1253 | Cost honesty fix: a task's dollars were the sum of its *priced* calls only, so a run where Nexus Auto served an unpriced model (`glm-5p3`) reported a partial figure. **The LOOP24 dollar figures ($0.000552 -> $0.000173) were such partial sums and are withdrawn.** Now one unpriced call makes the task "not measured" (`suite.task_cost`, tested), and `glm-5p3` is priced as the listed "GLM 5.3". Re-ran both passes with every call priced: 52/53 each; tokens per successful task 3621 -> 1279 (-65%); **Fleetdive list-price cost $0.000568 -> $0.000298 per successful task**; time-based Skydive price-equivalent $0.0051 -> $0.0016 (not our cost). Replay pass cost is higher than FIX05's because t53 (desktop chain) failed in both passes and spent 25k tokens. Docs updated. |
 
 ## Rubric self-scores
 

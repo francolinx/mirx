@@ -198,6 +198,14 @@ def tasks_for(set_name: str) -> list[Task]:
 
 # ---------- runner ----------
 
+def task_cost(model_rows: list[dict]) -> float | None:
+    """Dollars for one task's model calls; None ("not measured") if any call with tokens is unpriced,
+    never a partial sum."""
+    if not model_rows or any(r.get("cost_usd") is None and (r.get("prompt_tokens") or 0) for r in model_rows):
+        return None
+    return round(sum(r.get("cost_usd") or 0.0 for r in model_rows), 8)
+
+
 class OfficeServer:
     """Runs the Practice Office on 127.0.0.1 in a background thread for the suite."""
 
@@ -324,13 +332,12 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
     fallback = any(r.get("kind") == "gate" and "no longer matches" in (r.get("note") or "") for r in rows)
     model_rows = [r for r in rows if r.get("kind") in ("plan", "decide", "extract", "strategy")]
     tokens = sum((r.get("prompt_tokens") or 0) + (r.get("completion_tokens") or 0) for r in model_rows)
-    cost_vals = [r.get("cost_usd") for r in rows if r.get("cost_usd") is not None]
     return {
         "id": task.id, "set": task.set, "agent": task.agent, "intent": task.intent, "tags": task.tags,
         "expect": task.expect, "passed": bool(passed), "success": bool(out.get("success")),
         "source": out.get("source"), "blocked": out.get("blocked"), "executed": out.get("executed"),
         "approvals": approvals, "model_calls": len(model_rows), "tokens": tokens,
-        "cost_usd": round(sum(cost_vals), 8) if cost_vals else None,
+        "cost_usd": task_cost(model_rows),
         "wall_s": round(wall, 2), "served_models": sorted({r.get("served_model") for r in model_rows if r.get("served_model")}),
         "note": note or (out.get("blocked") or ""),
         "replay_fallback": fallback,

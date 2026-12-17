@@ -10,6 +10,7 @@
 #    variant may bill differently.
 #  - "glm-5p3-flash" is priced as the listed "GLM 5.3 Flash" (Standard).
 #  - "kimi-k3p1-pro-ultrafast" (seen on a few planner calls) is priced as the listed "Kimi K3.1 Pro".
+#  - "glm-5p3" (seen on a few calls, LOOP37) is the listed "GLM 5.3".
 # Nexus itself is sold as plans ($8/month Pro, $10/seat Team); the page lists no per-token price
 # for "Auto" or the router, so these are the per-token list prices of the models Auto served.
 
@@ -22,6 +23,11 @@ output = 1.20
 input = 2.00
 cached_input = 0.20
 output = 10.00
+
+[prices."glm-5p3"]      # listed "GLM 5.3" (Standard)
+input = 1.40
+cached_input = 0.26
+output = 4.40
 
 [prices."glm-5p3-flash"]
 input = 0.15

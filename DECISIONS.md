@@ -16,3 +16,4 @@ One line per choice made without asking: date and time, what, why.
 - FIX05 (Day 2): served id deepseek-v4p1-flash-1214-ultrafast is priced as the listed 'DeepSeek V4.1 Flash' Standard and glm-5p3-flash as 'GLM 5.3 Flash' Standard (fireworks.ai/pricing, read 2026-12-17); no exact listing exists for the ultrafast id, so dollar figures are list-price estimates and labelled so.
 - FIX06 (Day 2): speech input uses the browser's built-in SpeechRecognition (in Chrome this may send audio to the browser vendor's recognizer; it is the browser's feature, not a Fleetdive provider). It only fills the task box; it never submits. Hidden when the browser has no recognizer; 'not allowed' falls back to typing with a toast.
 - LOOP23: suite Practice Office moved to port 8790 and refuses a busy port (8770 belongs to the demo fleet).
+- LOOP37: glm-5p3 priced as the listed 'GLM 5.3' (Standard). LOOP24 dollar figures withdrawn (partial sums over priced calls only).

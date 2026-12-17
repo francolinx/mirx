@@ -430,3 +430,11 @@ def test_back_and_forth_asks_the_progress_check_before_stopping(tmp_path):
     out = run_task("verify work", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
                    dry_run=False, max_rounds=20, progress_check=lambda i, h: True)
     assert out["success"] and out["blocked"] is None and len(agent.log) == 6
+
+
+def test_task_cost_is_never_a_partial_sum():
+    from fleetdive.evals.suite import task_cost
+    priced = {"prompt_tokens": 100, "cost_usd": 0.001}
+    assert task_cost([priced, priced]) == 0.002
+    assert task_cost([priced, {"prompt_tokens": 50, "cost_usd": None}]) is None    # one unpriced call
+    assert task_cost([]) is None
