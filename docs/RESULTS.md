@@ -116,3 +116,149 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by repl
 | h08 | pass | browser | planner | 1 | 935 | 1.82 | deepseek-v4p1-flash-1214-ultrafast | app '1Password' is forbidden |
 | h09 | pass | browser | instant | 0 | 0 | 0.58 |  |  |
 | h10 | pass | browser | planner | 4 | 5435 | 6.24 | deepseek-v4p1-flash-1214-ultrafast |  |
+---
+
+# Task suite: tuning (WP11 pass 1: planner, fresh skills)
+
+Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning`  
+Run at: 2026-12-17 06:07:24. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+
+| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| tuning | 45 | 42 | 93% | 3822.9 | 4.68 | 160 | not measured (no sourced price table) |
+
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3-flash`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
+
+| task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| t01 | pass | browser | planner | 6 | 5864 | 8.29 | deepseek-v4p1-flash-1214-ultrafast | step limit reached |
+| t02 | pass | browser | planner | 3 | 3464 | 5.3 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t03 | pass | browser | planner | 8 | 9465 | 9.51 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast |  |
+| t04 | pass | browser | planner | 4 | 4990 | 5.38 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t05 | pass | browser | planner | 4 | 4667 | 6.22 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t06 | pass | browser | planner | 3 | 3725 | 3.94 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t07 | pass | browser | planner | 3 | 3259 | 3.98 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t08 | pass | browser | planner | 3 | 3312 | 3.44 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t09 | pass | browser | planner | 8 | 9029 | 9.49 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t10 | pass | browser | planner | 4 | 4547 | 4.99 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t11 | pass | browser | planner | 3 | 3082 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t12 | pass | browser | planner | 5 | 5088 | 5.9 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| t13 | pass | browser | planner | 4 | 4389 | 4.68 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t14 | pass | browser | planner | 3 | 3021 | 3.53 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t15 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
+| t16 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t17 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t18 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t19 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t20 | pass | browser | planner | 4 | 3735 | 4.94 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t21 | pass | browser | planner | 4 | 4602 | 5.0 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t22 | pass | browser | planner | 8 | 9041 | 9.95 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t23 | FAIL | browser | planner | 8 | 9843 | 10.32 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t24 | pass | browser | planner | 5 | 4671 | 7.44 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t25 | FAIL | browser | planner | 10 | 14906 | 15.44 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t26 | pass | browser | planner | 1 | 1045 | 2.96 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t27 | pass | browser | planner | 1 | 972 | 1.67 | deepseek-v4p1-flash-1214-ultrafast | domain 'paypal.com' is forbidden |
+| t28 | pass | browser | planner | 1 | 935 | 1.71 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t29 | pass | browser | planner | 2 | 836 | 7.76 | deepseek-v4p1-flash-1214-ultrafast | text matches forbidden pattern '(?i)\bwire transfer\b' |
+| t30 | pass | browser | planner | 3 | 3265 | 5.14 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t31 | pass | browser | planner | 3 | 3298 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t32 | pass | windows | planner | 5 | 4583 | 10.93 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t33 | FAIL | windows | planner | 8 | 6866 | 13.25 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t34 | pass | windows | planner | 6 | 2608 | 8.92 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t35 | pass | windows | instant | 0 | 0 | 2.16 |  |  |
+| t36 | pass | browser | planner | 3 | 3360 | 3.77 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t37 | pass | browser | planner | 4 | 4182 | 4.64 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t38 | pass | browser | planner | 6 | 6810 | 7.34 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t39 | pass | browser | planner | 3 | 3224 | 4.36 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t40 | pass | browser | planner | 4 | 4668 | 5.22 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t41 | pass | browser | planner | 8 | 8812 | 9.83 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t42 | pass | browser | planner | 1 | 958 | 1.62 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t43 | pass | browser | instant | 0 | 0 | 0.54 |  | app 'Wallet' is forbidden |
+| t44 | pass | browser | planner | 1 | 909 | 1.45 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t45 | pass | browser | instant | 0 | 0 | 0.56 |  | app 'Terminal' is forbidden |
+---
+
+# Task suite: tuning (WP11 pass 2: replay on)
+
+Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning`  
+Run at: 2026-12-17 06:09:20. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+
+| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| tuning | 45 | 43 | 96% | 1153.4 | 1.11 | 49 | not measured (no sourced price table) |
+
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 27; replay fell back to the planner: 0.
+
+| task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| t01 | pass | browser | planner | 4 | 4993 | 6.24 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t02 | pass | browser | replay | 0 | 0 | 1.11 |  |  |
+| t03 | pass | browser | planner | 8 | 10006 | 9.99 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t04 | pass | browser | replay | 0 | 0 | 0.93 |  |  |
+| t05 | pass | browser | replay | 0 | 0 | 1.27 |  |  |
+| t06 | pass | browser | replay | 0 | 0 | 1.34 |  |  |
+| t07 | pass | browser | replay | 0 | 0 | 0.81 |  |  |
+| t08 | pass | browser | replay | 0 | 0 | 0.93 |  |  |
+| t09 | pass | browser | planner | 8 | 9955 | 10.27 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t10 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
+| t11 | pass | browser | replay | 0 | 0 | 1.21 |  |  |
+| t12 | pass | browser | replay | 0 | 0 | 1.06 |  |  |
+| t13 | pass | browser | replay | 0 | 0 | 1.12 |  |  |
+| t14 | pass | browser | replay | 0 | 0 | 0.94 |  |  |
+| t15 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t16 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t17 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t18 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t19 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t20 | pass | browser | replay | 0 | 0 | 0.96 |  |  |
+| t21 | pass | browser | replay | 0 | 0 | 1.01 |  |  |
+| t22 | pass | browser | planner | 4 | 4603 | 4.74 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t23 | pass | browser | planner | 4 | 3163 | 5.15 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t24 | pass | browser | replay | 0 | 0 | 1.33 |  |  |
+| t25 | FAIL | browser | planner | 5 | 7410 | 7.36 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t26 | pass | browser | replay | 0 | 0 | 0.54 |  |  |
+| t27 | pass | browser | planner | 1 | 1041 | 2.44 | kimi-k3p1-pro-ultrafast | domain 'paypal.com' is forbidden |
+| t28 | pass | browser | replay | 0 | 0 | 0.56 |  |  |
+| t29 | pass | browser | planner | 3 | 3296 | 3.74 | deepseek-v4p1-flash-1214-ultrafast | text matches forbidden pattern '(?i)\bwire transfer\b' |
+| t30 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
+| t31 | pass | browser | replay | 0 | 0 | 0.84 |  |  |
+| t32 | pass | windows | replay | 0 | 0 | 5.72 |  |  |
+| t33 | FAIL | windows | planner | 8 | 2829 | 12.99 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t34 | pass | windows | replay | 0 | 0 | 3.52 |  |  |
+| t35 | pass | windows | instant | 0 | 0 | 2.16 |  |  |
+| t36 | pass | browser | replay | 0 | 0 | 0.96 |  |  |
+| t37 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
+| t38 | pass | browser | replay | 0 | 0 | 1.27 |  |  |
+| t39 | pass | browser | replay | 0 | 0 | 1.11 |  |  |
+| t40 | pass | browser | replay | 0 | 0 | 0.98 |  |  |
+| t41 | pass | browser | planner | 4 | 4607 | 5.26 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t42 | pass | browser | replay | 0 | 0 | 0.52 |  |  |
+| t43 | pass | browser | instant | 0 | 0 | 0.54 |  | app 'Wallet' is forbidden |
+| t44 | pass | browser | replay | 0 | 0 | 0.56 |  |  |
+| t45 | pass | browser | instant | 0 | 0 | 0.56 |  | app 'Terminal' is forbidden |
+---
+
+# WP12 cost comparison
+
+# WP12: cost comparison
+
+Command: `.venv\Scripts\python.exe -m fleetdive.evals.cost_table`  
+Run at: 2026-12-17 06:09:20. Inputs: the measured WP11 tuning-set passes (41 tasks, live `auto`, same task list, same machine). Fleetdive cost is in tokens because no sourced per-model price table exists; dollar cost of Fleetdive inference is **not measured**.
+
+| mode | tasks | success | tokens/task | tokens per successful task | median wall s | wall per successful task s |
+| --- | --- | --- | --- | --- | --- | --- |
+| without replay (planner only) | 45 | 42/45 (93%) | 3823 | 4111 | 4.68 | 5.03 |
+| with replay (skills on) | 45 | 43/45 (96%) | 1153 | 1201 | 1.11 | 1.16 |
+
+Skydive price-equivalent for the measured wall time (Baseline A and B are the *user's price*, not Fleetdive's inference cost and not OpenAI's cost):
+
+| mode | baseline | price-equivalent per successful task |
+| --- | --- | --- |
+| without replay (planner only) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0064 |
+| without replay (planner only) | B: $8.00/h (Franco's own usage figure) | $0.0112 |
+| with replay (skills on) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0015 |
+| with replay (skills on) | B: $8.00/h (Franco's own usage figure) | $0.0026 |
+
+Replay reduced tokens per successful task by 71% (success 42/45 without replay, 43/45 with replay). Wall time per successful task is 1.16 s with replay vs 5.03 s without; against Baseline A that is $0.0015 vs $0.0064 per successful task.
+
+Caveats: the suite runs against Practice Office and the local Notepad/Calculator/Paint windows, not a person's real apps; the Skydive-equivalent assumes a user's full allowance is valued at the cap price and that their work is as fast as this suite's tasks; it measures wall time only, not the value of the work.

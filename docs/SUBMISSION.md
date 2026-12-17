@@ -21,9 +21,9 @@ Run `scripts\demo.ps1`, open the printed cockpit URL on the phone: pick a machin
 
 ## Measured (details, commands and dates in `docs/RESULTS.md`)
 
-- Tuning suite, 41 tasks, live `auto`: 36/41 (88%). Held-out set, never tuned on: 10/10.
-- Replay: 3537 -> 1067 tokens per task, 5.1 s -> 1.13 s median; 38/41 with replay.
-- Skydive price-equivalent (user's price applied to measured wall time): $0.0074 -> $0.0016 per successful task; Fleetdive's own dollar cost is not measured (no sourced price table).
+- Tuning suite, 45 tasks, live `auto`: 44/45 (98%) at LOOP08; fresh-skill pass for the replay comparison 42/45 (93%). Held-out set, never tuned on: 10/10.
+- Replay (45 tasks): 3823 -> 1153 tokens per task, 4.68 s -> 1.11 s median; 43/45 with replay.
+- Skydive price-equivalent (user's price applied to measured wall time): $0.0064 -> $0.0015 per successful task; Fleetdive's own dollar cost is not measured (no sourced price table).
 - Image turns on `auto` read correctly 5/5 (Nexus Auto routed to a vision-capable model).
 - Meeting trigger on the fictional sample: 4/4 commitments, 0 false positives, 0 misses.
 - Parallel fleet on one laptop: 3 tasks in 11.0 s vs 12.6 s in sequence.

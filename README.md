@@ -74,13 +74,13 @@ Components (all in `src/fleetdive/`):
 | What | Result |
 | --- | --- |
 | Nexus Auto smoke test (WP01) | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`, 0.7–1.2 s) |
-| Tuning suite, 41 tasks, live `auto` (WP08 baseline -> LOOP03) | 20/35 (57%) -> **36/41 (88%)** |
-| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** |
-| Skill replay on the tuning set (WP11) | pass 1: 36/41, 3537 tokens/task, 5.1 s median; pass 2 (replay): **38/41, 1067 tokens/task, 1.13 s median**, 27 tasks replayed at zero tokens, 0 fallbacks |
-| Cost comparison (WP12) | tokens per successful task 4020 -> 1148 (-71%); wall per successful task 5.80 s -> 1.22 s; Skydive price-equivalent (Baseline A, $4.60/h, the user's price) $0.0074 -> $0.0016 per successful task |
+| Tuning suite, live `auto` (WP08 baseline 35 tasks -> LOOP08 45 tasks) | 20/35 (57%) -> **44/45 (98%)** (fresh-skill pass for the replay comparison: 42/45, 93%) |
+| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (re-run after LOOP08) |
+| Skill replay on the tuning set (LOOP09 refresh of WP11, 45 tasks) | pass 1: 42/45, 3823 tokens/task, 4.68 s median; pass 2 (replay): **43/45, 1153 tokens/task, 1.11 s median**, 27 tasks replayed at zero tokens, 0 fallbacks |
+| Cost comparison (WP12 table, LOOP09 inputs) | tokens per successful task 4111 -> 1201 (-71%); wall per successful task 5.03 s -> 1.16 s; Skydive price-equivalent (Baseline A, $4.60/h, the user's price) $0.0064 -> $0.0015 per successful task |
 | Fleetdive's own dollar cost | **not measured** — no sourced per-model price table for the served models; tokens are reported instead |
 | Parallel fleet on one laptop (WP10) | 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done |
-| Dota coach live on simulated state (WP14) | 7 tips kept, 0 rejected by the fact validator |
+| Dota coach live on simulated state (WP14) | 7 tips kept, 0 rejected by the fact validator (earlier run with a narrower word list rejected 1 tip) |
 | Dota match review, public match 9149377385 (WP15) | validator passed; saved in `docs/figures/match_review_9149377385.md` |
 | Meeting trigger live on the fictional sample (WP17) | 4/4 commitments found, 0 false positives, 0 misses; 4 drafts pending in the approval queue |
 
