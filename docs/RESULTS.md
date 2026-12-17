@@ -410,7 +410,7 @@ Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (an
 
 **3 in parallel: 56.9 s (3/3 verified by true state). 3 in sequence: 98.7 s (2/3 verified). Speed-up 1.73x.** Tasks under 30 s on their own are reported as measured.
 
-### Summary of the three long-task runs (2026-12-17, ~14:45-15:05)
+### Summary of the three long-task runs (2026-12-17, written 14:07-14:13)
 
 | run | 3 in parallel (s) | verified | 3 in sequence (s) | verified | ratio |
 | --- | --- | --- | --- | --- | --- |
@@ -520,7 +520,7 @@ Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (an
 
 **3 in parallel: 27.5 s (2/3 verified by true state). 3 in sequence: 97.0 s (3/3 verified). Speed-up 3.53x.** Tasks under 30 s on their own are reported as measured.
 
-### LOOP17 summary (lengthened tasks, two valid runs, 2026-12-17 ~15:40)
+### LOOP17 summary (lengthened tasks, two valid runs, 2026-12-17, written 15:11-15:14)
 
 | run | 3 in parallel (s) | verified | 3 in sequence (s) | verified |
 | --- | --- | --- | --- | --- |
