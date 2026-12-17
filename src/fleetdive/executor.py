@@ -200,14 +200,28 @@ def run_task(
             snap = f"{live.get('app')}: {(live.get('text') or '')[:350]}"
             if snap not in seen:
                 seen.append(snap)
+            if len(executed) >= 3 and executed[-1] == executed[-2] == executed[-3]:
+                # A stepwise planner saw a fresh screen each time: hint once, stop at five in a row.
+                if not stepwise or (len(executed) >= 5 and len(set(executed[-5:])) == 1):
+                    blocked = "repeated command loop"
+                    break
+                history.append(f"(note: '{executed[-1]}' was done three times in a row without finishing; "
+                               "it may already have worked - check the screen and do the next part, or done)")
+            nav = all(used.get(parse(c).target or "", "").startswith(("Link:", "TabItem:", "MenuItem:"))
+                      for c in executed[-2:]) if len(executed) >= 2 else False
+            if nav and len(executed) >= 4 and executed[-1] == executed[-3] and executed[-2] == executed[-4] \
+                    and executed[-1] != executed[-2]:
+                if len(executed) >= 6 and executed[-5] == executed[-1] and executed[-6] == executed[-2]:
+                    blocked = "going back and forth between two screens"
+                    break
+                history.append("(note: you are going back and forth between the same two screens; "
+                               "do the next unfinished part of the task, or done if everything is finished)")
             # A stepwise planner (the real Nexus planner) gets a fresh observation after any action
             # that can change the screen, instead of trusting element numbers from before it.
+            # (Runs after the loop guards: they used to be skipped for stepwise planners.)
             if stepwise and source == "planner" and cmd.verb not in ("type", "wait"):
                 stop_round = True
                 replan = True
-                break
-            if len(executed) >= 3 and executed[-1] == executed[-2] == executed[-3]:
-                blocked = "repeated command loop"
                 break
         if blocked is not None:
             break

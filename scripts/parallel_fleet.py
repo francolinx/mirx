@@ -78,7 +78,7 @@ def main() -> int:
         runners = [("laptop-a", "browser"), ("laptop-b", "browser"), ("laptop-win", "windows")]
         stop_files = []
         for name, kind in runners:
-            stop = ROOT / "runs" / f"stop_{name}.flag"
+            stop = ROOT / "runs" / f"stop_{name}_{DPORT}.flag"     # per-port: never stops another fleet
             if stop.exists():
                 stop.unlink()
             stop_files.append(stop)
@@ -141,7 +141,7 @@ def main() -> int:
         print(text)
     finally:
         # graceful stop first (runners close their own Notepad/Calculator/Chromium windows), then terminate
-        for f in (ROOT / "runs").glob("stop_laptop-*.flag"):
+        for f in (ROOT / "runs").glob(f"stop_laptop-*_{DPORT}.flag"):
             try:
                 f.write_text("stop")
             except Exception:
@@ -156,7 +156,7 @@ def main() -> int:
                     p.terminate()
                 except Exception:
                     pass
-        for f in (ROOT / "runs").glob("stop_laptop-*.flag"):
+        for f in (ROOT / "runs").glob(f"stop_laptop-*_{DPORT}.flag"):
             try:
                 f.unlink()
             except Exception:

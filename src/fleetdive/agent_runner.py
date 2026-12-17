@@ -157,7 +157,7 @@ class Runner:
         planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes())
         out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
                        approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
-                       max_rounds=14, max_steps=40)
+                       max_rounds=30, max_steps=80)   # long multi-app tasks need ~20+ replans
         flush()
         self.client.finish(tid, {"success": out["success"], "result": out})
         return out
@@ -179,7 +179,10 @@ class Runner:
                 try:
                     self.run_one(task)
                 except Exception as exc:  # noqa: BLE001 - report and keep the machine alive
-                    self.client.finish(task["id"], {"success": False, "result": {"blocked": f"runner error: {exc}"}})
+                    import traceback
+                    traceback.print_exc()
+                    self.client.finish(task["id"], {"success": False, "result": {
+                        "blocked": f"runner error: {type(exc).__name__}: {exc}"}})
                 if once:
                     break
             elif once and time.time() > deadline:

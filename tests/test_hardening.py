@@ -244,3 +244,64 @@ def test_instant_open_handles_app_names_starting_with_a_digit():
     from fleetdive import grammar
     assert grammar.instant("Open 1Password.") == ['open "1Password"']
     assert grammar.instant("open the sheet and enter 42") is None
+
+
+class TwoLinks:
+    name = "twolinks"
+
+    def __init__(self):
+        self.log = []
+
+    def observe(self):
+        return {"app": "Office", "elements": {"#1": "Link: CRM", "#2": "Link: Calendar", "#3": "Button: One", "#4": "Button: Plus"}}
+
+    def act(self, cmd):
+        self.log.append(cmd.raw)
+
+
+def test_going_back_and_forth_between_two_screens_hints_then_stops(tmp_path):
+    agent, seen_history = TwoLinks(), []
+
+    def planner(intent, obs):
+        seen_history.append(list(obs.get("history") or []))
+        return ["click #1" if len(agent.log) % 2 == 0 else "click #2"]
+
+    planner.stepwise = True
+    out = run_task("check work", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   dry_run=False, max_rounds=20)
+    assert out["blocked"] == "going back and forth between two screens" and len(agent.log) == 6
+    assert any("back and forth" in h for hist in seen_history for h in hist)     # hinted before stopping
+
+
+def test_alternating_buttons_are_not_mistaken_for_navigation(tmp_path):
+    agent = TwoLinks()
+    seq = ["click #3", "click #4"] * 3 + ['done "ok"']
+    planner = lambda intent, obs: seq[len(agent.log):]
+    out = run_task("1+1+1", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"), dry_run=False)
+    assert out["success"] and len(agent.log) == 6
+
+
+def test_stepwise_repeat_gets_a_hint_then_stops_at_five(tmp_path):
+    agent, hists = TwoLinks(), []
+
+    def planner(intent, obs):
+        hists.append(list(obs.get("history") or []))
+        return ["click #3"]
+
+    planner.stepwise = True
+    out = run_task("press one", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   dry_run=False, max_rounds=20)
+    assert out["blocked"] == "repeated command loop" and len(agent.log) == 5
+    assert any("three times" in h for hist in hists for h in hist)
+
+
+def test_price_table_is_sourced_and_prices_the_served_models():
+    from fleetdive.router import PRICES_FILE, cost_of, load_prices
+    text = PRICES_FILE.read_text(encoding="utf-8")
+    assert "https://fireworks.ai/pricing" in text            # every price has its source
+    prices = load_prices()
+    assert {"deepseek-v4p1-flash-1214-ultrafast", "glm-5p3-flash"} <= set(prices)
+    # 1000 fresh prompt + 1000 cached + 500 completion tokens on DeepSeek V4.1 Flash Standard
+    got = cost_of(prices, "deepseek-v4p1-flash-1214-ultrafast", 2000, 500, cached=1000)
+    assert abs(got - (1000 * 0.30 + 1000 * 0.006 + 500 * 1.20) / 1e6) < 1e-12
+    assert cost_of(prices, "some-unlisted-model", 10, 10) is None    # unlisted stays unmeasured

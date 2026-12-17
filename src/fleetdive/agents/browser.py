@@ -133,11 +133,13 @@ class BrowserAgent:
             tag = loc.evaluate("el => el.tagName")
             if tag == "SELECT":
                 # a dropdown: "type #N \"Archive\"" picks the matching option
-                text = cmd.text or ""
-                try:
-                    loc.select_option(label=text)
-                except Exception:
-                    loc.select_option(value=text)
+                text = (cmd.text or "").strip().lower()
+                opts = loc.evaluate("el => [...el.options].map(o => [o.value, o.label])")
+                pick = next((v for v, lab in opts if text in (v.lower(), lab.lower())), None) or \
+                    next((v for v, lab in opts if text and (text in lab.lower() or lab.lower() in text) and lab), None)
+                if pick is None:
+                    raise RuntimeError(f"no option {cmd.text!r}; options are {[lab for _, lab in opts]}")
+                loc.select_option(value=pick, timeout=3000)
                 loc.dispatch_event("change")
             else:
                 loc.fill(cmd.text or "")

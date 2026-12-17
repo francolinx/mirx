@@ -329,7 +329,11 @@ class WindowsAgent:
     @staticmethod
     def _file_field(win):
         """The file-name box of a Save/Open dialog, or None if this dialog has none."""
-        for c in win.descendants(control_type="Edit"):
+        try:
+            edits = win.descendants(control_type="Edit")
+        except Exception as exc:          # fail closed: an unreadable dialog is never confirmed
+            raise RuntimeError(f"refused: cannot read this dialog ({type(exc).__name__})") from exc
+        for c in edits:
             try:
                 if (c.automation_id() or "") in _FILE_FIELD_IDS:
                     return c
@@ -369,6 +373,10 @@ class WindowsAgent:
         if h != hwnd or not self.is_allowed(h):
             raise RuntimeError(f"refused: {ref} belongs to a window this agent did not launch")
         return h, c, ct
+
+    def reset(self) -> None:
+        """Start each task clean: close what the previous task opened."""
+        self.close()
 
     def close(self) -> None:
         """Close every window this agent opened; dismiss its own save prompts without saving."""
