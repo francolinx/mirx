@@ -252,6 +252,13 @@ def run_task(
             if len(executed) >= 3 and executed[-1] == executed[-2] == executed[-3]:
                 # A stepwise planner saw a fresh screen each time: hint once, stop at five in a row.
                 if not stepwise or (len(executed) >= 5 and len(set(executed[-5:])) == 1):
+                    if stepwise and progress_check is not None and progress_checks < 2:
+                        progress_checks += 1
+                        if progress_check(intent, list(executed)):
+                            step(ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                                               note="repeated command; decider: task already complete"))
+                            done = stop_round = True
+                            break
                     blocked = "repeated command loop"
                     break
                 history.append(f"(note: '{executed[-1]}' was done three times in a row without finishing; "
