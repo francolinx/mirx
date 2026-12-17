@@ -93,6 +93,8 @@
   .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
   .pill.on { background: #d1fae5; color: #047857; } .pill.busy { background: #fef3c7; color: #92400e; }
   @media (prefers-color-scheme: dark) { .pill.on { background: #064e3b; color: #a7f3d0; } .pill.busy { background: #78350f; color: #fde68a; } }
+  .mic { background: var(--chip); color: var(--ink); padding: 12px 14px; }
+  .mic.on { background: var(--bad); color: #fff; }
   .screen { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; color: var(--muted); }
 </style>
 </head>
@@ -105,7 +107,7 @@
   <section>
     <h2>Cost meter</h2>
     <div class="meter" aria-label="Cost meter">
-      <div class="stat"><div class="n" id="mTotal">–</div><div class="l">Spent $</div></div>
+      <div class="stat"><div class="n" id="mTotal">–</div><div class="l">Spent $ (list)</div></div>
       <div class="stat"><div class="n" id="mTokens">0</div><div class="l">Tokens</div></div>
       <div class="stat"><div class="n" id="mModels">0</div><div class="l">Served models</div></div>
       <div class="stat"><div class="n" id="mModel">0</div><div class="l">Model steps</div></div>
@@ -124,6 +126,7 @@
     <h2>New task</h2>
     <form class="task" id="taskForm">
       <input type="text" id="intent" placeholder="Tell the machine what to do…" aria-label="Task" autocomplete="off">
+      <button type="button" id="micBtn" class="mic" aria-label="Speak the task" aria-pressed="false" hidden>🎤</button>
       <button type="submit" id="sendBtn">Run</button>
     </form>
   </section>
@@ -247,7 +250,7 @@ function render(state) {
   const tokens = Object.values(s.by_model || {}).reduce((a, m) => a + (m.tokens || 0), 0);
   document.getElementById("mTokens").textContent = tokens.toLocaleString();
   document.getElementById("mModels").textContent = models.length;
-  document.getElementById("mTotal").title = s.total_cost_usd == null ? "No sourced price table for the served models; tokens are measured" : "";
+  document.getElementById("mTotal").title = s.total_cost_usd == null ? "Served model not in config/prices.toml; tokens are measured" : "List price from fireworks.ai/pricing (config/prices.toml) x measured tokens";
   document.getElementById("mModel").textContent = s.model_steps;
   document.getElementById("mFree").textContent = s.free_steps;
   document.getElementById("mBlocked").textContent = s.blocked;
@@ -279,6 +282,28 @@ document.getElementById("taskForm").onsubmit = async (ev) => {
     input.value = ""; toast("Task sent"); poll();
   } catch (e) { toast("Failed: " + e.message); }
 };
+
+// Speech input: the browser's built-in recognizer fills the task box; you still review and tap Run.
+// No recognizer (or not allowed) -> the mic stays hidden or says so, and typing works as always.
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = document.getElementById("micBtn"), input = document.getElementById("intent");
+  if (!SR) return;
+  mic.hidden = false;
+  let rec = null;
+  const stop = () => { mic.setAttribute("aria-pressed", "false"); mic.classList.remove("on"); rec = null; };
+  mic.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = navigator.language || "en-US";
+    rec.interimResults = true;
+    rec.onresult = (e) => { input.value = Array.from(e.results).map(r => r[0].transcript).join(" ").trim(); };
+    rec.onerror = (e) => { toast(e.error === "not-allowed" ? "Microphone not allowed - type instead" : "Speech failed (" + e.error + ") - type instead"); stop(); };
+    rec.onend = () => { stop(); input.focus(); };
+    mic.setAttribute("aria-pressed", "true"); mic.classList.add("on");
+    try { rec.start(); toast("Listening…"); } catch (err) { toast("Speech unavailable - type instead"); stop(); }
+  };
+})();
 
 if (TOKEN) { poll(); setInterval(poll, 1500); } else {
   document.getElementById("connText").textContent = "add ?token=";

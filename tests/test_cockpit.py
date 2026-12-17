@@ -169,3 +169,42 @@ def test_cockpit_with_browser_and_windows_runners(tmp_path):
         for t in threads:
             t.join(timeout=10)
         d_srv.should_exit = True; o_srv.should_exit = True
+
+
+FAKE_SR = """
+window.webkitSpeechRecognition = class {
+  start() { window.__rec = this; }
+  stop() { this.onend && this.onend(); }
+};
+window.SpeechRecognition = window.webkitSpeechRecognition;
+"""
+
+
+def test_cockpit_speech_fills_the_task_box_and_typing_still_works(tmp_path):
+    from playwright.sync_api import sync_playwright
+    dport = free_port()
+    d_srv, _ = serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), dport)
+    time.sleep(0.8)
+    try:
+        with sync_playwright() as pw:
+            br = pw.chromium.launch()
+            # no recognizer at all: mic hidden, the typed box is the fallback
+            page = br.new_page(viewport={"width": 390, "height": 844})
+            page.add_init_script("delete window.webkitSpeechRecognition; delete window.SpeechRecognition;")
+            page.goto(f"http://127.0.0.1:{dport}/?token={TOKEN}", wait_until="domcontentloaded")
+            assert page.is_hidden("#micBtn") and page.is_editable("#intent")
+            # a recognizer: speaking fills the box, never sends by itself
+            page = br.new_page(viewport={"width": 390, "height": 844})
+            page.add_init_script(FAKE_SR)
+            page.goto(f"http://127.0.0.1:{dport}/?token={TOKEN}", wait_until="domcontentloaded")
+            assert page.is_visible("#micBtn")
+            page.click("#micBtn")
+            assert page.get_attribute("#micBtn", "aria-pressed") == "true"
+            page.evaluate("""window.__rec.onresult({results: [[{transcript: 'In the Sheet, enter 42'}],
+                                                             [{transcript: 'in cell C3.'}]]}); window.__rec.stop();""")
+            assert page.input_value("#intent") == "In the Sheet, enter 42 in cell C3."
+            assert page.get_attribute("#micBtn", "aria-pressed") == "false"
+            assert DispatcherClient(f"http://127.0.0.1:{dport}", TOKEN)._call("GET", "/api/tasks") == []
+            br.close()
+    finally:
+        d_srv.should_exit = True

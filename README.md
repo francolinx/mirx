@@ -122,3 +122,7 @@ tests/                                   offline tests; browser/windows ones are
 scripts/                                 smoke test, parallel fleet, Dota live, meeting live, demo/stop
 samples/                                 saved public match, hero/item tables, fictional meeting transcript
 ```
+
+## Speech input
+
+The cockpit's microphone button uses the browser's built-in speech recognition to fill the task box; you review the text and tap Run. Typing always works. In Chrome the browser may send the audio to its own recognizer service; Fleetdive sends nothing extra. Not tested with a real microphone yet.
