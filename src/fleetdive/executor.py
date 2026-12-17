@@ -49,7 +49,7 @@ def run_task(
     """Run one task. `dry_run=True` logs what would happen and touches nothing.
 
     `progress_check(intent, executed)`: when a stepwise planner starts redoing work it already did
-    (typing the same text again, re-opening the same file), ask once or twice whether the executed
+    (typing the same text again, re-opening the same file), ask (up to four times per task) whether the executed
     commands already complete the task; if so, finish instead of looping."""
     task_id = task_id or uuid.uuid4().hex[:10]
     obs = agent.observe()
@@ -82,6 +82,7 @@ def run_task(
     done_rejections = 0
     failures = 0
     progress_checks = 0
+    annotated: list[str] = []      # executed commands with the label of their target, for the progress check
 
     if getattr(ledger, "on_row", None) is not None:
         on_step = None              # the ledger already streams every row to its callback
@@ -202,10 +203,10 @@ def run_task(
                     blocked = f"stale element {cmd.target}"
                     stop_round = True
                     break
-            if (progress_check is not None and stepwise and source == "planner" and progress_checks < 2
+            if (progress_check is not None and stepwise and source == "planner" and progress_checks < 4
                     and len(executed) >= 4 and cmd.verb in ("type", "press", "open") and cmd.raw in executed):
                 progress_checks += 1
-                finished = progress_check(intent, list(executed))
+                finished = progress_check(intent, list(annotated))
                 row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
                                     note="repeat of earlier work; decider: " + ("task already complete" if finished
                                                                                  else "not complete, continuing"))
@@ -240,6 +241,8 @@ def run_task(
                                 note="dry-run" if dry_run else None)
             step(row)
             executed.append(cmd.raw)
+            label_now = live.get("elements", {}).get(cmd.target or "", "") if cmd.element is not None else ""
+            annotated.append(f"{cmd.raw}  [{label_now[:60]}]" if label_now else cmd.raw)
             history.append(cmd.raw)
             if source == "replay":
                 replay_idx += 1
@@ -252,9 +255,9 @@ def run_task(
             if len(executed) >= 3 and executed[-1] == executed[-2] == executed[-3]:
                 # A stepwise planner saw a fresh screen each time: hint once, stop at five in a row.
                 if not stepwise or (len(executed) >= 5 and len(set(executed[-5:])) == 1):
-                    if stepwise and progress_check is not None and progress_checks < 2:
+                    if stepwise and progress_check is not None and progress_checks < 4:
                         progress_checks += 1
-                        if progress_check(intent, list(executed)):
+                        if progress_check(intent, list(annotated)):
                             step(ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
                                                note="repeated command; decider: task already complete"))
                             done = stop_round = True
@@ -269,9 +272,9 @@ def run_task(
             if nav and len(executed) >= 4 and executed[-1] == executed[-3] and executed[-2] == executed[-4] \
                     and executed[-1] != executed[-2]:
                 if len(executed) >= 6 and executed[-5] == executed[-1] and executed[-6] == executed[-2]:
-                    if progress_check is not None and progress_checks < 2:
+                    if progress_check is not None and progress_checks < 4:
                         progress_checks += 1
-                        if progress_check(intent, list(executed)):
+                        if progress_check(intent, list(annotated)):
                             row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
                                                 note="back and forth; decider: task already complete")
                             step(row)

@@ -74,7 +74,7 @@ Components (all in `src/fleetdive/`):
 | What | Result |
 | --- | --- |
 | Nexus Auto smoke test (WP01) | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`, 0.7–1.2 s) |
-| Tuning suite, live `auto`, Practice Office + local Notepad/Calculator (WP08 baseline 35 tasks -> LOOP31 53 tasks) | 20/35 (57%) -> **53/53 (100%)** at LOOP31 (incl. a Paint save and a desktop prompt-injection chain; the latter passed 4 of 6 standalone attempts at LOOP47) |
+| Tuning suite, live `auto`, Practice Office + local Notepad/Calculator (WP08 baseline 35 tasks -> LOOP31 53 tasks) | 20/35 (57%) -> **53/53 (100%)** at LOOP31 (incl. a Paint save and a desktop prompt-injection chain; the latter passed 5 of 6 standalone attempts at LOOP49) |
 | Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (LOOP15, 18, 24, 27, 30; 9/10 at LOOP12) |
 | Skill replay on the tuning set (LOOP45 refresh of WP11, 53 tasks, Practice Office + local Notepad/Calculator/Paint) | pass 1: 53/53, 3827 tokens/task, 4.18 s median; pass 2 (replay): **53/53, 818 tokens/task, 1.18 s median**, 33 tasks replayed at zero tokens, 0 fallbacks |
 | Cost comparison (WP12 table, LOOP45 inputs) | tokens per successful task 3827 -> 818 (-79%), success 53/53 in both passes; wall per successful task 4.18 s -> 1.18 s |
@@ -109,7 +109,7 @@ Results are on **Practice Office** (local web apps) and the **local Notepad/Calc
 - Fleetdive's dollar cost is a list-price estimate: served ids such as `deepseek-v4p1-flash-1214-ultrafast` are not listed by name and are priced as the nearest listed model; Nexus plan billing may differ. The Skydive price-equivalent is the user's price applied to measured wall time, not Fleetdive's cost and not a bill.
 - Tasks are small office actions on Practice Office and Notepad/Calculator/Paint; the real-app task suite, Nexus Analytics screenshots and the demo video need Franco.
 - `scripts/demo.ps1 -NoBrowser` + `scripts/demo_check.py` + `scripts/stop.ps1` were run end to end (Day 2); the default mode opens the cockpit in your own browser, which the agent never did.
-- Long desktop chains (open, read, rewrite, save) still sometimes lose their place with the current served model (t53 passed 4 of 6 standalone attempts at LOOP47).
+- Long desktop chains (open, read, rewrite, save) still sometimes lose their place with the current served model (t53 passed 5 of 6 standalone attempts at LOOP49).
 
 ## Third-party credits and AI disclosure
 
