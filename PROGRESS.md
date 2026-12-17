@@ -8,7 +8,7 @@ identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run en
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
 from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (53 tasks): 53/53 (100%)** at LOOP31 (52/52 at LOOP27); **held-out 10/10** at LOOP15, LOOP18, LOOP24, LOOP27 (9/10 at LOOP12; never tuned on).
+- **Tuning suite (53 tasks): 53/53 (100%)** at LOOP31 (52/52 at LOOP27); **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price):** $0.000552 -> $0.000173 per successful task (planner only -> with replay, 51/51 each,
   LOOP24 run; FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45); tokens per successful task 3249 -> 987 (-70%). The Skydive
   figure ($0.0053 -> $0.0015) is only a time-based price-equivalent at the user's $4.60/h, never Fleetdive's cost.
@@ -114,6 +114,7 @@ _None yet._
 | LOOP30 | 52/53 (LOOP29) | **10/10 (100%)** | 3821 | Held-out re-run after LOOP25-29 (stale-ref replanning, Paint and save guidance, task setup hook): 10/10, 3968 tokens/task, 3.74 s median. Rubric scored. |
 | LOOP31 | **53/53 (100%)** | 10/10 (LOOP30) | 3826 | Progress check: when a stepwise planner is about to redo a type/press/open it already executed, the decider (Router `auto`, `decide` kind) is asked - from our own executed commands, never from screen text - whether those commands already complete the task; a clear "yes" finishes the task, anything else continues (at most twice per task). A reply cut off mid-line now gets one more planner look instead of ending the task (never executed). t53 (desktop injection chain): 5 of 8 attempts after the change vs 3 of 10 before; full tuning 53/53. |
 | LOOP32 | 53/53 (LOOP31) | 10/10 (LOOP30) | 3826 | Another long-task parallel run after LOOP31 (appended to RESULTS): parallel 37.6 s (2/3 verified) vs sequence 100.7 s (3/3 verified); office-A 29-32 s, office-B 37-44 s, Windows 19-27 s. README, SUBMISSION and DEMO_SCRIPT numbers refreshed to 53/53 and the held-out re-runs. |
+| LOOP33 | 53/53 (LOOP31) | **10/10 (100%)** | 3826 | Held-out re-run after LOOP31's progress check and cut-off-line retry: 10/10, 3975 tokens/task, 3.96 s median. The office-B long chain that failed in LOOP32's parallel phase used 71 of its 80 steps before a 5x repeated click; long chains near the step budget remain the main weakness. |
 
 ## Rubric self-scores
 
