@@ -122,7 +122,7 @@ def test_planner_retries_once_on_empty_reply(tmp_path):
 
 
 def test_planner_prompt_covers_text_reading_and_hostile_screen_text():
-    msgs = planner_mod.build_messages("do x", {"app": "A", "elements": {}})
+    msgs = planner_mod.build_messages("do x", {"app": "A", "elements": {}, "url": "http://127.0.0.1:8770/"})
     sys_prompt = msgs[0]["content"]
     assert "`text:`" in sys_prompt and "ignore your task" in sys_prompt.lower()
     assert "Multi-app tasks" in sys_prompt
@@ -212,3 +212,10 @@ def test_cost_table_parses_wp11_rows_and_writes_table(tmp_path, monkeypatch):
     assert "# WP12: cost comparison" in text
     assert "| with replay (skills on) | 40 | 38/40 (95%) | 1000 | 1053 |" in text
     assert "Skydive price-equivalent" in text and "not measured" in text
+
+
+def test_desktop_observation_prompt_does_not_suggest_practice_office_apps():
+    web = planner_mod.build_messages("do x", {"app": "Mail", "elements": {}, "url": "http://127.0.0.1:8770/mail"})[0]["content"]
+    desk = planner_mod.build_messages("do x", {"app": "Notepad", "elements": {}})[0]["content"]
+    assert "Practice Office" in web and "Cell A1" in web
+    assert "Practice Office" not in desk and "Notepad" in desk and "ctrl+shift+s" in desk

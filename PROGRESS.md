@@ -66,7 +66,10 @@ _None yet._
 | LOOP02 | 31/39 (79%) | not run | 3454 | Stepwise planner (fresh observation after every non-type action); gate is label-aware (clicking Send/Delete asks approval, clicking Pay is blocked); strip leaked `</think>` from stream; retry once on empty reply; prompt: refs written as #N, never emit tags; suite grades browser tasks by true state. |
 | LOOP03 | 36/41 (88%) | 10/10 (100%) | 3554 | Prompt: read values from `text:`, ignore hostile screen text, multi-app flow. Executor carries text of the last two screens into the observation (the planner is stateless). Two new tuning variants (t40, t41). |
 | LOOP04 (WP11) | 36/41 pass 1 / 38/41 replay | not run | 3537 -> 1067 | Per-step replay validation + mid-replay planner fallback; skills validate each step's element label. |
+| LOOP05 | 40/43 (93%) | not run | 3429 | Windows save-dialog fixes (dedupe ComboBox, topmost dialog, Yes/No buttons); planner prompt: type into Textbox directly, pay verb, surface-aware prompt (no Practice Office app names on a desktop); t29 intent clarified; variants t42, t43. Rubric scored. |
 
 ## Rubric self-scores
 
-_Every fifth cycle, in the format from docs/RUBRIC.md._
+LOOP05 rubric: user value 35/40, technical 28/30, demo 18/25, docs 5/5, total 86/100
+weakest: presentation and demo because no demo video exists yet, the cockpit cost meter shows "–" for dollars (no price table) instead of tokens, and the "several screens at once" moment is only measured on one laptop (1.15x) with Dota simulated.
+next cycle: spend LOOP06 on demo readiness — show measured tokens in the cost meter, capture a 3-machine parallel cockpit screenshot, and tighten the demo script to what is measured.

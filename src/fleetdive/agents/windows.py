@@ -135,7 +135,7 @@ class WindowsAgent:
     def _active_hwnd(self) -> int:
         dialogs = self._owned_dialogs()
         if dialogs:
-            return dialogs[-1]["hwnd"]
+            return dialogs[0]["hwnd"]        # EnumWindows is in z-order: the top-most dialog is active
         alive = [h for h in self.owned if any(w["hwnd"] == h for w in _enum_visible())]
         if not alive:
             raise RuntimeError("no window launched by this agent is open; use: open \"Notepad\"")
@@ -172,9 +172,9 @@ class WindowsAgent:
                     except Exception:
                         pass
                     cls_name = c.class_name() or ""
-                    keep = (aid in ("1001", "1148", "1", "2", "1136") and ct in ("Edit", "Button", "ComboBox")
+                    keep = (aid in ("1001", "1148", "1", "2", "1136", "6", "7") and ct in ("Edit", "Button")
                             or (ct == "Edit" and cls_name == "Edit")
-                            or (ct == "Button" and cls_name == "Button" and name_ok(c)))
+                            or (ct == "Button" and name_ok(c) and not aid.startswith("DropDown")))
                     if not keep:
                         continue
                 try:
