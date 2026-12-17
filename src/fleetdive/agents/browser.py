@@ -85,6 +85,7 @@ class BrowserAgent:
         self.context = self._pw.chromium.launch_persistent_context(
             str(self.profile_dir), headless=headless, viewport={"width": 1100, "height": 800})
         self.context.route("**/*", self._guard)
+        self.context.set_default_timeout(5000)     # local pages: a 30 s wait only hides a wrong ref
         self.page = self.context.pages[0] if self.context.pages else self.context.new_page()
         self.page.goto(self.base_url + "/", wait_until="domcontentloaded")
 
@@ -125,6 +126,15 @@ class BrowserAgent:
         return loc.first
 
     def act(self, cmd: Command) -> None:
+        """Run one command; Playwright errors (e.g. filling a button) come back as RuntimeError."""
+        try:
+            self._act(cmd)
+        except RuntimeError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - playwright.Error / TimeoutError
+            raise RuntimeError(f"{type(exc).__name__}: {str(exc).splitlines()[0][:160]}") from exc
+
+    def _act(self, cmd: Command) -> None:
         v = cmd.verb
         if v == "click" or v in ("send", "delete"):
             self._locator(cmd.target or "").click()

@@ -75,6 +75,7 @@ def run_task(
     seen: list[str] = []          # text of earlier screens, so a stateless planner can carry facts
     steps = 0
     done_rejections = 0
+    failures = 0
 
     if getattr(ledger, "on_row", None) is not None:
         on_step = None              # the ledger already streams every row to its callback
@@ -192,8 +193,15 @@ def run_task(
                     row = ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
                                         note=f"failed: {exc}")
                     step(row)
-                    blocked = f"action failed: {exc}"
-                    stop_round = True
+                    failures += 1
+                    # Refusals (sandbox, save path, allow-list) end the task. Ordinary failures
+                    # (an option that no longer exists) go back to a stepwise planner, twice at most.
+                    if "refused" in str(exc) or not stepwise or source != "planner" or failures > 2:
+                        blocked = f"action failed: {exc}"
+                        stop_round = True
+                        break
+                    history.append(f"(that failed: {cmd.raw} -> {str(exc)[:120]}; look at the screen again)")
+                    stop_round = replan = True
                     break
             row = ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
                                 note="dry-run" if dry_run else None)

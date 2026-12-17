@@ -93,6 +93,7 @@ _None yet._
 | LOOP14 | 46/47 (98%) | not run | 3760 | Calculator takes a typed expression: `type #N "17+25="` sends keys to the Calculator window we launched (digits and + - * / = . ( ) % only; anything else refused). t33 11.5 s fail -> 5.0 s pass, t34 4.4 s. Save-dialog guard retries reading a mid-render dialog (pywinauto KeyError) before failing closed; t32 then 3/3. The one failure in the full run was t32 before that fix. |
 
 | LOOP15 | 46/47 (98%) (LOOP14) | 10/10 (100%) | 3760 | Held-out re-run after LOOP12-14 (cannot-outcome, Textbox prompt, Calculator typed expression, dialog retry): 10/10, 4479 tokens/task, 4.29 s median. Rubric scored. |
+| LOOP16 | 46/47 (98%) | not run | 3444 | Ordinary action failures (an option that no longer exists, filling a link) go back to a stepwise planner as "(that failed: ...)", at most twice; refusals (sandbox, save path, allow-list) still end the task. Browser: 5 s default timeout (was 30 s) and Playwright errors surface as RuntimeError. Long-task parallel run after LOOP13-16: parallel 24.9 s vs sequence 75.4 s, 3/3 verified in both (3.02x), though every task now finishes under 30 s (Calculator typing made the Windows task ~18 s). The one tuning failure was t06 hitting the old 30 s fill timeout; 3/3 after. |
 
 ## Rubric self-scores
 

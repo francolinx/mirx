@@ -130,3 +130,14 @@ def test_type_on_a_dropdown_selects_the_option(agent):
     import time; time.sleep(0.4)
     state = agent.page.request.get(agent.base_url + "/api/state", headers=C).json()
     assert "report.txt" in state["files"]["folders"]["Archive"]
+
+
+def test_a_wrong_kind_of_element_fails_fast_as_runtime_error(agent):
+    import time as _t
+    from fleetdive.commands import parse
+    obs = agent.observe()
+    btn = ref(obs, "Link: Mail")
+    t0 = _t.time()
+    with pytest.raises(RuntimeError):
+        agent.act(parse(f'type {btn} "hello"'))           # a link cannot be filled
+    assert _t.time() - t0 < 10

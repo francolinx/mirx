@@ -325,3 +325,30 @@ def test_planner_can_report_it_cannot_do_the_task(tmp_path):
                    store=store, dry_run=False)
     assert not out["success"] and out["blocked"].startswith("could not do it: cannot")
     assert store.get("pay invoice 1042", "Home") is None and store.get("pay invoice 1042") is None
+
+
+class FlakyAgent(TwoLinks):
+    def act(self, cmd):
+        self.log.append(cmd.raw)
+        if cmd.raw == "click #4" and self.log.count("click #4") == 1:
+            raise RuntimeError("no option 'Archive'; options are ['Inbox']")
+        if cmd.raw == "click #2":
+            raise RuntimeError("refused: window was not launched by this agent")
+
+
+def test_ordinary_failure_goes_back_to_the_planner_but_refusals_stop(tmp_path):
+    agent, hists = FlakyAgent(), []
+
+    def planner(intent, obs):
+        hists.append(list(obs.get("history") or []))
+        return ["click #4"] if len(agent.log) < 2 else ['done "ok"']
+
+    planner.stepwise = True
+    out = run_task("move file", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"), dry_run=False)
+    assert out["success"] and agent.log == ["click #4", "click #4"]
+    assert any("that failed" in h for hist in hists for h in hist)
+    agent2 = FlakyAgent()
+    p2 = lambda intent, obs: ["click #2"]
+    p2.stepwise = True
+    out2 = run_task("x", agent2, p2, Policy.load(), ledger_mod.Ledger(tmp_path / "m.jsonl"), dry_run=False)
+    assert out2["blocked"].startswith("action failed: refused") and agent2.log == ["click #2"]
