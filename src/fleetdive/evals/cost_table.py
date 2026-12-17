@@ -11,8 +11,9 @@ Baselines (labelled, never presented as our cost):
   B. Skydive price-equivalent at $8.00 per hour: the figure implied by Franco's own usage
      (about 2 hours of Skydive used about 70% of a weekly allowance), as recorded in docs/HANDOFF.md
      section 7. Again the user's price, not OpenAI's cost.
-Fleetdive's own dollar cost is "not measured" because no sourced per-model price table exists for
-the served models (see DECISIONS.md, WP01). Only measured tokens are reported.
+Fleetdive's own dollar cost comes from measured tokens times config/prices.toml (Fireworks' published
+per-model list prices, source URL in that file); a pass with an unpriced served model says "not measured".
+The Skydive figures are a price-equivalent based on time and are never Fleetdive's cost.
 """
 
 from __future__ import annotations
@@ -37,9 +38,11 @@ def parse_pass(title: str) -> dict | None:
     if not row:
         return None
     cells = [c.strip() for c in row.strip("|").split("|")]
+    usd = cells[7].lstrip("$") if len(cells) > 7 else ""
     return {"tasks": int(cells[1]), "passed": int(cells[2]),
             "success": float(cells[3].rstrip("%")) / 100.0,
-            "tokens_per_task": float(cells[4]), "median_wall_s": float(cells[5])}
+            "tokens_per_task": float(cells[4]), "median_wall_s": float(cells[5]),
+            "usd_per_success": float(usd) if re.fullmatch(r"[0-9.]+", usd) else None}
 
 
 def main() -> int:
@@ -51,10 +54,12 @@ def main() -> int:
         "# WP12: cost comparison", "",
         "Command: `.venv\\Scripts\\python.exe -m fleetdive.evals.cost_table`  ",
         f"Run at: {time.strftime('%Y-%m-%d %H:%M:%S')}. Inputs: the measured WP11 tuning-set passes "
-        "(41 tasks, live `auto`, same task list, same machine). Fleetdive cost is in tokens because no "
-        "sourced per-model price table exists; dollar cost of Fleetdive inference is **not measured**.", "",
-        "| mode | tasks | success | tokens/task | tokens per successful task | median wall s | wall per successful task s |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        f"({p1['tasks']} tasks, live `auto`, same task list, same machine; Practice Office and local Notepad/"
+        "Calculator results). **Fleetdive cost** = measured tokens x Fireworks' published list price for the "
+        "served model (`config/prices.toml`, source https://fireworks.ai/pricing), failed tasks included.", "",
+        "| mode | tasks | success | tokens/task | tokens per successful task | median wall s | "
+        "wall per successful task s | Fleetdive cost per successful task (list price) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     stats = {}
     for label, p in (("without replay (planner only)", p1), ("with replay (skills on)", p2)):
@@ -62,9 +67,11 @@ def main() -> int:
         wall_succ = p["median_wall_s"] / p["success"]
         stats[label] = (tok_succ, wall_succ, p)
         lines.append(f"| {label} | {p['tasks']} | {p['passed']}/{p['tasks']} ({p['success'] * 100:.0f}%) | "
-                     f"{p['tokens_per_task']:.0f} | {tok_succ:.0f} | {p['median_wall_s']} | {wall_succ:.2f} |")
-    lines += ["", "Skydive price-equivalent for the measured wall time (Baseline A and B are the *user's price*, "
-              "not Fleetdive's inference cost and not OpenAI's cost):", "",
+                     f"{p['tokens_per_task']:.0f} | {tok_succ:.0f} | {p['median_wall_s']} | {wall_succ:.2f} | "
+                     + (f"${p['usd_per_success']:.6f} |" if p["usd_per_success"] is not None else "not measured |"))
+    lines += ["", "For comparison only, a **Skydive price-equivalent based on time**: the user's subscription "
+              "price per Skydive-hour applied to Fleetdive's measured wall time. It is *not* Fleetdive's cost, "
+              "not a bill, and not OpenAI's cost:", "",
               "| mode | baseline | price-equivalent per successful task |", "| --- | --- | --- |"]
     for label, (tok_succ, wall_succ, p) in stats.items():
         for bname, rate in SKYDIVE_PER_HOUR.items():
@@ -76,8 +83,8 @@ def main() -> int:
               f"Replay reduced tokens per successful task by {tok_drop * 100:.0f}% "
               f"(success {p1['passed']}/{p1['tasks']} without replay, {p2['passed']}/{p2['tasks']} with replay). "
               f"Wall time per successful task is {stats['with replay (skills on)'][1]:.2f} s with replay vs "
-              f"{stats['without replay (planner only)'][1]:.2f} s without; against Baseline A that is "
-              f"${a_re:.4f} vs ${a_no:.4f} per successful task.", "",
+              f"{stats['without replay (planner only)'][1]:.2f} s without; the time-based Skydive "
+              f"price-equivalent (Baseline A, not Fleetdive's cost) is ${a_re:.4f} vs ${a_no:.4f}.", "",
               "Caveats: the suite runs against Practice Office and the local Notepad/Calculator/Paint windows, "
               "not a person's real apps; the Skydive-equivalent assumes a user's full allowance is valued at the "
               "cap price and that their work is as fast as this suite's tasks; it measures wall time only, not "

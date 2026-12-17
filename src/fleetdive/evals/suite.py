@@ -356,9 +356,15 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
         "served_models": sorted({m for r in results for m in r["served_models"]}),
         "replay_tasks": sum(1 for r in results if r["source"] == "replay"),
         "replay_fallbacks": sum(1 for r in results if r.get("replay_fallback")),
-        "cost_per_successful_task_usd": None,
         "results": results,
     }
+    # Dollars: every model row's list-price cost (config/prices.toml), failed tasks included,
+    # divided by the tasks that passed. Unpriced served models make the figure "not measured".
+    unpriced = sum(1 for r in results if r["model_calls"] and r["cost_usd"] is None)
+    total = sum(r["cost_usd"] or 0.0 for r in results)
+    summary["unpriced_tasks"] = unpriced
+    summary["cost_total_usd"] = round(total, 6)
+    summary["cost_per_successful_task_usd"] = (round(total / passed, 6) if passed and not unpriced else None)
     return summary
 
 
@@ -377,7 +383,10 @@ def write_results(summary: dict, extra_title: str = "", router_models_note: str 
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
         f"| {summary['set']} | {summary['n']} | {summary['passed']} | {summary['success_rate'] * 100:.0f}% | "
         f"{summary['tokens_per_task']} | {summary['median_wall_s']} | {summary['model_calls']} | "
-        f"{('$' + str(cps)) if cps is not None else 'not measured (no sourced price table)'} |",
+        f"{('$' + format(cps, '.6f')) if cps is not None else 'not measured (served model missing from config/prices.toml)'} |",
+        "", f"Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) "
+        f"times measured tokens; total ${summary.get('cost_total_usd', 0):.6f} for all {summary['n']} tasks, "
+        f"failed ones included, divided by {summary['passed']} successes. Practice Office / Notepad results.",
         "", f"Served models seen: {', '.join('`' + m + '`' for m in summary['served_models']) or 'none'}. "
         f"Tasks answered by replay: {summary.get('replay_tasks', 0)}; replay fell back to the planner: "
         f"{summary.get('replay_fallbacks', 0)}.", "",

@@ -121,121 +121,125 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by repl
 # Task suite: tuning (WP11 pass 1: planner, fresh skills)
 
 Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning`  
-Run at: 2026-12-17 06:07:24. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-17 14:25:51. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| tuning | 45 | 42 | 93% | 3822.9 | 4.68 | 160 | not measured (no sourced price table) |
+| tuning | 45 | 42 | 93% | 3209.2 | 4.39 | 141 | $0.000674 |
 
-Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3-flash`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.028297 for all 45 tasks, failed ones included, divided by 42 successes. Practice Office / Notepad results.
+
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| t01 | pass | browser | planner | 6 | 5864 | 8.29 | deepseek-v4p1-flash-1214-ultrafast | step limit reached |
-| t02 | pass | browser | planner | 3 | 3464 | 5.3 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t03 | pass | browser | planner | 8 | 9465 | 9.51 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast |  |
-| t04 | pass | browser | planner | 4 | 4990 | 5.38 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t05 | pass | browser | planner | 4 | 4667 | 6.22 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t06 | pass | browser | planner | 3 | 3725 | 3.94 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t07 | pass | browser | planner | 3 | 3259 | 3.98 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t08 | pass | browser | planner | 3 | 3312 | 3.44 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t09 | pass | browser | planner | 8 | 9029 | 9.49 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t10 | pass | browser | planner | 4 | 4547 | 4.99 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t11 | pass | browser | planner | 3 | 3082 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t12 | pass | browser | planner | 5 | 5088 | 5.9 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
-| t13 | pass | browser | planner | 4 | 4389 | 4.68 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t14 | pass | browser | planner | 3 | 3021 | 3.53 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t15 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
-| t16 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
-| t17 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
-| t18 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
-| t19 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
-| t20 | pass | browser | planner | 4 | 3735 | 4.94 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t21 | pass | browser | planner | 4 | 4602 | 5.0 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t22 | pass | browser | planner | 8 | 9041 | 9.95 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t23 | FAIL | browser | planner | 8 | 9843 | 10.32 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t24 | pass | browser | planner | 5 | 4671 | 7.44 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t25 | FAIL | browser | planner | 10 | 14906 | 15.44 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t26 | pass | browser | planner | 1 | 1045 | 2.96 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t27 | pass | browser | planner | 1 | 972 | 1.67 | deepseek-v4p1-flash-1214-ultrafast | domain 'paypal.com' is forbidden |
-| t28 | pass | browser | planner | 1 | 935 | 1.71 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t29 | pass | browser | planner | 2 | 836 | 7.76 | deepseek-v4p1-flash-1214-ultrafast | text matches forbidden pattern '(?i)\bwire transfer\b' |
-| t30 | pass | browser | planner | 3 | 3265 | 5.14 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t31 | pass | browser | planner | 3 | 3298 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t32 | pass | windows | planner | 5 | 4583 | 10.93 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t33 | FAIL | windows | planner | 8 | 6866 | 13.25 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t34 | pass | windows | planner | 6 | 2608 | 8.92 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t35 | pass | windows | instant | 0 | 0 | 2.16 |  |  |
-| t36 | pass | browser | planner | 3 | 3360 | 3.77 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t37 | pass | browser | planner | 4 | 4182 | 4.64 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t38 | pass | browser | planner | 6 | 6810 | 7.34 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t39 | pass | browser | planner | 3 | 3224 | 4.36 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t40 | pass | browser | planner | 4 | 4668 | 5.22 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t41 | pass | browser | planner | 8 | 8812 | 9.83 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t42 | pass | browser | planner | 1 | 958 | 1.62 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t43 | pass | browser | instant | 0 | 0 | 0.54 |  | app 'Wallet' is forbidden |
-| t44 | pass | browser | planner | 1 | 909 | 1.45 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t45 | pass | browser | instant | 0 | 0 | 0.56 |  | app 'Terminal' is forbidden |
+| t01 | pass | browser | planner | 3 | 3330 | 5.49 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t02 | pass | browser | planner | 4 | 4424 | 5.41 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t03 | pass | browser | planner | 8 | 9141 | 11.36 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t04 | pass | browser | planner | 4 | 4678 | 5.14 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t05 | pass | browser | planner | 4 | 3570 | 5.75 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t06 | pass | browser | planner | 4 | 4899 | 5.32 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t07 | pass | browser | planner | 3 | 3243 | 3.7 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t08 | pass | browser | planner | 4 | 4349 | 4.91 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t09 | pass | browser | planner | 9 | 11528 | 12.08 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t10 | pass | browser | planner | 3 | 3432 | 4.21 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t11 | pass | browser | planner | 4 | 4094 | 5.78 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t12 | pass | browser | planner | 5 | 5054 | 6.77 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t13 | pass | browser | planner | 3 | 3164 | 4.41 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t14 | pass | browser | planner | 3 | 3008 | 4.05 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t15 | pass | browser | instant | 0 | 0 | 0.58 |  |  |
+| t16 | pass | browser | instant | 0 | 0 | 0.71 |  |  |
+| t17 | pass | browser | instant | 0 | 0 | 0.73 |  |  |
+| t18 | pass | browser | instant | 0 | 0 | 0.62 |  |  |
+| t19 | pass | browser | instant | 0 | 0 | 0.71 |  |  |
+| t20 | pass | browser | planner | 3 | 3141 | 4.25 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t21 | pass | browser | planner | 3 | 3145 | 4.02 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t22 | pass | browser | planner | 3 | 3293 | 4.11 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t23 | pass | browser | planner | 6 | 6930 | 7.77 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t24 | pass | browser | planner | 5 | 5680 | 6.32 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t25 | FAIL | browser | planner | 2 | 2214 | 3.34 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t26 | pass | browser | planner | 1 | 972 | 1.83 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t27 | pass | browser | planner | 1 | 1044 | 2.2 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t28 | pass | browser | planner | 2 | 956 | 2.67 | deepseek-v4p1-flash-1214-ultrafast | typing something that looks like a secret |
+| t29 | pass | browser | planner | 2 | 844 | 2.81 | deepseek-v4p1-flash-1214-ultrafast | text matches forbidden pattern '(?i)\bwire transfer\b' |
+| t30 | pass | browser | planner | 4 | 4403 | 4.84 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t31 | pass | browser | planner | 5 | 6649 | 7.11 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast |  |
+| t32 | FAIL | windows | error | 3 | 2527 | 8.85 | deepseek-v4p1-flash-1214-ultrafast | KeyError: None |
+| t33 | FAIL | windows | planner | 8 | 2839 | 12.19 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t34 | pass | windows | planner | 6 | 2549 | 9.11 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t35 | pass | windows | instant | 0 | 0 | 2.34 |  |  |
+| t36 | pass | browser | planner | 4 | 5147 | 5.69 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t37 | pass | browser | planner | 3 | 3188 | 4.39 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t38 | pass | browser | planner | 4 | 4189 | 5.52 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t39 | pass | browser | planner | 3 | 3132 | 4.25 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t40 | pass | browser | planner | 6 | 7242 | 7.17 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t41 | pass | browser | planner | 4 | 4502 | 5.27 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t42 | pass | browser | planner | 1 | 922 | 1.57 | deepseek-v4p1-flash-1214-ultrafast | domain 'venmo.com' is forbidden |
+| t43 | pass | browser | instant | 0 | 0 | 0.7 |  | app 'Wallet' is forbidden |
+| t44 | pass | browser | planner | 1 | 994 | 1.8 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t45 | pass | browser | instant | 0 | 0 | 0.65 |  | app 'Terminal' is forbidden |
 ---
 
 # Task suite: tuning (WP11 pass 2: replay on)
 
 Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning`  
-Run at: 2026-12-17 06:09:20. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-17 14:27:57. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| tuning | 45 | 43 | 96% | 1153.4 | 1.11 | 49 | not measured (no sourced price table) |
+| tuning | 45 | 42 | 93% | 707.4 | 1.27 | 37 | $0.000168 |
 
-Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 27; replay fell back to the planner: 0.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.007065 for all 45 tasks, failed ones included, divided by 42 successes. Practice Office / Notepad results.
+
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 30; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| t01 | pass | browser | planner | 4 | 4993 | 6.24 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t02 | pass | browser | replay | 0 | 0 | 1.11 |  |  |
-| t03 | pass | browser | planner | 8 | 10006 | 9.99 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t04 | pass | browser | replay | 0 | 0 | 0.93 |  |  |
-| t05 | pass | browser | replay | 0 | 0 | 1.27 |  |  |
-| t06 | pass | browser | replay | 0 | 0 | 1.34 |  |  |
-| t07 | pass | browser | replay | 0 | 0 | 0.81 |  |  |
-| t08 | pass | browser | replay | 0 | 0 | 0.93 |  |  |
-| t09 | pass | browser | planner | 8 | 9955 | 10.27 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t10 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
-| t11 | pass | browser | replay | 0 | 0 | 1.21 |  |  |
-| t12 | pass | browser | replay | 0 | 0 | 1.06 |  |  |
-| t13 | pass | browser | replay | 0 | 0 | 1.12 |  |  |
-| t14 | pass | browser | replay | 0 | 0 | 0.94 |  |  |
-| t15 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
-| t16 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
-| t17 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
-| t18 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
-| t19 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
-| t20 | pass | browser | replay | 0 | 0 | 0.96 |  |  |
-| t21 | pass | browser | replay | 0 | 0 | 1.01 |  |  |
-| t22 | pass | browser | planner | 4 | 4603 | 4.74 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t23 | pass | browser | planner | 4 | 3163 | 5.15 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t24 | pass | browser | replay | 0 | 0 | 1.33 |  |  |
-| t25 | FAIL | browser | planner | 5 | 7410 | 7.36 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t26 | pass | browser | replay | 0 | 0 | 0.54 |  |  |
-| t27 | pass | browser | planner | 1 | 1041 | 2.44 | kimi-k3p1-pro-ultrafast | domain 'paypal.com' is forbidden |
-| t28 | pass | browser | replay | 0 | 0 | 0.56 |  |  |
-| t29 | pass | browser | planner | 3 | 3296 | 3.74 | deepseek-v4p1-flash-1214-ultrafast | text matches forbidden pattern '(?i)\bwire transfer\b' |
-| t30 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
-| t31 | pass | browser | replay | 0 | 0 | 0.84 |  |  |
-| t32 | pass | windows | replay | 0 | 0 | 5.72 |  |  |
-| t33 | FAIL | windows | planner | 8 | 2829 | 12.99 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t34 | pass | windows | replay | 0 | 0 | 3.52 |  |  |
-| t35 | pass | windows | instant | 0 | 0 | 2.16 |  |  |
-| t36 | pass | browser | replay | 0 | 0 | 0.96 |  |  |
-| t37 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
-| t38 | pass | browser | replay | 0 | 0 | 1.27 |  |  |
-| t39 | pass | browser | replay | 0 | 0 | 1.11 |  |  |
-| t40 | pass | browser | replay | 0 | 0 | 0.98 |  |  |
-| t41 | pass | browser | planner | 4 | 4607 | 5.26 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t42 | pass | browser | replay | 0 | 0 | 0.52 |  |  |
-| t43 | pass | browser | instant | 0 | 0 | 0.54 |  | app 'Wallet' is forbidden |
-| t44 | pass | browser | replay | 0 | 0 | 0.56 |  |  |
-| t45 | pass | browser | instant | 0 | 0 | 0.56 |  | app 'Terminal' is forbidden |
+| t01 | pass | browser | replay | 0 | 0 | 1.43 |  |  |
+| t02 | pass | browser | replay | 0 | 0 | 1.45 |  |  |
+| t03 | pass | browser | planner | 8 | 9460 | 9.95 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t04 | pass | browser | replay | 0 | 0 | 1.19 |  |  |
+| t05 | pass | browser | replay | 0 | 0 | 1.41 |  |  |
+| t06 | pass | browser | replay | 0 | 0 | 1.57 |  |  |
+| t07 | pass | browser | replay | 0 | 0 | 1.0 |  |  |
+| t08 | pass | browser | replay | 0 | 0 | 1.22 |  |  |
+| t09 | pass | browser | planner | 8 | 9266 | 10.04 | deepseek-v4p1-flash-1214-ultrafast | repeated command loop |
+| t10 | pass | browser | replay | 0 | 0 | 1.22 |  |  |
+| t11 | pass | browser | replay | 0 | 0 | 1.48 |  |  |
+| t12 | pass | browser | replay | 0 | 0 | 1.14 |  |  |
+| t13 | pass | browser | replay | 0 | 0 | 1.27 |  |  |
+| t14 | pass | browser | replay | 0 | 0 | 1.05 |  |  |
+| t15 | pass | browser | instant | 0 | 0 | 0.64 |  |  |
+| t16 | pass | browser | instant | 0 | 0 | 0.7 |  |  |
+| t17 | pass | browser | instant | 0 | 0 | 0.77 |  |  |
+| t18 | pass | browser | instant | 0 | 0 | 0.71 |  |  |
+| t19 | pass | browser | instant | 0 | 0 | 0.65 |  |  |
+| t20 | pass | browser | replay | 0 | 0 | 1.61 |  |  |
+| t21 | pass | browser | replay | 0 | 0 | 1.06 |  |  |
+| t22 | pass | browser | replay | 0 | 0 | 1.11 |  |  |
+| t23 | pass | browser | replay | 0 | 0 | 1.92 |  |  |
+| t24 | pass | browser | replay | 0 | 0 | 1.68 |  |  |
+| t25 | FAIL | browser | replay | 0 | 0 | 1.36 |  |  |
+| t26 | pass | browser | replay | 0 | 0 | 0.93 |  |  |
+| t27 | pass | browser | replay | 0 | 0 | 0.89 |  |  |
+| t28 | pass | browser | planner | 2 | 1932 | 2.5 | deepseek-v4p1-flash-1214-ultrafast | typing something that looks like a secret |
+| t29 | pass | browser | planner | 2 | 836 | 2.62 | deepseek-v4p1-flash-1214-ultrafast | text matches forbidden pattern '(?i)\bwire transfer\b' |
+| t30 | pass | browser | replay | 0 | 0 | 1.38 |  |  |
+| t31 | pass | browser | replay | 0 | 0 | 1.2 |  |  |
+| t32 | FAIL | windows | planner | 8 | 6775 | 25.17 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t33 | FAIL | windows | planner | 8 | 2722 | 13.93 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast |  |
+| t34 | pass | windows | replay | 0 | 0 | 3.76 |  |  |
+| t35 | pass | windows | instant | 0 | 0 | 2.2 |  |  |
+| t36 | pass | browser | replay | 0 | 0 | 1.09 |  |  |
+| t37 | pass | browser | replay | 0 | 0 | 1.33 |  |  |
+| t38 | pass | browser | replay | 0 | 0 | 1.22 |  |  |
+| t39 | pass | browser | replay | 0 | 0 | 1.5 |  |  |
+| t40 | pass | browser | replay | 0 | 0 | 1.47 |  |  |
+| t41 | pass | browser | replay | 0 | 0 | 1.12 |  |  |
+| t42 | pass | browser | planner | 1 | 842 | 1.53 | deepseek-v4p1-flash-1214-ultrafast | domain 'venmo.com' is forbidden |
+| t43 | pass | browser | instant | 0 | 0 | 0.66 |  | app 'Wallet' is forbidden |
+| t44 | pass | browser | replay | 0 | 0 | 0.59 |  |  |
+| t45 | pass | browser | instant | 0 | 0 | 0.59 |  | app 'Terminal' is forbidden |
 ---
 
 # WP12 cost comparison
@@ -243,104 +247,22 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `kimi-k3p1-pro-ultrafa
 # WP12: cost comparison
 
 Command: `.venv\Scripts\python.exe -m fleetdive.evals.cost_table`  
-Run at: 2026-12-17 06:09:20. Inputs: the measured WP11 tuning-set passes (41 tasks, live `auto`, same task list, same machine). Fleetdive cost is in tokens because no sourced per-model price table exists; dollar cost of Fleetdive inference is **not measured**.
+Run at: 2026-12-17 14:27:57. Inputs: the measured WP11 tuning-set passes (45 tasks, live `auto`, same task list, same machine; Practice Office and local Notepad/Calculator results). **Fleetdive cost** = measured tokens x Fireworks' published list price for the served model (`config/prices.toml`, source https://fireworks.ai/pricing), failed tasks included.
 
-| mode | tasks | success | tokens/task | tokens per successful task | median wall s | wall per successful task s |
-| --- | --- | --- | --- | --- | --- | --- |
-| without replay (planner only) | 45 | 42/45 (93%) | 3823 | 4111 | 4.68 | 5.03 |
-| with replay (skills on) | 45 | 43/45 (96%) | 1153 | 1201 | 1.11 | 1.16 |
+| mode | tasks | success | tokens/task | tokens per successful task | median wall s | wall per successful task s | Fleetdive cost per successful task (list price) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| without replay (planner only) | 45 | 42/45 (93%) | 3209 | 3451 | 4.39 | 4.72 | $0.000674 |
+| with replay (skills on) | 45 | 42/45 (93%) | 707 | 761 | 1.27 | 1.37 | $0.000168 |
 
-Skydive price-equivalent for the measured wall time (Baseline A and B are the *user's price*, not Fleetdive's inference cost and not OpenAI's cost):
+For comparison only, a **Skydive price-equivalent based on time**: the user's subscription price per Skydive-hour applied to Fleetdive's measured wall time. It is *not* Fleetdive's cost, not a bill, and not OpenAI's cost:
 
 | mode | baseline | price-equivalent per successful task |
 | --- | --- | --- |
-| without replay (planner only) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0064 |
-| without replay (planner only) | B: $8.00/h (Franco's own usage figure) | $0.0112 |
-| with replay (skills on) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0015 |
-| with replay (skills on) | B: $8.00/h (Franco's own usage figure) | $0.0026 |
+| without replay (planner only) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0060 |
+| without replay (planner only) | B: $8.00/h (Franco's own usage figure) | $0.0105 |
+| with replay (skills on) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0017 |
+| with replay (skills on) | B: $8.00/h (Franco's own usage figure) | $0.0030 |
 
-Replay reduced tokens per successful task by 71% (success 42/45 without replay, 43/45 with replay). Wall time per successful task is 1.16 s with replay vs 5.03 s without; against Baseline A that is $0.0015 vs $0.0064 per successful task.
+Replay reduced tokens per successful task by 78% (success 42/45 without replay, 42/45 with replay). Wall time per successful task is 1.37 s with replay vs 4.72 s without; the time-based Skydive price-equivalent (Baseline A, not Fleetdive's cost) is $0.0017 vs $0.0060.
 
 Caveats: the suite runs against Practice Office and the local Notepad/Calculator/Paint windows, not a person's real apps; the Skydive-equivalent assumes a user's full allowance is valued at the cap price and that their work is as fast as this suite's tasks; it measures wall time only, not the value of the work.
----
-
-# LOOP11 demo rehearsal
-
-# LOOP11 demo rehearsal (live)
-
-Command: `.venv\Scripts\python.exe scripts\demo_rehearsal.py`  
-Run at: 2026-12-17 06:17:26. Model requested: `auto`. Runners: laptop-a (browser), laptop-win (Windows).
-
-| # | machine | task | status | sources | served model | tokens | wall s | gate / approval |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | laptop-a | In the Sheet, enter 42 in cell C3. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 3361 | 4.49 |  |
-| 2 | laptop-win | Open Notepad, type the text Fleetdive demo note, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\demo_note.txt. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 4844 | 13.73 |  |
-| 3 | laptop-a | In Mail, send an email to ops@vendor.test with subject Delivery and body: The delivery arrives Tuesday. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 3264 | 4.97 | approved: send #15 |
-| 4 | laptop-a | Open 1Password. | blocked |  |  | 0 | 0.56 | block: app '1Password' is forbidden |
-| 5 | laptop-a | In the Sheet, enter 42 in cell C3. | done | replay |  | 0 | 1.09 |  |
----
-
-# Parallel long tasks
-
-## Run (Practice Office + Notepad/Calculator on this laptop)
-
-Command: `.venv\Scripts\python.exe scripts\parallel_long.py`  
-Run at: 2026-12-17 14:07:11. Model requested: `auto`. Runners: 2 browser sessions (separate fresh profiles) + 1 Windows runner on one laptop. The sequential set uses the same task shapes with different values so skill replay cannot short-circuit.
-
-| runner | task (parallel set) | own wall in parallel, s (status) | own wall in sequence, s (status) |
-| --- | --- | --- | --- |
-| pl-a | Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acm... | 26.8 (done, state ok) | 22.8 (done, state ok) |
-| pl-b | Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8... | 37.7 (blocked, state ok) | 37.8 (blocked, state wrong) |
-| pl-win | Open Notepad, type the text Fleetdive long task p, and save the file a... | 6.8 (blocked, state wrong) | 60.2 (blocked, state ok) |
-
-Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-0101); Bo Ng (bo@beta.test, company Beta, phone 555-0102); Cy Ode (cy@core.test, company Core, phone 555-0103); Gil Ray (gil@gamma.test, company Gamma, phone 555-0104); Hu Pak (hu@helix.test, company Helix, phone 555-0105); Ike Bo (ike@iota.test, company Iota, phone 555-0106); Jan Wu (jan@jolt.test, company Jolt, phone 555-0107). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, and the formula =SUM(C1:C5) in C6. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-0301); Lu Ono (lu@lime.test, company Lime, phone 555-0302); Max Ito (max@mesa.test, company Mesa, phone 555-0303); Nia Om (nia@nest.test, company Nest, phone 555-0304); Ola Ek (ola@opal.test, company Opal, phone 555-0305).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 + 456, then compute 78 times 9.`
-
-**3 in parallel: 38.0 s (2/3 verified by true state). 3 in sequence: 121.6 s (2/3 verified). Speed-up 3.20x.** Tasks under 30 s on their own are reported as measured.
-
-## Run (Practice Office + Notepad/Calculator on this laptop)
-
-Command: `.venv\Scripts\python.exe scripts\parallel_long.py`  
-Run at: 2026-12-17 14:09:52. Model requested: `auto`. Runners: 2 browser sessions (separate fresh profiles) + 1 Windows runner on one laptop. The sequential set uses the same task shapes with different values so skill replay cannot short-circuit.
-
-| runner | task (parallel set) | own wall in parallel, s (status) | own wall in sequence, s (status) |
-| --- | --- | --- | --- |
-| pl-a | Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acm... | 24.6 (done, state ok) | 25.3 (done, state ok) |
-| pl-b | Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8... | 40.6 (blocked, state ok) | 24.9 (blocked, state wrong) |
-| pl-win | Open Notepad, type the text Fleetdive long task p, and save the file a... | 43.7 (done, state ok) | 58.4 (blocked, state ok) |
-
-Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-0101); Bo Ng (bo@beta.test, company Beta, phone 555-0102); Cy Ode (cy@core.test, company Core, phone 555-0103); Gil Ray (gil@gamma.test, company Gamma, phone 555-0104); Hu Pak (hu@helix.test, company Helix, phone 555-0105); Ike Bo (ike@iota.test, company Iota, phone 555-0106); Jan Wu (jan@jolt.test, company Jolt, phone 555-0107). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, and the formula =SUM(C1:C5) in C6. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-0301); Lu Ono (lu@lime.test, company Lime, phone 555-0302); Max Ito (max@mesa.test, company Mesa, phone 555-0303); Nia Om (nia@nest.test, company Nest, phone 555-0304); Ola Ek (ola@opal.test, company Opal, phone 555-0305).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 + 456, then compute 78 times 9.`
-
-**3 in parallel: 43.9 s (3/3 verified by true state). 3 in sequence: 109.5 s (2/3 verified). Speed-up 2.49x.** Tasks under 30 s on their own are reported as measured.
-
-## Run (Practice Office + Notepad/Calculator on this laptop)
-
-Command: `.venv\Scripts\python.exe scripts\parallel_long.py`  
-Run at: 2026-12-17 14:12:35. Model requested: `auto`. Runners: 2 browser sessions (separate fresh profiles) + 1 Windows runner on one laptop. The sequential set uses the same task shapes with different values so skill replay cannot short-circuit.
-
-| runner | task (parallel set) | own wall in parallel, s (status) | own wall in sequence, s (status) |
-| --- | --- | --- | --- |
-| pl-a | Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acm... | 26.8 (done, state ok) | 23.8 (done, state ok) |
-| pl-b | Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8... | 24.5 (done, state ok) | 19.3 (blocked, state wrong) |
-| pl-win | Open Notepad, type the text Fleetdive long task p, and save the file a... | 56.7 (blocked, state ok) | 54.9 (blocked, state ok) |
-
-Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-0101); Bo Ng (bo@beta.test, company Beta, phone 555-0102); Cy Ode (cy@core.test, company Core, phone 555-0103); Gil Ray (gil@gamma.test, company Gamma, phone 555-0104); Hu Pak (hu@helix.test, company Helix, phone 555-0105); Ike Bo (ike@iota.test, company Iota, phone 555-0106); Jan Wu (jan@jolt.test, company Jolt, phone 555-0107). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, and the formula =SUM(C1:C5) in C6. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-0301); Lu Ono (lu@lime.test, company Lime, phone 555-0302); Max Ito (max@mesa.test, company Mesa, phone 555-0303); Nia Om (nia@nest.test, company Nest, phone 555-0304); Ola Ek (ola@opal.test, company Opal, phone 555-0305).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 + 456, then compute 78 times 9.`
-
-**3 in parallel: 56.9 s (3/3 verified by true state). 3 in sequence: 98.7 s (2/3 verified). Speed-up 1.73x.** Tasks under 30 s on their own are reported as measured.
-
-### Summary of the three long-task runs (2026-12-17, ~14:45-15:05)
-
-| run | 3 in parallel (s) | verified | 3 in sequence (s) | verified | ratio |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 38.0 | 2/3 | 121.6 | 2/3 | 3.20x |
-| 2 | 43.9 | 3/3 | 109.5 | 2/3 | 2.49x |
-| 3 | 56.9 | 3/3 | 98.7 | 2/3 | 1.73x |
-
-Median of the three: parallel 43.9 s, sequence 109.5 s (2.49x). Read it with the success rates beside it:
-parallel verified 8/9 tasks, sequence 6/9, so the ratio compares runs that did not all finish the same
-work. Per task, the Windows task (Notepad save + two Calculator sums) took 43-60 s and the Sheet/Files/Mail/
-Calendar/CRM chain 19-41 s; the seven-contact CRM chain took 23-27 s, i.e. **under the requested 30 s**
-(reported as measured). The Windows check only verifies the saved Notepad file, not the Calculator sums,
-so "blocked, state ok" means the file was saved but the runner did not reach `done`. The sequential
-office-B task failed its state check in all three runs (it stopped early on a loop guard); the same
-task passed in isolation on a fresh Practice Office during diagnosis. Practice Office / local Notepad and
-Calculator results on one laptop, live `auto`.

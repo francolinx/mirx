@@ -76,9 +76,10 @@ Components (all in `src/fleetdive/`):
 | Nexus Auto smoke test (WP01) | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`, 0.7–1.2 s) |
 | Tuning suite, live `auto` (WP08 baseline 35 tasks -> LOOP08 45 tasks) | 20/35 (57%) -> **44/45 (98%)** (fresh-skill pass for the replay comparison: 42/45, 93%) |
 | Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (re-run after LOOP08) |
-| Skill replay on the tuning set (LOOP09 refresh of WP11, 45 tasks) | pass 1: 42/45, 3823 tokens/task, 4.68 s median; pass 2 (replay): **43/45, 1153 tokens/task, 1.11 s median**, 27 tasks replayed at zero tokens, 0 fallbacks |
-| Cost comparison (WP12 table, LOOP09 inputs) | tokens per successful task 4111 -> 1201 (-71%); wall per successful task 5.03 s -> 1.16 s; Skydive price-equivalent (Baseline A, $4.60/h, the user's price) $0.0064 -> $0.0015 per successful task |
-| Fleetdive's own dollar cost | **not measured** — no sourced per-model price table for the served models; tokens are reported instead |
+| Skill replay on the tuning set (Day 2 refresh of WP11, 45 tasks, Practice Office + local Notepad/Calculator) | pass 1: 42/45, 3209 tokens/task, 4.39 s median; pass 2 (replay): **42/45, 707 tokens/task, 1.27 s median**, 30 tasks replayed at zero tokens, 0 fallbacks |
+| Cost comparison (WP12 table, Day 2 inputs) | tokens per successful task 3451 -> 761 (-78%), success 42/45 in both passes; wall per successful task 4.72 s -> 1.37 s |
+| Fleetdive's own dollar cost (list price) | **$0.000674 -> $0.000168 per successful task** (planner only -> with replay, 42/45 each): measured tokens x Fireworks' published per-model list prices in `config/prices.toml` (source https://fireworks.ai/pricing; served ids mapped to the nearest listed model, see that file) |
+| Skydive price-equivalent based on time (not Fleetdive's cost) | the user's $4.60 per Skydive-hour applied to Fleetdive's measured wall time: $0.0060 -> $0.0017 per successful task; a comparison of time, not a bill |
 | Parallel fleet on one laptop (WP10) | 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done |
 | Dota coach live on simulated state (WP14) | 7 tips kept, 0 rejected by the fact validator (earlier run with a narrower word list rejected 1 tip) |
 | Dota match review, public match 9149377385 (WP15) | validator passed; saved in `docs/figures/match_review_9149377385.md` |
@@ -101,7 +102,7 @@ Results are on **Practice Office** (local web apps) and the **local Notepad/Calc
 - iPhone Mirroring is a plan plus a tested screenshot-observe path (`docs/IPHONE_MIRRORING.md`); the mirroring window itself was not driven.
 - The Dota bridge, coach and review ran on simulated GSI state and a saved OpenDota match; no real game client, Lua bot script or local lobby match was tested.
 - Speech-to-text / push-to-talk is not built; the cockpit takes typed tasks.
-- Cost in dollars for Fleetdive inference is not measured (no sourced price table); the Skydive price-equivalent is the user's price applied to measured wall time, not a bill.
+- Fleetdive's dollar cost is a list-price estimate: served ids such as `deepseek-v4p1-flash-1214-ultrafast` are not listed by name and are priced as the nearest listed model; Nexus plan billing may differ. The Skydive price-equivalent is the user's price applied to measured wall time, not Fleetdive's cost and not a bill.
 - Tasks are small office actions on Practice Office and Notepad/Calculator/Paint; the real-app task suite, Nexus Analytics screenshots and the demo video need Franco.
 - `scripts/demo.ps1` was syntax-checked but not executed end to end unattended (it opens a browser window on Franco's desktop).
 
