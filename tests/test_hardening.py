@@ -438,3 +438,12 @@ def test_task_cost_is_never_a_partial_sum():
     assert task_cost([priced, priced]) == 0.002
     assert task_cost([priced, {"prompt_tokens": 50, "cost_usd": None}]) is None    # one unpriced call
     assert task_cost([]) is None
+
+
+def test_meter_withholds_a_partial_dollar_total():
+    from fleetdive.ledger import summarize
+    rows = [{"kind": "plan", "served_model": "a", "prompt_tokens": 10, "completion_tokens": 1, "cost_usd": 0.001},
+            {"kind": "plan", "served_model": "b", "prompt_tokens": 10, "completion_tokens": 1, "cost_usd": None}]
+    s = summarize(rows)
+    assert s["total_cost_usd"] is None and s["unpriced_calls"] == 1
+    assert summarize(rows[:1])["total_cost_usd"] == 0.001

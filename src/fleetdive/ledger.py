@@ -64,7 +64,7 @@ def summarize(rows: Iterable[dict]) -> dict:
     """Totals for the cost meter. Cost stays None when no row carries a cost."""
     by_model: dict[str, dict] = defaultdict(lambda: {"calls": 0, "tokens": 0, "cost_usd": None})
     by_kind: dict[str, int] = defaultdict(int)
-    blocked = free_steps = model_steps = 0
+    blocked = free_steps = model_steps = unpriced = 0
     for row in rows:
         kind = row.get("kind") or "?"
         by_kind[kind] += 1
@@ -77,14 +77,17 @@ def summarize(rows: Iterable[dict]) -> dict:
             m["tokens"] += (row.get("prompt_tokens") or 0) + (row.get("completion_tokens") or 0)
             if row.get("cost_usd") is not None:
                 m["cost_usd"] = round((m["cost_usd"] or 0.0) + float(row["cost_usd"]), 8)
+            elif row.get("prompt_tokens"):
+                unpriced += 1
         elif kind in ("instant", "replay"):
             free_steps += 1
     costs = [m["cost_usd"] for m in by_model.values() if m["cost_usd"] is not None]
     return {
+        "unpriced_calls": unpriced,      # > 0 means the dollar total would be partial, so it is withheld
         "by_kind": dict(by_kind),
         "model_steps": model_steps,
         "free_steps": free_steps,
         "blocked": blocked,
         "by_model": {k: dict(v) for k, v in by_model.items()},
-        "total_cost_usd": round(sum(costs), 6) if costs else None,
+        "total_cost_usd": round(sum(costs), 6) if costs and not unpriced else None,
     }

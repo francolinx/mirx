@@ -256,7 +256,7 @@ function render(state) {
   const tokens = Object.values(s.by_model || {}).reduce((a, m) => a + (m.tokens || 0), 0);
   document.getElementById("mTokens").textContent = tokens.toLocaleString();
   document.getElementById("mModels").textContent = models.length;
-  document.getElementById("mTotal").title = s.total_cost_usd == null ? "Served model not in config/prices.toml; tokens are measured" : "List price from fireworks.ai/pricing (config/prices.toml) x measured tokens";
+  document.getElementById("mTotal").title = s.total_cost_usd == null ? (s.unpriced_calls ? s.unpriced_calls + " call(s) by a model not in config/prices.toml; a partial dollar total is not shown" : "No priced model calls yet; tokens are measured") : "List price from fireworks.ai/pricing (config/prices.toml) x measured tokens";
   document.getElementById("mModel").textContent = s.model_steps;
   document.getElementById("mFree").textContent = s.free_steps;
   document.getElementById("mBlocked").textContent = s.blocked;
