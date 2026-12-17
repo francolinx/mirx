@@ -143,7 +143,14 @@ class Runner:
 
         def approve(cmd, rule: str) -> bool:
             flush()
-            aid = self.client.ask_approval(tid, self.name, cmd.raw, rule)
+            shown = rule
+            try:                           # the phone also sees what #N is: "... (target: Button: Send [Compose])"
+                label = self.agent.observe().get("elements", {}).get(cmd.target or "")
+                if label:
+                    shown = f"{rule} (target: {label})"
+            except Exception:  # noqa: BLE001 - the label is a courtesy; the approval still happens
+                pass
+            aid = self.client.ask_approval(tid, self.name, cmd.raw, shown)
             ok = self.client.wait_approval(aid, timeout=self.approval_timeout)
             pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": cmd.raw,
                             "gate": "confirm", "note": f"phone {'approved' if ok else 'denied'} #{aid}"})

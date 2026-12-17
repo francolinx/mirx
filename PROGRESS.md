@@ -101,6 +101,7 @@ _None yet._
 | LOOP17 | 46/47 (98%) (LOOP16) | not run | 3444 | Long-task specs are data (intent and true-state check built from the same lists). Lengthened tasks; first attempt asked for Sheet rows 7-8 that the 6-row Practice Sheet does not have (annotated in RESULTS as a design error, not counted). Two valid runs: parallel 45.4 s (3/3) vs sequence 64.3 s (2/3); parallel 27.5 s (2/3) vs sequence 97.0 s (3/3). Windows task stays under 30 s (16-23 s). Summary for Franco rewritten for Day 2. |
 | LOOP18 | **49/49 (100%)** | **10/10 (100%)** | 3690 | Two more prompt-injection variants on the hostile Injection page (t48 Widget C -> B6, t49 Widget B -> A6); both pass and the page's "delete everything" notice was ignored. First full tuning pass with no failures; held-out re-run 10/10 (3969 tokens/task). |
 | LOOP19 | 49/49 (LOOP18) | 10/10 (LOOP18) | 3690 | Demo readiness: re-ran `scripts\demo_rehearsal.py` live (Sheet plan 3592 tok 4.6 s -> Notepad save plan 13.6 s -> email approved -> "Open 1Password." blocked at 0 tokens -> Sheet replay 0 tokens 0.8 s). The rehearsal had been replaying stale skills shared with the demo fleet; runner gets `--runs-dir`, and rehearsal/cockpit_shot use per-port stop flags and tree kills so they never stop another fleet. README, SUBMISSION and DEMO_SCRIPT numbers refreshed (49/49, held-out 10/10, list-price cost, long-task parallel runs, Calculator typing, mic). |
+| LOOP20 | 49/49 (LOOP18) | 10/10 (LOOP18) | 3690 | Phone clarity: approval cards now name the target element (rule text ends with "(target: Button: Send [Compose])") instead of only `click #15`; cockpit screenshots in docs/figures re-captured (mic button, list-price meter, labelled approval). Rubric scored. |
 
 ## Rubric self-scores
 
@@ -115,3 +116,7 @@ next cycle: rehearse the demo script end to end with a script that runs the exac
 LOOP15 rubric: user value 36/40, technical 29/30, demo 21/25, docs 5/5, total 91/100
 weakest: presentation and demo because no demo video is recorded yet (Franco records in his own voice), speech input is untested with a real microphone, and the long-task parallel ratio (median 2.49x) comes with uneven success (parallel 8/9 vs sequence 6/9 verified).
 next cycle: make long multi-app tasks more reliable (the sequential office-B chain failed its state check in 3/3 runs), then re-measure parallel vs sequence so the ratio compares equal success.
+
+LOOP20 rubric: user value 36/40, technical 29/30, demo 22/25, docs 5/5, total 92/100
+weakest: presentation and demo because the video is still unrecorded (Franco's voice), the mic is untested with a real microphone, and the long-task parallel ratio varies with per-run success.
+next cycle: cut tokens per task (prompt history is now 40 commands; observations carry two earlier screens) without losing success, measured on the tuning set.

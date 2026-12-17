@@ -127,6 +127,7 @@ def test_cockpit_with_browser_and_windows_runners(tmp_path):
                 print("TASK", x["id"], x["intent"], x["status"], (x["result"] or "")[:260])
         assert tasks[t1] == "done" and tasks[t2] == "done"
         assert state["approvals"] and "send/delete" in state["approvals"][0]["rule"]
+        assert "target: Button: Send" in state["approvals"][0]["rule"]        # the phone sees what #N is
         machines_in_ledger = {r["machine"] for r in state["ledger"]}
         assert {"laptop-browser", "laptop-win"} <= machines_in_ledger
         assert any(r["kind"] == "plan" and r["served_model"] == "m-auto" for r in state["ledger"])
