@@ -47,6 +47,27 @@ def test_notepad_types_and_saves_a_note_inside_runs(tmp_path):
             target.unlink()
 
 
+def test_notepad_save_outside_runs_is_refused(tmp_path):
+    agent = WindowsAgent()
+    outside = tmp_path / "must_not_exist.txt"          # outside the repository
+    try:
+        agent.act(parse('open "Notepad"'))
+        obs = agent.observe()
+        agent.act(parse(f'type {ref(obs, "Textbox:")} "should not be saved"'))
+        agent.act(parse("press ctrl+shift+s"))
+        time.sleep(1.0)
+        obs = agent.observe()
+        assert "dialog" in obs["app"].lower()
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(f'type {ref(obs, "Textbox: File name")} "{outside}"'))
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(f'click {ref(agent.observe(), "Button: Save")}'))   # default name, not in runs/
+        time.sleep(0.5)
+        assert not outside.exists()
+    finally:
+        agent.close()
+
+
 def test_calculator_computes_a_sum():
     agent = WindowsAgent()
     try:

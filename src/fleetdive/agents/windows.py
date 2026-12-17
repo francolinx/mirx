@@ -1,12 +1,15 @@
 """Windows desktop agent: UI Automation on windows it launched itself.
 
-Allow-list: the agent only acts on windows it launched (tracked by window handle and process id)
-from Notepad, Calculator or Paint. Any other window is refused, even if it is visible.
+Allow-list: the agent only acts on windows it launched (tracked by window handle) from Notepad,
+Calculator or Paint, and only after the window is identified by the executable behind it. Any other
+window is refused, even if it is visible. File dialogs may only confirm a path inside runs/.
 """
 
 from __future__ import annotations
 
 import ctypes
+import os
+import pathlib
 import subprocess
 import time
 from ctypes import wintypes
@@ -18,7 +21,23 @@ ALLOWED_APPS = {
     "calculator": ("calc.exe", "Calculator"),
     "paint": ("mspaint.exe", "Paint"),
 }
-ALLOWED_EXES = {"notepad.exe", "calculatorapp.exe", "calc.exe", "mspaint.exe", "applicationframehost.exe"}
+# The executable that must own the window (Calculator is a UWP app: its frame belongs to the shared
+# ApplicationFrameHost, so it is identified by the CalculatorApp.exe core window hosted inside it).
+APP_EXE = {"notepad": "notepad.exe", "calculator": "calculatorapp.exe", "paint": "mspaint.exe"}
+RUNS_DIR = pathlib.Path(__file__).resolve().parents[3] / "runs"
+_FILE_FIELD_IDS = ("1001", "1148")
+
+
+def save_path_allowed(text: str, root: pathlib.Path = RUNS_DIR) -> bool:
+    """A file dialog may confirm only an absolute path that resolves inside root (runs/)."""
+    text = (text or "").strip().strip('"')
+    if not text or not os.path.isabs(text) or text.startswith("\\\\"):
+        return False
+    try:
+        pathlib.Path(text).resolve().relative_to(pathlib.Path(root).resolve())
+        return True
+    except (ValueError, OSError):
+        return False
 ROLE = {
     "Button": "Button", "Edit": "Textbox", "Document": "Textbox", "Text": "Text",
     "MenuItem": "MenuItem", "CheckBox": "CheckBox", "RadioButton": "RadioButton",
@@ -60,11 +79,47 @@ def hwnd_owner(hwnd: int) -> int:
 
 
 def _exe_name(pid: int) -> str:
-    try:
-        from pywinauto import Application
-        return (Application(backend="uia").connect(process=pid).process_module() or "").lower()
-    except Exception:
+    """Executable file name of a process (lower case), '' if it cannot be read."""
+    k32 = ctypes.windll.kernel32
+    h = k32.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
         return ""
+    try:
+        buf = ctypes.create_unicode_buffer(520)
+        size = wintypes.DWORD(520)
+        if not k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+            return ""
+        return os.path.basename(buf.value).lower()
+    finally:
+        k32.CloseHandle(h)
+
+
+def _child_pids(hwnd: int) -> set[int]:
+    pids: set[int] = set()
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    def cb(h, _l):
+        pid = wintypes.DWORD()
+        _user32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        pids.add(pid.value)
+        return True
+
+    _user32.EnumChildWindows(hwnd, cb, 0)
+    return pids
+
+
+def identify(w: dict, app: str, exe_of=_exe_name, child_pids=_child_pids) -> bool:
+    """True only if window w really is the allowed app: its own process, or (Calculator) the
+    process of the core window it hosts, is that app's executable. The shared frame host alone
+    is never enough."""
+    want = APP_EXE.get(app)
+    if not want:
+        return False
+    if exe_of(w["pid"]) == want:
+        return True
+    if app == "calculator" and w["title"].strip() == "Calculator":
+        return any(exe_of(p) == want for p in child_pids(w["hwnd"]) if p != w["pid"])
+    return False
 
 
 class WindowsAgent:
@@ -98,15 +153,17 @@ class WindowsAgent:
                         found.append(w)
             if found:
                 time.sleep(1.2)          # let splash/launcher windows settle
-                alive = [w for w in _enum_visible() if any(f["hwnd"] == w["hwnd"] for f in found)]
+                alive = [w for w in _enum_visible()
+                         if any(f["hwnd"] == w["hwnd"] for f in found) and identify(w, key)]
                 if alive:
                     for w in alive:
                         self.owned[w["hwnd"]] = key
-                        self.allowed_pids.add(w["pid"])
-                    self.allowed_pids.add(proc.pid)
+                        if _exe_name(w["pid"]) == APP_EXE[key]:
+                            self.allowed_pids.add(w["pid"])     # never the shared frame host
                     self._active = alive[-1]["hwnd"]
                     time.sleep(0.4)
                     return self._active
+                found = []
             time.sleep(0.25)
         raise RuntimeError(f"launched {exe} but no {token} window appeared")
 
@@ -228,6 +285,8 @@ class WindowsAgent:
             raise RuntimeError("refused: the Windows agent has no browser; use the browser agent")
         hwnd = self._active_hwnd()
         win = self._wrapper(hwnd)
+        if hwnd not in self.owned:
+            self._guard_file_dialog(win, cmd, hwnd)
         if v in ("click", "send", "delete"):
             _, c, ct = self._ref(cmd.target or "", hwnd)
             if ct == "MenuItem":
@@ -266,6 +325,42 @@ class WindowsAgent:
         else:
             raise RuntimeError(f"windows agent cannot do {v}")
         time.sleep(0.35)
+
+    @staticmethod
+    def _file_field(win):
+        """The file-name box of a Save/Open dialog, or None if this dialog has none."""
+        for c in win.descendants(control_type="Edit"):
+            try:
+                if (c.automation_id() or "") in _FILE_FIELD_IDS:
+                    return c
+            except Exception:
+                continue
+        return None
+
+    def _guard_file_dialog(self, win, cmd: Command, hwnd: int) -> None:
+        """Save-path guard: a file dialog may only be confirmed with a path inside runs/."""
+        field = self._file_field(win)
+        if field is None:
+            return
+        v = cmd.verb
+        if v == "type":
+            _, c, _ct = self._ref(cmd.target or "", hwnd)
+            if c is field or (c.automation_id() or "") in _FILE_FIELD_IDS:
+                if not save_path_allowed(cmd.text or ""):
+                    raise RuntimeError(f"refused: file dialogs may only use a full path inside {RUNS_DIR}")
+            return
+        confirming = v == "press" and "enter" in (cmd.target or "").lower()
+        if v in ("click", "send", "delete"):
+            _, c, ct = self._ref(cmd.target or "", hwnd)
+            name = (c.window_text() or "").strip().lower()
+            confirming = ct == "Button" and name not in ("cancel", "no") and (c.automation_id() or "") != "2"
+        if confirming:
+            try:
+                value = str(field.iface_value.CurrentValue or "")
+            except Exception:
+                value = field.window_text() or ""
+            if not save_path_allowed(value):
+                raise RuntimeError(f"refused: file dialog path {value!r} is outside {RUNS_DIR}")
 
     def _ref(self, ref: str, hwnd: int):
         if ref not in self._refs:

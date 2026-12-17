@@ -61,6 +61,13 @@ _None yet._
 
 - A stray file `Hello from Fleetdive 17.txt` in `Documents/hackathon/nvidia/runway incrusion/` was saved there by a Notepad probe (Notepad remembered that folder). It is harmless and safe to delete; auto mode blocked me from deleting a file outside the repo.
 
+## Day 2 (resumed 13:27 Thu 17 Dec; new stop time 20:00)
+
+| Item | Status | Commit | Notes |
+| --- | --- | --- | --- |
+| FIX01 save-path guard | done | FIX01 | Windows agent: in any file dialog, typing a file name or confirming (Save/Open/Enter) is refused unless the path is absolute and resolves inside `runs/`. Offline tests with fake dialog controls + a real Notepad test that tries to save to a temp folder outside the repo and is refused (no file created). The stray file from the night run was not deleted. |
+| FIX02 narrow Windows allow-list | done | FIX01 (same commit) | Removed the blanket ApplicationFrameHost allowance. A launched window is owned only if its process is the app's executable; Calculator's frame is accepted only when it is titled Calculator and hosts a CalculatorApp.exe core window. The frame host pid is never added to the allowed pids. Offline identify tests + real Calculator test pass. |
+
 ## Hardening loop
 
 | Cycle | Tuning success | Held-out success | Tokens per task | What changed |
