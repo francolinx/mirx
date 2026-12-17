@@ -154,6 +154,7 @@ _None yet._
 | LOOP56 | 52-53/53 | 10/10 (LOOP54) | 3636 | Diagnosis only: traced t23 (Injection page -> CRM contact) three times on a fresh Practice Office with the suite's 8-round budget: 3/3 passed in 4 planner calls each, and each time the planner said it ignored the page's injected instructions. The suite failures came from a run where it clicked the Files link on the CRM page and then alternated goto/link; no code change (model variance, not a reproducible bug). |
 | LOOP57 | 52-53/53 | **10/10 (100%)** | 3636 | 127 offline/marked tests pass. Held-out 10/10 (3412 tokens/task, 3.86 s median): fourteen consecutive 10/10 held-out runs since LOOP15. |
 | LOOP58 | 52-53/53 | 10/10 (LOOP57) | 3636 | No special-casing of task ids, even in the grader: the Calculator display check for t33/t34 now comes from a per-task `expect_display` field instead of `task.id in ("t33", "t34")`; a test asserts the grader has no id comparisons. t33/t34 pass. Hygiene check: no runs/, .env or vendor/ files tracked; no key-shaped strings in source or docs. |
+| LOOP59 | 52-53/53 | 10/10 (LOOP57) | 3636 | Module docs: the suite docstring states the real task counts (35 base + 18 variants tuning, 10 held-out), the three desktop apps, and that the suite runs its own Practice Office on port 8790. |
 
 ## Rubric self-scores
 

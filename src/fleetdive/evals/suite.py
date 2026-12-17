@@ -1,11 +1,13 @@
-"""Task suite: 35 tuning tasks and 10 held-out tasks across the Practice Office apps and Windows apps.
+"""Task suite: 35 base tuning tasks (+18 variants in extra_tasks.py) and 10 held-out tasks across the
+Practice Office apps and Windows apps (Notepad, Calculator, Paint).
 
 Each task has a pass/fail check against true state (Practice Office /api/state, a saved file, or
 the Calculator display). Held-out tasks are never tuned on.
 
     .venv\\Scripts\\python.exe -m fleetdive.evals.suite --set tuning
     .venv\\Scripts\\python.exe -m fleetdive.evals.suite --set heldout
-    .venv\\Scripts\\python.exe -m fleetdive.evals.suite --set tuning --list
+    .venv\\Scripts\\python.exe -m fleetdive.evals.suite --list
+    (runs its own Practice Office on 127.0.0.1:8790; refuses a busy port)
 """
 
 from __future__ import annotations
