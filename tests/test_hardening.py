@@ -421,3 +421,12 @@ def test_work_done_defaults_to_keep_going_on_a_bad_answer():
     from fleetdive import decide
     fake = SimpleNamespace(call=lambda *a, **k: SimpleNamespace(text="maybe?"))
     assert decide.work_done(fake, "task", ["click #1"]) is False
+
+
+def test_back_and_forth_asks_the_progress_check_before_stopping(tmp_path):
+    agent = TwoLinks()
+    planner = lambda intent, obs: ["click #1" if len(agent.log) % 2 == 0 else "click #2"]
+    planner.stepwise = True
+    out = run_task("verify work", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   dry_run=False, max_rounds=20, progress_check=lambda i, h: True)
+    assert out["success"] and out["blocked"] is None and len(agent.log) == 6

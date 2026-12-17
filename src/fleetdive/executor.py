@@ -258,6 +258,14 @@ def run_task(
             if nav and len(executed) >= 4 and executed[-1] == executed[-3] and executed[-2] == executed[-4] \
                     and executed[-1] != executed[-2]:
                 if len(executed) >= 6 and executed[-5] == executed[-1] and executed[-6] == executed[-2]:
+                    if progress_check is not None and progress_checks < 2:
+                        progress_checks += 1
+                        if progress_check(intent, list(executed)):
+                            row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                                                note="back and forth; decider: task already complete")
+                            step(row)
+                            done = stop_round = True
+                            break
                     blocked = "going back and forth between two screens"
                     break
                 history.append("(note: you are going back and forth between the same two screens; "
@@ -276,8 +284,11 @@ def run_task(
         if source in ("instant", "replay") and not replan:
             break
         if not got_any and source not in ("instant", "replay"):
-            blocked = "planner produced no commands"
-            break
+            failures += 1
+            if not (stepwise and failures <= 2):
+                blocked = "planner produced no commands"
+                break
+            history.append("(your last reply was empty; write the next command)")
         lines = None  # ask the planner again with a fresh observation
 
     success = blocked is None and (done or source == "instant")

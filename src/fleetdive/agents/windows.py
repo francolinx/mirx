@@ -214,7 +214,14 @@ class WindowsAgent:
         win = self._wrapper(hwnd)
         is_dialog = hwnd not in self.owned
         self._refs, elements, texts = {}, {}, []
-        for c in win.descendants():
+        controls = []
+        for _ in range(3):              # a window mid-render can make pywinauto raise (KeyError: None)
+            try:
+                controls = win.descendants()
+                break
+            except Exception:
+                time.sleep(0.3)
+        for c in controls:
             try:
                 ct = c.element_info.control_type
                 role = ROLE.get(ct)
