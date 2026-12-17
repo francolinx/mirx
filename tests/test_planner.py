@@ -61,11 +61,11 @@ def test_decide_parses_strict_json_and_fails_safe(tmp_path):
 
 def test_multistep_loop_observes_again_and_finishes(tmp_path):
     desk = MockDesktop()
-    router, client = router_with(tmp_path, ['type #1 "hi"\n', 'click #2\ndone "written"\n'])
+    router, client = router_with(tmp_path, ['type #1 "hi"\n', 'click #2\n', 'done "written"\n'])
     led = ledger_mod.Ledger(tmp_path / "l.jsonl")
     out = run_task("write a note", desk, planner_mod.make_planner(router), Policy.load(), led, dry_run=False)
     assert out["success"] and out["executed"] == ['type #1 "hi"', "click #2"]
-    assert len(client.calls) == 2
+    assert len(client.calls) == 3                 # stepwise: fresh observation after the click
     second_prompt = client.calls[1]["messages"][1]["content"]
     assert "Already done:" in second_prompt
 

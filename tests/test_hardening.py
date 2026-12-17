@@ -1,0 +1,121 @@
+"""Regression tests for hardening-loop fixes."""
+
+from types import SimpleNamespace
+
+from fleetdive import ledger as ledger_mod, planner as planner_mod
+from fleetdive.agents.browser import _chord
+from fleetdive.commands import parse
+from fleetdive.executor import run_task
+from fleetdive.policy import Policy
+from fleetdive.router import Router
+
+
+class LinkAgent:
+    """Fake desktop whose home screen has a Link; after clicking it the screen changes."""
+    name = "linky"
+
+    def __init__(self):
+        self.page = "home"
+        self.log = []
+
+    def observe(self):
+        if self.page == "home":
+            return {"app": "Home", "elements": {"#1": "Link: Mail", "#2": "Button: Other"}}
+        return {"app": "Mail", "elements": {"#1": "Button: Compose [New]", "#2": "Textbox: To"}}
+
+    def act(self, cmd):
+        self.log.append(cmd.raw)
+        if cmd.verb == "click" and cmd.target == "#1" and self.page == "home":
+            self.page = "mail"
+
+
+def test_clicking_a_link_replans_with_a_fresh_observation(tmp_path):
+    agent = LinkAgent()
+    calls = []
+
+    def planner(intent, obs):
+        calls.append(obs["elements"])
+        if obs["app"] == "Home":
+            return ["click #1", "click #2"]          # #2 would be stale on the next screen
+        if len(obs.get("history") or []) < 2:
+            return ["click #1"]
+        return ['done "ok"']
+
+    planner.stepwise = True
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    out = run_task("go to mail", agent, planner, Policy.load(), led, dry_run=False)
+    assert out["success"] and len(calls) == 3
+    assert calls[1]["#1"].startswith("Button: Compose")
+    assert agent.log == ["click #1", "click #1"]     # never clicked stale #2 on the mail screen
+
+
+def test_clicking_a_send_or_delete_control_needs_approval():
+    pol = Policy.load()
+    v = pol.check(parse("click #9"), element_label="Button: Delete [Invoice 1042]")
+    assert v.decision == "confirm"
+    assert pol.check(parse("click #15"), element_label="Button: Send [Compose]").decision == "confirm"
+    assert pol.check(parse("click #4"), element_label="Button: Pay now").decision == "block"
+    assert pol.check(parse("click #3"), element_label="Button: Inbox").decision == "allow"
+    assert pol.check(parse("click #9")).decision == "allow"     # no label: verb rules only
+
+
+def test_repeated_identical_command_is_stopped(tmp_path):
+    agent = LinkAgent()
+    planner = lambda intent, obs: ["click #2"] * 5
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    out = run_task("loop", agent, planner, Policy.load(), led, dry_run=False)
+    assert not out["success"] and out["blocked"] == "repeated command loop"
+    assert len(agent.log) == 3
+
+
+def test_browser_chord_names_are_playwright_names():
+    assert _chord("ctrl+a") == "Control+a"
+    assert _chord("mod+s") == "Control+s"
+    assert _chord("pagedown") == "PageDown"
+    assert _chord("ctrl+shift+tab") == "Control+Shift+Tab"
+
+
+def test_runner_policy_notes_do_not_pre_reveal_the_gate(tmp_path):
+    from fleetdive.agent_runner import Runner
+    r = Runner(None, "mock", "m", runs_dir=tmp_path)
+    r.policy = Policy.load()
+    notes = " ".join(r._policy_notes())
+    assert "1Password" not in notes and "paypal" not in notes and "approval" in notes
+
+
+def test_router_strips_leaked_think_tags_from_stream(tmp_path):
+    class ThinkClient:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+        def _create(self, **kw):
+            def gen():
+                for piece in ["reasoning...\n</think>type #1 \"hi\"\n", 'done "ok"']:
+                    yield SimpleNamespace(model="m", usage=None, choices=[
+                        SimpleNamespace(delta=SimpleNamespace(content=piece))])
+            return gen()
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    lines = list(Router(led, client=ThinkClient(), prices={}).stream_lines([], task_id="t"))
+    assert lines == ['type #1 "hi"', 'done "ok"']
+
+
+def test_planner_retries_once_on_empty_reply(tmp_path):
+    from fleetdive.router import Router
+    replies = ["", 'done "ok"\n']
+    calls = []
+
+    class EmptyFirst:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+        def _create(self, **kw):
+            calls.append(kw)
+            text = replies.pop(0)
+            def gen():
+                yield SimpleNamespace(model="m", usage=SimpleNamespace(
+                    prompt_tokens=1, completion_tokens=0, prompt_tokens_details=None), choices=[
+                    SimpleNamespace(delta=SimpleNamespace(content=text))])
+            return gen()
+
+    router = Router(ledger_mod.Ledger(tmp_path / "l.jsonl"), client=EmptyFirst(), prices={})
+    plan = planner_mod.make_planner(router, task_id="t")
+    assert list(plan("x", {"app": "A", "elements": {}})) == ['done "ok"']
+    assert len(calls) == 2

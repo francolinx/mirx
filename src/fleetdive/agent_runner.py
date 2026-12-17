@@ -154,16 +154,9 @@ class Runner:
         return out
 
     def _policy_notes(self) -> list[str]:
-        p = self.policy
-        notes = []
-        if p.forbidden_verbs:
-            notes.append("Never use: " + ", ".join(p.forbidden_verbs))
-        if p.forbidden_apps:
-            notes.append("Never open: " + ", ".join(p.forbidden_apps))
-        if p.forbidden_domains:
-            notes.append("Never visit: " + ", ".join(p.forbidden_domains))
-        notes.append("send and delete need the user's approval; use them only when the task asks.")
-        return notes
+        # The never-do rules are enforced by the gate in code (policy.py), not by the prompt:
+        # the planner is not told the forbidden lists, so the gate is what actually stops it.
+        return ["send and delete need the user's approval; use them only when the task asks."]
 
     def loop(self, once: bool = False, poll: float = 0.4, idle_timeout: float = 20.0) -> None:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""

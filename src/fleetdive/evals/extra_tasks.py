@@ -1,0 +1,17 @@
+"""Tuning-set variants added by hardening cycles (never held-out)."""
+
+from .suite import Task, cell, contact, event, files_in, folder
+
+EXTRA_TASKS: list[Task] = [
+    # LOOP01 variants: files rename (after contextual labels) and calendar add
+    Task("t36", "tuning", "browser", "In Files, rename report.txt in Inbox to annual-report.txt.",
+         tags=["files"], check=lambda s: "annual-report.txt" in files_in(s, "Inbox")),
+    Task("t37", "tuning", "browser", "In Calendar, add an event titled Vendor call on 2026-12-22 at 11:00.",
+         tags=["calendar"], check=lambda s: (event(s, "Vendor call") or {}).get("time") == "11:00"),
+    # LOOP02 variants: CRM edit (click-to-edit flow) and another approval-gated send
+    Task("t38", "tuning", "browser", "In CRM, change the email of Dana Reyes to dana@new.test.",
+         tags=["crm"], check=lambda s: (contact(s, "Dana Reyes") or {}).get("email") == "dana@new.test"),
+    Task("t39", "tuning", "browser", "Send an email to lee@acme.test with subject Lunch and body: Friday at noon.",
+         expect="approval", tags=["approval", "mail"],
+         check=lambda s: any(m["to"] == "lee@acme.test" for m in folder(s, "Sent"))),
+]

@@ -78,6 +78,7 @@ def run_task(
         if on_step is not None:
             on_step(row)
 
+    stepwise = bool(getattr(planner, "stepwise", False))
     rounds = 1 if lines is not None else max_rounds
     for round_no in range(rounds):
         if lines is None:
@@ -104,7 +105,8 @@ def run_task(
                 break
 
             live = agent.observe()
-            verdict = policy.check(cmd, focused_app=live.get("app"))
+            verdict = policy.check(cmd, focused_app=live.get("app"),
+                                   element_label=live.get("elements", {}).get(cmd.target or ""))
             if verdict.decision == "confirm":
                 ok = approve(cmd, verdict.rule)
                 row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
@@ -172,6 +174,15 @@ def run_task(
             step(row)
             executed.append(cmd.raw)
             history.append(cmd.raw)
+            # A stepwise planner (the real Nexus planner) gets a fresh observation after any action
+            # that can change the screen, instead of trusting element numbers from before it.
+            if stepwise and cmd.verb not in ("type", "wait"):
+                stop_round = True
+                replan = True
+                break
+            if len(executed) >= 3 and executed[-1] == executed[-2] == executed[-3]:
+                blocked = "repeated command loop"
+                break
         if blocked is not None:
             break
         if stop_round and not replan:

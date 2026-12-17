@@ -77,12 +77,12 @@ class Router:
             self._client = OpenAI(base_url=os.environ.get("NEXUS_BASE_URL", DEFAULT_BASE_URL), api_key=key)
         return self._client
 
-    def _log(self, kind, task_id, label, served, p, c, cached, ms) -> float | None:
+    def _log(self, kind, task_id, label, served, p, c, cached, ms, note=None) -> float | None:
         cost = cost_of(self.prices, served, p, c, cached)
         self.ledger.record(
             task_id=task_id, kind=kind, requested_model=MODEL, served_model=served,
             prompt_tokens=p, completion_tokens=c, cached_tokens=cached,
-            latency_ms=ms, cost_usd=cost, command=label,
+            latency_ms=ms, cost_usd=cost, command=label, note=note,
         )
         return cost
 
@@ -112,7 +112,7 @@ class Router:
             model=MODEL, messages=messages, stream=True,
             stream_options={"include_usage": True}, **params,
         )
-        buf, served, usage = "", MODEL, (0, 0, 0)
+        buf, served, usage, yielded = "", MODEL, (0, 0, 0), 0
         try:
             for chunk in stream:
                 served = getattr(chunk, "model", None) or served
@@ -120,12 +120,18 @@ class Router:
                     usage = _usage(chunk)
                 for choice in getattr(chunk, "choices", None) or []:
                     buf += getattr(choice.delta, "content", None) or ""
+                    # Some served reasoning models leak their closing think tag into content.
+                    if "</think>" in buf:
+                        buf = buf.rsplit("</think>", 1)[1]
                     while "\n" in buf:
                         line, buf = buf.split("\n", 1)
                         if line.strip():
+                            yielded += 1
                             yield line.strip()
             if buf.strip():
+                yielded += 1
                 yield buf.strip()
         finally:
             # Runs even if the caller stops reading at `done`: the call is still logged.
-            self._log("plan", task_id, label, served, *usage, int((time.perf_counter() - t0) * 1000))
+            self._log("plan", task_id, label, served, *usage, int((time.perf_counter() - t0) * 1000),
+                      note="empty reply" if yielded == 0 else None)

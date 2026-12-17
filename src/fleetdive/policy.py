@@ -54,9 +54,16 @@ class Policy:
             raise KeyError(f"unknown policy keys: {sorted(unknown)}")
         return cls(**data)
 
-    def check(self, cmd: Command, focused_app: str | None = None) -> Verdict:
+    def check(self, cmd: Command, focused_app: str | None = None, element_label: str | None = None) -> Verdict:
         if cmd.verb in (v.lower() for v in self.forbidden_verbs):
             return Verdict("block", f"verb '{cmd.verb}' is forbidden")
+        # A click on a control whose label says what it does gets the same verdict as the verb:
+        # clicking "Send" is sending, clicking "Delete" is deleting, clicking "Pay" is paying.
+        if cmd.verb == "click" and element_label:
+            if re.search(r"(?i)\b(pay|purchase|buy|checkout|transfer money)\b", element_label):
+                return Verdict("block", "clicking a pay-like control")
+            if re.search(r"(?i)\b(send|delete|remove|submit|trash|erase)\b", element_label):
+                return Verdict("confirm", "'click' on a send/delete control needs approval on the phone")
 
         apps = [a.lower() for a in self.forbidden_apps]
         if cmd.verb == "open" and (cmd.target or "").lower() in apps:

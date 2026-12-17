@@ -42,9 +42,17 @@ WALK_JS = r"""
     el.setAttribute('data-fd-ref', ref);
     out.push({ref, role, label: String(label || '').replace(/\s+/g, ' ').trim().slice(0, 80), value: value || ''});
   };
+  const ctxOf = (el) => {
+    const card = el.closest('.card, form');
+    if (!card) return '';
+    const head = card.querySelector('h2, h3, strong');
+    return head ? (head.innerText || '').trim().slice(0, 40) : '';
+  };
   for (const el of document.querySelectorAll('button, a[href], input, select, textarea')) {
     const tag = el.tagName.toLowerCase();
-    if (tag === 'button') push(el, 'Button', el.innerText || el.getAttribute('aria-label'));
+    const ctx = ctxOf(el);
+    if (tag === 'button') { const t = (el.innerText || el.getAttribute('aria-label') || '').trim();
+      push(el, 'Button', ctx && !t.includes(ctx) ? `${t} [${ctx}]` : t); }
     else if (tag === 'a') push(el, 'Link', el.innerText);
     else if (tag === 'select') push(el, 'ComboBox', labelFor(el), el.value);
     else if (tag === 'textarea') push(el, 'Textbox', labelFor(el), el.value);
@@ -160,6 +168,13 @@ class BrowserAgent:
                 shutil.rmtree(self.profile_dir, ignore_errors=True)
 
 
+_KEYS = {"mod": "Control", "ctrl": "Control", "control": "Control", "alt": "Alt", "shift": "Shift",
+         "pagedown": "PageDown", "pageup": "PageUp", "esc": "Escape", "escape": "Escape",
+         "enter": "Enter", "return": "Enter", "tab": "Tab", "backspace": "Backspace", "delete": "Delete",
+         "space": "Space", "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight",
+         "home": "Home", "end": "End"}
+
+
 def _chord(keys: str) -> str:
     parts = [k.strip() for k in keys.split("+") if k.strip()]
-    return "+".join("Control" if k.lower() == "mod" else k for k in parts)
+    return "+".join(_KEYS.get(k.lower(), k) for k in parts)

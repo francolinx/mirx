@@ -47,6 +47,8 @@ _None yet._
 | Cycle | Tuning success | Held-out success | Tokens per task | What changed |
 | --- | --- | --- | --- | --- |
 | baseline | 20/35 (57%) | 4/10 (40%) | 2267 | WP08 baseline |
+| LOOP01 | 23/37 (62%) | not run | 1940 | Re-plan after link/navigation clicks; contextual button labels (`Delete [Invoice 1042]`); browser key-name map (ctrl/pagedown); repeated-command loop guard; removed forbidden lists from planner notes so the gate is what blocks. |
+| LOOP02 | 31/39 (79%) | not run | 3454 | Stepwise planner (fresh observation after every non-type action); gate is label-aware (clicking Send/Delete asks approval, clicking Pay is blocked); strip leaked `</think>` from stream; retry once on empty reply; prompt: refs written as #N, never emit tags; suite grades browser tasks by true state. |
 
 ## Rubric self-scores
 

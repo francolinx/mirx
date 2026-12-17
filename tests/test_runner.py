@@ -78,9 +78,22 @@ def make_runner(tmp_path, url, name, script, agent=None, **kw):
     return runner
 
 
+def next_step(cmds, prompt):
+    """Fake stepwise planner: return the next command not yet in the prompt's history."""
+    done = []
+    for line in prompt.splitlines():
+        if line.startswith("Already done: "):
+            done = [x.strip() for x in line[len("Already done: "):].split(" ; ")]
+    for cmd in cmds:
+        if cmd not in done:
+            return cmd + "\n"
+    return 'done "finished"\n'
+
+
 def test_two_mock_runners_work_two_tasks_at_once(tmp_path, server):
-    script = lambda p: ('type #1 "hi"\nclick #2\ndone "noted"\n' if "note" in p else
-                        'type #1 "hello"\nclick #2\ndone "saved"\n')
+    note_cmds = ['type #1 "hi"', "click #2"]
+    save_cmds = ['type #1 "hello"', "click #2"]
+    script = lambda p: next_step(note_cmds if "note" in p else save_cmds, p)
     r1 = make_runner(tmp_path, server, "mac-mini", script)
     r2 = make_runner(tmp_path, server, "laptop", script)
     threads = [threading.Thread(target=r.loop, kwargs={"once": True}) for r in (r1, r2)]
@@ -101,15 +114,16 @@ def test_two_mock_runners_work_two_tasks_at_once(tmp_path, server):
     tasks = {t["id"]: t for t in client._call("GET", "/api/tasks")}
     assert tasks[t1["id"]]["status"] == "done" and tasks[t2["id"]]["status"] == "done"
     summary = client._call("GET", "/api/summary")
-    assert summary["total"]["model_steps"] == 2
-    assert summary["per_machine"]["mac-mini"]["model_steps"] == 1
-    assert summary["per_machine"]["laptop"]["model_steps"] == 1
+    mm, lp = summary["per_machine"]["mac-mini"], summary["per_machine"]["laptop"]
+    assert mm["model_steps"] >= 2 and lp["model_steps"] >= 2      # stepwise: one plan per action
+    assert summary["total"]["model_steps"] == mm["model_steps"] + lp["model_steps"]
+    assert mm["by_model"]["m-auto"]["calls"] == mm["model_steps"]
 
 
 def test_send_waits_for_phone_approval(tmp_path, server):
     agent = MockDesktop()
     agent.app = "Mail"
-    script = lambda p: 'type #2 "see you at 3"\nsend #3\ndone "sent"\n'
+    script = lambda p: next_step(['type #2 "see you at 3"', "send #3"], p)
     runner = make_runner(tmp_path, server, "laptop", script, agent=agent, approval_timeout=10)
     client = DispatcherClient(server, TOKEN)
     t = threading.Thread(target=runner.loop, kwargs={"once": True})
@@ -136,7 +150,7 @@ def test_send_waits_for_phone_approval(tmp_path, server):
 
 
 def test_never_do_rule_stops_task_and_reason_reaches_dispatcher(tmp_path, server):
-    script = lambda p: 'click #1\npay #3\ndone "paid"\n'
+    script = lambda p: next_step(["click #1", "pay #3"], p)
     runner = make_runner(tmp_path, server, "laptop", script)
     client = DispatcherClient(server, TOKEN)
     t = threading.Thread(target=runner.loop, kwargs={"once": True})
