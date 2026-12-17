@@ -2,7 +2,22 @@
 
 ## Summary for Franco
 
-_The agent writes this last: what works, measured results, what is blocked, what to do first._
+**What works tonight (all measured, commands in docs/RESULTS.md):**
+
+- Phone cockpit (`scripts\demo.ps1`) -> dispatcher -> machine runners (2 browser sessions + Windows Notepad/Calculator/Paint on this laptop), with live steps showing served model + tokens, approval cards, never-do blocks, cost meter, light/dark at 390 px (screenshots in docs/figures/).
+- Every model call goes through `fleetdive.router.Router` with model `auto`. WP01: text, stream and image turns work; image turns read correctly **5/5**.
+- Task suite: 41 tuning + 10 held-out. Tuning went 20/35 (57%) baseline -> **36/41 (88%)** after three hardening loops; held-out **10/10** (never tuned on).
+- Skill replay: 3537 -> **1067 tokens/task**, 5.1 s -> 1.13 s median, success 38/41 with replay, 27 tasks replayed at zero tokens, 0 fallbacks.
+- Cost table: tokens per successful task -71%; Skydive price-equivalent (user's price) $0.0074 -> $0.0016 per successful task. **Fleetdive's own dollar cost is not measured** (no sourced price model table; see DECISIONS.md).
+- Parallel fleet on one laptop: 3 tasks in parallel 11.0 s vs 12.6 s in sequence, all done.
+- Dota (simulated/saved data only, game never launched): coach 7 tips kept / 0 rejected by the fact validator; match review for public match 9149377385 passed and is in docs/figures/; strategist bridge live call returned `push_lane`.
+- Meeting trigger: 4/4 commitments, 0 false positives, 0 misses on the fictional sample; drafts land in the approval queue.
+- 89 offline/marked tests pass (browser and Windows tests are marked and skip when unavailable).
+
+**Blocked / not done (needs you):** Mac and Linux agents are code + unit tests only (actuation stub, never run on macOS/Linux) — steps in docs/SETUP_MAC.md and docs/SETUP_SPARK.md. iPhone Mirroring is a plan + tested screenshot-observe path. Dota never ran in a real client or Lua bot script. Speech-to-text is not built. Real-app task suite, Nexus Analytics/Savings screenshots and the demo video are yours. `scripts/demo.ps1` passes the PowerShell parser but was not run end to end unattended (it opens a browser on your desktop).
+
+**Do first:** read docs/RESULTS.md and docs/SUBMISSION.md, run `scripts\demo.ps1` + `scripts\stop.ps1` once, then record the demo from docs/DEMO_SCRIPT.md. One stray file to delete: `Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` (a Notepad probe saved it there; auto mode blocked deleting outside the repo).
+
 
 ## Work packages
 
@@ -32,7 +47,7 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP20 | done | wp20 | vendor/ cloned (7/7, licences read); docs/BASE_DECISION.md keeps our adapters, no code adapted; docs/THIRD_PARTY.md. |
 | WP21 | done | wp21 | Cockpit design pass: type scale, spacing, calm palette, light/dark, selected-machine detail panel (status, model/free steps, latest task, last step). Screenshots re-captured in docs/figures/. |
 | WP22 | done | wp22 | scripts/demo.ps1 (dispatcher, Practice Office, 2 browser runners + 1 Windows runner, opens cockpit, prints URL) and scripts/stop.ps1 (graceful stop + pid cleanup). Both pass PowerShell parser check; not executed end to end unattended (would open a browser window on Franco's desktop). |
-| WP23 | todo | | |
+| WP23 | done | wp23 | README (what, three commands, results, architecture, limits, credits, AI disclosure), docs/DEMO_SCRIPT.md, docs/SUBMISSION.md. Every number traced to docs/RESULTS.md. |
 
 ## Blockers
 

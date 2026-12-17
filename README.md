@@ -1,52 +1,121 @@
 # Fleetdive
 
-One phone, several computers, each doing desktop work at once, with Fireworks Nexus Auto making every model decision and a ledger showing what each step cost.
+**One phone, several computers, each doing desktop work at once — with Fireworks Nexus Auto (`auto`) making every model decision, and a ledger showing which model served each step and what it cost.**
+
+Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 70% of his weekly allowance, and it only drives one Mac. Fleetdive is an open, multi-machine alternative: a phone cockpit picks a machine and sends a task; a small agent on each machine reads the screen as text, plans in a one-command-per-line language, and acts — while a deterministic policy gate blocks never-do rules, a saved skill can replay a solved task at zero tokens, and a cost meter on the phone shows every step.
 
 "Fleetdive" is a working name.
 
-## Status
+![Phone cockpit](docs/figures/cockpit_390_approval.png)
 
-Starter kit. What runs today, offline, with 32 tests:
+## Three commands
 
-- A command language the planner writes one line at a time.
-- A policy gate with never-do rules enforced in code.
-- Instant commands that need no model.
-- Skill replay: a solved task reruns with no model call.
-- A cost ledger and a router client that always requests model `auto` and logs the served model.
-- A task executor and a mock desktop.
-
-Not built yet: the dispatcher, the phone cockpit, real-machine adapters, the meeting trigger and the Dota bridge. Nothing has been run against the live API or a real desktop. See `PROGRESS.md`.
-
-## Run the tests
-
-```
+```powershell
 python -m venv .venv
-.venv/bin/python -m pip install -e ".[dev]"      # Windows: .venv\Scripts\python.exe
-.venv/bin/python -m pytest -q
+.venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows]"
+.venv\Scripts\python.exe -m pytest -q
 ```
+
+Run the demo on this laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
+powershell -ExecutionPolicy Bypass -File scripts\stop.ps1
+```
+
+Run the task suite live through `auto`:
+
+```powershell
+.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning
+.venv\Scripts\python.exe -m fleetdive.evals.suite --set heldout
+```
+
+`FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Every model call goes through `fleetdive.router.Router` with model id `auto`; the served model is read back from the response and logged in the ledger.
+
+## Architecture
+
+```
+                     phone browser (Tailscale / localhost)
+                                    |
+                       +------------v-------------+
+                       |  Dispatcher  (FastAPI,   |  machines, task queue,
+                       |  SQLite, token auth)     |  approvals, ledger, policy,
+                       |  serves cockpit/ at /    |  cost meter, /ws
+                       +----+----------+----------+
+                            |          |          |
+              +-------------+--+  +----+--------+ +------------------+
+              | Runner (Mac)   |  | Runner (Win)| | Runner (Linux)   |
+              |  policy gate   |  |  UIA tree   | |  AT-SPI tree     |
+              |  executor      |  |  Notepad /  | |  Dota bridge,    |
+              |  browser agent |  |  Calc/Paint | |  GSI coach       |
+              |  ledger rows   |  |  ledger     | |  ledger          |
+              +-------+--------+  +-------------+ +------------------+
+                      |
+             fleetdive.router.Router  -->  Fireworks Nexus Auto (model "auto")
+```
+
+Components (all in `src/fleetdive/`):
+
+- `router.py`, `ledger.py` — the only model client; every call logs requested model `auto`, served model, tokens, latency and cost.
+- `commands.py`, `grammar.py`, `replay.py`, `executor.py` — command language, zero-model instant commands, skill replay with per-step re-validation, multi-step loop with fresh observations.
+- `policy.py` + `config/policy.toml` — never-do rules in code, evaluated on every command (including clicks on Send/Delete/Pay controls); `send`/`delete` wait for phone approval.
+- `planner.py`, `decide.py` — streamed planner and strict-JSON decider; on-screen text is fenced as untrusted data.
+- `agents/` — `browser.py` (own Chromium, fresh profile, origin allow-list), `windows.py` (UI Automation on self-launched Notepad/Calculator/Paint), `mac.py`, `linux.py` (same allow-list design; not runnable here), `screenshot.py` (image observation behind a flag).
+- `server/dispatcher.py`, `agent_runner.py`, `server/practice.py` — fleet control plane, machine runner, and the Practice Office sandbox apps (Mail, Sheet, Files, CRM, Calendar, Injection).
+- `cockpit/index.html` — single-page phone cockpit, no external requests.
+- `dota/` — GSI receiver, live coach with a fact validator, match review from OpenDota data, strategist bridge + Lua stub.
+- `meeting.py` — spoken commitments in a transcript window become drafts in the approval queue.
+- `evals/` — 41 tuning + 10 held-out tasks, cost table.
+
+## Results (all measured; commands and dates in `docs/RESULTS.md`)
+
+| What | Result |
+| --- | --- |
+| Nexus Auto smoke test (WP01) | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`, 0.7–1.2 s) |
+| Tuning suite, 41 tasks, live `auto` (WP08 baseline -> LOOP03) | 20/35 (57%) -> **36/41 (88%)** |
+| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** |
+| Skill replay on the tuning set (WP11) | pass 1: 36/41, 3537 tokens/task, 5.1 s median; pass 2 (replay): **38/41, 1067 tokens/task, 1.13 s median**, 27 tasks replayed at zero tokens, 0 fallbacks |
+| Cost comparison (WP12) | tokens per successful task 4020 -> 1148 (-71%); wall per successful task 5.80 s -> 1.22 s; Skydive price-equivalent (Baseline A, $4.60/h, the user's price) $0.0074 -> $0.0016 per successful task |
+| Fleetdive's own dollar cost | **not measured** — no sourced per-model price table for the served models; tokens are reported instead |
+| Parallel fleet on one laptop (WP10) | 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done |
+| Dota coach live on simulated state (WP14) | 7 tips kept, 0 rejected by the fact validator |
+| Dota match review, public match 9149377385 (WP15) | validator passed; saved in `docs/figures/match_review_9149377385.md` |
+| Meeting trigger live on the fictional sample (WP17) | 4/4 commitments found, 0 false positives, 0 misses; 4 drafts pending in the approval queue |
+
+Results are on **Practice Office** (local web apps) and the **local Notepad/Calculator/Paint windows** — not on a person's real apps; the held-out and tuning tasks are labelled as such in `docs/RESULTS.md`.
+
+## Safety
+
+- Never-do rules are deterministic code (`policy.py`), evaluated after the model writes a command and before anything runs; a click on a control labelled Send/Delete is gated like the verb. No model or prompt can override them.
+- `send` and `delete` pause for approval on the phone; nothing is auto-approved in the product.
+- On-screen text is untrusted data; five prompt-injection tasks are in the tuning set and one is in the held-out set, all passing.
+- Machine agents act only on sandbox resources they launched themselves: a Chromium profile pointed at the Practice Office origin, or Notepad/Calculator/Paint windows launched by the agent (allow-list by window handle, process id and app; everything else refused, with tests).
+- Servers bind to `127.0.0.1` only and require `FLEET_TOKEN`. Keys live only in `.env`.
+- Dota work is for local/private lobbies and bot matches only; the game is never launched by the agent.
+
+## Limits (honest)
+
+- The Mac and Linux agents are written and unit-tested (tree conversion, allow-list) but have **not been run on macOS or Linux**; their actuation is a stub. Setup steps for Franco are in `docs/SETUP_MAC.md` and `docs/SETUP_SPARK.md`.
+- iPhone Mirroring is a plan plus a tested screenshot-observe path (`docs/IPHONE_MIRRORING.md`); the mirroring window itself was not driven.
+- The Dota bridge, coach and review ran on simulated GSI state and a saved OpenDota match; no real game client, Lua bot script or local lobby match was tested.
+- Speech-to-text / push-to-talk is not built; the cockpit takes typed tasks.
+- Cost in dollars for Fleetdive inference is not measured (no sourced price table); the Skydive price-equivalent is the user's price applied to measured wall time, not a bill.
+- Tasks are small office actions on Practice Office and Notepad/Calculator/Paint; the real-app task suite, Nexus Analytics screenshots and the demo video need Franco.
+- `scripts/demo.ps1` was syntax-checked but not executed end to end unattended (it opens a browser window on Franco's desktop).
+
+## Third-party credits and AI disclosure
+
+Design patterns were studied from open-source projects (Freefall, DeskDive, Opensky, localdive, NanoSkydive, OpenHyperAI and others); **no third-party code was copied**. See `docs/THIRD_PARTY.md` and `docs/BASE_DECISION.md`. Public match data and hero/item names come from the OpenDota API (`samples/`). Built during the buildathon by an AI coding agent (Claude Code, connected to Fireworks Nexus) working unattended from Franco's handoff under `AGENTS.md`; the starter kit was prepared with AI assistance. Franco records the demo in his own voice; no synthetic voice is used and no AI-generated video was produced.
 
 ## Layout
 
 ```
-AGENTS.md            operating rules for the coding agent
-MASTER_PROMPT.md     the prompt that starts the unattended build
-config/policy.toml   never-do rules
-docs/HANDOFF.md      mission, requirements, architecture, rules, what is verified
-docs/PATTERNS.md     what was borrowed from which open project, and what is new
-docs/BUILD_PLAN.md   work packages and the hardening loop
-docs/SOURCES.md      every reference project and what to take from it
-docs/RUBRIC.md       judging criteria and self-scoring
-docs/DOTA_COACH.md   strategist, live coach and match review
-docs/DEMO_TASKS.md   tasks for the recorded demo
-scripts/             vendor fetcher and overnight restart loop
-src/fleetdive/       commands, policy, grammar, replay, ledger, router, executor, agents
-tests/               offline tests
+AGENTS.md, PROGRESS.md, DECISIONS.md     operating rules, build log, decisions
+docs/RESULTS.md                          every measured number with its command
+docs/DEMO_SCRIPT.md, SUBMISSION.md       demo shot list, submission draft
+docs/SETUP_MAC.md, SETUP_SPARK.md, SETUP_DOTA.md, IPHONE_MIRRORING.md
+src/fleetdive/                           the package (see Architecture)
+tests/                                   offline tests; browser/windows ones are marked and skipped when unavailable
+scripts/                                 smoke test, parallel fleet, Dota live, meeting live, demo/stop
+samples/                                 saved public match, hero/item tables, fictional meeting transcript
 ```
-
-## Credits
-
-Design patterns were studied from open projects including Freefall and DeskDive; see `docs/PATTERNS.md`. No third-party code is included in this starter kit.
-
-## Limits
-
-Research and productivity use on the owner's own machines. Dota 2 work uses Valve's bot interface in local or private lobbies only.

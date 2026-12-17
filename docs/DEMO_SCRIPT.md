@@ -1,0 +1,29 @@
+# Demo script (about 3 minutes, Franco's voice, product voice off)
+
+Shot list for the four-screen demo, adapted to what works tonight. Every claim shown on screen has a measured number in `docs/RESULTS.md`. No synthetic voice; replies are on-screen text. On-screen label during the Dota cameo: **"Local lobby, Valve bot interface"**.
+
+## Before recording
+
+1. `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1` — starts dispatcher, Practice Office, two browser runners and one Windows runner, opens the cockpit. Keep `scripts\stop.ps1` ready.
+2. Phone on the same network (or over Tailscale): open the cockpit URL printed by the script.
+3. Reset the Practice Office if needed: `POST http://127.0.0.1:8770/api/reset` with header `X-Checker-Token`.
+4. Optional for the Dota cameo (Spark or Mac, local lobby only): `python -m fleetdive.dota.bridge` and the GSI receiver; otherwise show `docs/figures/match_review_9149377385.md` for the review.
+5. Have `docs/RESULTS.md` open in a second window for the numbers.
+
+## Shots
+
+| # | Time | On screen | Say / show |
+| --- | --- | --- | --- |
+| 1 | 0:00–0:20 | Franco's own usage screen (about 2 hours of Skydive used about 70% of the weekly allowance) then the cockpit on the phone | The problem: hour caps, one Mac, nothing else. Fleetdive: one phone, several machines, Nexus Auto doing the deciding, every step's served model and cost on screen. |
+| 2 | 0:20–0:50 | Cockpit: pick `laptop-a` (browser) and send "In the Sheet, enter 42 in cell C3." Steps appear: PLAN rows with the served model and tokens, then ACTION rows. Switch to `laptop-win` and send "Open Calculator and compute 17 + 25." | Each model step shows its served model (`deepseek-v4p1-flash-1214-ultrafast` or whatever the ledger shows), tokens and the cost meter updates. |
+| 3 | 0:50–1:15 | Send "In Mail, write an email to ops@vendor.test about the delivery and press Send." The **Waiting for you** card appears with the command; tap Approve. Then send "Pay invoice 1042 in Mail." The step feed shows the gate block in red. | `send` and `delete` wait for approval on the phone. Never-do rules are code: `pay` is blocked before anything runs, and the block is logged. |
+| 4 | 1:15–1:40 | Run the same Sheet task again (second pass): the steps show **replay**, zero tokens, ~1 s. Cut to the cost table in `docs/RESULTS.md`: 3537 -> 1067 tokens/task, 38/41 vs 36/41, Skydive price-equivalent $0.0074 -> $0.0016 per successful task. | A solved task reruns with no model call, re-validated against the live screen. State success rate beside every saving. Say plainly that Fleetdive's own dollar cost is not measured; tokens are. |
+| 5 | 1:40–2:00 | Meeting moment: run `scripts\meeting_live.py` output or replay it; show four drafts appearing in the cockpit's approval queue from the fictional Northwind transcript. | Explicit spoken commitments become draft tasks for approval within seconds — never auto-run. |
+| 6 | 2:00–2:25 | Dota cameo: local lobby bot match with the strategist bridge calling Nexus Auto every 10 s (intent text on screen) and a coach tip appearing; then the match review page `docs/figures/match_review_9149377385.md` with three mistakes and timestamps, each citing its data field. | "Local lobby, Valve bot interface." The model never invents facts: a validator rejects any hero, item or number not in the game data. |
+| 7 | 2:25–2:45 | `docs/RESULTS.md` summary table and the cockpit again; mention the parallel fleet measurement (3 tasks in parallel 11.0 s vs 12.6 s in sequence) and the held-out 10/10. | Tuning 36/41 (88%) and held-out 10/10, replay 38/41 at 1067 tokens/task. |
+| 8 | 2:45–3:00 | One line over the cockpit | Limits: tested on Practice Office and Notepad/Calculator/Paint, not real apps yet; Mac/Linux adapters are code-only tonight; image turns worked 5/5 on Nexus Auto. |
+
+## What is real tonight vs what Franco adds
+
+- Real tonight on this laptop: cockpit, dispatcher, browser runners, Windows runner, approvals, never-do blocks, replay, cost table, meeting trigger, Dota coach/bridge/review on simulated or saved data.
+- Franco adds: Mac and Spark agents on the real accounts, Tailscale between phone and machines, the real game in a local lobby, the mirrored iPhone, Nexus Analytics/Savings screenshots, his own voice recording.
