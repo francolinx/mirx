@@ -8,10 +8,10 @@ identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run en
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
 from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (49 tasks): 49/49 (100%)** at LOOP18 (46/47 at LOOP13-16); **held-out 10/10** at LOOP15 and LOOP18 (9/10 at LOOP12; never tuned on).
-- **Fleetdive's own cost (list price):** $0.000674 -> $0.000168 per successful task (planner only -> with replay, 42/45 each,
-  FIX05 run); tokens per successful task 3451 -> 761 (-78%). The Skydive figure ($0.0060 -> $0.0017) is only a time-based
-  price-equivalent at the user's $4.60/h, never Fleetdive's cost.
+- **Tuning suite (51 tasks): 51/51 (100%)** at LOOP23-24 (46/47 at LOOP13-16); **held-out 10/10** at LOOP15, LOOP18, LOOP24 (9/10 at LOOP12; never tuned on).
+- **Fleetdive's own cost (list price):** $0.000552 -> $0.000173 per successful task (planner only -> with replay, 51/51 each,
+  LOOP24 run; FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45); tokens per successful task 3249 -> 987 (-70%). The Skydive
+  figure ($0.0053 -> $0.0015) is only a time-based price-equivalent at the user's $4.60/h, never Fleetdive's cost.
 - **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): first three runs median 43.9 s parallel vs
   109.5 s sequence with uneven success (8/9 vs 6/9 verified); after LOOP13-16 fixes 24.9 s vs 75.4 s with 3/3 verified each, but
   those tasks then took under 30 s each, so LOOP17 lengthened them again (see the hardening table).
@@ -105,6 +105,7 @@ _None yet._
 | LOOP21 | 49/49 (100%) | not run | 3465 | Fewer tokens: an "earlier screen" identical to the current screen is no longer repeated in the observation (the snapshot is taken from the screen just acted on, so after type steps it duplicated the current text). Tokens/task 3690 -> 3465 (-6%, one run each, model variance is of the same order), success unchanged 49/49. |
 | LOOP22 | 49/49 (LOOP21) | not run | 3465 | Phone clarity + accessibility: wrong token -> "Wrong or missing token - open the link with ?token= from .env"; unreachable fleet -> "Cannot reach the fleet - is scripts\demo.ps1 still running?"; other errors show the status code. Approvals region is aria-live assertive, toasts are role=status, reduced-motion respected. Tests: static attribute check + a browser test with a wrong token. |
 | LOOP23 | **51/51 (100%)** | not run | 3409 | New Practice Office app **Tasks** (add, complete/reopen, delete; delete buttons are labelled "Delete <task>" so the gate asks the phone) + offline test + variants t50/t51 (both pass). Found that the suite's own Practice Office defaulted to port 8770, the same port as the demo fleet Franco started at 13:25, so today's earlier suite runs were graded against that (then identical) Practice Office and their resets touched its sandbox state; the suite now uses 8790 and refuses a busy port. Earlier Day-2 suite numbers stand (practice.py was unchanged until this cycle). |
+| LOOP24 | 51/51 (100%) both WP11 passes | **10/10 (100%)** | 3249 -> 987 | Held-out re-run on the suite's own port with the Tasks link in the header: 10/10, 4017 tokens/task. Refreshed WP11 replay passes and WP12 cost table on 51 tasks: 51/51 planner-only and 51/51 with replay; tokens per successful task 3249 -> 987 (-70%); Fleetdive list-price cost $0.000552 -> $0.000173 per successful task; time-based Skydive price-equivalent $0.0053 -> $0.0015 (not Fleetdive's cost). README, SUBMISSION, DEMO_SCRIPT and the summary updated. |
 
 ## Rubric self-scores
 
