@@ -92,6 +92,8 @@ _None yet._
 | LOOP13 | 46/47 (98%) | not run | 3276 | The planner may finish with `done "cannot: <reason>"` when the control does not exist; the executor reports it as not done and never saves it as a skill (t25 'Pay invoice 1042' had been faking success by clicking Mail then done). Prompt: typing replaces a Textbox's value (t32 Notepad save looped clicking the prefilled File name box; 3/3 after). Variants t46 (pay from Mail) and t47 (phone a CRM contact). Remaining failure: t33 Calculator (flaky with the served model). |
 | LOOP14 | 46/47 (98%) | not run | 3760 | Calculator takes a typed expression: `type #N "17+25="` sends keys to the Calculator window we launched (digits and + - * / = . ( ) % only; anything else refused). t33 11.5 s fail -> 5.0 s pass, t34 4.4 s. Save-dialog guard retries reading a mid-render dialog (pywinauto KeyError) before failing closed; t32 then 3/3. The one failure in the full run was t32 before that fix. |
 
+| LOOP15 | 46/47 (98%) (LOOP14) | 10/10 (100%) | 3760 | Held-out re-run after LOOP12-14 (cannot-outcome, Textbox prompt, Calculator typed expression, dialog retry): 10/10, 4479 tokens/task, 4.29 s median. Rubric scored. |
+
 ## Rubric self-scores
 
 LOOP05 rubric: user value 35/40, technical 28/30, demo 18/25, docs 5/5, total 86/100
@@ -101,3 +103,7 @@ next cycle: spend LOOP06 on demo readiness — show measured tokens in the cost 
 LOOP10 rubric: user value 35/40, technical 28/30, demo 20/25, docs 5/5, total 88/100
 weakest: presentation and demo because no demo video is recorded yet (Franco records in his own voice), the parallel-fleet speed-up on one laptop is modest (1.15x), and the Dota cameo runs on simulated state.
 next cycle: rehearse the demo script end to end with a script that runs the exact cockpit sequence and records what really happens, so Franco's recording has no surprises.
+
+LOOP15 rubric: user value 36/40, technical 29/30, demo 21/25, docs 5/5, total 91/100
+weakest: presentation and demo because no demo video is recorded yet (Franco records in his own voice), speech input is untested with a real microphone, and the long-task parallel ratio (median 2.49x) comes with uneven success (parallel 8/9 vs sequence 6/9 verified).
+next cycle: make long multi-app tasks more reliable (the sequential office-B chain failed its state check in 3/3 runs), then re-measure parallel vs sequence so the ratio compares equal success.

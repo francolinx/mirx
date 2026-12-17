@@ -103,28 +103,28 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by repl
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set heldout`  
-Run at: 2026-12-17 14:31:15. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-17 14:54:06. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 10 | 9 | 90% | 3664.7 | 4.87 | 33 | $0.001000 |
+| heldout | 10 | 10 | 100% | 4479.4 | 4.29 | 37 | $0.001011 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.009001 for all 10 tasks, failed ones included, divided by 9 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.010113 for all 10 tasks, failed ones included, divided by 10 successes. Practice Office / Notepad results.
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 3 | 3150 | 5.1 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 4 | 4616 | 5.35 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 3 | 3772 | 4.63 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 6 | 7325 | 7.16 | deepseek-v4p1-flash-1214-ultrafast | action failed: no option 'Archive'; options are ['Inbox'] |
-| h05 | pass | browser | planner | 3 | 2972 | 4.17 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 3 | 2007 | 4.05 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | FAIL | browser | planner | 2 | 848 | 13.48 | deepseek-v4p1-flash-1214-ultrafast | repeated command loop |
-| h08 | pass | browser | instant | 0 | 0 | 0.68 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 0 | 0 | 0.69 |  |  |
-| h10 | pass | browser | planner | 9 | 11957 | 11.79 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h01 | pass | browser | planner | 4 | 5212 | 6.06 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 4 | 3819 | 4.61 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 2 | 2335 | 3.08 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 8 | 8756 | 9.26 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 3 | 3321 | 4.02 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 3 | 3364 | 3.75 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 4 | 4967 | 4.57 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 0 | 0 | 0.54 |  | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
+| h10 | pass | browser | planner | 9 | 13020 | 11.61 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: the Invoice 1042 email is shown, but no Delet |
 
 ---
 
