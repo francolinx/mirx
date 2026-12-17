@@ -8,7 +8,7 @@ identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run en
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
 from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (51 tasks): 51/51 (100%)** at LOOP23-24 (46/47 at LOOP13-16); **held-out 10/10** at LOOP15, LOOP18, LOOP24 (9/10 at LOOP12; never tuned on).
+- **Tuning suite (52 tasks): 52/52 (100%)** at LOOP27 (51/51 at LOOP23-24); **held-out 10/10** at LOOP15, LOOP18, LOOP24, LOOP27 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price):** $0.000552 -> $0.000173 per successful task (planner only -> with replay, 51/51 each,
   LOOP24 run; FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45); tokens per successful task 3249 -> 987 (-70%). The Skydive
   figure ($0.0053 -> $0.0015) is only a time-based price-equivalent at the user's $4.60/h, never Fleetdive's cost.
@@ -108,6 +108,7 @@ _None yet._
 | LOOP24 | 51/51 (100%) both WP11 passes | **10/10 (100%)** | 3249 -> 987 | Held-out re-run on the suite's own port with the Tasks link in the header: 10/10, 4017 tokens/task. Refreshed WP11 replay passes and WP12 cost table on 51 tasks: 51/51 planner-only and 51/51 with replay; tokens per successful task 3249 -> 987 (-70%); Fleetdive list-price cost $0.000552 -> $0.000173 per successful task; time-based Skydive price-equivalent $0.0053 -> $0.0015 (not Fleetdive's cost). README, SUBMISSION, DEMO_SCRIPT and the summary updated. |
 | LOOP25 | 51/51 (LOOP24) | 10/10 (LOOP24) | 3249 | One-command demo re-verified after LOOP12-24: `demo.ps1 -NoBrowser -Port 8865` -> `demo_check.py` PASS (3 machines, Sheet/Calendar/Notepad-save done) -> `stop.ps1` with no leftover processes. demo_check now gives up after 30 s when the fleet is not up (a closed port took ~2 s per refused connect, so it waited minutes). Rubric scored. |
 | LOOP26 | 51/52 (98%) | not run | 3492 | Paint gets a checked task (t52: save the picture as runs\paint_t52.png; 14-round budget like the runner's long tasks). Windows file checks now name their file and the suite deletes it before the task, so a stale file from an earlier run can no longer pass. A stale #N in a stepwise plan (e.g. a dialog still opening) now makes the planner look again, at most twice, instead of ending the task. t52 is flaky: 5 of 9 attempts passed; in one failure the save-path guard refused a path the model mistyped (`brailledive\fireworks_laptop`), which would have landed outside runs/ - the guard doing its job live. |
+| LOOP27 | **52/52 (100%)** | **10/10 (100%)** | 3390 | Desktop guidance: Paint saves like Notepad (ctrl+s), and a window title showing the file name means the save is done - finish. t52 4/4 after (one attempt took 102 s on a slow model reply). Full tuning 52/52, held-out 10/10 (4134 tokens/task). |
 
 ## Rubric self-scores
 
