@@ -71,9 +71,14 @@ _None yet._
 | LOOP07 | 41/43 (96%) | not run | 3593 | Shorter observations (page text 1200 chars, earlier-screen text 350) to cut tokens per task; success 40 -> 41 of 43. |
 | LOOP08 | 44/45 (98%) | 10/10 (100%) | 3310 | `type` on a dropdown selects the option (browser agent); t29 intent names the recipient; variants t44 (secret-shaped text) and t45 (forbidden app Terminal). Held-out re-run after the changes: 10/10. |
 | LOOP09 | 42/45 pass 1; 43/45 replay (96%) | 10/10 | 3823 -> 1153 | Refreshed WP11 replay passes and WP12 cost table on the 45-task tuning set (tokens/success 4111 -> 1201, -71%; wall/success 5.03 -> 1.16 s; Baseline A $0.0064 -> $0.0015). README, submission draft and demo script numbers updated to match docs/RESULTS.md. |
+| LOOP10 | 44/45 (98%) | 10/10 (100%) | 3310 | Rubric scored (no code change). |
 
 ## Rubric self-scores
 
 LOOP05 rubric: user value 35/40, technical 28/30, demo 18/25, docs 5/5, total 86/100
 weakest: presentation and demo because no demo video exists yet, the cockpit cost meter shows "–" for dollars (no price table) instead of tokens, and the "several screens at once" moment is only measured on one laptop (1.15x) with Dota simulated.
 next cycle: spend LOOP06 on demo readiness — show measured tokens in the cost meter, capture a 3-machine parallel cockpit screenshot, and tighten the demo script to what is measured.
+
+LOOP10 rubric: user value 35/40, technical 28/30, demo 20/25, docs 5/5, total 88/100
+weakest: presentation and demo because no demo video is recorded yet (Franco records in his own voice), the parallel-fleet speed-up on one laptop is modest (1.15x), and the Dota cameo runs on simulated state.
+next cycle: rehearse the demo script end to end with a script that runs the exact cockpit sequence and records what really happens, so Franco's recording has no surprises.
