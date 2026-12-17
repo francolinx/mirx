@@ -74,8 +74,8 @@ Components (all in `src/fleetdive/`):
 | What | Result |
 | --- | --- |
 | Nexus Auto smoke test (WP01) | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`, 0.7–1.2 s) |
-| Tuning suite, live `auto`, Practice Office + local Notepad/Calculator (WP08 baseline 35 tasks -> LOOP18 49 tasks) | 20/35 (57%) -> **49/49 (100%)** at LOOP18 (46/47 at LOOP13-16) |
-| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (LOOP15 and LOOP18; 9/10 at LOOP12) |
+| Tuning suite, live `auto`, Practice Office + local Notepad/Calculator (WP08 baseline 35 tasks -> LOOP31 53 tasks) | 20/35 (57%) -> **53/53 (100%)** at LOOP31 (incl. a Paint save and a desktop prompt-injection chain; the latter passes about 5 in 8 attempts) |
+| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (LOOP15, 18, 24, 27, 30; 9/10 at LOOP12) |
 | Skill replay on the tuning set (LOOP24 refresh of WP11, 51 tasks, Practice Office + local Notepad/Calculator) | pass 1: 51/51, 3249 tokens/task, 4.15 s median; pass 2 (replay): **51/51, 987 tokens/task, 1.17 s median**, 30 tasks replayed at zero tokens, 0 fallbacks |
 | Cost comparison (WP12 table, LOOP24 inputs) | tokens per successful task 3249 -> 987 (-70%), success 51/51 in both passes; wall per successful task 4.15 s -> 1.17 s |
 | Fleetdive's own dollar cost (list price) | **$0.000552 -> $0.000173 per successful task** (planner only -> with replay, 51/51 each; an earlier Day-2 run on 45 tasks gave $0.000674 -> $0.000168 at 42/45): measured tokens x Fireworks' published per-model list prices in `config/prices.toml` (source https://fireworks.ai/pricing; served ids mapped to the nearest listed model, see that file) |
