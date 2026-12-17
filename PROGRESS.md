@@ -8,7 +8,7 @@ identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run en
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
 from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (53 tasks): 53/53 (100%)** at LOOP31 (52/52 at LOOP27); **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33 (9/10 at LOOP12; never tuned on).
+- **Tuning suite (53 tasks): 53/53 (100%)** at LOOP31 (52/52 at LOOP27); **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39 (9/10 at LOOP12; never tuned on); held-out list-price cost .000778 per successful task (LOOP39).
 - **Fleetdive's own cost (list price):** $0.000568 -> $0.000298 per successful task (planner only -> with replay, 52/53 each,
   LOOP37 run, every call priced; FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45; LOOP24's figures were partial sums and are
   withdrawn); tokens per successful task 3621 -> 1279 (-65%). The Skydive
@@ -121,6 +121,7 @@ _None yet._
 | LOOP36 | 52/53 (98%) | **10/10 (100%)** | 3839 | Going back and forth between two screens now asks the progress check before stopping (a long chain that had finished kept re-checking the Sheet and Files). An empty planner reply gets up to two more looks on stepwise tasks. Windows observe retries a mid-render window (pywinauto KeyError: None crashed t53 once in the full run). Long-task run: parallel 30.5 s vs sequence 90.0 s, 2/3 verified in each (office-B failed both: one empty reply, one real back-and-forth with work unfinished - the decider correctly said "no"). Held-out 10/10 (4635 tokens/task). |
 | LOOP37 | 52/53 (98%) both WP11 passes | 10/10 (LOOP36) | 3549 -> 1253 | Cost honesty fix: a task's dollars were the sum of its *priced* calls only, so a run where Nexus Auto served an unpriced model (`glm-5p3`) reported a partial figure. **The LOOP24 dollar figures ($0.000552 -> $0.000173) were such partial sums and are withdrawn.** Now one unpriced call makes the task "not measured" (`suite.task_cost`, tested), and `glm-5p3` is priced as the listed "GLM 5.3". Re-ran both passes with every call priced: 52/53 each; tokens per successful task 3621 -> 1279 (-65%); **Fleetdive list-price cost $0.000568 -> $0.000298 per successful task**; time-based Skydive price-equivalent $0.0051 -> $0.0016 (not our cost). Replay pass cost is higher than FIX05's because t53 (desktop chain) failed in both passes and spent 25k tokens. Docs updated. |
 | LOOP38 | 52/53 (LOOP37) | 10/10 (LOOP36) | 3549 | Same honesty fix for the phone: the cost meter summed only priced calls, so an unpriced served model made the dollar tile a silent partial total. `ledger.summarize` now reports `unpriced_calls` and withholds the dollar total while any call is unpriced; the tile shows "-" with a tooltip saying how many calls were by a model missing from config/prices.toml. Tested. |
+| LOOP39 | 52/53 (LOOP37) | **10/10 (100%)** | 4249 (held-out) | Held-out re-run after LOOP37-38: 10/10, 4249 tokens/task, 3.75 s median, **$0.000778 per successful task at list price** (every call priced) - the held-out set's first dollar figure. |
 
 ## Rubric self-scores
 
