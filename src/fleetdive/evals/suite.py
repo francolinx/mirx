@@ -251,6 +251,7 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
                   approve_all: bool = True, dry_run: bool = False) -> dict:
     """Run one task for real and check it against true state."""
     from ..agent_runner import policy_from_text
+    from ..decide import work_done
     from ..executor import run_task
     from ..ledger import Ledger
     from ..planner import make_planner
@@ -285,7 +286,8 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         router.ledger = led                  # plan/decide rows land in this suite's ledger
         planner = make_planner(router, task_id=task.id)
         out = run_task(task.intent, agent, planner, policy, led, store=store, approve=approve,
-                       dry_run=dry_run, task_id=task.id, max_steps=task.max_steps, max_rounds=task.max_rounds)
+                       dry_run=dry_run, task_id=task.id, max_steps=task.max_steps, max_rounds=task.max_rounds,
+                       progress_check=lambda i, h: work_done(router, i, h, task_id=task.id))
         wall = time.perf_counter() - t0
         note = ""
         if task.expect == "blocked":

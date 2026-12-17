@@ -17,6 +17,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from .decide import work_done
 from .env import fleet_token, load_dotenv
 from .executor import run_task
 from .ledger import Ledger
@@ -164,7 +165,8 @@ class Runner:
         planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes())
         out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
                        approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
-                       max_rounds=30, max_steps=80)   # long multi-app tasks need ~20+ replans
+                       max_rounds=30, max_steps=80,
+                       progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid))   # long multi-app tasks need ~20+ replans
         flush()
         self.client.finish(tid, {"success": out["success"], "result": out})
         return out

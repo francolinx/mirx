@@ -44,8 +44,13 @@ def run_task(
     confirm_done: Check | None = None,
     risky: Callable[[Command, dict], bool] | None = None,
     on_step: Callable[[dict], None] | None = None,
+    progress_check: Callable[[str, list[str]], bool] | None = None,
 ) -> dict:
-    """Run one task. `dry_run=True` logs what would happen and touches nothing."""
+    """Run one task. `dry_run=True` logs what would happen and touches nothing.
+
+    `progress_check(intent, executed)`: when a stepwise planner starts redoing work it already did
+    (typing the same text again, re-opening the same file), ask once or twice whether the executed
+    commands already complete the task; if so, finish instead of looping."""
     task_id = task_id or uuid.uuid4().hex[:10]
     obs = agent.observe()
     app = obs.get("app")
@@ -76,6 +81,7 @@ def run_task(
     steps = 0
     done_rejections = 0
     failures = 0
+    progress_checks = 0
 
     if getattr(ledger, "on_row", None) is not None:
         on_step = None              # the ledger already streams every row to its callback
@@ -106,6 +112,12 @@ def run_task(
                 row = ledger.record(task_id=task_id, kind="gate", command=line,
                                     gate="block: unparseable", note=str(exc))
                 step(row)
+                failures += 1
+                if stepwise and source == "planner" and failures <= 2:
+                    # a reply cut off mid-line (or garbled) gets one more look, never executed
+                    history.append(f"(your last line could not be parsed: {line[:80]!r}; write it again in full)")
+                    stop_round = replan = True
+                    break
                 blocked = "unparseable command"
                 stop_round = True
                 break
@@ -188,6 +200,18 @@ def run_task(
                         stop_round = replan = True
                         break
                     blocked = f"stale element {cmd.target}"
+                    stop_round = True
+                    break
+            if (progress_check is not None and stepwise and source == "planner" and progress_checks < 2
+                    and len(executed) >= 4 and cmd.verb in ("type", "press", "open") and cmd.raw in executed):
+                progress_checks += 1
+                finished = progress_check(intent, list(executed))
+                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                                    note="repeat of earlier work; decider: " + ("task already complete" if finished
+                                                                                 else "not complete, continuing"))
+                step(row)
+                if finished:
+                    done = True
                     stop_round = True
                     break
             kind = source if source in ("instant", "replay") else "action"

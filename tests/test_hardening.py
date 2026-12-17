@@ -389,3 +389,35 @@ def test_stale_ref_makes_a_stepwise_planner_look_again(tmp_path):
     out = run_task("go", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"), dry_run=False)
     assert out["success"] and agent.log[0] == "click #1"
     assert any("not on the current screen" in h for h in calls[1])
+
+
+def test_repeating_earlier_work_triggers_one_progress_check(tmp_path):
+    agent, asked = TwoLinks(), []
+    seq = ['type #9 "x"', "press ctrl+s", "click #3", "click #4", 'type #9 "x"', 'done "ok"']
+
+    class Agent(TwoLinks):
+        def observe(self):
+            o = super().observe()
+            o["elements"]["#9"] = "Textbox: note"
+            return o
+
+    agent = Agent()
+
+    def planner(intent, obs):
+        return [seq[len(agent.log)]]
+
+    planner.stepwise = True
+
+    def check(intent, executed):
+        asked.append(list(executed))
+        return True
+
+    out = run_task("write x and save", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   dry_run=False, progress_check=check)
+    assert out["success"] and len(asked) == 1 and agent.log == seq[:4]   # the repeat was never typed
+
+
+def test_work_done_defaults_to_keep_going_on_a_bad_answer():
+    from fleetdive import decide
+    fake = SimpleNamespace(call=lambda *a, **k: SimpleNamespace(text="maybe?"))
+    assert decide.work_done(fake, "task", ["click #1"]) is False

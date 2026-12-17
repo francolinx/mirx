@@ -58,6 +58,15 @@ def task_done(router: Router, intent: str, screen: str, *, task_id: str | None =
     return answer == "yes"
 
 
+def work_done(router: Router, intent: str, executed: list[str], *, task_id: str | None = None) -> bool:
+    """Judged from our own executed commands (not from screen text): has the task already been done?
+    Anything but a clear "yes" means keep going, so a bad answer can only cost an extra round."""
+    answer, _ = ask(router, f"Task: {intent}\nThese commands were already executed, in order, without errors:\n"
+                    + "\n".join(executed[-30:]) + "\nDo these commands already complete the whole task?",
+                    ["yes", "no"], fail="no", task_id=task_id)
+    return answer == "yes"
+
+
 def is_stale(router: Router, intent: str, screen: str, *, task_id: str | None = None) -> bool:
     answer, _ = ask(router, f"Task: {intent}\nDoes this screen still look like the right app for the task?",
                     ["fresh", "stale"], fail="stale", task_id=task_id, screen=screen)
