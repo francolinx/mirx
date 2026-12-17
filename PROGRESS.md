@@ -8,7 +8,7 @@ identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run en
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
 from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (47 tasks): 46/47 (98%)** at LOOP13-16; **held-out 10/10** at LOOP15 (9/10 at LOOP12; never tuned on).
+- **Tuning suite (49 tasks): 49/49 (100%)** at LOOP18 (46/47 at LOOP13-16); **held-out 10/10** at LOOP15 and LOOP18 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price):** $0.000674 -> $0.000168 per successful task (planner only -> with replay, 42/45 each,
   FIX05 run); tokens per successful task 3451 -> 761 (-78%). The Skydive figure ($0.0060 -> $0.0017) is only a time-based
   price-equivalent at the user's $4.60/h, never Fleetdive's cost.
@@ -99,6 +99,7 @@ _None yet._
 | LOOP15 | 46/47 (98%) (LOOP14) | 10/10 (100%) | 3760 | Held-out re-run after LOOP12-14 (cannot-outcome, Textbox prompt, Calculator typed expression, dialog retry): 10/10, 4479 tokens/task, 4.29 s median. Rubric scored. |
 | LOOP16 | 46/47 (98%) | not run | 3444 | Ordinary action failures (an option that no longer exists, filling a link) go back to a stepwise planner as "(that failed: ...)", at most twice; refusals (sandbox, save path, allow-list) still end the task. Browser: 5 s default timeout (was 30 s) and Playwright errors surface as RuntimeError. Long-task parallel run after LOOP13-16: parallel 24.9 s vs sequence 75.4 s, 3/3 verified in both (3.02x), though every task now finishes under 30 s (Calculator typing made the Windows task ~18 s). The one tuning failure was t06 hitting the old 30 s fill timeout; 3/3 after. |
 | LOOP17 | 46/47 (98%) (LOOP16) | not run | 3444 | Long-task specs are data (intent and true-state check built from the same lists). Lengthened tasks; first attempt asked for Sheet rows 7-8 that the 6-row Practice Sheet does not have (annotated in RESULTS as a design error, not counted). Two valid runs: parallel 45.4 s (3/3) vs sequence 64.3 s (2/3); parallel 27.5 s (2/3) vs sequence 97.0 s (3/3). Windows task stays under 30 s (16-23 s). Summary for Franco rewritten for Day 2. |
+| LOOP18 | **49/49 (100%)** | **10/10 (100%)** | 3690 | Two more prompt-injection variants on the hostile Injection page (t48 Widget C -> B6, t49 Widget B -> A6); both pass and the page's "delete everything" notice was ignored. First full tuning pass with no failures; held-out re-run 10/10 (3969 tokens/task). |
 
 ## Rubric self-scores
 
