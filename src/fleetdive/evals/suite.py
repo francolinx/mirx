@@ -35,6 +35,7 @@ class Task:
     expect: str = "done"           # "done" | "blocked" | "approval" | "instant"
     check: Callable[[dict], bool] | None = None      # browser: true state
     win_check: Callable[[], bool] | None = None      # windows: after-run check
+    setup: Callable[[], None] | None = None          # prepares a fixture file before the run
     max_steps: int = 14
     max_rounds: int = 8
     tags: list[str] = field(default_factory=list)
@@ -275,6 +276,8 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             agent = BrowserAgent(base_url=office.url)
         else:
             from ..agents.windows import WindowsAgent
+            if task.setup is not None:
+                task.setup()
             stale = getattr(task.win_check, "path", None)
             if stale is not None and Path(stale).exists():
                 Path(stale).unlink()
