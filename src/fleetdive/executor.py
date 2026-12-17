@@ -51,6 +51,7 @@ def run_task(
     app = obs.get("app")
     source, lines = "planner", None
 
+    replay_steps: list[dict] = []
     quick = grammar.instant(intent)
     if quick is not None:
         source, lines = "instant", quick
@@ -61,11 +62,14 @@ def run_task(
             live = obs.get("elements", {})
             if all(live.get(ref) == label for ref, label in expect.items()):
                 source, lines = "replay", saved
+                replay_steps = store.steps_of(intent, app)
             else:
                 ledger.record(task_id=task_id, kind="gate", command="replay",
                               note="saved skill no longer matches the screen; replanning")
 
     done, blocked, executed, used = False, None, [], {}
+    recorded_steps: list[dict] = []      # per executed line: ref + label seen just before it ran
+    replay_idx = 0
     replan = False
     history: list[str] = []
     seen: list[str] = []          # text of earlier screens, so a stateless planner can carry facts
@@ -80,7 +84,7 @@ def run_task(
             on_step(row)
 
     stepwise = bool(getattr(planner, "stepwise", False))
-    rounds = 1 if lines is not None else max_rounds
+    rounds = max_rounds
     for round_no in range(rounds):
         if lines is None:
             obs = agent.observe()
@@ -148,6 +152,17 @@ def run_task(
                 stop_round = True
                 break
 
+            if source == "replay" and replay_idx < len(replay_steps):
+                saved_step = replay_steps[replay_idx]
+                ref, want = saved_step.get("ref"), saved_step.get("label")
+                if ref and live.get("elements", {}).get(ref) != want:
+                    # The screen changed under the saved skill: stop replaying, ask the planner.
+                    row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw,
+                                        gate="allow",
+                                        note="saved skill no longer matches the screen; replanning")
+                    step(row)
+                    source, replan, stop_round = "planner", True, True
+                    break
             if cmd.element is not None:
                 used[cmd.target] = live.get("elements", {}).get(cmd.target, "")
                 if cmd.target not in live.get("elements", {}):
@@ -175,12 +190,17 @@ def run_task(
             step(row)
             executed.append(cmd.raw)
             history.append(cmd.raw)
+            if source == "replay":
+                replay_idx += 1
+            else:
+                recorded_steps.append({"line": cmd.raw, "ref": cmd.target if cmd.element is not None else None,
+                                       "label": live.get("elements", {}).get(cmd.target or "", "")})
             snap = f"{live.get('app')}: {(live.get('text') or '')[:500]}"
             if snap not in seen:
                 seen.append(snap)
             # A stepwise planner (the real Nexus planner) gets a fresh observation after any action
             # that can change the screen, instead of trusting element numbers from before it.
-            if stepwise and cmd.verb not in ("type", "wait"):
+            if stepwise and source == "planner" and cmd.verb not in ("type", "wait"):
                 stop_round = True
                 replan = True
                 break
@@ -191,9 +211,9 @@ def run_task(
             break
         if stop_round and not replan:
             break
-        if source in ("instant", "replay"):
+        if source in ("instant", "replay") and not replan:
             break
-        if not got_any:
+        if not got_any and source not in ("instant", "replay"):
             blocked = "planner produced no commands"
             break
         lines = None  # ask the planner again with a fresh observation
@@ -201,7 +221,9 @@ def run_task(
     success = blocked is None and (done or source == "instant")
     if success and store is not None and not dry_run:
         if source == "planner":
-            store.save(intent, executed + ["done"], app, expect=used)
+            # per-step expectations carry the validation; `expect` stays empty so a skill recorded
+            # across several screens is not rejected by the first screen alone
+            store.save(intent, executed + ["done"], app, expect={}, steps=recorded_steps + [{"line": "done"}])
         elif source == "replay":
             store.mark_run(intent, app)
     return {"task_id": task_id, "source": source, "success": success,

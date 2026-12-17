@@ -153,3 +153,42 @@ def test_planner_sees_text_of_earlier_screens(tmp_path):
     assert any("Widget A 12.50" in s for s in seen_obs[1]["seen"])
     msgs = planner_mod.build_messages("t", {"app": "Sheet", "elements": {}, "seen": seen_obs[1]["seen"]})
     assert "Widget A 12.50" in msgs[1]["content"]
+
+
+def test_replay_revalidates_each_step_and_falls_back_midway(tmp_path):
+    from fleetdive.agents.mock import MockDesktop
+    from fleetdive.replay import SkillStore
+    desk = MockDesktop()
+    store = SkillStore(tmp_path / "s.json")
+    store.save("write a note", ['type #1 "hi"', "click #2", "done"], "Notes", expect={},
+               steps=[{"line": 'type #1 "hi"', "ref": "#1", "label": "Text area: note body"},
+                      {"line": "click #2", "ref": "#2", "label": "Button: Save (old screen)"},
+                      {"line": "done"}])
+    calls = []
+    def planner(intent, obs):
+        calls.append(1)
+        return ['done "recovered"']
+    planner.stepwise = True
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    out = run_task("write a note", desk, planner, Policy.load(), led, store=store, dry_run=False)
+    assert out["source"] == "planner" and out["success"] and len(calls) == 1
+    rows = ledger_mod.read(led.path)
+    assert any("no longer matches" in (r.get("note") or "") for r in rows)
+    assert desk.note == "hi"          # the first replayed step ran before the mismatch was found
+
+
+def test_replay_runs_with_no_planner_call_when_screen_matches(tmp_path):
+    from fleetdive.agents.mock import MockDesktop
+    from fleetdive.replay import SkillStore
+    desk, store = MockDesktop(), SkillStore(tmp_path / "s.json")
+    calls = []
+    def planner(intent, obs):
+        calls.append(1)
+        n = len(obs.get("history") or [])
+        return [['type #1 "hi"', "click #2", 'done "ok"'][min(n, 2)]]
+    planner.stepwise = True
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    first = run_task("write a note", desk, planner, Policy.load(), led, store=store, dry_run=False)
+    second = run_task("write a note", desk, planner, Policy.load(), led, store=store, dry_run=False)
+    assert first["source"] == "planner" and second["source"] == "replay" and second["success"]
+    assert len(calls) == 3 and desk.note == "hihi"   # 3 planner steps on pass 1, 0 on replay

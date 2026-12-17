@@ -308,6 +308,7 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             except Exception:
                 pass
     rows = _ledger_rows(ledger_path, start_rows)
+    fallback = any(r.get("kind") == "gate" and "no longer matches" in (r.get("note") or "") for r in rows)
     model_rows = [r for r in rows if r.get("kind") in ("plan", "decide", "extract", "strategy")]
     tokens = sum((r.get("prompt_tokens") or 0) + (r.get("completion_tokens") or 0) for r in model_rows)
     cost_vals = [r.get("cost_usd") for r in rows if r.get("cost_usd") is not None]
@@ -319,12 +320,13 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         "cost_usd": round(sum(cost_vals), 8) if cost_vals else None,
         "wall_s": round(wall, 2), "served_models": sorted({r.get("served_model") for r in model_rows if r.get("served_model")}),
         "note": note or (out.get("blocked") or ""),
+        "replay_fallback": fallback,
     }
 
 
 def run_suite(set_name: str, router=None, only: list[str] | None = None, approve_all: bool = True,
               dry_run: bool = False, skills_path: Path | None = None, ledger_path: Path | None = None,
-              port: int = 8770) -> dict:
+              port: int = 8770, fresh_skills: bool = True) -> dict:
     tasks = tasks_for(set_name)
     if only:
         tasks = [t for t in tasks if t.id in only]
@@ -332,7 +334,7 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
     skills_path = skills_path or RUNS / f"skills_eval_{set_name}.json"
     if ledger_path.exists():
         ledger_path.unlink()
-    if skills_path.exists():
+    if fresh_skills and skills_path.exists():
         skills_path.unlink()
     results = []
     with OfficeServer(port) as office:
@@ -352,6 +354,8 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
         "model_calls": sum(r["model_calls"] for r in results),
         "instant_tasks": sum(1 for r in results if r["expect"] == "instant"),
         "served_models": sorted({m for r in results for m in r["served_models"]}),
+        "replay_tasks": sum(1 for r in results if r["source"] == "replay"),
+        "replay_fallbacks": sum(1 for r in results if r.get("replay_fallback")),
         "cost_per_successful_task_usd": None,
         "results": results,
     }
@@ -374,7 +378,9 @@ def write_results(summary: dict, extra_title: str = "", router_models_note: str 
         f"| {summary['set']} | {summary['n']} | {summary['passed']} | {summary['success_rate'] * 100:.0f}% | "
         f"{summary['tokens_per_task']} | {summary['median_wall_s']} | {summary['model_calls']} | "
         f"{('$' + str(cps)) if cps is not None else 'not measured (no sourced price table)'} |",
-        "", f"Served models seen: {', '.join('`' + m + '`' for m in summary['served_models']) or 'none'}.", "",
+        "", f"Served models seen: {', '.join('`' + m + '`' for m in summary['served_models']) or 'none'}. "
+        f"Tasks answered by replay: {summary.get('replay_tasks', 0)}; replay fell back to the planner: "
+        f"{summary.get('replay_fallbacks', 0)}.", "",
         "| task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
@@ -394,6 +400,9 @@ def main() -> int:
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--no-write", action="store_true")
     parser.add_argument("--port", type=int, default=8770)
+    parser.add_argument("--keep-skills", "--keep-skills", dest="keep_skills", action="store_true",
+                        help="reuse saved skills from the previous run (replay pass)")
+    parser.add_argument("--title", default="", help="extra label for the RESULTS.md heading")
     args = parser.parse_args()
     if args.list:
         for t in tasks_for(args.set):
@@ -404,11 +413,14 @@ def main() -> int:
     from ..router import Router
     ledger = Ledger(RUNS / "suite_router.jsonl", machine="suite")
     router = Router(ledger)
-    summary = run_suite(args.set, router=router, only=args.only.split(",") if args.only else None, port=args.port)
+    summary = run_suite(args.set, router=router, only=args.only.split(",") if args.only else None, port=args.port,
+                        fresh_skills=not args.keep_skills)
+    summary["title"] = args.title
     print(f"\n{args.set}: {summary['passed']}/{summary['n']} passed; tokens/task {summary['tokens_per_task']}; "
-          f"median wall {summary['median_wall_s']}s")
+          f"median wall {summary['median_wall_s']}s; replay {summary['replay_tasks']}; "
+          f"replay fallbacks {summary['replay_fallbacks']}")
     if not args.no_write:
-        write_results(summary)
+        write_results(summary, extra_title=args.title)
     (RUNS / f"summary_{args.set}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return 0
 

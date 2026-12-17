@@ -30,13 +30,20 @@ class SkillStore:
         return list(skill["lines"]) if skill else None
 
     def save(self, intent: str, lines: list[str], app: str | None = None,
-             expect: dict[str, str] | None = None) -> None:
-        """`expect` maps "#N" to the element label seen when the skill was recorded."""
+             expect: dict[str, str] | None = None, steps: list[dict] | None = None) -> None:
+        """`expect` maps "#N" to the element label seen when the skill was recorded.
+        `steps` records, per command line, the element ref and label seen just before it ran,
+        so replay can re-validate each element on the live screen before acting."""
         self._skills[key_for(intent, app)] = {
             "intent": intent, "app": app, "lines": list(lines),
-            "expect": expect or {}, "saved_at": round(time.time()), "runs": 0,
+            "expect": expect or {}, "steps": steps or [],
+            "saved_at": round(time.time()), "runs": 0,
         }
         self._flush()
+
+    def steps_of(self, intent: str, app: str | None = None) -> list[dict]:
+        skill = self._skills.get(key_for(intent, app))
+        return list(skill.get("steps") or []) if skill else []
 
     def expectations(self, intent: str, app: str | None = None) -> dict[str, str]:
         skill = self._skills.get(key_for(intent, app))

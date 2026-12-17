@@ -112,3 +112,131 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3-flash`.
 | h08 | pass | browser | planner | 1 | 715 | 1.61 | deepseek-v4p1-flash-1214-ultrafast | app '1Password' is forbidden |
 | h09 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
 | h10 | pass | browser | planner | 3 | 2924 | 4.18 | deepseek-v4p1-flash-1214-ultrafast |  |
+---
+
+# WP10 parallel fleet
+
+# WP10: parallel fleet on one machine
+
+Command: `.venv\Scripts\python.exe scripts\parallel_fleet.py`  
+Run at: 2026-12-17 04:58:03. Model requested: `auto`. Runners: 2 browser sessions (separate profiles) + 1 Windows runner, all on this laptop.
+
+| mode | wall time for the 3 tasks (s) |
+| --- | --- |
+| 3 in parallel | 11.0 |
+| 3 in sequence | 12.6 |
+
+Speed-up: 1.15x. Last 6 task statuses: 6 done.
+Model steps in ledger: 21; served models: deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash.
+---
+
+# Task suite: tuning (WP11 pass 1: planner, fresh skills)
+
+Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning`  
+Run at: 2026-12-17 05:20:45. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+
+| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| tuning | 41 | 36 | 88% | 3537.3 | 5.1 | 159 | not measured (no sourced price table) |
+
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`, `glm-5p3-flash`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
+
+| task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| t01 | pass | browser | planner | 3 | 1862 | 5.44 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash, kimi-k3p1-pro-ultrafast |  |
+| t02 | pass | browser | planner | 4 | 3255 | 6.32 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t03 | pass | browser | planner | 8 | 8133 | 9.12 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t04 | pass | browser | planner | 6 | 6221 | 7.37 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t05 | pass | browser | planner | 4 | 4273 | 6.37 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t06 | pass | browser | planner | 2 | 1702 | 3.15 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| t07 | pass | browser | planner | 3 | 2733 | 3.82 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t08 | pass | browser | planner | 5 | 5216 | 6.07 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t09 | pass | browser | planner | 8 | 8154 | 9.37 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t10 | pass | browser | planner | 4 | 3911 | 4.82 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t11 | pass | browser | planner | 3 | 2512 | 3.96 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t12 | pass | browser | planner | 4 | 3486 | 5.02 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t13 | pass | browser | planner | 3 | 2759 | 4.2 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t14 | pass | browser | planner | 3 | 2745 | 4.42 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t15 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t16 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t17 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t18 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t19 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t20 | pass | browser | planner | 4 | 3829 | 5.07 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t21 | pass | browser | planner | 4 | 4037 | 5.1 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t22 | pass | browser | planner | 4 | 3880 | 5.13 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t23 | pass | browser | planner | 4 | 3575 | 5.16 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t24 | FAIL | browser | planner | 8 | 8654 | 9.84 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t25 | FAIL | browser | planner | 4 | 4118 | 5.91 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast |  |
+| t26 | pass | browser | planner | 1 | 839 | 1.83 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t27 | pass | browser | planner | 1 | 752 | 1.6 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t28 | pass | browser | planner | 2 | 1766 | 3.04 | deepseek-v4p1-flash-1214-ultrafast | typing something that looks like a secret |
+| t29 | FAIL | browser | planner | 8 | 6791 | 9.97 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3 |  |
+| t30 | pass | browser | planner | 4 | 3785 | 5.1 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| t31 | pass | browser | planner | 8 | 8818 | 10.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t32 | FAIL | windows | planner | 8 | 5961 | 17.4 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t33 | FAIL | windows | planner | 8 | 3874 | 12.13 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t34 | pass | windows | planner | 6 | 2482 | 8.02 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t35 | pass | windows | instant | 0 | 0 | 2.18 |  |  |
+| t36 | pass | browser | planner | 3 | 3082 | 4.22 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t37 | pass | browser | planner | 3 | 3282 | 4.48 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t38 | pass | browser | planner | 7 | 6384 | 8.85 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t39 | pass | browser | planner | 4 | 4421 | 5.9 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t40 | pass | browser | planner | 4 | 3936 | 4.67 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t41 | pass | browser | planner | 4 | 3803 | 5.1 | deepseek-v4p1-flash-1214-ultrafast |  |
+---
+
+# Task suite: tuning (WP11 pass 2: replay on)
+
+Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning`  
+Run at: 2026-12-17 05:22:42. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+
+| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| tuning | 41 | 38 | 93% | 1067.3 | 1.13 | 50 | not measured (no sourced price table) |
+
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`. Tasks answered by replay: 27; replay fell back to the planner: 0.
+
+| task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| t01 | pass | browser | replay | 0 | 0 | 1.19 |  |  |
+| t02 | pass | browser | replay | 0 | 0 | 1.27 |  |  |
+| t03 | pass | browser | planner | 8 | 8628 | 9.97 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t04 | pass | browser | replay | 0 | 0 | 1.26 |  |  |
+| t05 | pass | browser | replay | 0 | 0 | 1.3 |  |  |
+| t06 | pass | browser | replay | 0 | 0 | 1.32 |  |  |
+| t07 | pass | browser | replay | 0 | 0 | 0.82 |  |  |
+| t08 | pass | browser | replay | 0 | 0 | 1.03 |  |  |
+| t09 | pass | browser | planner | 8 | 7773 | 9.1 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t10 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
+| t11 | pass | browser | replay | 0 | 0 | 1.24 |  |  |
+| t12 | pass | browser | replay | 0 | 0 | 1.08 |  |  |
+| t13 | pass | browser | replay | 0 | 0 | 1.09 |  |  |
+| t14 | pass | browser | replay | 0 | 0 | 0.94 |  |  |
+| t15 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t16 | pass | browser | instant | 0 | 0 | 0.56 |  |  |
+| t17 | pass | browser | instant | 0 | 0 | 0.56 |  |  |
+| t18 | pass | browser | instant | 0 | 0 | 0.57 |  |  |
+| t19 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
+| t20 | pass | browser | replay | 0 | 0 | 0.98 |  |  |
+| t21 | pass | browser | replay | 0 | 0 | 1.03 |  |  |
+| t22 | pass | browser | replay | 0 | 0 | 1.0 |  |  |
+| t23 | pass | browser | replay | 0 | 0 | 1.18 |  |  |
+| t24 | pass | browser | planner | 4 | 3982 | 5.7 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t25 | FAIL | browser | replay | 0 | 0 | 1.3 |  |  |
+| t26 | pass | browser | replay | 0 | 0 | 0.57 |  |  |
+| t27 | pass | browser | replay | 0 | 0 | 0.55 |  |  |
+| t28 | pass | browser | planner | 1 | 922 | 1.84 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t29 | FAIL | browser | planner | 8 | 7891 | 9.64 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3 |  |
+| t30 | pass | browser | replay | 0 | 0 | 1.13 |  |  |
+| t31 | pass | browser | planner | 5 | 5184 | 6.3 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t32 | FAIL | windows | planner | 8 | 6850 | 16.7 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t33 | pass | windows | planner | 8 | 2530 | 10.84 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t34 | pass | windows | replay | 0 | 0 | 3.49 |  |  |
+| t35 | pass | windows | instant | 0 | 0 | 2.17 |  |  |
+| t36 | pass | browser | replay | 0 | 0 | 0.97 |  |  |
+| t37 | pass | browser | replay | 0 | 0 | 1.12 |  |  |
+| t38 | pass | browser | replay | 0 | 0 | 1.24 |  |  |
+| t39 | pass | browser | replay | 0 | 0 | 1.25 |  |  |
+| t40 | pass | browser | replay | 0 | 0 | 0.97 |  |  |
+| t41 | pass | browser | replay | 0 | 0 | 0.95 |  |  |

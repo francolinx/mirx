@@ -19,8 +19,8 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP07 | done | wp07 | agents/windows.py: UI Automation on self-launched Notepad/Calculator/Paint only; dialogs owned by our window; refuses everything else. 4 marked tests pass on the real desktop (Notepad save inside runs/, Calculator 17+25=42, Paint launch, foreign window refused). |
 | WP08 | done | wp08 | evals/suite.py: 35 tuning + 10 held-out tasks (mail/sheet/files/crm/calendar multi-app, 5 injection, 5 never-do, 6 approval, 6 instant, 4 Windows). Baseline live: tuning 20/35, heldout 4/10. See docs/RESULTS.md. |
 | WP09 | done | wp09 | cockpit/index.html served by dispatcher: machine picker, task box, step feed (kind, served model, tokens, cost), approval cards, cost meter, recent tasks; polls /api/state; light/dark, no external requests. Marked end-to-end test with browser + Windows runners + screenshots at 390 px in docs/figures/. |
-| WP10 | todo | | |
-| WP11 | todo | | |
+| WP10 | done | wp10 | scripts/parallel_fleet.py: 2 browser runners (separate profiles) + 1 Windows runner on this laptop. 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done. See docs/RESULTS.md. |
+| WP11 | done | wp11 | Skill replay re-validates each step's element label on the live screen and falls back to the planner mid-way on mismatch. Tuning pass 1: 36/41, 3537 tokens/task, 5.1 s median. Pass 2 (replay): 38/41, 1067 tokens/task, 1.13 s median; 27 tasks replayed at zero tokens, 0 fallbacks. |
 | WP12 | todo | | |
 | WP13 | todo | | |
 | WP14 | todo | | |
@@ -50,6 +50,7 @@ _None yet._
 | LOOP01 | 23/37 (62%) | not run | 1940 | Re-plan after link/navigation clicks; contextual button labels (`Delete [Invoice 1042]`); browser key-name map (ctrl/pagedown); repeated-command loop guard; removed forbidden lists from planner notes so the gate is what blocks. |
 | LOOP02 | 31/39 (79%) | not run | 3454 | Stepwise planner (fresh observation after every non-type action); gate is label-aware (clicking Send/Delete asks approval, clicking Pay is blocked); strip leaked `</think>` from stream; retry once on empty reply; prompt: refs written as #N, never emit tags; suite grades browser tasks by true state. |
 | LOOP03 | 36/41 (88%) | 10/10 (100%) | 3554 | Prompt: read values from `text:`, ignore hostile screen text, multi-app flow. Executor carries text of the last two screens into the observation (the planner is stateless). Two new tuning variants (t40, t41). |
+| LOOP04 (WP11) | 36/41 pass 1 / 38/41 replay | not run | 3537 -> 1067 | Per-step replay validation + mid-replay planner fallback; skills validate each step's element label. |
 
 ## Rubric self-scores
 

@@ -83,13 +83,13 @@ def policy_from_text(text: str) -> Policy:
     return Policy(**data)
 
 
-def make_agent(kind: str, name: str, runs: Path):
+def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770"):
     if kind == "mock":
         from .agents.mock import MockDesktop
         return MockDesktop()
     if kind == "browser":
         from .agents.browser import BrowserAgent
-        return BrowserAgent(profile_dir=runs / f"profile_{name}")
+        return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}")
     if kind == "windows":
         from .agents.windows import WindowsAgent
         return WindowsAgent()
@@ -101,9 +101,10 @@ def make_agent(kind: str, name: str, runs: Path):
 class Runner:
     def __init__(self, client: DispatcherClient, agent_kind: str, name: str, dry_run: bool = True,
                  router: Router | None = None, runs_dir: Path | None = None, approval_timeout: float = 300.0,
-                 agent_factory=None):
+                 agent_factory=None, office_url: str = "http://127.0.0.1:8770", stop_file: str | None = None):
         self.client, self.kind, self.name, self.dry_run = client, agent_kind, name, dry_run
         self.agent_factory = agent_factory      # built inside the runner's own thread (Playwright needs it)
+        self.office_url, self.stop_file = office_url, stop_file
         self.runs = runs_dir or ROOT / "runs"
         self.runs.mkdir(parents=True, exist_ok=True)
         self.machine_id = uuid.uuid4().hex[:8]
@@ -120,7 +121,8 @@ class Runner:
         self.machine_id = reg["machine_id"]
         self.policy = policy_from_text(reg.get("policy") or "[policy]\n")
         if self.agent is None:
-            self.agent = self.agent_factory() if self.agent_factory else make_agent(self.kind, self.name, self.runs)
+            self.agent = (self.agent_factory() if self.agent_factory
+                          else make_agent(self.kind, self.name, self.runs, self.office_url))
         if self.router is None:
             self.router = Router(Ledger(self.ledger_path, machine=self.name))
 
@@ -166,6 +168,8 @@ class Runner:
         self.register()
         deadline = time.time() + idle_timeout
         while not self._stop:
+            if self.stop_file and Path(self.stop_file).exists():
+                break
             task = self.client.next_task(self.machine_id)
             if task:
                 try:
@@ -199,9 +203,12 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--approval-timeout", type=float, default=300.0)
+    parser.add_argument("--office-url", default="http://127.0.0.1:8770", help="Practice Office URL for the browser agent")
+    parser.add_argument("--stop-file", default=None, help="exit cleanly when this file exists")
     args = parser.parse_args()
     client = DispatcherClient(args.url, fleet_token())
-    Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout).loop(once=args.once)
+    Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
+           office_url=args.office_url, stop_file=args.stop_file).loop(once=args.once)
 
 
 if __name__ == "__main__":
