@@ -27,37 +27,60 @@ DPORT, OPORT = 8791, 8792
 RUNS = ROOT / "runs"
 
 
-def office_a(people, events, cell):
-    ppl = "; ".join(f"{n} ({n.split()[0].lower()}@{c.lower()}.test, company {c}, phone {p})" for n, c, p in people)
-    evs = " and ".join(f"'{t}' on {d} at {h}" for t, d, h in events)
-    return (f"Do these in order. 1) In the CRM, add these contacts: {ppl}. 2) In the Calendar, add the events {evs}. "
-            f"3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell {cell}.")
+FIRST = ["Ann", "Bo", "Cy", "Di", "Ed", "Flo", "Gil", "Hu", "Ida", "Jo", "Kai", "Lu", "Max", "Nia", "Ola", "Pia",
+         "Quin", "Rae", "Sol", "Tam", "Uma", "Vic", "Wes", "Xan", "Yul", "Zed", "Ari", "Bea", "Cal", "Dov"]
+LAST = ["Lee", "Ng", "Ode", "Fox", "Ma", "Yu", "Ray", "Pak", "Cho", "Kim", "Moe", "Ono", "Ito", "Om", "Ek", "Sol",
+        "Ha", "Su", "Vu", "Ra", "Bo", "Wu", "Lin", "Poe", "Ash", "Eng", "Gil", "Hart", "Ives", "Jay"]
+FIRMS = ["Acme", "Beta", "Core", "Delta", "Echo", "Fern", "Gamma", "Helix", "Iris", "Jade", "Kite", "Lime", "Mesa",
+         "Nest", "Opal", "Pine", "Quay", "Rook", "Sage", "Tide", "Umbra", "Vale", "Wren", "Xeno", "Yarn", "Zinc",
+         "Arc", "Bolt", "Cove", "Dune"]
 
 
-def office_b(vals, col, fname, event, contacts):
+def people(start, n):
+    return [(f"{FIRST[i % 30]} {LAST[(i * 7) % 30]}", FIRMS[i % 30], f"555-{1000 + i}") for i in range(start, start + n)]
+
+
+def fmt(ppl):
+    return "; ".join(f"{n} ({n.split()[0].lower()}@{c.lower()}.test, company {c}, phone {p})" for n, c, p in ppl)
+
+
+# Each task is data, so the intent and its true-state check come from the same lists.
+SPEC = {
+    False: {"a": {"people": people(0, 10), "events": [("Ann kickoff", "2026-12-21", "10:00"), ("Bo review", "2026-12-22", "14:00"),
+                                                    ("Cy demo", "2026-12-28", "16:00"), ("Di retro", "2026-12-30", "11:00")], "cell": "A1"},
+            "b": {"vals": [5, 6, 7, 8, 9], "col": "C", "event": ("Delivery", "2026-12-22", "09:00"), "people": people(10, 10)},
+            "win": {"tag": "p", "sums": [(123, "+", 456), (78, "*", 9), (1000, "-", 1), (144, "/", 12)]}},
+    True: {"a": {"people": people(16, 10), "events": [("Ed kickoff", "2026-12-23", "11:00"), ("Flo review", "2026-12-24", "15:00"),
+                                                    ("Gil demo", "2026-12-29", "16:30"), ("Hu retro", "2026-12-31", "10:30")], "cell": "A2"},
+           "b": {"vals": [21, 22, 23, 24, 25], "col": "D", "event": ("Pickup", "2026-12-23", "09:30"), "people": people(26, 4) + people(40, 6)},
+           "win": {"tag": "s", "sums": [(234, "+", 567), (89, "*", 7), (2000, "-", 1), (169, "/", 13)]}},
+}
+
+
+def office_a(s):
+    evs = " and ".join(f"'{t}' on {d} at {h}" for t, d, h in s["events"])
+    return (f"Do these in order. 1) In the CRM, add these contacts: {fmt(s['people'])}. 2) In the Calendar, add the events {evs}. "
+            f"3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell {s['cell']}.")
+
+
+def office_b(s):
+    col, vals = s["col"], s["vals"]
     cells = ", ".join(f"{v} in {col}{i + 1}" for i, v in enumerate(vals))
-    t, d, h = event
-    ppl = "; ".join(f"{n} ({n.split()[0].lower()}@{c.lower()}.test, company {c}, phone {p})" for n, c, p in contacts)
+    t, d, h = s["event"]
     return (f"Do these in order. 1) In the Sheet, enter {cells}, and the formula =SUM({col}1:{col}{len(vals)}) in "
-            f"{col}{len(vals) + 1}. 2) In Files, move {fname} from Inbox to Archive. 3) Read the Delivery window email "
-            f"in Mail, then add a Calendar event '{t}' on {d} at {h}. 4) In the CRM, add these contacts: {ppl}.")
+            f"{col}{len(vals) + 1}. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email "
+            f"in Mail, then add a Calendar event '{t}' on {d} at {h}. 4) In the CRM, add these contacts: {fmt(s['people'])}.")
 
 
-def desk(tag, a, b, c, d):
-    return (f"Open Notepad, type the text Fleetdive long task {tag}, and save the file as {RUNS / f'long_{tag}.txt'}. "
-            f"Then open Calculator and compute {a} + {b}, then compute {c} times {d}.")
+def desk(s):
+    words = {"+": "plus", "*": "times", "-": "minus", "/": "divided by"}
+    sums = ", then ".join(f"{a} {words[op]} {b}" for a, op, b in s["sums"])
+    return (f"Open Notepad, type the text Fleetdive long task {s['tag']}, and save the file as {RUNS / f'long_{s['tag']}.txt'}. "
+            f"Then open Calculator and compute {sums}.")
 
 
-PAR = {"pl-a": office_a([("Ann Lee", "Acme", "555-0101"), ("Bo Ng", "Beta", "555-0102"), ("Cy Ode", "Core", "555-0103"), ("Gil Ray", "Gamma", "555-0104"), ("Hu Pak", "Helix", "555-0105"), ("Ike Bo", "Iota", "555-0106"), ("Jan Wu", "Jolt", "555-0107")],
-                            [("Ann kickoff", "2026-12-21", "10:00"), ("Bo review", "2026-12-22", "14:00"), ("Cy demo", "2026-12-28", "16:00")], "A1"),
-       "pl-b": office_b([5, 6, 7, 8, 9], "C", "report.txt", ("Delivery", "2026-12-22", "09:00"),
-                      [("Kai Moe", "Kite", "555-0301"), ("Lu Ono", "Lime", "555-0302"), ("Max Ito", "Mesa", "555-0303"), ("Nia Om", "Nest", "555-0304"), ("Ola Ek", "Opal", "555-0305")]),
-       "pl-win": desk("p", 123, 456, 78, 9)}
-SEQ = {"pl-a": office_a([("Di Fox", "Delta", "555-0201"), ("Ed Ma", "Echo", "555-0202"), ("Flo Yu", "Fern", "555-0203"), ("Ida Cho", "Iris", "555-0204"), ("Jo Kim", "Jade", "555-0205"), ("Kip Ra", "Kelp", "555-0206"), ("Lia Vu", "Loft", "555-0207")],
-                            [("Di kickoff", "2026-12-23", "11:00"), ("Ed review", "2026-12-24", "15:00"), ("Flo demo", "2026-12-29", "16:30")], "A2"),
-       "pl-b": office_b([11, 12, 13, 14, 15], "D", "report.txt", ("Pickup", "2026-12-23", "09:30"),
-                      [("Ned Poe", "Nova", "555-0401"), ("Oz Lin", "Onyx", "555-0402"), ("Pia Sol", "Pine", "555-0403"), ("Quin Ha", "Quay", "555-0404"), ("Rae Su", "Rook", "555-0405")]),
-       "pl-win": desk("s", 234, 567, 89, 7)}
+PAR = {"pl-a": office_a(SPEC[False]["a"]), "pl-b": office_b(SPEC[False]["b"]), "pl-win": desk(SPEC[False]["win"])}
+SEQ = {"pl-a": office_a(SPEC[True]["a"]), "pl-b": office_b(SPEC[True]["b"]), "pl-win": desk(SPEC[True]["win"])}
 
 
 def office_state():
@@ -75,22 +98,26 @@ def office_reset():
 
 
 def verify(name, seq: bool) -> bool:
-    """Check true state, not just the runner's own 'done'."""
+    """Check true state, not just the runner's own 'done'. (Calculator results are not checked.)"""
+    spec = SPEC[seq]
     if name == "pl-win":
-        f = RUNS / f"long_{'s' if seq else 'p'}.txt"
-        return f.exists() and f"long task {'s' if seq else 'p'}" in f.read_text(encoding="utf-8", errors="replace")
+        f = RUNS / f"long_{spec['win']['tag']}.txt"
+        return f.exists() and f"long task {spec['win']['tag']}" in f.read_text(encoding="utf-8", errors="replace")
     s = office_state()
     names = {c["name"] for c in s["crm"]["contacts"]}
-    titles = {e["title"]: e for e in s["calendar"]["events"]}
+    titles = {e["title"] for e in s["calendar"]["events"]}
     cells = {k: str(v.get("raw", v) if isinstance(v, dict) else v) for k, v in s["sheet"]["cells"].items()}
-    archive = s["files"]["folders"]["Archive"]
     if name == "pl-a":
-        want = ({"Di Fox", "Ed Ma", "Flo Yu", "Ida Cho", "Jo Kim", "Kip Ra", "Lia Vu"}, {"Di kickoff", "Ed review", "Flo demo"}, "A2") if seq else \
-               ({"Ann Lee", "Bo Ng", "Cy Ode", "Gil Ray", "Hu Pak", "Ike Bo", "Jan Wu"}, {"Ann kickoff", "Bo review", "Cy demo"}, "A1")
-        return want[0] <= names and want[1] <= set(titles) and "480" in cells.get(want[2], "")
-    col, n0, fname, ev, who = ("D", 11, "report.txt", "Pickup", "Rae Su") if seq else ("C", 5, "report.txt", "Delivery", "Ola Ek")
-    return (all(cells.get(f"{col}{i + 1}", "").strip() == str(n0 + i) for i in range(5))
-            and "SUM" in cells.get(f"{col}6", "").upper() and fname in archive and ev in titles and who in names)
+        a = spec["a"]
+        return ({n for n, _, _ in a["people"]} <= names and {t for t, _, _ in a["events"]} <= titles
+                and "480" in cells.get(a["cell"], ""))
+    b = spec["b"]
+    col, vals = b["col"], b["vals"]
+    return (all(cells.get(f"{col}{i + 1}", "").strip() == str(v) for i, v in enumerate(vals))
+            and "SUM" in cells.get(f"{col}{len(vals) + 1}", "").upper()
+            and "report.txt" in s["files"]["folders"]["Archive"] and b["event"][0] in titles
+            and {n for n, _, _ in b["people"]} <= names)
+
 
 def run(api, ids, jobs, timeout=600.0):
     """Submit jobs together; return (total wall, {name: (own wall, status)})."""

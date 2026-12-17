@@ -2,26 +2,30 @@
 
 ## Summary for Franco
 
-**What works tonight (all measured, commands in docs/RESULTS.md):**
+**Day 2 (resumed 13:27, stop 20:00).** Your six items are done and committed (FIX01-FIX06, details in the Day 2 table below):
+save-path guard (file dialogs confirm only paths inside `runs/`), narrowed Windows allow-list (no frame-host blanket; Calculator
+identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run end to end (+ `scripts\demo_check.py`), long-task
+parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
+from LOOP12. All numbers below are Practice Office / local Notepad-Calculator results with live `auto`; commands in docs/RESULTS.md.
 
-- Phone cockpit (`scripts\demo.ps1`) -> dispatcher -> machine runners (2 browser sessions + Windows Notepad/Calculator/Paint on this laptop), with live steps showing served model + tokens, approval cards, never-do blocks, cost meter, light/dark at 390 px (screenshots in docs/figures/).
-- Every model call goes through `fleetdive.router.Router` with model `auto`. WP01: text, stream and image turns work; image turns read correctly **5/5**.
-- Task suite: 41 tuning + 10 held-out. Tuning went 20/35 (57%) baseline -> **36/41 (88%)** after three hardening loops; held-out **10/10** (never tuned on).
-- Skill replay (Day 2 refresh, 45 tuning tasks, Practice Office + local Notepad/Calculator): 3209 -> **707 tokens/task**, 4.39 s -> 1.27 s median, 42/45 in both passes, 30 tasks replayed at zero tokens, 0 fallbacks.
-- **Fleetdive's own cost (list price)**: $0.000674 -> $0.000168 per successful task (planner only -> replay), measured tokens x Fireworks' published per-model prices in config/prices.toml (source URL there; served ids mapped to the nearest listed model). The Skydive figure ($0.0060 -> $0.0017) is only a time-based price-equivalent at the user's $4.60/h, not Fleetdive's cost.
-- Parallel fleet on one laptop: 3 tasks in parallel 11.0 s vs 12.6 s in sequence, all done.
-- Dota (simulated/saved data only, game never launched): coach 7 tips kept / 0 rejected by the fact validator; match review for public match 9149377385 passed and is in docs/figures/; strategist bridge live call returned `push_lane`.
-- Meeting trigger: 4/4 commitments, 0 false positives, 0 misses on the fictional sample; drafts land in the approval queue.
-- 89 offline/marked tests pass (browser and Windows tests are marked and skip when unavailable).
+- **Tuning suite (47 tasks): 46/47 (98%)** at LOOP13-16; **held-out 10/10** at LOOP15 (9/10 at LOOP12; never tuned on).
+- **Fleetdive's own cost (list price):** $0.000674 -> $0.000168 per successful task (planner only -> with replay, 42/45 each,
+  FIX05 run); tokens per successful task 3451 -> 761 (-78%). The Skydive figure ($0.0060 -> $0.0017) is only a time-based
+  price-equivalent at the user's $4.60/h, never Fleetdive's cost.
+- **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): first three runs median 43.9 s parallel vs
+  109.5 s sequence with uneven success (8/9 vs 6/9 verified); after LOOP13-16 fixes 24.9 s vs 75.4 s with 3/3 verified each, but
+  those tasks then took under 30 s each, so LOOP17 lengthened them again (see the hardening table).
+- Calculator is now driven by a typed expression (`type #N "17+25="`, allow-listed keys only): Calculator tasks went from flaky ~11 s
+  to ~5 s passes.
+- The planner can say `done "cannot: ..."`; such tasks are reported as not done and never saved as skills.
+- Fixed a writer bug that had silently dropped RESULTS.md sections since LOOP05 (WP10, Phase D, WP17 restored from git history).
+- 111 offline/marked tests pass.
 
-**Blocked / not done (needs you):** Mac and Linux agents are code + unit tests only (actuation stub, never run on macOS/Linux) — steps in docs/SETUP_MAC.md and docs/SETUP_SPARK.md. iPhone Mirroring is a plan + tested screenshot-observe path. Dota never ran in a real client or Lua bot script. Speech input uses the browser's built-in recognizer (tested with a fake recognizer; not tried with a real microphone). Real-app task suite, Nexus Analytics/Savings screenshots and the demo video are yours. `scripts/demo.ps1` passes the PowerShell parser but was not run end to end unattended (it opens a browser on your desktop).
-
-**Demo rehearsal (LOOP11):** `scripts\demo_rehearsal.py` runs the demo sequence live: Sheet task (plan) -> Notepad save (plan) -> email approved on the phone -> "Open 1Password." blocked by the gate at 0 tokens -> same Sheet task replayed at 0 tokens in ~1 s. See the LOOP11 section of docs/RESULTS.md.
-
-**Resume note (06:18, session context full before the 12:00 stop):** Phases A-H are done and hardening cycles LOOP01-LOOP11 are committed. A fresh session should read this file and continue the hardening loop from LOOP12 (next up: every third cycle re-run held-out; every fifth cycle rubric self-score; rotate through fewer tokens, faster wall time, more injection cases, cockpit accessibility, module docstrings). Known flaky tuning tasks: t25 (planner sometimes substitutes an email for `pay #N`) and Calculator tasks (t33/t34) with the current served model. 95 tests pass.
-
-**Do first:** read docs/RESULTS.md and docs/SUBMISSION.md, run `scripts\demo.ps1` + `scripts\stop.ps1` once, then record the demo from docs/DEMO_SCRIPT.md. One stray file to delete: `Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` (a Notepad probe saved it there; auto mode blocked deleting outside the repo).
-
+**Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
+docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
+`Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` is still there (you asked me not to delete it); the new
+save-path guard makes that class of mistake impossible. A fleet you started at 13:25 on port 8765 was left running; stop it with
+`scripts\stop.ps1` (it uses the older pid file, which stop.ps1 still reads).
 
 ## Work packages
 
@@ -94,6 +98,7 @@ _None yet._
 
 | LOOP15 | 46/47 (98%) (LOOP14) | 10/10 (100%) | 3760 | Held-out re-run after LOOP12-14 (cannot-outcome, Textbox prompt, Calculator typed expression, dialog retry): 10/10, 4479 tokens/task, 4.29 s median. Rubric scored. |
 | LOOP16 | 46/47 (98%) | not run | 3444 | Ordinary action failures (an option that no longer exists, filling a link) go back to a stepwise planner as "(that failed: ...)", at most twice; refusals (sandbox, save path, allow-list) still end the task. Browser: 5 s default timeout (was 30 s) and Playwright errors surface as RuntimeError. Long-task parallel run after LOOP13-16: parallel 24.9 s vs sequence 75.4 s, 3/3 verified in both (3.02x), though every task now finishes under 30 s (Calculator typing made the Windows task ~18 s). The one tuning failure was t06 hitting the old 30 s fill timeout; 3/3 after. |
+﻿| LOOP17 | 46/47 (98%) (LOOP16) | not run | 3444 | Long-task specs are data (intent and true-state check built from the same lists). Lengthened tasks; first attempt asked for Sheet rows 7-8 that the 6-row Practice Sheet does not have (annotated in RESULTS as a design error, not counted). Two valid runs: parallel 45.4 s (3/3) vs sequence 64.3 s (2/3); parallel 27.5 s (2/3) vs sequence 97.0 s (3/3). Windows task stays under 30 s (16-23 s). Summary for Franco rewritten for Day 2. |
 
 ## Rubric self-scores
 

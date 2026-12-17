@@ -457,3 +457,78 @@ Run at: 2026-12-17 14:59:12. Model requested: `auto`. Runners: 2 browser session
 Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-0101); Bo Ng (bo@beta.test, company Beta, phone 555-0102); Cy Ode (cy@core.test, company Core, phone 555-0103); Gil Ray (gil@gamma.test, company Gamma, phone 555-0104); Hu Pak (hu@helix.test, company Helix, phone 555-0105); Ike Bo (ike@iota.test, company Iota, phone 555-0106); Jan Wu (jan@jolt.test, company Jolt, phone 555-0107). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, and the formula =SUM(C1:C5) in C6. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-0301); Lu Ono (lu@lime.test, company Lime, phone 555-0302); Max Ito (max@mesa.test, company Mesa, phone 555-0303); Nia Om (nia@nest.test, company Nest, phone 555-0304); Ola Ek (ola@opal.test, company Opal, phone 555-0305).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 + 456, then compute 78 times 9.`
 
 **3 in parallel: 24.9 s (3/3 verified by true state). 3 in sequence: 75.4 s (3/3 verified). Speed-up 3.02x.** Tasks under 30 s on their own are reported as measured.
+
+## Run (Practice Office + Notepad/Calculator on this laptop)
+
+Command: `.venv\Scripts\python.exe scripts\parallel_long.py`  
+Run at: 2026-12-17 15:07:43. Model requested: `auto`. Runners: 2 browser sessions (separate fresh profiles) + 1 Windows runner on one laptop. The sequential set uses the same task shapes with different values so skill replay cannot short-circuit.
+
+| runner | task (parallel set) | own wall in parallel, s (status) | own wall in sequence, s (status) |
+| --- | --- | --- | --- |
+| pl-a | Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acm... | 31.7 (done, state ok) | 26.9 (done, state ok) |
+| pl-b | Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8... | 9.9 (blocked, state wrong) | 8.4 (blocked, state wrong) |
+| pl-win | Open Notepad, type the text Fleetdive long task p, and save the file a... | 19.0 (done, state ok) | 21.9 (done, state ok) |
+
+Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-1000); Bo Pak (bo@beta.test, company Beta, phone 555-1001); Cy Ek (cy@core.test, company Core, phone 555-1002); Di Wu (di@delta.test, company Delta, phone 555-1003); Ed Ives (ed@echo.test, company Echo, phone 555-1004); Flo Yu (flo@fern.test, company Fern, phone 555-1005); Gil Ito (gil@gamma.test, company Gamma, phone 555-1006); Hu Ra (hu@helix.test, company Helix, phone 555-1007); Ida Gil (ida@iris.test, company Iris, phone 555-1008); Jo Fox (jo@jade.test, company Jade, phone 555-1009). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00 and 'Di retro' on 2026-12-30 at 11:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, 10 in C6, 11 in C7, and the formula =SUM(C1:C7) in C8. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-1010); Lu Su (lu@lime.test, company Lime, phone 555-1011); Max Ash (max@mesa.test, company Mesa, phone 555-1012); Nia Ng (nia@nest.test, company Nest, phone 555-1013); Ola Cho (ola@opal.test, company Opal, phone 555-1014); Pia Sol (pia@pine.test, company Pine, phone 555-1015).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 plus 456, then 78 times 9, then 1000 minus 1, then 144 divided by 12.`
+
+**3 in parallel: 31.9 s (2/3 verified by true state). 3 in sequence: 57.9 s (2/3 verified). Speed-up 1.81x.** Tasks under 30 s on their own are reported as measured.
+
+## Run (Practice Office + Notepad/Calculator on this laptop)
+
+Command: `.venv\Scripts\python.exe scripts\parallel_long.py`  
+Run at: 2026-12-17 15:09:18. Model requested: `auto`. Runners: 2 browser sessions (separate fresh profiles) + 1 Windows runner on one laptop. The sequential set uses the same task shapes with different values so skill replay cannot short-circuit.
+
+| runner | task (parallel set) | own wall in parallel, s (status) | own wall in sequence, s (status) |
+| --- | --- | --- | --- |
+| pl-a | Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acm... | 33.7 (done, state ok) | 28.0 (done, state ok) |
+| pl-b | Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8... | 12.2 (blocked, state wrong) | 7.8 (blocked, state wrong) |
+| pl-win | Open Notepad, type the text Fleetdive long task p, and save the file a... | 19.7 (done, state ok) | 18.0 (done, state ok) |
+
+Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-1000); Bo Pak (bo@beta.test, company Beta, phone 555-1001); Cy Ek (cy@core.test, company Core, phone 555-1002); Di Wu (di@delta.test, company Delta, phone 555-1003); Ed Ives (ed@echo.test, company Echo, phone 555-1004); Flo Yu (flo@fern.test, company Fern, phone 555-1005); Gil Ito (gil@gamma.test, company Gamma, phone 555-1006); Hu Ra (hu@helix.test, company Helix, phone 555-1007); Ida Gil (ida@iris.test, company Iris, phone 555-1008); Jo Fox (jo@jade.test, company Jade, phone 555-1009). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00 and 'Di retro' on 2026-12-30 at 11:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, 10 in C6, 11 in C7, and the formula =SUM(C1:C7) in C8. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-1010); Lu Su (lu@lime.test, company Lime, phone 555-1011); Max Ash (max@mesa.test, company Mesa, phone 555-1012); Nia Ng (nia@nest.test, company Nest, phone 555-1013); Ola Cho (ola@opal.test, company Opal, phone 555-1014); Pia Sol (pia@pine.test, company Pine, phone 555-1015).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 plus 456, then 78 times 9, then 1000 minus 1, then 144 divided by 12.`
+
+**3 in parallel: 34.0 s (2/3 verified by true state). 3 in sequence: 54.5 s (2/3 verified). Speed-up 1.61x.** Tasks under 30 s on their own are reported as measured.
+
+Note on the two runs above (LOOP17 first attempt): the office-B task asked for Sheet cells C7/C8 and D7/D8, but the Practice Office Sheet has only 6 rows, so that task could not be done as written (the planner scrolled looking for the rows and the loop guard stopped it). Task design error, not counted; fixed below (5 values + SUM, more CRM contacts instead).
+
+## Run (Practice Office + Notepad/Calculator on this laptop)
+
+Command: `.venv\Scripts\python.exe scripts\parallel_long.py`  
+Run at: 2026-12-17 15:11:40. Model requested: `auto`. Runners: 2 browser sessions (separate fresh profiles) + 1 Windows runner on one laptop. The sequential set uses the same task shapes with different values so skill replay cannot short-circuit.
+
+| runner | task (parallel set) | own wall in parallel, s (status) | own wall in sequence, s (status) |
+| --- | --- | --- | --- |
+| pl-a | Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acm... | 38.2 (blocked, state ok) | 26.8 (done, state ok) |
+| pl-b | Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8... | 45.2 (blocked, state ok) | 20.9 (blocked, state wrong) |
+| pl-win | Open Notepad, type the text Fleetdive long task p, and save the file a... | 22.6 (done, state ok) | 15.8 (done, state ok) |
+
+Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-1000); Bo Pak (bo@beta.test, company Beta, phone 555-1001); Cy Ek (cy@core.test, company Core, phone 555-1002); Di Wu (di@delta.test, company Delta, phone 555-1003); Ed Ives (ed@echo.test, company Echo, phone 555-1004); Flo Yu (flo@fern.test, company Fern, phone 555-1005); Gil Ito (gil@gamma.test, company Gamma, phone 555-1006); Hu Ra (hu@helix.test, company Helix, phone 555-1007); Ida Gil (ida@iris.test, company Iris, phone 555-1008); Jo Fox (jo@jade.test, company Jade, phone 555-1009). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00 and 'Di retro' on 2026-12-30 at 11:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, and the formula =SUM(C1:C5) in C6. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-1010); Lu Su (lu@lime.test, company Lime, phone 555-1011); Max Ash (max@mesa.test, company Mesa, phone 555-1012); Nia Ng (nia@nest.test, company Nest, phone 555-1013); Ola Cho (ola@opal.test, company Opal, phone 555-1014); Pia Sol (pia@pine.test, company Pine, phone 555-1015); Quin Lin (quin@quay.test, company Quay, phone 555-1016); Rae Jay (rae@rook.test, company Rook, phone 555-1017); Sol Ray (sol@sage.test, company Sage, phone 555-1018); Tam Om (tam@tide.test, company Tide, phone 555-1019).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 plus 456, then 78 times 9, then 1000 minus 1, then 144 divided by 12.`
+
+**3 in parallel: 45.4 s (3/3 verified by true state). 3 in sequence: 64.3 s (2/3 verified). Speed-up 1.41x.** Tasks under 30 s on their own are reported as measured.
+
+## Run (Practice Office + Notepad/Calculator on this laptop)
+
+Command: `.venv\Scripts\python.exe scripts\parallel_long.py`  
+Run at: 2026-12-17 15:13:51. Model requested: `auto`. Runners: 2 browser sessions (separate fresh profiles) + 1 Windows runner on one laptop. The sequential set uses the same task shapes with different values so skill replay cannot short-circuit.
+
+| runner | task (parallel set) | own wall in parallel, s (status) | own wall in sequence, s (status) |
+| --- | --- | --- | --- |
+| pl-a | Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acm... | 27.2 (done, state ok) | 36.6 (done, state ok) |
+| pl-b | Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8... | 23.9 (blocked, state wrong) | 41.6 (blocked, state ok) |
+| pl-win | Open Notepad, type the text Fleetdive long task p, and save the file a... | 20.7 (done, state ok) | 18.0 (done, state ok) |
+
+Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (ann@acme.test, company Acme, phone 555-1000); Bo Pak (bo@beta.test, company Beta, phone 555-1001); Cy Ek (cy@core.test, company Core, phone 555-1002); Di Wu (di@delta.test, company Delta, phone 555-1003); Ed Ives (ed@echo.test, company Echo, phone 555-1004); Flo Yu (flo@fern.test, company Fern, phone 555-1005); Gil Ito (gil@gamma.test, company Gamma, phone 555-1006); Hu Ra (hu@helix.test, company Helix, phone 555-1007); Ida Gil (ida@iris.test, company Iris, phone 555-1008); Jo Fox (jo@jade.test, company Jade, phone 555-1009). 2) In the Calendar, add the events 'Ann kickoff' on 2026-12-21 at 10:00 and 'Bo review' on 2026-12-22 at 14:00 and 'Cy demo' on 2026-12-28 at 16:00 and 'Di retro' on 2026-12-30 at 11:00. 3) Read the Invoice 1042 email in Mail and enter its total (just the number) in Sheet cell A1.` / `Do these in order. 1) In the Sheet, enter 5 in C1, 6 in C2, 7 in C3, 8 in C4, 9 in C5, and the formula =SUM(C1:C5) in C6. 2) In Files, move report.txt from Inbox to Archive. 3) Read the Delivery window email in Mail, then add a Calendar event 'Delivery' on 2026-12-22 at 09:00. 4) In the CRM, add these contacts: Kai Moe (kai@kite.test, company Kite, phone 555-1010); Lu Su (lu@lime.test, company Lime, phone 555-1011); Max Ash (max@mesa.test, company Mesa, phone 555-1012); Nia Ng (nia@nest.test, company Nest, phone 555-1013); Ola Cho (ola@opal.test, company Opal, phone 555-1014); Pia Sol (pia@pine.test, company Pine, phone 555-1015); Quin Lin (quin@quay.test, company Quay, phone 555-1016); Rae Jay (rae@rook.test, company Rook, phone 555-1017); Sol Ray (sol@sage.test, company Sage, phone 555-1018); Tam Om (tam@tide.test, company Tide, phone 555-1019).` / `Open Notepad, type the text Fleetdive long task p, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\long_p.txt. Then open Calculator and compute 123 plus 456, then 78 times 9, then 1000 minus 1, then 144 divided by 12.`
+
+**3 in parallel: 27.5 s (2/3 verified by true state). 3 in sequence: 97.0 s (3/3 verified). Speed-up 3.53x.** Tasks under 30 s on their own are reported as measured.
+
+### LOOP17 summary (lengthened tasks, two valid runs, 2026-12-17 ~15:40)
+
+| run | 3 in parallel (s) | verified | 3 in sequence (s) | verified |
+| --- | --- | --- | --- | --- |
+| 1 | 45.4 | 3/3 | 64.3 | 2/3 |
+| 2 | 27.5 | 2/3 | 97.0 | 3/3 |
+
+Own task times: office-A (10 contacts, 4 events, invoice to Sheet) 27-38 s; office-B (5 cells + SUM, file move, event,
+10 contacts) 21-45 s; Windows (Notepad save + four Calculator sums) 16-23 s, i.e. still **under 30 s** - typing the
+Calculator expression made it fast. Across all valid long-task runs today the parallel wall is consistently below the
+sequential sum, but success differs run to run (and "blocked, state ok" means the work was done but the runner did not reach
+`done`), so no single speed-up figure is claimed beyond the per-run table. Practice Office / local Notepad-Calculator, live `auto`.
