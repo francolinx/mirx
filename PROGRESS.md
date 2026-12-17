@@ -9,7 +9,7 @@ parallel vs sequence measured, real list-price cost from `config/prices.toml`, a
 LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
 - **Tuning suite (53 tasks): 53/53** at LOOP31, LOOP43 and both LOOP45 passes (52/53 at LOOP37; the desktop-injection chain t53 is the flakiest);
-  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57 (9/10 at LOOP12; never tuned on).
+  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price, every call priced):** $0.000542 -> $0.000125 per successful task (planner only 52/53 -> with
   replay 53/53, LOOP55; LOOP45: $0.000660 -> $0.000150 at 53/53 each; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per
   successful task 3710 -> 647 (-83%); held-out $0.001001
@@ -155,6 +155,7 @@ _None yet._
 | LOOP57 | 52-53/53 | **10/10 (100%)** | 3636 | 127 offline/marked tests pass. Held-out 10/10 (3412 tokens/task, 3.86 s median): fourteen consecutive 10/10 held-out runs since LOOP15. |
 | LOOP58 | 52-53/53 | 10/10 (LOOP57) | 3636 | No special-casing of task ids, even in the grader: the Calculator display check for t33/t34 now comes from a per-task `expect_display` field instead of `task.id in ("t33", "t34")`; a test asserts the grader has no id comparisons. t33/t34 pass. Hygiene check: no runs/, .env or vendor/ files tracked; no key-shaped strings in source or docs. |
 | LOOP59 | 52-53/53 | 10/10 (LOOP57) | 3636 | Module docs: the suite docstring states the real task counts (35 base + 18 variants tuning, 10 held-out), the three desktop apps, and that the suite runs its own Practice Office on port 8790. |
+| LOOP60 | 52/53 (98%) | **10/10 (100%)** | 3668 | Held-out 10/10 (4144 tokens/task): fifteen consecutive 10/10 runs. Tuning 52/53: t53 opened the Save dialog and clicked Cancel three times in a row (the decider correctly answered "not complete" each time); the screen-cycling guard from LOOP53 stopped that real loop. Rubric scored. |
 
 ## Rubric self-scores
 
@@ -201,3 +202,7 @@ next cycle: final cycles before 20:00 - held-out at LOOP51, a last consistency p
 LOOP55 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo (Franco's video and real-mic check). Measured state at the end of Day 2: tuning 52-53/53, held-out 10/10 on 13 consecutive runs, list-price cost $0.000125 per successful task with replay.
 next cycle: stop time 20:00 - resume note, final tests and a clean tree.
+
+LOOP60 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo (Franco's video and real-mic check). Day-2 end state: tuning 52-53/53 per run, held-out 10/10 fifteen times in a row, list-price $0.000125 per successful task with replay.
+next cycle: stop time is 20:00; any session after that resumes from the Day-2 resume note at the top.
