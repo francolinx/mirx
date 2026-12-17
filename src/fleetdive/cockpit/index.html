@@ -93,6 +93,7 @@
   .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
   .pill.on { background: #d1fae5; color: #047857; } .pill.busy { background: #fef3c7; color: #92400e; }
   @media (prefers-color-scheme: dark) { .pill.on { background: #064e3b; color: #a7f3d0; } .pill.busy { background: #78350f; color: #fde68a; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   .mic { background: var(--chip); color: var(--ink); padding: 12px 14px; }
   .mic.on { background: var(--bad); color: #fff; }
   .screen { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; color: var(--muted); }
@@ -133,7 +134,7 @@
 
   <section>
     <h2>Waiting for you</h2>
-    <div id="approvals"></div>
+    <div id="approvals" aria-live="assertive" aria-relevant="additions"></div>
   </section>
 
   <section>
@@ -146,7 +147,7 @@
     <div class="card" id="tasks"><div class="empty">No tasks yet.</div></div>
   </section>
 </main>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const params = new URLSearchParams(location.search);
 if (params.get("token")) sessionStorage.setItem("fd_token", params.get("token"));
@@ -158,7 +159,12 @@ async function api(path, opts = {}) {
   const r = await fetch(path, Object.assign({}, opts, {
     headers: Object.assign({"X-Fleet-Token": TOKEN, "Content-Type": "application/json"}, opts.headers || {})
   }));
-  if (!r.ok) throw new Error((await r.text()).slice(0, 120));
+  if (!r.ok) {
+    const plain = {401: "Wrong or missing token - open the link with ?token= from .env",
+                   403: "Wrong or missing token - open the link with ?token= from .env",
+                   404: "Not found - the machine or task may be gone; pick a machine again"}[r.status];
+    throw new Error(plain || ("Server said " + r.status + ": " + (await r.text()).slice(0, 100)));
+  }
   return r.json();
 }
 function toast(msg) {
@@ -280,7 +286,9 @@ document.getElementById("taskForm").onsubmit = async (ev) => {
   try {
     await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: selected, intent})});
     input.value = ""; toast("Task sent"); poll();
-  } catch (e) { toast("Failed: " + e.message); }
+  } catch (e) {
+    toast(e instanceof TypeError ? "Cannot reach the fleet - is scripts\\demo.ps1 still running?" : "Not sent: " + e.message);
+  }
 };
 
 // Speech input: the browser's built-in recognizer fills the task box; you still review and tap Run.

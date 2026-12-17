@@ -209,3 +209,25 @@ def test_cockpit_speech_fills_the_task_box_and_typing_still_works(tmp_path):
             br.close()
     finally:
         d_srv.should_exit = True
+
+
+def test_cockpit_explains_a_wrong_token_in_plain_words(tmp_path):
+    import socket, threading, time
+    import uvicorn
+    from playwright.sync_api import sync_playwright
+    from fleetdive.server.dispatcher import create_app
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    srv = uvicorn.Server(uvicorn.Config(create_app(db_path=tmp_path / "d.sqlite3", token="right"), host="127.0.0.1",
+                                        port=port, log_level="error"))
+    threading.Thread(target=srv.run, daemon=True).start()
+    time.sleep(0.8)
+    try:
+        with sync_playwright() as pw:
+            br = pw.chromium.launch()
+            page = br.new_page()
+            page.goto(f"http://127.0.0.1:{port}/?token=wrong", wait_until="domcontentloaded")
+            msg = page.evaluate("api('/api/tasks').then(() => 'ok', e => e.message)")
+            assert msg.startswith("Wrong or missing token")
+            br.close()
+    finally:
+        srv.should_exit = True
