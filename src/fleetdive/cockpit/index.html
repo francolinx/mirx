@@ -70,6 +70,30 @@
   .taskrow { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
   .taskrow:last-child { border-bottom: 0; }
   .st-done { color: var(--ok); } .st-blocked { color: var(--bad); } .st-running { color: var(--warn); } .st-queued { color: var(--muted); }
+  /* WP21 polish: calmer rhythm, clearer hierarchy, arm's-length readability */
+  main { padding-bottom: 110px; }
+  header { padding: 12px 16px; }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 12px; margin: 18px 4px 8px; }
+  .card, .machine, .stat { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .machine { padding: 12px; min-height: 64px; transition: border-color .15s, box-shadow .15s; }
+  .machine .name { font-size: 16px; }
+  .machine .meta { font-size: 13px; margin-top: 2px; }
+  input[type=text] { padding: 13px 14px; font-size: 16px; }
+  button { padding: 12px 16px; font-size: 15px; transition: filter .15s; }
+  button:hover { filter: brightness(1.06); }
+  .stat { padding: 10px 6px; }
+  .stat .n { font-size: 22px; }
+  .step { padding: 10px 12px; }
+  .step .cmd { font-size: 13.5px; }
+  .approval { padding: 14px; }
+  .approval .cmd { font-size: 17px; font-weight: 600; }
+  .detail { margin-top: 10px; }
+  .detailHead { display: flex; justify-content: space-between; align-items: center; }
+  .pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .pill.on { background: #d1fae5; color: #047857; } .pill.busy { background: #fef3c7; color: #92400e; }
+  @media (prefers-color-scheme: dark) { .pill.on { background: #064e3b; color: #a7f3d0; } .pill.busy { background: #78350f; color: #fde68a; } }
+  .screen { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -91,6 +115,7 @@
   <section>
     <h2>Machines</h2>
     <div class="machines" id="machines" role="radiogroup" aria-label="Pick a machine"></div>
+    <div class="card detail" id="machineDetail" aria-live="polite"></div>
   </section>
 
   <section>
@@ -198,6 +223,20 @@ function renderTasks(ts) {
     <div class="taskrow"><span>${esc(t.intent)}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`).join("");
 }
 
+function renderDetail(state) {
+  const box = document.getElementById("machineDetail");
+  const m = state.machines.find(x => x.id === selected);
+  if (!m) { box.innerHTML = '<div class="empty">Pick a machine to send a task.</div>'; return; }
+  const steps = state.ledger.filter(r => r.machine === m.name || r.machine === m.id);
+  const last = steps[steps.length - 1];
+  const task = state.tasks.find(t => t.machine === m.id);
+  const summary = (state.summary.per_machine || {})[m.name] || {};
+  box.innerHTML = `
+    <div class="detailHead"><strong>${esc(m.name)}</strong><span class="pill ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}">${esc(m.online ? m.status : "offline")}</span></div>
+    <div class="model">${esc(m.kind)} agent · ${summary.model_steps || 0} model steps · ${summary.free_steps || 0} free steps</div>
+    <div class="screen">${task ? "Latest task: " + esc(task.intent) + " — " + esc(task.status) : "No task yet."}${last ? "\nLast step: [" + esc(last.kind) + "] " + esc(last.command || last.note || "") : ""}</div>`;
+}
+
 function render(state) {
   lastState = state;
   const s = state.summary.total;
@@ -206,6 +245,7 @@ function render(state) {
   document.getElementById("mFree").textContent = s.free_steps;
   document.getElementById("mBlocked").textContent = s.blocked;
   renderMachines(state.machines);
+  renderDetail(state);
   renderApprovals(state.approvals);
   renderSteps(state.ledger);
   renderTasks(state.tasks);

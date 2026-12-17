@@ -30,8 +30,8 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP18 | done | wp18 | agents/mac.py (AX tree) + agents/linux.py (AT-SPI), same allow-list design; tree conversion + refusal tests with recorded samples; cannot run here. docs/SETUP_MAC.md, docs/SETUP_SPARK.md. |
 | WP19 | done | wp19 | docs/IPHONE_MIRRORING.md (uses WP01: image turns 5/5) + agents/screenshot.py image observe path behind a flag, offline-tested. |
 | WP20 | done | wp20 | vendor/ cloned (7/7, licences read); docs/BASE_DECISION.md keeps our adapters, no code adapted; docs/THIRD_PARTY.md. |
-| WP21 | todo | | |
-| WP22 | todo | | |
+| WP21 | done | wp21 | Cockpit design pass: type scale, spacing, calm palette, light/dark, selected-machine detail panel (status, model/free steps, latest task, last step). Screenshots re-captured in docs/figures/. |
+| WP22 | done | wp22 | scripts/demo.ps1 (dispatcher, Practice Office, 2 browser runners + 1 Windows runner, opens cockpit, prints URL) and scripts/stop.ps1 (graceful stop + pid cleanup). Both pass PowerShell parser check; not executed end to end unattended (would open a browser window on Franco's desktop). |
 | WP23 | todo | | |
 
 ## Blockers
