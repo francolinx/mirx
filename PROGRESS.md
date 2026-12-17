@@ -10,11 +10,12 @@ LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint
 
 - **Tuning suite (53 tasks): 53/53** at LOOP31, LOOP43 and both LOOP45 passes (52/53 at LOOP37; the desktop-injection chain t53 is the flakiest);
   **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54 (9/10 at LOOP12; never tuned on).
-- **Fleetdive's own cost (list price, every call priced):** $0.000660 -> $0.000150 per successful task (planner only -> with replay,
-  53/53 each, LOOP45; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per successful task 3827 -> 818 (-79%); held-out $0.001001
+- **Fleetdive's own cost (list price, every call priced):** $0.000542 -> $0.000125 per successful task (planner only 52/53 -> with
+  replay 53/53, LOOP55; LOOP45: $0.000660 -> $0.000150 at 53/53 each; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per
+  successful task 3710 -> 647 (-83%); held-out $0.001001
   per successful task at 10/10. FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45.
   **LOOP24's dollar figures were partial sums (one served model unpriced) and are withdrawn**; tasks and the phone meter now refuse
-  to show a partial dollar total. The Skydive figure ($0.0053 -> $0.0015) is only a time-based price-equivalent at the user's
+  to show a partial dollar total. The Skydive figure ($0.0050 -> $0.0015) is only a time-based price-equivalent at the user's
   $4.60/h, never Fleetdive's cost.
 - **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): the parallel wall was below the
   sequential sum in every run; latest (LOOP43) 42.5 s parallel vs 103.4 s sequence with 3/3 verified in both phases; earlier runs
@@ -142,6 +143,7 @@ _None yet._
 | LOOP52 | 53/53 (LOOP49) | 10/10 (LOOP51) | 3648 | Consistency pass: PROGRESS marks the LOOP24 dollar figures as withdrawn where they appear; SUBMISSION describes the Tasks app, executable-identified windows, the runs/-only save guard, labelled approval cards, the mic, and a live example that uses the reliably demonstrated block ("Open 1Password.", zero model calls) instead of "Pay invoice", which now usually ends as the planner reporting it cannot. |
 | LOOP53 | 52/53 (98%) | 10/10 (LOOP51) | 3906 | Back-and-forth guard also catches any two alternating commands while the screen cycles between the same two distinct states (office-B toggled the Files folder buttons; Calculator-style alternations change the display and are not affected). Tested with a toggling fake. Long-task run: **48.2 s parallel vs 97.8 s sequence, 3/3 verified in both phases** (office-B state correct in both, though its runner did not reach `done`). Tuning 52/53: t23 ran out of its 8-round budget alternating goto/link (3/3 on rerun). |
 | LOOP54 | 52/53 (LOOP53) | **10/10 (100%)** | 3906 | Held-out after LOOP53 (screen-cycling guard): 10/10, 4948 tokens/task (highest today; run-to-run spread 3923-4948), 4.29 s median. Thirteen consecutive 10/10 held-out runs. |
+| LOOP55 | 52/53 planner pass, 53/53 replay | 10/10 (LOOP54) | 3636 -> 647 | Final WP11/WP12 refresh, every call priced (`deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`): tokens per successful task 3710 -> 647 (-83%); **Fleetdive list-price cost $0.000542 -> $0.000125 per successful task**; time-based Skydive price-equivalent $0.0050 -> $0.0015 (not our cost); 34 tasks replayed at zero tokens. The planner-pass failure was t23 again (goto/link alternation until its 8-round budget; it passes on rerun). Docs updated. Rubric scored. |
 
 ## Rubric self-scores
 
@@ -184,3 +186,7 @@ next cycle: final hour - keep cycles small and safe (held-out cadence, docs cons
 LOOP50 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo (Franco's video and mic check). Technically the weakest measured spot is the office-B long chain (Files folder toggling).
 next cycle: final cycles before 20:00 - held-out at LOOP51, a last consistency pass over README/SUBMISSION/PROGRESS numbers, and a resume note.
+
+LOOP55 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo (Franco's video and real-mic check). Measured state at the end of Day 2: tuning 52-53/53, held-out 10/10 on 13 consecutive runs, list-price cost $0.000125 per successful task with replay.
+next cycle: stop time 20:00 - resume note, final tests and a clean tree.
