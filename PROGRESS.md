@@ -66,6 +66,7 @@ _None yet._
 | Item | Status | Commit | Notes |
 | --- | --- | --- | --- |
 | FIX01 save-path guard | done | FIX01 | Windows agent: in any file dialog, typing a file name or confirming (Save/Open/Enter) is refused unless the path is absolute and resolves inside `runs/`. Offline tests with fake dialog controls + a real Notepad test that tries to save to a temp folder outside the repo and is refused (no file created). The stray file from the night run was not deleted. |
+| FIX03 demo.ps1 + stop.ps1 end to end | done | FIX03 | Ran for real: `scripts\demo.ps1 -NoBrowser -Port 8865` -> `scripts\demo_check.py --port 8865` (3 machines online, cockpit shows 3, Sheet/Calendar/Notepad-save tasks all done, PASS) -> `scripts\stop.ps1 -Port 8865` (runners exit on their stop flags, servers tree-killed, 5.9 s, no leftover processes or ports). Fixed: stop.ps1 never wrote stop flags; `Stop-Process` left the venv launcher's child python running; refuses to start on a busy port; per-port db/pid/flag files and browser profiles so two fleets do not collide; token no longer printed; `-NoBrowser`. A fleet Franco started at 13:25 on 8765 was left running. |
 | FIX02 narrow Windows allow-list | done | FIX01 (same commit) | Removed the blanket ApplicationFrameHost allowance. A launched window is owned only if its process is the app's executable; Calculator's frame is accepted only when it is titled Calculator and hosts a CalculatorApp.exe core window. The frame host pid is never added to the allowed pids. Offline identify tests + real Calculator test pass. |
 
 ## Hardening loop

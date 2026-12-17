@@ -89,7 +89,8 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
         return MockDesktop()
     if kind == "browser":
         from .agents.browser import BrowserAgent
-        return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}")
+        port = office_url.rstrip("/").rsplit(":", 1)[-1]        # one fresh profile per fleet + runner
+        return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}_{port}")
     if kind == "windows":
         from .agents.windows import WindowsAgent
         return WindowsAgent()
