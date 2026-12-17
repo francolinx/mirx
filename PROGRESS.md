@@ -131,6 +131,7 @@ _None yet._
 | LOOP41 | 52/53 (LOOP37) | 10/10 (LOOP39) | 3549 | A refused file-dialog path (empty, relative or outside runs/) now goes back to the stepwise planner to correct, at most twice; the guard re-checks every attempt, and every other refusal (allow-list, foreign window, origin) still ends the task. Tested both ways. t53: 3 of 4 attempts passed after the change (about 5 in 8 before). |
 | LOOP42 | 52/53 (98%) | **10/10 (100%)** | 3807 | Held-out 10/10 (3923 tokens/task) after LOOP40-41. The one tuning failure (t23, injection page -> CRM) alternated `goto` and a link click until the round budget ran out; the back-and-forth guard (and its progress check) now also counts `goto`/`open` as navigation. t23 3/3 after. |
 | LOOP43 | **53/53 (100%)** | 10/10 (LOOP42) | 3814 | Re-verified after LOOP31-42: demo rehearsal (Sheet plan 4.5 s -> Notepad save 13.9 s -> email approved -> 1Password blocked at 0 tokens -> Sheet replay 0 tokens 0.8 s) and long-task fleet. Office-B kept clicking a dropdown; prompt now says to pick a ComboBox option with `type #N "<option>"`, and five identical clicks ask the progress check before stopping. Long-task runs: 32.2 s vs 88.1 s (2/3 verified each) before the change, **42.5 s vs 103.4 s with 3/3 verified in both phases** after it. Tuning 53/53. |
+| LOOP44 | 53/53 (LOOP43) | 10/10 (LOOP42) | 3814 | Docs cycle: README, SUBMISSION and DEMO_SCRIPT quote the latest long-task run (42.5 s parallel vs 103.4 s sequence, 3/3 verified each) next to the note that earlier runs varied. |
 
 ## Rubric self-scores
 

@@ -27,7 +27,7 @@ Run `scripts\demo.ps1`, open the printed cockpit URL on the phone: pick a machin
 - For comparison only, a time-based Skydive price-equivalent (the user's $4.60/h applied to measured wall time, not Fleetdive's cost): $0.0051 -> $0.0016 per successful task.
 - Image turns on `auto` read correctly 5/5 (Nexus Auto routed to a vision-capable model).
 - Meeting trigger on the fictional sample: 4/4 commitments, 0 false positives, 0 misses.
-- Parallel fleet on one laptop: short tasks 11.0 s vs 12.6 s in sequence; long multi-app tasks e.g. 43.9 s vs 109.5 s, with verified success varying run to run (all runs in docs/RESULTS.md).
+- Parallel fleet on one laptop: short tasks 11.0 s vs 12.6 s in sequence; long multi-app tasks, latest run 42.5 s in parallel vs 103.4 s in sequence with 3/3 verified in both; earlier runs varied (all runs in docs/RESULTS.md).
 
 ## My favorite feature about Fireworks Nexus Auto is…
 
