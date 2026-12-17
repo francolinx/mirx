@@ -192,3 +192,23 @@ def test_replay_runs_with_no_planner_call_when_screen_matches(tmp_path):
     second = run_task("write a note", desk, planner, Policy.load(), led, store=store, dry_run=False)
     assert first["source"] == "planner" and second["source"] == "replay" and second["success"]
     assert len(calls) == 3 and desk.note == "hihi"   # 3 planner steps on pass 1, 0 on replay
+
+
+def test_cost_table_parses_wp11_rows_and_writes_table(tmp_path, monkeypatch):
+    from fleetdive.evals import cost_table
+    doc = tmp_path / "RESULTS.md"
+    doc.write_text(
+        "# Task suite: tuning (WP11 pass 1: planner, fresh skills)\n\n"
+        "| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| tuning | 40 | 36 | 90% | 3000 | 5.0 | 100 | not measured |\n\n---\n\n"
+        "# Task suite: tuning (WP11 pass 2: replay on)\n\n"
+        "| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| tuning | 40 | 38 | 95% | 1000 | 1.0 | 10 | not measured |\n", encoding="utf-8")
+    monkeypatch.setattr(cost_table, "RESULTS", doc)
+    assert cost_table.main() == 0
+    text = doc.read_text(encoding="utf-8")
+    assert "# WP12: cost comparison" in text
+    assert "| with replay (skills on) | 40 | 38/40 (95%) | 1000 | 1053 |" in text
+    assert "Skydive price-equivalent" in text and "not measured" in text

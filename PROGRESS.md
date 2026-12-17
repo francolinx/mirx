@@ -21,7 +21,7 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP09 | done | wp09 | cockpit/index.html served by dispatcher: machine picker, task box, step feed (kind, served model, tokens, cost), approval cards, cost meter, recent tasks; polls /api/state; light/dark, no external requests. Marked end-to-end test with browser + Windows runners + screenshots at 390 px in docs/figures/. |
 | WP10 | done | wp10 | scripts/parallel_fleet.py: 2 browser runners (separate profiles) + 1 Windows runner on this laptop. 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done. See docs/RESULTS.md. |
 | WP11 | done | wp11 | Skill replay re-validates each step's element label on the live screen and falls back to the planner mid-way on mismatch. Tuning pass 1: 36/41, 3537 tokens/task, 5.1 s median. Pass 2 (replay): 38/41, 1067 tokens/task, 1.13 s median; 27 tasks replayed at zero tokens, 0 fallbacks. |
-| WP12 | todo | | |
+| WP12 | done | wp12 | evals/cost_table.py: tokens/success 4020 -> 1148 (-71%), wall/success 5.80 -> 1.22 s; Skydive price-equivalent $0.0074 -> $0.0016 per successful task (Baseline A, user's price). Fleetdive dollar cost not measured (no price table). Table in docs/RESULTS.md. |
 | WP13 | todo | | |
 | WP14 | todo | | |
 | WP15 | todo | | |

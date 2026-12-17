@@ -240,3 +240,29 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`. Tasks answe
 | t39 | pass | browser | replay | 0 | 0 | 1.25 |  |  |
 | t40 | pass | browser | replay | 0 | 0 | 0.97 |  |  |
 | t41 | pass | browser | replay | 0 | 0 | 0.95 |  |  |
+---
+
+# WP12 cost comparison
+
+# WP12: cost comparison
+
+Command: `.venv\Scripts\python.exe -m fleetdive.evals.cost_table`  
+Run at: 2026-12-17 05:23:01. Inputs: the measured WP11 tuning-set passes (41 tasks, live `auto`, same task list, same machine). Fleetdive cost is in tokens because no sourced per-model price table exists; dollar cost of Fleetdive inference is **not measured**.
+
+| mode | tasks | success | tokens/task | tokens per successful task | median wall s | wall per successful task s |
+| --- | --- | --- | --- | --- | --- | --- |
+| without replay (planner only) | 41 | 36/41 (88%) | 3537 | 4020 | 5.1 | 5.80 |
+| with replay (skills on) | 41 | 38/41 (93%) | 1067 | 1148 | 1.13 | 1.22 |
+
+Skydive price-equivalent for the measured wall time (Baseline A and B are the *user's price*, not Fleetdive's inference cost and not OpenAI's cost):
+
+| mode | baseline | price-equivalent per successful task |
+| --- | --- | --- |
+| without replay (planner only) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0074 |
+| without replay (planner only) | B: $8.00/h (Franco's own usage figure) | $0.0129 |
+| with replay (skills on) | A: $4.60/h (OpenAI caps price-equivalent, user's price) | $0.0016 |
+| with replay (skills on) | B: $8.00/h (Franco's own usage figure) | $0.0027 |
+
+Replay reduced tokens per successful task by 71% (success 36/41 without replay, 38/41 with replay). Wall time per successful task is 1.22 s with replay vs 5.80 s without; against Baseline A that is $0.0016 vs $0.0074 per successful task.
+
+Caveats: the suite runs against Practice Office and the local Notepad/Calculator/Paint windows, not a person's real apps; the Skydive-equivalent assumes a user's full allowance is valued at the cap price and that their work is as fast as this suite's tasks; it measures wall time only, not the value of the work.
