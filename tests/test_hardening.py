@@ -352,3 +352,10 @@ def test_ordinary_failure_goes_back_to_the_planner_but_refusals_stop(tmp_path):
     p2.stepwise = True
     out2 = run_task("x", agent2, p2, Policy.load(), ledger_mod.Ledger(tmp_path / "m.jsonl"), dry_run=False)
     assert out2["blocked"].startswith("action failed: refused") and agent2.log == ["click #2"]
+
+
+def test_earlier_screen_identical_to_the_current_one_is_not_repeated():
+    obs = {"app": "Sheet", "elements": {"#1": "Textbox: Cell A1"}, "text": "Sheet A B C",
+           "seen": ["Sheet: Sheet A B C", "Mail: Invoice 1042 total is 480 dollars"]}
+    text = planner_mod.observation_text(obs)
+    assert "Invoice 1042 total is 480" in text and text.count("Sheet A B C") == 1
