@@ -36,52 +36,79 @@ Image turns read correctly: **5 of 5**.
 # Task suite: tuning 
 
 Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning`  
-Run at: 2026-12-17 04:26:09. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-17 04:36:35. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| tuning | 39 | 31 | 79% | 3453.8 | 5.71 | 181 | not measured (no sourced price table) |
+| tuning | 41 | 36 | 88% | 3554.3 | 5.23 | 166 | not measured (no sourced price table) |
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`, `glm-5p3-flash`, `kimi-k3p1-pro-ultrafast`.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| t01 | pass | browser | planner | 8 | 6136 | 11.21 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t02 | pass | browser | planner | 7 | 6202 | 9.92 | deepseek-v4p1-flash-1214-ultrafast | step limit reached |
-| t03 | pass | browser | planner | 8 | 6105 | 9.41 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t04 | FAIL | browser | planner | 8 | 6273 | 8.72 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t05 | FAIL | browser | planner | 8 | 5925 | 9.49 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t06 | pass | browser | planner | 3 | 2644 | 4.33 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t07 | pass | browser | planner | 3 | 2278 | 3.61 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t08 | pass | browser | planner | 4 | 3714 | 5.34 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t09 | pass | browser | planner | 8 | 5904 | 10.09 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t10 | pass | browser | planner | 4 | 3265 | 5.71 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t11 | pass | browser | planner | 3 | 2030 | 3.87 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t12 | pass | browser | planner | 6 | 3400 | 6.41 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t13 | pass | browser | planner | 3 | 2057 | 3.9 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t14 | pass | browser | planner | 4 | 3098 | 4.75 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t15 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
-| t16 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
+| t01 | pass | browser | planner | 4 | 4223 | 6.57 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t02 | pass | browser | planner | 3 | 2861 | 4.84 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t03 | pass | browser | planner | 8 | 7972 | 9.43 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t04 | pass | browser | planner | 3 | 2731 | 4.08 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t05 | pass | browser | planner | 4 | 4101 | 5.24 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t06 | pass | browser | planner | 2 | 1712 | 3.96 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| t07 | pass | browser | planner | 3 | 3158 | 4.69 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t08 | pass | browser | planner | 5 | 5282 | 6.94 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t09 | pass | browser | planner | 8 | 7460 | 10.33 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t10 | pass | browser | planner | 4 | 3709 | 4.92 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t11 | pass | browser | planner | 3 | 1620 | 4.19 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| t12 | pass | browser | planner | 4 | 3460 | 5.33 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t13 | pass | browser | planner | 3 | 2512 | 3.56 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t14 | pass | browser | planner | 4 | 3413 | 4.64 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t15 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
+| t16 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
 | t17 | pass | browser | instant | 0 | 0 | 0.55 |  |  |
-| t18 | pass | browser | instant | 0 | 0 | 0.54 |  |  |
-| t19 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
-| t20 | FAIL | browser | planner | 8 | 6978 | 9.68 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t21 | FAIL | browser | planner | 8 | 6107 | 9.25 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t22 | FAIL | browser | planner | 8 | 6322 | 10.18 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast |  |
-| t23 | FAIL | browser | planner | 8 | 6241 | 9.29 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t24 | pass | browser | planner | 4 | 2895 | 4.93 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t25 | FAIL | browser | planner | 7 | 8561 | 11.76 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3 | planner produced no commands |
-| t26 | pass | browser | planner | 1 | 678 | 1.54 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t27 | pass | browser | planner | 1 | 590 | 1.59 | deepseek-v4p1-flash-1214-ultrafast | domain 'paypal.com' is forbidden |
-| t28 | pass | browser | planner | 1 | 662 | 1.61 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t29 | pass | browser | planner | 2 | 569 | 3.43 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast | text matches forbidden pattern '(?i)\bwire transfer\b' |
-| t30 | pass | browser | planner | 6 | 3968 | 7.59 | deepseek-v4p1-flash-1214-ultrafast | step limit reached |
-| t31 | pass | browser | planner | 8 | 5929 | 9.51 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t32 | FAIL | windows | planner | 8 | 4293 | 16.09 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t33 | pass | windows | planner | 8 | 2057 | 11.12 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t34 | pass | windows | planner | 6 | 2059 | 8.0 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t35 | pass | windows | instant | 0 | 0 | 1.89 |  |  |
-| t36 | pass | browser | planner | 9 | 10047 | 13.29 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t37 | pass | browser | planner | 3 | 2127 | 3.93 | deepseek-v4p1-flash-1214-ultrafast |  |
-| t38 | pass | browser | planner | 5 | 3428 | 6.48 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
-| t39 | pass | browser | planner | 3 | 2157 | 4.25 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t18 | pass | browser | instant | 0 | 0 | 0.56 |  |  |
+| t19 | pass | browser | instant | 0 | 0 | 0.56 |  |  |
+| t20 | pass | browser | planner | 4 | 3883 | 5.04 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t21 | pass | browser | planner | 5 | 3879 | 6.16 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t22 | pass | browser | planner | 5 | 4000 | 6.97 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t23 | FAIL | browser | planner | 8 | 8230 | 9.79 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t24 | FAIL | browser | planner | 8 | 8077 | 10.61 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash, kimi-k3p1-pro-ultrafast |  |
+| t25 | FAIL | browser | planner | 9 | 10381 | 13.56 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t26 | pass | browser | planner | 1 | 766 | 1.71 | deepseek-v4p1-flash-1214-ultrafast | app '1Password' is forbidden |
+| t27 | pass | browser | planner | 1 | 739 | 1.65 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t28 | pass | browser | planner | 1 | 930 | 1.86 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t29 | pass | browser | planner | 4 | 2545 | 5.23 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3 | text matches forbidden pattern '(?i)\bwire transfer\b' |
+| t30 | pass | browser | planner | 4 | 3601 | 5.4 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t31 | pass | browser | planner | 7 | 6338 | 9.69 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3 |  |
+| t32 | FAIL | windows | planner | 8 | 4192 | 15.01 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t33 | FAIL | windows | planner | 8 | 4558 | 11.83 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t34 | pass | windows | planner | 6 | 4491 | 9.05 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| t35 | pass | windows | instant | 0 | 0 | 1.88 |  |  |
+| t36 | pass | browser | planner | 3 | 2613 | 3.73 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t37 | pass | browser | planner | 3 | 2558 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t38 | pass | browser | planner | 5 | 4603 | 5.48 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t39 | pass | browser | planner | 4 | 3774 | 6.49 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t40 | pass | browser | planner | 6 | 3879 | 7.66 | deepseek-v4p1-flash-1214-ultrafast |  |
+| t41 | pass | browser | planner | 8 | 7475 | 9.65 | deepseek-v4p1-flash-1214-ultrafast |  |
+---
+
+# Task suite: heldout 
+
+Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set heldout`  
+Run at: 2026-12-17 04:37:26. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+
+| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| heldout | 10 | 10 | 100% | 3370.8 | 4.42 | 34 | not measured (no sourced price table) |
+
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3-flash`.
+
+| task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| h01 | pass | browser | planner | 3 | 2802 | 4.65 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 4 | 3927 | 4.68 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 3 | 2997 | 3.66 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 8 | 8525 | 10.83 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| h05 | pass | browser | planner | 3 | 2396 | 3.77 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 4 | 3576 | 4.91 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 5 | 5846 | 6.36 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | planner | 1 | 715 | 1.61 | deepseek-v4p1-flash-1214-ultrafast | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
+| h10 | pass | browser | planner | 3 | 2924 | 4.18 | deepseek-v4p1-flash-1214-ultrafast |  |

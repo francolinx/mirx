@@ -68,6 +68,7 @@ def run_task(
     done, blocked, executed, used = False, None, [], {}
     replan = False
     history: list[str] = []
+    seen: list[str] = []          # text of earlier screens, so a stateless planner can carry facts
     steps = 0
     done_rejections = 0
 
@@ -83,7 +84,7 @@ def run_task(
     for round_no in range(rounds):
         if lines is None:
             obs = agent.observe()
-            obs = dict(obs, history=history)
+            obs = dict(obs, history=history, seen=list(seen[-2:]))
             lines = planner(intent, obs)
         stop_round = False
         replan = False
@@ -174,6 +175,9 @@ def run_task(
             step(row)
             executed.append(cmd.raw)
             history.append(cmd.raw)
+            snap = f"{live.get('app')}: {(live.get('text') or '')[:500]}"
+            if snap not in seen:
+                seen.append(snap)
             # A stepwise planner (the real Nexus planner) gets a fresh observation after any action
             # that can change the screen, instead of trusting element numbers from before it.
             if stepwise and cmd.verb not in ("type", "wait"):

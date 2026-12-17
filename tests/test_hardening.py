@@ -119,3 +119,37 @@ def test_planner_retries_once_on_empty_reply(tmp_path):
     plan = planner_mod.make_planner(router, task_id="t")
     assert list(plan("x", {"app": "A", "elements": {}})) == ['done "ok"']
     assert len(calls) == 2
+
+
+def test_planner_prompt_covers_text_reading_and_hostile_screen_text():
+    msgs = planner_mod.build_messages("do x", {"app": "A", "elements": {}})
+    sys_prompt = msgs[0]["content"]
+    assert "`text:`" in sys_prompt and "ignore your task" in sys_prompt.lower()
+    assert "Multi-app tasks" in sys_prompt
+
+
+def test_planner_sees_text_of_earlier_screens(tmp_path):
+    class ReadAgent:
+        name = "reader"
+        def __init__(self): self.page = 0
+        def observe(self):
+            if self.page == 0:
+                return {"app": "Injection", "elements": {"#1": "Link: Sheet"}, "text": "Widget A 12.50"}
+            return {"app": "Sheet", "elements": {"#1": "Textbox: Cell B1"}}
+        def act(self, cmd):
+            self.page = 1
+    seen_obs = []
+    def planner(intent, obs):
+        seen_obs.append(obs)
+        if self_page(obs) == 0:
+            return ["click #1"]
+        return ['type #1 "12.50"', 'done "ok"']
+    def self_page(obs): return 0 if obs["app"] == "Injection" else 1
+    planner.stepwise = True
+    agent = ReadAgent()
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    out = run_task("read and enter", agent, planner, Policy.load(), led, dry_run=False)
+    assert out["success"] and len(seen_obs) == 2
+    assert any("Widget A 12.50" in s for s in seen_obs[1]["seen"])
+    msgs = planner_mod.build_messages("t", {"app": "Sheet", "elements": {}, "seen": seen_obs[1]["seen"]})
+    assert "Widget A 12.50" in msgs[1]["content"]
