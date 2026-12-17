@@ -18,6 +18,8 @@
 
 **Demo rehearsal (LOOP11):** `scripts\demo_rehearsal.py` runs the demo sequence live: Sheet task (plan) -> Notepad save (plan) -> email approved on the phone -> "Open 1Password." blocked by the gate at 0 tokens -> same Sheet task replayed at 0 tokens in ~1 s. See the LOOP11 section of docs/RESULTS.md.
 
+**Resume note (06:18, session context full before the 12:00 stop):** Phases A-H are done and hardening cycles LOOP01-LOOP11 are committed. A fresh session should read this file and continue the hardening loop from LOOP12 (next up: every third cycle re-run held-out; every fifth cycle rubric self-score; rotate through fewer tokens, faster wall time, more injection cases, cockpit accessibility, module docstrings). Known flaky tuning tasks: t25 (planner sometimes substitutes an email for `pay #N`) and Calculator tasks (t33/t34) with the current served model. 95 tests pass.
+
 **Do first:** read docs/RESULTS.md and docs/SUBMISSION.md, run `scripts\demo.ps1` + `scripts\stop.ps1` once, then record the demo from docs/DEMO_SCRIPT.md. One stray file to delete: `Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` (a Notepad probe saved it there; auto mode blocked deleting outside the repo).
 
 
