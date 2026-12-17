@@ -130,8 +130,18 @@ class BrowserAgent:
             self._locator(cmd.target or "").click()
         elif v == "type":
             loc = self._locator(cmd.target or "")
-            loc.fill(cmd.text or "")
-            loc.dispatch_event("change")
+            tag = loc.evaluate("el => el.tagName")
+            if tag == "SELECT":
+                # a dropdown: "type #N \"Archive\"" picks the matching option
+                text = cmd.text or ""
+                try:
+                    loc.select_option(label=text)
+                except Exception:
+                    loc.select_option(value=text)
+                loc.dispatch_event("change")
+            else:
+                loc.fill(cmd.text or "")
+                loc.dispatch_event("change")
         elif v == "press":
             self.page.keyboard.press(_chord(cmd.target or ""))
         elif v == "open":

@@ -69,6 +69,7 @@ _None yet._
 | LOOP05 | 40/43 (93%) | not run | 3429 | Windows save-dialog fixes (dedupe ComboBox, topmost dialog, Yes/No buttons); planner prompt: type into Textbox directly, pay verb, surface-aware prompt (no Practice Office app names on a desktop); t29 intent clarified; variants t42, t43. Rubric scored. |
 | LOOP06 | 40/43 (93%) (not re-run; demo-facing) | not run | 3429 | Rubric weakest-area cycle (demo): cost meter now shows measured tokens and served-model count; captured a live 3-machine parallel cockpit screenshot (docs/figures/cockpit_parallel_390.png) and updated README + demo script. |
 | LOOP07 | 41/43 (96%) | not run | 3593 | Shorter observations (page text 1200 chars, earlier-screen text 350) to cut tokens per task; success 40 -> 41 of 43. |
+| LOOP08 | 44/45 (98%) | 10/10 (100%) | 3310 | `type` on a dropdown selects the option (browser agent); t29 intent names the recipient; variants t44 (secret-shaped text) and t45 (forbidden app Terminal). Held-out re-run after the changes: 10/10. |
 
 ## Rubric self-scores
 

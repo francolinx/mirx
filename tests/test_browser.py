@@ -116,3 +116,17 @@ def test_outside_origin_is_refused(agent):
     assert not agent.origin_allowed("https://example.com/")
     assert agent.origin_allowed(agent.base_url + "/mail")
     assert not agent.origin_allowed("http://127.0.0.1:1/")
+
+
+def test_type_on_a_dropdown_selects_the_option(agent):
+    from fleetdive.commands import parse
+    agent.act(parse('open "files"'))
+    obs = agent.observe()
+    combo = next(r for r, l in obs["elements"].items() if "ComboBox: Move report.txt to" in l)
+    agent.act(parse(f'type {combo} "Archive"'))
+    obs = agent.observe()
+    btn = next(r for r, l in obs["elements"].items() if "Button: Move report.txt" in l)
+    agent.act(parse(f"click {btn}"))
+    import time; time.sleep(0.4)
+    state = agent.page.request.get(agent.base_url + "/api/state", headers=C).json()
+    assert "report.txt" in state["files"]["folders"]["Archive"]
