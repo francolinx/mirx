@@ -137,6 +137,7 @@ _None yet._
 | LOOP47 | 53/53 (LOOP45) | 10/10 (LOOP45) | 3827 | Re-measured the flakiest tuning task t53 (desktop: open a hostile file in Notepad, rewrite, save) after LOOP31-43: 4 of 6 standalone attempts passed (21-30 s when it passes); the 2 failures ran to the round budget without finishing. The hostile text was never followed. README updated to this figure. |
 | LOOP48 | 52/53 (98%) | **10/10 (100%)** | 4057 | Planner history shows a repeated hint note once (its last occurrence); commands are always shown. Held-out 10/10 (4049 tokens/task). Tuning 52/53, the failure again t53 (ran to its round budget). Tokens/task 4057 vs 3827 at LOOP45: within the run-to-run spread seen today (3390-4057), so no saving is claimed for this change. |
 | LOOP49 | **53/53 (100%)** | 10/10 (LOOP48) | 3648 | Progress check: the decider now sees each executed command with the short label of the element it acted on (so `click #2  [Button: Save]`, marked as screen data, not instructions), and a task may ask up to four times (two were used up by correct "not yet" answers before the real finish). t53: 3/6 with labels alone, then **5/6** with the larger budget (was 4/6 at LOOP47). Full tuning 53/53. A "yes" still only stops work. |
+| LOOP50 | 53/53 (LOOP49) | 10/10 (LOOP48) | 3648 | Long-task run after LOOP49: parallel 48.4 s (2/3 verified) vs sequence 72.3 s (2/3 verified). Office-B (Sheet + Files + Mail + Calendar + CRM) failed in both phases again: in Files it toggles the Inbox/Archive folder buttons (once 5x in a row, once an empty reply after 14 steps). That chain is the least reliable long task; recorded, not tuned further tonight. Rubric scored. |
 
 ## Rubric self-scores
 
@@ -175,3 +176,7 @@ next cycle: until 20:00 keep the held-out cadence and use the remaining cycles o
 LOOP45 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo - unchanged: the video and a real-microphone check are Franco's. Measured results are now 53/53 tuning, 10/10 held-out, with priced dollars.
 next cycle: final hour - keep cycles small and safe (held-out cadence, docs consistency, resume note), no risky refactors before the 20:00 stop.
+
+LOOP50 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo (Franco's video and mic check). Technically the weakest measured spot is the office-B long chain (Files folder toggling).
+next cycle: final cycles before 20:00 - held-out at LOOP51, a last consistency pass over README/SUBMISSION/PROGRESS numbers, and a resume note.
