@@ -74,13 +74,14 @@ Components (all in `src/fleetdive/`):
 | What | Result |
 | --- | --- |
 | Nexus Auto smoke test (WP01) | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`, 0.7–1.2 s) |
-| Tuning suite, live `auto` (WP08 baseline 35 tasks -> LOOP08 45 tasks) | 20/35 (57%) -> **44/45 (98%)** (fresh-skill pass for the replay comparison: 42/45, 93%) |
-| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (re-run after LOOP08) |
+| Tuning suite, live `auto`, Practice Office + local Notepad/Calculator (WP08 baseline 35 tasks -> LOOP18 49 tasks) | 20/35 (57%) -> **49/49 (100%)** at LOOP18 (46/47 at LOOP13-16) |
+| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (LOOP15 and LOOP18; 9/10 at LOOP12) |
 | Skill replay on the tuning set (Day 2 refresh of WP11, 45 tasks, Practice Office + local Notepad/Calculator) | pass 1: 42/45, 3209 tokens/task, 4.39 s median; pass 2 (replay): **42/45, 707 tokens/task, 1.27 s median**, 30 tasks replayed at zero tokens, 0 fallbacks |
 | Cost comparison (WP12 table, Day 2 inputs) | tokens per successful task 3451 -> 761 (-78%), success 42/45 in both passes; wall per successful task 4.72 s -> 1.37 s |
 | Fleetdive's own dollar cost (list price) | **$0.000674 -> $0.000168 per successful task** (planner only -> with replay, 42/45 each): measured tokens x Fireworks' published per-model list prices in `config/prices.toml` (source https://fireworks.ai/pricing; served ids mapped to the nearest listed model, see that file) |
 | Skydive price-equivalent based on time (not Fleetdive's cost) | the user's $4.60 per Skydive-hour applied to Fleetdive's measured wall time: $0.0060 -> $0.0017 per successful task; a comparison of time, not a bill |
-| Parallel fleet on one laptop (WP10) | 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done |
+| Parallel fleet on one laptop (WP10, short tasks) | 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done |
+| Parallel fleet with long multi-app tasks (`scripts\parallel_long.py`, 9 runs, all in RESULTS) | parallel wall below the sequential sum in every run (e.g. 43.9 s vs 109.5 s; 24.9 s vs 75.4 s), but verified success varies run to run (2/3 to 3/3 per phase), so no single speed-up is claimed; the Windows task now runs under 30 s |
 | Dota coach live on simulated state (WP14) | 7 tips kept, 0 rejected by the fact validator (earlier run with a narrower word list rejected 1 tip) |
 | Dota match review, public match 9149377385 (WP15) | validator passed; saved in `docs/figures/match_review_9149377385.md` |
 | Meeting trigger live on the fictional sample (WP17) | 4/4 commitments found, 0 false positives, 0 misses; 4 drafts pending in the approval queue |

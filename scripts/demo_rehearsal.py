@@ -40,9 +40,10 @@ def main() -> int:
     for f in (db, Path(str(db) + "-wal"), Path(str(db) + "-shm")):
         if f.exists():
             f.unlink()
-    skills = ROOT / "runs" / "skills_rehearsal.json"
-    if skills.exists():
-        skills.unlink()
+    rdir = ROOT / "runs" / "rehearsal"          # own skills/ledgers, so step 1 really plans
+    rdir.mkdir(parents=True, exist_ok=True)
+    for f in rdir.glob("skills_*.json"):
+        f.unlink()
     procs, stop_files = [], []
     try:
         procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.dispatcher", "--port", str(DPORT), "--db", str(db)], env=env))
@@ -50,13 +51,13 @@ def main() -> int:
         wait_http(f"http://127.0.0.1:{DPORT}/health")
         wait_http(f"http://127.0.0.1:{OPORT}/")
         for name, kind in (("laptop-a", "browser"), ("laptop-win", "windows")):
-            stop = ROOT / "runs" / f"stop_{name}.flag"
+            stop = ROOT / "runs" / f"stop_{name}_{DPORT}.flag"     # per-port: never stops another fleet
             if stop.exists():
                 stop.unlink()
             stop_files.append(stop)
             procs.append(subprocess.Popen([PY, "-m", "fleetdive.agent_runner", "--agent", kind, "--name", name,
                                            "--url", f"http://127.0.0.1:{DPORT}", "--office-url", f"http://127.0.0.1:{OPORT}",
-                                           "--stop-file", str(stop)], env=env))
+                                           "--stop-file", str(stop), "--runs-dir", str(rdir)], env=env))
 
         def api(method, path, body=None):
             req = urllib.request.Request(f"http://127.0.0.1:{DPORT}" + path, method=method,
@@ -128,7 +129,7 @@ def main() -> int:
                 time.sleep(0.2)
         for p in procs:
             if p.poll() is None:
-                p.terminate()
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)  # launcher + child
         for f in stop_files:
             if f.exists():
                 f.unlink()

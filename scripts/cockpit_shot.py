@@ -50,7 +50,7 @@ def main() -> int:
         wait_http(f"http://127.0.0.1:{DPORT}/health")
         wait_http(f"http://127.0.0.1:{OPORT}/")
         for name, kind in (("laptop-a", "browser"), ("laptop-b", "browser"), ("laptop-win", "windows")):
-            stop = ROOT / "runs" / f"stop_{name}.flag"
+            stop = ROOT / "runs" / f"stop_{name}_{DPORT}.flag"     # per-port: never stops another fleet
             if stop.exists():
                 stop.unlink()
             stop_files.append(stop)
@@ -111,7 +111,7 @@ def main() -> int:
                 time.sleep(0.2)
         for p in procs:
             if p.poll() is None:
-                p.terminate()
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)  # launcher + child
         for f in stop_files:
             if f.exists():
                 f.unlink()

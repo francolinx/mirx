@@ -212,10 +212,12 @@ def main() -> None:
     parser.add_argument("--approval-timeout", type=float, default=300.0)
     parser.add_argument("--office-url", default="http://127.0.0.1:8770", help="Practice Office URL for the browser agent")
     parser.add_argument("--stop-file", default=None, help="exit cleanly when this file exists")
+    parser.add_argument("--runs-dir", default=None, help="where skills, ledgers and profiles live (default runs/)")
     args = parser.parse_args()
     client = DispatcherClient(args.url, fleet_token())
     Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
-           office_url=args.office_url, stop_file=args.stop_file).loop(once=args.once)
+           office_url=args.office_url, stop_file=args.stop_file,
+           **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {})).loop(once=args.once)
 
 
 if __name__ == "__main__":
