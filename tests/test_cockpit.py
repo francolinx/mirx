@@ -1,0 +1,171 @@
+"""WP09: dispatcher + browser runner + Windows runner + cockpit at 390 px (marked: needs browser + Windows)."""
+
+import re
+import socket
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import uvicorn
+
+pytestmark = pytest.mark.browser
+
+from fleetdive import ledger as ledger_mod
+from fleetdive.agent_runner import DispatcherClient, Runner
+from fleetdive.router import Router
+from fleetdive.server.dispatcher import create_app
+from fleetdive.server.practice import create_app as create_office
+
+TOKEN = "cockpit-test-token"
+FIG = Path(__file__).resolve().parents[1] / "docs" / "figures"
+
+
+def free_port():
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+
+
+def serve(app, port):
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+    th = threading.Thread(target=srv.run, daemon=True); th.start()
+    return srv, th
+
+
+class ScriptModel:
+    """Fake stepwise planner: returns the n-th scripted command, where n = commands done so far.
+    `{Needle}` placeholders resolve to the #N element whose label contains Needle in this prompt."""
+
+    def __init__(self, scripts):
+        self.scripts = scripts
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+    def _create(self, **kw):
+        prompt = kw["messages"][1]["content"]
+        task = next((l[6:] for l in prompt.splitlines() if l.startswith("Task: ")), "")
+        elements = {}
+        done = []
+        for l in prompt.splitlines():
+            if l.startswith("#") and " " in l:
+                r, _, label = l.partition(" ")
+                elements[r] = label
+            if l.startswith("Already done: "):
+                done = [x.strip() for x in l[len("Already done: "):].split(" ; ")]
+        text = 'done "finished"'
+        for key, cmds in self.scripts.items():
+            if key in task:
+                if len(done) < len(cmds):
+                    text = cmds[len(done)]
+                    def resolve(m):
+                        needle = m.group(1).lower()
+                        hit = next((r for r, lab in elements.items() if needle in lab.lower()), None)
+                        return hit or m.group(0)
+                    text = re.sub(r"\{([^}]+)\}", resolve, text)
+                break
+        usage = SimpleNamespace(prompt_tokens=40, completion_tokens=8, prompt_tokens_details=None)
+
+        def gen():
+            yield SimpleNamespace(model="m-auto", usage=usage, choices=[
+                SimpleNamespace(delta=SimpleNamespace(content=text + "\n"))])
+        return gen()
+
+
+def test_cockpit_with_browser_and_windows_runners(tmp_path):
+    from fleetdive.agents.browser import BrowserAgent
+    from fleetdive.agents.windows import WindowsAgent
+
+    dport, oport = free_port(), free_port()
+    d_srv, d_th = serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), dport)
+    o_srv, o_th = serve(create_office(), oport)
+    url, office_url = f"http://127.0.0.1:{dport}", f"http://127.0.0.1:{oport}"
+    time.sleep(1.0)
+
+    def ref(obs, needle):
+        for r, label in obs["elements"].items():
+            if needle.lower() in label.lower():
+                return r
+        raise AssertionError(needle)
+
+    browser_script = {"enter 7 in cell C3": ['click {Link: Sheet}', 'type {Cell C3} "7"'],
+                      "send the email": ['click {Link: Mail}', 'click {Button: Send}']}
+    win_script = {"compute 2 plus 3": [
+        'open "Calculator"', 'click {Button: Two}', 'click {Button: Plus}',
+        'click {Button: Three}', 'click {Button: Equals}']}
+
+    b_model = ScriptModel(browser_script)
+    w_model = ScriptModel(win_script)
+    b_runner = Runner(DispatcherClient(url, TOKEN), "browser", "laptop-browser", dry_run=False,
+                      router=Router(ledger_mod.Ledger(tmp_path / "b.jsonl", machine="laptop-browser"), client=b_model, prices={}),
+                      runs_dir=tmp_path / "b", agent_factory=lambda: BrowserAgent(base_url=office_url))
+    w_runner = Runner(DispatcherClient(url, TOKEN), "windows", "laptop-win", dry_run=False,
+                      router=Router(ledger_mod.Ledger(tmp_path / "w.jsonl", machine="laptop-win"), client=w_model, prices={}),
+                      runs_dir=tmp_path / "w", agent_factory=lambda: WindowsAgent())
+    threads = [threading.Thread(target=r.loop, daemon=True) for r in (b_runner, w_runner)]
+    for t in threads:
+        t.start()
+    client = DispatcherClient(url, TOKEN)
+    try:
+        for _ in range(100):
+            if len(client._call("GET", "/api/machines")) == 2:
+                break
+            time.sleep(0.05)
+        ms = {m["name"]: m["id"] for m in client._call("GET", "/api/machines")}
+        t1 = client._call("POST", "/api/tasks", {"machine": ms["laptop-browser"], "intent": "enter 7 in cell C3"})["id"]
+        t2 = client._call("POST", "/api/tasks", {"machine": ms["laptop-win"], "intent": "compute 2 plus 3"})["id"]
+        # an approval-gated task on the browser machine: clicking Send asks the phone
+        t3 = client._call("POST", "/api/tasks", {"machine": ms["laptop-browser"], "intent": "send the email: click Send"})["id"]
+
+        state = None
+        for _ in range(300):
+            state = client._call("GET", "/api/state")
+            tasks = {t["id"]: t["status"] for t in state["tasks"]}
+            if tasks.get(t1) == "done" and tasks.get(t2) == "done" and state["approvals"]:
+                break
+            time.sleep(0.1)
+        if not (tasks[t1] == "done" and tasks[t2] == "done"):
+            for x in state["tasks"]:
+                print("TASK", x["id"], x["intent"], x["status"], (x["result"] or "")[:260])
+        assert tasks[t1] == "done" and tasks[t2] == "done"
+        assert state["approvals"] and "send/delete" in state["approvals"][0]["rule"]
+        machines_in_ledger = {r["machine"] for r in state["ledger"]}
+        assert {"laptop-browser", "laptop-win"} <= machines_in_ledger
+        assert any(r["kind"] == "plan" and r["served_model"] == "m-auto" for r in state["ledger"])
+        before = state["summary"]["total"]["model_steps"]
+        assert before >= 4 and state["summary"]["total"]["blocked"] == 0
+
+        # the cockpit at 390 px: screenshot with the approval card visible
+        from playwright.sync_api import sync_playwright
+        FIG.mkdir(parents=True, exist_ok=True)
+        with sync_playwright() as pw:
+            br = pw.chromium.launch()
+            page = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+            page.goto(f"{url}/?token={TOKEN}", wait_until="domcontentloaded")
+            page.wait_for_selector(".approval", timeout=10000)
+            page.wait_for_selector(".step", timeout=10000)
+            page.screenshot(path=str(FIG / "cockpit_390_approval.png"), full_page=False)
+            # approve from the page and watch the meter/tasks update
+            page.click('.approval button[data-act="approve"]')
+            page.wait_for_selector(".approval", state="detached", timeout=10000)
+            for _ in range(100):
+                tasks = {t["id"]: t["status"] for t in client._call("GET", "/api/tasks")}
+                if tasks.get(t3) == "done":
+                    break
+                time.sleep(0.1)
+            assert tasks[t3] == "done"
+            page.wait_for_timeout(600)
+            page.screenshot(path=str(FIG / "cockpit_390_after.png"), full_page=True)
+            # dark scheme capture too
+            page.emulate_media(color_scheme="dark")
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(FIG / "cockpit_390_dark.png"), full_page=False)
+            br.close()
+        after = client._call("GET", "/api/summary")["total"]
+        assert after["model_steps"] > before and after["blocked"] == 0
+        assert any(r.get("gate") == "confirm" for r in client._call("GET", "/api/ledger"))
+        assert any("approved" in (r.get("note") or "") for r in client._call("GET", "/api/ledger"))
+    finally:
+        for r in (b_runner, w_runner):
+            r._stop = True
+        for t in threads:
+            t.join(timeout=10)
+        d_srv.should_exit = True; o_srv.should_exit = True

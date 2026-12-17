@@ -100,8 +100,10 @@ def make_agent(kind: str, name: str, runs: Path):
 
 class Runner:
     def __init__(self, client: DispatcherClient, agent_kind: str, name: str, dry_run: bool = True,
-                 router: Router | None = None, runs_dir: Path | None = None, approval_timeout: float = 300.0):
+                 router: Router | None = None, runs_dir: Path | None = None, approval_timeout: float = 300.0,
+                 agent_factory=None):
         self.client, self.kind, self.name, self.dry_run = client, agent_kind, name, dry_run
+        self.agent_factory = agent_factory      # built inside the runner's own thread (Playwright needs it)
         self.runs = runs_dir or ROOT / "runs"
         self.runs.mkdir(parents=True, exist_ok=True)
         self.machine_id = uuid.uuid4().hex[:8]
@@ -111,13 +113,14 @@ class Runner:
         self.policy: Policy | None = None
         self.store = SkillStore(self.runs / f"skills_{name}.json")
         self.ledger_path = self.runs / f"ledger_{name}.jsonl"
+        self._stop = False
 
     def register(self) -> None:
         reg = self.client.register(self.name, self.kind, {"pid": os.getpid()}, machine_id=self.machine_id)
         self.machine_id = reg["machine_id"]
         self.policy = policy_from_text(reg.get("policy") or "[policy]\n")
         if self.agent is None:
-            self.agent = make_agent(self.kind, self.name, self.runs)
+            self.agent = self.agent_factory() if self.agent_factory else make_agent(self.kind, self.name, self.runs)
         if self.router is None:
             self.router = Router(Ledger(self.ledger_path, machine=self.name))
 
@@ -162,7 +165,7 @@ class Runner:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
         self.register()
         deadline = time.time() + idle_timeout
-        while True:
+        while not self._stop:
             task = self.client.next_task(self.machine_id)
             if task:
                 try:
@@ -170,12 +173,21 @@ class Runner:
                 except Exception as exc:  # noqa: BLE001 - report and keep the machine alive
                     self.client.finish(task["id"], {"success": False, "result": {"blocked": f"runner error: {exc}"}})
                 if once:
-                    return
+                    break
             elif once and time.time() > deadline:
-                return
+                break
             else:
                 self.client.heartbeat(self.machine_id)
                 time.sleep(poll)
+        self.close()
+
+    def close(self) -> None:
+        """Close the agent inside the thread that created it (Playwright requires same-thread)."""
+        if self.agent is not None and hasattr(self.agent, "close"):
+            try:
+                self.agent.close()
+            except Exception:
+                pass
 
 
 def main() -> None:

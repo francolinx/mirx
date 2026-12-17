@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Fleetdive</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --accent: #2563eb; --accent-ink: #ffffff; --ok: #059669; --warn: #d97706; --bad: #dc2626;
+    --chip: #eef2ff; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b1120; --card: #111a2e; --ink: #e2e8f0; --muted: #94a3b8; --line: #1e293b;
+            --chip: #1e293b; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+    padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  header h1 { font-size: 19px; margin: 0; letter-spacing: -0.01em; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--muted); }
+  .dot.on { background: var(--ok); } .dot.busy { background: var(--warn); }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 12px 96px; }
+  section { margin-bottom: 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 14px 4px 6px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+  .machines { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .machine { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px; cursor: pointer;
+    text-align: left; color: inherit; width: 100%; }
+  .machine.sel { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .machine .name { font-weight: 650; font-size: 15px; }
+  .machine .meta { color: var(--muted); font-size: 13px; }
+  form.task { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; min-width: 0; font: inherit; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 11px 14px; background: var(--accent); color: var(--accent-ink);
+    font-weight: 600; cursor: pointer; }
+  button:focus-visible, input:focus-visible, .machine:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  button.sec { background: var(--chip); color: var(--ink); }
+  button.ok { background: var(--ok); } button.bad { background: var(--bad); }
+  .meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; }
+  .stat .n { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .steps { display: flex; flex-direction: column; gap: 6px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 14px; }
+  .step .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 999px;
+    background: var(--chip); color: var(--muted); }
+  .kind.plan, .kind.decide, .kind.extract, .kind.strategy { background: #dbeafe; color: #1d4ed8; }
+  .kind.replay, .kind.instant { background: #d1fae5; color: #047857; }
+  .kind.gate { background: #fef3c7; color: #92400e; }
+  @media (prefers-color-scheme: dark) { .kind.plan, .kind.decide { background: #1e3a8a; color: #bfdbfe; }
+    .kind.replay, .kind.instant { background: #064e3b; color: #a7f3d0; } .kind.gate { background: #78350f; color: #fde68a; } }
+  .cmd { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-word; }
+  .model { color: var(--muted); font-size: 12px; }
+  .blocked { color: var(--bad); }
+  .approval { border: 2px solid var(--warn); }
+  .approval .cmd { margin: 6px 0 10px; font-size: 15px; }
+  .approval .btns { display: flex; gap: 8px; }
+  .approval .btns button { flex: 1; }
+  .empty { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+  .thumb { margin-top: 8px; max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 8px 14px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .taskrow { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .taskrow:last-child { border-bottom: 0; }
+  .st-done { color: var(--ok); } .st-blocked { color: var(--bad); } .st-running { color: var(--warn); } .st-queued { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fleetdive</h1>
+  <span id="conn" class="model"><span class="dot" id="dot"></span><span id="connText">connecting</span></span>
+</header>
+<main>
+  <section>
+    <h2>Cost meter</h2>
+    <div class="meter" aria-label="Cost meter">
+      <div class="stat"><div class="n" id="mTotal">–</div><div class="l">Total $</div></div>
+      <div class="stat"><div class="n" id="mModel">0</div><div class="l">Model steps</div></div>
+      <div class="stat"><div class="n" id="mFree">0</div><div class="l">Free steps</div></div>
+      <div class="stat"><div class="n" id="mBlocked">0</div><div class="l">Blocked</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Machines</h2>
+    <div class="machines" id="machines" role="radiogroup" aria-label="Pick a machine"></div>
+  </section>
+
+  <section>
+    <h2>New task</h2>
+    <form class="task" id="taskForm">
+      <input type="text" id="intent" placeholder="Tell the machine what to do…" aria-label="Task" autocomplete="off">
+      <button type="submit" id="sendBtn">Run</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Waiting for you</h2>
+    <div id="approvals"></div>
+  </section>
+
+  <section>
+    <h2>Steps</h2>
+    <div class="steps" id="steps"><div class="empty">No steps yet.</div></div>
+  </section>
+
+  <section>
+    <h2>Recent tasks</h2>
+    <div class="card" id="tasks"><div class="empty">No tasks yet.</div></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const params = new URLSearchParams(location.search);
+if (params.get("token")) sessionStorage.setItem("fd_token", params.get("token"));
+const TOKEN = sessionStorage.getItem("fd_token") || "";
+let selected = localStorage.getItem("fd_machine") || null;
+let lastState = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, Object.assign({}, opts, {
+    headers: Object.assign({"X-Fleet-Token": TOKEN, "Content-Type": "application/json"}, opts.headers || {})
+  }));
+  if (!r.ok) throw new Error((await r.text()).slice(0, 120));
+  return r.json();
+}
+function toast(msg) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function fmtCost(v) { return v == null ? "–" : "$" + Number(v).toFixed(4); }
+
+function renderMachines(ms) {
+  const box = document.getElementById("machines");
+  if (!ms.length) { box.innerHTML = '<div class="empty">No machines registered yet.</div>'; return; }
+  if (!selected || !ms.some(m => m.id === selected)) selected = ms[0].id;
+  box.innerHTML = ms.map(m => `
+    <button type="button" class="machine ${m.id === selected ? "sel" : ""}" role="radio" aria-checked="${m.id === selected}"
+            data-id="${esc(m.id)}">
+      <div class="name"><span class="dot ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}"></span>${esc(m.name)}</div>
+      <div class="meta">${esc(m.kind)} · ${esc(m.status)}${m.online ? "" : " · offline"}</div>
+    </button>`).join("");
+  box.querySelectorAll(".machine").forEach(b => b.onclick = () => {
+    selected = b.dataset.id; localStorage.setItem("fd_machine", selected); renderMachines(ms);
+  });
+}
+
+function renderApprovals(list) {
+  const box = document.getElementById("approvals");
+  if (!list.length) { box.innerHTML = '<div class="empty">Nothing waiting.</div>'; return; }
+  box.innerHTML = list.map(a => `
+    <div class="card approval" data-id="${a.id}">
+      <div class="model">${esc(a.machine)} · needs approval: ${esc(a.rule)}</div>
+      <div class="cmd">${esc(a.command)}</div>
+      <div class="btns">
+        <button class="ok" data-act="approve" data-id="${a.id}">Approve</button>
+        <button class="bad" data-act="deny" data-id="${a.id}">Deny</button>
+      </div>
+    </div>`).join("");
+  box.querySelectorAll("button").forEach(b => b.onclick = async () => {
+    try {
+      await api(`/api/approvals/${b.dataset.id}/decide`, {method: "POST", body: JSON.stringify({approve: b.dataset.act === "approve"})});
+      toast(b.dataset.act === "approve" ? "Approved" : "Denied");
+      poll();
+    } catch (e) { toast("Failed: " + e.message); }
+  });
+}
+
+function renderSteps(rows) {
+  const box = document.getElementById("steps");
+  if (!rows.length) { box.innerHTML = '<div class="empty">No steps yet.</div>'; return; }
+  box.innerHTML = rows.slice(-40).reverse().map(r => {
+    const model = r.kind === "plan" || r.kind === "decide" || r.kind === "extract" || r.kind === "strategy";
+    const tok = model ? `${(r.prompt_tokens || 0) + (r.completion_tokens || 0)} tok` : "";
+    const gate = r.gate && r.gate.startsWith("block") ? `<span class="blocked">${esc(r.gate)}</span>` :
+                 (r.gate === "confirm" ? `<span class="model">${esc(r.note || "confirm")}</span>` : "");
+    return `<div class="step">
+      <div class="top"><span><span class="kind ${esc(r.kind)}">${esc(r.kind)}</span>
+        <span class="cmd">${esc(r.command || r.note || "")}</span></span>
+        <span class="model">${fmtCost(r.cost_usd)}</span></div>
+      <div class="model">${esc(r.machine || "")}${model ? " · " + esc(r.served_model || "?") + " · " + tok : ""} ${gate}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderTasks(ts) {
+  const box = document.getElementById("tasks");
+  if (!ts.length) { box.innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
+  box.innerHTML = ts.slice(0, 8).map(t => `
+    <div class="taskrow"><span>${esc(t.intent)}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`).join("");
+}
+
+function render(state) {
+  lastState = state;
+  const s = state.summary.total;
+  document.getElementById("mTotal").textContent = fmtCost(s.total_cost_usd);
+  document.getElementById("mModel").textContent = s.model_steps;
+  document.getElementById("mFree").textContent = s.free_steps;
+  document.getElementById("mBlocked").textContent = s.blocked;
+  renderMachines(state.machines);
+  renderApprovals(state.approvals);
+  renderSteps(state.ledger);
+  renderTasks(state.tasks);
+  const dot = document.getElementById("dot"); dot.className = "dot on";
+  document.getElementById("connText").textContent = "live";
+}
+
+async function poll() {
+  try { render(await api("/api/state")); }
+  catch (e) {
+    document.getElementById("dot").className = "dot";
+    document.getElementById("connText").textContent = TOKEN ? "offline" : "add ?token=";
+  }
+}
+
+document.getElementById("taskForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const input = document.getElementById("intent");
+  const intent = input.value.trim();
+  if (!intent) return;
+  if (!selected) { toast("Pick a machine first"); return; }
+  try {
+    await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: selected, intent})});
+    input.value = ""; toast("Task sent"); poll();
+  } catch (e) { toast("Failed: " + e.message); }
+};
+
+if (TOKEN) { poll(); setInterval(poll, 1500); } else {
+  document.getElementById("connText").textContent = "add ?token=";
+}
+</script>
+</body>
+</html>

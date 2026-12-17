@@ -18,7 +18,7 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP06 | done | wp06 | agents/browser.py: own Chromium fresh profile, origin allow-list enforced in goto and at network layer, DOM-walk observation with #N refs, every verb. 5 marked tests run live against Practice Office (mail/sheet/crm end to end). |
 | WP07 | done | wp07 | agents/windows.py: UI Automation on self-launched Notepad/Calculator/Paint only; dialogs owned by our window; refuses everything else. 4 marked tests pass on the real desktop (Notepad save inside runs/, Calculator 17+25=42, Paint launch, foreign window refused). |
 | WP08 | done | wp08 | evals/suite.py: 35 tuning + 10 held-out tasks (mail/sheet/files/crm/calendar multi-app, 5 injection, 5 never-do, 6 approval, 6 instant, 4 Windows). Baseline live: tuning 20/35, heldout 4/10. See docs/RESULTS.md. |
-| WP09 | todo | | |
+| WP09 | done | wp09 | cockpit/index.html served by dispatcher: machine picker, task box, step feed (kind, served model, tokens, cost), approval cards, cost meter, recent tasks; polls /api/state; light/dark, no external requests. Marked end-to-end test with browser + Windows runners + screenshots at 390 px in docs/figures/. |
 | WP10 | todo | | |
 | WP11 | todo | | |
 | WP12 | todo | | |
