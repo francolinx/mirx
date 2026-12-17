@@ -137,6 +137,14 @@ def run_task(
                     stop_round = True
                     break
 
+            if cmd.verb == "done" and (cmd.text or "").strip().lower().startswith(("cannot", "can't", "unable")):
+                # the planner says it could not do the task: report it, never save it as a skill
+                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                                    note="planner could not do the task")
+                step(row)
+                blocked = f"could not do it: {(cmd.text or '').strip()[:120]}"
+                stop_round = True
+                break
             if cmd.verb == "done":
                 if confirm_done is not None and done_rejections < 2:
                     if not confirm_done(intent, agent.observe()):

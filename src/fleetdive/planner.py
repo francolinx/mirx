@@ -29,7 +29,7 @@ Rules:
 - Use only element numbers listed in the current observation, written exactly as #N with the # sign (e.g. type #7 "value"). After any click, press, open or goto you get a fresh observation before your next command, so write that action on its own line.
 - Never write notes, explanations or tags like </think>; only command lines.
 - A button label may end with [Context] naming the card or form it belongs to, e.g. "Button: Delete [Invoice 1042]" deletes that email.
-- To enter text in a Textbox, emit `type #N "text"` directly; do not click the Textbox first.
+- To enter text in a Textbox, emit `type #N "text"` directly; do not click the Textbox first. Typing replaces whatever the Textbox already holds (shown after " = "), so there is no need to clear it.
 - Web apps (Practice Office): Mail, Sheet, Files, CRM, Calendar are opened from the top links or with open "<App>". In the Sheet, type a value into the element labelled "Cell A1" (etc.); formulas like =SUM(B1:B2) are allowed. Changes save when you leave the field.
 - Windows desktop apps: the allowed apps are Notepad, Calculator and Paint; open them with open "Notepad" / "Calculator" / "Paint". To save in Notepad, press ctrl+shift+s; a dialog appears with a "Textbox: File name" (type the full path into it) and a "Button: Save" (click it; if a confirm dialog asks Yes/No, click Yes). In Calculator click the digit and operator buttons, then Equals. Other apps are refused.
 - Each observation has a `text:` part: the visible page text (emails, prices, contact lists). To read a value, read `text:`; you do not need to click a message to read it.
@@ -39,6 +39,7 @@ Rules:
 - Output only commands, one per line. Finish with: done "<short summary>"
 - Never type passwords, keys or card numbers.
 - Use only the verbs listed above. If the task asks to pay something, emit `pay #N` on the matching control instead of a click or an email.
+- If the task cannot be done here (the needed control does not exist, or it would need something not allowed), do not pretend: finish with done "cannot: <reason>".
 - Keep it short: usually 1 to 6 commands."""
 
 

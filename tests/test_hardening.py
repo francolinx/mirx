@@ -315,3 +315,13 @@ def test_results_writer_keeps_every_other_section(tmp_path):
     text = doc.read_text(encoding="utf-8")
     assert "uno" in text and "two" in text and "three" in text and "one\n" not in text
     assert text.index("uno") < text.index("two") < text.index("three")
+
+
+def test_planner_can_report_it_cannot_do_the_task(tmp_path):
+    from fleetdive.replay import SkillStore
+    agent, store = LinkAgent(), SkillStore(tmp_path / "s.json")
+    planner = lambda intent, obs: ["click #2", 'done "cannot: there is no pay control here"']
+    out = run_task("pay invoice 1042", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   store=store, dry_run=False)
+    assert not out["success"] and out["blocked"].startswith("could not do it: cannot")
+    assert store.get("pay invoice 1042", "Home") is None and store.get("pay invoice 1042") is None
