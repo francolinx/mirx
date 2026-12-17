@@ -106,6 +106,7 @@ _None yet._
 | LOOP22 | 49/49 (LOOP21) | not run | 3465 | Phone clarity + accessibility: wrong token -> "Wrong or missing token - open the link with ?token= from .env"; unreachable fleet -> "Cannot reach the fleet - is scripts\demo.ps1 still running?"; other errors show the status code. Approvals region is aria-live assertive, toasts are role=status, reduced-motion respected. Tests: static attribute check + a browser test with a wrong token. |
 | LOOP23 | **51/51 (100%)** | not run | 3409 | New Practice Office app **Tasks** (add, complete/reopen, delete; delete buttons are labelled "Delete <task>" so the gate asks the phone) + offline test + variants t50/t51 (both pass). Found that the suite's own Practice Office defaulted to port 8770, the same port as the demo fleet Franco started at 13:25, so today's earlier suite runs were graded against that (then identical) Practice Office and their resets touched its sandbox state; the suite now uses 8790 and refuses a busy port. Earlier Day-2 suite numbers stand (practice.py was unchanged until this cycle). |
 | LOOP24 | 51/51 (100%) both WP11 passes | **10/10 (100%)** | 3249 -> 987 | Held-out re-run on the suite's own port with the Tasks link in the header: 10/10, 4017 tokens/task. Refreshed WP11 replay passes and WP12 cost table on 51 tasks: 51/51 planner-only and 51/51 with replay; tokens per successful task 3249 -> 987 (-70%); Fleetdive list-price cost $0.000552 -> $0.000173 per successful task; time-based Skydive price-equivalent $0.0053 -> $0.0015 (not Fleetdive's cost). README, SUBMISSION, DEMO_SCRIPT and the summary updated. |
+| LOOP25 | 51/51 (LOOP24) | 10/10 (LOOP24) | 3249 | One-command demo re-verified after LOOP12-24: `demo.ps1 -NoBrowser -Port 8865` -> `demo_check.py` PASS (3 machines, Sheet/Calendar/Notepad-save done) -> `stop.ps1` with no leftover processes. demo_check now gives up after 30 s when the fleet is not up (a closed port took ~2 s per refused connect, so it waited minutes). Rubric scored. |
 
 ## Rubric self-scores
 
@@ -124,3 +125,7 @@ next cycle: make long multi-app tasks more reliable (the sequential office-B cha
 LOOP20 rubric: user value 36/40, technical 29/30, demo 22/25, docs 5/5, total 92/100
 weakest: presentation and demo because the video is still unrecorded (Franco's voice), the mic is untested with a real microphone, and the long-task parallel ratio varies with per-run success.
 next cycle: cut tokens per task (prompt history is now 40 commands; observations carry two earlier screens) without losing success, measured on the tuning set.
+
+LOOP25 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo because the video is still unrecorded and the mic has not met a real microphone; everything else on the demo path (one command up, check, stop; plan -> approve -> block -> replay) is rehearsed and measured.
+next cycle: real-world breadth within the sandbox - a Paint task (the third allowed desktop app has no suite task yet) and a prompt-injection case on a desktop surface.

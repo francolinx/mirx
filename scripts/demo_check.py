@@ -39,7 +39,8 @@ def main() -> int:
             return json.loads(r.read().decode() or "{}")
 
     ids = {}
-    for _ in range(150):
+    deadline = time.time() + 30          # a closed port can take ~2 s per refused connect on Windows
+    while time.time() < deadline:
         try:
             ids = {m["name"]: m["id"] for m in api("GET", "/api/machines") if m.get("status") != "offline"}
         except Exception:
