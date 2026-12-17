@@ -127,6 +127,7 @@ _None yet._
 | LOOP37 | 52/53 (98%) both WP11 passes | 10/10 (LOOP36) | 3549 -> 1253 | Cost honesty fix: a task's dollars were the sum of its *priced* calls only, so a run where Nexus Auto served an unpriced model (`glm-5p3`) reported a partial figure. **The LOOP24 dollar figures ($0.000552 -> $0.000173) were such partial sums and are withdrawn.** Now one unpriced call makes the task "not measured" (`suite.task_cost`, tested), and `glm-5p3` is priced as the listed "GLM 5.3". Re-ran both passes with every call priced: 52/53 each; tokens per successful task 3621 -> 1279 (-65%); **Fleetdive list-price cost $0.000568 -> $0.000298 per successful task**; time-based Skydive price-equivalent $0.0051 -> $0.0016 (not our cost). Replay pass cost is higher than FIX05's because t53 (desktop chain) failed in both passes and spent 25k tokens. Docs updated. |
 | LOOP38 | 52/53 (LOOP37) | 10/10 (LOOP36) | 3549 | Same honesty fix for the phone: the cost meter summed only priced calls, so an unpriced served model made the dollar tile a silent partial total. `ledger.summarize` now reports `unpriced_calls` and withholds the dollar total while any call is unpriced; the tile shows "-" with a tooltip saying how many calls were by a model missing from config/prices.toml. Tested. |
 | LOOP39 | 52/53 (LOOP37) | **10/10 (100%)** | 4249 (held-out) | Held-out re-run after LOOP37-38: 10/10, 4249 tokens/task, 3.75 s median, **$0.000778 per successful task at list price** (every call priced) - the held-out set's first dollar figure. |
+| LOOP40 | 52/53 (LOOP37) | 10/10 (LOOP39) | 3549 | Review of today's new paths for the hard rules: Calculator keystrokes are limited to digits and `+ - * / = . ( ) %` on a window we launched; the progress check and the cannot-outcome only ever stop work, never unlock it; approval-card target labels are screen text shown escaped to the human, never fed back as instructions; every new model call (work_done) goes through Router `auto` with kind `decide`. Summary for Franco refreshed. Rubric scored. |
 
 ## Rubric self-scores
 
@@ -157,3 +158,7 @@ next cycle: a progress check for long stepwise tasks - when the planner starts r
 LOOP35 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo - the recorded video and a real-microphone check are Franco's; the rehearsed path, screenshots and numbers are ready for it.
 next cycle: keep the held-out cadence, then look at step budget use on long chains (office-B used 71 of 80 steps).
+
+LOOP40 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo (video and real-mic check are Franco's). Technical honesty improved this block (partial dollar sums found and withdrawn).
+next cycle: until 20:00 keep the held-out cadence and use the remaining cycles on t53-style long desktop chains and tokens per task.
