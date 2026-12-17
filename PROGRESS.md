@@ -16,7 +16,7 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP04 | done | wp04 | agent_runner.py: register, pull, run executor, stream ledger rows (incl. plan rows), approval wait, never-do reason reported. 3 tests with real 127.0.0.1 uvicorn. |
 | WP05 | done | wp05 | server/practice.py: Mail, Sheet (with SUM formulas), Files, CRM, Calendar, Injection page; checker-gated /api/state and /api/reset; labeled controls. 9 tests. |
 | WP06 | done | wp06 | agents/browser.py: own Chromium fresh profile, origin allow-list enforced in goto and at network layer, DOM-walk observation with #N refs, every verb. 5 marked tests run live against Practice Office (mail/sheet/crm end to end). |
-| WP07 | todo | | |
+| WP07 | done | wp07 | agents/windows.py: UI Automation on self-launched Notepad/Calculator/Paint only; dialogs owned by our window; refuses everything else. 4 marked tests pass on the real desktop (Notepad save inside runs/, Calculator 17+25=42, Paint launch, foreign window refused). |
 | WP08 | todo | | |
 | WP09 | todo | | |
 | WP10 | todo | | |
@@ -40,7 +40,7 @@ _None yet._
 
 ## Needs Franco
 
-_None yet._
+- A stray file `Hello from Fleetdive 17.txt` in `Documents/hackathon/nvidia/runway incrusion/` was saved there by a Notepad probe (Notepad remembered that folder). It is harmless and safe to delete; auto mode blocked me from deleting a file outside the repo.
 
 ## Hardening loop
 
