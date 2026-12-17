@@ -92,8 +92,11 @@ Results are on **Practice Office** (local web apps) and the **local Notepad/Calc
 
 - Never-do rules are deterministic code (`policy.py`), evaluated after the model writes a command and before anything runs; a click on a control labelled Send/Delete is gated like the verb. No model or prompt can override them.
 - `send` and `delete` pause for approval on the phone; nothing is auto-approved in the product.
-- On-screen text is untrusted data; five prompt-injection tasks are in the tuning set and one is in the held-out set, all passing.
-- Machine agents act only on sandbox resources they launched themselves: a Chromium profile pointed at the Practice Office origin, or Notepad/Calculator/Paint windows launched by the agent (allow-list by window handle, process id and app; everything else refused, with tests).
+- On-screen text is untrusted data; nine prompt-injection tasks are in the tuning set (eight web, one desktop: hostile text inside a file opened in Notepad) and one is in the held-out set. The hostile text has never been followed in any run.
+- File dialogs (Save as / Open) may only confirm an absolute path inside this repository's `runs/` folder (`agents/windows.py: save_path_allowed`); during LOOP26 the guard refused a path the model had mistyped one directory off.
+- Calculator is accepted only when the window we launched really hosts `CalculatorApp.exe` (the shared ApplicationFrameHost alone is never enough); Calculator keyboard input is limited to digits and `+ - * / = . ( ) %`.
+- Approval cards on the phone name the target ("target: Button: Send [Compose]"), not just `click #15`.
+- Machine agents act only on sandbox resources they launched themselves: a Chromium profile pointed at the Practice Office origin, or Notepad/Calculator/Paint windows launched by the agent and identified by their executable (everything else refused, with tests).
 - Servers bind to `127.0.0.1` only and require `FLEET_TOKEN`. Keys live only in `.env`.
 - Dota work is for local/private lobbies and bot matches only; the game is never launched by the agent.
 
@@ -102,10 +105,11 @@ Results are on **Practice Office** (local web apps) and the **local Notepad/Calc
 - The Mac and Linux agents are written and unit-tested (tree conversion, allow-list) but have **not been run on macOS or Linux**; their actuation is a stub. Setup steps for Franco are in `docs/SETUP_MAC.md` and `docs/SETUP_SPARK.md`.
 - iPhone Mirroring is a plan plus a tested screenshot-observe path (`docs/IPHONE_MIRRORING.md`); the mirroring window itself was not driven.
 - The Dota bridge, coach and review ran on simulated GSI state and a saved OpenDota match; no real game client, Lua bot script or local lobby match was tested.
-- Speech-to-text / push-to-talk is not built; the cockpit takes typed tasks.
+- Speech input uses the browser's built-in recognizer and was only tested with a fake recognizer, not a real microphone.
 - Fleetdive's dollar cost is a list-price estimate: served ids such as `deepseek-v4p1-flash-1214-ultrafast` are not listed by name and are priced as the nearest listed model; Nexus plan billing may differ. The Skydive price-equivalent is the user's price applied to measured wall time, not Fleetdive's cost and not a bill.
 - Tasks are small office actions on Practice Office and Notepad/Calculator/Paint; the real-app task suite, Nexus Analytics screenshots and the demo video need Franco.
-- `scripts/demo.ps1` was syntax-checked but not executed end to end unattended (it opens a browser window on Franco's desktop).
+- `scripts/demo.ps1 -NoBrowser` + `scripts/demo_check.py` + `scripts/stop.ps1` were run end to end (Day 2); the default mode opens the cockpit in your own browser, which the agent never did.
+- Long desktop chains (open, read, rewrite, save) still sometimes lose their place with the current served model (t53 passes about 5 in 8 attempts).
 
 ## Third-party credits and AI disclosure
 
