@@ -100,11 +100,8 @@ def main() -> int:
     out += ["", f"Image turns read correctly: **{ok} of 5**.", ""]
     text = "\n".join(out)
     results = Path(__file__).resolve().parents[1] / "docs" / "RESULTS.md"
-    old = results.read_text(encoding="utf-8") if results.exists() else "# Results\n\nEvery number here comes from a command that was run; the command, date and seed or task list are beside it. Not measured means \"not measured\".\n"
-    marker = "\n---\n\n# WP01 smoke test\n"
-    if marker in old:
-        old = old.split(marker)[0]
-    results.write_text(old.rstrip() + marker + "\n" + text, encoding="utf-8")
+    from fleetdive.results_doc import write_section
+    write_section(results, "WP01 smoke test", text)
     print(text)
     return 0
 

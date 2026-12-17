@@ -324,7 +324,8 @@ class WindowsAgent:
             return
         else:
             raise RuntimeError(f"windows agent cannot do {v}")
-        time.sleep(0.35)
+        # menus and dialogs render asynchronously; give them a moment before the next observation
+        time.sleep(0.8 if v == "press" or (v == "click" and ct == "MenuItem") else 0.35)
 
     @staticmethod
     def _file_field(win):

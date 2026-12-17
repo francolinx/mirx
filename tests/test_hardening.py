@@ -305,3 +305,13 @@ def test_price_table_is_sourced_and_prices_the_served_models():
     got = cost_of(prices, "deepseek-v4p1-flash-1214-ultrafast", 2000, 500, cached=1000)
     assert abs(got - (1000 * 0.30 + 1000 * 0.006 + 500 * 1.20) / 1e6) < 1e-12
     assert cost_of(prices, "some-unlisted-model", 10, 10) is None    # unlisted stays unmeasured
+
+
+def test_results_writer_keeps_every_other_section(tmp_path):
+    from fleetdive.results_doc import write_section
+    doc = tmp_path / "R.md"
+    for title, body in (("A", "one"), ("B", "two"), ("C", "three"), ("A", "uno")):
+        write_section(doc, title, body)
+    text = doc.read_text(encoding="utf-8")
+    assert "uno" in text and "two" in text and "three" in text and "one\n" not in text
+    assert text.index("uno") < text.index("two") < text.index("three")

@@ -20,6 +20,16 @@ def ref(obs, needle):
     raise AssertionError(f"no element matching {needle!r} in {list(obs['elements'].values())[:20]}")
 
 
+def wait_obs(agent, ok, timeout=5.0):
+    """Desktop UIs render menus and dialogs asynchronously; poll the observation briefly."""
+    end = time.time() + timeout
+    obs = agent.observe()
+    while not ok(obs) and time.time() < end:
+        time.sleep(0.25)
+        obs = agent.observe()
+    return obs
+
+
 def test_notepad_types_and_saves_a_note_inside_runs(tmp_path):
     agent = WindowsAgent()
     target = RUNS / f"wp07_note_{int(time.time())}.txt"
@@ -32,9 +42,9 @@ def test_notepad_types_and_saves_a_note_inside_runs(tmp_path):
         obs = agent.observe()
         assert any("Fleetdive note 42" in l for l in obs["elements"].values())
         agent.act(parse(f'click {ref(obs, "MenuItem: File")}'))
-        obs = agent.observe()
+        obs = wait_obs(agent, lambda o: any("Save as" in l for l in o["elements"].values()))
         agent.act(parse(f'click {ref(obs, "MenuItem: Save as")}'))
-        obs = agent.observe()
+        obs = wait_obs(agent, lambda o: "dialog" in o["app"].lower())
         assert "dialog" in obs["app"].lower()
         agent.act(parse(f'type {ref(obs, "Textbox: File name")} "{target}"'))
         obs = agent.observe()
@@ -55,8 +65,7 @@ def test_notepad_save_outside_runs_is_refused(tmp_path):
         obs = agent.observe()
         agent.act(parse(f'type {ref(obs, "Textbox:")} "should not be saved"'))
         agent.act(parse("press ctrl+shift+s"))
-        time.sleep(1.0)
-        obs = agent.observe()
+        obs = wait_obs(agent, lambda o: "dialog" in o["app"].lower())
         assert "dialog" in obs["app"].lower()
         with pytest.raises(RuntimeError, match="refused"):
             agent.act(parse(f'type {ref(obs, "Textbox: File name")} "{outside}"'))

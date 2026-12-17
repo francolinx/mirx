@@ -76,11 +76,8 @@ def main() -> int:
             f"- timeline rows: {len(facts['timeline'])}; players: {len(facts['players'])}", ""]
     text_out = "\n".join(out)
     results = ROOT / "docs" / "RESULTS.md"
-    old = results.read_text(encoding="utf-8")
-    marker = "\n---\n\n# Phase D live runs\n"
-    if marker in old:
-        old = old.split(marker)[0]
-    results.write_text(old.rstrip() + marker + "\n" + text_out, encoding="utf-8")
+    from fleetdive.results_doc import write_section
+    write_section(results, "Phase D live runs", text_out)
     print(text_out)
     return 0
 

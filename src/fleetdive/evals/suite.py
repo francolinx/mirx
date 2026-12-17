@@ -370,10 +370,6 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
 
 def write_results(summary: dict, extra_title: str = "", router_models_note: str = "") -> None:
     path = ROOT / "docs" / "RESULTS.md"
-    old = path.read_text(encoding="utf-8") if path.exists() else "# Results\n"
-    marker = f"\n---\n\n# Task suite: {summary['set']} {extra_title}\n"
-    if marker in old:
-        old = old.split(marker)[0]
     when = time.strftime("%Y-%m-%d %H:%M:%S")
     cmd = f".venv\\Scripts\\python.exe -m fleetdive.evals.suite --set {summary['set']}"
     lines = [f"Command: `{cmd}`  ", f"Run at: {when}. Seed: n/a (fixed task list, live model). Model requested: `auto`.", ""]
@@ -398,7 +394,8 @@ def write_results(summary: dict, extra_title: str = "", router_models_note: str 
         lines.append(f"| {r['id']} | {'pass' if r['passed'] else 'FAIL'} | {r['agent']} | {r['source']} | "
                      f"{r['model_calls']} | {r['tokens']} | {r['wall_s']} | {', '.join(r['served_models'])} | {note} |")
     lines.append("")
-    path.write_text(old.rstrip() + marker + "\n" + "\n".join(lines), encoding="utf-8")
+    from ..results_doc import write_section
+    write_section(path, f"Task suite: {summary['set']} {extra_title}", "\n".join(lines))
 
 
 def main() -> int:

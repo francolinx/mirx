@@ -90,11 +90,8 @@ def main() -> int:
               "cap price and that their work is as fast as this suite's tasks; it measures wall time only, not "
               "the value of the work.", ""]
     text = "\n".join(lines)
-    old = RESULTS.read_text(encoding="utf-8")
-    marker = "\n---\n\n# WP12 cost comparison\n"
-    if marker in old:
-        old = old.split(marker)[0]
-    RESULTS.write_text(old.rstrip() + marker + "\n" + text, encoding="utf-8")
+    from fleetdive.results_doc import write_section
+    write_section(RESULTS, "WP12 cost comparison", text)
     print(text)
     return 0
 

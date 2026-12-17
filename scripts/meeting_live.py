@@ -73,11 +73,8 @@ def main() -> int:
     out.append("")
     text = "\n".join(out)
     results = ROOT / "docs" / "RESULTS.md"
-    old = results.read_text(encoding="utf-8")
-    marker = "\n---\n\n# WP17 meeting trigger\n"
-    if marker in old:
-        old = old.split(marker)[0]
-    results.write_text(old.rstrip() + marker + "\n" + text, encoding="utf-8")
+    from fleetdive.results_doc import write_section
+    write_section(results, "WP17 meeting trigger", text)
     print(text)
     return 0
 

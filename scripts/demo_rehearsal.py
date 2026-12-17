@@ -116,11 +116,8 @@ def main() -> int:
                        f"{', '.join(s['served'])} | {s['tokens']} | {s['wall']} | {note} |")
         text = "\n".join(out) + "\n"
         results = ROOT / "docs" / "RESULTS.md"
-        old = results.read_text(encoding="utf-8")
-        marker = "\n---\n\n# LOOP11 demo rehearsal\n"
-        if marker in old:
-            old = old.split(marker)[0]
-        results.write_text(old.rstrip() + marker + "\n" + text, encoding="utf-8")
+        from fleetdive.results_doc import write_section
+        write_section(results, "LOOP11 demo rehearsal", text)
         print(text)
     finally:
         for f in stop_files:

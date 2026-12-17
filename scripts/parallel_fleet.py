@@ -133,11 +133,8 @@ def main() -> int:
         ]
         text = "\n".join(out)
         results = ROOT / "docs" / "RESULTS.md"
-        old = results.read_text(encoding="utf-8")
-        marker = "\n---\n\n# WP10 parallel fleet\n"
-        if marker in old:
-            old = old.split(marker)[0]
-        results.write_text(old.rstrip() + marker + "\n" + text, encoding="utf-8")
+        from fleetdive.results_doc import write_section
+        write_section(results, "WP10 parallel fleet", text)
         print(text)
     finally:
         # graceful stop first (runners close their own Notepad/Calculator/Chromium windows), then terminate
