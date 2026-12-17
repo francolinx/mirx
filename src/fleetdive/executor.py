@@ -224,8 +224,8 @@ def run_task(
                                         note=f"failed: {exc}")
                     step(row)
                     failures += 1
-                    # Refusals (sandbox, save path, allow-list) end the task. Ordinary failures
-                    # (an option that no longer exists) go back to a stepwise planner, twice at most.
+                    # Refusals (sandbox, allow-list, origin) end the task. Ordinary failures (an option
+                    # that no longer exists) go back to a stepwise planner, twice at most.
                     # A refused file-dialog path is recoverable (the guard re-checks every attempt), so the
                     # planner may correct it; every other refusal ends the task.
                     terminal = "refused" in str(exc) and "file dialog" not in str(exc)
@@ -256,7 +256,8 @@ def run_task(
                     break
                 history.append(f"(note: '{executed[-1]}' was done three times in a row without finishing; "
                                "it may already have worked - check the screen and do the next part, or done)")
-            nav = all(used.get(parse(c).target or "", "").startswith(("Link:", "TabItem:", "MenuItem:"))
+            nav = all(c.startswith(("goto ", "open ")) or
+                      used.get(parse(c).target or "", "").startswith(("Link:", "TabItem:", "MenuItem:"))
                       for c in executed[-2:]) if len(executed) >= 2 else False
             if nav and len(executed) >= 4 and executed[-1] == executed[-3] and executed[-2] == executed[-4] \
                     and executed[-1] != executed[-2]:

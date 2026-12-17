@@ -467,3 +467,12 @@ def test_a_refused_dialog_path_can_be_corrected_but_other_refusals_end_the_task(
     p2.stepwise = True
     out2 = run_task("x", agent2, p2, Policy.load(), ledger_mod.Ledger(tmp_path / "m.jsonl"), dry_run=False)
     assert out2["blocked"].startswith("action failed: refused")
+
+
+def test_goto_and_link_back_and_forth_is_caught(tmp_path):
+    agent = TwoLinks()
+    planner = lambda intent, obs: ['goto "http://127.0.0.1:1/x"' if len(agent.log) % 2 == 0 else "click #1"]
+    planner.stepwise = True
+    out = run_task("loop", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   dry_run=False, max_rounds=20)
+    assert out["blocked"] == "going back and forth between two screens" and len(agent.log) == 6
