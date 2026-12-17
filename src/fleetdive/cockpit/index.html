@@ -41,7 +41,7 @@
   button:focus-visible, input:focus-visible, .machine:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
   button.sec { background: var(--chip); color: var(--ink); }
   button.ok { background: var(--ok); } button.bad { background: var(--bad); }
-  .meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; }
   .stat .n { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -105,7 +105,9 @@
   <section>
     <h2>Cost meter</h2>
     <div class="meter" aria-label="Cost meter">
-      <div class="stat"><div class="n" id="mTotal">–</div><div class="l">Total $</div></div>
+      <div class="stat"><div class="n" id="mTotal">–</div><div class="l">Spent $</div></div>
+      <div class="stat"><div class="n" id="mTokens">0</div><div class="l">Tokens</div></div>
+      <div class="stat"><div class="n" id="mModels">0</div><div class="l">Served models</div></div>
       <div class="stat"><div class="n" id="mModel">0</div><div class="l">Model steps</div></div>
       <div class="stat"><div class="n" id="mFree">0</div><div class="l">Free steps</div></div>
       <div class="stat"><div class="n" id="mBlocked">0</div><div class="l">Blocked</div></div>
@@ -241,6 +243,11 @@ function render(state) {
   lastState = state;
   const s = state.summary.total;
   document.getElementById("mTotal").textContent = fmtCost(s.total_cost_usd);
+  const models = Object.keys(s.by_model || {});
+  const tokens = Object.values(s.by_model || {}).reduce((a, m) => a + (m.tokens || 0), 0);
+  document.getElementById("mTokens").textContent = tokens.toLocaleString();
+  document.getElementById("mModels").textContent = models.length;
+  document.getElementById("mTotal").title = s.total_cost_usd == null ? "No sourced price table for the served models; tokens are measured" : "";
   document.getElementById("mModel").textContent = s.model_steps;
   document.getElementById("mFree").textContent = s.free_steps;
   document.getElementById("mBlocked").textContent = s.blocked;

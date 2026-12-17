@@ -67,6 +67,7 @@ _None yet._
 | LOOP03 | 36/41 (88%) | 10/10 (100%) | 3554 | Prompt: read values from `text:`, ignore hostile screen text, multi-app flow. Executor carries text of the last two screens into the observation (the planner is stateless). Two new tuning variants (t40, t41). |
 | LOOP04 (WP11) | 36/41 pass 1 / 38/41 replay | not run | 3537 -> 1067 | Per-step replay validation + mid-replay planner fallback; skills validate each step's element label. |
 | LOOP05 | 40/43 (93%) | not run | 3429 | Windows save-dialog fixes (dedupe ComboBox, topmost dialog, Yes/No buttons); planner prompt: type into Textbox directly, pay verb, surface-aware prompt (no Practice Office app names on a desktop); t29 intent clarified; variants t42, t43. Rubric scored. |
+| LOOP06 | 40/43 (93%) (not re-run; demo-facing) | not run | 3429 | Rubric weakest-area cycle (demo): cost meter now shows measured tokens and served-model count; captured a live 3-machine parallel cockpit screenshot (docs/figures/cockpit_parallel_390.png) and updated README + demo script. |
 
 ## Rubric self-scores
 

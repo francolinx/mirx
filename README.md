@@ -6,7 +6,9 @@ Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 
 
 "Fleetdive" is a working name.
 
-![Phone cockpit](docs/figures/cockpit_390_approval.png)
+![Phone cockpit: three machines working at once](docs/figures/cockpit_parallel_390.png)
+
+*Phone cockpit at 390 px: two browser runners and one Windows runner busy at once; the meter shows measured tokens (no dollar figure because no sourced price table exists). More in `docs/figures/`.*
 
 ## Three commands
 
