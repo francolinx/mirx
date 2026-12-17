@@ -22,10 +22,10 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP10 | done | wp10 | scripts/parallel_fleet.py: 2 browser runners (separate profiles) + 1 Windows runner on this laptop. 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done. See docs/RESULTS.md. |
 | WP11 | done | wp11 | Skill replay re-validates each step's element label on the live screen and falls back to the planner mid-way on mismatch. Tuning pass 1: 36/41, 3537 tokens/task, 5.1 s median. Pass 2 (replay): 38/41, 1067 tokens/task, 1.13 s median; 27 tasks replayed at zero tokens, 0 fallbacks. |
 | WP12 | done | wp12 | evals/cost_table.py: tokens/success 4020 -> 1148 (-71%), wall/success 5.80 -> 1.22 s; Skydive price-equivalent $0.0074 -> $0.0016 per successful task (Baseline A, user's price). Fleetdive dollar cost not measured (no price table). Table in docs/RESULTS.md. |
-| WP13 | todo | | |
-| WP14 | todo | | |
-| WP15 | todo | | |
-| WP16 | todo | | |
+| WP13 | done | wp13 | dota/gsi.py: local GSI receiver, token on query/header, rolling state (clock, hero, level, gold, items, abilities, kills/deaths, alive, events); gsi_sim.py synthetic match. 2 tests. |
+| WP14 | done | wp14 | dota/coach.py + validator.py: fact validator rejects invented heroes/items/numbers; live run on synthetic match: 7 tips kept, 0 rejected, 3001 tokens. |
+| WP15 | done | wp15 | dota/review.py: timeline from OpenDota match JSON (saved samples/match_9149377385.json + hero/item tables); live review passed validator, saved to docs/figures/match_review_9149377385.md. |
+| WP16 | done | wp16 | dota/bridge.py: local /intent service, fixed intent list, 10 s rate limit, invalid/late -> previous intent; Lua stub + docs/SETUP_DOTA.md. Live call: intent push_lane (0.8 s). 3 tests. |
 | WP17 | todo | | |
 | WP18 | todo | | |
 | WP19 | todo | | |

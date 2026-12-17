@@ -266,3 +266,34 @@ Skydive price-equivalent for the measured wall time (Baseline A and B are the *u
 Replay reduced tokens per successful task by 71% (success 36/41 without replay, 38/41 with replay). Wall time per successful task is 1.22 s with replay vs 5.80 s without; against Baseline A that is $0.0016 vs $0.0074 per successful task.
 
 Caveats: the suite runs against Practice Office and the local Notepad/Calculator/Paint windows, not a person's real apps; the Skydive-equivalent assumes a user's full allowance is valued at the cap price and that their work is as fast as this suite's tasks; it measures wall time only, not the value of the work.
+---
+
+# Phase D live runs
+
+# Phase D live runs (simulated state; the game is not launched)
+
+Command: `.venv\Scripts\python.exe scripts\dota_live.py`  
+Run at: 2026-12-17 05:25:57. Model requested: `auto` for every call.
+
+## Live coach (synthetic match, 8 state posts)
+
+- tips kept: 7; tips rejected by the fact validator: 0; rejection rate: 0%
+- tokens: 2880
+- [0s] Spend your 600 gold on starting items before the first wave.
+- [30s] With 900 gold at 30 seconds, buy a useful item now instead of holding it.
+- [60s] Magic Stick completed: save charges for emergency healing, don't waste them early.
+- [90s] You're dead with 1500 gold; buy items now before you respawn.
+- [150s] Buy an item with your 2600 gold before the next fight.
+- [180s] With Blink Dagger ready, look for a kill on an overextended lane opponent.
+- [240s] You have 3400 gold and Blink Dagger; spend it now before the next fight.
+
+## Strategist bridge (one live call)
+
+- state: `{"clock": 900, "team": "radiant", "gold_advantage": 4200, "towers_alive_radiant": 9, "towers_alive_dire": 6, "heroes_alive_radiant": 5, "heroes_alive_dire": 3}`
+- answer: intent `attempt_objective` source `model` latency 0.84 s served `deepseek-v4p1-flash-1214-ultrafast`
+- valid intents 1, fallbacks 0, calls 1
+
+## Match review (public match 9149377385, OpenDota)
+
+- saved to `docs/figures/match_review_9149377385.md`; served `deepseek-v4p1-flash-1214-ultrafast`; validator: passed
+- timeline rows: 28; players: 10

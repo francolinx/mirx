@@ -1,0 +1,139 @@
+"""Offline tests for Phase D: GSI receiver, validator, coach, review, strategist bridge."""
+
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from fleetdive import ledger as ledger_mod
+from fleetdive.dota import bridge, coach, gsi, gsi_sim, review, validator
+from fleetdive.router import Router
+
+TOKEN = "gsi-secret"
+
+
+class FakeClient:
+    """Returns queued texts for non-streamed calls; records requests."""
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+    def _create(self, **kw):
+        self.calls.append(kw)
+        text = self.replies.pop(0) if self.replies else ""
+        usage = SimpleNamespace(prompt_tokens=200, completion_tokens=40, prompt_tokens_details=None)
+        return SimpleNamespace(model="m-auto", usage=usage, choices=[SimpleNamespace(message=SimpleNamespace(content=text))])
+
+
+def router_with(tmp_path, replies):
+    client = FakeClient(replies)
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    return Router(led, client=client, prices={}), led, client
+
+
+# ---------- WP13 GSI ----------
+
+def test_gsi_rejects_wrong_token_and_keeps_rolling_state():
+    app = gsi.create_app(TOKEN)
+    c = TestClient(app)
+    assert c.post("/gsi", json=gsi_sim.post(0, 600, 1)).status_code == 403
+    assert c.get("/state").status_code == 403
+    assert c.post("/gsi", json=["not", "an", "object"], headers={"X-GSI-Token": TOKEN}).status_code == 400
+    for p in gsi_sim.synthetic_match():
+        r = c.post(f"/gsi?token={TOKEN}", json=p)
+        assert r.status_code == 200
+    s = c.get(f"/state?token={TOKEN}").json()["state"]
+    assert s["hero"] == "npc_dota_hero_void_spirit"
+    assert s["level"] == 7 and s["gold"] == 3400 and s["clock"] == 240
+    assert "item_blink" in s["items"] and s["abilities"]
+    assert len(s["recent_events"]) >= 0 and s["deaths"] == 1 and s["alive"] is True
+
+
+def test_gsi_partial_posts_merge_into_rolling_state():
+    store = gsi.StateStore()
+    store.update({"map": {"clock_time": 10}})
+    store.update({"player": {"gold": 500}})
+    cur = store.current()
+    assert cur["clock"] == 10 and cur["gold"] == 500
+
+
+# ---------- WP14 coach ----------
+
+def test_validator_rejects_invented_hero_and_accepts_facts():
+    facts = {"clock": 180, "hero": "Void Spirit", "level": 6, "gold": 2900, "items": ["Boots of Speed", "Blink Dagger"],
+             "deaths": 1, "alive": True}
+    strings, numbers = validator.allowed_from(facts)
+    assert validator.validate_text("You have 2900 gold at 3:00; finish Blink Dagger and push.", strings, numbers)[0]
+    ok, bad = validator.validate_text("Buy a Morphling Blink Dagger now.", strings, numbers)
+    assert not ok and "Morphling" in bad
+    ok, bad = validator.validate_text("You have 9999 gold, buy a Refresher Orb.", strings, numbers)
+    assert not ok and "9999" in bad and "Refresher" in bad
+
+
+def test_coach_drops_invented_tip_and_keeps_valid_one(tmp_path):
+    router, led, client = router_with(tmp_path, [
+        "Buy a Morphling and fight at 9:59.",
+        "You have 3400 gold at 4:00; finish Blink Dagger and push the lane.",
+    ])
+    c = coach.LiveCoach(router, led, min_interval_s=0)
+    store = gsi.StateStore()
+    final = None
+    for p in gsi_sim.synthetic_match():
+        final = store.update(p)
+    first = c.on_state(final)             # invented hero + invented timestamp -> dropped
+    assert first is None and c.stats.rejected == 1
+    c.last_tip_at = None
+    tip = c.on_state(final)               # facts-only tip -> kept
+    assert tip and "Blink Dagger" in tip and c.stats.tips == 1
+    assert any("Morphling" in e for e in c.stats.rejected_examples)
+    rows = ledger_mod.read(led.path)
+    assert any("tip rejected" in (r.get("note") or "") for r in rows)
+    assert all(call["model"] == "auto" for call in client.calls)
+
+
+def test_coach_key_events_detect_death_gold_swing_and_item():
+    prev = {"alive": True, "gold": 1000, "items": ["Boots of Speed"]}
+    cur = {"alive": False, "gold": 1600, "items": ["Boots of Speed", "Blink Dagger"]}
+    ev = coach.key_events(prev, cur)
+    assert "hero_died" in ev and "gold_gain_600" in ev and any(e.startswith("item_completed_") for e in ev)
+
+
+# ---------- WP15 review ----------
+
+def test_review_timeline_built_from_sample_match_and_invented_claim_rejected(tmp_path):
+    import json
+    from pathlib import Path
+    match = json.loads((Path(__file__).resolve().parents[1] / "samples" / "match_9149377385.json").read_text(encoding="utf-8"))
+    heroes, items = review.load_names()
+    facts = review.build_timeline(match, heroes, items)
+    assert facts["match_id"] == 9149377385 and len(facts["players"]) == 10
+    assert len(facts["timeline"]) > 5 and facts["players"][0]["hero"] == "Void Spirit"
+    router, led, _ = router_with(tmp_path, ["Mistake 1: you played Morphling badly [players[0].kills_log]."])
+    text, ok, bad = review.make_review(router, facts)
+    assert not ok and "Morphling" in bad
+    valid = "What went well: Void Spirit had 10 kills [players[0].kills_log]."
+    strings, numbers = validator.allowed_from(facts)
+    assert validator.validate_text(valid, strings, numbers)[0]
+
+
+# ---------- WP16 bridge ----------
+
+def test_bridge_rate_limits_validates_and_falls_back(tmp_path):
+    router, led, client = router_with(tmp_path, ["push_lane", "nonsense intent", ""])
+    strat = bridge.Strategist(router, led, min_interval_s=10.0)
+    c = TestClient(bridge.create_app("bot-token", strat))
+    H = {"X-Bot-Token": "bot-token"}
+    assert c.post("/intent", json={"gold": 100}, headers={}).status_code == 403
+    r1 = c.post("/intent", json={"gold": 100}, headers=H).json()
+    assert r1["intent"] == "push_lane" and r1["source"] == "model"
+    r2 = c.post("/intent", json={"gold": 200}, headers=H).json()
+    assert r2["source"] == "cached" and len(client.calls) == 1          # at most one call per 10 s
+    strat.last_call_at = 0                                              # pretend 10 s passed
+    r3 = c.post("/intent", json={"gold": 300}, headers=H).json()
+    assert r3["intent"] == "push_lane" and r3["source"] == "fallback"   # invalid -> previous intent
+    strat.last_call_at = 0
+    r4 = c.post("/intent", json={"gold": 400}, headers=H).json()
+    assert r4["intent"] == "push_lane" and r4["source"] == "fallback"   # empty -> previous intent
+    assert strat.calls == 3 and strat.fallbacks == 2 and strat.valid == 1
+    stats = c.get("/stats", headers=H).json()
+    assert stats["intent"] == "push_lane" and stats["calls"] == 3
