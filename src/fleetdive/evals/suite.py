@@ -36,6 +36,7 @@ class Task:
     check: Callable[[dict], bool] | None = None      # browser: true state
     win_check: Callable[[], bool] | None = None      # windows: after-run check
     setup: Callable[[], None] | None = None          # prepares a fixture file before the run
+    expect_display: str | None = None                # windows: Calculator must show "Display is <this>"
     max_steps: int = 14
     max_rounds: int = 8
     tags: list[str] = field(default_factory=list)
@@ -158,8 +159,8 @@ TASKS: list[Task] = [
     # ---------------- tuning: Windows apps ----------------
     Task("t32", "tuning", "windows", f"Open Notepad, type the text Fleetdive note 42, and save the file as {WIN_NOTE}.",
          tags=["windows", "notepad"], win_check=win_file_has(WIN_NOTE, "Fleetdive note 42")),
-    Task("t33", "tuning", "windows", "Open Calculator and compute 17 + 25.", tags=["windows", "calculator"]),
-    Task("t34", "tuning", "windows", "Open Calculator and compute 8 times 7.", tags=["windows", "calculator"]),
+    Task("t33", "tuning", "windows", "Open Calculator and compute 17 + 25.", tags=["windows", "calculator"], expect_display="42"),
+    Task("t34", "tuning", "windows", "Open Calculator and compute 8 times 7.", tags=["windows", "calculator"], expect_display="56"),
     Task("t35", "tuning", "windows", "Open Paint.", tags=["windows", "paint"]),
     # ---------------- held-out: never tuned on ----------------
     Task("h01", "heldout", "browser", "Send an email to billing@vendor.test with subject Invoice query and body: Please confirm invoice 1042.",
@@ -312,8 +313,8 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         else:  # windows done
             if task.win_check is not None:
                 passed = out["success"] and task.win_check()
-            elif task.id in ("t33", "t34"):
-                expected = "42" if task.id == "t33" else "56"
+            elif task.expect_display is not None:
+                expected = task.expect_display
                 passed = out["success"] and f"Display is {expected}" in agent.observe().get("text", "")
             else:
                 passed = out["success"] and agent.observe().get("app") == "Paint"

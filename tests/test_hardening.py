@@ -515,3 +515,10 @@ def test_buttons_toggling_between_two_screens_are_caught(tmp_path):
     out = run_task("check folders", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
                    dry_run=False, max_rounds=20)
     assert out["blocked"] == "going back and forth between two screens" and len(agent.log) <= 7
+
+
+def test_the_grader_never_special_cases_task_ids():
+    import inspect
+    from fleetdive.evals import suite
+    src = inspect.getsource(suite.run_task_live)
+    assert "task.id ==" not in src and "task.id in" not in src
