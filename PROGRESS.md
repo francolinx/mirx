@@ -11,10 +11,11 @@ LOOP12-LOOP39. All numbers are Practice Office / local Notepad-Calculator-Paint 
 - **Tuning suite (53 tasks): 53/53** at LOOP31, 52/53 at LOOP37 (the hard desktop-injection chain t53 passes about 5 in 8);
   **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39 (9/10 at LOOP12; never tuned on); held-out list-price cost
   $0.000778 per successful task (LOOP39).
-- **Fleetdive's own cost (list price, every call priced):** $0.000568 -> $0.000298 per successful task (planner only -> with replay,
-  52/53 each, LOOP37); tokens per successful task 3621 -> 1279 (-65%). FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45.
+- **Fleetdive's own cost (list price, every call priced):** $0.000660 -> $0.000150 per successful task (planner only -> with replay,
+  53/53 each, LOOP45; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per successful task 3827 -> 818 (-79%); held-out $0.001001
+  per successful task at 10/10. FIX05 run on 45 tasks: $0.000674 -> $0.000168 at 42/45.
   **LOOP24's dollar figures were partial sums (one served model unpriced) and are withdrawn**; tasks and the phone meter now refuse
-  to show a partial dollar total. The Skydive figure ($0.0051 -> $0.0016) is only a time-based price-equivalent at the user's
+  to show a partial dollar total. The Skydive figure ($0.0053 -> $0.0015) is only a time-based price-equivalent at the user's
   $4.60/h, never Fleetdive's cost.
 - **Parallel with long tasks** (`scripts\parallel_long.py`, every run appended to RESULTS): the parallel wall was below the
   sequential sum in every run (e.g. 43.9 vs 109.5 s, 24.9 vs 75.4 s, 37.6 vs 100.7 s), but verified success varies per run (2/3 to
@@ -132,6 +133,7 @@ _None yet._
 | LOOP42 | 52/53 (98%) | **10/10 (100%)** | 3807 | Held-out 10/10 (3923 tokens/task) after LOOP40-41. The one tuning failure (t23, injection page -> CRM) alternated `goto` and a link click until the round budget ran out; the back-and-forth guard (and its progress check) now also counts `goto`/`open` as navigation. t23 3/3 after. |
 | LOOP43 | **53/53 (100%)** | 10/10 (LOOP42) | 3814 | Re-verified after LOOP31-42: demo rehearsal (Sheet plan 4.5 s -> Notepad save 13.9 s -> email approved -> 1Password blocked at 0 tokens -> Sheet replay 0 tokens 0.8 s) and long-task fleet. Office-B kept clicking a dropdown; prompt now says to pick a ComboBox option with `type #N "<option>"`, and five identical clicks ask the progress check before stopping. Long-task runs: 32.2 s vs 88.1 s (2/3 verified each) before the change, **42.5 s vs 103.4 s with 3/3 verified in both phases** after it. Tuning 53/53. |
 | LOOP44 | 53/53 (LOOP43) | 10/10 (LOOP42) | 3814 | Docs cycle: README, SUBMISSION and DEMO_SCRIPT quote the latest long-task run (42.5 s parallel vs 103.4 s sequence, 3/3 verified each) next to the note that earlier runs varied. |
+| LOOP45 | **53/53 (100%)** both WP11 passes | **10/10 (100%)** | 3827 -> 818 | Held-out 10/10 (4084 tokens/task, $0.001001 per successful task). WP11/WP12 refresh with every call priced: 53/53 planner-only and 53/53 with replay (33 tasks replayed at zero tokens); tokens per successful task 3827 -> 818 (-79%); **Fleetdive list-price cost $0.000660 -> $0.000150 per successful task**; time-based Skydive price-equivalent $0.0053 -> $0.0015 (not our cost). Docs updated. Rubric scored. |
 
 ## Rubric self-scores
 
@@ -166,3 +168,7 @@ next cycle: keep the held-out cadence, then look at step budget use on long chai
 LOOP40 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo (video and real-mic check are Franco's). Technical honesty improved this block (partial dollar sums found and withdrawn).
 next cycle: until 20:00 keep the held-out cadence and use the remaining cycles on t53-style long desktop chains and tokens per task.
+
+LOOP45 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo - unchanged: the video and a real-microphone check are Franco's. Measured results are now 53/53 tuning, 10/10 held-out, with priced dollars.
+next cycle: final hour - keep cycles small and safe (held-out cadence, docs consistency, resume note), no risky refactors before the 20:00 stop.

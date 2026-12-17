@@ -22,9 +22,9 @@ Run `scripts\demo.ps1`, open the printed cockpit URL on the phone: pick a machin
 ## Measured (details, commands and dates in `docs/RESULTS.md`)
 
 - Tuning suite, 53 tasks, live `auto` (Practice Office + local Notepad/Calculator/Paint): 53/53 at LOOP31. Held-out set, never tuned on: 10/10 (five re-runs today).
-- Replay (53 tasks, Practice Office + local Notepad/Calculator/Paint): 3549 -> 1253 tokens per task, 3.91 s -> 1.20 s median; 52/53 in both passes.
-- Fleetdive's own cost (Fireworks list prices, `config/prices.toml`): $0.000568 -> $0.000298 per successful task (52/53 each).
-- For comparison only, a time-based Skydive price-equivalent (the user's $4.60/h applied to measured wall time, not Fleetdive's cost): $0.0051 -> $0.0016 per successful task.
+- Replay (53 tasks, Practice Office + local Notepad/Calculator/Paint): 3827 -> 818 tokens per task, 4.18 s -> 1.18 s median; 53/53 in both passes.
+- Fleetdive's own cost (Fireworks list prices, `config/prices.toml`): $0.000660 -> $0.000150 per successful task (53/53 each).
+- For comparison only, a time-based Skydive price-equivalent (the user's $4.60/h applied to measured wall time, not Fleetdive's cost): $0.0053 -> $0.0015 per successful task.
 - Image turns on `auto` read correctly 5/5 (Nexus Auto routed to a vision-capable model).
 - Meeting trigger on the fictional sample: 4/4 commitments, 0 false positives, 0 misses.
 - Parallel fleet on one laptop: short tasks 11.0 s vs 12.6 s in sequence; long multi-app tasks, latest run 42.5 s in parallel vs 103.4 s in sequence with 3/3 verified in both; earlier runs varied (all runs in docs/RESULTS.md).
