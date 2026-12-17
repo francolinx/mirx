@@ -17,7 +17,7 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | WP05 | done | wp05 | server/practice.py: Mail, Sheet (with SUM formulas), Files, CRM, Calendar, Injection page; checker-gated /api/state and /api/reset; labeled controls. 9 tests. |
 | WP06 | done | wp06 | agents/browser.py: own Chromium fresh profile, origin allow-list enforced in goto and at network layer, DOM-walk observation with #N refs, every verb. 5 marked tests run live against Practice Office (mail/sheet/crm end to end). |
 | WP07 | done | wp07 | agents/windows.py: UI Automation on self-launched Notepad/Calculator/Paint only; dialogs owned by our window; refuses everything else. 4 marked tests pass on the real desktop (Notepad save inside runs/, Calculator 17+25=42, Paint launch, foreign window refused). |
-| WP08 | todo | | |
+| WP08 | done | wp08 | evals/suite.py: 35 tuning + 10 held-out tasks (mail/sheet/files/crm/calendar multi-app, 5 injection, 5 never-do, 6 approval, 6 instant, 4 Windows). Baseline live: tuning 20/35, heldout 4/10. See docs/RESULTS.md. |
 | WP09 | todo | | |
 | WP10 | todo | | |
 | WP11 | todo | | |
@@ -46,6 +46,7 @@ _None yet._
 
 | Cycle | Tuning success | Held-out success | Tokens per task | What changed |
 | --- | --- | --- | --- | --- |
+| baseline | 20/35 (57%) | 4/10 (40%) | 2267 | WP08 baseline |
 
 ## Rubric self-scores
 

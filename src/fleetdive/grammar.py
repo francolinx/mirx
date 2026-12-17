@@ -25,7 +25,8 @@ _FIXED = {
     "save": ["press mod+s"],
     "select all": ["press mod+a"],
 }
-_OPEN = re.compile(r"^(?:open|launch|switch to)\s+([A-Za-z0-9 .\-]{1,40})$")
+_OPEN = re.compile(r"^(?:open|launch|switch to)\s+([A-Za-z][A-Za-z .\-]{0,24})$")
+_OPEN_STOP = {"and", "then", "the", "to", "in", "cell", "with", "into", "from", "a", "an", "it", "of", "for"}
 _FILLER = re.compile(r"^(?:please|can you|could you|hey|ok|okay)\s+|[.!?]+$")
 
 
@@ -46,5 +47,7 @@ def instant(utterance: str, last: list[str] | None = None) -> list[str] | None:
         return list(_FIXED[text])
     m = _OPEN.match(text)
     if m:
-        return [f'open "{m.group(1).strip().title()}"']
+        words = m.group(1).split()
+        if len(words) <= 3 and not any(w in _OPEN_STOP for w in words):
+            return [f'open "{m.group(1).strip().title()}"']
     return None
