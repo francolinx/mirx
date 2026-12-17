@@ -83,6 +83,7 @@ def win_file_has(path: Path, text: str) -> Callable[[], bool]:
             return path.exists() and text in path.read_text(encoding="utf-8")
         except Exception:
             return False
+    check.path = path          # removed before the task runs, so a stale file cannot pass
     return check
 
 
@@ -274,6 +275,9 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             agent = BrowserAgent(base_url=office.url)
         else:
             from ..agents.windows import WindowsAgent
+            stale = getattr(task.win_check, "path", None)
+            if stale is not None and Path(stale).exists():
+                Path(stale).unlink()
             agent = WindowsAgent()
         router.ledger = led                  # plan/decide rows land in this suite's ledger
         planner = make_planner(router, task_id=task.id)

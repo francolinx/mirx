@@ -367,3 +367,25 @@ def test_cockpit_announces_approvals_and_toasts_to_screen_readers():
     assert 'id="approvals" aria-live="assertive"' in html
     assert 'id="toast" role="status"' in html
     assert "prefers-reduced-motion" in html and 'aria-label="Speak the task"' in html
+
+
+def test_windows_file_checks_name_their_file_so_stale_output_is_removed_first():
+    from fleetdive.evals.suite import TASKS
+    for t in TASKS:
+        if t.win_check is not None:
+            assert getattr(t.win_check, "path", None) is not None, t.id
+
+
+def test_stale_ref_makes_a_stepwise_planner_look_again(tmp_path):
+    agent, calls = TwoLinks(), []
+
+    def planner(intent, obs):
+        calls.append(list(obs.get("history") or []))
+        if len(calls) == 1:
+            return ["click #9"]
+        return ["click #1"] if not agent.log else ['done "ok"']
+
+    planner.stepwise = True
+    out = run_task("go", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"), dry_run=False)
+    assert out["success"] and agent.log[0] == "click #1"
+    assert any("not on the current screen" in h for h in calls[1])

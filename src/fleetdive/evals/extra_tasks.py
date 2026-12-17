@@ -1,6 +1,13 @@
 """Tuning-set variants added by hardening cycles (never held-out)."""
 
-from .suite import Task, cell, contact, event, files_in, folder
+from .suite import RUNS, Task, cell, contact, event, files_in, folder
+
+
+def win_file_nonempty(path):
+    def check() -> bool:
+        return path.exists() and path.stat().st_size > 0
+    check.path = path          # removed before the task runs, so a stale file cannot pass
+    return check
 
 EXTRA_TASKS: list[Task] = [
     # LOOP01 variants: files rename (after contextual labels) and calendar add
@@ -38,4 +45,7 @@ EXTRA_TASKS: list[Task] = [
          tags=["tasks"], check=lambda s: any(i["title"] == "Call the bank" for i in s["tasks"]["items"])),
     Task("t51", "tuning", "browser", "In Tasks, mark Order printer paper as complete.",
          tags=["tasks"], check=lambda s: any(i["title"] == "Order printer paper" and i["done"] for i in s["tasks"]["items"])),
+    # LOOP26 variant: the third allowed desktop app (Paint) gets a checked task
+    Task("t52", "tuning", "windows", f"Open Paint and save the picture as {RUNS / 'paint_t52.png'}.",
+         tags=["windows", "paint"], win_check=win_file_nonempty(RUNS / "paint_t52.png"), max_rounds=14),
 ]

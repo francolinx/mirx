@@ -181,6 +181,12 @@ def run_task(
                                         gate="block: stale element",
                                         note=f"{cmd.target} not in current observation")
                     step(row)
+                    failures += 1
+                    if stepwise and source == "planner" and failures <= 2:
+                        # the screen moved under the plan (e.g. a dialog still opening): look again
+                        history.append(f"({cmd.raw} skipped: {cmd.target} is not on the current screen)")
+                        stop_round = replan = True
+                        break
                     blocked = f"stale element {cmd.target}"
                     stop_round = True
                     break
