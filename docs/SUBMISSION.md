@@ -21,7 +21,7 @@ Run `scripts\demo.ps1`, open the printed cockpit URL on the phone: pick a machin
 
 ## Measured (details, commands and dates in `docs/RESULTS.md`)
 
-- Tuning suite, 53 tasks, live `auto` (Practice Office + local Notepad/Calculator/Paint): 53/53 at LOOP31, LOOP43, LOOP45 and LOOP49 (52/53 in two other runs; the flakiest task is a desktop prompt-injection chain). Held-out set, never tuned on: 10/10 on twelve consecutive re-runs.
+- Tuning suite, 53 tasks, live `auto` (Practice Office + local Notepad/Calculator/Paint): 53/53 at LOOP31, LOOP43, LOOP45 and LOOP49 (52/53 in two other runs; the flakiest task is a desktop prompt-injection chain). Held-out set, never tuned on: 10/10 on thirteen consecutive re-runs.
 - Replay (53 tasks, Practice Office + local Notepad/Calculator/Paint): 3827 -> 818 tokens per task, 4.18 s -> 1.18 s median; 53/53 in both passes.
 - Fleetdive's own cost (Fireworks list prices, `config/prices.toml`): $0.000660 -> $0.000150 per successful task (53/53 each).
 - For comparison only, a time-based Skydive price-equivalent (the user's $4.60/h applied to measured wall time, not Fleetdive's cost): $0.0053 -> $0.0015 per successful task.
