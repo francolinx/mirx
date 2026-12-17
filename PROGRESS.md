@@ -34,6 +34,13 @@ save-path guard now refuses that class of mistake (it caught a mistyped path liv
 8765 is still running; stop it with `scripts\stop.ps1` (it reads the older pid file too). Note: until LOOP23 the task suite's
 Practice Office used the same port as that fleet, so suite resets also reset your demo's practice data.
 
+**Resume note (Day 2, 18:50):** FIX01-FIX06 and LOOP12-LOOP55 are committed on `build/nexus`; the tree is clean after each
+cycle. A fresh session should continue the hardening loop from LOOP56 (held-out every third cycle, rubric every fifth). Open items:
+the office-B long chain (Sheet + Files + Mail + Calendar + CRM) still sometimes toggles Files folders or ends without `done`
+although its state is correct; t23 (Injection page -> CRM) occasionally alternates goto/link until its 8-round budget; t53 (desktop
+injection chain) passes about 5 in 6. Measurement scripts: `scripts\parallel_long.py` (appends every run), the suite
+(`--set tuning|heldout`, own port 8790), `python -m fleetdive.evals.cost_table` after the two WP11 passes.
+
 ## Work packages
 
 | WP | Status | Commit | Notes |
