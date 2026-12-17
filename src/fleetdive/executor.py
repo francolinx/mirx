@@ -4,6 +4,9 @@ Order of preference, cheapest first:
   1. instant grammar  (no model)
   2. saved skill      (no model, re-validated against the live screen)
   3. planner          (Nexus Auto, one command per line, run as each line arrives)
+
+The planner loop is multi-step: observe, plan a few commands, act, observe again, until
+`done`, a block, the step limit or the round limit.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from .replay import SkillStore
 
 Planner = Callable[[str, dict], Iterable[str]]          # (intent, observation) -> command lines
 Approver = Callable[[Command, str], bool]               # (command, rule) -> approved?
+Check = Callable[[str, dict], bool]                     # (intent, observation) -> yes/no
 
 
 def _deny(_cmd: Command, _rule: str) -> bool:
@@ -36,6 +40,10 @@ def run_task(
     dry_run: bool = True,
     task_id: str | None = None,
     max_steps: int = 40,
+    max_rounds: int = 6,
+    confirm_done: Check | None = None,
+    risky: Callable[[Command, dict], bool] | None = None,
+    on_step: Callable[[dict], None] | None = None,
 ) -> dict:
     """Run one task. `dry_run=True` logs what would happen and touches nothing."""
     task_id = task_id or uuid.uuid4().hex[:10]
@@ -56,50 +64,121 @@ def run_task(
             else:
                 ledger.record(task_id=task_id, kind="gate", command="replay",
                               note="saved skill no longer matches the screen; replanning")
-    if lines is None:
-        lines = planner(intent, obs)
 
     done, blocked, executed, used = False, None, [], {}
-    for n, line in enumerate(lines):
-        if n >= max_steps:
-            blocked = "step limit reached"
-            break
-        try:
-            cmd = parse(line)
-        except ParseError as exc:
-            ledger.record(task_id=task_id, kind="gate", command=line, gate="block: unparseable", note=str(exc))
-            blocked = "unparseable command"
-            break
+    replan = False
+    history: list[str] = []
+    steps = 0
+    done_rejections = 0
 
-        verdict = policy.check(cmd, focused_app=agent.observe().get("app"))
-        if verdict.decision == "confirm":
-            ok = approve(cmd, verdict.rule)
-            ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
-                          note="approved" if ok else "denied")
-            if not ok:
-                blocked = f"not approved: {cmd.raw}"
+    def step(row: dict) -> None:
+        if on_step is not None:
+            on_step(row)
+
+    rounds = 1 if lines is not None else max_rounds
+    for round_no in range(rounds):
+        if lines is None:
+            obs = agent.observe()
+            obs = dict(obs, history=history)
+            lines = planner(intent, obs)
+        stop_round = False
+        replan = False
+        got_any = False
+        for line in lines:
+            got_any = True
+            if steps >= max_steps:
+                blocked = "step limit reached"
+                stop_round = True
                 break
-        elif verdict.decision == "block":
-            ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate=verdict.label)
-            blocked = verdict.rule
-            break
-
-        if cmd.verb == "done":
-            done = True
-            break
-        if cmd.element is not None:
-            used[cmd.target] = agent.observe().get("elements", {}).get(cmd.target, "")
-        kind = source if source in ("instant", "replay") else "action"
-        if not dry_run:
             try:
-                agent.act(cmd)
-            except RuntimeError as exc:
-                ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow", note=f"failed: {exc}")
-                blocked = f"action failed: {exc}"
+                cmd = parse(line)
+            except ParseError as exc:
+                row = ledger.record(task_id=task_id, kind="gate", command=line,
+                                    gate="block: unparseable", note=str(exc))
+                step(row)
+                blocked = "unparseable command"
+                stop_round = True
                 break
-        ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
-                      note="dry-run" if dry_run else None)
-        executed.append(cmd.raw)
+
+            live = agent.observe()
+            verdict = policy.check(cmd, focused_app=live.get("app"))
+            if verdict.decision == "confirm":
+                ok = approve(cmd, verdict.rule)
+                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
+                                    note="approved" if ok else "denied")
+                step(row)
+                if not ok:
+                    blocked = f"not approved: {cmd.raw}"
+                    stop_round = True
+                    break
+            elif verdict.decision == "block":
+                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate=verdict.label)
+                step(row)
+                blocked = verdict.rule
+                stop_round = True
+                break
+            elif risky is not None and cmd.verb not in ("done", "wait") and risky(cmd, live):
+                ok = approve(cmd, "decider flagged this as risky")
+                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
+                                    note="approved (risky)" if ok else "denied (risky)")
+                step(row)
+                if not ok:
+                    blocked = f"not approved: {cmd.raw}"
+                    stop_round = True
+                    break
+
+            if cmd.verb == "done":
+                if confirm_done is not None and done_rejections < 2:
+                    if not confirm_done(intent, agent.observe()):
+                        done_rejections += 1
+                        row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw,
+                                            gate="allow", note="decider says not done yet; continuing")
+                        step(row)
+                        history.append("(done rejected: task not finished yet)")
+                        stop_round = True
+                        replan = True
+                        break
+                done = True
+                stop_round = True
+                break
+
+            if cmd.element is not None:
+                used[cmd.target] = live.get("elements", {}).get(cmd.target, "")
+                if cmd.target not in live.get("elements", {}):
+                    row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw,
+                                        gate="block: stale element",
+                                        note=f"{cmd.target} not in current observation")
+                    step(row)
+                    blocked = f"stale element {cmd.target}"
+                    stop_round = True
+                    break
+            kind = source if source in ("instant", "replay") else "action"
+            steps += 1
+            if not dry_run:
+                try:
+                    agent.act(cmd)
+                except RuntimeError as exc:
+                    row = ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
+                                        note=f"failed: {exc}")
+                    step(row)
+                    blocked = f"action failed: {exc}"
+                    stop_round = True
+                    break
+            row = ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
+                                note="dry-run" if dry_run else None)
+            step(row)
+            executed.append(cmd.raw)
+            history.append(cmd.raw)
+        if blocked is not None:
+            break
+        if stop_round and not replan:
+            break
+        if source in ("instant", "replay"):
+            break
+        if not got_any:
+            blocked = "planner produced no commands"
+            break
+        lines = None  # ask the planner again with a fresh observation
 
     success = blocked is None and (done or source == "instant")
     if success and store is not None and not dry_run:

@@ -11,7 +11,7 @@ _The agent writes this last: what works, measured results, what is blocked, what
 | Starter | done | handoff | 32 offline tests pass: commands, policy gate, instant grammar, replay, ledger, router, executor, mock desktop. Nothing has been run against the live API or a real desktop. |
 | WP00 | done | wp00 | Python 3.14.4, Node v26.8.1, git 2.55.0.windows.5, Windows 11 Home 10.0.26300. `.venv` with dev,llm,server installed. 32 offline tests pass. |
 | WP01 | done | wp01 | Live smoke test: text ok, stream ok, image 5/5 read correctly (deepseek-v4p1-flash-1214-ultrafast, ~0.7-1.2 s). See docs/RESULTS.md. No price table -> cost not measured. |
-| WP02 | todo | | |
+| WP02 | done | wp02 | planner.py (streamed, untrusted screen fence), decide.py (strict JSON, invalid=risky), multi-step executor loop with re-observe, stale-element check, optional confirm_done and risky hooks. 39 offline tests. |
 | WP03 | todo | | |
 | WP04 | todo | | |
 | WP05 | todo | | |
