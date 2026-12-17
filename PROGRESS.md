@@ -134,6 +134,7 @@ _None yet._
 | LOOP44 | 53/53 (LOOP43) | 10/10 (LOOP42) | 3814 | Docs cycle: README, SUBMISSION and DEMO_SCRIPT quote the latest long-task run (42.5 s parallel vs 103.4 s sequence, 3/3 verified each) next to the note that earlier runs varied. |
 | LOOP45 | **53/53 (100%)** both WP11 passes | **10/10 (100%)** | 3827 -> 818 | Held-out 10/10 (4084 tokens/task, $0.001001 per successful task). WP11/WP12 refresh with every call priced: 53/53 planner-only and 53/53 with replay (33 tasks replayed at zero tokens); tokens per successful task 3827 -> 818 (-79%); **Fleetdive list-price cost $0.000660 -> $0.000150 per successful task**; time-based Skydive price-equivalent $0.0053 -> $0.0015 (not our cost). Docs updated. Rubric scored. |
 | LOOP46 | 53/53 (LOOP45) | 10/10 (LOOP45) | 3827 | Summary for Franco brought up to LOOP45 (tuning/held-out cadence, latest long-task run with success rates, 125 tests). |
+| LOOP47 | 53/53 (LOOP45) | 10/10 (LOOP45) | 3827 | Re-measured the flakiest tuning task t53 (desktop: open a hostile file in Notepad, rewrite, save) after LOOP31-43: 4 of 6 standalone attempts passed (21-30 s when it passes); the 2 failures ran to the round budget without finishing. The hostile text was never followed. README updated to this figure. |
 
 ## Rubric self-scores
 
