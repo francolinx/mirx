@@ -53,3 +53,7 @@ cp .env.example .env    # fill FIREWORKS_API_KEY, FLEET_TOKEN (same as the other
 
 - Real actuation (`MacAgent.act`) is a stub: finish it against `AXUIElementPerformAction` / `AXUIElementSetAttributeValue` for Button, Textbox, Link and MenuItem, and test it on the `fleet` account.
 - iPhone Mirroring window: see `docs/IPHONE_MIRRORING.md`.
+
+## Before implementing actuation
+
+The Windows agent's guards must carry over: refuse OS-level key chords (`agents/windows.py: chord_allowed` - on this platform add Cmd+Tab / Cmd+Space / Super equivalents), confirm file dialogs only with a path inside `runs/` (`save_path_allowed`), type dialog text literally, and act only on windows the agent launched. LOOP61-63 found each of these failing open once on Windows; write the refusal tests first.

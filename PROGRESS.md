@@ -170,6 +170,7 @@ _None yet._
 | LOOP67 | 52/53 (LOOP64) | 10/10 (LOOP64) | 3716 | Cockpit audit: approval cards now carry screen text (target labels), so every server field must render as text. All template fields already went through `esc()`; approval ids now do too. New browser test: an approval whose label contains `<img onerror=...>` shows the markup as text, creates no element and runs no script. |
 | LOOP68 | 52/53 (LOOP64) | 10/10 (LOOP64) | 3716 | One-command demo re-verified after LOOP61-67: `demo.ps1 -NoBrowser -Port 8865` -> `demo_check.py` PASS (3 machines; Sheet, Calendar and a Notepad save into runs/ all done) -> `stop.ps1`, no leftover processes. |
 | LOOP69 | 52/53 (LOOP64) | **10/10 (100%)** | 3716 | Held-out after LOOP66-68 (constant-time tokens, cockpit escaping): 10/10, 4899 tokens/task, 4.59 s median - seventeen consecutive 10/10 runs. |
+| LOOP70 | 52/53 (LOOP64) | 10/10 (LOOP69) | 3716 | SETUP_MAC.md and SETUP_SPARK.md now list the guards the Mac/Linux actuation must carry over before it is written (OS-level chord refusal incl. Cmd/Super equivalents, runs/-only dialog paths, literal dialog typing, launched-windows-only), with a pointer to the Windows functions and tests. Rubric scored. |
 
 ## Rubric self-scores
 
@@ -224,3 +225,7 @@ next cycle: stop time is 20:00; any session after that resumes from the Day-2 re
 LOOP65 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo (Franco's video and a real-microphone check). Technical: the last hour found and closed four fail-open paths in the Windows sandbox; the save-path guard and key handling now fail closed.
 next cycle: stop at 20:00 per Franco's instruction; resume from the note at the top.
+
+LOOP70 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo (Franco's video and a real-microphone check).
+next cycle: none before the 20:00 stop beyond keeping the tree clean; resume from the note at the top.

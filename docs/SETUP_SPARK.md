@@ -57,3 +57,7 @@ Dota 2 on ARM64 Linux runs through x86 emulation (Steam/Proton); performance is 
 
 - Real AT-SPI actuation (`LinuxAgent.act`) is a stub; finish it with `pyatspi` actions (`acc.queryAction().doAction(i)`) and text setting, on the `fleet` account.
 - No ARM64 binary was built or tested; everything here is pure Python plus pip wheels.
+
+## Before implementing actuation
+
+The Windows agent's guards must carry over: refuse OS-level key chords (`agents/windows.py: chord_allowed` - on this platform add Cmd+Tab / Cmd+Space / Super equivalents), confirm file dialogs only with a path inside `runs/` (`save_path_allowed`), type dialog text literally, and act only on windows the agent launched. LOOP61-63 found each of these failing open once on Windows; write the refusal tests first.
