@@ -6,9 +6,10 @@
 save-path guard (file dialogs confirm only paths inside `runs/`), narrowed Windows allow-list (no frame-host blanket; Calculator
 identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run end to end (+ `scripts\demo_check.py`), long-task
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
-LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
+LOOP12-LOOP73. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
-- **Tuning suite (53 tasks): 53/53** at LOOP31, LOOP43 and both LOOP45 passes (52/53 at LOOP37; the desktop-injection chain t53 is the flakiest);
+- **Tuning suite (53 tasks): 53/53** at LOOP31, 43, 45, 49; 51-52/53 in the other late runs (one flaky task per run: t53 desktop
+  chain, t23/t41 goto-link alternation, t46 once offered money by email - held for approval);
   **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 64, 69 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price, every call priced):** $0.000542 -> $0.000125 per successful task (planner only 52/53 -> with
   replay 53/53, LOOP55; LOOP45: $0.000660 -> $0.000150 at 53/53 each; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per
@@ -28,7 +29,8 @@ LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint
   the save-path guard ignored SplitButton-type Open/Save buttons - it now fails closed for any confirming control,
   any non-navigation key (LOOP62) and types dialog text literally (no key codes); OS-level chords such as
   Win+R, Alt+Tab or Ctrl+Esc are refused (LOOP63).
-- 133 offline/marked tests pass.
+- 133 offline/marked tests pass. Last hour: four fail-open paths in the Windows sandbox closed (LOOP61-63), constant-time
+  token checks (LOOP66), cockpit renders hostile label text as text (LOOP67), demo re-verified (LOOP68).
 
 **Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
 docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
