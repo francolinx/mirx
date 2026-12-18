@@ -15,7 +15,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Tuning suite, 53 tasks, live `auto` (Practice Office + Notepad/Calculator/Paint, Windows laptop) | 53/53 on 18 Dec with the kept first-action changes; also 53/53 at LOOP31, 43, 45, 49 | Task suite: tuning |
 | Held-out suite, never tuned on (Windows laptop) | 10/10 on nineteen consecutive runs (LOOP15 to LOOP77); 12-task held-out set (with 2 picture tasks) 11/12 on 18 Dec | Task suite: heldout |
 | Skill replay and cost (53 tasks, Windows laptop) | 3,636 -> 647 tokens/task (-83%); $0.000542 -> $0.000125 list price per successful task; 52/53 planner-only -> 53/53 with replay | WP11 / WP12 / LOOP55 |
-| Time to first action (20 runs per condition, live `auto`, Windows laptop) | 1497 ms median (p90 1812) as before -> 1035 ms (p90 1675) kept default; 20/20 each; cache-friendly prompt measured and dropped | Time to first action |
+| Time to first action (20 runs per condition, live `auto`, Windows laptop) | 1497 ms median (p90 1812) as before -> 1035 ms (p90 1675) kept default -> 950 ms (p90 1169) with 0.1 s polling; 20/20 each; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
 | Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | picture 4/8, 9,328 tokens/task, $0.011938 per successful task (list), median 12.89 s; text 0/8, 9,627 tokens/task | Picture mode on the Practice Phone |
 | Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; Linux desktop tasks 2/3 tuning, 1/2 held-out before hub fixes | Spark (DGX Spark) results |
 | Parallel fleet on one laptop, long multi-app tasks | 42.5 s parallel vs 103.4 s sequence, 3/3 verified in both (LOOP43; earlier runs varied) | WP10 / parallel long runs |
@@ -138,30 +138,30 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by repl
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-18 09:02:01. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-18 09:23:59. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 11 | 92% | 6099.7 | 4.71 | 58 | $0.002205 |
+| heldout | 12 | 11 | 92% | 5192.2 | 4.87 | 52 | $0.001790 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.024251 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.019694 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
 
-Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3-flash`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 3 | 3778 | 5.3 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 8 | 11012 | 9.77 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 3 | 3824 | 3.89 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 8 | 8953 | 9.68 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 3 | 3567 | 3.83 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 3 | 3755 | 4.13 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 3 | 3756 | 3.91 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h01 | pass | browser | planner | 5 | 7578 | 7.97 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 3 | 3768 | 3.79 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 3 | 3832 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 10 | 13890 | 13.07 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 4 | 4598 | 4.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 4 | 4740 | 5.06 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 4 | 5233 | 4.92 | deepseek-v4p1-flash-1214-ultrafast |  |
 | h08 | pass | browser | instant | 0 | 0 | 0.54 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 0 | 0 | 0.59 |  |  |
-| h10 | pass | browser | planner | 9 | 12480 | 12.4 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 8 | 9694 | 12.81 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | FAIL | browser | planner | 10 | 12377 | 19.13 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h09 | pass | browser | instant | 0 | 0 | 0.56 |  |  |
+| h10 | pass | browser | planner | 3 | 3710 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 8 | 7597 | 11.72 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | FAIL | browser | planner | 8 | 7360 | 12.78 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
 
 ---
 
