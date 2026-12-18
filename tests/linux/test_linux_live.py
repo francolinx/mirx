@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import struct
+import threading
 import time
 from types import SimpleNamespace
 
@@ -120,3 +121,25 @@ def test_close_stops_the_live_thread():
     assert live is not None and live.running
     agent.close()
     assert not live.running and agent._live is None
+
+
+def test_stop_live_waits_for_an_in_flight_frame_to_finish():
+    agent = LinuxAgent(router=FakeRouter())
+
+    class SlowLive:
+        def __init__(self):
+            self.running = True
+            self.frames_captured, self.frames_sent, self.tokens, self.cost_usd, self.errors = 1, 0, 0, 0.0, 0
+
+        def stop(self):
+            def finish():
+                time.sleep(0.2)
+                self.frames_sent, self.tokens, self.cost_usd = 1, 90, 0.0001
+                self.running = False
+            threading.Thread(target=finish, daemon=True).start()
+
+    slow = SlowLive()
+    agent._live = slow
+    agent.stop_live()
+    assert slow.frames_sent == 1
+    assert agent.last_live["frames_sent"] == 1 and agent.last_live["tokens"] == 90

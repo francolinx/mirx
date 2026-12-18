@@ -436,3 +436,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 
 - Merged `origin/main` (02cc92e, HLOOP46; hub merged machine/spark at 65d4eb6). No Spark requests.
 - Full suite: 246 passed, 107 skipped.
+
+## S53: live-mode stop race fixed; live fleet check PASS (2026-12-18, spark-23a1)
+
+- After HLOOP46 merge, `scripts/linux/live_fleet_check.py` FAILed twice (task 6.0-7.3 s, success true,
+  1 frame captured, 0 sent, errors 0): the hub's `LiveStream.stop()` (HLOOP29) returns without waiting
+  for an in-flight image call, and `stop_live` snapshotted `last_live` before the first frame's call
+  came back. Root cause confirmed: `frames_captured=1`, `errors=0`, no `live frame` ledger row.
+- Fix: `LinuxAgent.stop_live` waits up to 3 s for `live.running` to clear before snapshotting.
+- After fix: **LIVE FLEET CHECK: PASS** (1 live frame, 2,060 tokens, task 7.78 s, summary live frames 1);
+  `live_desktop.py`: **LIVE DESKTOP: PASS** (2 frames sent). Full suite: 247 passed, 107 skipped.
