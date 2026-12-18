@@ -43,3 +43,36 @@ user `darkstar`, X11 desktop session (DISPLAY=:1, ubuntu:GNOME), 2026-12-18 EST.
   1/2 passed. l04 passed (tokens 5,786, 9.92 s). l05 failed with `refused: 'ctrl+o' would act outside
   the launched window` — ctrl+o is not yet in the hub's Linux in-app chord list (REQUESTS.md #4).
   Total tokens 3,809.5/task, median wall 6.2 s, cost $0.001987, served `deepseek-v4p1-flash-1214-ultrafast`.
+
+## Fleet of one (S08), 2026-12-18, spark-23a1
+
+- Command: `.venv/bin/python scripts/linux/fleet_of_one.py` (local dispatcher on 127.0.0.1:18765,
+  Practice Office on 127.0.0.1:18770, `linux` runner `spark` and `browser` runner `spark-browser`,
+  live `auto`; a random in-memory `FLEET_TOKEN` because `.env` has `FLEET_TOKEN=` empty).
+- Result: PASS. linux runner: "Open Calculator and compute 17 + 25." -> done; "Open Terminal and run ls."
+  -> blocked (never-do). browser runner: "Open the Sheet and enter 42 in cell C3." -> done;
+  "Open 1Password." -> blocked (never-do). Approval: "Send an email ..." asked the phone
+  (`send #16`, "send needs approval on the phone") and finished blocked after the script denied it
+  through `/api/approvals/{id}/decide`. Log: `runs/fleet_of_one/results.json`.
+- `scripts/fleet_check.py` against a local dispatcher (127.0.0.1:18765): `FLEET CHECK PASS`
+  (all 6 checks PASS, dry-run instant task `scroll down` -> done, temporary runner removed).
+- Port 8765 on this Spark is already bound by another process (not started by this session); the
+  local fleet used 18765/18770 and left that process alone.
+
+## Dota coach pipeline on simulated data (S09), 2026-12-18, spark-23a1
+
+- Command: `.venv/bin/python scripts/linux/dota_spark.py` (model `auto`; served model
+  `deepseek-v4p1-flash-1214-ultrafast` in every call).
+- Live coach over the 8-post synthetic GSI match (`gsi_sim.synthetic_match`): 8 posts, 7 tips kept,
+  0 rejected (rejection rate 0%), 3,101 tokens, $0.002273, 443 tokens per tip, about 1.1-1.3 s per tip
+  (measured from ledger `latency_ms`). One post produced no tip (not a trigger and not an Nth post).
+- Strategist bridge over HTTP (`POST /intent`, 5 simulator states, 10 s window): 5 posts, 3 model
+  calls, 3 valid intents, 0 fallbacks; latencies 0.950 / 1.166 / 1.195 s (median 1.166 s); 791 tokens;
+  $0.000543. Cached posts answered in 0.001 s. Intents chosen: farm, attempt_objective, retreat.
+- Match review on `samples/match_9149377385.json` (28 timeline rows, 10 players): validator passed
+  after the review prompt was changed to write ordinary words in lowercase (the first run was
+  rejected for capitalised English words "Reduce", "Communication"); 6,595 tokens, $0.004972,
+  4.88 s wall; output `runs/dota/match_review_9149377385.md`.
+- Coach page smoke test (`scripts/linux/coach_page.py --port 18780`): synthetic posts + one `/intent`
+  call; `/status` showed clock 180, latest tip, intent `attempt_objective`, and 7 calls with served
+  model, tokens, cost (e.g. $0.000248) and latency; page HTML served at `/`.

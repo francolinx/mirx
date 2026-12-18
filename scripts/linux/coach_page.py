@@ -1,0 +1,199 @@
+"""Dota coach page for the Spark: one local service on 127.0.0.1 that hosts the GSI receiver, the
+strategist bridge and a big readable status page to sit beside the game in a recording.
+
+- Game State Integration posts to  http://127.0.0.1:<port>/gsi?token=<GSI_TOKEN>
+- Bot script asks for an intent    http://127.0.0.1:<port>/intent   (header X-Bot-Token: <BOT_TOKEN>)
+- Page (no token, loopback only)   http://127.0.0.1:<port>/
+- Machine-readable status          http://127.0.0.1:<port>/status
+
+The page shows the latest tip, the current team intent, the game clock, and for each model call the
+served model, tokens and cost. It reads only the local receiver state and the local bridge stats.
+
+    GSI_TOKEN=... BOT_TOKEN=... .venv/bin/python scripts/linux/coach_page.py --port 8780
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import threading
+import time
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from mirx.dota import bridge, coach, gsi  # noqa: E402
+from mirx.env import load_dotenv  # noqa: E402
+from mirx.ledger import Ledger  # noqa: E402
+from mirx.router import Router  # noqa: E402
+
+PAGE = """<!doctype html>
+<html><head><meta charset="utf-8"><title>Mirx Dota coach</title>
+<style>
+ body { margin: 0; background: #101418; color: #f2f5f7; font-family: system-ui, sans-serif; }
+ .wrap { padding: 28px 36px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; }
+ .big { font-size: 64px; font-weight: 800; line-height: 1.1; }
+ .label { font-size: 20px; color: #8fa3b3; text-transform: uppercase; letter-spacing: 1px; margin-top: 18px; }
+ .tip { font-size: 46px; font-weight: 700; color: #ffe07a; margin-top: 8px; }
+ .intent { font-size: 52px; font-weight: 800; color: #7fe0a8; margin-top: 8px; }
+ .clock { font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums; }
+ table { width: 100%; border-collapse: collapse; font-size: 19px; margin-top: 10px; }
+ td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #26313a; }
+ .small { font-size: 16px; color: #8fa3b3; }
+</style></head>
+<body><div class="wrap">
+ <div>
+  <div class="label">Latest tip</div><div class="tip" id="tip">-</div>
+  <div class="label">Current team intent</div><div class="intent" id="intent">-</div>
+  <div class="label">Game clock</div><div class="clock" id="clock">-</div>
+  <div class="small" id="meta"></div>
+ </div>
+ <div>
+  <div class="label">Model calls</div>
+  <table><thead><tr><th>call</th><th>served model</th><th>tokens</th><th>cost</th><th>ms</th></tr></thead>
+  <tbody id="calls"></tbody></table>
+  <div class="small">Mirx · local receiver + bridge · 127.0.0.1</div>
+ </div>
+</div>
+<script>
+function fmtClock(s){ if(s===null||s===undefined) return '-'; s=Math.floor(s); const neg=s<0; s=Math.abs(s);
+  return (neg?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+async function tick(){
+  try {
+    const s = await (await fetch('/status')).json();
+    document.getElementById('tip').textContent = s.latest_tip ? s.latest_tip.text : 'waiting for a tip';
+    document.getElementById('intent').textContent = s.intent || '-';
+    document.getElementById('clock').textContent = fmtClock(s.clock);
+    document.getElementById('meta').textContent =
+      'hero ' + (s.hero || '-') + ' · gold ' + (s.gold ?? '-') + ' · posts ' + s.posts +
+      (s.latest_tip ? ' · tip at ' + fmtClock(s.latest_tip.clock) : '');
+    const rows = (s.calls || []).slice().reverse().map(c =>
+      '<tr><td>' + c.label + '</td><td>' + (c.served_model || '-') + '</td><td>' + (c.tokens ?? '-') +
+      '</td><td>' + (c.cost_usd === null || c.cost_usd === undefined ? 'not measured' : '$' + Number(c.cost_usd).toFixed(6)) +
+      '</td><td>' + (c.latency_ms ?? '-') + '</td></tr>').join('');
+    document.getElementById('calls').innerHTML = rows;
+  } catch (e) {}
+}
+tick(); setInterval(tick, 1000);
+</script></body></html>"""
+
+
+class CoachService:
+    def __init__(self, router: Router, ledger: Ledger, store: gsi.StateStore,
+                 strategist: bridge.Strategist, min_interval_s: float = 20.0, every_n_posts: int = 2):
+        self.store, self.strategist = store, strategist
+        self.coach = coach.LiveCoach(router, ledger, task_id="dota-live", min_interval_s=min_interval_s,
+                                     every_n_posts=every_n_posts)
+        self.calls: list[dict] = []
+        self.latest_tip: dict | None = None
+        self.tips_log: list[dict] = []
+        self._last_ts = None
+        self._lock = threading.RLock()
+        ledger.on_row = self._on_row
+
+    def _on_row(self, row: dict) -> None:
+        if row.get("kind") not in ("strategy",):
+            return
+        with self._lock:
+            self.calls.append({
+                "label": row.get("command") or row.get("kind"),
+                "served_model": row.get("served_model"),
+                "tokens": (row.get("prompt_tokens") or 0) + (row.get("completion_tokens") or 0),
+                "cost_usd": row.get("cost_usd"),
+                "latency_ms": row.get("latency_ms"),
+                "task_id": row.get("task_id"),
+                "at": time.strftime("%H:%M:%S"),
+            })
+            self.calls = self.calls[-12:]
+
+    def poll_forever(self, stop: threading.Event) -> None:
+        while not stop.is_set():
+            st = self.store.current()
+            ts = st.get("ts")
+            if st and ts != self._last_ts:
+                self._last_ts = ts
+                try:
+                    before = len(self.calls)
+                    tip = self.coach.on_state(st)
+                    if tip:
+                        with self._lock:
+                            new_rows = self.calls[before:]
+                            last = new_rows[-1] if new_rows else {}
+                            self.latest_tip = {"text": tip, "clock": st.get("clock"),
+                                               "served_model": last.get("served_model"),
+                                               "cost_usd": last.get("cost_usd"),
+                                               "tokens": last.get("tokens"),
+                                               "latency_ms": last.get("latency_ms")}
+                            self.tips_log.append(dict(self.latest_tip, ts=time.time()))
+                except Exception as exc:  # noqa: BLE001 - keep the page alive
+                    with self._lock:
+                        self.latest_tip = {"text": f"(coach error: {type(exc).__name__}: {exc})",
+                                           "clock": st.get("clock")}
+            stop.wait(0.5)
+
+    def status(self) -> dict:
+        st = self.store.current()
+        with self._lock:
+            return {
+                "clock": st.get("clock"), "hero": st.get("hero"), "gold": st.get("gold"),
+                "posts": len(self.store.history), "age_s": self.store.age(),
+                "intent": self.strategist.intent, "intent_calls": self.strategist.calls,
+                "latest_tip": self.latest_tip,
+                "calls": list(self.calls),
+            }
+
+
+def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.StateStore,
+              strategist: bridge.Strategist) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.include_router(gsi.create_app(gsi_token, store).router)
+    app.include_router(bridge.create_app(bot_token, strategist).router)
+
+    @app.get("/status")
+    def status():
+        return service.status()
+
+    @app.get("/", response_class=HTMLResponse)
+    def page():
+        return PAGE
+
+    return app
+
+
+def main() -> int:
+    load_dotenv()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=8780)
+    parser.add_argument("--interval", type=float, default=20.0, help="minimum seconds between coach tips")
+    parser.add_argument("--every-n-posts", type=int, default=2)
+    parser.add_argument("--ledger", default=str(ROOT / "runs" / "dota_coach_page.jsonl"))
+    args = parser.parse_args()
+    gsi_token = os.environ.get("GSI_TOKEN", "mirx-gsi")
+    bot_token = os.environ.get("BOT_TOKEN", "mirx-bot")
+    store = gsi.StateStore()
+    led = Ledger(args.ledger, machine="coach-page")
+    router = Router(led)
+    strategist = bridge.Strategist(router, led, min_interval_s=10.0, task_id="dota-bridge")
+    service = CoachService(router, led, store, strategist, min_interval_s=args.interval,
+                           every_n_posts=args.every_n_posts)
+    stop = threading.Event()
+    threading.Thread(target=service.poll_forever, args=(stop,), daemon=True).start()
+    app = build_app(gsi_token, bot_token, service, store, strategist)
+    print(f"Coach page on http://127.0.0.1:{args.port}/  (GSI: /gsi?token=<GSI_TOKEN>, bridge: /intent)")
+    import uvicorn
+    try:
+        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    finally:
+        stop.set()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

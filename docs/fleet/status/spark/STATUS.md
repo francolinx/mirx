@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S07 (see git log)
+last_commit: S09 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 161 passed, 2 skipped, 1 failed on full run excluding test_windows*.py (the failure imports WindowsAgent on Linux; REQUESTS #1); tests/linux offline 21 passed
 tests_marked: linux desktop 6 passed; conformance (linux) 8 passed
 ready_to_merge: yes
-requests_open: 4
+requests_open: 5
 
 # Spark builder status
 
@@ -34,10 +34,16 @@ requests_open: 4
 - S07 desktop tasks: `src/mirx/evals/tasks_linux.py` (l01-l03 tuning, l04-l05 held-out) and
   `scripts/linux/run_linux_tasks.py`; tuning 2/3 (l01 flaky from planner prompt, REQUESTS #3),
   held-out 1/2 (l05 blocked on ctrl+o, REQUESTS #4).
+- S08 fleet of one: `scripts/linux/fleet_of_one.py` PASS (linux + browser runners through a local
+  dispatcher, never-do blocked on both, approval asked and denied); `scripts/fleet_check.py` PASS.
+- S09 Dota coach without the game: `scripts/linux/dota_spark.py` ran coach (7 tips kept, 0 rejected),
+  bridge (3 model calls, 0 fallbacks, median 1.17 s) and review (validator passed) on simulated data;
+  coach page `scripts/linux/coach_page.py` smoke-tested live; `docs/SETUP_DOTA.md` rewritten for the
+  Spark. Tips-to-cockpit cards need a hub endpoint (REQUESTS #5).
 
 ## In progress
 
-- S08 fleet of one.
+- S10 picture mode / S11 time to first action (waiting for hub files on main) and S12 setup doc.
 
 ## Blockers
 
@@ -49,6 +55,13 @@ requests_open: 4
 ## Needs Franco
 
 - (optional) `sudo apt install python3-pyatspi` so a fresh venv does not need the deb copy; not required.
+- Join the real fleet from this Spark: in `.env` set `FLEET_URL=<the hub's Tailscale Serve https URL>`
+  and a non-empty `FLEET_TOKEN=<the same token the hub uses>` (the token is currently empty in `.env`),
+  then run:
+  `.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url "$FLEET_URL"`
+  (and for the browser runner: `--agent browser --name spark-browser --url "$FLEET_URL" --office-url http://127.0.0.1:8770`).
+- Dota with the game open: follow `docs/SETUP_DOTA.md` sections 2-4 (GSI cfg in the game's
+  `gamestate_integration` folder, Lua stub in the bot script, local lobby with bots).
 
 ## Resume note
 

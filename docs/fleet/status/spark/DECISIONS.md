@@ -12,3 +12,7 @@ One line per choice made without asking: date and time, what, why.
 - 2026-12-18 07:54 — Added X11 synthetic-key entry for calculator expressions (`type #N "17+25="`), digits and operators only, focus re-checked; text fields still use AT-SPI EditableText directly.
 - 2026-12-18 07:55 — Added `scripts/linux/run_linux_tasks.py` because `suite._machine_tasks` cannot import `tasks_linux` on Python 3.12 (REQUESTS.md #2); it calls the same `run_task_live`.
 - 2026-12-18 07:58 — Ran live `auto` tuning suite with `--no-write` so hub-owned `docs/RESULTS.md` is not touched; numbers copied to spark RESULTS.md.
+- 2026-12-18 08:10 — `.env` has FLEET_TOKEN empty; fleet_of_one.py generates a random token in memory for its local dispatcher/runners instead of writing secrets to files; real-fleet join steps left under Needs Franco.
+- 2026-12-18 08:12 — Local fleet uses ports 18765/18770 because 8765 is already bound on this Spark by a process this session did not start (left alone).
+- 2026-12-18 08:20 — Dota review prompt now requires lowercase ordinary words so the strict fact validator only sees proper nouns that must come from the facts; validator itself unchanged.
+- 2026-12-18 08:25 — Coach page is one local process hosting GSI receiver, strategist bridge and page; bridge URL in Franco's Lua stub copy should be 8780 (SETUP_DOTA.md); tips-to-phone cards requested from hub (REQUESTS #5).
