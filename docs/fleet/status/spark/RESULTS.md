@@ -424,3 +424,10 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   checked**; same on Lua 5.4. Added test 13: with `io = nil` (sandbox) and no `HTTPRequest`, the bot
   keeps the previous intent (`retreat`) with no error.
 - `MIRX_LUA=<lua5.1.5> pytest tests/linux/test_dota_lua.py`: 1 passed.
+
+## S51: conformance and one-command Dota check (2026-12-18, spark-23a1)
+
+- `pytest tests/conformance/test_conformance.py -m linux`: 8 passed (21.28 s).
+- `scripts/linux/dota_start.py --check`: finds `.../dota 2 beta/game/dota` under snap Steam; GSI cfg
+  folder and `scripts/vscripts/bots` MISSING (Franco's step), `bots_example` present.
+- `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
