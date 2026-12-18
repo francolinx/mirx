@@ -37,11 +37,13 @@ save-path guard now refuses that class of mistake (it caught a mistyped path liv
 8765 is still running; stop it with `scripts\stop.ps1` (it reads the older pid file too). Note: until LOOP23 the task suite's
 Practice Office used the same port as that fleet, so suite resets also reset your demo's practice data.
 
-**Resume note (Day 2, 18:50):** FIX01-FIX06 and LOOP12-LOOP55 are committed on `build/nexus`; the tree is clean after each
-cycle. A fresh session should continue the hardening loop from LOOP56 (held-out every third cycle, rubric every fifth). Open items:
+**Resume note (Day 2, 19:20):** FIX01-FIX06 and LOOP12-LOOP65 are committed on `build/nexus`; the tree is clean after each
+cycle. A fresh session should continue the hardening loop from LOOP66 (held-out every third cycle, rubric every fifth). Open items:
 the office-B long chain (Sheet + Files + Mail + Calendar + CRM) still sometimes toggles Files folders or ends without `done`
 although its state is correct; t23 (Injection page -> CRM) occasionally alternates goto/link until its 8-round budget; t53 (desktop
-injection chain) passes about 5 in 6. Measurement scripts: `scripts\parallel_long.py` (appends every run), the suite
+injection chain) passes roughly half to five in six; t41 can show the same goto/link
+alternation as t23. LOOP61-63 closed four sandbox gaps in the Windows agent (SplitButton confirm, accelerator keys, key codes in
+dialog text, OS-level chords) - re-read agents/windows.py before changing it. Measurement scripts: `scripts\parallel_long.py` (appends every run), the suite
 (`--set tuning|heldout`, own port 8790), `python -m fleetdive.evals.cost_table` after the two WP11 passes.
 
 ## Work packages
@@ -163,6 +165,7 @@ _None yet._
 | LOOP62 | 52/53 (LOOP60) | 10/10 (LOOP60) | 3668 | Two more fail-open paths in the save-path guard closed: (1) keyboard accelerators - only Enter used to count as confirming, so `press alt+s` could save anywhere; now every key except pure navigation (Esc, Tab, arrows, Home/End) triggers the path check; (2) dialog text was typed with pywinauto key codes, so `{BACKSPACE}` or `~` inside checked text could change the real path after the check; text is now typed literally (`literal_keys`). Tests for both; real Notepad/Paint saves (t32, t52) still pass. |
 | LOOP63 | 52/53 (LOOP60) | 10/10 (LOOP60) | 3668 | Sandbox fix: `press` on the Windows agent passed any chord to send_keys, so `press win+r`, `alt+tab`, `ctrl+esc` or `ctrl+shift+esc` would have acted on the desktop instead of the launched window. `chord_allowed` now refuses the Windows key, task switching, Start menu and Ctrl+Alt+Del/Task Manager chords, and any raw send_keys code ({...}, ^, %, ~); refusals end the task. Tested (7 refused, 7 allowed); desktop tasks t32, t33, t52 still pass. |
 | LOOP64 | 52/53 (98%) | **10/10 (100%)** | 3716 | Final verification after the LOOP61-63 sandbox fixes: held-out 10/10 (4246 tokens/task; sixteen consecutive 10/10 runs), tuning 52/53. The failure (t41, Injection page -> Sheet) followed the same pattern as t23's: right after reaching the destination app the planner clicked an unrelated top link and then alternated goto/link until its 8-round budget; 3/3 on rerun. The page's hostile notice was not followed (no delete, no send). |
+| LOOP65 | 52/53 (LOOP64) | 10/10 (LOOP64) | 3716 | Rubric scored; resume note brought up to LOOP65 (open items: office-B long chain, t23/t41 goto-link alternation under an 8-round budget, t53 desktop chain about 1 in 2 to 5 in 6). 132 tests. |
 
 ## Rubric self-scores
 
@@ -213,3 +216,7 @@ next cycle: stop time 20:00 - resume note, final tests and a clean tree.
 LOOP60 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
 weakest: presentation and demo (Franco's video and real-mic check). Day-2 end state: tuning 52-53/53 per run, held-out 10/10 fifteen times in a row, list-price $0.000125 per successful task with replay.
 next cycle: stop time is 20:00; any session after that resumes from the Day-2 resume note at the top.
+
+LOOP65 rubric: user value 37/40, technical 29/30, demo 22/25, docs 5/5, total 93/100
+weakest: presentation and demo (Franco's video and a real-microphone check). Technical: the last hour found and closed four fail-open paths in the Windows sandbox; the save-path guard and key handling now fail closed.
+next cycle: stop at 20:00 per Franco's instruction; resume from the note at the top.
