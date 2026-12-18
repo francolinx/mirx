@@ -155,6 +155,8 @@ class FakeBackend:
             return None
         if name == "AXChildren":
             return list(el.children)
+        if name == "AXMenuBar" and el.role == "AXMenuBar":
+            return el                      # the fake app element is its own menu bar
         return el.attrs.get(name)
 
     def actions(self, el) -> list[str]:

@@ -308,7 +308,31 @@ class MacAgent:
             wids.append(wid)
         self._active = wids[-1]
         self._sleep(0.3)
+        if name == "Calculator":
+            self._clear_calculator(self._win_els[wids[-1]])   # macOS restores the last display
         return self._active
+
+    def _clear_calculator(self, win_el) -> None:
+        """Press the owned Calculator's Clear button after launch: macOS Calculator restores the
+        previous session's display and expression, and each task must start from a clean 0."""
+        backend = self.backend
+
+        def find(el, depth: int = 0):
+            if el is None or depth > 8:
+                return None
+            if str(backend.attr(el, "AXRole") or "") == "AXButton":
+                label = _clean(backend.attr(el, "AXTitle") or backend.attr(el, "AXDescription") or "")
+                if label.lower() in ("clear", "all clear", "ac", "c"):
+                    return el
+            for child in backend.attr(el, "AXChildren") or []:
+                found = find(child, depth + 1)
+                if found is not None:
+                    return found
+            return None
+
+        button = find(win_el)
+        if button is not None and backend.perform(button, "AXPress"):
+            self._sleep(0.25)
 
     @staticmethod
     def _synthetic_wid(pid: int, index: int) -> int:
@@ -554,15 +578,23 @@ class MacAgent:
             self._sleep(0.5 if role == "MenuItem" else 0.3)
             return
         if v == "type":
-            el, role = self._ref(cmd.target or "", wid)
             if app == "Calculator":
                 # Calculator takes the keyboard: `type #N "17+25="` enters the whole expression.
+                # The ref only has to be an element of the current observation of this owned window
+                # (the prompt says "any Calculator button"); the keys go to the owned process.
+                target = cmd.target or ""
+                if target not in self._refs:
+                    raise RuntimeError(f"no element {target} on screen")
+                w, _el, _role = self._refs[target]
+                if w != wid or not self.is_allowed(w):
+                    raise RuntimeError(f"refused: {target} belongs to a window this agent did not launch")
                 text = cmd.text or ""
                 if not all(ch in _CALC_ALLOWED for ch in text):
                     raise RuntimeError("Calculator only accepts digits and + - * / = . ( ) %")
                 self._send_calc_expression(pid, text)
                 self._sleep(0.35)
                 return
+            el, role = self._ref(cmd.target or "", wid)
             if role != "Textbox":
                 raise RuntimeError(f"refused: {cmd.target} is not a text field")
             self._set_text(el, pid, cmd.text or "")

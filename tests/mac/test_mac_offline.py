@@ -118,6 +118,25 @@ def test_launch_calculator_observe_and_compute_42():
     agent.close()
 
 
+def test_calculator_launch_clears_a_restored_display():
+    """macOS Calculator restores the last session's display (e.g. 42 from the previous task);
+    launch presses its own Clear button so every task starts from 0."""
+    backend = FakeBackend()
+    build = backend.builders["com.apple.calculator"]
+
+    def restored(pid):
+        app = build(pid)
+        app.display.attrs["AXValue"] = "42"
+        return app
+
+    backend.builders["com.apple.calculator"] = restored
+    agent = M.MacAgent(backend=backend)
+    agent._sleep = lambda _s: None
+    agent.act(parse('open "Calculator"'))
+    assert "Display is 0" in agent.observe()["text"]
+    agent.close()
+
+
 def test_calculator_takes_a_typed_expression():
     agent, backend = new_agent()
     agent.act(parse('open "Calculator"'))
@@ -130,6 +149,24 @@ def test_calculator_takes_a_typed_expression():
         agent.act(parse(f'type {ref(agent.observe(), "Button: =")} "^%{{F4}}"'))
     keys = [e for e in backend.events if e[0] == "key"]
     assert keys and all(e[1] == next(iter(agent.allowed_pids)) for e in keys)   # posted to our pid only
+    agent.close()
+
+
+def test_calculator_typed_expression_accepts_any_ref_of_the_owned_window():
+    """The planner prompt says `type #N "17+25="` on any Calculator button; real Calculator's
+    menu items are numbered among the elements and can be disabled. The keys still go only to the
+    owned process, and a ref from another window or an unknown ref is refused."""
+    agent, backend = new_agent()
+    agent.act(parse('open "Calculator"'))
+    pid = next(iter(agent.allowed_pids))
+    backend.apps[pid].menu_bar = FakeEl("AXMenuBar", children=[
+        FakeEl("AXMenuItem", title="Copy", enabled=False)])
+    obs = agent.observe()
+    menu_ref = next(r for r, l in obs["elements"].items() if "Copy" in l)
+    agent.act(parse(f'type {menu_ref} "8*7="'))
+    assert "Display is 56" in agent.observe()["text"]
+    with pytest.raises(RuntimeError, match="no element"):
+        agent.act(parse('type #999 "1+1="'))
     agent.close()
 
 
