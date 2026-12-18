@@ -173,3 +173,22 @@ def test_live_coach_skips_menus_hero_select_and_posts_without_a_clock():
         assert live.stats.tips == 0 and len(router.answers) == 1
         post = store.update(gsi_sim.synthetic_match()[1])                # in progress, clock 30
         assert live.on_state(post) and live.stats.tips == 1
+
+
+def test_strategist_writes_latest_intent_file(tmp_path):
+    led = Ledger(tmp_path / "ledger.jsonl", machine="test")
+    out = tmp_path / "runs" / "dota_intent.json"
+    strat = bridge.Strategist(FakeRouter(led, ["retreat", "group"]), led, min_interval_s=0.0,
+                              intent_file=out)
+    strat.decide({"clock": 200, "team": "radiant"})
+    first = json.loads(out.read_text())
+    assert first == {"intent": "retreat", "clock": 200, "at": first["at"], "source": "model"}
+    strat.decide({"clock": 260, "team": "radiant"})
+    second = json.loads(out.read_text())
+    assert second["intent"] == "group" and second["clock"] == 260
+    assert not (tmp_path / "runs" / "dota_intent.json.tmp").exists()
+    # a failed write path (directory where the file should be) never breaks a decision
+    bad = tmp_path / "bad"
+    bad.mkdir()
+    strat2 = bridge.Strategist(FakeRouter(led, ["farm"]), led, min_interval_s=0.0, intent_file=bad)
+    assert strat2.decide({"clock": 10})["intent"] == "farm"

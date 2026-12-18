@@ -17,6 +17,9 @@ local function next_reply()
     return r or '{"intent":"farm"}'
 end
 
+-- Tests 1-10 exercise the HTTP transport only; the intent-file fallback is tested in 11-12.
+MIRX_INTENT_FILE = ""
+
 TEAM_RADIANT, TEAM_DIRE = 2, 3
 GetGameTime = function() return now end
 GetTeam = function() return team end
@@ -146,5 +149,24 @@ near(UpdateFarmLaneDesires()[1], 1.0, "works without optional getters")
 has(calls[#calls].body, '"heroes_alive_radiant":5', "default heroes alive")
 has(calls[#calls].body, '"towers_alive_radiant":0', "default towers")
 has(calls[#calls].body, '"gold_advantage":0', "default gold")
+
+-- 11. no HTTPRequest: falls back to the intent file the coach page writes
+local tmp = os.tmpname()
+local fh = io.open(tmp, "w")
+fh:write('{"intent": "retreat", "clock": 200, "source": "model"}')
+fh:close()
+MIRX_INTENT_FILE = tmp
+HTTPRequest = nil
+now = 200
+near(UpdateFarmLaneDesires()[1], 0.8, "file fallback retreat farm")
+near(UpdatePushLaneDesires()[1], 0.0, "file fallback retreat push")
+near(UpdateRoshanDesire(), 0.0, "file fallback retreat roshan")
+
+-- 12. file missing: keeps previous intent, no error
+MIRX_INTENT_FILE = tmp .. ".missing"
+now = 210
+near(UpdateFarmLaneDesires()[1], 0.8, "missing file keeps retreat")
+near(UpdatePushLaneDesires()[1], 0.0, "missing file keeps retreat push")
+os.remove(tmp)
 
 print("LUA BRIDGE OK: " .. #calls .. " HTTP calls checked")

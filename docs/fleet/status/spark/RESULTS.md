@@ -389,3 +389,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   (live `auto`): **DOTA BRIDGE E2E: PASS**; 3 model calls (farm, farm, farm; 0.869-1.205 s) and 3 cached.
 - `.venv/bin/python scripts/linux/live_desktop.py`: **LIVE DESKTOP: PASS**; 2 frames, 2 ledger rows,
   cost/frame $0.001326, cost/min $0.04361 (extrapolated), typed text seen, 3.65 s.
+
+## S47: Dota bridge file fallback for bot scripts without HTTP (2026-12-18, spark-23a1)
+
+- `tests/linux/lua_bridge_harness.lua` on Lua 5.4: **LUA BRIDGE OK: 10 HTTP calls checked** (tests 1-10
+  HTTP transport; 11 reads `{"intent":"retreat"}` from a temp file with `HTTPRequest=nil`; 12 missing file
+  keeps retreat). Fixed a harness leak: default intent file on disk made the nil-HTTP test see `farm`.
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18785 --strategy-interval 5 --tick 2 --ticks 4`:
+  **DOTA BRIDGE E2E: PASS**; 2 model calls (0.722 s last) and 2 cached; `runs/dota_intent.json` =
+  `{"intent": "farm", "clock": 660, "at": "13:17:13", "source": "model"}`.
+- Full suite: 246 passed, 104 skipped; `tests/linux` with MIRX_LUA: 62 passed.

@@ -19,6 +19,8 @@ import statistics
 import threading
 import time
 
+from pathlib import Path
+
 from fastapi import Body, FastAPI, Header, HTTPException
 
 from ..ledger import Ledger
@@ -33,9 +35,11 @@ SYSTEM = (
 
 
 class Strategist:
-    def __init__(self, router: Router, ledger: Ledger, min_interval_s: float = 10.0, task_id: str = "dota-bridge"):
+    def __init__(self, router: Router, ledger: Ledger, min_interval_s: float = 10.0, task_id: str = "dota-bridge",
+                 intent_file: str | Path | None = None):
         self.router, self.ledger = router, ledger
         self.min_interval_s, self.task_id = min_interval_s, task_id
+        self.intent_file = Path(intent_file) if intent_file else None
         self.lock = threading.RLock()
         self.last_call_at: float | None = None
         self.intent = DEFAULT_INTENT
@@ -46,9 +50,26 @@ class Strategist:
         self.decisions: list[dict] = []          # every real call (model or fallback), newest last
         self.last_latency_s: float | None = None
 
+    def _write_intent_file(self, decision: dict) -> None:
+        # Optional fallback for bot scripts whose Lua has no HTTP helper: the latest intent on disk.
+        if self.intent_file is None:
+            return
+        tmp = self.intent_file.with_name(self.intent_file.name + ".tmp")
+        try:
+            self.intent_file.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(json.dumps({"intent": self.intent, "clock": decision.get("clock"),
+                                       "at": decision.get("at"), "source": decision.get("source")}))
+            os.replace(tmp, self.intent_file)
+        except OSError:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
     def _record(self, decision: dict) -> None:
         self.decisions.append(decision)
         self.decisions = self.decisions[-30:]
+        self._write_intent_file(decision)
 
     def decide(self, state: dict) -> dict:
         now = time.time()

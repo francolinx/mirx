@@ -22,6 +22,10 @@ local BRIDGE_URL = "http://127.0.0.1:8780/intent"
 -- BOT_TOKEN, paste the same value here (this file lives in your game folder, not in the repo).
 local BRIDGE_TOKEN = "mirx-bot"
 local INTERVAL = 5.0                      -- seconds between strategy calls (matches --strategy-interval 5)
+-- [ADAPT] fallback when the bot script has no HTTP helper: the coach page also writes the latest
+-- intent to runs/dota_intent.json on every decision. Absolute path on the machine running the
+-- coach page; leave "" to disable. The game process must be allowed to read the file.
+local INTENT_FILE = "/home/darkstar/mirx/runs/dota_intent.json"
 local VALID = { push_lane = true, defend = true, farm = true, group = true, retreat = true, attempt_objective = true }
 
 local M = {}
@@ -79,13 +83,32 @@ end
 -- [ADAPT] transport: post body to url with headers and return the response body, or nil.
 -- Valve's example bot scripts ship no HTTP helper; if your script has one (for example a global
 -- HTTPRequest(url, method, body, headers) or an async helper), call it here. Without one the
--- function returns nil and the bots keep their previous intent.
+-- function returns nil, post_state falls back to reading INTENT_FILE (written by the coach page),
+-- and if that is unavailable too the bots keep their previous intent.
 local function transport(url, body, headers)
     local http = rawget(_G, "HTTPRequest")
     if type(http) ~= "function" then return nil end
     local ok, response = pcall(function() return http(url, "POST", body, headers) end)
     if not ok or type(response) ~= "string" then return nil end
     return response
+end
+
+-- Fallback transport: read the latest intent file written by the coach page. Returns its text or nil.
+local function read_intent_file()
+    local path = rawget(_G, "MIRX_INTENT_FILE")
+    if path == nil then path = INTENT_FILE end
+    if path == "" then return nil end
+    local io_lib = rawget(_G, "io")
+    if type(io_lib) ~= "table" or type(io_lib.open) ~= "function" then return nil end
+    local ok, data = pcall(function()
+        local fh = io_lib.open(path, "r")
+        if not fh then return nil end
+        local text = fh:read("*a")
+        fh:close()
+        return text
+    end)
+    if ok and type(data) == "string" then return data end
+    return nil
 end
 
 local function post_state(state)
@@ -95,6 +118,7 @@ local function post_state(state)
         state.gold_advantage, state.towers_alive_radiant, state.towers_alive_dire)
     local response = transport(BRIDGE_URL, body,
         { ["Content-Type"] = "application/json", ["X-Bot-Token"] = BRIDGE_TOKEN })
+    if not response then response = read_intent_file() end
     if not response then return nil end
     return response:match('"intent"%s*:%s*"([a-z_]+)"')
 end
