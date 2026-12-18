@@ -1,0 +1,1604 @@
+{
+  "role": "AXSheet",
+  "description": "save",
+  "identifier": "save-panel",
+  "children": [
+    {
+      "role": "AXSplitGroup",
+      "children": [
+        {
+          "role": "AXScrollArea",
+          "identifier": "_NS:61",
+          "children": [
+            {
+              "role": "AXOutline",
+              "description": "sidebar",
+              "identifier": "_NS:8",
+              "children": [
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Shared",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Two people",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "identifier": "xSidebarHeader",
+                          "value": "Favorites",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "TextEdit",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "move",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Applications",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "App Store letter A icon",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Desktop",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Menu bar with dock on a rectangle",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Documents",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Document page",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Downloads",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Arrow Down Circle",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "identifier": "xSidebarHeader",
+                          "value": "Locations",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "iCloud Drive",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "iCloud",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "dexterthetester",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "home",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Macintosh HD",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Internal hard drive",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Network",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Network nodes connected by lines",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "identifier": "xSidebarHeader",
+                          "value": "Tags",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Red",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Small circle badge, filled",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Orange",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Small circle badge, filled",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Yellow",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Small circle badge, filled",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Green",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Small circle badge, filled",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Blue",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Small circle badge, filled",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Purple",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Small circle badge, filled",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "Gray",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Small circle badge, filled",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXRow",
+                  "subrole": "AXOutlineRow",
+                  "children": [
+                    {
+                      "role": "AXCell",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "value": "All Tags…",
+                          "children": []
+                        },
+                        {
+                          "role": "AXImage",
+                          "description": "Two small circle badges",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "AXColumn",
+                  "identifier": "AutomaticTableColumnIdentifier.0",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "AXScrollBar",
+              "identifier": "_NS:70",
+              "value": "0.0",
+              "children": [
+                {
+                  "role": "AXValueIndicator",
+                  "value": "0.0",
+                  "children": []
+                },
+                {
+                  "role": "AXButton",
+                  "subrole": "AXIncrementArrow",
+                  "children": []
+                },
+                {
+                  "role": "AXButton",
+                  "subrole": "AXDecrementArrow",
+                  "children": []
+                },
+                {
+                  "role": "AXButton",
+                  "subrole": "AXIncrementPage",
+                  "children": []
+                },
+                {
+                  "role": "AXButton",
+                  "subrole": "AXDecrementPage",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "AXSplitter",
+          "value": "167.0",
+          "enabled": false,
+          "children": []
+        },
+        {
+          "role": "AXSplitGroup",
+          "children": [
+            {
+              "role": "AXBrowser",
+              "description": "column view",
+              "identifier": "ColumnView",
+              "children": [
+                {
+                  "role": "AXScrollArea",
+                  "children": [
+                    {
+                      "role": "AXScrollArea",
+                      "children": [
+                        {
+                          "role": "AXList",
+                          "children": [
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Applications"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Desktop"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Documents"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Downloads"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mirx"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Movies"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Music"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Pictures"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Public"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "role": "AXScrollBar",
+                          "value": "0.0",
+                          "children": [
+                            {
+                              "role": "AXValueIndicator",
+                              "value": "0.0",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXIncrementArrow",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXDecrementArrow",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXIncrementPage",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXDecrementPage",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "role": "AXScrollArea",
+                      "children": [
+                        {
+                          "role": "AXList",
+                          "children": [
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "AGENTS.md"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "CLAUDE.md"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "config"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "DECISIONS.md"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "docs"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "Hello from Fleetdive 17.txt"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "LICENSE"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "MASTER_PROMPT.md"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "PROGRESS.md"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "pyproject.toml"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "README.md"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "runs"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "samples"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "scripts"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "src"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "tests"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "role": "AXScrollBar",
+                          "value": "0.5424528301886793",
+                          "children": [
+                            {
+                              "role": "AXValueIndicator",
+                              "value": "0.5424528301886793",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXIncrementArrow",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXDecrementArrow",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXIncrementPage",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXDecrementPage",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "role": "AXScrollArea",
+                      "children": [
+                        {
+                          "role": "AXList",
+                          "children": [
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "dbg_h11.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "dbg_pic.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "dbg_router.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "dbg_router2.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "dbg_skills.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "dbg_skills2.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "evals_heldout.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "evals_tuning.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "fa_desktop_mac"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_8792_c1.sqlite3"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_8792_c2.sqlite3"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_8792_c3.sqlite3"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_8792_c4.sqlite3"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_8792_c5.sqlite3"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_c1"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_c2"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_c3"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_c4"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action_c5"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "first_action.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "fixtures"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "fleet_of_one"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "live_desktop_mac.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "live_desktop_mac.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_m05_tuning.log"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_m09_picture.log"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_m11_first_action.log"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_picture_mode.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_task_2.txt"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_task_2.txt.sb-32fc13da-4FaKaf"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_task_2.txt.sb-32fc13da-P8z9JK"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_task_2.txt.sb-a0978a24-ckYs1D"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_task.txt"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_task.txt.sb-32fc13da-jJkPuO"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "mac_task.txt.sb-a0978a24-HgxO1z"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "picture_picture.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "picture_skills_picture.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "picture_text.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "probe_live_router.jsonl"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "skills_eval_heldout.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "skills_eval_tuning.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "summary_heldout.json"
+                                }
+                              ]
+                            },
+                            {
+                              "role": "AXGroup",
+                              "children": [
+                                {
+                                  "role": "AXImage"
+                                },
+                                {
+                                  "role": "AXTextField",
+                                  "value": "summary_tuning.json"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "role": "AXScrollBar",
+                          "value": "0.0",
+                          "children": [
+                            {
+                              "role": "AXValueIndicator",
+                              "value": "0.0",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXIncrementArrow",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXDecrementArrow",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXIncrementPage",
+                              "children": []
+                            },
+                            {
+                              "role": "AXButton",
+                              "subrole": "AXDecrementPage",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "role": "AXScrollBar",
+                      "value": "0.0",
+                      "children": [
+                        {
+                          "role": "AXValueIndicator",
+                          "value": "0.0",
+                          "children": []
+                        },
+                        {
+                          "role": "AXButton",
+                          "subrole": "AXIncrementArrow",
+                          "children": []
+                        },
+                        {
+                          "role": "AXButton",
+                          "subrole": "AXDecrementArrow",
+                          "children": []
+                        },
+                        {
+                          "role": "AXButton",
+                          "subrole": "AXIncrementPage",
+                          "children": []
+                        },
+                        {
+                          "role": "AXButton",
+                          "subrole": "AXDecrementPage",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "AXGroup",
+          "identifier": "_NS:16",
+          "children": [
+            {
+              "role": "AXButton",
+              "subrole": "AXSegment",
+              "description": "back",
+              "enabled": false,
+              "children": []
+            },
+            {
+              "role": "AXButton",
+              "subrole": "AXSegment",
+              "description": "forward",
+              "enabled": false,
+              "children": []
+            }
+          ]
+        },
+        {
+          "role": "AXMenuButton",
+          "description": "column view",
+          "identifier": "View Options",
+          "children": []
+        },
+        {
+          "role": "AXMenuButton",
+          "description": "Three-by-one square grid below a one-by-two line grid",
+          "identifier": "Group or Sort By",
+          "children": []
+        },
+        {
+          "role": "AXPopUpButton",
+          "title": "Where:",
+          "identifier": "where popup",
+          "value": "runs",
+          "children": []
+        },
+        {
+          "role": "AXDisclosureTriangle",
+          "description": "show less options",
+          "identifier": "NS_OPEN_SAVE_DISCLOSURE_TRIANGLE",
+          "value": "1",
+          "children": []
+        },
+        {
+          "role": "AXTextField",
+          "subrole": "AXSearchField",
+          "identifier": "Search",
+          "children": [
+            {
+              "role": "AXButton",
+              "description": "search",
+              "children": []
+            }
+          ]
+        },
+        {
+          "role": "AXStaticText",
+          "identifier": "nameFieldLabel",
+          "value": "Save As:",
+          "children": []
+        },
+        {
+          "role": "AXTextField",
+          "identifier": "saveAsNameTextField",
+          "value": "Untitled.txt",
+          "children": []
+        },
+        {
+          "role": "AXStaticText",
+          "identifier": "tagsLabel",
+          "value": "Tags:",
+          "children": []
+        },
+        {
+          "role": "AXTextField",
+          "description": "tag editor",
+          "identifier": "_NS:8",
+          "children": []
+        },
+        {
+          "role": "AXStaticText",
+          "identifier": "_NS:58",
+          "value": "Plain Text Encoding:",
+          "children": []
+        },
+        {
+          "role": "AXPopUpButton",
+          "identifier": "_NS:10",
+          "value": "Unicode (UTF-8)",
+          "children": []
+        },
+        {
+          "role": "AXCheckBox",
+          "title": "If no extension is provided, use “.txt”.",
+          "identifier": "_NS:39",
+          "value": "1",
+          "children": []
+        },
+        {
+          "role": "AXButton",
+          "title": "New Folder",
+          "identifier": "NewFolderButton",
+          "children": []
+        },
+        {
+          "role": "AXButton",
+          "title": "Cancel",
+          "identifier": "CancelButton",
+          "children": []
+        },
+        {
+          "role": "AXButton",
+          "title": "Save",
+          "identifier": "OKButton",
+          "children": []
+        }
+      ]
+    }
+  ],
+  "source": "recorded on Mac Mini M4, macOS 27.3, 2026-12-18 from a window MacAgent launched itself"
+}

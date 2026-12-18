@@ -150,6 +150,9 @@ def _pick_file_field(fields: list[dict]) -> dict | None:
     if not fields:
         return None
     for f in fields:
+        if f.get("identifier") == "saveAsNameTextField":      # the real macOS save panel's name field
+            return f
+    for f in fields:
         if _is_file_field(f):
             return f
     return fields[0]
@@ -165,6 +168,8 @@ def _dialog_clean(tree: dict, max_elements: int = 60, refs: dict | None = None) 
 
     def walk(node: dict) -> None:
         raw = node.get("role")
+        if raw == "AXBrowser":
+            return                       # the file browser's cells are files, not the save dialog's field
         title = _clean(node.get("title") or node.get("description") or "")
         if raw == "AXStaticText":
             shown = _display_text(node)
