@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP08 (see git log)
+last_commit: SLOOP09 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 207 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 29 passed
@@ -51,7 +51,7 @@ requests_open: 1
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
-  Next cycle: SLOOP09 (held-out Linux tasks).
+  Next cycle: SLOOP10.
 
 ## Blockers
 
@@ -65,6 +65,7 @@ requests_open: 1
   empty-observe test (tests/linux offline 29 passed). Main unchanged (no new hub commits).
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
+- SLOOP09: held-out Linux tasks 2/2 (fourth consecutive; tokens/task 4,445.5, median 11.38 s).
 - SLOOP08: full suite `pytest -q tests` 207 passed, 18 skipped; main unchanged.
 - SLOOP07: added marked desktop test that key-code-like text (`a{ENTER}b~c+d^e%f(g)[h]`) and its path are
   saved literally by gedit through the dialog (passed in 10.77 s); `tests/linux -m linux` 7 passed.

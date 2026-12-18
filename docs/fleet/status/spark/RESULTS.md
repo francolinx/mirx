@@ -158,3 +158,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 4,373.5; median wall 10.23 s (l04 2,967 tokens / 8.03 s; l05 5,780 / 12.43 s).
   Third consecutive 2/2 on the held-out pair. Main unchanged.
+
+## SLOOP09: held-out Linux tasks, fourth check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 4,445.5; median wall 11.38 s (l04 3,218 / 9.62 s; l05 5,673 / 13.15 s).
+  Fourth consecutive 2/2 on the held-out pair. Main unchanged.
