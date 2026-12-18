@@ -219,3 +219,21 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 7,402; median wall 13.39 s (l04 6,317 / 10.54 s; l05 8,487 / 16.24 s).
   Ninth consecutive 2/2 on the held-out pair. Main unchanged.
+
+## SLOOP25: picture mode second run on the Spark (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/picture_spark.py` (live `auto`, Practice Phone, 8 PICTURE_TASKS):
+  picture mode **7/8 passed** (first run 5/8); 9,178.8 tokens/task (73,430 total); $0.006155 per
+  successful task; median wall 11.53 s; served `deepseek-v4p1-flash-1214-ultrafast`.
+  Text mode **0/8** (as expected on the canvas); 10,137.4 tokens/task; median wall 12.41 s.
+
+## SLOOP26: coach tips to the phone cockpit as cards (2026-12-18, spark-23a1)
+
+- Hub H13 answered REQUESTS #5 with `POST /api/tips` / `GET /api/tips`. `coach_page.py` now posts each
+  kept tip when `FLEET_URL` and `FLEET_TOKEN` are set (header `X-Fleet-Token`, never printed; failures
+  counted, page unaffected).
+- Live check: local dispatcher on 127.0.0.1:18765 + coach page on 18780 fed synthetic post clock 30;
+  `GET /api/tips` returned 1 tip: source `dota-coach`, clock `30`, text "With 900 gold and only 4 last hits,
+  spend gold and ...", served `deepseek-v4p1-flash-1214-ultrafast`, cost $0.0002682.
+- `tests/linux/test_dota_coach_page.py`: 6 passed. Marked desktop 7 passed, conformance 8 passed after
+  merging main eac5ef0.

@@ -87,8 +87,11 @@ tick(); setInterval(tick, 1000);
 
 class CoachService:
     def __init__(self, router: Router, ledger: Ledger, store: gsi.StateStore,
-                 strategist: bridge.Strategist, min_interval_s: float = 20.0, every_n_posts: int = 2):
+                 strategist: bridge.Strategist, min_interval_s: float = 20.0, every_n_posts: int = 2,
+                 poster=None):
         self.store, self.strategist = store, strategist
+        self.poster = poster                # optional callable(tip_dict): send the tip to the dispatcher as a card
+        self.post_errors = 0
         self.coach = coach.LiveCoach(router, ledger, task_id="dota-live", min_interval_s=min_interval_s,
                                      every_n_posts=every_n_posts)
         self.calls: list[dict] = []
@@ -132,6 +135,13 @@ class CoachService:
                                                "tokens": last.get("tokens"),
                                                "latency_ms": last.get("latency_ms")}
                             self.tips_log.append(dict(self.latest_tip, ts=time.time()))
+                            if self.poster is not None:
+                                try:
+                                    self.poster({"source": "dota-coach", "clock": st.get("clock"),
+                                                 "text": tip, "served_model": last.get("served_model"),
+                                                 "cost_usd": last.get("cost_usd")})
+                                except Exception:  # noqa: BLE001 - the page keeps working without the phone
+                                    self.post_errors += 1
                 except Exception as exc:  # noqa: BLE001 - keep the page alive
                     with self._lock:
                         self.latest_tip = {"text": f"(coach error: {type(exc).__name__}: {exc})",
@@ -168,6 +178,20 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
     return app
 
 
+def dispatcher_poster(base_url: str, token: str):
+    """POST each kept tip to the dispatcher's /api/tips so it shows as a card in the phone cockpit."""
+    import urllib.request
+
+    def post(tip: dict) -> None:
+        req = urllib.request.Request(base_url.rstrip("/") + "/api/tips", method="POST",
+                                     data=json.dumps(tip).encode(),
+                                     headers={"Content-Type": "application/json", "X-Fleet-Token": token})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            r.read()
+
+    return post
+
+
 def main() -> int:
     load_dotenv()
     parser = argparse.ArgumentParser()
@@ -182,12 +206,16 @@ def main() -> int:
     led = Ledger(args.ledger, machine="coach-page")
     router = Router(led)
     strategist = bridge.Strategist(router, led, min_interval_s=10.0, task_id="dota-bridge")
+    fleet_url = os.environ.get("FLEET_URL", "").strip()
+    fleet_token = os.environ.get("FLEET_TOKEN", "").strip()
+    poster = dispatcher_poster(fleet_url, fleet_token) if fleet_url and fleet_token else None
     service = CoachService(router, led, store, strategist, min_interval_s=args.interval,
-                           every_n_posts=args.every_n_posts)
+                           every_n_posts=args.every_n_posts, poster=poster)
     stop = threading.Event()
     threading.Thread(target=service.poll_forever, args=(stop,), daemon=True).start()
     app = build_app(gsi_token, bot_token, service, store, strategist)
-    print(f"Coach page on http://127.0.0.1:{args.port}/  (GSI: /gsi?token=<GSI_TOKEN>, bridge: /intent)")
+    print(f"Coach page on http://127.0.0.1:{args.port}/  (GSI: /gsi?token=<GSI_TOKEN>, bridge: /intent); "
+          f"tips to phone cockpit: {'yes' if poster else 'no (set FLEET_URL and FLEET_TOKEN in .env)'}")
     import uvicorn
     try:
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
