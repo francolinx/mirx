@@ -262,6 +262,7 @@ class MacAgent:
         self.allowed_apps = set(allowed_apps)
         self.owned: dict[int, str] = {}          # window id -> app name, windows we launched
         self.allowed_pids: set[int] = set()
+        self._pid_app: dict[int, str] = {}       # pid -> allow-listed app name
         self._win_els: dict[int, object] = {}
         self._win_pids: dict[int, int] = {}
         self._refs: dict[str, tuple[int, object, str]] = {}
@@ -292,17 +293,23 @@ class MacAgent:
             return False
         return backend.bundle_id(pid) == want
 
-    def launch(self, app: str) -> int:
+    def launch(self, app: str, open_path: str | None = None) -> int:
         key = (app or "").strip().lower()
         name = ALLOWED_APPS.get(key)
         if not name or name not in self.allowed_apps:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
+        if open_path is not None:
+            # open "<App>" "<path>": only an absolute path inside runs/ (same guard as file dialogs)
+            if not save_path_allowed(open_path):
+                raise RuntimeError(f"refused: can only open a file inside runs/: {open_path!r}")
+            if not os.path.isfile(open_path):
+                raise RuntimeError(f"refused: no such file inside runs/: {open_path!r}")
         backend = self.backend
         if not backend.trusted():
             raise RuntimeError("refused: Accessibility permission is not granted to this Python "
                                "(System Settings -> Privacy & Security -> Accessibility; see docs/SETUP_MAC.md)")
         path = APP_PATHS[name] if os.path.exists(APP_PATHS[name]) else name
-        pid = backend.launch(path, BUNDLE_IDS[name])
+        pid = backend.launch(path, BUNDLE_IDS[name], open_path=open_path)
         if not pid:
             raise RuntimeError(f"launched {name} but no process appeared")
         end = time.time() + 10
@@ -322,6 +329,7 @@ class MacAgent:
                 raise RuntimeError(f"refused: the process behind the {name} window is not {name}")
             raise RuntimeError(f"launched {name} but no {name} window appeared")
         self.allowed_pids.add(pid)
+        self._pid_app[pid] = name
         wids = []
         for i, w in enumerate(wins):
             wid = backend.window_id(pid, w)
@@ -403,7 +411,47 @@ class MacAgent:
                     return found
         return None
 
+    def _refresh_windows(self) -> None:
+        """Re-scan the windows of the processes this agent launched: a new window opened by an
+        owned app (e.g. `cmd+n` in TextEdit: a new document) belongs to the same process and counts
+        as owned; a window that no longer exists is dropped. Nothing from another process is added."""
+        backend = self.backend
+        if not self.allowed_pids:
+            return
+        for pid in list(self.allowed_pids):
+            name = self._pid_app.get(pid)
+            want = BUNDLE_IDS.get(name or "")
+            if not want or backend.bundle_id(pid) != want:
+                continue
+            try:
+                wins = [w for w in (backend.windows(pid) or [])
+                        if str(backend.attr(w, "AXRole") or "") == "AXWindow"]
+            except Exception:  # noqa: BLE001 - an unreadable window list changes nothing
+                continue
+            present: list[int] = []
+            for w in wins:
+                wid = backend.window_id(pid, w)
+                if wid is None:              # no CGWindowID: keep a synthetic id already assigned
+                    wid = next((k for k, el in self._win_els.items()
+                                if self._win_pids.get(k) == pid and backend.same_element(el, w)), None)
+                if wid is None:
+                    continue
+                present.append(wid)
+                if wid not in self.owned:
+                    self.owned[wid] = name
+                    self._win_els[wid] = w
+                    self._win_pids[wid] = pid
+                    self._active = wid               # a newly opened window is the front one
+            for wid in [w for w, p in list(self._win_pids.items()) if p == pid and w not in present]:
+                self.owned.pop(wid, None)
+                self._win_els.pop(wid, None)
+                self._win_pids.pop(wid, None)
+        if self._active not in self.owned:
+            alive = [w for w in self.owned if self.is_allowed(w)]
+            self._active = alive[-1] if alive else None
+
     def _active_wid(self) -> int:
+        self._refresh_windows()
         alive = [w for w in self.owned if self.is_allowed(w)]
         if not alive:
             raise RuntimeError('refused: no window launched by this agent is open; use: open "TextEdit"')
@@ -460,15 +508,17 @@ class MacAgent:
         return self.backend.capture_window(wid)
 
     def start_live(self, task_id: str | None = None):
-        """Live mode: while a task runs, stream changed frames of the owned window to Nexus
-        (frames.LiveStream: newest frame only, change gate, one image call at a time). Picture
-        screens only, like the browser agent; on a text screen this returns None."""
-        if not self.live_enabled or self.observe_mode != "image" or self.router is None:
+        """Live mode (on by default during tasks): stream changed frames of the owned window to
+        Nexus through frames.LiveStream (newest frame only, change gate, one image call at a time).
+        In text mode the text observation stays the observation (like the Linux agent); in picture
+        mode the newest streamed observation is the observation."""
+        if not self.live_enabled or self.router is None:
             return None
         if self._live is not None and self._live.running:
             return self._live
         from .frames import LiveStream
-        self._live = LiveStream(self.router, self._live_capture, task_id=task_id).start()
+        # A 64x64 grid so typing one line in a desktop window counts as a change (as on Linux).
+        self._live = LiveStream(self.router, self._live_capture, task_id=task_id, size=64).start()
         return self._live
 
     def stop_live(self) -> None:
@@ -548,7 +598,7 @@ class MacAgent:
             return
         if v == "open":
             # The allow-list launcher still applies in picture mode (it starts an owned window).
-            self.launch(cmd.target or "")
+            self.launch(cmd.target or "", cmd.text or None)
             self._last_action_at = time.time()
             return
         if v in ("click", "send", "delete", "type", "pay"):
@@ -580,6 +630,7 @@ class MacAgent:
         self._dialog_unreadable = False
         self._sheet_el = None
         self._dialog_real = False
+        self._refresh_windows()
         alive = [w for w in self.owned if self.is_allowed(w)]
         if not alive:
             return {"app": "Desktop", "elements": {},
@@ -686,7 +737,7 @@ class MacAgent:
             return
         v = cmd.verb
         if v == "open":
-            self.launch(cmd.target or "")
+            self.launch(cmd.target or "", cmd.text or None)
             return
         if v == "wait":
             self._sleep(float(cmd.target or 1))
@@ -1057,6 +1108,7 @@ class MacAgent:
                     except OSError:
                         pass
         self.allowed_pids.clear()
+        self._pid_app.clear()
         self.owned.clear()
         self._win_els.clear()
         self._win_pids.clear()

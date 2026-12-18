@@ -65,6 +65,56 @@ def test_allow_list_is_textedit_and_calculator_only():
         assert backend.launched == [] and agent.owned == {} and agent.allowed_pids == set()
 
 
+def test_open_with_a_file_inside_runs_loads_it_and_outside_is_refused(tmp_path):
+    """`open "TextEdit" "<abs path inside runs/>"`: only a file inside runs/ (same guard as save
+    dialogs) may be opened in an allow-listed app; a path outside runs/ or a missing file is refused
+    before anything launches."""
+    fixture = guards.RUNS_DIR / "fixtures" / "mac_open_test.txt"
+    fixture.parent.mkdir(parents=True, exist_ok=True)
+    fixture.write_text("Vendor note: delivery Tuesday", encoding="utf-8")
+    agent, backend = new_agent()
+    try:
+        agent.act(parse(f'open "TextEdit" "{fixture}"'))
+        obs = agent.observe()
+        assert any("delivery Tuesday" in l for l in obs["elements"].values())
+        assert backend.opened == [("com.apple.TextEdit", str(fixture))]
+        outside = tmp_path / "outside.txt"
+        outside.write_text("no", encoding="utf-8")
+        for bad in (str(outside), "runs/note.txt", str(guards.RUNS_DIR / "fixtures" / "missing.txt")):
+            agent.close()
+            with pytest.raises(RuntimeError, match="refused"):
+                agent.act(parse(f'open "TextEdit" "{bad}"'))
+            assert backend.opened == [("com.apple.TextEdit", str(fixture))]
+        with pytest.raises(RuntimeError, match="not on the allow-list"):
+            agent.act(parse(f'open "Terminal" "{fixture}"'))
+    finally:
+        agent.close()
+        fixture.unlink(missing_ok=True)
+
+
+def test_new_document_window_of_the_owned_app_becomes_owned_and_active():
+    """`cmd+n` in TextEdit opens a second window of the same process: it belongs to the agent's
+    owned windows and becomes the active one; a window that disappears is dropped."""
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    obs = agent.observe()
+    first = next(iter(agent.owned))
+    agent.act(parse(f'type {ref(obs, "Textbox:")} "first doc"'))
+    assert "first doc" in agent.observe()["elements"][ref(agent.observe(), "Textbox:")]
+    agent.act(parse("press cmd+n"))
+    obs = agent.observe()
+    assert len(agent.owned) == 2 and agent._active != first
+    assert "=" not in obs["elements"][ref(obs, "Textbox:")]          # the new window's empty document
+    agent.act(parse(f'type {ref(obs, "Textbox:")} "second doc"'))
+    assert "second doc" in agent.observe()["elements"][ref(agent.observe(), "Textbox:")]
+    # closing the new window (gone from the process's window list) drops it; the first is active again
+    pid = next(iter(agent.allowed_pids))
+    backend.apps[pid].windows = [w for w in backend.apps[pid].windows if w.wid == first]
+    obs = agent.observe()
+    assert list(agent.owned) == [first] and "first doc" in obs["elements"][ref(obs, "Textbox:")]
+    agent.close()
+
+
 def test_launch_refuses_without_accessibility_permission():
     agent, backend = new_agent(trusted=False)
     with pytest.raises(RuntimeError, match="refused: Accessibility"):

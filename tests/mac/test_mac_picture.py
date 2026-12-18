@@ -88,15 +88,26 @@ def test_picture_mode_refuses_a_point_outside_the_owned_window():
     agent.close()
 
 
-def test_text_mode_has_no_picture_or_live_mode():
+def test_text_mode_streams_live_frames_but_keeps_the_text_observation():
     router = FakeImageRouter()
     agent, backend = new_agent(observe="text", router=router)
     agent.act(parse('open "Calculator"'))
-    assert agent.start_live(task_id="t1") is None
+    assert agent.start_live(task_id="t1") is not None     # live mode is on during tasks (needs router)
+    end = time.time() + 3.0
+    while time.time() < end and agent._live.frames_sent < 1:
+        time.sleep(0.05)
+    assert agent._live.frames_sent >= 1
     obs = agent.observe()
     assert "picture" not in obs and obs["elements"]["#1"].startswith("Button:")
-    assert router.calls == []
+    assert ("decide", "live frame") in router.calls and ("decide", "image observe") not in router.calls
+    agent.stop_live()
+    assert agent.start_live(task_id="t1") is not None
+    agent.stop_live()
     agent.close()
+    no_router, _ = new_agent(observe="text", router=None)
+    no_router.act(parse('open "Calculator"'))
+    assert no_router.start_live(task_id="t1") is None
+    no_router.close()
     with pytest.raises(ValueError):
         M.MacAgent(backend=FakeBackend(), observe="video")
 
