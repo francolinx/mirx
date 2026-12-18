@@ -668,6 +668,14 @@ class MacAgent:
                 if label.startswith("Textbox: Save As"):
                     self._dialog_field = el
             self._dialog_labels = dict(obs["elements"])
+            if self._dialog_real and self._dialog_dir is not None and self._dialog_field is not None:
+                # The real panel's name field holds only the file name; show the full path the
+                # Save will write (the folder this agent navigated to), like the Windows dialog.
+                name = _clean(_scalar(backend.attr(self._dialog_field, "AXValue")) or "")
+                if name and "/" not in name and ":" not in name:
+                    for ref, label in list(obs["elements"].items()):
+                        if label.startswith("Textbox: Save As"):
+                            obs["elements"][ref] = f"Textbox: Save As = {self._dialog_dir / name}"
             return obs
         win_el = self._win_els.get(wid)
         if win_el is None:
