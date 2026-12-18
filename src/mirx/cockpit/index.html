@@ -97,6 +97,9 @@
   .mic { background: var(--chip); color: var(--ink); padding: 12px 14px; }
   .mic.on { background: var(--bad); color: #fff; }
   .live { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .machine .now { color: var(--muted); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fleetTotal { margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .fleetTotal strong { color: var(--ink); }
   label.live[hidden] { display: none; }
   .screen { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; color: var(--muted); }
 </style>
@@ -131,6 +134,7 @@
       <input type="text" id="intent" placeholder="Tell the machine what to do…" aria-label="Task" autocomplete="off">
       <button type="button" id="micBtn" class="mic" aria-label="Speak the task" aria-pressed="false" hidden>🎤</button>
       <label class="live" id="liveWrap" hidden><input type="checkbox" id="liveVoice"> Live voice</label>
+      <label class="live" title="Send this instruction to every online machine at once"><input type="checkbox" id="sendAll"> All machines</label>
       <button type="submit" id="sendBtn">Run</button>
     </form>
   </section>
@@ -141,7 +145,8 @@
   </section>
 
   <section>
-    <h2>Steps</h2>
+    <h2>Fleet timeline</h2>
+    <div class="card fleetTotal" id="fleetTotal">Fleet total: <strong>0</strong> steps · <strong>0</strong> tokens · <strong>–</strong></div>
     <div class="steps" id="steps"><div class="empty">No steps yet.</div></div>
   </section>
 
@@ -185,18 +190,30 @@ function toast(msg) {
 function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function fmtCost(v) { return v == null ? "–" : "$" + Number(v).toFixed(4); }
 
-function renderMachines(ms) {
+function lastStepOf(m, ledger) {
+  for (let i = ledger.length - 1; i >= 0; i--) {
+    const r = ledger[i];
+    if (r.machine === m.name || r.machine === m.id) return r;
+  }
+  return null;
+}
+function renderMachines(ms, ledger) {
   const box = document.getElementById("machines");
   if (!ms.length) { box.innerHTML = '<div class="empty">No machines registered yet.</div>'; return; }
   if (!selected || !ms.some(m => m.id === selected)) selected = ms[0].id;
-  box.innerHTML = ms.map(m => `
+  box.innerHTML = ms.map(m => {
+    const step = lastStepOf(m, ledger || []);
+    const now = step ? "now: " + esc(step.command || step.note || step.kind) : "no step yet";
+    return `
     <button type="button" class="machine ${m.id === selected ? "sel" : ""}" role="radio" aria-checked="${m.id === selected}"
             data-id="${esc(m.id)}">
       <div class="name"><span class="dot ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}"></span>${esc(m.name)}</div>
       <div class="meta">${esc(m.system || m.kind)} · ${esc(m.kind)} · ${esc(m.online ? m.status : "away")}</div>
-    </button>`).join("");
+      <div class="now">${now}</div>
+    </button>`;
+  }).join("");
   box.querySelectorAll(".machine").forEach(b => b.onclick = () => {
-    selected = b.dataset.id; localStorage.setItem("fd_machine", selected); renderMachines(ms);
+    selected = b.dataset.id; localStorage.setItem("fd_machine", selected); renderMachines(ms, ledger);
   });
 }
 
@@ -271,11 +288,17 @@ function render(state) {
   document.getElementById("mModel").textContent = s.model_steps;
   document.getElementById("mFree").textContent = s.free_steps;
   document.getElementById("mBlocked").textContent = s.blocked;
-  renderMachines(state.machines);
+  renderMachines(state.machines, state.ledger);
   renderDetail(state);
   renderApprovals(state.approvals);
   renderSteps(state.ledger);
   renderTasks(state.tasks);
+  const ft = document.getElementById("fleetTotal");
+  if (ft) {
+    const steps = (s.model_steps || 0) + (s.free_steps || 0) + (s.blocked || 0);
+    ft.innerHTML = `Fleet total: <strong>${steps}</strong> steps · <strong>${tokens.toLocaleString()}</strong> tokens · ` +
+      `<strong>${fmtCost(s.total_cost_usd)}</strong> · ${state.machines.filter(m => m.online).length}/${state.machines.length} machines online`;
+  }
   const dot = document.getElementById("dot"); dot.className = "dot on";
   document.getElementById("connText").textContent = "live";
 }
@@ -291,10 +314,21 @@ async function poll() {
 async function sendIntent(intent, quiet) {
   intent = (intent || "").trim();
   if (!intent) return false;
-  if (!selected) { toast("Pick a machine first"); return false; }
+  const all = document.getElementById("sendAll") && document.getElementById("sendAll").checked;
+  const machines = lastState ? lastState.machines : [];
+  let targets = [selected];
+  if (all) {
+    const online = machines.filter(m => m.online).map(m => m.id);
+    targets = online.length ? online : machines.map(m => m.id);
+    if (!targets.length) { toast("No machines registered yet"); return false; }
+  } else if (!selected) { toast("Pick a machine first"); return false; }
   try {
-    await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: selected, intent})});
-    if (!quiet) toast("Task sent");
+    let sent = 0;
+    for (const mid of targets) {
+      await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: mid, intent})});
+      sent++;
+    }
+    if (!quiet) toast(all ? `Sent to ${sent} machines` : "Task sent");
     poll();
     return true;
   } catch (e) {

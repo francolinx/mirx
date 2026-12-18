@@ -77,3 +77,22 @@ def test_screenshot_observer_parses_controls_and_uses_image_turn(tmp_path):
     content = calls[0]["messages"][1]["content"]
     assert any(part.get("type") == "image_url" for part in content) and calls[0]["model"] == "auto"
     assert screenshot.parse_screen("not json")["elements"] == {}
+
+
+def test_desktop_prompt_names_the_machines_apps():
+    from mirx.planner import system_prompt
+    obs = {"app": "gedit", "elements": {"#1": "Textbox: doc"}, "text": ""}
+    linux = system_prompt(obs, "linux")
+    assert "gedit and gnome-calculator" in linux and "Notepad, Calculator and Paint" not in linux
+    mac = system_prompt(obs, "mac")
+    assert "TextEdit and Calculator" in mac and "Notepad" not in mac
+    assert "Notepad, Calculator and Paint" in system_prompt(obs, "windows")
+    pic = system_prompt({"picture": True, "elements": {}, "text": ""}, "linux")
+    assert "click #N" in pic and "Notepad" not in pic and "gedit" not in pic
+
+
+def test_machine_task_module_import_uses_importlib():
+    import inspect
+    from mirx.evals import suite
+    src = inspect.getsource(suite._machine_tasks)
+    assert "import_module" in src and "__import__" not in src

@@ -19,6 +19,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from .commands import parse
 from .decide import work_done
 from .env import fleet_token, load_dotenv
 from .executor import run_task
@@ -29,6 +30,50 @@ from .replay import SkillStore
 from .router import Router, fa_level
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+REAL_PHRASE = "I AM AT THE KEYBOARD"
+
+
+def confirm_real(input_fn=None, print_fn=print, is_tty=None) -> bool:
+    """Real-apps mode (--real) may only be turned on by a person at the keyboard: a TTY is required and
+    the exact confirmation phrase must be typed. An unattended run (no console, stdin at EOF) cannot."""
+    import sys
+    is_tty = sys.stdin.isatty() if is_tty is None else is_tty
+    if not is_tty:
+        print_fn("refused: --real needs a person at the keyboard (no interactive console here).")
+        return False
+    input_fn = input_fn or input
+    print_fn("REAL APPS MODE: Mirx will act on real applications, not the sandbox. Every approval is asked on the phone; "
+             "replay is off for anything that sends, deletes or pays.")
+    try:
+        typed = input_fn(f"Type exactly '{REAL_PHRASE}' to continue: ")
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return typed.strip() == REAL_PHRASE
+
+
+def never_do_lines(policy) -> list[str]:
+    """The never-do rules, shown before the first task in real mode."""
+    return [
+        "Never-do rules (enforced in code; no prompt can override them):",
+        "  forbidden apps: " + (", ".join(policy.forbidden_apps) or "-"),
+        "  forbidden domains: " + (", ".join(policy.forbidden_domains) or "-"),
+        "  forbidden verbs: " + (", ".join(policy.forbidden_verbs) or "-"),
+        "  forbidden text patterns: " + (", ".join(policy.forbidden_text) or "-"),
+        "  always need approval: " + (", ".join(policy.confirm_verbs) or "-"),
+    ]
+
+
+def replay_allowed_in_real(lines: list[str]) -> bool:
+    """Under --real a saved skill is never replayed if any of its lines sends, deletes or pays."""
+    for line in lines:
+        try:
+            if parse(line).verb in ("send", "delete", "pay"):
+                return False
+        except Exception:  # noqa: BLE001 - an unreadable saved line is not replayed
+            return False
+    return True
 
 
 def machine_system() -> str:
@@ -134,8 +179,11 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
 class Runner:
     def __init__(self, client: DispatcherClient, agent_kind: str, name: str, dry_run: bool = True,
                  router: Router | None = None, runs_dir: Path | None = None, approval_timeout: float = 300.0,
-                 agent_factory=None, office_url: str = "http://127.0.0.1:8770", stop_file: str | None = None):
-        self.client, self.kind, self.name, self.dry_run = client, agent_kind, name, dry_run
+                 agent_factory=None, office_url: str = "http://127.0.0.1:8770", stop_file: str | None = None,
+                 real: bool = False):
+        self.client, self.kind, self.name = client, agent_kind, name
+        self.real = real
+        self.dry_run = False if real else dry_run        # real mode never runs dry: it acts, with approvals
         self.agent_factory = agent_factory      # built inside the runner's own thread (Playwright needs it)
         self.office_url, self.stop_file = office_url, stop_file
         self.runs = runs_dir or ROOT / "runs"
@@ -199,13 +247,15 @@ class Runner:
             self.agent.reset()             # browser tasks start from the Practice Office home page
         led = Ledger(self.ledger_path, machine=self.name, on_row=on_step)
         self.router.ledger = led           # planner and decider rows stream back too
-        planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes())
+        desktop = self.kind if self.kind in ("windows", "mac", "linux") else "windows"
+        planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes(), desktop=desktop)
         timing: dict = {}
         out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
                        approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
                        max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
                        early_obs=early_obs, t_observed=early_at,
-                       progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid))   # long multi-app tasks need ~20+ replans
+                       progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
+                       replay_filter=replay_allowed_in_real if self.real else None)
         flush()
         self.client.finish(tid, {"success": out["success"], "result": out})
         return out
@@ -230,6 +280,9 @@ class Runner:
     def loop(self, once: bool = False, poll: float = 0.4, idle_timeout: float = 20.0) -> None:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
         self.register()
+        if self.real and self.policy is not None:
+            for line in never_do_lines(self.policy):
+                print(line, flush=True)
         self._prepare_idle()
         deadline = time.time() + idle_timeout
         while not self._stop:
@@ -285,10 +338,16 @@ def main() -> None:
     parser.add_argument("--office-url", default="http://127.0.0.1:8770", help="Practice Office URL for the browser agent")
     parser.add_argument("--stop-file", default=None, help="exit cleanly when this file exists")
     parser.add_argument("--runs-dir", default=None, help="where skills, ledgers and profiles live (default runs/)")
+    parser.add_argument("--real", action="store_true",
+                        help="act on real apps, not the sandbox: needs a person at the keyboard to type the confirmation phrase; "
+                             "approvals are always asked and replay is off for anything that sends, deletes or pays")
     args = parser.parse_args()
+    if args.real and not confirm_real():
+        print("Real mode was not confirmed; nothing was started.", flush=True)
+        raise SystemExit(2)
     client = DispatcherClient(args.url, fleet_token())
     Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
-           office_url=args.office_url, stop_file=args.stop_file,
+           office_url=args.office_url, stop_file=args.stop_file, real=args.real,
            **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {})).loop(once=args.once)
 
 

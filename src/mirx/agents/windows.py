@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import sys
 import pathlib
 import subprocess
 import time
@@ -42,7 +43,7 @@ ROLE = {
     "Spinner": "Spinner", "Slider": "Slider", "DataItem": "DataItem", "TreeItem": "TreeItem",
 }
 
-_user32 = ctypes.windll.user32
+_user32 = ctypes.windll.user32 if sys.platform == "win32" else None   # importable on every system (tests skip)
 _GW_OWNER = 4
 _WM_CLOSE = 0x0010
 

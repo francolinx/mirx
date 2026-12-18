@@ -1,29 +1,70 @@
-# Demo script (about 3 minutes, Franco's voice, product voice off)
+# Demo script (Franco's voice, product voice off)
 
-Shot list for the four-screen demo, adapted to what works tonight. Every claim shown on screen has a measured number in `docs/RESULTS.md`. No synthetic voice; replies are on-screen text. On-screen label during the Dota cameo: **"Local lobby, Valve bot interface"**.
+Two versions: **A. the fleet** (phone, laptop, Mac, Spark, desktop — the full shot, as the machines are ready)
+and **B. the one-laptop fallback** (only this laptop; always works). Every claim shown on screen has a
+measured number in `docs/RESULTS.md`. No synthetic voice; replies are on-screen text. On-screen label
+during the Dota cameo: **"Local lobby, Valve bot interface"**. Rehearse with `scripts\fleet_demo_check.py`
+and `scripts\fleet_check.py` before recording; reset the Practice Office if needed with
+`POST http://127.0.0.1:8770/api/reset` and header `X-Checker-Token`.
 
-## Before recording
+---
 
-1. `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1` — starts dispatcher, Practice Office, two browser runners and one Windows runner, opens the cockpit. Keep `scripts\stop.ps1` ready.
-2. Phone on the same network (or over Tailscale): open the cockpit URL printed by the script.
-3. Reset the Practice Office if needed: `POST http://127.0.0.1:8770/api/reset` with header `X-Checker-Token`.
-4. Optional for the Dota cameo (Spark or Mac, local lobby only): `python -m mirx.dota.bridge` and the GSI receiver; otherwise show `docs/figures/match_review_9149377385.md` for the review.
-5. Have `docs/RESULTS.md` open in a second window for the numbers.
+## A. The fleet version (about 3 minutes)
 
-## Shots
+### Before recording
+
+1. Laptop: `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -NoBrowser` (port 8765). Then share it privately:
+   `tailscale serve --bg 8765` and note the `https://...ts.net` address (`FLEET_URL`). **Never `tailscale funnel`.**
+2. Each other machine: `FLEET_URL=https://... FLEET_TOKEN=<from laptop .env>` in its `.env`, then
+   `.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL"` (Mac) and
+   `--agent linux --name spark` (Spark). Desktop PC: a browser runner `--agent browser --name desktop --url "$FLEET_URL" --office-url http://127.0.0.1:8770`
+   (or a Windows runner if its Practice Office is reachable; see `docs/fleet/START_HERE.md`).
+3. Phone: open `FLEET_URL` once and enter the token (it is kept in the browser and removed from the address bar).
+4. Rehearsal: `scripts\fleet_demo_check.py --expect laptop-a,laptop-b,laptop-win,mac-mini,spark --url "$FLEET_URL"`
+   — every expected machine must be online and finish one task of its own kind (table printed).
+5. Have `docs/RESULTS.md` open in a second window.
+
+### Shots
 
 | # | Time | On screen | Say / show |
 | --- | --- | --- | --- |
-| 1 | 0:00–0:20 | Franco's own usage screen (about 2 hours of Skydive used about 70% of the weekly allowance) then the cockpit on the phone | The problem: hour caps, one Mac, nothing else. Mirx: one phone, several machines, Nexus Auto doing the deciding, every step's served model and cost on screen. |
-| 2 | 0:20–0:50 | Cockpit (see `docs/figures/cockpit_parallel_390.png` for the three-busy state): send "In the Sheet, enter 11 in cell A1." to `laptop-a`, "In the Sheet, enter 22 in cell B2." to `laptop-b`, and a Notepad save ("Open Notepad, type the text Mirx demo note, and save the file as C:\\...\\runs\\demo_note.txt.") to `laptop-win` one after another without waiting. (Calculator now works reliably too: "Open Calculator and compute 17 + 25." types the expression in one step. You can also say the task with the mic button.) All three machines show BUSY; the meter counts tokens and served models. | Each model step shows its served model (`deepseek-v4p1-flash-1214-ultrafast` or whatever the ledger shows) and tokens. The dollar tile shows list price x measured tokens (config/prices.toml, from fireworks.ai/pricing). |
-| 3 | 0:50–1:15 | Send "In Mail, write an email to ops@vendor.test about the delivery and press Send." The **Waiting for you** card appears with the command; tap Approve. Then send "Open 1Password." The step feed shows the gate block in red (instant command, no model call). | `send` and `delete` wait for approval on the phone. Never-do rules are code: the forbidden app is blocked before anything runs, and the block is logged. (A pay task is also blocked by the `pay` verb rule when the planner emits `pay #N`, but the planner sometimes substitutes another action, so the forbidden-app example is the reliable one to record.) |
-| 4 | 1:15–1:40 | Run the same Sheet task again (second pass): the steps show **replay**, zero tokens, ~1 s. Cut to the cost table in `docs/RESULTS.md`: 3636 -> 647 tokens/task, 52/53 planner-only and 53/53 with replay, Mirx list-price cost $0.000542 -> $0.000125 per successful task. | A solved task reruns with no model call, re-validated against the live screen. State success rate beside every saving. Say it is list price x measured tokens; the Skydive figure is a time-based price-equivalent, not our cost. |
-| 5 | 1:40–2:00 | Meeting moment: run `scripts\meeting_live.py` output or replay it; show four drafts appearing in the cockpit's approval queue from the fictional Northwind transcript. | Explicit spoken commitments become draft tasks for approval within seconds — never auto-run. |
-| 6 | 2:00–2:25 | Dota cameo: local lobby bot match with the strategist bridge calling Nexus Auto every 10 s (intent text on screen) and a coach tip appearing; then the match review page `docs/figures/match_review_9149377385.md` with three mistakes and timestamps, each citing its data field. | "Local lobby, Valve bot interface." The model never invents facts: a validator rejects any hero, item or number not in the game data. |
-| 7 | 2:25–2:45 | `docs/RESULTS.md` summary table and the cockpit again; mention the parallel fleet measurements (long multi-app tasks, latest 42.5 s in parallel vs 103.4 s in sequence with 3/3 verified each; earlier runs varied, all in RESULTS) and the held-out 10/10. | Tuning 53/53 and held-out 10/10 (Practice Office), replay 53/53 at 647 tokens/task, $0.000125 per successful task at list price. |
-| 8 | 2:45–3:00 | One line over the cockpit | Limits: tested on Practice Office and Notepad/Calculator/Paint, not real apps yet; Mac/Linux adapters are code-only tonight; image turns worked 5/5 on Nexus Auto. |
+| 1 | 0:00–0:20 | Franco's usage screen (about 2 hours of Skydive used about 70% of the weekly allowance), then the cockpit on the phone showing five machine cards | The problem: hour caps, one Mac, nothing else. Mirx: one phone, several machines, Nexus Auto deciding, every step's served model and cost on screen. Each card shows the machine's system, state and current step. |
+| 2 | 0:20–0:50 | Tick **All machines**, send "In the Sheet, enter 11 in cell A1." — the browser runners and the desktop work at once; then send a Notepad save to `laptop-win` and a gedit note to `spark` | One instruction, several computers. The fleet timeline shows steps from all machines in one feed with served model, tokens and cost, and the fleet total on top. |
+| 3 | 0:50–1:15 | Send "In Mail, write an email to ops@vendor.test about the delivery and press Send." The **Waiting for you** card names the machine and the target; tap Approve. Send "Open 1Password." — the gate block appears in red, zero model calls. | `send` and `delete` wait for approval on the phone. Never-do rules are code: the forbidden app is blocked before anything runs, and the block is logged. |
+| 4 | 1:15–1:40 | Run the same Sheet task again: the steps show **replay**, zero tokens, ~1 s. Cut to the cost table: 3,636 -> 647 tokens/task, 52/53 planner-only and 53/53 with replay, $0.000542 -> $0.000125 list-price per successful task. | A solved task reruns with no model call, re-validated against the live screen. State the success rate beside every saving; say it is list price x measured tokens. |
+| 5 | 1:40–2:00 | Optional, if the Mac is ready: send a TextEdit note to `mac-mini`; then the Practice Phone shot (one-laptop screen or the Mac) in picture mode: "On the phone, open Settings and turn on Bluetooth." | Screens with no text are read as changed pictures: a small greyscale grid decides what changed, and only a changed frame goes to the model. It costs more — 9,328 tokens/task — and text mode scores 0/8 on the same screen. |
+| 6 | 2:00–2:20 | Meeting moment (`scripts\meeting_live.py` output) — four drafts in the approval queue. Then the Dota cameo: local lobby bot match, strategist bridge every 10 s, a coach tip; the match review page with timestamps, each citing its data field. | "Local lobby, Valve bot interface." Explicit commitments become drafts for approval; the model never invents facts — a validator rejects any hero, item or number not in the game data. |
+| 7 | 2:20–2:40 | Live voice, if you want the moment: switch **Live voice** on, say "Scroll down. No, wait, page up." — only `page up` runs. Then "Click Settings. No, wait, click Messages." — one tap, on Messages. | Voice is by rule: only four early-safe phrases may run before the sentence is final; a correction discards what came before it; everything else waits. `send`/`delete`/`pay` still wait for approval. |
+| 8 | 2:40–3:00 | `docs/RESULTS.md` summary table and the cockpit again | Tuning 53/53, held-out 10/10 (nineteen runs), time to first action 1497 -> 1035 ms median (20/20 each), list price $0.000125 per successful task with replay. Limits: tested on Practice Office, a synthetic Practice Phone and sandbox desktop windows, not real apps yet; the real-app suite is ready for you to run. |
+
+---
+
+## B. The one-laptop fallback (about 2.5 minutes)
+
+Everything on this laptop; no other machines needed.
+
+### Before recording
+
+1. `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -NoBrowser -Port 8865`
+2. Check: `.venv\Scripts\python.exe scripts\demo_check.py --port 8865` (must print DEMO CHECK PASS).
+3. Open `http://127.0.0.1:8865/?token=<FLEET_TOKEN>` on the phone or in a browser window. Keep `scripts\stop.ps1 -Port 8865` ready.
+
+### Shots
+
+| # | Time | On screen | Say / show |
+| --- | --- | --- | --- |
+| 1 | 0:00–0:20 | Cockpit at 390 px with three machines (`laptop-a`, `laptop-b`, `laptop-win`) | One phone, three machines, Nexus Auto deciding; every card shows system, state and current step. |
+| 2 | 0:20–0:50 | Send "In the Sheet, enter 11 in cell A1." to `laptop-a`, "In the Sheet, enter 22 in cell B2." to `laptop-b`, and "Open Notepad, type the text Mirx demo note, and save the file as C:\...\runs\demo_note.txt." to `laptop-win` without waiting (or tick **All machines** for one instruction). All three show busy; the timeline shows served model, tokens and cost with the fleet total. | Each model step shows its served model and tokens; the dollar tile is list price x measured tokens. |
+| 3 | 0:50–1:15 | "In Mail, write an email to ops@vendor.test about the delivery and press Send." — approval card names the target; Approve. Then "Open 1Password." — blocked in red, zero tokens. | Approvals on the phone; never-do rules are code. |
+| 4 | 1:15–1:40 | Same Sheet task again: replay, zero tokens, ~1 s. Cut to the cost table (3,636 -> 647 tokens/task; $0.000542 -> $0.000125 list price per successful task). | Replay re-validates the screen; success rate beside every saving. |
+| 5 | 1:40–2:00 | Picture mode on the Practice Phone: `scripts\picture_mode.py --only p1` output or the live task "On the phone, open Settings and turn on Bluetooth." | Changed frames only; it costs more and is flaky (4/8) — used only where there is no text. |
+| 6 | 2:00–2:20 | Meeting drafts in the approval queue, then the Dota match review page (saved public match) | Commitments become drafts; the validator rejects invented facts. |
+| 7 | 2:20–2:40 | Results table: tuning 53/53, held-out 10/10, time to first action 1035 ms median, parallel long tasks 42.5 s vs 103.4 s (3/3 each). | Honest limits: sandbox results, synthetic phone, real apps left for you. |
+
+---
 
 ## What is real tonight vs what Franco adds
 
-- Real tonight on this laptop: cockpit, dispatcher, browser runners, Windows runner, approvals, never-do blocks, replay, cost table, meeting trigger, Dota coach/bridge/review on simulated or saved data.
-- Franco adds: Mac and Spark agents on the real accounts, Tailscale between phone and machines, the real game in a local lobby, the mirrored iPhone, Nexus Analytics/Savings screenshots, his own voice recording.
+- Real on this laptop: cockpit, dispatcher, browser runners, Windows runner, approvals, never-do blocks, replay, cost table, fleet timeline and send-all, first-action timing, live voice (scripted recognizer test), picture mode on the synthetic Practice Phone, meeting trigger, Dota coach/bridge/review on simulated or saved data.
+- Real on the Spark: the Linux agent (conformance 8/8, gedit and gnome-calculator tasks), Dota work.
+- Franco adds: the Mac agent's real-account run (if the mac builder has not finished), Tailscale between phone and machines, the real game in a local lobby, the mirrored iPhone, his own voice recording, and the real-app tasks in `docs/REAL_APPS.md`.

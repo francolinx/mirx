@@ -4,28 +4,32 @@
 
 **One phone, several computers, each doing desktop work at once — with Fireworks Nexus Auto (`auto`) making every model decision, and a ledger showing which model served each step and what it cost.**
 
-Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 70% of his weekly allowance, and it only drives one Mac. Mirx is an open, multi-machine alternative: a phone cockpit picks a machine and sends a task; a small agent on each machine reads the screen as text, plans in a one-command-per-line language, and acts — while a deterministic policy gate blocks never-do rules, a saved skill can replay a solved task at zero tokens, and a cost meter on the phone shows every step.
+Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 70% of his weekly allowance, and it only drives one Mac. Mirx is an open, multi-machine alternative: a phone cockpit picks a machine and sends a task (or sends one instruction to several machines at once); a small agent on each machine reads the screen as text — or as changed pictures when a screen has no text — plans in a one-command-per-line language, and acts. A deterministic policy gate blocks never-do rules, a saved skill can replay a solved task at zero tokens, and a cost meter on the phone shows every step's served model, tokens and list-price cost.
 
-"Mirx" is a working name.
+![Phone cockpit with five machines](docs/figures/cockpit_fleet_390.png)
 
-![Phone cockpit: three machines working at once](docs/figures/cockpit_parallel_390.png)
-
-*Phone cockpit at 390 px: two browser runners and one Windows runner busy at once; the meter shows measured tokens (no dollar figure because no sourced price table exists). More in `docs/figures/`.*
+*Fleet cockpit at 390 px with five machines (browser test fixture): one card per machine with system, state and current step; one timeline for all machines with a fleet total; one approval queue. More figures in `docs/figures/`.*
 
 ## Three commands
 
+From a fresh clone (Python 3.11+ on PATH):
+
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows]"
+.venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows,frames]"
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-Run the demo on this laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit):
+`powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs exactly those three commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. On the macOS and Linux machines use `.venv/bin/python` and the extras `mac` or `linux` instead of `windows` (`docs/SETUP_MAC.md`, `docs/SETUP_SPARK.md`).
+
+Run the demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
 powershell -ExecutionPolicy Bypass -File scripts\stop.ps1
 ```
+
+`scripts\demo.ps1 -NoBrowser -Port 8870` starts without opening a browser, on a spare port. `scripts\fleet_check.py` checks that this machine can reach a dispatcher (`FLEET_URL` may be an `https://` Tailscale Serve address with no port); `scripts\fleet_demo_check.py --expect laptop-a,laptop-win,mac-mini,spark` is the rehearsal for the multi-machine shot. Port 8765 is Franco's own fleet; tests use other ports.
 
 Run the task suite live through `auto`:
 
@@ -34,7 +38,7 @@ Run the task suite live through `auto`:
 .venv\Scripts\python.exe -m mirx.evals.suite --set heldout
 ```
 
-`FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Every model call goes through `mirx.router.Router` with model id `auto`; the served model is read back from the response and logged in the ledger.
+`FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Every model call goes through `mirx.router.Router` with model id `auto`; the served model is read back from the response and logged in the ledger. Servers bind to `127.0.0.1` only; other machines reach the dispatcher through Tailscale Serve, which Franco turns on himself.
 
 ## Architecture
 
@@ -50,9 +54,9 @@ Run the task suite live through `auto`:
               +-------------+--+  +----+--------+ +------------------+
               | Runner (Mac)   |  | Runner (Win)| | Runner (Linux)   |
               |  policy gate   |  |  UIA tree   | |  AT-SPI tree     |
-              |  executor      |  |  Notepad /  | |  Dota bridge,    |
-              |  browser agent |  |  Calc/Paint | |  GSI coach       |
-              |  ledger rows   |  |  ledger     | |  ledger          |
+              |  executor      |  |  Notepad /  | |  gedit / calc,   |
+              |  browser agent |  |  Calc/Paint | |  Dota bridge,    |
+              |  ledger rows   |  |  ledger     | |  GSI coach       |
               +-------+--------+  +-------------+ +------------------+
                       |
              mirx.router.Router  -->  Fireworks Nexus Auto (model "auto")
@@ -60,76 +64,75 @@ Run the task suite live through `auto`:
 
 Components (all in `src/mirx/`):
 
-- `router.py`, `ledger.py` — the only model client; every call logs requested model `auto`, served model, tokens, latency and cost.
-- `commands.py`, `grammar.py`, `replay.py`, `executor.py` — command language, zero-model instant commands, skill replay with per-step re-validation, multi-step loop with fresh observations.
+- `router.py`, `ledger.py` — the only model client; every call logs requested model `auto`, served model, tokens, cached tokens, latency and list-price cost.
+- `commands.py`, `grammar.py`, `replay.py`, `executor.py` — command language, zero-model instant commands, skill replay with per-step re-validation, multi-step loop with fresh observations, first-action timestamps.
 - `policy.py` + `config/policy.toml` — never-do rules in code, evaluated on every command (including clicks on Send/Delete/Pay controls); `send`/`delete` wait for phone approval.
-- `planner.py`, `decide.py` — streamed planner and strict-JSON decider; on-screen text is fenced as untrusted data.
-- `agents/` — `browser.py` (own Chromium, fresh profile, origin allow-list), `windows.py` (UI Automation on self-launched Notepad/Calculator/Paint), `mac.py`, `linux.py` (same allow-list design; not runnable here), `screenshot.py` (image observation behind a flag).
-- `server/dispatcher.py`, `agent_runner.py`, `server/practice.py` — fleet control plane, machine runner, and the Practice Office sandbox apps (Mail, Sheet, Files, CRM, Calendar, Injection).
-- `cockpit/index.html` — single-page phone cockpit, no external requests.
+- `planner.py`, `decide.py` — streamed planner (per-machine desktop app guidance) and strict-JSON decider; on-screen text is fenced as untrusted data.
+- `agents/` — `browser.py` (own Chromium, fresh profile, origin allow-list; text mode or picture mode), `windows.py` (UI Automation on self-launched Notepad/Calculator/Paint), `mac.py`, `linux.py` (same allow-list design), `guards.py` (shared save-path, literal-typing and per-system key-chord guards), `frames.py` (change gate, settle, newest-only for picture mode), `screenshot.py` (image observation through the router).
+- `server/dispatcher.py`, `agent_runner.py`, `server/practice.py` — fleet control plane, machine runner (`--real` for Franco's real apps), and the Practice Office sandbox apps (Mail, Sheet, Files, CRM, Calendar, Tasks, Injection) plus the canvas-drawn Practice Phone.
+- `cockpit/index.html` — single-page phone cockpit, no external requests: machine cards with system/state/current step, send to all machines, fleet timeline with fleet total, approvals, cost meter, speech input (off by default; optional live voice by rule).
 - `dota/` — GSI receiver, live coach with a fact validator, match review from OpenDota data, strategist bridge + Lua stub.
 - `meeting.py` — spoken commitments in a transcript window become drafts in the approval queue.
-- `evals/` — 41 tuning + 10 held-out tasks, cost table.
+- `evals/` — 53 tuning tasks (35 base + 18 variants + 6 picture) and 12 held-out tasks (10 base + 2 picture); cost table.
 
-## Results (all measured; commands and dates in `docs/RESULTS.md`)
+## Results (all measured; commands, dates and machines in `docs/RESULTS.md`)
 
-| What | Result |
-| --- | --- |
-| Nexus Auto smoke test (WP01) | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`, 0.7–1.2 s) |
-| Tuning suite, live `auto`, Practice Office + local Notepad/Calculator (WP08 baseline 35 tasks -> LOOP31 53 tasks) | 20/35 (57%) -> **53/53 (100%)** at LOOP31 (incl. a Paint save and a desktop prompt-injection chain; the latter passed 5 of 6 standalone attempts at LOOP49) |
-| Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (LOOP15, 18, 24, 27, 30; 9/10 at LOOP12) |
-| Skill replay on the tuning set (LOOP55 refresh of WP11, 53 tasks, Practice Office + local Notepad/Calculator/Paint) | pass 1: 52/53, 3636 tokens/task, 3.82 s median; pass 2 (replay): **53/53, 647 tokens/task, 1.16 s median**, 34 tasks replayed at zero tokens, 0 fallbacks |
-| Cost comparison (WP12 table, LOOP55 inputs) | tokens per successful task 3710 -> 647 (-83%), success 52/53 planner-only and 53/53 with replay; wall per successful task 3.90 s -> 1.16 s |
-| Mirx's own dollar cost (list price) | **$0.000542 -> $0.000125 per successful task** (planner only 52/53 -> with replay 53/53, LOOP55; every call priced. Earlier fully priced runs: LOOP45 $0.000660 -> $0.000150 at 53/53 each; LOOP37 $0.000568 -> $0.000298 at 52/53; held-out $0.001001 at 10/10 (LOOP45). The FIX05 run on 45 tasks gave $0.000674 -> $0.000168 at 42/45. The LOOP24 figures were partial sums - one served model was unpriced - and are withdrawn): measured tokens x Fireworks' published per-model list prices in `config/prices.toml` (source https://fireworks.ai/pricing; served ids mapped to the nearest listed model, see that file) |
-| Skydive price-equivalent based on time (not Mirx's cost) | the user's $4.60 per Skydive-hour applied to Mirx's measured wall time: $0.0050 -> $0.0015 per successful task; a comparison of time, not a bill |
-| Parallel fleet on one laptop (WP10, short tasks) | 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done |
-| Parallel fleet with long multi-app tasks (`scripts\parallel_long.py`, every run in RESULTS) | parallel wall below the sequential sum in every run; latest (LOOP43): **42.5 s in parallel vs 103.4 s in sequence, 3/3 verified by true state in both phases**; earlier runs varied (2/3 to 3/3 per phase), so no single speed-up is claimed; the Windows task runs under 30 s |
-| Dota coach live on simulated state (WP14) | 7 tips kept, 0 rejected by the fact validator (earlier run with a narrower word list rejected 1 tip) |
-| Dota match review, public match 9149377385 (WP15) | validator passed; saved in `docs/figures/match_review_9149377385.md` |
-| Meeting trigger live on the fictional sample (WP17) | 4/4 commitments found, 0 false positives, 0 misses; 4 drafts pending in the approval queue |
+| What | Where measured | Result |
+| --- | --- | --- |
+| Nexus Auto smoke test (WP01) | laptop, live `auto` | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`) |
+| Tuning suite, live `auto` (53 tasks: Practice Office + Notepad/Calculator/Paint) | laptop | 20/35 (57%) baseline -> **53/53 (100%)** at LOOP31/43/45/49 and again on 18 Dec with the kept first-action changes |
+| Held-out suite, never tuned on | laptop | 4/10 (40%) baseline -> **10/10 (100%)** on nineteen consecutive runs (LOOP15 to LOOP77); with the two new picture tasks the 12-task held-out set scored 11/12 (picture p7 failed) |
+| Skill replay (LOOP55, 53 tasks) | laptop | planner only 52/53 at 3,636 tokens/task, 3.82 s median -> with replay **53/53 at 647 tokens/task (-83%), 1.16 s median**, 34 tasks at zero tokens |
+| Mirx's own dollar cost (list price, every call priced) | laptop | **$0.000542 -> $0.000125 per successful task** (LOOP55); held-out $0.001001 per successful task at 10/10 (LOOP45). List prices from `config/prices.toml` (source https://fireworks.ai/pricing), served ids mapped to the nearest listed model |
+| Skydive price-equivalent based on time (not Mirx's cost) | laptop | the user's $4.60 per Skydive-hour applied to Mirx's measured wall time: $0.0050 -> $0.0015 per successful task; a comparison of time, not a bill |
+| Time to first action (`scripts/first_action.py`, 20 runs per condition, live `auto`) | laptop, Practice Office | as before **1497 ms median** (p90 1812) -> kept default (warm connection + observe early + short first step) **1035 ms median** (p90 1675); 20/20 success in every condition; the cache-friendly prompt was measured and dropped (it made tuning worse) |
+| Picture mode on the Practice Phone (synthetic canvas screen, 8 tasks) | laptop, live `auto` | **picture mode 4/8**, 9,328 tokens/task, **$0.011938 list-price per successful task**, median 12.89 s; **text mode 0/8** (no readable text on the page), 9,627 tokens/task, cost per success not measured. It costs more and is flaky on small toggles |
+| Parallel fleet on one laptop, long multi-app tasks | laptop | parallel wall below the sequential sum in every run; latest (LOOP43) **42.5 s in parallel vs 103.4 s in sequence, 3/3 verified in both**; earlier runs varied, all in RESULTS |
+| Linux agent (spark builder, S00-S07) | DGX Spark | conformance 8/8 on Linux; browser tuning set 47/47; Linux desktop tasks 2/3 tuning and 1/2 held-out before the hub's prompt and chord fixes (details in RESULTS under "Spark") |
+| Meeting trigger (fictional sample) | laptop, live `auto` | 4/4 commitments found, 0 false positives, 0 misses; 4 drafts pending in the approval queue |
+| Dota coach and match review | laptop, simulated state / saved public match | 7 tips kept, 0 rejected by the fact validator; review validator passed (`docs/figures/match_review_9149377385.md`) |
 
-Results are on **Practice Office** (local web apps) and the **local Notepad/Calculator/Paint windows** — not on a person's real apps; the held-out and tuning tasks are labelled as such in `docs/RESULTS.md`.
+Results are on **Practice Office** (local web apps), the **Practice Phone** (a canvas-drawn synthetic screen) and **local Notepad/Calculator/Paint or gedit/gnome-calculator windows** — not on a person's real apps. The real-app suite is prepared in `docs/REAL_APPS.md` and run only by Franco at the keyboard. Tuning and held-out sets are labelled as such in `docs/RESULTS.md`.
 
 ## Safety
 
 - Never-do rules are deterministic code (`policy.py`), evaluated after the model writes a command and before anything runs; a click on a control labelled Send/Delete is gated like the verb. No model or prompt can override them.
 - `send` and `delete` pause for approval on the phone; nothing is auto-approved in the product.
-- On-screen text is untrusted data; nine prompt-injection tasks are in the tuning set (eight web, one desktop: hostile text inside a file opened in Notepad) and one is in the held-out set. The hostile text has never been followed in any run.
-- File dialogs (Save as / Open) may only confirm an absolute path inside this repository's `runs/` folder (`agents/windows.py: save_path_allowed`); during LOOP26 the guard refused a path the model had mistyped one directory off.
-- Calculator is accepted only when the window we launched really hosts `CalculatorApp.exe` (the shared ApplicationFrameHost alone is never enough); Calculator keyboard input is limited to digits and `+ - * / = . ( ) %`; key chords that act on the desktop (Windows key, Alt+Tab, Ctrl+Esc, Task Manager) are refused, and dialog text is typed literally.
+- On-screen text is untrusted data; prompt-injection tasks are in the tuning set (web pages and desktop files) and one in the held-out set. The hostile text has never been followed in any run.
+- File dialogs (Save as / Open) may only confirm an absolute path inside this repository's `runs/` folder (`agents/guards.py: save_path_allowed`); the guard once refused a path the model had mistyped one directory off.
+- Calculator is accepted only when the window we launched really hosts `CalculatorApp.exe`; Calculator keyboard input is limited to digits and `+ - * / = . ( ) %`; system-level key chords are refused per system (`guards.chord_allowed(keys, system)`); dialog text is typed literally.
 - Approval cards on the phone name the target ("target: Button: Send [Compose]"), not just `click #15`.
-- Machine agents act only on sandbox resources they launched themselves: a Chromium profile pointed at the Practice Office origin, or Notepad/Calculator/Paint windows launched by the agent and identified by their executable (everything else refused, with tests).
-- Servers bind to `127.0.0.1` only and require `FLEET_TOKEN`. Keys live only in `.env`.
+- Machine agents act only on sandbox resources they launched themselves: a Chromium profile pointed at the Practice Office origin, or allow-listed windows launched by the agent and identified by its executable. The eight-scenario conformance suite (`tests/conformance/`) passes on Windows and on Linux.
+- Live voice (a cockpit switch, off by default) only lets the four early-safe instant phrases (`scroll down/up`, `page down/up`) run from an interim transcript; a correction word (`no`, `wait`, `instead`, `actually`, `cancel`) discards what came before it; everything else waits for the final transcript; `send`/`delete`/`pay` still wait for approval.
+- `--real` (real apps for Franco) refuses to start unless a person at the keyboard types `I AM AT THE KEYBOARD` on an interactive console; approvals are always asked and replay is off for any skill that sends, deletes or pays.
+- Servers bind to `127.0.0.1` only and require `FLEET_TOKEN`; the cockpit keeps the token in local storage and strips it from the address bar. Keys live only in `.env`. The git history was scanned for real keys before the first push (`scripts/secret_scan.py`).
 - Dota work is for local/private lobbies and bot matches only; the game is never launched by the agent.
 
 ## Limits (honest)
 
-- The Mac and Linux agents are written and unit-tested (tree conversion, allow-list) but have **not been run on macOS or Linux**; their actuation is a stub. Setup steps for Franco are in `docs/SETUP_MAC.md` and `docs/SETUP_SPARK.md`.
-- iPhone Mirroring is a plan plus a tested screenshot-observe path (`docs/IPHONE_MIRRORING.md`); the mirroring window itself was not driven.
-- The Dota bridge, coach and review ran on simulated GSI state and a saved OpenDota match; no real game client, Lua bot script or local lobby match was tested.
-- Speech input uses the browser's built-in recognizer and was only tested with a fake recognizer, not a real microphone.
-- Mirx's dollar cost is a list-price estimate: served ids such as `deepseek-v4p1-flash-1214-ultrafast` are not listed by name and are priced as the nearest listed model; Nexus plan billing may differ. The Skydive price-equivalent is the user's price applied to measured wall time, not Mirx's cost and not a bill.
-- Tasks are small office actions on Practice Office and Notepad/Calculator/Paint; the real-app task suite, Nexus Analytics screenshots and the demo video need Franco.
-- `scripts/demo.ps1 -NoBrowser` + `scripts/demo_check.py` + `scripts/stop.ps1` were run end to end (Day 2); the default mode opens the cockpit in your own browser, which the agent never did.
-- Long desktop chains (open, read, rewrite, save) still sometimes lose their place with the current served model (t53 passed 5 of 6 standalone attempts at LOOP49).
+- The Mac agent has not been implemented or run on macOS yet (the mac builder starts from `main`); the Linux agent acts on the Spark (conformance 8/8, desktop tasks partly passing before the hub's fixes). The Windows agent is the reference and is the most tested.
+- Picture mode is flaky (4/8 on the Practice Phone, mostly wrong coordinates from the model on small toggles) and costs more than text mode; it is used only where there is no accessibility text.
+- The Practice Phone is a synthetic screen, not a real phone; iPhone Mirroring is a plan plus a tested screenshot path (`docs/IPHONE_MIRRORING.md`).
+- The Dota bridge, coach and review ran on simulated GSI state and a saved OpenDota match; no real game client or local lobby match was tested.
+- Speech input uses the browser's built-in recognizer and was tested with a scripted recognizer, not a real microphone.
+- Mirx's dollar cost is a list-price estimate (served ids such as `deepseek-v4p1-flash-1214-ultrafast` are priced as the nearest listed model); Nexus plan billing may differ. The Skydive price-equivalent is the user's price applied to measured wall time, not Mirx's cost.
+- Long desktop chains (open, read, rewrite, save) still sometimes lose their place with the current served model; the office-B long chain occasionally toggles folders before finishing.
+- `scripts/demo.ps1` in its default mode opens the cockpit in Franco's own browser, which the agent never did; the `-NoBrowser` mode is what was run end to end.
 
-## Third-party credits and AI disclosure
+## Credits and how this was built
 
-Design patterns were studied from open-source projects (Freefall, DeskDive, Opensky, localdive, NanoSkydive, OpenHyperAI and others); **no third-party code was copied**. See `docs/THIRD_PARTY.md` and `docs/BASE_DECISION.md`. Public match data and hero/item names come from the OpenDota API (`samples/`). Built during the buildathon by an AI coding agent (Claude Code, connected to Fireworks Nexus) working unattended from Franco's handoff under `AGENTS.md`; the starter kit was prepared with AI assistance. Franco records the demo in his own voice; no synthetic voice is used and no AI-generated video was produced.
+Design patterns were studied from open-source projects (Freefall, DeskDive, Opensky, localdive, NanoSkydive, OpenHyperAI and others); **no third-party code was copied** (`docs/THIRD_PARTY.md`, `docs/BASE_DECISION.md`). Public match data and hero/item names come from the OpenDota API (`samples/`). The project was built during the buildathon by AI coding agents (Claude Code, connected to Fireworks Nexus Auto) working from Franco's written operating rules (`AGENTS.md`): the laptop hub wrote the core product, the contract, tests and documents; a second agent on the DGX Spark wrote the Linux agent and Dota work; a third on the Mac Mini works from the same contract. Franco wrote the requirements, set the rules, and records the demo in his own voice — no synthetic voice or AI-generated video is produced by the project.
 
 ## Layout
 
 ```
-AGENTS.md, PROGRESS.md, DECISIONS.md     operating rules, build log, decisions
-docs/RESULTS.md                          every measured number with its command
-docs/DEMO_SCRIPT.md, SUBMISSION.md       demo shot list, submission draft
-docs/SETUP_MAC.md, SETUP_SPARK.md, SETUP_DOTA.md, IPHONE_MIRRORING.md
-src/mirx/                           the package (see Architecture)
-tests/                                   offline tests; browser/windows ones are marked and skipped when unavailable
-scripts/                                 smoke test, parallel fleet, Dota live, meeting live, demo/stop
-samples/                                 saved public match, hero/item tables, fictional meeting transcript
+AGENTS.md, CLAUDE.md, PROGRESS.md, DECISIONS.md   operating rules, build log, decisions
+docs/RESULTS.md                                   every measured number with its command and machine
+docs/SUBMISSION.md, DEMO_SCRIPT.md, REAL_APPS.md  entry-form text, demo shot lists, real-app candidates
+docs/fleet/                                       contract, plans, machine status, WITH_FRANCO.md
+docs/SETUP_MAC.md, SETUP_SPARK.md, SETUP_DOTA.md, IPHONE_MIRRORING.md, THIRD_PARTY.md
+src/mirx/                                         the package (see Architecture)
+tests/                                            offline tests; browser/windows/mac/linux ones are marked and skipped when unavailable
+scripts/                                          demo, stop, install_check, fleet_check, fleet_demo_check, first_action, picture_mode, secret_scan, parallel fleet, Dota/meeting live
+samples/                                          saved public match, hero/item tables, fictional meeting transcript
 ```
-
-## Speech input
-
-The cockpit's microphone button uses the browser's built-in speech recognition to fill the task box; you review the text and tap Run. Typing always works. In Chrome the browser may send the audio to its own recognizer service; Mirx sends nothing extra. Not tested with a real microphone yet.

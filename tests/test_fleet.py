@@ -139,3 +139,46 @@ def test_cockpit_keeps_token_in_local_storage_and_clears_the_address_bar(tmp_pat
     finally:
         server.should_exit = True
         thread.join(timeout=5)
+
+
+def test_fleet_demo_check_expected_machines_and_missing(tmp_path):
+    from mirx import ledger as ledger_mod
+    from mirx.agent_runner import Runner
+    from mirx.router import Router
+    port = _free_port()
+    app = create_app(db_path=tmp_path / "fd.sqlite3", token=TOKEN)
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    runner = None
+    try:
+        for _ in range(100):
+            if server.started:
+                break
+            time.sleep(0.05)
+        url = f"http://127.0.0.1:{port}"
+        client = DispatcherClient(url, TOKEN)
+        runner = Runner(client, "mock", "laptop-a", dry_run=True, runs_dir=tmp_path / "r",
+                        router=Router(ledger_mod.Ledger(tmp_path / "r" / "l.jsonl", machine="laptop-a"), client=None, prices={}))
+        rth = threading.Thread(target=runner.loop, kwargs={"idle_timeout": 30}, daemon=True)
+        rth.start()
+        for _ in range(100):
+            if any(m["name"] == "laptop-a" and m["online"] for m in client._call("GET", "/api/machines")):
+                break
+            time.sleep(0.05)
+        env = dict(os.environ, FLEET_URL=url, FLEET_TOKEN=TOKEN)
+        out = subprocess.run([sys.executable, str(ROOT / "scripts" / "fleet_demo_check.py"), "--expect", "laptop-a"],
+                             capture_output=True, text=True, env=env, timeout=60)
+        assert out.returncode == 0, out.stdout + out.stderr
+        assert "FLEET DEMO CHECK PASS" in out.stdout and "laptop-a" in out.stdout and "done" in out.stdout
+        assert TOKEN not in out.stdout
+        out2 = subprocess.run([sys.executable, str(ROOT / "scripts" / "fleet_demo_check.py"), "--expect", "laptop-a,ghost", "--wait", "2"],
+                              capture_output=True, text=True, env=env, timeout=60)
+        assert out2.returncode == 1 and "FLEET DEMO CHECK FAIL" in out2.stdout and "not registered" in out2.stdout
+        runner._stop = True
+        rth.join(timeout=5)
+    finally:
+        if runner is not None:
+            runner._stop = True
+        server.should_exit = True
+        thread.join(timeout=5)

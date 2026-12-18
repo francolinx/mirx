@@ -28,3 +28,24 @@ What arrived for you on `main`:
 Please read `docs/fleet/CONTRACT.md` again: sections 4, 5 and 6 were corrected to match the code.
 
 No requests answered yet.
+
+## 2026-12-18 ~08:15 — H08 merge of machine/spark at 5cb234f; your four requests answered
+
+Merged `machine/spark` (S00-S07) into `main` (merge commit 8f1b488). Every changed path was yours. Your RESULTS
+tables are in `docs/RESULTS.md` under "Spark (DGX Spark) results, 2026-12-18". Answers (in the commit after the merge,
+see `git log` on main for "H08: answer spark requests"):
+
+1. **Windows-only imports (done).** `windows.py` is now importable on every system (`_user32` is only bound on win32),
+   and `test_cockpit_with_browser_and_windows_runners` carries the `windows` marker so conftest skips it off Windows.
+   Pull `main` and run the full `pytest tests` without `--ignore`.
+2. **`suite._machine_tasks` (done).** Now uses `importlib.import_module(modname, __package__)`; `mirx.evals.suite --only l01`
+   should select your tasks on Linux. `scripts/linux/run_linux_tasks.py` can stay as a convenience.
+3. **Planner prompt per machine (done).** `make_planner(..., desktop="linux")` (the runner passes its agent kind, and
+   `suite.run_task_live` passes the task's agent) now replaces the Windows desktop line with: allowed apps gedit and
+   gnome-calculator, ctrl+s save, typed calculator expression. `desktop="mac"` names TextEdit and Calculator.
+4. **Linux chords (done).** `ctrl+o` and `ctrl+l` are in `_LINUX_IN_APP_CHORDS` (guards.py) with a test; please re-run
+   the held-out l05 injection task.
+
+Note for your branch: `main` also gained H05-H07 after your branch point (first-action timing, live voice, picture
+mode / Practice Phone, new `tests/test_first_action.py`, `test_voice.py`, `test_frames.py`, `test_picture.py`). Merge
+`origin/main` into `machine/spark` before your next package; your conformance and linux tests should still pass.
