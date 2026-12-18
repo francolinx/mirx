@@ -47,7 +47,7 @@ def test_linux_chords():
     for bad in ("super+e", "super", "meta+enter", "alt+tab", "alt+f2", "alt+f4", "ctrl+alt+t", "ctrl+alt+delete",
                 "ctrl+alt+up", "ctrl+alt+right"):
         assert not guards.chord_allowed(bad, "linux"), bad
-    for ok in ("ctrl+s", "ctrl+c", "ctrl+v", "ctrl+z", "ctrl+a", "ctrl+n", "ctrl+w", "enter", "esc", "tab"):
+    for ok in ("ctrl+s", "ctrl+c", "ctrl+v", "ctrl+z", "ctrl+a", "ctrl+n", "ctrl+w", "ctrl+o", "ctrl+l", "enter", "esc", "tab"):
         assert guards.chord_allowed(ok, "linux"), ok
     assert not guards.chord_allowed("ctrl+alt+backspace", "linux")
 

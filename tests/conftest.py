@@ -60,6 +60,14 @@ def pytest_collection_modifyitems(config, items):
     ok = {"windows": _windows_ok(), "mac": _mac_ok(), "linux": _linux_ok()}
     here = current_system()
     for item in items:
+        # machine-owned test folders run only on that machine (e.g. tests/linux builds LinuxAgent)
+        path = str(getattr(item, "path", "")).replace("\\", "/")
+        if "/tests/linux/" in path and here != "linux":
+            item.add_marker(pytest.mark.skip(reason="Linux agent tests run on Linux only"))
+            continue
+        if "/tests/mac/" in path and here != "mac":
+            item.add_marker(pytest.mark.skip(reason="macOS agent tests run on macOS only"))
+            continue
         marks = set(SYSTEM_MARKERS) & {m.name for m in item.iter_markers()}
         if marks:
             if here not in marks or not ok[here]:

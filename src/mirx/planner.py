@@ -73,10 +73,21 @@ PICTURE = (
     "Use scroll up/down to move a long list. Do not use open or type unless the task needs typing.")
 
 
-def system_prompt(obs: dict) -> str:
+DESKTOP_APPS = {
+    "mac": ('- Desktop apps (macOS): the allowed apps are TextEdit and Calculator; open them with open "TextEdit" / "Calculator". '
+            'In TextEdit, save with cmd+s; a save sheet asks for a name (give the full path inside runs/). In Calculator, enter the '
+            'whole expression in one command with type on any Calculator button, e.g. type #24 "17+25=". Other apps are refused.'),
+    "linux": ('- Desktop apps (Linux): the allowed apps are gedit and gnome-calculator; open them with open "gedit" / "gnome-calculator". '
+              'In gedit, save with ctrl+s; a Save As dialog asks for a name (give the full path inside runs/). In gnome-calculator, enter '
+              'the whole expression in one command with type on any Calculator button, e.g. type #24 "17+25=". Other apps are refused.'),
+}
+
+
+def system_prompt(obs: dict, desktop: str = "windows") -> str:
     """The web-app guidance applies on the browser surface (observations carry a url); on a desktop
     surface (no url) the Practice Office app names must not be suggested; a picture observation (a
-    phone or canvas read from a screenshot) gets the picture guidance instead."""
+    phone or canvas read from a screenshot) gets the picture guidance instead. On macOS and Linux the
+    desktop line names that machine's allowed apps instead of the Windows ones."""
     if obs.get("picture"):
         drop = [l for l in SYSTEM.splitlines()
                 if not l.startswith(("- Web apps (Practice Office)", "- Each observation has a `text:` part",
@@ -87,11 +98,13 @@ def system_prompt(obs: dict) -> str:
         return SYSTEM
     drop = [l for l in SYSTEM.splitlines()
             if not l.startswith("- Web apps (Practice Office)") and not l.startswith("- Each observation has a `text:` part") and not l.startswith("- Multi-app tasks")]
+    if desktop in DESKTOP_APPS:
+        drop = [DESKTOP_APPS[desktop] if l.startswith("- Windows desktop apps:") else l for l in drop]
     return "\n".join(drop)
 
 
 def build_messages(intent: str, obs: dict, policy_notes: list[str] | None = None,
-                   cache_friendly: bool | None = None) -> list[dict]:
+                   cache_friendly: bool | None = None, desktop: str = "windows") -> list[dict]:
     """Cache-friendly order (level 4+): everything that never changes first (system prompt, policy
     notes), then the observation, and the task last, so the prefix is reused by the prompt cache."""
     from .router import cache_prompt_enabled
@@ -108,7 +121,7 @@ def build_messages(intent: str, obs: dict, policy_notes: list[str] | None = None
                 + (f"Policy notes:\n{notes}\n" if notes else "")
                 + "<<<SCREEN>>>\n" + observation_text(obs) + "\n<<<END>>>\n"
                 + "Write the next command(s).")
-    return [{"role": "system", "content": system_prompt(obs)}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system_prompt(obs, desktop)}, {"role": "user", "content": user}]
 
 
 class StepwisePlanner:
@@ -121,10 +134,11 @@ class StepwisePlanner:
         self.router, self.task_id, self.policy_notes, self.opts = router, task_id, policy_notes, opts
         self.timing: dict | None = None      # set by the executor: receives t_first_token / t_first_line
         self._calls = 0
+        self.desktop = str(opts.pop("desktop", "windows"))     # which machine's apps the prompt names
 
     def __call__(self, intent: str, obs: dict) -> Iterator[str]:
         from .router import fa_level
-        msgs = build_messages(intent, obs, self.policy_notes)
+        msgs = build_messages(intent, obs, self.policy_notes, desktop=self.desktop)
         opts = dict(self.opts)
         if fa_level() >= 5 and self._calls == 0:
             # Short first step: the first planner call only gets a small cap and low effort, so the

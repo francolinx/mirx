@@ -70,6 +70,7 @@ class ScriptModel:
         return gen()
 
 
+@pytest.mark.windows          # builds a WindowsAgent: runs on Windows only (skipped elsewhere by conftest)
 def test_cockpit_with_browser_and_windows_runners(tmp_path):
     from mirx.agents.browser import BrowserAgent
     from mirx.agents.windows import WindowsAgent

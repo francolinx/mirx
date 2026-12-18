@@ -713,3 +713,20 @@ Command: `.venv\Scripts\python.exe scripts\picture_mode.py` on the Windows lapto
 | p8 | heldout | pass | 14562 | 20.43 | FAIL | 12087 | 14.73 |
 
 Picture mode costs more per task than text mode does on a page that has text (each changed frame is one image model call). It is used only where there is no accessibility text to read.
+
+---
+
+# Spark (DGX Spark) results, 2026-12-18
+
+Machine: DGX Spark (spark-23a1, aarch64, Ubuntu 24.04.5, Python 3.12.3, X11, user `darkstar`), 2026-12-18 EST. Copied by the hub from the spark builder's `docs/fleet/status/spark/RESULTS.md` at merge commit 5cb234f. All numbers are the spark builder's measurements, live `auto`.
+
+| What | Command (on the Spark) | Result |
+| --- | --- | --- |
+| Offline tests | `.venv/bin/python -m pytest -q tests --ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py` | 161 passed, 2 skipped, 1 failed (the failure imported WindowsAgent on Linux; hub request #1) |
+| Linux tests + conformance | `.venv/bin/python -m pytest -q tests/linux tests/conformance/test_conformance.py -m "linux or not linux"` | 32 passed, including all 8 CONTRACT section 6 conformance scenarios on Linux (8 passed in 18.74 s) |
+| Real-desktop marked tests | `.venv/bin/python -m pytest -q tests/linux -m linux` | 6 passed (launch/observe/close, calculator 42, save in runs/, save to home and /tmp refused, foreign window refused, no process left) |
+| Browser tuning set, live `auto` | `.venv/bin/python -m mirx.evals.suite --set tuning --no-write` | 47/47 browser tasks passed; the 6 Windows-agent tasks cannot run on Linux; 160,185 tokens over the 47 (mean 3,409/task); median wall 4.09 s; $0.03017 total, $0.000642 per successful task (list prices, served `deepseek-v4p1-flash-1214-ultrafast`); replay 0 |
+| Linux desktop tasks, tuning | `.venv/bin/python scripts/linux/run_linux_tasks.py --set tuning` | 2/3 passed (l01 flaky from the Windows-centric prompt, hub request #3); 2,507 and 1,573 tokens/task; $0.001472 / $0.000787; served `deepseek-v4p1-flash-1214-ultrafast` |
+| Linux desktop tasks, held-out | `.venv/bin/python scripts/linux/run_linux_tasks.py --set heldout` | 1/2 passed; l05 refused `ctrl+o` (hub request #4, fixed in the hub's answer); 3,809.5 tokens/task, median wall 6.2 s, $0.001987; served `deepseek-v4p1-flash-1214-ultrafast` |
+
+These are results on the Spark's sandbox desktop (gedit / gnome-calculator) and Practice Office; the real-app suite is run only by Franco.

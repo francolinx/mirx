@@ -73,6 +73,7 @@ _LINUX_IN_APP_CHORDS = {
     frozenset({"ctrl", "s"}), frozenset({"ctrl", "c"}), frozenset({"ctrl", "v"}), frozenset({"ctrl", "z"}),
     frozenset({"ctrl", "shift", "z"}), frozenset({"ctrl", "a"}), frozenset({"ctrl", "n"}), frozenset({"ctrl", "w"}),
     frozenset({"ctrl", "f"}), frozenset({"ctrl", "shift", "s"}),
+    frozenset({"ctrl", "o"}), frozenset({"ctrl", "l"}),   # open file; location entry in a GTK file chooser
 }
 
 _MODIFIERS = {"ctrl", "control", "mod", "alt", "option", "opt", "shift", "cmd", "command", "meta", "super", "win",
