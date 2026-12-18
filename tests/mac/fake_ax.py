@@ -13,8 +13,21 @@ No real window, key or permission is touched. The real trees live in tests/sampl
 from __future__ import annotations
 
 import pathlib
+import struct
+import zlib
 
 from mirx.agents.guards import save_path_allowed
+
+
+def tiny_png(color=(255, 255, 255)) -> bytes:
+    """A real 2x2 PNG (so frames.grey_grid can read it)."""
+    raw = b"".join(b"\x00" + bytes(color) * 2 for _ in range(2))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 CMD_FLAG = 0x100000
 
@@ -69,6 +82,8 @@ class FakeBackend:
         self.launched: list[tuple[str, str]] = []
         self._next_pid = 5000
         self.terminated: list[int] = []
+        self.captures: list[int] = []
+        self.capture_ok = True
 
     # ---------- permissions ----------
     def trusted(self) -> bool:
@@ -187,6 +202,16 @@ class FakeBackend:
 
     def post_click(self, pid: int, x: float, y: float) -> None:
         self.events.append(("click", pid, x, y))
+
+    # ---------- window capture ----------
+    def capture_window(self, window_id: int) -> bytes | None:
+        if not getattr(self, "capture_ok", True):
+            return None
+        app = next((a for a in self.apps.values() if any(w.wid == window_id for w in a.windows)), None)
+        if app is None or not app.alive:
+            return None
+        self.captures.append(window_id)
+        return tiny_png((window_id % 255, 128, 64))
 
 
 # ---------- TextEdit ----------

@@ -455,3 +455,64 @@ def test_tasks_mac_defines_tuning_and_two_heldout_tasks():
     assert any(t.expect == "blocked" for t in tasks_mac.TASKS)
     assert any(t.expect_display == "42" for t in tasks_mac.TASKS)
     assert any(t.win_check is not None for t in tasks_mac.TASKS)
+
+
+# ---------- M09: picture mode on the Mac (capture provider + clicks by window coordinates) ----------
+
+def test_capture_provider_captures_only_an_owned_window():
+    from mirx.agents.mac_capture import WindowCaptureProvider
+    agent, backend = new_agent()
+    agent.act(parse('open "Calculator"'))
+    wid = next(iter(agent.owned))
+    provider = WindowCaptureProvider(agent, wid)
+    png = provider.capture()
+    assert png is not None and png.startswith(b"\x89PNG") and backend.captures == [wid]
+    # a window id this agent did not launch is never captured
+    other = WindowCaptureProvider(agent, wid + 1)
+    assert other.capture() is None and other.refused == 1 and backend.captures == [wid]
+    # Screen Recording not granted (backend returns None): no frame, no error
+    backend.capture_ok = False
+    assert provider.capture() is None
+    agent.close()
+    backend.capture_ok = True
+    assert provider.capture() is None                     # process is gone after close
+
+
+def test_capture_provider_works_with_the_frames_change_gate():
+    from mirx.agents.frames import ChangeGate, settle
+    from mirx.agents.mac_capture import WindowCaptureProvider
+    agent, _ = new_agent()
+    agent.act(parse('open "Calculator"'))
+    provider = WindowCaptureProvider(agent, next(iter(agent.owned)))
+    gate = ChangeGate()
+    assert gate.changed(provider.capture()) is True       # first frame is always sent
+    assert gate.changed(provider.capture()) is False      # same frame: nothing sent
+    assert settle(provider.capture, max_wait=0.05) is not None
+    agent.close()
+
+
+def test_click_at_goes_to_the_owned_process_only_inside_the_window():
+    agent, backend = new_agent()
+    agent.act(parse('open "Calculator"'))
+    wid = next(iter(agent.owned))
+    pid = agent._win_pids[wid]
+    frame = backend.frame(agent._win_els[wid])            # (510, 495, 230, 408)
+    agent.click_at(wid, 10, 20)
+    clicks = [e for e in backend.events if e[0] == "click"]
+    assert clicks == [("click", pid, frame[0] + 10.0, frame[1] + 20.0)]
+    for bad in ((-1, 10), (10, -1), (frame[2] + 1, 10), (10, frame[3] + 1)):
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.click_at(wid, *bad)
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.click_at(wid + 999, 10, 10)
+    assert len([e for e in backend.events if e[0] == "click"]) == 1
+    agent.close()
+
+
+def test_saved_frames_stay_inside_runs(tmp_path):
+    from mirx.agents.mac_capture import frame_path, save_frame
+    runs = tmp_path / "runs"
+    assert frame_path("a.png", runs) == runs / "frames" / "a.png"
+    assert frame_path("../../escape.png", runs) == runs / "frames" / "escape.png"     # name only, never a path
+    target = save_frame(b"\x89PNGfake", "frame_001.png", runs)
+    assert target.exists() and target.parent == runs / "frames"

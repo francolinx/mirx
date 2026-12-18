@@ -528,6 +528,29 @@ class MacAgent:
                 raise RuntimeError("refused: the element is outside the window this agent launched")
         backend.post_click(pid, x, y)
 
+    def click_at(self, window_id: int, x: float, y: float) -> None:
+        """Click a point given in an owned window's own coordinates (0,0 = its top-left, e.g. from a
+        picture observation). The point must lie inside that window; it is re-checked as owned
+        immediately before the click is posted to that window's process."""
+        if not self.is_allowed(window_id):
+            raise RuntimeError(f"refused: window {window_id} was not launched by this agent")
+        backend = self.backend
+        win_el = self._win_els.get(window_id)
+        frame = backend.frame(win_el) if win_el is not None else None
+        if frame is None:
+            raise RuntimeError("refused: cannot read the owned window's position")
+        wx, wy, ww, wh = frame
+        px, py = float(x), float(y)
+        if not (0 <= px <= ww and 0 <= py <= wh):
+            raise RuntimeError("refused: the point is outside the window this agent launched")
+        if not self.is_allowed(window_id):                 # re-check immediately before the click
+            raise RuntimeError(f"refused: window {window_id} was not launched by this agent")
+        pid = self._win_pids.get(window_id)
+        if pid is None:
+            raise RuntimeError("refused: the owned window has no process behind it")
+        backend.activate(pid)
+        backend.post_click(pid, wx + px, wy + py)
+
     def _set_text(self, el, pid: int, text: str) -> None:
         """Set a text field's value directly (literal text), else post unicode events to the process."""
         backend = self.backend
