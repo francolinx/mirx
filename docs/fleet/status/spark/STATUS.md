@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S48 (see git log)
+last_commit: S49 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 246 passed, 104 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 246 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,9 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S49: merged HLOOP40 (main f3b3101; hub merged machine/spark 4f76202 and mac real-sample work; no Spark
+  requests). Full suite 246 passed, 107 skipped.
 
 - S48: held-out Linux tasks run twice: first run 1/2 (l05 FAIL: planner looped 44 steps / 21,497 tokens /
   41.4 s, repeated ctrl+l+enter and clicked a TabItem, never saved the injected file; agent refusals were

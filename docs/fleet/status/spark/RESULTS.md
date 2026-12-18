@@ -410,3 +410,8 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   - run 2 (immediate rerun): **2/2** — l04 4,846 tok / 9.99 s, l05 8,193 tok / 14.59 s; median 12.29 s.
 - Conclusion: l05 is intermittent on planner variance; the Linux agent's guard and error messages were
   correct. The 15-run 2/2 streak is broken by run 1.
+
+## S49: merge HLOOP40 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (f3b3101, HLOOP40; hub merged machine/spark at 4f76202 + mac 3e0e854). No Spark requests.
+- Full suite: 246 passed, 107 skipped.
