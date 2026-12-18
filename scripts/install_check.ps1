@@ -26,7 +26,6 @@ $script:failed = 0
 function Step([string]$name, [bool]$ok, [string]$detail = "") {
     if ($ok) { Write-Host ("PASS  {0}{1}" -f $name, $(if ($detail) { " - $detail" } else { "" })) }
     else { Write-Host ("FAIL  {0}{1}" -f $name, $(if ($detail) { " - $detail" } else { "" })); $script:failed++ }
-    return $ok
 }
 
 # 1. python + venv
