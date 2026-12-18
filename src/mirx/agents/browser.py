@@ -93,9 +93,8 @@ class BrowserAgent:
         self.live_enabled = (os.environ.get("MIRX_LIVE", "1") != "0") if live is None else live
         self._live = None
         self.last_live: dict | None = None
-        self._live_cdp = None
-        self._live_browser = None
-        self._live_pw = None
+        self._live_ws = None
+        self._live_cdp_id = 0
         self._last_action_at = 0.0
         self._canvas_box: tuple[int, int, int, int] | None = None
 
@@ -170,16 +169,29 @@ class BrowserAgent:
             self._picture_offset = (0, 0)
 
     def _live_capture(self) -> bytes | None:
-        """Called from the live thread: a CDP screenshot of this agent's own page (crop to the canvas)."""
-        if self._live_cdp is None:
-            from playwright.sync_api import sync_playwright
-            self._live_pw = sync_playwright().start()
-            self._live_browser = self._live_pw.chromium.connect_over_cdp(f"http://127.0.0.1:{self._cdp_port}")
-            ctx = self._live_browser.contexts[0]
-            page = ctx.pages[0]
-            self._live_cdp = ctx.new_cdp_session(page)
-        data = self._live_cdp.send("Page.captureScreenshot", {"format": "png"})
-        png = base64.b64decode(data["data"])
+        """Called from the live thread: a raw Chrome DevTools screenshot of this agent's own page, over a
+        plain websocket (Playwright's sync API is main-thread only; a second Playwright in this thread
+        fought the main thread's event loop). Cropped to the canvas when the page is one canvas."""
+        import json as _json
+        import urllib.request
+        if self._live_ws is None:
+            targets = _json.loads(urllib.request.urlopen(f"http://127.0.0.1:{self._cdp_port}/json/list", timeout=3).read())
+            pages = [t for t in targets if t.get("type") == "page" and t.get("webSocketDebuggerUrl")]
+            if not pages:
+                raise RuntimeError("no CDP page target")
+            target = next((t for t in pages if str(t.get("url", "")).startswith(self.base_url)), pages[0])
+            from websockets.sync.client import connect
+            self._live_ws = connect(target["webSocketDebuggerUrl"], max_size=50_000_000, legacy=True)   # kept open across frames
+            self._live_cdp_id = 0
+        self._live_cdp_id += 1
+        want = self._live_cdp_id
+        self._live_ws.send(_json.dumps({"id": want, "method": "Page.captureScreenshot", "params": {"format": "png"}}))
+        png = None
+        while True:
+            msg = _json.loads(self._live_ws.recv(timeout=10))
+            if msg.get("id") == want:
+                png = base64.b64decode(msg["result"]["data"])
+                break
         box = self._canvas_box
         if box:
             from PIL import Image
@@ -209,13 +221,12 @@ class BrowserAgent:
             self.last_live = {"frames_captured": live.frames_captured, "frames_sent": live.frames_sent,
                               "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
             self._live = None
-        for closer in (self._live_browser, self._live_pw):
-            try:
-                if closer is not None:
-                    closer.close() if closer is self._live_browser else closer.stop()
-            except Exception:  # noqa: BLE001
-                pass
-        self._live_cdp, self._live_browser, self._live_pw = None, None, None
+        try:
+            if self._live_ws is not None:
+                self._live_ws.close()
+        except Exception:  # noqa: BLE001
+            pass
+        self._live_ws = None
 
     def _observe_image(self) -> dict:
         """Picture mode: screenshot of this page -> change gate -> at most one observe_image call.

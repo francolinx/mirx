@@ -171,3 +171,24 @@ def test_newest_only_drops_an_older_unsent_frame():
     slot.put(b)
     slot.put(c)
     assert slot.take() == c and slot.take() is None
+
+
+def test_live_stream_ignores_an_unreadable_frame_and_resends():
+    from mirx.router import RouteResult
+    replies = iter(["", '{"app": "Home", "controls": [{"label": "Button: Settings", "x": 1, "y": 2}], "text": "Home"}'])
+    calls = []
+
+    class FlakyRouter:
+        def call(self, kind, messages, **kw):
+            calls.append(kw.get("label"))
+            return RouteResult(next(replies), "m-auto", 50, 5, 0, 20, 0.0001)
+
+    seq = iter([png("black")] * 40)
+    live = frames.LiveStream(FlakyRouter(), lambda: next(seq, None), task_id="t", interval=0.01)
+    live.start()
+    end = time.time() + 5
+    while time.time() < end and live.frames_sent < 1:
+        time.sleep(0.02)
+    live.stop()
+    assert live.frames_sent == 1 and live.errors >= 1 and len(calls) >= 2      # unreadable reply not kept; frame resent
+    assert live.fresh()["elements"]["#1"].startswith("Button: Settings")

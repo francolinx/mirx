@@ -191,6 +191,11 @@ class LiveStream:
                 except Exception:  # noqa: BLE001
                     self.errors += 1
                     obs = None
+                if obs is not None and not obs.get("elements"):
+                    obs = None                  # unreadable reply (e.g. blank canvas at start): try the next frame
+                    self.gate.reset()
+                if obs is None:
+                    self.errors += 1
                 if obs is not None:
                     obs = dict(obs, picture=True)
                     with self._lock:
