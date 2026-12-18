@@ -497,3 +497,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
     #8 (the document) and looped through the decider), l05 PASS (7,861 tok / 21.61 s).
   - run 3: **2/2** — l04 5,100 tok / 14.3 s, l05 10,906 tok / 33.92 s.
 - All failures were planner/decider loops; the Linux agent's refusals and observations were correct.
+
+## S60: merge HLOOP61 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (cc799a1, HLOOP61; hub merged machine/spark 65e06cc and 85bce6b). NOTES unchanged.
+- Full suite: 248 passed, 107 skipped.
+
+## S61: conformance and Dota one-command sim (2026-12-18, spark-23a1)
+
+- `pytest tests/conformance/test_conformance.py -m linux`: 8 passed (20.79 s).
+- `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
