@@ -6,8 +6,9 @@ strategist bridge and a big readable status page to sit beside the game in a rec
 - Page (no token, loopback only)   http://127.0.0.1:<port>/
 - Machine-readable status          http://127.0.0.1:<port>/status
 
-The page shows the latest tip, the current team intent, the game clock, and for each model call the
-served model, tokens and cost. It reads only the local receiver state and the local bridge stats.
+The page shows the latest tip, the current team intent, the game clock, how fast each strategy
+decision came back (last, median and per decision), and for each model call the served model,
+tokens and cost. It reads only the local receiver state and the local bridge stats.
 
     GSI_TOKEN=... BOT_TOKEN=... .venv/bin/python scripts/linux/coach_page.py --port 8780
 """
@@ -38,14 +39,15 @@ PAGE = """<!doctype html>
 <html><head><meta charset="utf-8"><title>Mirx Dota coach</title>
 <style>
  body { margin: 0; background: #101418; color: #f2f5f7; font-family: system-ui, sans-serif; }
- .wrap { padding: 28px 36px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; }
+ .wrap { padding: 26px 34px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; }
  .big { font-size: 64px; font-weight: 800; line-height: 1.1; }
- .label { font-size: 20px; color: #8fa3b3; text-transform: uppercase; letter-spacing: 1px; margin-top: 18px; }
- .tip { font-size: 46px; font-weight: 700; color: #ffe07a; margin-top: 8px; }
- .intent { font-size: 52px; font-weight: 800; color: #7fe0a8; margin-top: 8px; }
+ .label { font-size: 19px; color: #8fa3b3; text-transform: uppercase; letter-spacing: 1px; margin-top: 16px; }
+ .tip { font-size: 42px; font-weight: 700; color: #ffe07a; margin-top: 6px; }
+ .intent { font-size: 56px; font-weight: 800; color: #7fe0a8; margin-top: 6px; }
  .clock { font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums; }
- table { width: 100%; border-collapse: collapse; font-size: 19px; margin-top: 10px; }
- td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #26313a; }
+ .speed { font-size: 44px; font-weight: 800; color: #8cc8ff; margin-top: 6px; font-variant-numeric: tabular-nums; }
+ table { width: 100%; border-collapse: collapse; font-size: 18px; margin-top: 8px; }
+ td, th { text-align: left; padding: 5px 7px; border-bottom: 1px solid #26313a; }
  .small { font-size: 16px; color: #8fa3b3; }
 </style></head>
 <body><div class="wrap">
@@ -53,9 +55,13 @@ PAGE = """<!doctype html>
   <div class="label">Latest tip</div><div class="tip" id="tip">-</div>
   <div class="label">Current team intent</div><div class="intent" id="intent">-</div>
   <div class="label">Game clock</div><div class="clock" id="clock">-</div>
+  <div class="label">Decision speed (last / median)</div><div class="speed" id="speed">-</div>
   <div class="small" id="meta"></div>
  </div>
  <div>
+  <div class="label">Strategy decisions</div>
+  <table><thead><tr><th>clock</th><th>strategy</th><th>source</th><th>came back</th><th>served model</th></tr></thead>
+  <tbody id="decisions"></tbody></table>
   <div class="label">Model calls</div>
   <table><thead><tr><th>call</th><th>served model</th><th>tokens</th><th>cost</th><th>ms</th></tr></thead>
   <tbody id="calls"></tbody></table>
@@ -65,20 +71,26 @@ PAGE = """<!doctype html>
 <script>
 function fmtClock(s){ if(s===null||s===undefined) return '-'; s=Math.floor(s); const neg=s<0; s=Math.abs(s);
   return (neg?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function fmtSec(s){ return (s===null||s===undefined) ? '-' : Number(s).toFixed(2)+' s'; }
+function esc(t){ return String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 async function tick(){
   try {
     const s = await (await fetch('/status')).json();
     document.getElementById('tip').textContent = s.latest_tip ? s.latest_tip.text : 'waiting for a tip';
     document.getElementById('intent').textContent = s.intent || '-';
     document.getElementById('clock').textContent = fmtClock(s.clock);
+    document.getElementById('speed').textContent = fmtSec(s.last_latency_s) + ' / ' + fmtSec(s.median_latency_s);
     document.getElementById('meta').textContent =
       'hero ' + (s.hero || '-') + ' · gold ' + (s.gold ?? '-') + ' · posts ' + s.posts +
+      ' · strategy every ' + (s.strategy_interval_s ?? '-') + ' s' +
       (s.latest_tip ? ' · tip at ' + fmtClock(s.latest_tip.clock) : '');
-    const rows = (s.calls || []).slice().reverse().map(c =>
-      '<tr><td>' + c.label + '</td><td>' + (c.served_model || '-') + '</td><td>' + (c.tokens ?? '-') +
+    document.getElementById('decisions').innerHTML = (s.decisions || []).slice().reverse().map(d =>
+      '<tr><td>' + fmtClock(d.clock) + '</td><td>' + esc(d.intent) + '</td><td>' + esc(d.source) +
+      '</td><td>' + fmtSec(d.latency_s) + '</td><td>' + esc(d.served_model || '-') + '</td></tr>').join('');
+    document.getElementById('calls').innerHTML = (s.calls || []).slice().reverse().map(c =>
+      '<tr><td>' + esc(c.label) + '</td><td>' + esc(c.served_model || '-') + '</td><td>' + (c.tokens ?? '-') +
       '</td><td>' + (c.cost_usd === null || c.cost_usd === undefined ? 'not measured' : '$' + Number(c.cost_usd).toFixed(6)) +
       '</td><td>' + (c.latency_ms ?? '-') + '</td></tr>').join('');
-    document.getElementById('calls').innerHTML = rows;
   } catch (e) {}
 }
 tick(); setInterval(tick, 1000);
@@ -156,6 +168,10 @@ class CoachService:
                 "gold": st.get("gold"),
                 "posts": len(self.store.history), "age_s": self.store.age(),
                 "intent": self.strategist.intent, "intent_calls": self.strategist.calls,
+                "decisions": list(self.strategist.decisions),
+                "last_latency_s": self.strategist.last_latency_s,
+                "median_latency_s": self.strategist.stats()["median_latency_s"],
+                "strategy_interval_s": self.strategist.min_interval_s,
                 "latest_tip": self.latest_tip,
                 "calls": list(self.calls),
             }
@@ -198,6 +214,8 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8780)
     parser.add_argument("--interval", type=float, default=20.0, help="minimum seconds between coach tips")
     parser.add_argument("--every-n-posts", type=int, default=2)
+    parser.add_argument("--strategy-interval", type=float, default=5.0,
+                        help="seconds between Nexus strategy calls (default 5)")
     parser.add_argument("--ledger", default=str(ROOT / "runs" / "dota_coach_page.jsonl"))
     args = parser.parse_args()
     gsi_token = os.environ.get("GSI_TOKEN", "mirx-gsi")
@@ -205,7 +223,7 @@ def main() -> int:
     store = gsi.StateStore()
     led = Ledger(args.ledger, machine="coach-page")
     router = Router(led)
-    strategist = bridge.Strategist(router, led, min_interval_s=10.0, task_id="dota-bridge")
+    strategist = bridge.Strategist(router, led, min_interval_s=args.strategy_interval, task_id="dota-bridge")
     fleet_url = os.environ.get("FLEET_URL", "").strip()
     fleet_token = os.environ.get("FLEET_TOKEN", "").strip()
     poster = dispatcher_poster(fleet_url, fleet_token) if fleet_url and fleet_token else None

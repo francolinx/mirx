@@ -255,3 +255,19 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 5,991.5; median wall 11.7 s (l04 4,032 / 9.45 s; l05 7,951 / 13.95 s).
   Twelfth consecutive 2/2 on the held-out pair.
+
+## S35: Dota bridge end to end on the simulator (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/dota_sim_e2e.py --ticks 8 --tick 2 --strategy-interval 5`
+  (live `auto`, real `scripts/linux/coach_page.py` process on 127.0.0.1:18780, synthetic match; the game
+  was not launched). Result: **DOTA BRIDGE E2E: PASS**; output `runs/dota_sim_e2e.json`.
+- Bridge: 8 bot exchanges over 16 s -> 4 model decisions + 4 cached answers; all intents valid
+  (`farm` for this run); 0 fallbacks; served `deepseek-v4p1-flash-1214-ultrafast`; latency last
+  0.797 s / median 1.112 s (other run: 0.754-1.154 s per call); 4,279 tokens, $0.003216 for the
+  strategy calls; ledger `runs/dota_sim_e2e.jsonl` has one `strategy`/`team intent` row per call.
+- Coach page `/status` after the run: clock 810, intent `retreat` (previous run), decisions list with
+  clock/intent/source/latency/model, `median_latency_s` set, no token in the JSON or HTML; page HTML
+  has "Current team intent", "Game clock", "Decision speed", "Strategy decisions".
+- Tests: `tests/linux/test_dota_bridge_e2e.py` 6 passed (sync `/intent`, decision history, cached
+  no-decision, sim intent effects, Lua stub field match, in-process end-to-end); full suite 226 passed,
+  18 skipped.
