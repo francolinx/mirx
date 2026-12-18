@@ -5,8 +5,7 @@ and **B. the one-laptop fallback** (only this laptop; always works). Every claim
 measured number in `docs/RESULTS.md`.
 
 **Franco's priorities (18 Dec, morning):** speed and the demo first — **first action under 1 second from the end of
-speech, shown on screen** (median 973 ms, p90 1241, 20/20 with a scripted recognizer; the cockpit prints the measured
-first-action time on each task); **live mode** on by default during tasks (changed frames stream to Nexus, newest frame
+speech, shown on screen** (median 869-973 ms across samples — latest 10-run: 869 ms, p90 924; earlier 20-run: 973 ms, p90 1241 — 100% success with a scripted recognizer; the cockpit prints the measured first-action time on each task); **live mode** on by default during tasks (changed frames stream to Nexus, newest frame
 only, with the **Live $/min** tile in the cost meter); **voice** acts on the first safe command while Franco is still
 talking and keeps the correction rule; **real-app mode is the product** — his real apps, by voice, from the phone, with
 him present and the typed confirmation `I AM AT THE KEYBOARD`; the Spark's Dota bridge makes Nexus pick the strategy
