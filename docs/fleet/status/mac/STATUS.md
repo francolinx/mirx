@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP10 (launch speedup: desktop median ttfa 1563-1572 ms, 11/12 ok; MLOOP09 picture/live mode)
+last_commit: MLOOP11 (hub #4-#6 merged: open file inside runs/, cmd+n windows owned, live frames on text tasks; desktop ttfa median 1588 ms 6/6)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 240 passed, 57 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 90 passed (82 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
+tests_offline: 252 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 92 passed (84 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
 ready_to_merge: yes
-requests_open: 4 (items 1-2 answered on main; items 3-6 open)
+requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac desktop picture mode)
 
 # Mac builder status
 
@@ -62,6 +62,16 @@ requests_open: 4 (items 1-2 answered on main; items 3-6 open)
   TextEdit 625 -> ~385 ms. Desktop first-action re-measured twice: 5/6 median 1572 ms (p90 1947)
   and 6/6 median 1563 ms (p90 1851); combined 11/12, median ~1.56 s (was 2112 ms). Real tests:
   90 passed.
+
+- **MLOOP11 (2026-12-18 ~12:05–12:30 EST): hub #4–#6 merged.**
+  - `open "TextEdit" "<abs path inside runs/>"` (save_path_allowed + file must exist; real probe
+    opened a fixture); new windows of owned apps (`cmd+n`) become owned and active; vanished
+    windows dropped; live frames stream during text tasks too (64x64 grid).
+  - Held-out 3 runs: 1/2 each (h12 3/3; h11 0/3 now on planner behavior: relative path once,
+    open/cmd+n alternation otherwise). Tuning 4/4. Tests: mac+conformance 92 passed; offline 252.
+  - Live mode via real runner/dispatcher (6 runs): 6/6, median ttfa 1588 ms, p90 1724 ms;
+    24 live frame calls, 29630 tokens, $0.025759. Picture-mode probe: 49 captured, 1 sent,
+    $0.00110508; planner did not solve the task in picture mode.
 
 ## In progress
 

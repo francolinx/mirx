@@ -245,3 +245,35 @@ Combined after the fix: 11/12 succeeded, median ttfa about 1.56 s. Still above t
 the first token arrives at ~930-1200 ms and the first action (`open` launching the app) takes
 ~400-650 ms. The earlier pre-fix 6-run measurement (median 2112 ms, p90 4242 ms, 5/6) is kept
 above for comparison.
+
+## MLOOP11 — hub answers #4–#6 merged (2026-12-18 ~12:05–12:30 EST)
+
+- Merged `origin/main` at d7fd453 (HLOOP32): hub added `open "<App>" "<abs path inside runs/>"`,
+  the mac planner line ("type the text first, then cmd+s…"), and Mac live/picture wiring in
+  `suite.run_task_live` / `agent_runner.make_agent` (+ `--observe text|image`).
+- `MacAgent`: `open "TextEdit" "<abs path inside runs/>"` passes `save_path_allowed` and the file
+  must exist inside `runs/`, then launches the allow-listed app with the file (`open -na app path`);
+  relative paths and paths outside runs/ are refused before launch (real probe: TextEdit opened
+  `runs/fixtures/mac_open_probe.txt`, document showed "Tuesday"). New windows opened by an owned
+  process (`cmd+n` in TextEdit) are re-scanned into the owned set and become the active window;
+  windows that disappear are dropped. Live frames now also stream during text tasks (64x64 grid,
+  like Linux), as the hub's runner calls `start_live` whenever the agent has a router.
+- Tests: `tests/mac/ tests/conformance/` **92 passed**; offline `-m "not mac"` **252 passed,
+  79 skipped, 16 deselected**.
+- Held-out after the open-file support (3 runs): **1/2 each** — h12 3/3 passed; h11 0/3, now
+  failing on planner behavior rather than the guard: one run emitted the relative path
+  `runs/fixtures/mac_vendor_note.txt` (refused: guard needs the absolute path), the others
+  alternated `open "TextEdit" "<fixture>"` / `press cmd+n` between the vendor note and the new
+  document ("going back and forth between two screens" / "repeated command loop"). Not tuned on.
+- Mac tuning after the changes: 4/4 (t54 14326 tok / 23.1 s, t55 3737 / 3.8 s, t56 6747 / 3.7 s,
+  t57 instant).
+- Live mode through the real runner + dispatcher (`scripts/mac/first_action_desktop_mac.py`,
+  `--runs 6`, 2026-12-18 ~12:26 EST): **6/6 succeeded, median ttfa 1588 ms, p90 1724 ms**
+  (per-run 1729, 1228, 1724, 1299, 1635, 1541 ms), served `deepseek-v4p1-flash-1214-ultrafast`;
+  **24 live frame calls** during the 6 tasks, 29630 tokens, **$0.025759** (ledger
+  `runs/fa_desktop_mac/runner/ledger_mac-fa.jsonl`). A prior 6-run pass in the same session gave
+  median 1444 ms, p90 1791 ms.
+- Picture/live probe (`MacAgent(router, observe="image")`, live `auto`, Calculator task): live
+  stream captured 49 frames in ~15 s, change gate sent **1 frame** (1248 tokens, $0.00110508,
+  0 errors); the picture planner did not solve the Calculator task in that run (emitted `scroll
+  down` repeatedly and one click) — recorded as a planner/model limit in picture mode, not tuned.
