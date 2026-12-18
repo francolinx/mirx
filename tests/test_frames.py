@@ -46,11 +46,19 @@ def test_change_gate_catches_a_small_local_change():
         img = Image.new("RGB", (200, 200), "black")
         ImageDraw.Draw(img).rectangle([90, 90, 110, 110], fill=color)
         buf = io.BytesIO(); img.save(buf, format="PNG"); return buf.getvalue()
-    gate = frames.ChangeGate()                       # default thresholds
+    gate = frames.ChangeGate()                       # default grid and thresholds
     a, b = with_box("black"), with_box("white")
     assert gate.changed(a) is True
     assert gate.changed(a) is False
     assert gate.changed(b) is True                   # mean is tiny, but one cell changed: sent
+    # a small typed line in a large window (spark S37): a few cells change, the mean barely moves
+    big_a, big_b = png("black", (952, 799)), None
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (952, 799), "black")
+    ImageDraw.Draw(img).text((60, 40), "Mirx note 42", fill="white")
+    buf = io.BytesIO(); img.save(buf, format="PNG"); big_b = buf.getvalue()
+    g = frames.ChangeGate()
+    assert g.changed(big_a) is True and g.changed(big_b) is True
 
 
 def test_settle_waits_for_two_matching_frames():
