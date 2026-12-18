@@ -190,20 +190,26 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         return {"id": tid, "machine": machine, "status": "queued"}
 
     @app.get("/api/machines/{mid}/tasks/next")
-    @locked
-    def next_task(mid: str, request: Request, x_fleet_token: str | None = Header(None)):
+    def next_task(mid: str, request: Request, x_fleet_token: str | None = Header(None), wait: float = 0.0):
+        """Pull the next queued task. `wait` (seconds, max 2) long-polls: the runner gets a task the moment
+        it is queued instead of on the next poll tick (time to first action, and it wakes at once for voice)."""
         auth(x_fleet_token, request.query_params.get("token"))
-        conn.execute("UPDATE machines SET last_seen=?, status='idle' WHERE id=?", (now(), mid))
-        row = conn.execute("SELECT * FROM tasks WHERE machine=? AND status='queued' ORDER BY created LIMIT 1",
-                           (mid,)).fetchone()
-        if not row:
-            conn.commit()
-            return {"task": None}
-        conn.execute("UPDATE tasks SET status='running', updated=? WHERE id=?", (now(), row["id"]))
-        conn.execute("UPDATE machines SET status='busy', last_seen=? WHERE id=?", (now(), mid))
-        conn.commit()
-        return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid,
-                         "created": row["created"]}}       # created = t_submit (H05)
+        deadline = _time.time() + max(0.0, min(float(wait or 0.0), 2.0))
+        while True:
+            with db_lock:
+                conn.execute("UPDATE machines SET last_seen=?, status='idle' WHERE id=?", (now(), mid))
+                row = conn.execute("SELECT * FROM tasks WHERE machine=? AND status='queued' ORDER BY created LIMIT 1",
+                                   (mid,)).fetchone()
+                if row:
+                    conn.execute("UPDATE tasks SET status='running', updated=? WHERE id=?", (now(), row["id"]))
+                    conn.execute("UPDATE machines SET status='busy', last_seen=? WHERE id=?", (now(), mid))
+                    conn.commit()
+                    return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid,
+                                     "created": row["created"]}}       # created = t_submit (H05)
+                conn.commit()
+            if _time.time() >= deadline:
+                return {"task": None}
+            _time.sleep(0.02)
 
     @app.post("/api/tasks/{tid}/result")
     @locked
