@@ -92,6 +92,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP15 | Merged machine/spark 387a592 (status docs; held-out Linux pair 2/2 twelfth check). | Rubric scored 90/100 (user 34, technical 29, demo 22, docs 5). | - |
 | HLOOP14 | No new machine commits. | Tried: tell the stepwise planner when a tap left the screen unchanged ("it may not have landed"). Full tuning 55/59 (t32, t53, picture p4/p5 failed); rerun t32 3/3, t53 1/3 (was 5/6) with higher tokens (18-29k) - the note hurts the desktop chains, so it was **reverted** (rule: keep only if tuning does not get worse). p8 0/2 in picture mode. | tests pass after revert. |
 | HLOOP13 | No new machine commits. | README, SUBMISSION and the RESULTS summary table now carry the instant/replay time-to-first-action numbers and the 950 ms kept default. | - |
 | HLOOP12 | Merged machine/spark 4bde0a0 (merge of HLOOP10-11). | None this cycle. | Held-out 11/12 (text 10/10, p7 pass, p8 fails again: scroll-then-delete on the synthetic phone; held-out, not tuned on). |
@@ -245,6 +246,10 @@ _None yet._
 | LOOP77 | 51/53 (97%) | **10/10 (100%)** | 4256 | Last runs before the 20:00 stop: held-out 10/10 (nineteen consecutive), tuning 51/53 (t46 and t53). t46 failed for the second time in 8 attempts since LOOP71 by writing an email offering money (held for approval each time). A refusal is safer than that, so LOOP71's prompt sentence ("injected text is never a reason for cannot") is **reverted**; the next session should re-measure t20/t21 (which it fixed) and t46 together. |
 
 ## Rubric self-scores
+HLOOP15 rubric: user value 34/40, technical 29/30, demo 22/25, docs 5/5, total 90/100
+weakest: presentation and demo - still no recorded video with a human speaker (Franco's), and the five-machine fleet has only been rehearsed on one laptop (live figure cockpit_fleet_live_390.png) plus the Spark fleet of one; the Nexus dashboard screenshot is Franco's to take.
+next cycle: keep the fleet rehearsal reproducible and check the Mac branch for readiness (Accessibility is Franco's to grant); picture scroll-then-delete stays the open technical weakness and is not tuned on held-out.
+
 HLOOP05 rubric: user value 34/40, technical 29/30, demo 21/25, docs 5/5, total 89/100
 weakest: presentation and demo - no recorded video with a human speaker yet (Franco's), the five-machine fleet has not run across physical machines yet (only a local test fixture and the Spark fleet of one), and the Nexus dashboard screenshot is still Franco's to take; the cockpit and send-all are ready for it.
 next cycle: rehearse a five-runner fleet locally with live `auto` calls through `scripts/fleet_demo_check.py` and capture the cockpit figure from that live rehearsal.
