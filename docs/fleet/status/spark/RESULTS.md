@@ -497,3 +497,8 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
     #8 (the document) and looped through the decider), l05 PASS (7,861 tok / 21.61 s).
   - run 3: **2/2** — l04 5,100 tok / 14.3 s, l05 10,906 tok / 33.92 s.
 - All failures were planner/decider loops; the Linux agent's refusals and observations were correct.
+
+## S60: merge HLOOP61 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (cc799a1, HLOOP61; hub merged machine/spark 65e06cc and 85bce6b). NOTES unchanged.
+- Full suite: 248 passed, 107 skipped.
