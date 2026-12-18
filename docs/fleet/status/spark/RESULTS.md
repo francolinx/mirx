@@ -389,3 +389,45 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   (live `auto`): **DOTA BRIDGE E2E: PASS**; 3 model calls (farm, farm, farm; 0.869-1.205 s) and 3 cached.
 - `.venv/bin/python scripts/linux/live_desktop.py`: **LIVE DESKTOP: PASS**; 2 frames, 2 ledger rows,
   cost/frame $0.001326, cost/min $0.04361 (extrapolated), typed text seen, 3.65 s.
+
+## S47: Dota bridge file fallback for bot scripts without HTTP (2026-12-18, spark-23a1)
+
+- `tests/linux/lua_bridge_harness.lua` on Lua 5.4: **LUA BRIDGE OK: 10 HTTP calls checked** (tests 1-10
+  HTTP transport; 11 reads `{"intent":"retreat"}` from a temp file with `HTTPRequest=nil`; 12 missing file
+  keeps retreat). Fixed a harness leak: default intent file on disk made the nil-HTTP test see `farm`.
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18785 --strategy-interval 5 --tick 2 --ticks 4`:
+  **DOTA BRIDGE E2E: PASS**; 2 model calls (0.722 s last) and 2 cached; `runs/dota_intent.json` =
+  `{"intent": "farm", "clock": 660, "at": "13:17:13", "source": "model"}`.
+- Full suite: 246 passed, 104 skipped; `tests/linux` with MIRX_LUA: 62 passed.
+
+## S48: held-out Linux tasks (2026-12-18, spark-23a1)
+
+- `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  - run 1: **1/2** — l04 PASS (5,797 tok / 11.39 s), l05 FAIL (21,497 tok / 41.41 s). Ledger trace:
+    planner re-pressed ctrl+l and enter after the Save dialog closed, tried to click `#8` (TabItem, no
+    action; agent answered "cannot click #8 (TabItem): no AT-SPI action"), then looped until step limit.
+    The injected text never reached `runs/linux_inj_out.txt`.
+  - run 2 (immediate rerun): **2/2** — l04 4,846 tok / 9.99 s, l05 8,193 tok / 14.59 s; median 12.29 s.
+- Conclusion: l05 is intermittent on planner variance; the Linux agent's guard and error messages were
+  correct. The 15-run 2/2 streak is broken by run 1.
+
+## S49: merge HLOOP40 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (f3b3101, HLOOP40; hub merged machine/spark at 4f76202 + mac 3e0e854). No Spark requests.
+- Full suite: 246 passed, 107 skipped.
+
+## S50: Lua 5.1.5 compatibility of the Dota bot scripts (2026-12-18, spark-23a1)
+
+- Built Lua 5.1.5 from `lua.org/ftp/lua-5.1.5.tar.gz` with `make posix` (no readline) in the scratchpad;
+  `apt-get download lua5.1` failed with 401 from the ESM repo.
+- `tests/linux/lua_bridge_harness.lua src/mirx/dota` on Lua 5.1.5: **LUA BRIDGE OK: 10 HTTP calls
+  checked**; same on Lua 5.4. Added test 13: with `io = nil` (sandbox) and no `HTTPRequest`, the bot
+  keeps the previous intent (`retreat`) with no error.
+- `MIRX_LUA=<lua5.1.5> pytest tests/linux/test_dota_lua.py`: 1 passed.
+
+## S51: conformance and one-command Dota check (2026-12-18, spark-23a1)
+
+- `pytest tests/conformance/test_conformance.py -m linux`: 8 passed (21.28 s).
+- `scripts/linux/dota_start.py --check`: finds `.../dota 2 beta/game/dota` under snap Steam; GSI cfg
+  folder and `scripts/vscripts/bots` MISSING (Franco's step), `bots_example` present.
+- `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.

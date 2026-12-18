@@ -217,7 +217,9 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     store = gsi.StateStore()
     led = Ledger(ledger or (ROOT / "runs" / "dota_coach_page.jsonl"), machine="coach-page")
     router = Router(led)
-    strategist = bridge.Strategist(router, led, min_interval_s=strategy_interval, task_id="dota-bridge")
+    intent_file = os.environ.get("MIRX_DOTA_INTENT_FILE") or (ROOT / "runs" / "dota_intent.json")
+    strategist = bridge.Strategist(router, led, min_interval_s=strategy_interval, task_id="dota-bridge",
+                                   intent_file=intent_file)
     fleet_url = os.environ.get("FLEET_URL", "").strip()
     fleet_token = os.environ.get("FLEET_TOKEN", "").strip()
     poster = dispatcher_poster(fleet_url, fleet_token) if fleet_url and fleet_token else None

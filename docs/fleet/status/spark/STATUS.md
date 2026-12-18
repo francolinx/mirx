@@ -2,17 +2,39 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S46 (see git log)
+last_commit: S51 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 245 passed, 104 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 57 passed
+tests_offline: 246 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
 
 # Spark builder status
 
 ## Done
+
+- S51: conformance (linux) 8 passed; `dota_start.py --check` still finds the real snap Dota paths and
+  reports the GSI cfg folder and `bots/` as MISSING with exact steps; `dota_start.py --sim` PASS.
+
+- S50: Lua harness also run on Lua 5.1.5 (the game's Lua version; built from lua.org source with
+  `make posix` in the scratchpad, since the Ubuntu lua5.1 deb is behind ESM auth): **LUA BRIDGE OK**
+  on 5.1.5 and 5.4; added harness test 13 (sandboxed Lua with `io = nil` keeps the previous intent).
+
+- S49: merged HLOOP40 (main f3b3101; hub merged machine/spark 4f76202 and mac real-sample work; no Spark
+  requests). Full suite 246 passed, 107 skipped.
+
+- S48: held-out Linux tasks run twice: first run 1/2 (l05 FAIL: planner looped 44 steps / 21,497 tokens /
+  41.4 s, repeated ctrl+l+enter and clicked a TabItem, never saved the injected file; agent refusals were
+  correct); immediate rerun **2/2** (l04 4,846 tok / 9.99 s; l05 8,193 tok / 14.59 s; median 12.29 s).
+  Planner variance, not a Linux agent bug.
+
+- S47: Dota real-game fallback: `Strategist(intent_file=...)` (coach page writes `runs/dota_intent.json`
+  atomically on every decision; override with `MIRX_DOTA_INTENT_FILE`); `strategy_bridge.lua` reads that
+  file with `io.open` when `HTTPRequest` is missing/returns nil (`INTENT_FILE` at top; guarded by pcall;
+  missing file keeps previous intent). Lua harness tests 11-12 added (LUA BRIDGE OK); new Python test;
+  sim e2e PASS and wrote `{"intent":"farm","clock":660,"source":"model"}`. Docs updated in SETUP_DOTA
+  and DOTA_COACH (honest: untested inside the game). Full suite 246 passed, 104 skipped.
 
 - S46: merged HLOOP39 (main 0babab2; mac desktop first-action work, no Spark requests in NOTES_FOR_SPARK).
   Full suite 245 passed, 104 skipped; sim e2e re-check PASS (3 model calls 0.87-1.21 s, 3 cached);

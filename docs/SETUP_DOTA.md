@@ -148,13 +148,23 @@ yet.
      `.env`, paste the same value there (the file is in your game folder, outside the repo).
    - **HTTP helper:** Valve's example bot scripts ship no HTTP function. `strategy_bridge.lua`'s
      `transport()` uses a global `HTTPRequest(url, "POST", body, headers)` if your bot script
-     provides one; otherwise it returns `nil` and the bots keep the default intent. Adapt the
-     marked `[ADAPT]` functions (`build_state`, `transport`) to your bot script's own getters and
-     HTTP helper if it has them.
+     provides one.
+   - **File fallback:** if `HTTPRequest` is missing or returns nil, `strategy_bridge.lua` reads
+     `INTENT_FILE` (near the top of the file, default `/home/darkstar/mirx/runs/dota_intent.json`)
+     with `io.open`. The coach page (`dota_start.py`) rewrites that file atomically on every
+     strategy decision with `{"intent", "clock", "at", "source"}`; override the path with
+     `MIRX_DOTA_INTENT_FILE` for the coach page and `INTENT_FILE` in the Lua if the repo lives
+     elsewhere. If the game's Lua has no `io` or cannot read the file, the bots keep the previous
+     intent (`farm` at start). Whether the game process may read that path is untested; check the
+     coach page: a decision changing there is not proof the bot saw it, so watch the bots.
+   - Adapt the marked `[ADAPT]` functions (`build_state`, `transport`) to your bot script's own
+     getters and HTTP helper if it has them.
    - Offline checks on 2026-12-18: the harness `tests/linux/lua_bridge_harness.lua` ran both files
-     on Lua 5.4 with the Valve API functions stubbed and a fake `HTTPRequest` (10 HTTP calls checked:
+     on Lua 5.4 and on Lua 5.1.5 (the game's Lua version; built from source in a scratch folder on
+     this Spark) with the Valve API functions stubbed and a fake `HTTPRequest` (10 HTTP calls checked:
      state JSON, every intent's desires, cached answers, unknown answer, nil/error HTTP, missing
-     getters). They have **not** been run inside the game (Mirx never starts Dota 2).
+     getters, the intent-file fallback, a missing file and a sandbox without `io`). They have **not** been run inside
+     the game (Mirx never starts Dota 2).
 
 3. The scripted bots keep doing movement, last-hitting and spells; the model only chooses one team
    intent every few seconds. The Lua files are never executed by Mirx.

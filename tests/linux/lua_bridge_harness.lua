@@ -2,7 +2,7 @@
 -- Run with a Lua interpreter and the folder holding the two files:
 --   lua5.4 tests/linux/lua_bridge_harness.lua src/mirx/dota
 -- Stubs the Valve bot API functions used by the game's bots_example and a fake HTTPRequest.
--- Lua 5.1-compatible syntax (the game's Lua is 5.1; this was run on 5.4).
+-- Lua 5.1-compatible syntax (the game's Lua is 5.1; run on 5.1.5 and 5.4 on 2026-12-18).
 
 local dir = arg[1] or "src/mirx/dota"
 package.path = dir .. "/?.lua;" .. package.path
@@ -16,6 +16,9 @@ local function next_reply()
     local r = table.remove(replies, 1)
     return r or '{"intent":"farm"}'
 end
+
+-- Tests 1-10 exercise the HTTP transport only; the intent-file fallback is tested in 11-12.
+MIRX_INTENT_FILE = ""
 
 TEAM_RADIANT, TEAM_DIRE = 2, 3
 GetGameTime = function() return now end
@@ -146,5 +149,35 @@ near(UpdateFarmLaneDesires()[1], 1.0, "works without optional getters")
 has(calls[#calls].body, '"heroes_alive_radiant":5', "default heroes alive")
 has(calls[#calls].body, '"towers_alive_radiant":0', "default towers")
 has(calls[#calls].body, '"gold_advantage":0', "default gold")
+
+-- 11. no HTTPRequest: falls back to the intent file the coach page writes
+local tmp = os.tmpname()
+local fh = io.open(tmp, "w")
+fh:write('{"intent": "retreat", "clock": 200, "source": "model"}')
+fh:close()
+MIRX_INTENT_FILE = tmp
+HTTPRequest = nil
+now = 200
+near(UpdateFarmLaneDesires()[1], 0.8, "file fallback retreat farm")
+near(UpdatePushLaneDesires()[1], 0.0, "file fallback retreat push")
+near(UpdateRoshanDesire(), 0.0, "file fallback retreat roshan")
+
+-- 12. file missing: keeps previous intent, no error
+MIRX_INTENT_FILE = tmp .. ".missing"
+now = 210
+near(UpdateFarmLaneDesires()[1], 0.8, "missing file keeps retreat")
+near(UpdatePushLaneDesires()[1], 0.0, "missing file keeps retreat push")
+-- 13. sandboxed Lua without io: keeps previous intent, no error
+local fh2 = io.open(tmp, "w")
+fh2:write('{"intent": "group"}')
+fh2:close()
+MIRX_INTENT_FILE = tmp
+local io_saved = io
+io = nil
+now = 220
+near(UpdateRoamDesire()[1], 0.0, "no io keeps retreat roam")
+near(UpdateFarmLaneDesires()[1], 0.8, "no io keeps retreat farm")
+io = io_saved
+os.remove(tmp)
 
 print("LUA BRIDGE OK: " .. #calls .. " HTTP calls checked")
