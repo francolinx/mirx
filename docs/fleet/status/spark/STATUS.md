@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S12 (see git log)
+last_commit: SLOOP01 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 192 passed, 2 skipped, 1 failed on full run excluding test_windows*.py (the failure imports WindowsAgent on Linux; REQUESTS #1); tests/linux offline 27 passed
-tests_marked: linux desktop 6 passed; conformance (linux) 8 passed; tests/linux all 33 passed
+tests_offline: 204 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 28 passed
+tests_marked: linux desktop 6 passed; conformance (linux) 8 passed; tests/linux all 34 passed
 ready_to_merge: yes
-requests_open: 5
+requests_open: 1
 
 # Spark builder status
 
@@ -51,13 +51,16 @@ requests_open: 5
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
+  Next cycle: SLOOP02.
 
 ## Blockers
 
-- `tests/test_windows.py`, `tests/test_windows_guards.py` and one cockpit test import WindowsAgent on
-  Linux (REQUESTS #1).
-- `suite._machine_tasks` does not load `tasks_linux` on Python 3.12 (REQUESTS #2); workaround script in
-  `scripts/linux/`.
+- None. Hub H08 (merged SLOOP01) answered REQUESTS #1-#4. Open request: #5 (coach tips as phone cards).
+
+## Loop cycles
+
+- SLOOP01: merged H08-H12; full suite 204 passed, 18 skipped; dialog walk finds the ctrl+l location
+  entry; Linux tuning 3/3 and held-out 2/2 through the real suite (live `auto`).
 
 ## Needs Franco
 

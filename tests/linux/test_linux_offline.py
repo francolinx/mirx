@@ -237,6 +237,7 @@ def test_a_dialog_without_a_readable_name_field_allows_only_cancel_and_navigatio
     agent._dialog_field_acc = lambda dlg: None          # e.g. gedit's Open dialog: only Open/Cancel visible
     agent._guard_dialog(5, object(), parse("click #3"))  # Cancel allowed
     agent._guard_dialog(5, object(), parse("press esc"))  # navigation allowed
+    agent._guard_dialog(5, object(), parse("press ctrl+l"))  # reveals the location entry, never confirms
     for line in ("click #2", "press enter", "type #1 \"/home/darkstar/mirx/runs/x.txt\""):
         with pytest.raises(RuntimeError, match="refused"):
             agent._guard_dialog(5, object(), parse(line))
@@ -320,3 +321,11 @@ def test_acting_on_a_stale_or_foreign_element_is_refused():
     agent._refs = {"#1": (999, Gone(), "Button")}          # pid not launched by this agent
     with pytest.raises(RuntimeError, match="refused"):
         agent.act(parse("click #1"))
+
+
+def test_open_dialog_after_ctrl_l_exposes_the_location_field():
+    obs = L._clean(sample("gedit_open_dialog_ctrl_l.json"), dialog=True)
+    labels = list(obs["elements"].values())
+    assert labels.count("Textbox: File name") == 1
+    assert "Button: Open" in labels and "Button: Cancel" in labels
+    assert len(labels) == 3          # no file-list noise (Up Path, folder toggles) leaks in
