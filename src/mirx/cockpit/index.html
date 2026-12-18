@@ -149,9 +149,17 @@
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
+// The token is asked for once (as ?token=...), kept in this browser's local storage, and removed
+// from the address bar so it is not left in history or on screen. All API paths are relative, so
+// the page works on the laptop or at any https:// host name (Tailscale Serve).
 const params = new URLSearchParams(location.search);
-if (params.get("token")) sessionStorage.setItem("fd_token", params.get("token"));
-const TOKEN = sessionStorage.getItem("fd_token") || "";
+if (params.get("token")) {
+  localStorage.setItem("fd_token", params.get("token"));
+  params.delete("token");
+  const rest = params.toString();
+  history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+}
+const TOKEN = localStorage.getItem("fd_token") || sessionStorage.getItem("fd_token") || "";
 let selected = localStorage.getItem("fd_machine") || null;
 let lastState = null;
 
@@ -182,7 +190,7 @@ function renderMachines(ms) {
     <button type="button" class="machine ${m.id === selected ? "sel" : ""}" role="radio" aria-checked="${m.id === selected}"
             data-id="${esc(m.id)}">
       <div class="name"><span class="dot ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}"></span>${esc(m.name)}</div>
-      <div class="meta">${esc(m.kind)} · ${esc(m.status)}${m.online ? "" : " · offline"}</div>
+      <div class="meta">${esc(m.system || m.kind)} · ${esc(m.kind)} · ${esc(m.online ? m.status : "away")}</div>
     </button>`).join("");
   box.querySelectorAll(".machine").forEach(b => b.onclick = () => {
     selected = b.dataset.id; localStorage.setItem("fd_machine", selected); renderMachines(ms);
@@ -243,8 +251,8 @@ function renderDetail(state) {
   const task = state.tasks.find(t => t.machine === m.id);
   const summary = (state.summary.per_machine || {})[m.name] || {};
   box.innerHTML = `
-    <div class="detailHead"><strong>${esc(m.name)}</strong><span class="pill ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}">${esc(m.online ? m.status : "offline")}</span></div>
-    <div class="model">${esc(m.kind)} agent · ${summary.model_steps || 0} model steps · ${summary.free_steps || 0} free steps</div>
+    <div class="detailHead"><strong>${esc(m.name)}</strong><span class="pill ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}">${esc(m.online ? m.status : "away")}</span></div>
+    <div class="model">${esc(m.system || "system?")} · ${esc(m.kind)} agent${m.commit ? " · " + esc(m.commit) : ""} · ${summary.model_steps || 0} model steps · ${summary.free_steps || 0} free steps</div>
     <div class="screen">${task ? "Latest task: " + esc(task.intent) + " — " + esc(task.status) : "No task yet."}${last ? "\nLast step: [" + esc(last.kind) + "] " + esc(last.command || last.note || "") : ""}</div>`;
 }
 

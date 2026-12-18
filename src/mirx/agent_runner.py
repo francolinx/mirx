@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
+import subprocess
 import time
 import tomllib
 import urllib.error
@@ -29,20 +31,45 @@ from .router import Router
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def machine_system() -> str:
+    """The system name the registry and cockpit show: windows, mac, linux (or whatever it is)."""
+    s = platform.system().lower()
+    return {"darwin": "mac", "windows": "windows", "linux": "linux"}.get(s, s or "unknown")
+
+
+def repo_commit() -> str:
+    """Short commit of this checkout, or "" when it cannot be read (never fatal)."""
+    try:
+        return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+                              capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 class DispatcherClient:
+    """HTTP client for the dispatcher. base_url may be http://127.0.0.1:8765 or an https:// host
+    with no port (what Tailscale Serve gives, e.g. https://laptop-name.tailnet.ts.net)."""
+
     def __init__(self, base_url: str, token: str, timeout: float = 30.0):
-        self.base, self.token, self.timeout = base_url.rstrip("/"), token, timeout
+        self.base, self.token, self.timeout = base_url.strip().rstrip("/"), token, timeout
+
+    def address(self, path: str) -> str:
+        """Full URL for an API path, built from the configured base (no port needed for https)."""
+        return self.base + (path if path.startswith("/") else "/" + path)
 
     def _call(self, method: str, path: str, body: dict | None = None):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(self.base + path, data=data, method=method,
+        req = urllib.request.Request(self.address(path), data=data, method=method,
                                      headers={"X-Fleet-Token": self.token, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             return json.loads(resp.read().decode() or "{}")
 
-    def register(self, name: str, kind: str, info: dict | None = None, machine_id: str | None = None) -> dict:
+    def register(self, name: str, kind: str, info: dict | None = None, machine_id: str | None = None,
+                 system: str | None = None, commit: str | None = None) -> dict:
         return self._call("POST", "/api/register", {"name": name, "kind": kind, "info": info or {},
-                                                    "machine_id": machine_id})
+                                                    "machine_id": machine_id,
+                                                    "system": machine_system() if system is None else system,
+                                                    "commit": repo_commit() if commit is None else commit})
 
     def heartbeat(self, mid: str, status: str = "idle") -> None:
         self._call("POST", f"/api/machines/{mid}/heartbeat", {"status": status})
@@ -123,7 +150,9 @@ class Runner:
         self._stop = False
 
     def register(self) -> None:
-        reg = self.client.register(self.name, self.kind, {"pid": os.getpid()}, machine_id=self.machine_id)
+        reg = self.client.register(self.name, self.kind,
+                                   {"pid": os.getpid(), "system": machine_system(), "commit": repo_commit()},
+                                   machine_id=self.machine_id)
         self.machine_id = reg["machine_id"]
         self.policy = policy_from_text(reg.get("policy") or "[policy]\n")
         if self.agent is None:

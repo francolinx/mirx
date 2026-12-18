@@ -60,7 +60,7 @@ tailscale serve --bg 8765
 
 Tailscale prints an address like `https://laptop-name.your-tailnet.ts.net`. **That address is `FLEET_URL`** for every other machine. The first time, Tailscale may show a link to turn on HTTPS certificates for your network; open it and approve.
 
-- `tailscale serve status` shows what is shared. `tailscale serve off` stops it.
+- `tailscale serve status` shows what is shared; `tailscale serve reset` removes the share (checked on Tailscale 1.106.6: `serve off` is not a command in this version).
 - **Never use `tailscale funnel`.** Funnel is public; Serve is private to your devices.
 - On the phone: open `FLEET_URL` in the browser and enter the fleet token once. The token is the `FLEET_TOKEN` line in the laptop's `.env`. Move it by hand or with your password manager, never through chat or git.
 
@@ -205,7 +205,7 @@ See `docs/fleet/DESKTOP_CHECK.md`. Do it after the hub has pushed its install sc
 - **The hub says a secret check stopped the publish:** it names the commit and the file, never the secret. Replace that secret. For the fleet token, put a new long random value on the `FLEET_TOKEN` line in `.env`. For the Fireworks key, make a new key at Fireworks, delete the old one, put the new one in `.env`, and run `nexus login` again if the CLI then stops with a 401. A secret that no longer works is harmless in the history. The hub checks again at its next package and publishes by itself. If it says the hit is an older key that is not in `.env`, delete that key at Fireworks and then type to the hub: `The old key is deleted. Push.`
 - **A builder says it is not `fleet`, or has no Accessibility or no desktop session:** fix that and type the line again.
 - **A builder says it is not on Nexus and stops:** run `nexus claude`, check `nexus claude status`, quit the CLI fully, start it again and type the line again. A builder that is not on Nexus is told to write no code, because that could make the entry ineligible.
-- **Stop everything:** Ctrl+C in each CLI, `scripts\stop.ps1` on the laptop, `tailscale serve off`.
+- **Stop everything:** Ctrl+C in each CLI, `scripts\stop.ps1` on the laptop, `tailscale serve reset`.
 
 ## Checked on 18 December 2026
 

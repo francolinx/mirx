@@ -33,7 +33,8 @@ DEFAULT_DB = ROOT / "runs" / "dispatcher.sqlite3"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS machines (
   id TEXT PRIMARY KEY, name TEXT, kind TEXT, status TEXT DEFAULT 'idle',
-  info TEXT, last_seen REAL, registered REAL);
+  info TEXT, last_seen REAL, registered REAL,
+  system TEXT, commit_sha TEXT);
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY, machine TEXT, intent TEXT, status TEXT DEFAULT 'queued',
   result TEXT, created REAL, updated REAL);
@@ -58,6 +59,11 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    # older databases predate the system/commit columns (H04): add them in place
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(machines)").fetchall()}
+    for col in ("system", "commit_sha"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE machines ADD COLUMN {col} TEXT")
     conn.commit()
     app = FastAPI(title="Mirx dispatcher", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.token = token
@@ -92,11 +98,14 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def register(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
         auth(x_fleet_token, request.query_params.get("token"))
         name, kind = str(body.get("name") or "machine"), str(body.get("kind") or "mock")
+        system, commit = str(body.get("system") or ""), str(body.get("commit") or "")
         mid = str(body.get("machine_id") or uuid.uuid4().hex[:8])
-        conn.execute("INSERT INTO machines(id,name,kind,status,info,last_seen,registered) VALUES(?,?,?,?,?,?,?) "
+        conn.execute("INSERT INTO machines(id,name,kind,status,info,last_seen,registered,system,commit_sha) "
+                     "VALUES(?,?,?,?,?,?,?,?,?) "
                      "ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=excluded.kind, status='idle', "
-                     "info=excluded.info, last_seen=excluded.last_seen",
-                     (mid, name, kind, "idle", json.dumps(body.get("info") or {}), now(), now()))
+                     "info=excluded.info, last_seen=excluded.last_seen, system=excluded.system, "
+                     "commit_sha=excluded.commit_sha",
+                     (mid, name, kind, "idle", json.dumps(body.get("info") or {}), now(), now(), system, commit))
         conn.commit()
         return {"machine_id": mid, "policy": policy_text()}
 
@@ -119,10 +128,21 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         for r in rows:
             d = dict(r)
             d["info"] = json.loads(d["info"] or "{}")
-            d["online"] = bool(d["last_seen"] and now() - d["last_seen"] < 20)
+            d["commit"] = d.pop("commit_sha", None) or ""
+            d["online"] = bool(d["last_seen"] and now() - d["last_seen"] < 30)   # 30 s without a heartbeat = away
+            d["state"] = ("busy" if d["status"] == "busy" else "idle") if d["online"] else "away"
             d["thumbnail"] = d["info"].pop("thumbnail", None)
             out.append(d)
         return out
+
+    @app.delete("/api/machines/{mid}")
+    @locked
+    def remove_machine(mid: str, request: Request, x_fleet_token: str | None = Header(None)):
+        """Forget a machine that is gone (e.g. the fleet check's own mock runner)."""
+        auth(x_fleet_token, request.query_params.get("token"))
+        conn.execute("DELETE FROM machines WHERE id=?", (mid,))
+        conn.commit()
+        return {"ok": True, "removed": mid}
 
     # ---------- tasks ----------
 
