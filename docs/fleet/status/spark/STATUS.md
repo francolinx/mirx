@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S51 (see git log)
+last_commit: S54 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 246 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 247 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,19 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S54: held-out Linux tasks **2/2** (l04 3,014 tok / 11.93 s; l05 10,240 tok / 24.91 s; median 18.42 s).
+  Merged HLOOP47 (main 64f9327, docs-only RESULTS/PROGRESS change).
+
+- S53: fixed a live-mode regression found by `live_fleet_check.py` after the hub's HLOOP29 stop change:
+  `LiveStream.stop()` no longer waits for an in-flight image call, so a frame captured just before the
+  task ended was dropped from the snapshot (1 captured, 0 sent, errors 0, FAIL twice in a row).
+  `LinuxAgent.stop_live` now waits up to 3 s for the stream thread to finish before snapshotting
+  `last_live`; live_fleet_check PASS (1 frame, 2,060 tokens, 7.78 s), live_desktop PASS (2 frames);
+  new test in tests/linux/test_linux_live.py; full suite 247 passed, 107 skipped.
+
+- S52: merged HLOOP46 (main 02cc92e; hub merged machine/spark 65d4eb6; no Spark requests in
+  NOTES_FOR_SPARK). Full suite 246 passed, 107 skipped.
 
 - S51: conformance (linux) 8 passed; `dota_start.py --check` still finds the real snap Dota paths and
   reports the GSI cfg folder and `bots/` as MISSING with exact steps; `dota_start.py --sim` PASS.

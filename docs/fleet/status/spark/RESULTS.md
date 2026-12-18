@@ -431,3 +431,24 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - `scripts/linux/dota_start.py --check`: finds `.../dota 2 beta/game/dota` under snap Steam; GSI cfg
   folder and `scripts/vscripts/bots` MISSING (Franco's step), `bots_example` present.
 - `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
+
+## S52: merge HLOOP46 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (02cc92e, HLOOP46; hub merged machine/spark at 65d4eb6). No Spark requests.
+- Full suite: 246 passed, 107 skipped.
+
+## S53: live-mode stop race fixed; live fleet check PASS (2026-12-18, spark-23a1)
+
+- After HLOOP46 merge, `scripts/linux/live_fleet_check.py` FAILed twice (task 6.0-7.3 s, success true,
+  1 frame captured, 0 sent, errors 0): the hub's `LiveStream.stop()` (HLOOP29) returns without waiting
+  for an in-flight image call, and `stop_live` snapshotted `last_live` before the first frame's call
+  came back. Root cause confirmed: `frames_captured=1`, `errors=0`, no `live frame` ledger row.
+- Fix: `LinuxAgent.stop_live` waits up to 3 s for `live.running` to clear before snapshotting.
+- After fix: **LIVE FLEET CHECK: PASS** (1 live frame, 2,060 tokens, task 7.78 s, summary live frames 1);
+  `live_desktop.py`: **LIVE DESKTOP: PASS** (2 frames sent). Full suite: 247 passed, 107 skipped.
+
+## S54: held-out Linux tasks (2026-12-18, spark-23a1)
+
+- `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 6,627; median wall 18.42 s (l04 3,014 / 11.93 s; l05 10,240 / 24.91 s).
+- Merged HLOOP47 (64f9327, docs only: RESULTS live-mode row, PROGRESS).
