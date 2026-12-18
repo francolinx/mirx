@@ -1,6 +1,6 @@
 # With Franco: everything that needs you
 
-Started at H03 (Fri 18 Dec, 07:40). Kept current on every merge cycle. Order = the order to do it in.
+Started at H03 (Fri 18 Dec, 06:44). Kept current on every merge cycle. Order = the order to do it in.
 Each item has the exact command or click path. Items the hub cannot do itself.
 
 ## Now
