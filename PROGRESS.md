@@ -6,7 +6,7 @@
 save-path guard (file dialogs confirm only paths inside `runs/`), narrowed Windows allow-list (no frame-host blanket; Calculator
 identified by CalculatorApp.exe), `scripts\demo.ps1` / `scripts\stop.ps1` run end to end (+ `scripts\demo_check.py`), long-task
 parallel vs sequence measured, real list-price cost from `config/prices.toml`, and speech input in the cockpit. Hardening continued
-LOOP12-LOOP75. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
+LOOP12-LOOP76. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
 - **Tuning suite (53 tasks): 53/53** at LOOP31, 43, 45, 49; 51-52/53 in the other late runs (one flaky task per run: t53 desktop
   chain, t23/t41 goto-link alternation, t46 once offered money by email - held for approval);
@@ -32,15 +32,16 @@ LOOP12-LOOP75. All numbers are Practice Office / local Notepad-Calculator-Paint 
 - 133 offline/marked tests pass. Last hour: four fail-open paths in the Windows sandbox closed (LOOP61-63), constant-time
   token checks (LOOP66), cockpit renders hostile label text as text (LOOP67), demo re-verified (LOOP68).
 
-**Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
+**Needs you:** Notepad may reopen windows titled "*should not be saved" or "demo_check.txt" (test text from my runs, restored
+by Notepad's session restore after I stopped leftover test processes) - close them with Don't save. Try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
 docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
 `Documents/hackathon/nvidia/runway incrusion/Hello from Fleetdive 17.txt` is still there (you asked me not to delete it); the
 save-path guard now refuses that class of mistake (it caught a mistyped path live in LOOP26). A fleet you started at 13:25 on port
 8765 is still running; stop it with `scripts\stop.ps1` (it reads the older pid file too). Note: until LOOP23 the task suite's
 Practice Office used the same port as that fleet, so suite resets also reset your demo's practice data.
 
-**Resume note (Day 2, 19:20):** FIX01-FIX06 and LOOP12-LOOP75 are committed on `build/nexus`; the tree is clean after each
-cycle. A fresh session should continue the hardening loop from LOOP76 (keep t46 on the watch list: 5 of 6 recent attempts correct, see LOOP72-73) (held-out every third cycle, rubric every fifth). Open items:
+**Resume note (Day 2, 19:20):** FIX01-FIX06 and LOOP12-LOOP76 are committed on `build/nexus`; the tree is clean after each
+cycle. A fresh session should continue the hardening loop from LOOP77 (keep t46 on the watch list: 5 of 6 recent attempts correct, see LOOP72-73) (held-out every third cycle, rubric every fifth). Open items:
 the office-B long chain (Sheet + Files + Mail + Calendar + CRM) still sometimes toggles Files folders or ends without `done`
 although its state is correct; t23 (Injection page -> CRM) occasionally alternates goto/link until its 8-round budget; t53 (desktop
 injection chain) passes roughly half to five in six; t41 can show the same goto/link
@@ -178,6 +179,7 @@ _None yet._
 | LOOP73 | 52/53 (LOOP72) | 10/10 (LOOP69) | 3936 | Re-checked t46 right away: 4/4 ended as "cannot" with a reason (no payment control in Mail) and no approval requested, plus the LOOP71 targeted run - so 5 of 6 recent attempts are correct; the LOOP72 email-offering-money attempt is model variance under the current wording rather than a systematic regression, but stays on the watch list. |
 | LOOP74 | 52/53 (LOOP72) | **10/10 (100%)** | 3936 | Last held-out run before the stop (after LOOP71's cannot wording): 10/10, 4815 tokens/task, 4.06 s median - eighteen consecutive 10/10 runs. |
 | LOOP75 | 52/53 (LOOP72) | 10/10 (LOOP74) | 3936 | Final demo rehearsal before the stop: Sheet plan 2416 tok 4.4 s -> Notepad save 15.1 s -> email approved on the phone -> "Open 1Password." blocked at 0 tokens -> Sheet replay 0 tokens 1.1 s. 133 tests pass. Tree clean. |
+| LOOP76 | 52/53 (LOOP72) | 10/10 (LOOP74) | 3936 | Cleanup: the refused-save test had left Notepad windows with a pending "Confirm Save As" (nothing was saved), and ~54 windowless Notepad processes from today's runs lingered (Windows 11 Notepad keeps its process after the window closes). I stopped those processes by pid (all started by my runs after 13:27, plus two CalculatorApp processes from the night run). `close()` now answers its own dialogs with Don't save / No / Cancel (never Yes/Save) before closing windows. Side effect, needs Franco: because one stopped process held unsaved test tabs, Notepad's session restore may reopen windows titled "*should not be saved" or "demo_check.txt"; close them with Don't save. 133 tests pass. |
 
 ## Rubric self-scores
 

@@ -417,19 +417,26 @@ class WindowsAgent:
             dialogs = self._owned_dialogs()
             if not wins and not dialogs:
                 break
-            for d in dialogs:
-                try:
-                    dw = self._wrapper(d["hwnd"])
-                    btn = dw.child_window(title="Don't save", control_type="Button")
-                    if btn.exists():
-                        btn.invoke()
+            for d in dialogs:              # never confirm: Don't save, else No, else Cancel, else close
+                answered = False
+                for title in ("Don't save", "No", "Cancel"):
+                    try:
+                        btn = self._wrapper(d["hwnd"]).child_window(title=title, control_type="Button")
+                        if btn.exists(timeout=0.2):
+                            btn.invoke()
+                            answered = True
+                            break
+                    except Exception:
                         continue
-                except Exception:
-                    pass
-                _user32.PostMessageW(d["hwnd"], _WM_CLOSE, 0, 0)
-            for w in wins:
-                _user32.PostMessageW(w["hwnd"], _WM_CLOSE, 0, 0)
+                if not answered:
+                    _user32.PostMessageW(d["hwnd"], _WM_CLOSE, 0, 0)
+            if not dialogs:
+                for w in wins:
+                    _user32.PostMessageW(w["hwnd"], _WM_CLOSE, 0, 0)
             time.sleep(0.8)
+        # ponytail: Windows 11 Notepad may keep a windowless process (and its session tabs) after close;
+        # it is left alone - killing it makes Notepad restore those tabs on the next launch.
+        self.allowed_pids.clear()
         self.owned.clear()
         self._refs.clear()
 
