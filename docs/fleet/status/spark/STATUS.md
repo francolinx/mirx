@@ -2,11 +2,11 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S09 (see git log)
+last_commit: S12 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 161 passed, 2 skipped, 1 failed on full run excluding test_windows*.py (the failure imports WindowsAgent on Linux; REQUESTS #1); tests/linux offline 21 passed
-tests_marked: linux desktop 6 passed; conformance (linux) 8 passed
+tests_offline: 192 passed, 2 skipped, 1 failed on full run excluding test_windows*.py (the failure imports WindowsAgent on Linux; REQUESTS #1); tests/linux offline 27 passed
+tests_marked: linux desktop 6 passed; conformance (linux) 8 passed; tests/linux all 33 passed
 ready_to_merge: yes
 requests_open: 5
 
@@ -41,9 +41,16 @@ requests_open: 5
   coach page `scripts/linux/coach_page.py` smoke-tested live; `docs/SETUP_DOTA.md` rewritten for the
   Spark. Tips-to-cockpit cards need a hub endpoint (REQUESTS #5).
 
+- S10 picture mode on the Practice Phone: 5/8 picture vs 0/8 text (live `auto`, Practice Phone canvas).
+- S11 time to first action: browser 10/10 per condition, best median 1,004 ms (condition 5), p90 1,137 ms;
+  Linux desktop 4/4, median 1,842 ms.
+- S12 `docs/SETUP_SPARK.md` rewritten as the steps tested on this Spark (X11, darkstar, pyatspi deb
+  copy, Playwright Chromium, tests, fleet, Dota pointer).
+
 ## In progress
 
-- S10 picture mode / S11 time to first action (waiting for hub files on main) and S12 setup doc.
+- Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
+  task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
 
 ## Blockers
 

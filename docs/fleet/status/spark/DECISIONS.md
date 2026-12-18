@@ -16,3 +16,4 @@ One line per choice made without asking: date and time, what, why.
 - 2026-12-18 08:12 — Local fleet uses ports 18765/18770 because 8765 is already bound on this Spark by a process this session did not start (left alone).
 - 2026-12-18 08:20 — Dota review prompt now requires lowercase ordinary words so the strict fact validator only sees proper nouns that must come from the facts; validator itself unchanged.
 - 2026-12-18 08:25 — Coach page is one local process hosting GSI receiver, strategist bridge and page; bridge URL in Franco's Lua stub copy should be 8780 (SETUP_DOTA.md); tips-to-phone cards requested from hub (REQUESTS #5).
+- 2026-12-18 08:15 — S11 desktop measurement written as scripts/linux/first_action_desktop.py (own dispatcher + linux runner) because scripts/first_action.py only drives the browser runner; browser numbers from the hub script with --no-write.

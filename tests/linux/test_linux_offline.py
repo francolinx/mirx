@@ -280,3 +280,43 @@ def test_calculator_typing_refuses_anything_but_digits_and_operators():
         agent.act(parse('type #1 "rm -rf"'))
     for ch in "0123456789+-*/=.()%":
         assert ch in L._CALC_ALLOWED
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_synthetic_keys_are_refused_under_wayland_and_without_focus(monkeypatch):
+    agent = L.LinuxAgent()
+    agent.owned = {123: "gedit"}
+    agent._focus_owned = lambda pid: True
+    monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+    with pytest.raises(RuntimeError, match="refused"):
+        agent._send_chord("ctrl+s", 123)
+    monkeypatch.setenv("XDG_SESSION_TYPE", "x11")
+    agent._focus_owned = lambda pid: False
+    with pytest.raises(RuntimeError, match="refused"):
+        agent._send_chord("ctrl+s", 123)
+    with pytest.raises(RuntimeError, match="refused"):
+        agent._send_chord("ctrl+notakey", 123)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_acting_on_a_stale_or_foreign_element_is_refused():
+    class Gone:
+        name = "Save"
+
+        def get_process_id(self):
+            raise RuntimeError("gone")
+
+    agent = L.LinuxAgent()
+    agent.owned = {123: "gedit"}
+    agent.allowed_apps = {"gedit"}
+    agent._alive_pids = lambda: [123]
+    agent._active_pid = lambda: 123
+    agent.is_allowed = lambda p: True
+    agent._find_app = lambda p: None
+    agent._refs = {"#1": (123, Gone(), "Button")}
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse("click #1"))
+    agent._refs = {"#1": (999, Gone(), "Button")}          # pid not launched by this agent
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse("click #1"))

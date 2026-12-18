@@ -76,3 +76,38 @@ user `darkstar`, X11 desktop session (DISPLAY=:1, ubuntu:GNOME), 2026-12-18 EST.
 - Coach page smoke test (`scripts/linux/coach_page.py --port 18780`): synthetic posts + one `/intent`
   call; `/status` showed clock 180, latest tip, intent `attempt_objective`, and 7 calls with served
   model, tokens, cost (e.g. $0.000248) and latency; page HTML served at `/`.
+
+## Picture mode vs text mode on the Practice Phone (S10), 2026-12-18, spark-23a1
+
+- Command: `.venv/bin/python scripts/linux/picture_spark.py` (hub's `scripts/picture_mode.py` runner and
+  8 `PICTURE_TASKS` from `mirx.evals.suite`, Practice Phone canvas on 127.0.0.1, live `auto`).
+- Picture mode (`observe="image"`, screenshot -> change gate -> `observe_image`): **5/8 passed**;
+  10,902.9 tokens/task (87,223 total); $0.011812 per successful task (list prices); median wall 15.62 s;
+  served models `deepseek-v4p1-flash-1214-ultrafast`, `kimi-k3p1-pro-ultrafast`.
+- Text mode (DOM walk, sees nothing on the canvas): **0/8 passed**; 11,147.6 tokens/task (89,181 total);
+  cost per successful task not measured (no successes); median wall 14.60 s; served
+  `deepseek-v4p1-flash-1214-ultrafast`.
+- Screen: Practice Phone is a synthetic canvas phone page, not a real phone. Per-task rows in
+  `runs/picture_spark.json`.
+
+## Time to first action (S11), 2026-12-18, spark-23a1, live `auto`
+
+Browser tasks (Practice Office on 127.0.0.1; the hub's `scripts/first_action.py --runs 10 --no-write`,
+which prints "on the Windows laptop" in its own table text — this run was on the DGX Spark):
+
+| Condition | Success | Median ttfa ms | p90 ttfa ms | submit->observed ms | submit->first token ms | submit->first line ms | Served model |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1: as before | 10/10 | 1682 | 2083 | 484 | 1524 | 1538 | deepseek-v4p1-flash-1214-ultrafast |
+| 2: + warm connection | 10/10 | 1537 | 1622 | 495 | 1393 | 1394 | deepseek-v4p1-flash-1214-ultrafast |
+| 3: + observe early | 10/10 | 1006 | 1322 | 55 | 874 | 875 | deepseek-v4p1-flash-1214-ultrafast |
+| 4: + cache-friendly prompt | 10/10 | 1225 | 1600 | 54 | 1082 | 1082 | deepseek-v4p1-flash-1214-ultrafast |
+| 5: + short first step | 10/10 | 1004 | 1137 | 42 | 867 | 872 | deepseek-v4p1-flash-1214-ultrafast |
+
+Tasks: alternating `In the Sheet, enter N in cell C3.` and `In Files, create a new folder called ReportsN.`,
+each planned live (no replay/instant). Keep-alive calls 0. Raw: `runs/first_action.json`, log `runs/first_action_spark.log`.
+
+Linux desktop tasks (command `.venv/bin/python scripts/linux/first_action_desktop.py --runs 4`, own local
+dispatcher + `--agent linux` runner, alternating `Open Calculator and compute 17 + 25.` and
+`Open gedit, type the text "Mirx note 42", and save the file as runs/fa_desktop/note.txt.`):
+4/4 success; median ttfa 1,842 ms; p90 2,852 ms (the two calculator runs took 2,852 and 1,641 ms, the two
+gedit runs 2,043 and 797 ms; the first run includes the app launch). Raw: `runs/fa_desktop/results.json`.

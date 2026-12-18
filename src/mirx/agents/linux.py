@@ -530,12 +530,11 @@ class LinuxAgent:
         if v in ("click", "send", "delete", "pay"):
             _, acc, role = self._ref(cmd.target or "", pid)
             try:
-                if acc.get_process_id() != pid or not self._showing(acc):
-                    raise RuntimeError("stale")
-            except RuntimeError:
-                raise
+                still_there = acc.get_process_id() == pid and self._showing(acc)
             except Exception as exc:
                 raise RuntimeError(f"refused: element {cmd.target} is no longer on screen") from exc
+            if not still_there:
+                raise RuntimeError(f"refused: element {cmd.target} is no longer on screen")
             try:
                 action = acc.queryAction()
                 if action.nActions < 1:
@@ -571,9 +570,12 @@ class LinuxAgent:
             try:
                 if acc.get_process_id() != pid:
                     raise RuntimeError("stale")
-                editable = acc.queryEditableText()
             except RuntimeError:
-                raise
+                raise RuntimeError(f"refused: element {cmd.target} is no longer on screen") from None
+            except Exception as exc:
+                raise RuntimeError(f"refused: element {cmd.target} is no longer on screen") from exc
+            try:
+                editable = acc.queryEditableText()
             except Exception as exc:
                 raise RuntimeError(f"refused: element {cmd.target} is not editable") from exc
             text = cmd.text or ""
