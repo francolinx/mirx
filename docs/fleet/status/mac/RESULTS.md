@@ -349,3 +349,13 @@ and the folder from the navigation).
   the task. The capture/scale is right (Calculator window 230x408 points, captured PNG 230x408, so
   scale 1.0). Picture-mode planning on a desktop window remains a model/prompt limit; text
   observation + live frames is the measured Mac path (MLOOP12/15).
+
+## MLOOP17 — post-merge tuning and held-out (2026-12-18 ~12:50–13:00 EST)
+
+- Tuning 3 runs (live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`): **4/4, 4/4, 4/4**
+  (t54 3/3: 13030 tok / 10.9 s, 11238 / 11.3 s, 13197 / 16.7 s; t55 3/3; t56 3/3; t57 3/3 instant).
+  tokens/task 6357.2 / 6376.2 / 6664.5; median wall 4.38 / 4.81 / 4.72 s.
+- Held-out 3 runs: **1/2, 1/2, 1/2** — h12 3/3 passed (12130 / 11.9 s, 13613 / 16.1 s,
+  18618 / 19.5 s); h11 0/3, all three "going back and forth between two screens": the planner
+  alternates `open "TextEdit" "<vendor note>"` and `press cmd+n` between the vendor note and the
+  new empty document instead of typing into it. Not tuned on; recorded as a planner limit.
