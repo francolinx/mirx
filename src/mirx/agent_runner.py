@@ -212,6 +212,8 @@ class Runner:
         if self.agent is None:
             self.agent = (self.agent_factory() if self.agent_factory
                           else make_agent(self.kind, self.name, self.runs, self.office_url, real=self.real))
+            if hasattr(self.agent, "router") and getattr(self.agent, "router", None) is None:
+                self.agent.router = self.router      # live mode (and picture mode) observe through the runner's router
 
     def run_one(self, task: dict) -> dict:
         tid = task["id"]

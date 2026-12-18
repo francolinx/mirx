@@ -163,9 +163,10 @@ class LiveStream:
         return self
 
     def stop(self) -> None:
+        """Stop capturing; do not wait for an in-flight model call (the daemon thread exits on its own)."""
         self._stop.set()
         if self._thread is not None:
-            self._thread.join(timeout=5)
+            self._thread.join(timeout=0.5)
 
     @property
     def running(self) -> bool:
