@@ -5,10 +5,19 @@
 
 ## Summary for Franco
 
-**Day 3 (hub, Fri 18 Dec, 06:30 -> stop 20:00):** the project is now **Mirx** (`src/mirx`, package `mirx`, 133 tests pass, demo
-check PASS on port 8865). **Published**: `main` pushed to `https://github.com/francolinx/mirx` at bf3a705 (H02). **Contract ready** at c44a4f8 (H03):
-`guards.py`, conformance suite (8/8 on Windows), mac/linux runner kinds. Hub packages
-H00-H13 are tracked in the Day 3 table below; anything needing you is under **Needs Franco**.
+**Day 3 (hub, Fri 18 Dec, 06:30 -> stop 20:00):** the project is now **Mirx** (`src/mirx`, package `mirx`). **Published** to
+`https://github.com/francolinx/mirx` (`main`); **contract ready** (guards, conformance suite, mac/linux runner kinds). All hub
+packages H00-H13 are done and in the Day 3 table below; the hub loop is running (table further down). State at 09:00:
+**193 tests pass, 38 skipped** (Linux/mac-only tests skip on Windows); clean-install check from a fresh clone PASS (183 passed,
+demo check PASS on port 8871); tuning suite 53/53 with the kept first-action changes; held-out 10/10 text tasks (12-task set
+11/12 with the two new picture tasks); **time to first action 1497 -> 950 ms median** (20/20 each, live `auto`); **picture mode
+4-7/8 on the synthetic Practice Phone vs 0/8 text** (still flaky, costs more); live voice by rule tested with a scripted
+recognizer; fleet cockpit (5 machines at 390 px, send-all, timeline with total, coach tips) with a live five-runner local
+rehearsal PASS (12.3 s); Spark merged (Linux conformance 8/8, Linux desktop 3/3 tuning, held-out pair 2/2 ten times); mac
+builder pushed offline code but is **not merged** (waiting for you to grant Accessibility). README, LICENSE (MIT, confirm),
+`docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md` (fleet + one-laptop), `docs/REAL_APPS.md` and `docs/fleet/WITH_FRANCO.md` are ready.
+**Needs you:** grant Accessibility on the Mac; confirm MIT; delete a stray placeholder file next to the project folder; the
+Tailscale/demo/video/submission steps are in `docs/fleet/WITH_FRANCO.md` (the ordered list).
 
 **Day 2 (resumed 13:27, stop 20:00).** Your six items are done and committed (FIX01-FIX06, details in the Day 2 table below):
 save-path guard (file dialogs confirm only paths inside `runs/`), narrowed Windows allow-list (no frame-host blanket; Calculator
@@ -83,6 +92,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP08 | No new machine commits. | Summary for Franco brought up to the 09:00 state; secret scan re-run on the whole history: 0 random-looking hits, 50 placeholders. | - |
 | HLOOP06 | No new machine commits. | `scripts/fleet_rehearsal.py`: local five-runner fleet (2 browser, 1 Windows, 2 mock) with live `auto`; `fleet_demo_check.py --expect` PASS, all five done in 12.3 s; saved live figure `docs/figures/cockpit_fleet_live_390.png`; README now shows the live figure. | Rehearsal PASS, no leftover processes. |
 | HLOOP05 | No new machine commits. | Rubric scored 89/100 (user 34, technical 29, demo 21, docs 5); weakest: presentation/demo (video and physical multi-machine fleet are Franco's). | - |
 | HLOOP04 | Merged machine/spark 019967e (status docs; held-out Linux pair 2/2 tenth check). | **Security fix in picture mode**: `open "<label>"` and `type #N` tap the element in picture mode, which could tap a Send/Delete/Pay control without the policy gate asking (the gate checks `click` labels only). Both now refuse a label matching send/delete/remove/submit/trash/erase/pay and tell the planner to use `click #N` (recoverable, the phone is then asked). Test in tests/test_picture.py. | tests/test_picture.py 5 passed. |
