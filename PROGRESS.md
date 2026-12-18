@@ -7,11 +7,13 @@
 
 **Day 3 (hub, Fri 18 Dec, 06:30 -> stop 20:00):** the project is now **Mirx** (`src/mirx`, package `mirx`). **Published** to
 `https://github.com/francolinx/mirx` (`main`); **contract ready** (guards, conformance suite, mac/linux runner kinds). All hub
-packages H00-H13 are done and in the Day 3 table below; the hub loop is running (table further down). State at 09:00:
-**193 tests pass, 38 skipped** (Linux/mac-only tests skip on Windows); clean-install check from a fresh clone PASS (183 passed,
-demo check PASS on port 8871); tuning suite 53/53 with the kept first-action changes; held-out 10/10 text tasks (12-task set
-11/12 with the two new picture tasks); **time to first action 1497 -> 950 ms median** (20/20 each, live `auto`); **picture mode
-4-7/8 on the synthetic Practice Phone vs 0/8 text** (still flaky, costs more); live voice by rule tested with a scripted
+packages H00-H13 are done and in the Day 3 table below; the hub loop is running (table further down). State at 10:45:
+**195 tests pass, 39 skipped** (Linux/mac-only tests skip on Windows); clean-install check from a fresh clone PASS (183 passed,
+demo check PASS on port 8871); tuning suite **53/53 text tasks** (57/59 with the six picture tasks) with the kept first-action
+changes; held-out **12/12** on the last two runs (text 10/10 both times; picture p7 and p8 both passed on the last two runs,
+10/10 on the text tasks throughout); **time to first action 1497 -> 950 ms median** (20/20 each, live `auto`; instant 171 ms,
+replay 194 ms); **picture mode 5/8 on the synthetic Practice Phone vs 0/8 text** (7/8 on the Spark; still flaky on small
+toggles and scrolled lists, costs more); live voice by rule tested with a scripted
 recognizer; fleet cockpit (5 machines at 390 px, send-all, timeline with total, coach tips) with a live five-runner local
 rehearsal PASS (12.3 s); Spark merged (Linux conformance 8/8, Linux desktop 3/3 tuning, held-out pair 2/2 ten times); mac
 builder pushed offline code but is **not merged** (waiting for you to grant Accessibility). README, LICENSE (MIT, confirm),
@@ -92,6 +94,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP23 | No new machine commits. | Docs scan for stale counts (none found); Summary for Franco refreshed to the 10:45 state (195 tests, held-out 12/12 twice, picture 5/8, instant/replay ttfa). | - |
 | HLOOP22 | No new machine commits. | Full tuning regression: **57/59** (all 53 text tasks 53/53; picture p1, p2, p3, p6 pass, p4 and p5 fail intermittently). | - |
 | HLOOP21 | Merged machine/spark 7c725f3 (merge of HLOOP18-20). | None. | **Held-out 12/12** (text 10/10, picture p7 and p8 pass; 5,178.8 tokens/task, median 4.80 s). |
 | HLOOP20 | No new machine commits. | Rubric scored 90/100 (user 34, technical 29, demo 22, docs 5); picture mode re-measured 5/8 vs 0/8. | - |
