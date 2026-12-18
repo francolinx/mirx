@@ -25,6 +25,7 @@ from __future__ import annotations
 import os
 import pathlib
 import re
+import struct
 import time
 
 from ..commands import Command
@@ -71,6 +72,17 @@ _CALC_KEYS = {"=": (0, 24), "-": (0, 27), "/": (0, 44), ".": (0, 47),
 
 def _clean(text) -> str:
     return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def _png_size(png: bytes) -> tuple[int, int] | None:
+    """(width, height) from a PNG header, or None."""
+    try:
+        if png[:8] == b"\x89PNG\r\n\x1a\n" and png[12:16] == b"IHDR":
+            w, h = struct.unpack(">II", png[16:24])
+            return int(w), int(h)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
 
 
 def _scalar(value):
@@ -224,7 +236,8 @@ class MacAgent:
     name = "mac"
     _sleep = staticmethod(time.sleep)          # tests replace it to run without real waits
 
-    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, backend=None):
+    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, backend=None, router=None,
+                 observe: str = "text", live_enabled: bool = True):
         if backend is None:                      # an injected backend (offline tests) needs no macOS
             if not _is_macos():
                 raise RuntimeError("MacAgent runs only on macOS with PyObjC installed")
@@ -233,7 +246,19 @@ class MacAgent:
                 backend = PyObjCBackend()
             except Exception as exc:  # noqa: BLE001
                 raise RuntimeError("MacAgent needs PyObjC (ApplicationServices, Quartz, AppKit)") from exc
+        if observe not in ("text", "image"):
+            raise ValueError("observe must be 'text' or 'image'")
         self.backend = backend
+        self.observe_mode = observe              # "image": picture mode / live stream (no AX text)
+        self.router = router                     # needed for picture mode and live mode
+        self.live_enabled = live_enabled
+        self._live = None                        # frames.LiveStream while a task runs
+        self.last_live: dict | None = None
+        self._last_action_at = 0.0
+        self._picture = None                     # frames.PictureStream (no live stream)
+        self._ref_labels: dict[str, str] = {}    # picture-mode refs -> "Role: label at (x, y)"
+        self._picture_png: bytes | None = None
+        self._picture_wid: int | None = None
         self.allowed_apps = set(allowed_apps)
         self.owned: dict[int, str] = {}          # window id -> app name, windows we launched
         self.allowed_pids: set[int] = set()
@@ -418,7 +443,133 @@ class MacAgent:
             node["children"] = children
         return node
 
+    # ---------- picture mode and live mode (observe="image") ----------
+
+    def _picture_window(self) -> int | None:
+        """The owned window a picture observation is taken from: the active one if alive."""
+        alive = [w for w in self.owned if self.is_allowed(w)]
+        if not alive:
+            return None
+        return self._active if self._active in alive else alive[-1]
+
+    def _live_capture(self) -> bytes | None:
+        """Called from the live thread: PNG of the owned window this agent launched (CGWindowID)."""
+        wid = self._picture_window()
+        if wid is None:
+            return None
+        return self.backend.capture_window(wid)
+
+    def start_live(self, task_id: str | None = None):
+        """Live mode: while a task runs, stream changed frames of the owned window to Nexus
+        (frames.LiveStream: newest frame only, change gate, one image call at a time). Picture
+        screens only, like the browser agent; on a text screen this returns None."""
+        if not self.live_enabled or self.observe_mode != "image" or self.router is None:
+            return None
+        if self._live is not None and self._live.running:
+            return self._live
+        from .frames import LiveStream
+        self._live = LiveStream(self.router, self._live_capture, task_id=task_id).start()
+        return self._live
+
+    def stop_live(self) -> None:
+        live = self._live
+        if live is not None:
+            live.stop()
+            self.last_live = {"frames_captured": live.frames_captured, "frames_sent": live.frames_sent,
+                              "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
+            self._live = None
+
+    def _observe_image(self) -> dict:
+        """Picture mode: a PNG of the owned window -> change gate -> at most one observe_image call
+        (through the router, `auto`). In live mode the newest streamed observation taken after the
+        last action is used instead, so observation latency hides behind the planner's own call."""
+        wid = self._picture_window()
+        if wid is None:
+            return {"app": "Desktop", "elements": {},
+                    "text": "No app open. Allowed apps: TextEdit, Calculator."}
+        if self._live is not None and self._live.running:
+            end = time.time() + 2.5
+            while time.time() < end:
+                obs = self._live.fresh(after=self._last_action_at)
+                if obs is not None:
+                    self._ref_labels = dict(obs.get("elements") or {})
+                    self._picture_wid = wid
+                    self._picture_png = None
+                    return dict(obs, picture=True)
+                time.sleep(0.03)
+        if self._picture is None:
+            if self.router is None:
+                raise RuntimeError("picture mode needs a router for the image observation")
+            from .frames import PictureStream
+            self._picture = PictureStream(self.router)
+        from .frames import settle
+        png = settle(lambda: self.backend.capture_window(wid), max_wait=0.8, poll=0.05)
+        if png is None:
+            return {"app": self.owned.get(wid, "Mac"), "elements": {},
+                    "text": "The window could not be captured."}
+        self._picture.offer(png)
+        obs = self._picture.observe()
+        if obs is None:
+            obs = {"app": self.owned.get(wid, "Screen"), "elements": {}, "text": ""}
+        obs = dict(obs, picture=True)
+        self._ref_labels = dict(obs.get("elements") or {})
+        self._picture_png = png
+        self._picture_wid = wid
+        return obs
+
+    def _picture_coords(self, ref: str) -> tuple[int, float, float]:
+        """Owned window id and window-relative point for a picture-mode element ("... at (x, y)").
+        Retina: the PNG can be larger than the window in points, so scale by window width / PNG width."""
+        label = self._ref_labels.get(ref)
+        if not label:
+            raise RuntimeError(f"no element {ref} on screen")
+        m = re.search(r"at \((-?\d+),\s*(-?\d+)\)", label)
+        if not m:
+            raise RuntimeError(f"refused: element {ref} has no coordinates")
+        px, py = float(m.group(1)), float(m.group(2))
+        wid = self._picture_wid if self._picture_wid is not None else self._picture_window()
+        if wid is None or not self.is_allowed(wid):
+            raise RuntimeError("refused: no window launched by this agent is open")
+        scale = 1.0
+        size = _png_size(self._picture_png or b"")
+        if size and size[0] > 0:
+            win_el = self._win_els.get(wid)
+            frame = self.backend.frame(win_el) if win_el is not None else None
+            if frame is not None and frame[2] > 0:
+                scale = frame[2] / float(size[0])
+        return wid, px * scale, py * scale
+
+    def _act_picture(self, cmd: Command) -> None:
+        v = cmd.verb
+        if v == "wait":
+            self._sleep(float(cmd.target or 1))
+            return
+        if v in ("done", "scroll"):
+            return
+        if v == "open":
+            # The allow-list launcher still applies in picture mode (it starts an owned window).
+            self.launch(cmd.target or "")
+            self._last_action_at = time.time()
+            return
+        if v in ("click", "send", "delete", "type", "pay"):
+            wid, x, y = self._picture_coords(cmd.target or "")
+            if not self.is_allowed(wid):
+                raise RuntimeError(f"refused: window {wid} was not launched by this agent")
+            self.click_at(wid, x, y)          # checks the point is inside the owned window
+            if v == "type":
+                pid = self._win_pids.get(wid)
+                if pid is None:
+                    raise RuntimeError("refused: the owned window has no process behind it")
+                self.backend.activate(pid)
+                self.backend.post_text(pid, cmd.text or "")
+            self._last_action_at = time.time()
+            self._sleep(0.3)
+            return
+        raise RuntimeError(f"refused: picture mode only supports click #N (and type #N \"...\"); {v!r} is not available")
+
     def observe(self) -> dict:
+        if self.observe_mode == "image":
+            return self._observe_image()
         backend = self.backend
         prev_sheet = self._sheet_el
         self._refs = {}
@@ -530,6 +681,9 @@ class MacAgent:
     # ---------- acting ----------
 
     def act(self, cmd: Command) -> None:
+        if self.observe_mode == "image":
+            self._act_picture(cmd)
+            return
         v = cmd.verb
         if v == "open":
             self.launch(cmd.target or "")
@@ -868,6 +1022,14 @@ class MacAgent:
 
     def close(self) -> None:
         """Close everything this agent launched and leave no process or sheet behind."""
+        try:
+            self.stop_live()
+        except Exception:  # noqa: BLE001 - a stopped stream never blocks cleanup
+            pass
+        self._picture = None
+        self._ref_labels = {}
+        self._picture_png = None
+        self._picture_wid = None
         backend = getattr(self, "backend", None)
         pids = sorted(self.allowed_pids)
         if backend is not None:
