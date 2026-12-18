@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S00 pending
+last_commit: S07 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 119 passed, 12 failed (7 conformance need LinuxAgent.act, 7 browser need Chromium; cockpit/fleet see Blockers), 2 skipped; test_windows*.py error at collection on Linux
-tests_marked: not run
-ready_to_merge: no
-requests_open: 1
+tests_offline: 161 passed, 2 skipped, 1 failed on full run excluding test_windows*.py (the failure imports WindowsAgent on Linux; REQUESTS #1); tests/linux offline 21 passed
+tests_marked: linux desktop 6 passed; conformance (linux) 8 passed
+ready_to_merge: yes
+requests_open: 4
 
 # Spark builder status
 
@@ -17,31 +17,40 @@ requests_open: 1
 - S00 preflight: aarch64 Ubuntu 24.04.5, Linux 7.0.0-1025-nvidia, Python 3.12.3, hostname spark-23a1.
   Desktop session: X11, DISPLAY=:1, ubuntu:GNOME, user `darkstar` (Franco explicitly allowed real
   actuation as darkstar in this desktop session; see DECISIONS.md).
-- AT-SPI: `gi` + `Atspi 2.0` present; `pyatspi` module was missing, so the Ubuntu noble
-  python3-pyatspi deb was downloaded with `apt-get download` and its pure-python `pyatspi` copied into
-  `.venv/lib/python3.12/site-packages/` (no sudo). `pyatspi.Registry.getDesktop(0)` sees 22 apps.
-- `org.gnome.desktop.interface toolkit-accessibility` turned on for darkstar.
-- Apps: `/usr/bin/gnome-text-editor`, `/usr/bin/gedit`, `/usr/bin/gnome-calculator` installed.
-- `.venv` created with `--system-site-packages`, `pip install -e ".[dev,llm,server,browser,linux]"`.
-- `.env` has FIREWORKS_API_KEY, NEXUS_BASE_URL, FLEET_TOKEN (names checked only).
-- Branch `machine/spark` created from `origin/main` (f9b155a).
+- AT-SPI: `pyatspi` module was missing from the system; the Ubuntu noble python3-pyatspi deb was
+  downloaded with `apt-get download` and its pure-python `pyatspi` copied into
+  `.venv/lib/python3.12/site-packages/` (no sudo). `toolkit-accessibility` turned on for darkstar.
+- S01 observe: allow-list narrowed to gedit + gnome-calculator; real AT-SPI trees recorded under
+  `tests/samples/linux/` (gedit main, gedit Save As dialog, calculator main and 42).
+- S02 guards: ownership by pid + /proc exe re-check, allow-list refusal, Linux chord guard via
+  `guards.chord_allowed(keys, "linux")`, file-dialog path guard inside runs/ (fail closed, Cancel only
+  when the name field is unreadable), literal text via EditableText.
+- S03 hands: `act` for click/type/press/open/wait; AT-SPI Action and EditableText; X11 synthetic keys
+  only for allowed in-app chords and calculator expressions, focus re-checked immediately before.
+- S04 saving: note saved as runs/spark_note.txt through the Save As dialog; home and /tmp refused with
+  no file created; `close()` kills the process group and leaves no process.
+- S05 browser: Playwright Chromium installed; browser tuning set live `auto` 47/47 (numbers in RESULTS.md).
+- S06 conformance: 8/8 pass on Linux (`pytest tests/conformance/test_conformance.py -m linux`).
+- S07 desktop tasks: `src/mirx/evals/tasks_linux.py` (l01-l03 tuning, l04-l05 held-out) and
+  `scripts/linux/run_linux_tasks.py`; tuning 2/3 (l01 flaky from planner prompt, REQUESTS #3),
+  held-out 1/2 (l05 blocked on ctrl+o, REQUESTS #4).
 
 ## In progress
 
-- S01 observe for real.
+- S08 fleet of one.
 
 ## Blockers
 
-- `tests/test_windows.py` and `tests/test_windows_guards.py` (hub-owned) fail at collection on Linux:
-  `mirx.agents.windows` does `ctypes.windll.user32` at import time and the tests only skip inside the
-  body after importing it. Reported in REQUESTS.md #1. Run with `--ignore` on Linux meanwhile.
+- `tests/test_windows.py`, `tests/test_windows_guards.py` and one cockpit test import WindowsAgent on
+  Linux (REQUESTS #1).
+- `suite._machine_tasks` does not load `tasks_linux` on Python 3.12 (REQUESTS #2); workaround script in
+  `scripts/linux/`.
 
 ## Needs Franco
 
-- (optional, to drop the pyatspi workaround after a fresh venv) `sudo apt install python3-pyatspi`
-  would put `pyatspi` on the system; not required for the workaround in place.
+- (optional) `sudo apt install python3-pyatspi` so a fresh venv does not need the deb copy; not required.
 
 ## Resume note
 
-Continue at S01: narrow ALLOWED_APPS to the text editor and calculator, launch via LinuxAgent, read the
-real AT-SPI tree, fix tree_to_elements, save samples under tests/samples/linux/, add marked tests.
+Continue at S08: start dispatcher on 127.0.0.1, linux runner and browser runner, send one task to each
+through the API, run scripts/fleet_check.py against the local dispatcher, then S09 Dota coach.

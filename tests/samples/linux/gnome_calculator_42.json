@@ -1,0 +1,620 @@
+{
+ "role": "application",
+ "name": "gnome-calculator",
+ "showing": false,
+ "children": [
+  {
+   "role": "frame",
+   "name": "Calculator",
+   "showing": true,
+   "children": [
+    {
+     "role": "panel",
+     "name": "",
+     "showing": true,
+     "children": [
+      {
+       "role": "panel",
+       "name": "",
+       "showing": true,
+       "children": [
+        {
+         "role": "panel",
+         "name": "",
+         "showing": true,
+         "children": [
+          {
+           "role": "panel",
+           "name": "",
+           "showing": true,
+           "children": [
+            {
+             "role": "panel",
+             "name": "",
+             "showing": true,
+             "children": [
+              {
+               "role": "panel",
+               "name": "",
+               "showing": true,
+               "children": [
+                {
+                 "role": "panel",
+                 "name": "",
+                 "showing": true,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "children": [
+                    {
+                     "role": "scroll pane",
+                     "name": "",
+                     "showing": true,
+                     "children": [
+                      {
+                       "role": "panel",
+                       "name": "",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "list",
+                         "name": "",
+                         "showing": true,
+                         "children": [
+                          {
+                           "role": "list item",
+                           "name": "",
+                           "showing": true,
+                           "children": [
+                            {
+                             "role": "panel",
+                             "name": "",
+                             "showing": true
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "children": [
+                    {
+                     "role": "scroll pane",
+                     "name": "",
+                     "showing": true,
+                     "children": [
+                      {
+                       "role": "text",
+                       "name": "",
+                       "value": "42",
+                       "showing": true,
+                       "children": []
+                      }
+                     ]
+                    },
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "children": [
+                      {
+                       "role": "text",
+                       "name": "",
+                       "value": "",
+                       "showing": true,
+                       "children": []
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "panel",
+                 "name": "",
+                 "showing": true,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "children": [
+                      {
+                       "role": "push button",
+                       "name": "4",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "4",
+                         "value": "4",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "7",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "7",
+                         "value": "7",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "8",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "8",
+                         "value": "8",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "9",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "9",
+                         "value": "9",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "5",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "5",
+                         "value": "5",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "6",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "6",
+                         "value": "6",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "mod",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "mod",
+                         "value": "mod",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "÷",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "÷",
+                         "value": "÷",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "1",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "1",
+                         "value": "1",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "2",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "2",
+                         "value": "2",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "0",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "0",
+                         "value": "0",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": ".",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": ".",
+                         "value": ".",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "3",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "3",
+                         "value": "3",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "×",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "×",
+                         "value": "×",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "−",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "−",
+                         "value": "−",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "+",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "+",
+                         "value": "+",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "π",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "π",
+                         "value": "π",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "√",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "√",
+                         "value": "√",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "x2",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "x2",
+                         "value": "x2",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "C",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "C",
+                         "value": "C",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "(",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "(",
+                         "value": "(",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": ")",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": ")",
+                         "value": ")",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "%",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "%",
+                         "value": "%",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "push button",
+                       "name": "=",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "label",
+                         "name": "=",
+                         "value": "=",
+                         "showing": true,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "role": "panel",
+             "name": "",
+             "showing": true,
+             "children": [
+              {
+               "role": "panel",
+               "name": "",
+               "showing": true,
+               "children": [
+                {
+                 "role": "panel",
+                 "name": "",
+                 "showing": true,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "children": [
+                      {
+                       "role": "panel",
+                       "name": "",
+                       "showing": true,
+                       "children": [
+                        {
+                         "role": "panel",
+                         "name": "",
+                         "showing": true,
+                         "children": [
+                          {
+                           "role": "panel",
+                           "name": "",
+                           "showing": true,
+                           "children": [
+                            {
+                             "role": "push button",
+                             "name": "Undo",
+                             "showing": true
+                            }
+                           ]
+                          }
+                         ]
+                        },
+                        {
+                         "role": "panel",
+                         "name": "",
+                         "showing": true,
+                         "children": [
+                          {
+                           "role": "push button",
+                           "name": "Basic",
+                           "showing": true,
+                           "children": [
+                            {
+                             "role": "toggle button",
+                             "name": "Basic",
+                             "showing": true
+                            }
+                           ]
+                          }
+                         ]
+                        },
+                        {
+                         "role": "panel",
+                         "name": "",
+                         "showing": true,
+                         "children": [
+                          {
+                           "role": "panel",
+                           "name": "",
+                           "showing": true,
+                           "children": [
+                            {
+                             "role": "push button",
+                             "name": "Main Menu",
+                             "showing": true
+                            },
+                            {
+                             "role": "panel",
+                             "name": "",
+                             "showing": true
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "role": "panel",
+             "name": "",
+             "showing": true,
+             "children": [
+              {
+               "role": "panel",
+               "name": "",
+               "showing": true,
+               "children": [
+                {
+                 "role": "panel",
+                 "name": "",
+                 "showing": true,
+                 "children": []
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "app": "gnome-calculator"
+}
