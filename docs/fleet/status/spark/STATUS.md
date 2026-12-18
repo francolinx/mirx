@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S38 (see git log)
+last_commit: S43 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 242 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 50 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 55 passed
+tests_offline: 243 passed, 19 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; Lua harness test skips without MIRX_LUA; with it 244 passed, 18 skipped); tests/linux offline 53 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 57 passed
 ready_to_merge: yes
-requests_open: 1
+requests_open: 0
 
 # Spark builder status
 
@@ -73,6 +73,25 @@ requests_open: 1
   Calculator task done in 7.09 s, 2 live frames streamed (3,693 tokens, $0.003652), "live screen"
   gate row, dispatcher `/api/summary` live tile frames=2 $0.08864/min (2.5 s span); `SETUP_SPARK.md`
   section 8 added.
+- S39 merged HLOOP29-HLOOP30 (runner now binds its router to the agent, REQUESTS #7 answered): plain
+  `Runner` + `LinuxAgent` live check PASS (1 frame, 2,249 tokens, $0.002309, task done 6.25 s); held-out
+  Linux tasks 2/2 (thirteenth consecutive, tokens/task 5,826.5, median 11.61 s); full suite 242
+  passed, 18 skipped.
+- S40 Lua bridge harness: `tests/linux/lua_bridge_harness.lua` ran `strategy_bridge.lua` +
+  `team_desires.lua` on Lua 5.4 (downloaded deb, no sudo) with stubbed Valve API + fake HTTPRequest:
+  10 HTTP calls checked, PASS; fixed the require name (`/strategy_bridge`). Longer simulator run
+  (14 ticks, 42 s): PASS, 7 model decisions with intents farm -> retreat -> group ->
+  attempt_objective, 7 cached, median 1.113 s, towers_dire 9 -> 7 after the objective call.
+- S41 merged HLOOP31 (hub answer to #7; change-gate default grid now 48x48; Linux keeps 64x64 with
+  its measured margin). Checked `dota_start.py` with a local dispatcher: tip card arrived in
+  `/api/tips` (source dota-coach, clock 30, served model, cost $0.0003618), intent `farm` at 1.08 s,
+  no token in status. Linux tuning l01-l03 3/3 live (tokens/task 2,526.7, median 5.47 s).
+- S42 real-game coach guard: `LiveCoach.on_state` now returns no tip outside `GAME_IN_PROGRESS`
+  (menus, hero select, post-game) and when the post has no game clock; test added. Held-out Linux
+  tasks 2/2 (fourteenth consecutive; tokens/task 6,702.5, median 11.97 s).
+- S43 after the coach guard: Dota simulator e2e still PASS (8 ticks, 4 model calls incl. `retreat`,
+  median ~0.92 s); conformance (linux) 8 passed; SETUP_DOTA troubleshooting note for no GSI posts;
+  corrected test counts in status/results.
 
 ## In progress
 
@@ -98,6 +117,11 @@ requests_open: 1
 - S37 (package): merged HLOOP25-HLOOP28; full suite 242 passed, 18 skipped; marked desktop 7 and
   conformance 8 passed.
 - S38 (package): live runner check PASS; full suite unchanged (242 passed, 18 skipped).
+- S39 (package): merged HLOOP29-HLOOP30; plain-runner live check PASS; held-out 2/2.
+- S40 (package): Lua bridge harness PASS; longer simulator e2e PASS.
+- S41 (package): merged HLOOP31; tips-to-dispatcher via dota_start PASS; Linux tuning 3/3.
+- S42 (package): coach guard for non-game GSI states; held-out 2/2.
+- S43 (package): simulator re-check PASS; conformance 8 passed.
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
@@ -155,6 +179,6 @@ requests_open: 1
 
 ## Resume note
 
-Dota bridge packages S35-S36 and live mode on Linux (S37-S38) are done. Next: keep the loop — merge
-main between packages, read NOTES_FOR_SPARK; held-out Linux tasks re-check due (last SLOOP33); watch
-REQUESTS #7; never start Steam or Dota.
+Dota bridge (S35-S36, S40-S41), live mode on Linux (S37-S39) done; REQUESTS all answered. Next: keep
+the loop — merge main between packages, read NOTES_FOR_SPARK, held-out Linux tasks every third cycle
+(next SLOOP/S42), watch for hub requests; never start Steam or Dota.

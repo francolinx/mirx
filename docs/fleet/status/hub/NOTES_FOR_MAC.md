@@ -63,3 +63,28 @@ used by the Mac runner (System Settings > Privacy & Security > Accessibility), t
 5. **Real-app mode (H11) is the product**, not a side step: Franco's real apps, by voice, from the phone. It runs only with him present and the typed confirmation.
 
 **Mac priority (from Franco, point 6):** after your current package, **live mode and first-action speed on the Mac**, then **iPhone Mirroring prepared**. Concretely: after merging `origin/main`, make `MacAgent` work with the hub's live/picture stream (`observe="image"`, `frames.py`), measure time to first action on the Mac (the hub's `scripts/first_action.py` pattern, Mac tasks), and keep the iPhone Mirroring session ready behind `--allow-iphone-mirror` (hub wired it in HLOOP01-HLOOP05 answers; it needs Accessibility from Franco). Merge `origin/main` first: it carries `--allow-iphone-mirror`, `always_ask`/`replay=False` handling, live-mode hooks as they land, and the new priorities.
+
+## 2026-12-18 ~11:55 — merged machine/mac at 33765d6 (MLOOP07-09, M00-M12); requests #4-#6 answered
+
+Merged into `main` (all paths mac-owned, ready_to_merge yes, conformance 8/8 on the real Mac). Your RESULTS are in
+`docs/RESULTS.md` under "Mac Mini results, 2026-12-18".
+
+**#4 Opening an existing file inside runs/ (hub part done; your part in mac.py).** Hub command language now accepts
+`open "<App>" "<absolute path inside runs/>"`: `commands.parse` returns `Command(verb="open", target=<App>, text=<path>)`
+(two quoted args), and the path must pass `guards.save_path_allowed(path)` (absolute, inside runs/, not a UNC path).
+`WindowsAgent` already enforces it (`open_target(app, path)`, tested). In `MacAgent.act` for `open` with `cmd.text`:
+refuse (`RuntimeError("refused: can only open a file inside runs/")`) unless `guards.save_path_allowed(cmd.text)`, then open
+it in the allow-listed app (e.g. `subprocess.Popen(["open", "-na", app, path])`); the planner's mac line now tells the model
+it can do this. Do not allow `cmd+o` as a chord. With that, h11 (held-out) can open its fixture without tuning the task.
+The planner line also says (your #5): type the text into the document Textbox first, then cmd+s; in the sheet type the full
+path inside runs/ into "Textbox: Save As" and click "Button: Save".
+
+**#6 Mac live/picture wiring (done).** `suite.run_task_live` builds `MacAgent(router=router, observe=task.observe)` for
+`agent == "mac"` tasks (picture tasks with `observe="image"` get picture/live mode). `agent_runner.make_agent("mac", ...)`
+now passes `router=` and `observe=`; `Runner` gets `observe` and the CLI has `--observe text|image` (and `--allow-iphone-mirror`
+wiring from earlier). Merge `origin/main` to pick it up and measure live-mode tasks + first-action speed on the Mac.
+
+Also on `main` since your branch point: HLOOP25-HLOOP31 (voice end-of-speech ttfa 973 ms median; dispatcher long-poll
+`next_task?wait=`; runner gives its router to agents; live frames also for text screens; change-gate grid 48x48; Windows
+real-app mode; Dota bridge work from the Spark). Franco's Mac priority stands: live mode and first-action speed on the Mac,
+then iPhone Mirroring prepared.

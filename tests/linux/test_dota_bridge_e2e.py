@@ -156,3 +156,20 @@ def test_live_coach_keeps_at_most_one_tip_per_min_interval():
         live.last_tip_at = 0.0                       # pretend a minute passed
         third = live.on_state(store.update(post))
         assert third and live.stats.tips == 2
+
+
+def test_live_coach_skips_menus_hero_select_and_posts_without_a_clock():
+    import tempfile
+    from mirx.dota import coach, gsi, gsi_sim
+    with tempfile.TemporaryDirectory() as td:
+        led = Ledger(pathlib.Path(td) / "l.jsonl", machine="test")
+        router = FakeRouter(led, ["buy Tango now; 900 gold unspent at 30s."])
+        live = coach.LiveCoach(router, led, min_interval_s=0.0, every_n_posts=1)
+        store = gsi.StateStore()
+        menu = {"map": {"game_state": "DOTA_GAMERULES_STATE_HERO_SELECTION", "clock_time": None},
+                "player": {"gold": 0}}
+        assert live.on_state(store.update(menu)) is None and live.stats.tips == 0 and len(router.answers) == 1
+        assert live.on_state({"player": {"gold": 500}}) is None          # no clock: no tip
+        assert live.stats.tips == 0 and len(router.answers) == 1
+        post = store.update(gsi_sim.synthetic_match()[1])                # in progress, clock 30
+        assert live.on_state(post) and live.stats.tips == 1

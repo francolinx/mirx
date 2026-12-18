@@ -156,13 +156,23 @@ class WindowsAgent:
                 return w["hwnd"]
         return None
 
-    def launch(self, app: str) -> int:
+    def open_target(self, app: str, path: str | None = None) -> tuple[str, str | None]:
+        """Resolve `open "<App>" [path]`: the app must be allow-listed and a path must be an absolute
+        path inside runs/ (the same guard as file dialogs)."""
         key = app.strip().lower()
         table = ALLOWED_APPS if key in ALLOWED_APPS else (REAL_APPS if self.real else {})
         if key not in self.allowed_apps or key not in table:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
+        if path and not save_path_allowed(path):
+            raise RuntimeError(f"refused: can only open a file inside runs/: {path!r}")
+        return table[key][0], path
+
+    def launch(self, app: str, path: str | None = None) -> int:
+        key = app.strip().lower()
+        table = ALLOWED_APPS if key in ALLOWED_APPS else (REAL_APPS if self.real else {})
+        self.open_target(app, path)             # allow-list + runs/-only path guard
         exe, token = table[key]
-        if self.real and key in REAL_APPS:
+        if self.real and key in REAL_APPS and not path:
             existing = self._adopt_open(key, exe)
             if existing is not None:
                 time.sleep(0.3)
@@ -170,7 +180,7 @@ class WindowsAgent:
         if key in REAL_APPS:
             before = {w["hwnd"] for w in _enum_visible()}
             try:
-                proc = subprocess.Popen([exe])
+                proc = subprocess.Popen([exe] + ([path] if path else []))
             except OSError as exc:
                 raise RuntimeError(f"{token} is not installed or did not start ({type(exc).__name__})") from exc
             self._procs.append(proc)
@@ -187,7 +197,7 @@ class WindowsAgent:
                 time.sleep(0.3)
             raise RuntimeError(f"launched {exe} but no {token} window appeared")
         before = {w["hwnd"] for w in _enum_visible()}
-        proc = subprocess.Popen([exe])
+        proc = subprocess.Popen([exe] + ([path] if path else []))
         self._procs.append(proc)
         end = time.time() + 15
         found: list[dict] = []
