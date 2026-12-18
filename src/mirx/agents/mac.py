@@ -322,7 +322,7 @@ class MacAgent:
                         if str(backend.attr(w, "AXRole") or "") == "AXWindow"]
                 if wins:
                     break
-            self._sleep(0.05)
+            self._sleep(0.02)
         if not wins:
             backend.terminate(pid)
             if not bundle_ok:
@@ -340,7 +340,7 @@ class MacAgent:
             self._win_pids[wid] = pid
             wids.append(wid)
         self._active = wids[-1]
-        self._sleep(0.1)
+        self._sleep(0.05)
         if name == "Calculator":
             self._clear_calculator(self._win_els[wids[-1]])   # macOS restores the last display
         return self._active
@@ -365,7 +365,7 @@ class MacAgent:
 
         button = find(win_el)
         if button is not None and backend.perform(button, "AXPress"):
-            self._sleep(0.1)
+            self._sleep(0.05)
 
     @staticmethod
     def _synthetic_wid(pid: int, index: int) -> int:
