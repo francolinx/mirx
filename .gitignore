@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .nexus/
+.claude/
 *.key
 *semtwin*key*
 secrets/
