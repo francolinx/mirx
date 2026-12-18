@@ -303,11 +303,33 @@ class MacAgent:
             role = backend.attr(k, "AXRole")
             if role is None or str(role) in DIALOG_ROLES:      # an unreadable child fails closed
                 return k
+        deeper = self._find_dialog_deeper(win, 0, 3)
+        if deeper is not None:
+            return deeper
         pid = self._win_pids.get(wid)
         for w in (backend.windows(pid) or []) if pid else []:
             role = backend.attr(w, "AXRole")
             if role is None or str(role) in DIALOG_ROLES:
                 return w
+        return None
+
+    def _find_dialog_deeper(self, el, depth: int, max_depth: int):
+        """A sheet/dialog nested inside groups of the owned window (explicit role only)."""
+        if depth >= max_depth:
+            return None
+        backend = self.backend
+        try:
+            kids = list(backend.attr(el, "AXChildren") or [])
+        except TypeError:
+            return None
+        for k in kids[:60]:
+            role = backend.attr(k, "AXRole")
+            if role is not None and str(role) in DIALOG_ROLES:
+                return k
+            if depth + 1 < max_depth:
+                found = self._find_dialog_deeper(k, depth + 1, max_depth)
+                if found is not None:
+                    return found
         return None
 
     def _active_wid(self) -> int:

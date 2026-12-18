@@ -609,3 +609,74 @@ def test_scroll_and_wait_do_nothing_and_goto_is_refused():
     with pytest.raises(RuntimeError, match="refused"):
         agent.act(parse('goto "https://example.com"'))
     agent.close()
+
+
+def test_a_sheet_nested_inside_a_group_is_still_found():
+    agent, backend = new_agent()
+    obs = open_sheet(agent)
+    window = backend.apps[5001].windows[0]
+    sheet = window.children.pop()                         # move the sheet under a group child
+    window.children.append(FakeEl("AXGroup", children=[FakeEl("AXGroup", children=[sheet])]))
+    obs = agent.observe()
+    assert obs["app"] == "TextEdit dialog"
+    assert any(l.startswith("Textbox: Save As") for l in obs["elements"].values())
+    # the guard still applies to the nested sheet
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse('type #1 "/tmp/outside.txt"'))
+    agent.close()
+
+
+def test_a_ref_from_one_owned_window_cannot_be_used_on_another():
+    agent, _ = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    textedit_wid = next(iter(agent.owned))
+    obs = agent.observe()
+    old_ref = ref(obs, "Textbox:")
+    old_entry = agent._refs[old_ref]
+    agent.act(parse('open "Calculator"'))
+    agent.observe()                                        # refs now belong to Calculator
+    agent._refs[old_ref] = old_entry                       # a TextEdit ref while Calculator is active
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse(f'click {old_ref}'))
+    assert old_entry[0] == textedit_wid
+    agent.close()
+
+
+def test_close_force_kills_a_process_that_ignores_terminate_with_a_sheet_open():
+    agent, backend = new_agent()
+    open_sheet(agent)
+    pid = next(iter(agent.allowed_pids))
+    app = backend.apps[pid]
+    app.refuse_terminate = True
+    sheet = app.windows[0].children[-1]
+    sheet.children = [FakeEl("AXStaticText", value="stuck")]   # no discard button at all
+    agent.close()
+    assert not backend.pid_alive(pid) and agent.owned == {} and agent.allowed_pids == set()
+
+
+def test_symlink_out_of_runs_is_refused_by_the_sheet_guard(tmp_path):
+    runs = tmp_path / "runs"
+    outside = tmp_path / "outside"
+    runs.mkdir()
+    outside.mkdir()
+    link = runs / "escape"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    assert not save_path_allowed(str(link / "note.txt"), runs)
+    assert save_path_allowed(str(runs / "note.txt"), runs)
+
+
+def test_dialog_navigation_keys_are_allowed_but_confirming_keys_are_not(tmp_path):
+    agent, backend = new_agent()
+    obs = open_sheet(agent)
+    for key in ("esc", "tab", "up", "down", "left", "right", "home", "end"):
+        agent.act(parse(f"press {key}"))                   # pure navigation: never confirms
+    for key in ("enter", "space", "cmd+s", "cmd+w"):
+        with pytest.raises(RuntimeError, match="outside"):
+            agent.act(parse(f"press {key}"))
+    # nothing was saved and the sheet is still open
+    sheet = backend.apps[5001].windows[0].children[-1]
+    assert sheet.role == "AXSheet"
+    agent.close()

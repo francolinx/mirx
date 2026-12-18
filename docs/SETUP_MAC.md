@@ -45,7 +45,15 @@ on `127.0.0.1`.
 
 ## 4. Permissions (read without prompting)
 
-`.venv/bin/python -c "import ApplicationServices as A, Quartz as Q; print(A.AXIsProcessTrusted(), Q.CGPreflightScreenCaptureAccess())"`
+Run the read-only preflight; it prints every check and exits 0 only when Accessibility is granted:
+
+```bash
+.venv/bin/python scripts/mac/mac_preflight.py
+```
+
+It checks imports (ApplicationServices, Quartz, AppKit, playwright, fastapi, PIL), the two
+permission reads, which `.env` names are present/empty/missing, and the Nexus Connection/Model lines
+(never a key or token).
 
 - **Screen Recording**: `True` on this machine. Needed to capture a window's picture (M09).
 - **Accessibility**: `False` on this machine. Without it every AX call returns `-25211` and the Mac
@@ -55,7 +63,7 @@ on `127.0.0.1`.
   1. System Settings → Privacy & Security → Accessibility.
   2. Click **+**, press Cmd+Shift+G, paste `/Users/dexterthetester/mirx/.venv/bin/python`, click Open.
   3. Switch its toggle ON (and add **Terminal** if it is not listed).
-  4. Start a new terminal and run the one-liner above; it must print `True True`.
+  4. Start a new terminal and run `.venv/bin/python scripts/mac/mac_preflight.py`; Accessibility must say `PASS` and the script exit 0.
 
   Do not script or bypass these prompts.
 
