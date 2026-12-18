@@ -100,6 +100,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP50 | No new machine commits. | GitHub fetch failed once (could not connect to github.com:443 for 2 s); retried 30 s later and it worked. | - |
 | HLOOP49 | No new machine commits. | None. | **Held-out 11/12** (text 10/10; p7 pass; p8 fail - scroll+delete picture task, not tuned on). |
 | HLOOP48 | Merged machine/spark c36ae91 (S54: held-out Linux pair 2/2; merged HLOOP47 docs). | None. | - |
 | HLOOP47 | No new machine commits. | RESULTS summary table gains a live-mode row (laptop, Spark, Mac measured frames/tokens/cost). | - |
