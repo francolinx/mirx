@@ -277,7 +277,7 @@ class Runner:
         except Exception:  # noqa: BLE001 - an early observation is only an optimisation
             self._early_obs = None
 
-    def loop(self, once: bool = False, poll: float = 0.4, idle_timeout: float = 20.0) -> None:
+    def loop(self, once: bool = False, poll: float = 0.1, idle_timeout: float = 20.0) -> None:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
         self.register()
         if self.real and self.policy is not None:
