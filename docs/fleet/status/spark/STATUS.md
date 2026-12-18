@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S57 (see git log)
+last_commit: S58 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 247 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,12 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S58: merged HLOOP54 (main 910a4c7; planner prompt tweak, hub merged machine/spark 8b92628); full suite
+  248 passed, 107 skipped. Live fleet check was flaky after the merge: image calls measured up to 9.7 s,
+  so a frame in flight at task end was sometimes missed by the 3 s wait. `stop_live` wait cap raised to
+  8 s, and `live_fleet_check.py` now sends a two-step Calculator task (17+25, then clear and 6*7) so
+  the stream has time to deliver; 3/3 PASS (2-3 frames, 4,215-5,475 tokens); live_desktop PASS.
 
 - S57: fixed `strategy_bridge.lua` when `GetGameTime()` is missing: the 5 s rate limit used a
   constant 0 clock, so only the first call ever ran. New `game_now()` falls back to the bot's

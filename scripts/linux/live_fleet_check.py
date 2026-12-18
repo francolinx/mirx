@@ -76,7 +76,7 @@ def main() -> int:
         if mid is None:
             raise RuntimeError("runner did not register")
         t0 = time.time()
-        tid = call("POST", "/api/tasks", {"machine": mid, "intent": "Open Calculator and compute 17 + 25."}, token=token)["id"]
+        tid = call("POST", "/api/tasks", {"machine": mid, "intent": "Open Calculator and compute 17 + 25. Then clear and compute 6 * 7."}, token=token)["id"]
         th.join(timeout=120)
         wall = round(time.time() - t0, 2)
         tasks = call("GET", "/api/tasks", token=token)
