@@ -78,7 +78,7 @@ def test_lua_files_target_valve_bot_interface_and_loopback_only():
     for fn in ("UpdatePushLaneDesires", "UpdateDefendLaneDesires", "UpdateFarmLaneDesires",
                "UpdateRoamDesire", "UpdateRoshanDesire"):
         assert f"function {fn}()" in desires
-    assert 'require(GetScriptDirectory() .. "/mirx_bridge")' in desires
+    assert 'require(GetScriptDirectory() .. "/strategy_bridge")' in desires
     assert "Mirx.Think()" in desires
     for intent in ("push_lane", "defend", "farm", "group", "retreat", "attempt_objective"):
         assert intent in bridge and intent in desires

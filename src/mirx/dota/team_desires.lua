@@ -10,7 +10,7 @@
 -- NOT run inside the game (Mirx never starts Dota 2); shapes follow the installed
 -- game/dota/scripts/vscripts/bots_example/team_desires.lua of 2026-12-18.
 
-local Mirx = require(GetScriptDirectory() .. "/mirx_bridge")
+local Mirx = require(GetScriptDirectory() .. "/strategy_bridge")
 
 ----------------------------------------------------------------------------------------------------
 

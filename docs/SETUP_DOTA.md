@@ -105,7 +105,11 @@ Valve example bots: .../game/dota/scripts/vscripts/bots_example       (present, 
    from the installed game, not from the wiki. `--check` confirms whether the folder and file exist.
 
 2. Start Dota 2 normally **[you]**. In the main menu the page should show posts arriving (`posts`
-   on `/status` and in the meta line under the clock).
+   on `/status` and in the meta line under the clock). If no posts arrive: check `--check` shows the
+   cfg file as present, check the `uri` line has the real `GSI_TOKEN` and port 8780, and check the
+   coach page is running on 8780 (`curl http://127.0.0.1:8780/status`). The snap-packaged Steam runs
+   Dota in the same network namespace as the desktop, so `127.0.0.1:8780` is reachable from the game;
+   this was not tested with the game open (Mirx never starts Dota).
 
 ## 3. Bot scripts **[you]**
 
@@ -147,8 +151,10 @@ yet.
      provides one; otherwise it returns `nil` and the bots keep the default intent. Adapt the
      marked `[ADAPT]` functions (`build_state`, `transport`) to your bot script's own getters and
      HTTP helper if it has them.
-   - These two Lua files were checked for syntax shape, loopback-only URLs and the six intent names
-     by offline tests; they have **not** been run inside the game (Mirx never starts Dota 2).
+   - Offline checks on 2026-12-18: the harness `tests/linux/lua_bridge_harness.lua` ran both files
+     on Lua 5.4 with the Valve API functions stubbed and a fake `HTTPRequest` (10 HTTP calls checked:
+     state JSON, every intent's desires, cached answers, unknown answer, nil/error HTTP, missing
+     getters). They have **not** been run inside the game (Mirx never starts Dota 2).
 
 3. The scripted bots keep doing movement, last-hitting and spells; the model only chooses one team
    intent every few seconds. The Lua files are never executed by Mirx.

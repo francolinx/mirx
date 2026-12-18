@@ -317,3 +317,59 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   `deepseek-v4p1-flash-1214-ultrafast`; gate note "2 frame(s) streamed, 3693 tokens"; dispatcher
   `/api/summary` live tile: frames 2, tokens 3,693, cost $0.00365196, span 2.5 s, $0.08864/min
   (extrapolated from a 2.5 s span).
+
+## S39: plain-runner live check and held-out Linux tasks (2026-12-18, spark-23a1)
+
+- Merged HLOOP29-HLOOP30 (`Runner.register` binds its router to the agent; REQUESTS #7 answered).
+- `.venv/bin/python scripts/linux/live_fleet_check.py` with a plain `Runner` (no `agent_factory`),
+  fresh skill store, task "Open Calculator and compute 17 + 25." (live `auto`): **PASS** — task done
+  in 6.25 s, 2 frames captured / 1 sent, 2,249 tokens, $0.002309, gate note "1 frame(s) streamed,
+  2249 tokens", summary live tile frames=1 $0.138539/min (single-frame span 0.0 s, extrapolated),
+  served `deepseek-v4p1-flash-1214-ultrafast`. A replayed (cached-skill) run finished in 2.82 s
+  with 0 frames streamed: too short for the first live frame.
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live
+  `auto`): **2/2 passed**; tokens/task 5,826.5; median wall 11.61 s (l04 4,790 / 10.3 s; l05 6,863 /
+  12.91 s). Thirteenth consecutive 2/2 on the held-out pair.
+- Full suite: 242 passed, 18 skipped.
+
+## S40: Lua bridge harness and a longer simulated match (2026-12-18, spark-23a1)
+
+- Lua harness: `LD_LIBRARY_PATH=... MIRX_LUA=<lua5.4 deb extracted in scratch> pytest tests/linux/test_dota_lua.py`
+  -> `LUA BRIDGE OK: 10 HTTP calls checked`; test passes with `MIRX_LUA` set, skips without a Lua
+  interpreter. Covered: state JSON fields (clock, team, heroes alive, gold advantage with sign flip
+  for dire, towers), URL/headers, each intent's desires, cached inside 5 s, unknown intent, nil and
+  error HTTP, missing Valve getters. Lua 5.4 used (Dota's Lua is 5.1; the syntax used is common to both).
+- Longer simulator run: `.venv/bin/python scripts/linux/dota_sim_e2e.py --ticks 14 --tick 3
+  --strategy-interval 5` (live `auto`, 42 s): **DOTA BRIDGE E2E: PASS**; 7 model decisions + 7 cached,
+  intents farm, farm, farm, retreat, group, group, attempt_objective; latencies 0.904-1.373 s, median
+  1.113 s; 2,190 strategy tokens, $0.001652; served `deepseek-v4p1-flash-1214-ultrafast`; after the
+  `attempt_objective` call the simulated bots took dire towers 9 -> 7.
+
+## S41: tips to the dispatcher via dota_start, Linux tuning re-check (2026-12-18, spark-23a1)
+
+- Merged HLOOP31 (answer to #7; hub change-gate default grid 48x48 — on our typed-line frames 48x48
+  gives max cell delta 0.0353, 64x64 gives 0.0666, so Linux keeps 64x64).
+- `dota_start.py` on 18784 with a local dispatcher on 18767 (`FLEET_URL`/`FLEET_TOKEN` random in
+  memory), one synthetic GSI post (clock 30, 900 gold) and one `/intent` call (live `auto`): tip
+  card in `GET /api/tips`: source `dota-coach`, clock 30, "You have 900 gold and only Tango and Iron
+  Branch; buy more items now.", served `deepseek-v4p1-flash-1214-ultrafast`, $0.0003618; intent
+  `farm` at 1.08 s; no token in `/status`. Result in `runs/tips_check/result.json`.
+- Command: `.venv/bin/python -m mirx.evals.suite --set tuning --only l01,l02,l03 --no-write` (live
+  `auto`): **3/3 passed**; tokens/task 2,526.7; median wall 5.47 s (l01 4,175 / 8.13 s; l02 2,661 /
+  5.47 s; l03 744 / 1.02 s blocked as expected).
+
+## S42: coach guard outside games, held-out Linux tasks fourteenth check (2026-12-18, spark-23a1)
+
+- `LiveCoach.on_state` skips GSI states whose `game_state` is not `GAME_IN_PROGRESS` (main menu,
+  hero selection, post-game) and states with no `clock`; test added (offline Dota tests 24 passed).
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live
+  `auto`): **2/2 passed**; tokens/task 6,702.5; median wall 11.97 s (l04 5,796 / 9.67 s; l05 7,609 /
+  14.28 s). Fourteenth consecutive 2/2 on the held-out pair.
+- Full suite: 243 passed, 19 skipped without MIRX_LUA (the Lua harness test skips); 244 passed, 18 skipped with MIRX_LUA set.
+
+## S43: simulator re-check after coach guard, conformance (2026-12-18, spark-23a1)
+
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --ticks 8 --tick 2 --strategy-interval 5` (live
+  `auto`): **DOTA BRIDGE E2E: PASS**; 4 model calls (farm, farm, farm, retreat; 0.884-1.410 s) and
+  4 cached answers; tips still produced (game_state in progress).
+- `.venv/bin/python -m pytest -q tests/conformance/test_conformance.py -m linux`: 8 passed (20.73 s).
