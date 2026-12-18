@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S43 (see git log)
+last_commit: S44 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 243 passed, 19 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; Lua harness test skips without MIRX_LUA; with it 244 passed, 18 skipped); tests/linux offline 53 passed
+tests_offline: 244 passed, 100 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 57 passed
 ready_to_merge: yes
 requests_open: 0
@@ -92,6 +92,8 @@ requests_open: 0
 - S43 after the coach guard: Dota simulator e2e still PASS (8 ticks, 4 model calls incl. `retreat`,
   median ~0.92 s); conformance (linux) 8 passed; SETUP_DOTA troubleshooting note for no GSI posts;
   corrected test counts in status/results.
+- S44 merged HLOOP32 (hub merged machine/spark 7b09193 and machine/mac; no Spark requests); full
+  suite 244 passed, 100 skipped (mac tests skipped on Linux).
 
 ## In progress
 
@@ -122,6 +124,7 @@ requests_open: 0
 - S41 (package): merged HLOOP31; tips-to-dispatcher via dota_start PASS; Linux tuning 3/3.
 - S42 (package): coach guard for non-game GSI states; held-out 2/2.
 - S43 (package): simulator re-check PASS; conformance 8 passed.
+- S44 (package): merged HLOOP32; full suite 244 passed, 100 skipped.
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
