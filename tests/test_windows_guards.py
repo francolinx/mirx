@@ -96,3 +96,12 @@ def test_calculator_needs_the_calculator_process_not_just_the_frame_host():
     assert not W.identify(frame, "paint", exe_of, lambda h: {10, 20})
     assert W.identify({"hwnd": 3, "pid": 30, "title": "x - Notepad"}, "notepad", exe_of, lambda h: set())
     assert "applicationframehost.exe" not in W.APP_EXE.values()
+
+
+def test_a_split_button_open_is_guarded_like_save(tmp_path):
+    agent, _, _ = dialog_agent(str(tmp_path / "outside.txt"))
+    split_open = FakeCtl("Open", "1")
+    agent._refs["#4"] = (999, split_open, "SplitButton")
+    with pytest.raises(RuntimeError, match="outside"):
+        agent.act(parse("click #4"))
+    assert not split_open.clicked

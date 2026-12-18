@@ -39,7 +39,7 @@ def save_path_allowed(text: str, root: pathlib.Path = RUNS_DIR) -> bool:
     except (ValueError, OSError):
         return False
 ROLE = {
-    "Button": "Button", "Edit": "Textbox", "Document": "Textbox", "Text": "Text",
+    "Button": "Button", "SplitButton": "Button", "Edit": "Textbox", "Document": "Textbox", "Text": "Text",
     "MenuItem": "MenuItem", "CheckBox": "CheckBox", "RadioButton": "RadioButton",
     "ComboBox": "ComboBox", "TabItem": "TabItem", "ListItem": "ListItem", "Hyperlink": "Link",
     "Spinner": "Spinner", "Slider": "Slider", "DataItem": "DataItem", "TreeItem": "TreeItem",
@@ -236,7 +236,7 @@ class WindowsAgent:
                     except Exception:
                         pass
                     cls_name = c.class_name() or ""
-                    keep = (aid in ("1001", "1148", "1", "2", "1136", "6", "7") and ct in ("Edit", "Button")
+                    keep = (aid in ("1001", "1148", "1", "2", "1136", "6", "7") and ct in ("Edit", "Button", "SplitButton")
                             or (ct == "Edit" and cls_name == "Edit")
                             or (ct == "Button" and name_ok(c) and not aid.startswith("DropDown")))
                     if not keep:
@@ -301,7 +301,7 @@ class WindowsAgent:
                     c.expand()
                 except Exception:
                     c.invoke()
-            elif ct in ("Button", "CheckBox", "RadioButton", "TabItem", "ListItem", "Hyperlink"):
+            elif ct in ("Button", "SplitButton", "CheckBox", "RadioButton", "TabItem", "ListItem", "Hyperlink"):
                 try:
                     c.invoke()
                 except Exception:
@@ -379,7 +379,8 @@ class WindowsAgent:
         if v in ("click", "send", "delete"):
             _, c, ct = self._ref(cmd.target or "", hwnd)
             name = (c.window_text() or "").strip().lower()
-            confirming = ct == "Button" and name not in ("cancel", "no") and (c.automation_id() or "") != "2"
+            # fail closed: any clicked control other than a text field or Cancel/No counts as confirming
+            confirming = ct != "Edit" and name not in ("cancel", "no") and (c.automation_id() or "") != "2"
         if confirming:
             try:
                 value = str(field.iface_value.CurrentValue or "")

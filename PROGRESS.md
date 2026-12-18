@@ -156,6 +156,7 @@ _None yet._
 | LOOP58 | 52-53/53 | 10/10 (LOOP57) | 3636 | No special-casing of task ids, even in the grader: the Calculator display check for t33/t34 now comes from a per-task `expect_display` field instead of `task.id in ("t33", "t34")`; a test asserts the grader has no id comparisons. t33/t34 pass. Hygiene check: no runs/, .env or vendor/ files tracked; no key-shaped strings in source or docs. |
 | LOOP59 | 52-53/53 | 10/10 (LOOP57) | 3636 | Module docs: the suite docstring states the real task counts (35 base + 18 variants tuning, 10 held-out), the three desktop apps, and that the suite runs its own Practice Office on port 8790. |
 | LOOP60 | 52/53 (98%) | **10/10 (100%)** | 3668 | Held-out 10/10 (4144 tokens/task): fifteen consecutive 10/10 runs. Tuning 52/53: t53 opened the Save dialog and clicked Cancel three times in a row (the decider correctly answered "not complete" each time); the screen-cycling guard from LOOP53 stopped that real loop. Rubric scored. |
+| LOOP61 | 52/53 (LOOP60) | 10/10 (LOOP60) | 3668 | Windows agent maps SplitButton (the Open dialog's "Open" button was invisible to the planner). **Security fix found while doing it:** the save-path guard only treated controls of type Button as confirming, so a SplitButton "Open"/"Save" would have bypassed it; the guard now fails closed - any clicked control in a file dialog except a text field or Cancel/No counts as confirming and needs a path inside runs/. New test with a SplitButton fake. t53 2/4, t32 and t52 pass. |
 
 ## Rubric self-scores
 
