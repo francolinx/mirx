@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: M01-M04 mac agent (offline) + tasks_mac
+last_commit: M08-M10 + M12 docs (M05/M09/M11 live runs in progress)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 192 passed, 45 skipped, 14 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_offline: 217 passed, 45 skipped, 14 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
 tests_marked: mac marked: 0 passed, 7 skipped (desktop tests skip: AXIsProcessTrusted() False); conformance 7 failed, 1 passed, 6 skipped (blocked on Accessibility)
 ready_to_merge: no
-requests_open: 0
+requests_open: 3
 
 # Mac builder status
 
@@ -33,9 +33,16 @@ requests_open: 0
   - `src/mirx/evals/tasks_mac.py` (M07): t54-t57 tuning + h11, h12 held-out (one injection), loaded by `evals/suite.py` on macOS.
   - Real probe that needs no Accessibility: `PyObjCBackend.launch` + `CGWindowListCopyWindowInfo` + `CGWindowListCreateImage` captured a 230x408 PNG of a Calculator window this backend launched, and `terminate` ended it.
 
+- **M05 browser on macOS** (2026-12-18 ~09:20 EST): `-m browser` 18 passed, 1 skipped; browser tuning tasks live `auto` (47 text-mode browser tasks) **47/47 passed**, 3695.4 tokens/task, median wall 3.95 s, cost $0.033580 total / $0.000714 per success (list), served `deepseek-v4p1-flash-1214-ultrafast`. Table in `RESULTS.md`.
+- **M08 fleet of one** (2026-12-18 ~09:40 EST): `scripts/mac/fleet_of_one.py` ALL PASS on 127.0.0.1 (dispatcher + Practice Office + browser runner + mac runner; instant tasks done; 1Password blocked; send approval approved via API → done; `fleet_check.py` PASS). A desktop task on the mac runner is blocked with "Accessibility permission is not granted" (expected while blocked). FLEET_TOKEN is empty and FLEET_URL unset in `.env` → Needs Franco.
+- **M09 picture mode** (2026-12-18): `WindowCaptureProvider` (owned window by CGWindowID) + `MacAgent.click_at` (window coordinates, checked inside the owned window, posted to its process), offline tests; real capture probe captured a launched Calculator window PNG (230x408). Picture-mode tasks on the Practice Phone via `scripts/mac/picture_mode_mac.py` running now (results in RESULTS.md).
+- **M10 iPhone Mirroring** (2026-12-18): `src/mirx/agents/mac_iphone.py` + 11 offline tests with a fake window list (confirmation phrase + TTY, bundle-id ownership, picture-only, always ask, replay off, banking/wallet/password/payment labels refused, close never quits it); `docs/IPHONE_MIRRORING.md` rewritten for Franco. Runner flag `--allow-iphone-mirror` requested from hub (REQUESTS item 1).
+- **M12 SETUP_MAC.md** rewritten as tested steps (Accessibility grant path, venv, extras incl. frames, browser tests, offline tests, fleet of one, joining the real fleet, not-yet-tested list).
+- Offline conformance equivalents (`tests/mac/test_mac_conformance_offline.py`): all 8 CONTRACT section 6 scenarios pass against the fake AX backend.
+
 ## In progress
 
-- M05 browser on macOS: run the browser-marked tests and the tuning browser tasks with live `auto` (does not need Accessibility).
+- M11 time to first action: `scripts/first_action.py --no-write --runs 20` on the Mac browser tasks (desktop tasks not measurable while Accessibility is missing).
 
 ## Blockers
 

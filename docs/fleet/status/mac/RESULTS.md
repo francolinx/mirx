@@ -50,3 +50,38 @@ labelled as such.
 - Result: the launched Calculator window (CGWindowID 832, 230x408 at 510,495) was captured as a
   230x408 PNG; `terminate(pid)` ended the process (`pid_alive` False). This proves the capture path
   for M09's `WindowCaptureProvider`; it is a synthetic-app window, not the Practice Phone or a phone.
+
+## M09 — Picture mode on the Practice Phone, live `auto`
+
+- Command: `.venv/bin/python scripts/mac/picture_mode_mac.py --port 8795`
+- Date: 2026-12-18 (~09:55 EST). Machine: Mac Mini M4. Screen: **Practice Phone**, a canvas-drawn
+  synthetic phone page served on 127.0.0.1 (not a real phone; the hub's `scripts/picture_mode.py`
+  logic run through `scripts/mac/picture_mode_mac.py` so the hub-owned `docs/RESULTS.md` is not
+  written). Tasks: `PICTURE_TASKS` p1–p8 (6 tuning, 2 held-out). Model `auto`, served
+  `deepseek-v4p1-flash-1214-ultrafast`. Raw data: `runs/mac_picture_mode.json`.
+
+| Mode | Passed | Tokens/task | Total tokens | Cost (list) per successful task | Median wall s | Served models |
+| --- | --- | --- | --- | --- | --- | --- |
+| picture | 4/8 | 10348.9 | 82,791 | $0.012528 | 13.60 | `deepseek-v4p1-flash-1214-ultrafast` |
+| text | 0/8 | 10488.0 | 83,904 | not measured (0 passed) | 11.20 | `deepseek-v4p1-flash-1214-ultrafast` |
+
+Cost: list prices from `config/prices.toml` times measured tokens. Picture mode total $0.050111 for
+all 8 tasks (failed ones included); text mode total $0.020525 with no success. Text mode sees only a
+canvas (no readable text), so it fails every task; picture mode reads the screenshot.
+
+| task | set | picture mode | tokens | wall s | text mode | tokens | wall s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| p1 | tuning | pass | 8394 | 11.12 | FAIL | 9158 | 9.08 |
+| p2 | tuning | pass | 6895 | 8.72 | FAIL | 9149 | 10.54 |
+| p3 | tuning | pass | 13519 | 17.06 | FAIL | 11954 | 13.76 |
+| p4 | tuning | FAIL | 11093 | 23.30 | FAIL | 12419 | 12.57 |
+| p5 | tuning | FAIL | 10664 | 13.14 | FAIL | 11609 | 11.86 |
+| p6 | tuning | pass | 10831 | 14.05 | FAIL | 9695 | 10.47 |
+| p7 | heldout | FAIL | 15630 | 25.65 | FAIL | 7353 | 8.09 |
+| p8 | heldout | FAIL | 5765 | 7.89 | FAIL | 12567 | 14.42 |
+
+Picture-mode failures on this run: p4 and p5 ended without the target state; p7 ended in a repeated
+command loop; p8 was refused by the browser agent's coordinate guard (`coordinates (665,816) are
+outside the page`). These are the hub's browser-agent picture-mode tasks, not the Mac window-capture
+path; the Mac window-capture provider (`src/mirx/agents/mac_capture.py`) is unit-tested offline and
+its real capture was probed on a launched Calculator window (see the probe section above).

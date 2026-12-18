@@ -60,3 +60,14 @@ TASKS: list[Task] = [
          f"Open TextEdit, type the text Second note, and save the file as {MAC_NOTE_2}.",
          tags=["mac", "textedit"], win_check=mac_file_has(MAC_NOTE_2, "Second note"), max_steps=16, max_rounds=10),
 ]
+
+
+# If this module is imported before `mirx.evals.suite` has finished loading (direct import of
+# tasks_mac first), suite's `_machine_tasks()` ran while TASKS did not exist yet. Add them now so
+# the Mac tasks are always part of the suite's task list.
+import sys as _sys  # noqa: E402
+
+from . import suite as _suite  # noqa: E402
+
+if _sys.platform == "darwin" and not any(t.agent == "mac" for t in _suite.TASKS):
+    _suite.TASKS.extend(TASKS)
