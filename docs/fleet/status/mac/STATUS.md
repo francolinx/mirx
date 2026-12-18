@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP02 (all offline packages done; M06/M07/M04 real blocked on Accessibility)
+last_commit: MLOOP05 (all offline packages done; M06/M07/M04 real blocked on Accessibility)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 222 passed, 45 skipped, 14 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: 2 passed (PyObjC backend real launch/capture/terminate, no Accessibility needed), 7 skipped (desktop tests skip: AXIsProcessTrusted() False); hub conformance 7 failed, 1 passed, 6 skipped (blocked on Accessibility)
+tests_offline: 228 passed, 45 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac` -> 67 passed, 6 skipped (test_mac_desktop.py skips itself: AXIsProcessTrusted() False); includes 2 real PyObjC backend tests (launch/capture/terminate, no Accessibility needed). Hub conformance: 7 failed, 1 passed, 6 skipped (blocked on Accessibility)
 ready_to_merge: no
 requests_open: 3
 
