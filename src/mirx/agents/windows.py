@@ -25,6 +25,10 @@ ALLOWED_APPS = {
 # The executable that must own the window (Calculator is a UWP app: its frame belongs to the shared
 # ApplicationFrameHost, so it is identified by the CalculatorApp.exe core window hosted inside it).
 APP_EXE = {"notepad": "notepad.exe", "calculator": "calculatorapp.exe", "paint": "mspaint.exe"}
+# Real-app mode (--real, Franco at the keyboard, typed confirmation): a small allow-list of everyday
+# real apps on top of the sandbox three. An already-open window of one of these is adopted (and left
+# open when the agent resets or closes: closing it could lose Franco's unsaved work).
+REAL_APPS = {"word": ("winword.exe", "Word"), "excel": ("excel.exe", "Excel"), "outlook": ("outlook.exe", "Outlook")}
 RUNS_DIR = pathlib.Path(__file__).resolve().parents[3] / "runs"
 _FILE_FIELD_IDS = ("1001", "1148")
 
@@ -110,7 +114,7 @@ def identify(w: dict, app: str, exe_of=_exe_name, child_pids=_child_pids) -> boo
     """True only if window w really is the allowed app: its own process, or (Calculator) the
     process of the core window it hosts, is that app's executable. The shared frame host alone
     is never enough."""
-    want = APP_EXE.get(app)
+    want = APP_EXE.get(app) or (REAL_APPS.get(app) or (None,))[0]
     if not want:
         return False
     if exe_of(w["pid"]) == want:
@@ -123,9 +127,13 @@ def identify(w: dict, app: str, exe_of=_exe_name, child_pids=_child_pids) -> boo
 class WindowsAgent:
     name = "windows"
 
-    def __init__(self, allowed_apps: tuple[str, ...] = tuple(ALLOWED_APPS)):
+    def __init__(self, allowed_apps: tuple[str, ...] | None = None, real: bool = False):
+        self.real = real
+        if allowed_apps is None:
+            allowed_apps = tuple(ALLOWED_APPS) + (tuple(REAL_APPS) if real else ())
         self.allowed_apps = set(allowed_apps)
-        self.owned: dict[int, str] = {}          # hwnd -> app name, windows we launched
+        self.owned: dict[int, str] = {}          # hwnd -> app name, windows we launched or adopted
+        self.adopted: set[int] = set()           # real-mode windows that were already open (never closed by us)
         self.allowed_pids: set[int] = set()
         self._procs: list[subprocess.Popen] = []
         self._refs: dict[str, tuple[int, object, str]] = {}
@@ -133,11 +141,51 @@ class WindowsAgent:
 
     # ---------- launch and ownership ----------
 
+    def _adopt_open(self, key: str, exe: str) -> int | None:
+        """Real mode: adopt an already-open window of a real app (same executable behind the window)."""
+        for w in _enum_visible():
+            if w["hwnd"] in self.owned or not (w.get("title") or "").strip():
+                continue
+            if w["class"] in ("SysShadow", "tooltips_class32", "Progman", "Shell_TrayWnd"):
+                continue
+            if identify(w, key):
+                self.owned[w["hwnd"]] = key
+                self.adopted.add(w["hwnd"])
+                self.allowed_pids.add(w["pid"])
+                self._active = w["hwnd"]
+                return w["hwnd"]
+        return None
+
     def launch(self, app: str) -> int:
         key = app.strip().lower()
-        if key not in self.allowed_apps or key not in ALLOWED_APPS:
+        table = ALLOWED_APPS if key in ALLOWED_APPS else (REAL_APPS if self.real else {})
+        if key not in self.allowed_apps or key not in table:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
-        exe, token = ALLOWED_APPS[key]
+        exe, token = table[key]
+        if self.real and key in REAL_APPS:
+            existing = self._adopt_open(key, exe)
+            if existing is not None:
+                time.sleep(0.3)
+                return existing
+        if key in REAL_APPS:
+            before = {w["hwnd"] for w in _enum_visible()}
+            try:
+                proc = subprocess.Popen([exe])
+            except OSError as exc:
+                raise RuntimeError(f"{token} is not installed or did not start ({type(exc).__name__})") from exc
+            self._procs.append(proc)
+            end = time.time() + 25
+            while time.time() < end:
+                for w in _enum_visible():
+                    if w["hwnd"] not in before and identify(w, key) and (w.get("title") or "").strip():
+                        time.sleep(1.2)
+                        if any(x["hwnd"] == w["hwnd"] for x in _enum_visible()):
+                            self.owned[w["hwnd"]] = key
+                            self.allowed_pids.add(w["pid"])
+                            self._active = w["hwnd"]
+                            return w["hwnd"]
+                time.sleep(0.3)
+            raise RuntimeError(f"launched {exe} but no {token} window appeared")
         before = {w["hwnd"] for w in _enum_visible()}
         proc = subprocess.Popen([exe])
         self._procs.append(proc)
@@ -404,9 +452,10 @@ class WindowsAgent:
         self.close()
 
     def close(self) -> None:
-        """Close every window this agent opened; dismiss its own save prompts without saving."""
+        """Close every window this agent opened; dismiss its own save prompts without saving.
+        Real-mode windows that were already open (adopted) are left exactly as they are."""
         for _ in range(3):
-            wins = [w for w in _enum_visible() if w["hwnd"] in self.owned]
+            wins = [w for w in _enum_visible() if w["hwnd"] in self.owned and w["hwnd"] not in self.adopted]
             dialogs = self._owned_dialogs()
             if not wins and not dialogs:
                 break
@@ -431,6 +480,7 @@ class WindowsAgent:
         # it is left alone - killing it makes Notepad restore those tabs on the next launch.
         self.allowed_pids.clear()
         self.owned.clear()
+        self.adopted.clear()
         self._refs.clear()
 
 

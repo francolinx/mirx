@@ -119,8 +119,9 @@ class DispatcherClient:
     def heartbeat(self, mid: str, status: str = "idle") -> None:
         self._call("POST", f"/api/machines/{mid}/heartbeat", {"status": status})
 
-    def next_task(self, mid: str) -> dict | None:
-        return self._call("GET", f"/api/machines/{mid}/tasks/next").get("task")
+    def next_task(self, mid: str, wait: float = 0.0) -> dict | None:
+        path = f"/api/machines/{mid}/tasks/next" + (f"?wait={wait}" if wait else "")
+        return self._call("GET", path).get("task")
 
     def push_ledger(self, tid: str, rows: list[dict]) -> None:
         if rows:
@@ -156,7 +157,7 @@ def policy_from_text(text: str) -> Policy:
     return Policy(**data)
 
 
-def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770"):
+def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770", real: bool = False):
     if kind == "mock":
         from .agents.mock import MockDesktop
         return MockDesktop()
@@ -166,7 +167,7 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
         return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}_{port}")
     if kind == "windows":
         from .agents.windows import WindowsAgent
-        return WindowsAgent()
+        return WindowsAgent(real=real)
     if kind == "mac":
         from .agents.mac import MacAgent
         return MacAgent()
@@ -201,7 +202,8 @@ class Runner:
 
     def register(self) -> None:
         reg = self.client.register(self.name, self.kind,
-                                   {"pid": os.getpid(), "system": machine_system(), "commit": repo_commit()},
+                                   {"pid": os.getpid(), "system": machine_system(), "commit": repo_commit(),
+                                    "real": bool(getattr(self, "real", False))},
                                    machine_id=self.machine_id)
         self.machine_id = reg["machine_id"]
         self.policy = policy_from_text(reg.get("policy") or "[policy]\n")
@@ -209,7 +211,7 @@ class Runner:
             self.router = Router(Ledger(self.ledger_path, machine=self.name))     # before the agent: factories use it
         if self.agent is None:
             self.agent = (self.agent_factory() if self.agent_factory
-                          else make_agent(self.kind, self.name, self.runs, self.office_url))
+                          else make_agent(self.kind, self.name, self.runs, self.office_url, real=self.real))
 
     def run_one(self, task: dict) -> dict:
         tid = task["id"]
@@ -292,12 +294,13 @@ class Runner:
         if self.real and self.policy is not None:
             for line in never_do_lines(self.policy):
                 print(line, flush=True)
-        self._prepare_idle()
+        self._prepare_idle()                # reset + observe once, so the first task finds an observation ready
+        need_prepare = False
         deadline = time.time() + idle_timeout
         while not self._stop:
             if self.stop_file and Path(self.stop_file).exists():
                 break
-            task = self.client.next_task(self.machine_id)
+            task = self.client.next_task(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
             if task:
                 try:
                     self.run_one(task)
@@ -306,7 +309,7 @@ class Runner:
                     traceback.print_exc()
                     self.client.finish(task["id"], {"success": False, "result": {
                         "blocked": f"runner error: {type(exc).__name__}: {exc}"}})
-                self._prepare_idle()
+                self._prepare_idle()        # leave the screen at its start with a fresh observation for the next task
                 if once:
                     break
             elif once and time.time() > deadline:

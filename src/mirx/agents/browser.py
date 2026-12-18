@@ -190,8 +190,10 @@ class BrowserAgent:
         return png
 
     def start_live(self, task_id: str | None = None):
-        """Start streaming changed frames to Nexus while a task runs (picture screens only)."""
-        if not self.live_enabled or self.observe_mode != "image" or self.router is None:
+        """Start streaming changed frames to Nexus while a task runs (on by default during tasks).
+        Picture screens use the streamed frames as their observation; text screens keep their text
+        observation and the frames still stream (cost per minute in the cockpit)."""
+        if not self.live_enabled or self.router is None:
             return None
         if self._live is not None and self._live.running:
             return self._live

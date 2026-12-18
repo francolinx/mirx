@@ -2,7 +2,15 @@
 
 Two versions: **A. the fleet** (phone, laptop, Mac, Spark, desktop — the full shot, as the machines are ready)
 and **B. the one-laptop fallback** (only this laptop; always works). Every claim shown on screen has a
-measured number in `docs/RESULTS.md`. No synthetic voice; replies are on-screen text. On-screen label
+measured number in `docs/RESULTS.md`.
+
+**Franco's priorities (18 Dec, morning):** speed and the demo first — **first action under 1 second from the end of
+speech, shown on screen** (median 973 ms, p90 1241, 20/20 with a scripted recognizer; the cockpit prints the measured
+first-action time on each task); **live mode** on by default during tasks (changed frames stream to Nexus, newest frame
+only, with the **Live $/min** tile in the cost meter); **voice** acts on the first safe command while Franco is still
+talking and keeps the correction rule; **real-app mode is the product** — his real apps, by voice, from the phone, with
+him present and the typed confirmation `I AM AT THE KEYBOARD`; the Spark's Dota bridge makes Nexus pick the strategy
+and the bots play through Valve's bot interface in a local lobby Franco starts. No synthetic voice; replies are on-screen text. On-screen label
 during the Dota cameo: **"Local lobby, Valve bot interface"**. Rehearse with `scripts\fleet_demo_check.py`
 and `scripts\fleet_check.py` before recording; reset the Practice Office if needed with
 `POST http://127.0.0.1:8770/api/reset` and header `X-Checker-Token`.
@@ -30,14 +38,14 @@ and `scripts\fleet_check.py` before recording; reset the Practice Office if need
 
 | # | Time | On screen | Say / show |
 | --- | --- | --- | --- |
-| 1 | 0:00–0:20 | Franco's usage screen (about 2 hours of Skydive used about 70% of the weekly allowance), then the cockpit on the phone showing five machine cards | The problem: hour caps, one Mac, nothing else. Mirx: one phone, several machines, Nexus Auto deciding, every step's served model and cost on screen. Each card shows the machine's system, state and current step. |
+| 1 | 0:00–0:20 | Franco's usage screen (about 2 hours of Skydive used about 70% of the weekly allowance), then the cockpit on the phone showing five machine cards, the Live $/min tile in the meter and a task row reading **first action 0.9x s** | The problem: hour caps, one Mac, nothing else. Mirx: one phone, several machines, Nexus Auto deciding, every step's served model and cost on screen, and first action in under a second from the end of speech. |
 | 2 | 0:20–0:50 | Tick **All machines**, send "In the Sheet, enter 11 in cell A1." — the browser runners and the desktop work at once; then send a Notepad save to `laptop-win` and a gedit note to `spark` | One instruction, several computers. The fleet timeline shows steps from all machines in one feed with served model, tokens and cost, and the fleet total on top. |
 | 3 | 0:50–1:15 | Send "In Mail, write an email to ops@vendor.test about the delivery and press Send." The **Waiting for you** card names the machine and the target; tap Approve. Send "Open 1Password." — the gate block appears in red, zero model calls. | `send` and `delete` wait for approval on the phone. Never-do rules are code: the forbidden app is blocked before anything runs, and the block is logged. |
 | 4 | 1:15–1:40 | Run the same Sheet task again: the steps show **replay**, zero tokens, ~1 s. Cut to the cost table: 3,636 -> 647 tokens/task, 52/53 planner-only and 53/53 with replay, $0.000542 -> $0.000125 list-price per successful task. | A solved task reruns with no model call, re-validated against the live screen. State the success rate beside every saving; say it is list price x measured tokens. |
 | 5 | 1:40–2:00 | Optional, if the Mac is ready: send a TextEdit note to `mac-mini`; then the Practice Phone shot (one-laptop screen or the Mac) in picture mode: "On the phone, open Settings and turn on Bluetooth." | Screens with no text are read as changed pictures: a small greyscale grid decides what changed, and only a changed frame goes to the model. It costs more — 9,328 tokens/task — and text mode scores 0/8 on the same screen. |
 | 6 | 2:00–2:20 | Meeting moment (`scripts\meeting_live.py` output) — four drafts in the approval queue. Then the Dota cameo: local lobby bot match, strategist bridge every 10 s, a coach tip; the match review page with timestamps, each citing its data field. | "Local lobby, Valve bot interface." Explicit commitments become drafts for approval; the model never invents facts — a validator rejects any hero, item or number not in the game data. |
-| 7 | 2:20–2:40 | Live voice, if you want the moment: switch **Live voice** on, say "Scroll down. No, wait, page up." — only `page up` runs. Then "Click Settings. No, wait, click Messages." — one tap, on Messages. | Voice is by rule: only four early-safe phrases may run before the sentence is final; a correction discards what came before it; everything else waits. `send`/`delete`/`pay` still wait for approval. |
-| 8 | 2:40–3:00 | `docs/RESULTS.md` summary table and the cockpit again | Tuning 53/53, held-out 10/10 (nineteen runs), time to first action 1497 -> 1035 ms median (20/20 each), list price $0.000125 per successful task with replay. Limits: tested on Practice Office, a synthetic Practice Phone and sandbox desktop windows, not real apps yet; the real-app suite is ready for you to run. |
+| 7 | 2:20–2:40 | Live voice: switch **Live voice** on, say "Scroll down. No, wait, page up." — only `page up` runs while you are still talking. Then say a task ("In the Sheet, enter 42 in cell C3.") and point at the task row: **first action 0.9x s**. Watch the **Live $/min** tile move while a task runs (live mode streams changed frames to Nexus). | Voice streams while you talk and acts on the first safe command as soon as it is clear; a correction discards what came before it; everything else waits for the final sentence. A local speech-to-text helper is allowed for transcription only; every decision goes through Nexus `auto`. |
+| 8 | 2:40–3:00 | Real-app mode (if you want the moment, with the real apps open): on the laptop or Mac start the runner with `--real`, type `I AM AT THE KEYBOARD`, then from the phone say "In Word, type Mirx real test" (card shows **REAL APPS**); the action waits for your Approve. Then `docs/RESULTS.md` summary table and the cockpit again | Real apps by voice from the phone, only with you present; approvals always asked; replay off for anything that sends, deletes or pays; the never-do list is printed first. | Tuning 53/53, held-out 10/10 (nineteen runs), time to first action 1497 -> 1035 ms median (20/20 each), list price $0.000125 per successful task with replay. Limits: tested on Practice Office, a synthetic Practice Phone and sandbox desktop windows, not real apps yet; the real-app suite is ready for you to run. |
 
 ---
 
