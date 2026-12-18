@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP20 (real AX samples recorded; save-panel browser-cell bug fixed; 97 mac+conformance, 256 offline)
+last_commit: MLOOP21 (merge main 0babab2; tuning 4/4 x3 = 12/12; held-out 1/2 x3: h12 3/3, h11 0/3)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 256 passed, 79 skipped, 18 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -113,6 +113,10 @@ requests_open: 0 (items 1-7 answered on main)
   exposed (expanded save panel's browser file cells could be picked as the Save As field —
   `_dialog_clean` now picks `saveAsNameTextField` and skips AXBrowser); tests 97 mac+conformance,
   256 offline.
+
+- **MLOOP21 (2026-12-18 ~13:25–13:35 EST):** merged main 0babab2 (docs only); tuning 4/4 x3
+  (12/12); held-out 1/2 x3 (h12 3/3, h11 0/3 with three planner failure modes, one being the
+  ownership guard correctly refusing after the planner closed all owned windows).
 
 ## In progress
 

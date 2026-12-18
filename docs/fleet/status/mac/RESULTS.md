@@ -386,3 +386,14 @@ run), offline **253 passed, 79 skipped, 18 deselected**.
   '#3': 'Button: Save'}`.
 - Tests: `tests/mac/ tests/conformance/` **97 passed** (89 in tests/mac incl. 3 new real-sample
   tests); offline `-m "not mac"` **256 passed, 79 skipped, 18 deselected**.
+
+## MLOOP21 — tuning 12/12 again, held-out 1/2 x3 after the picker fix (2026-12-18 ~13:25–13:35 EST)
+
+- Merged `origin/main` at 0babab2 (HLOOP39; docs only for Mac).
+- Tuning 3 runs: **4/4, 4/4, 4/4** (t54 12.2 s / 15.1 s / 11.6 s; t55, t56, t57 all pass every
+  run; tokens/task 6212.8 / 7871.2 / 5786; median wall 4.80 / 4.75 / 4.79 s).
+- Held-out 3 runs: **1/2, 1/2, 1/2** — h12 3/3 passed (11623 / 10.6 s, 18389 / 17.9 s,
+  15734 / 15.7 s); h11 0/3 with three different planner outcomes: ended without the target state
+  after 52238 tok / 35.6 s; "going back and forth between two screens"; and "refused: no window
+  launched by this agent is open" (the planner closed the owned windows with cmd+w and then tried
+  to act — the ownership guard refused, as it should).
