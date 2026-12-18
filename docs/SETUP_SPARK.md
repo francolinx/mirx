@@ -49,13 +49,12 @@ need a value (the fleet-of-one script generates a random one in memory). To join
 ## 3. Tests
 
 ```bash
-.venv/bin/python -m pytest -q tests --ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py
+.venv/bin/python -m pytest -q tests
 ```
 
-2026-12-18: 192 passed, 2 skipped, 1 failed. The failure is
-`tests/test_cockpit.py::test_cockpit_with_browser_and_windows_runners`, which imports `WindowsAgent`
-(`ctypes.windll`) on Linux; `tests/test_windows*.py` fail at collection for the same reason. All three
-are hub-owned and reported in `docs/fleet/status/spark/REQUESTS.md` #1.
+2026-12-18 (after merging hub H08): 204 passed, 18 skipped (Windows and macOS marked tests). Earlier
+the `--ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py` workaround was needed; H08
+made `windows.py` importable off Windows so no ignores are needed now.
 
 Real-desktop tests (launch gedit and gnome-calculator windows, close them again):
 
@@ -83,10 +82,10 @@ Real-desktop tests (launch gedit and gnome-calculator windows, close them again)
   only Cancel/No and navigation keys are allowed.
 - **Cleanup**: `close()` terminates the process group; no window or process is left.
 
-What works today: type in gedit, save under `runs/`, calculator sum by clicks or typed expression,
-refusals (foreign window, forbidden app, system chords, save outside `runs/`), the eight conformance
-scenarios. Not yet: opening an existing file in gedit (needs `ctrl+o` / `ctrl+l` in the hub's Linux
-chord table, `REQUESTS.md` #4).
+What works today: type in gedit, save under `runs/`, open an existing file in gedit (`ctrl+o`, then
+`ctrl+l` to reveal the location entry, type the path inside `runs/`, Open), calculator sum by clicks or
+typed expression, refusals (foreign window, forbidden app, system chords, save or open outside `runs/`),
+the eight conformance scenarios.
 
 ## 5. Running tasks
 
@@ -103,8 +102,9 @@ Linux desktop tasks (`src/mirx/evals/tasks_linux.py`):
 .venv/bin/python scripts/linux/run_linux_tasks.py --set heldout
 ```
 
-(`mirx.evals.suite` cannot import `tasks_linux` on Python 3.12 yet, `REQUESTS.md` #2; the script
-calls the same `suite.run_task_live`.)
+`mirx.evals.suite` loads `tasks_linux.py` on Linux since hub H08 (`--set heldout --only l04,l05` for
+the two held-out tasks); `scripts/linux/run_linux_tasks.py` still works and calls the same
+`suite.run_task_live`.
 
 Fleet of one (local dispatcher, linux runner, browser runner, never-do and approval checks):
 
