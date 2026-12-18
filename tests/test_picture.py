@@ -137,3 +137,24 @@ def test_picture_mode_open_taps_a_matching_element_label(office):
             agent.act(parse('open "Nonexistent"'))   # recoverable error, not a refusal
     finally:
         agent.close()
+
+
+def test_picture_mode_open_or_type_cannot_tap_a_delete_control(office):
+    url, state = office
+    danger = ('{"app": "Messages", "controls": [{"label": "Button: Delete (Zoe)", "x": 110, "y": 170}, '
+              '{"label": "Button: Send", "x": 250, "y": 170}], "text": "Messages"}')
+    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([danger]))
+    try:
+        agent.act(parse('open "Phone"'))
+        obs = agent.observe()
+        assert "Delete (Zoe)" in obs["elements"]["#1"]
+        with pytest.raises(RuntimeError, match="use click #N"):
+            agent.act(parse('open "Delete (Zoe)"'))          # would tap Delete without the gate
+        with pytest.raises(RuntimeError, match="use click #N"):
+            agent.act(parse('type #1 "x"'))                  # type taps the element too
+        with pytest.raises(RuntimeError, match="use click #N"):
+            agent.act(parse('open "Send"'))
+        time.sleep(0.2)
+        assert state()["phone"]["screen"] == "home"          # nothing was tapped
+    finally:
+        agent.close()

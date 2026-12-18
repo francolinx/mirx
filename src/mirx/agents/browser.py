@@ -173,6 +173,15 @@ class BrowserAgent:
         except Exception:  # noqa: BLE001 - a busy page just gets the settle timeout
             pass
 
+    _DANGER_LABEL = re.compile(r"(?i)\b(send|delete|remove|submit|trash|erase|pay)\b")
+
+    def _picture_danger_guard(self, cmd: Command, label: str) -> None:
+        """In picture mode `open`/`type` tap the element too; a send/delete/pay control must go through
+        the gate as `click #N` (so the phone is asked), never as an open/type tap."""
+        if self._DANGER_LABEL.search(label or ""):
+            raise RuntimeError(f"{cmd.raw!r} would tap a send/delete/pay control ({label[:50]}); "
+                               "use click #N so the phone can approve it")
+
     def _coords(self, ref: str) -> tuple[int, int]:
         """Coordinates of a picture-mode element, refused unless they fall inside the page."""
         label = self._ref_labels.get(ref)
@@ -215,6 +224,7 @@ class BrowserAgent:
                 hit = next((ref for ref, label in self._ref_labels.items() if app and app in label.lower()), None)
                 if hit is None:
                     raise RuntimeError(f"no on-screen element named {cmd.target!r}; use click #N on a listed element")
+                self._picture_danger_guard(cmd, self._ref_labels.get(hit, ""))
                 x, y = self._coords(hit)
                 self.page.mouse.click(x, y)
                 self._quiet(1500)
@@ -222,6 +232,8 @@ class BrowserAgent:
                 return
         if self.observe_mode == "image" and v in ("click", "send", "delete", "type"):
             # picture mode: act on the coordinates inside this page only
+            if v == "type":
+                self._picture_danger_guard(cmd, self._ref_labels.get(cmd.target or "", ""))
             x, y = self._coords(cmd.target or "")
             self.page.mouse.click(x, y)
             if v == "type":
