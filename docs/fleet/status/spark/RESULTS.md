@@ -457,3 +457,10 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 
 - Merged `origin/main` (ede2295, HLOOP51; hub merged machine/spark at c36ae91). NOTES_FOR_SPARK unchanged.
 - Full suite: 247 passed, 107 skipped.
+
+## S56: longer Dota simulator match (2026-12-18, spark-23a1)
+
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18786 --strategy-interval 5 --tick 2 --ticks 14`
+  (live `auto`): **DOTA BRIDGE E2E: PASS**. 7 model decisions (1.344-2.610 s) + 7 cached, 0 fallbacks;
+  intents farm -> retreat -> group -> attempt_objective; dire towers 9 -> 7; `runs/dota_intent.json`
+  last wrote `attempt_objective`.

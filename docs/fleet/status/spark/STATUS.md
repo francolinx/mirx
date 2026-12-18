@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S55 (see git log)
+last_commit: S56 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 247 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,10 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S56: longer Dota simulator match (14 ticks): PASS; 7 model decisions (1.34-2.61 s, farm -> retreat ->
+  group -> attempt_objective), 7 cached, 0 fallbacks; dire towers 9 -> 7; `runs/dota_intent.json` holds
+  the last decision.
 
 - S55: merged HLOOP51 (main ede2295; hub merged machine/spark c36ae91; no new Spark requests). Full suite
   247 passed, 107 skipped.
