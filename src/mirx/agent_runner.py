@@ -26,7 +26,7 @@ from .ledger import Ledger
 from .planner import make_planner
 from .policy import Policy
 from .replay import SkillStore
-from .router import Router
+from .router import Router, fa_level
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -148,6 +148,8 @@ class Runner:
         self.store = SkillStore(self.runs / f"skills_{name}.json")
         self.ledger_path = self.runs / f"ledger_{name}.jsonl"
         self._stop = False
+        self._early_obs: dict | None = None      # observation captured while idle (level 3+)
+        self._early_obs_at: float | None = None
 
     def register(self) -> None:
         reg = self.client.register(self.name, self.kind,
@@ -191,14 +193,18 @@ class Runner:
             flush()
             return ok
 
-        if hasattr(self.agent, "reset"):
+        early_obs, early_at = (self._early_obs, self._early_obs_at) if fa_level() >= 3 else (None, None)
+        self._early_obs = None             # one task only: never reuse an old observation
+        if early_obs is None and hasattr(self.agent, "reset"):
             self.agent.reset()             # browser tasks start from the Practice Office home page
         led = Ledger(self.ledger_path, machine=self.name, on_row=on_step)
         self.router.ledger = led           # planner and decider rows stream back too
         planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes())
+        timing: dict = {}
         out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
                        approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
-                       max_rounds=30, max_steps=80,
+                       max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
+                       early_obs=early_obs, t_observed=early_at,
                        progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid))   # long multi-app tasks need ~20+ replans
         flush()
         self.client.finish(tid, {"success": out["success"], "result": out})
@@ -209,9 +215,22 @@ class Runner:
         # the planner is not told the forbidden lists, so the gate is what actually stops it.
         return ["send and delete need the user's approval; use them only when the task asks."]
 
+    def _prepare_idle(self) -> None:
+        """Level 3+: while idle, leave the screen at its starting point and keep a fresh observation
+        ready, so the first thing that happens after a task arrives is planning (not observing)."""
+        if self.agent is None or fa_level() < 3:
+            return
+        try:
+            if hasattr(self.agent, "reset"):
+                self.agent.reset()
+            self._early_obs, self._early_obs_at = self.agent.observe(), time.time()
+        except Exception:  # noqa: BLE001 - an early observation is only an optimisation
+            self._early_obs = None
+
     def loop(self, once: bool = False, poll: float = 0.4, idle_timeout: float = 20.0) -> None:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
         self.register()
+        self._prepare_idle()
         deadline = time.time() + idle_timeout
         while not self._stop:
             if self.stop_file and Path(self.stop_file).exists():
@@ -225,12 +244,23 @@ class Runner:
                     traceback.print_exc()
                     self.client.finish(task["id"], {"success": False, "result": {
                         "blocked": f"runner error: {type(exc).__name__}: {exc}"}})
+                self._prepare_idle()
                 if once:
                     break
             elif once and time.time() > deadline:
                 break
             else:
                 self.client.heartbeat(self.machine_id)
+                if fa_level() >= 2 and self.router is not None:
+                    try:
+                        self.router.warm()          # keep-alive after 30 s idle (level 2+)
+                    except Exception:  # noqa: BLE001
+                        pass
+                if fa_level() >= 3 and self.agent is not None:
+                    try:
+                        self._early_obs, self._early_obs_at = self.agent.observe(), time.time()
+                    except Exception:  # noqa: BLE001
+                        self._early_obs = None
                 time.sleep(poll)
         self.close()
 

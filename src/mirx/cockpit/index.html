@@ -96,6 +96,8 @@
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   .mic { background: var(--chip); color: var(--ink); padding: 12px 14px; }
   .mic.on { background: var(--bad); color: #fff; }
+  .live { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  label.live[hidden] { display: none; }
   .screen { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; color: var(--muted); }
 </style>
 </head>
@@ -128,6 +130,7 @@
     <form class="task" id="taskForm">
       <input type="text" id="intent" placeholder="Tell the machine what to do…" aria-label="Task" autocomplete="off">
       <button type="button" id="micBtn" class="mic" aria-label="Speak the task" aria-pressed="false" hidden>🎤</button>
+      <label class="live" id="liveWrap" hidden><input type="checkbox" id="liveVoice"> Live voice</label>
       <button type="submit" id="sendBtn">Run</button>
     </form>
   </section>
@@ -285,35 +288,82 @@ async function poll() {
   }
 }
 
+async function sendIntent(intent, quiet) {
+  intent = (intent || "").trim();
+  if (!intent) return false;
+  if (!selected) { toast("Pick a machine first"); return false; }
+  try {
+    await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: selected, intent})});
+    if (!quiet) toast("Task sent");
+    poll();
+    return true;
+  } catch (e) {
+    toast(e instanceof TypeError ? "Cannot reach the fleet - is scripts\\demo.ps1 still running?" : "Not sent: " + e.message);
+    return false;
+  }
+}
+
 document.getElementById("taskForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const input = document.getElementById("intent");
-  const intent = input.value.trim();
-  if (!intent) return;
-  if (!selected) { toast("Pick a machine first"); return; }
-  try {
-    await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: selected, intent})});
-    input.value = ""; toast("Task sent"); poll();
-  } catch (e) {
-    toast(e instanceof TypeError ? "Cannot reach the fleet - is scripts\\demo.ps1 still running?" : "Not sent: " + e.message);
-  }
+  if (await sendIntent(input.value)) input.value = "";
 };
 
+// Live voice rules (docs/fleet/LIVE_LOOP.md Work 3). A correction word discards everything before it
+// in the same utterance. Before the final transcript only the early-safe list may run, and only as
+// the exact instant-grammar phrases: scroll down/up, page down/up (they change nothing, leave nothing).
+// Everything else waits for the final transcript. send/delete/pay still wait for approval as always.
+const VOICE_CORRECTION = /\b(?:no|wait|instead|actually|cancel)\b/gi;
+const VOICE_EARLY_SAFE = ["scroll down", "scroll up", "page down", "page up"];
+function voiceCorrected(text) {
+  const t = String(text || "");
+  VOICE_CORRECTION.lastIndex = 0;
+  let last = -1, m;
+  while ((m = VOICE_CORRECTION.exec(t))) last = m.index + m[0].length;
+  const out = last >= 0 ? t.slice(last) : t;
+  return out.replace(/^[\s,.;:!?\-]+/, "").replace(/\s+/g, " ").trim();
+}
+function voiceEarlySafe(text) {
+  const norm = voiceCorrected(text).toLowerCase().replace(/[.!?]+$/, "").trim();
+  return VOICE_EARLY_SAFE.includes(norm) ? norm : null;
+}
+window.MirxVoice = {corrected: voiceCorrected, earlySafe: voiceEarlySafe, earlySafeList: VOICE_EARLY_SAFE.slice()};
+
 // Speech input: the browser's built-in recognizer fills the task box; you still review and tap Run.
+// Live voice is a switch, off by default: when on, the final corrected transcript is sent at once and
+// only the early-safe phrases above may run from interim results.
 // No recognizer (or not allowed) -> the mic stays hidden or says so, and typing works as always.
 (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = document.getElementById("micBtn"), input = document.getElementById("intent");
+  const live = document.getElementById("liveVoice"), liveWrap = document.getElementById("liveWrap");
   if (!SR) return;
   mic.hidden = false;
-  let rec = null;
+  liveWrap.hidden = false;
+  live.checked = false;                       // off by default on every load
+  let rec = null, lastEarlySent = null;
   const stop = () => { mic.setAttribute("aria-pressed", "false"); mic.classList.remove("on"); rec = null; };
   mic.onclick = () => {
     if (rec) { rec.stop(); return; }
     rec = new SR();
     rec.lang = navigator.language || "en-US";
     rec.interimResults = true;
-    rec.onresult = (e) => { input.value = Array.from(e.results).map(r => r[0].transcript).join(" ").trim(); };
+    lastEarlySent = null;
+    rec.onresult = (e) => {
+      const results = Array.from(e.results);
+      const transcript = results.map(r => r[0].transcript).join(" ").trim();
+      if (!live.checked) { input.value = transcript; return; }
+      input.value = voiceCorrected(transcript);
+      const lastIsFinal = results.length > 0 && results[results.length - 1].isFinal;
+      if (!lastIsFinal) {
+        const early = voiceEarlySafe(transcript);
+        if (early && early !== lastEarlySent) { lastEarlySent = early; sendIntent(early, true); }
+        return;
+      }
+      const finalText = voiceCorrected(transcript);
+      if (finalText && finalText.toLowerCase() !== lastEarlySent) { input.value = finalText; sendIntent(finalText); }
+      stop();
+    };
     rec.onerror = (e) => { toast(e.error === "not-allowed" ? "Microphone not allowed - type instead" : "Speech failed (" + e.error + ") - type instead"); stop(); };
     rec.onend = () => { stop(); input.focus(); };
     mic.setAttribute("aria-pressed", "true"); mic.classList.add("on");

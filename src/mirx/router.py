@@ -20,6 +20,27 @@ MODEL = "auto"
 PRICES_FILE = Path(__file__).resolve().parents[2] / "config" / "prices.toml"
 
 
+def fa_level() -> int:
+    """Time-to-first-action condition (docs/fleet/LIVE_LOOP.md Work 1, H05). Conditions are cumulative:
+    1 = as before; 2 = +warm connection (keep-alive after 30 s idle); 3 = +observe early;
+    4 = +cache-friendly prompt; 5 = +short first step (4 and 5 both on).
+    6 = the kept default: 2 + 3 + 5, without the cache-friendly prompt (4), which made the tuning set
+    worse on the Injection-page tasks (t20/t23, 4 tasks 4.8k -> 9.4k tokens, 2/4 passed) and so was
+    not kept. Set MIRX_FA=1..5 to reproduce the measurement conditions."""
+    raw = os.environ.get("MIRX_FA")
+    if raw is None:
+        return 6
+    try:
+        return max(1, min(5, int(raw)))
+    except ValueError:
+        return 6
+
+
+def cache_prompt_enabled() -> bool:
+    """Cache-friendly prompt order is measured only under conditions 4 and 5; off by default (6)."""
+    return 4 <= fa_level() <= 5
+
+
 @dataclass
 class RouteResult:
     text: str
@@ -65,6 +86,24 @@ class Router:
         self.ledger = ledger
         self.prices = load_prices() if prices is None else prices
         self._client = client
+        self._last_call_at: float | None = None
+
+    def warm(self) -> None:
+        """Level 2+: if the connection has been idle more than 30 s, send one tiny keep-alive call so
+        the next planner call does not pay connection setup. Logged like any model call."""
+        if fa_level() < 2 or self._last_call_at is None or time.time() - self._last_call_at <= 30:
+            return
+        t0 = time.perf_counter()
+        try:
+            resp = self.client.chat.completions.create(
+                model=MODEL, messages=[{"role": "user", "content": "ok"}], max_tokens=4, reasoning_effort="low")
+        except Exception:  # noqa: BLE001 - a failed keep-alive must never break a real call
+            return
+        served = getattr(resp, "model", None) or MODEL
+        p, c, cached = _usage(resp)
+        self._last_call_at = time.time()
+        self._log("plan", None, "keep-alive", served, p, c, cached,
+                  int((time.perf_counter() - t0) * 1000), note="keep-alive (idle > 30 s)")
 
     @property
     def client(self):
@@ -74,15 +113,18 @@ class Router:
             key = os.environ.get("FIREWORKS_API_KEY")
             if not key:
                 raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
-            self._client = OpenAI(base_url=os.environ.get("NEXUS_BASE_URL", DEFAULT_BASE_URL), api_key=key)
+            # a stalled connection must not hang a task for the SDK's 10-minute default
+            self._client = OpenAI(base_url=os.environ.get("NEXUS_BASE_URL", DEFAULT_BASE_URL), api_key=key,
+                                  timeout=60.0, max_retries=2)
         return self._client
 
-    def _log(self, kind, task_id, label, served, p, c, cached, ms, note=None) -> float | None:
+    def _log(self, kind, task_id, label, served, p, c, cached, ms, note=None, timing=None) -> float | None:
         cost = cost_of(self.prices, served, p, c, cached)
         self.ledger.record(
             task_id=task_id, kind=kind, requested_model=MODEL, served_model=served,
             prompt_tokens=p, completion_tokens=c, cached_tokens=cached,
             latency_ms=ms, cost_usd=cost, command=label, note=note,
+            timing=dict(timing) if timing else None,
         )
         return cost
 
@@ -91,8 +133,10 @@ class Router:
         """One non-streamed completion (decisions, extraction, strategy)."""
         if kind not in MODEL_KINDS:
             raise ValueError(f"kind must be one of {MODEL_KINDS}")
+        self.warm()
         t0 = time.perf_counter()
         resp = self.client.chat.completions.create(model=MODEL, messages=messages, **params)
+        self._last_call_at = time.time()
         ms = int((time.perf_counter() - t0) * 1000)
         p, c, cached = _usage(resp)
         served = getattr(resp, "model", None) or MODEL
@@ -101,20 +145,26 @@ class Router:
         return RouteResult(text, served, p, c, cached, ms, cost)
 
     def stream_lines(self, messages: list[dict], *, task_id: str | None = None,
-                     label: str = "plan", **params: Any) -> Iterator[str]:
+                     label: str = "plan", timing: dict | None = None, **params: Any) -> Iterator[str]:
         """Planner call: yields each complete line as soon as its newline arrives.
 
         The executor can run line N while the model is still writing line N+1.
         The ledger row is written when the stream ends.
+        `timing` (if given) receives t_first_token (first streamed chunk) and t_first_line (first
+        complete line) as wall-clock times, for the time-to-first-action measurement (H05).
         """
         t0 = time.perf_counter()
+        self.warm()
         stream = self.client.chat.completions.create(
             model=MODEL, messages=messages, stream=True,
             stream_options={"include_usage": True}, **params,
         )
+        self._last_call_at = time.time()
         buf, served, usage, yielded = "", MODEL, (0, 0, 0), 0
         try:
             for chunk in stream:
+                if timing is not None and "t_first_token" not in timing:
+                    timing["t_first_token"] = time.time()
                 served = getattr(chunk, "model", None) or served
                 if getattr(chunk, "usage", None):
                     usage = _usage(chunk)
@@ -127,11 +177,16 @@ class Router:
                         line, buf = buf.split("\n", 1)
                         if line.strip():
                             yielded += 1
+                            if timing is not None and "t_first_line" not in timing:
+                                timing["t_first_line"] = time.time()
                             yield line.strip()
             if buf.strip():
                 yielded += 1
+                if timing is not None and "t_first_line" not in timing:
+                    timing["t_first_line"] = time.time()
                 yield buf.strip()
         finally:
+            self._last_call_at = time.time()
             # Runs even if the caller stops reading at `done`: the call is still logged.
             self._log("plan", task_id, label, served, *usage, int((time.perf_counter() - t0) * 1000),
-                      note="empty reply" if yielded == 0 else None)
+                      note="empty reply" if yielded == 0 else None, timing=timing)

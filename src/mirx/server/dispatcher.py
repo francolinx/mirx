@@ -176,7 +176,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         conn.execute("UPDATE tasks SET status='running', updated=? WHERE id=?", (now(), row["id"]))
         conn.execute("UPDATE machines SET status='busy', last_seen=? WHERE id=?", (now(), mid))
         conn.commit()
-        return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid}}
+        return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid,
+                         "created": row["created"]}}       # created = t_submit (H05)
 
     @app.post("/api/tasks/{tid}/result")
     @locked

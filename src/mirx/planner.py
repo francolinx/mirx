@@ -67,9 +67,22 @@ def observation_text(obs: dict) -> str:
     return "\n".join(lines)
 
 
+PICTURE = (
+    "- This screen is read from a picture (a phone or a canvas); it has no accessibility text. "
+    "Each element is listed as '#N Role: label at (x, y)'. Use click #N to tap or click that spot in the picture. "
+    "Use scroll up/down to move a long list. Do not use open or type unless the task needs typing.")
+
+
 def system_prompt(obs: dict) -> str:
     """The web-app guidance applies on the browser surface (observations carry a url); on a desktop
-    surface (no url) the Practice Office app names must not be suggested."""
+    surface (no url) the Practice Office app names must not be suggested; a picture observation (a
+    phone or canvas read from a screenshot) gets the picture guidance instead."""
+    if obs.get("picture"):
+        drop = [l for l in SYSTEM.splitlines()
+                if not l.startswith(("- Web apps (Practice Office)", "- Each observation has a `text:` part",
+                                     "- Multi-app tasks", "- Windows desktop apps", "- To enter text in a Textbox",
+                                     "- If the screen is not what you expected"))]
+        return "\n".join(drop + [PICTURE])
     if obs.get("url"):
         return SYSTEM
     drop = [l for l in SYSTEM.splitlines()
@@ -77,12 +90,24 @@ def system_prompt(obs: dict) -> str:
     return "\n".join(drop)
 
 
-def build_messages(intent: str, obs: dict, policy_notes: list[str] | None = None) -> list[dict]:
+def build_messages(intent: str, obs: dict, policy_notes: list[str] | None = None,
+                   cache_friendly: bool | None = None) -> list[dict]:
+    """Cache-friendly order (level 4+): everything that never changes first (system prompt, policy
+    notes), then the observation, and the task last, so the prefix is reused by the prompt cache."""
+    from .router import cache_prompt_enabled
+    if cache_friendly is None:
+        cache_friendly = cache_prompt_enabled()
     notes = "\n".join(f"- {n}" for n in (policy_notes or []))
-    user = (f"Task: {intent}\n"
-            + (f"Policy notes:\n{notes}\n" if notes else "")
-            + "<<<SCREEN>>>\n" + observation_text(obs) + "\n<<<END>>>\n"
-            + "Write the next command(s).")
+    if cache_friendly:
+        user = ((f"Policy notes:\n{notes}\n" if notes else "")
+                + "<<<SCREEN>>>\n" + observation_text(obs) + "\n<<<END>>>\n"
+                + f"Task: {intent}\n"
+                + "Write the next command(s).")
+    else:
+        user = (f"Task: {intent}\n"
+                + (f"Policy notes:\n{notes}\n" if notes else "")
+                + "<<<SCREEN>>>\n" + observation_text(obs) + "\n<<<END>>>\n"
+                + "Write the next command(s).")
     return [{"role": "system", "content": system_prompt(obs)}, {"role": "user", "content": user}]
 
 
@@ -94,17 +119,26 @@ class StepwisePlanner:
 
     def __init__(self, router: Router, task_id: str | None, policy_notes: list[str] | None, opts: dict):
         self.router, self.task_id, self.policy_notes, self.opts = router, task_id, policy_notes, opts
+        self.timing: dict | None = None      # set by the executor: receives t_first_token / t_first_line
+        self._calls = 0
 
     def __call__(self, intent: str, obs: dict) -> Iterator[str]:
+        from .router import fa_level
         msgs = build_messages(intent, obs, self.policy_notes)
+        opts = dict(self.opts)
+        if fa_level() >= 5 and self._calls == 0:
+            # Short first step: the first planner call only gets a small cap and low effort, so the
+            # first command line arrives sooner; later calls use the normal budget.
+            opts.update(max_tokens=min(int(opts.get("max_tokens", 900)), 160), reasoning_effort="low")
+        self._calls += 1
         got = []
-        for line in self.router.stream_lines(msgs, task_id=self.task_id, label="plan", **self.opts):
+        for line in self.router.stream_lines(msgs, task_id=self.task_id, label="plan", timing=self.timing, **opts):
             got.append(line)
             yield line
         if not got:
             # Empty reply (the served model spent its budget thinking): ask once more.
             more = dict(self.opts, max_tokens=max(1200, int(self.opts.get("max_tokens", 900))))
-            yield from self.router.stream_lines(msgs, task_id=self.task_id, label="plan (retry)", **more)
+            yield from self.router.stream_lines(msgs, task_id=self.task_id, label="plan (retry)", timing=self.timing, **more)
 
 
 def make_planner(router: Router, task_id: str | None = None, policy_notes: list[str] | None = None,

@@ -19,6 +19,7 @@ FIELDS = (
     "command",           # the command line or a short label
     "gate",              # "allow" | "confirm" | "block: <rule>" | None
     "note",
+    "timing",            # first-action timestamps (H05): t_submit, t_observed, t_first_token, t_first_line, t_first_action
 )
 
 # Model steps: plan, decide, extract (meeting), strategy (Dota).

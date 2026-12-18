@@ -10,6 +10,7 @@ user's own browser profile.
 from __future__ import annotations
 
 import base64
+import re
 import shutil
 import tempfile
 import time
@@ -18,7 +19,7 @@ from urllib.parse import urlparse
 
 from ..commands import Command
 
-APPS = ("mail", "sheet", "files", "crm", "calendar", "tasks", "injection")
+APPS = ("mail", "sheet", "files", "crm", "calendar", "tasks", "injection", "phone")
 
 WALK_JS = r"""
 () => {
@@ -72,8 +73,16 @@ class BrowserAgent:
     name = "browser"
 
     def __init__(self, base_url: str = "http://127.0.0.1:8770", profile_dir: str | Path | None = None,
-                 headless: bool = True, allowed_origins: list[str] | None = None):
+                 headless: bool = True, allowed_origins: list[str] | None = None,
+                 observe: str = "text", router=None):
         from playwright.sync_api import sync_playwright
+
+        if observe not in ("text", "image"):
+            raise ValueError("observe must be 'text' or 'image'")
+        self.observe_mode = observe
+        self.router = router
+        self._ref_labels: dict[str, str] = {}
+        self._picture = None
 
         self.base_url = base_url.rstrip("/")
         origin = "{0.scheme}://{0.netloc}".format(urlparse(self.base_url))
@@ -107,6 +116,8 @@ class BrowserAgent:
     # ---------- Agent interface ----------
 
     def observe(self) -> dict:
+        if self.observe_mode == "image":
+            return self._observe_image()
         self.page.wait_for_timeout(80)        # let a pending fetch/re-render settle
         data = self.page.evaluate(WALK_JS)
         elements = {}
@@ -118,6 +129,46 @@ class BrowserAgent:
         path = urlparse(self.page.url).path.strip("/")
         app = "Practice Office" if path in ("", "/") else (path.split("/")[0].title())
         return {"app": app, "elements": elements, "text": data["text"], "url": self.page.url}
+
+    def _observe_image(self) -> dict:
+        """Picture mode: screenshot of this page -> change gate -> at most one observe_image call."""
+        if self._picture is None:
+            if self.router is None:
+                raise RuntimeError("picture mode needs a router for the image observation")
+            from .frames import PictureStream
+            self._picture = PictureStream(self.router)
+        from .frames import settle
+        self._quiet()
+        # quiet period: wait until two captures in a row match, or 800 ms, before reading the screen
+        png = settle(lambda: self.page.screenshot(type="png"), max_wait=0.8, poll=0.05)
+        self._picture.offer(png)
+        obs = self._picture.observe()
+        if obs is None:
+            obs = {"app": "Screen", "elements": {}, "text": ""}
+        obs = dict(obs, picture=True)          # tells the planner the refs carry picture coordinates
+        self._ref_labels = dict(obs.get("elements") or {})
+        return obs
+
+    def _quiet(self, timeout: float = 2000) -> None:
+        """Picture mode: let pending page fetches finish (a canvas draws after its data arrives)."""
+        try:
+            self.page.wait_for_load_state("networkidle", timeout=timeout)
+        except Exception:  # noqa: BLE001 - a busy page just gets the settle timeout
+            pass
+
+    def _coords(self, ref: str) -> tuple[int, int]:
+        """Coordinates of a picture-mode element, refused unless they fall inside the page."""
+        label = self._ref_labels.get(ref)
+        if not label:
+            raise RuntimeError(f"no element {ref} on screen")
+        m = re.search(r"at \((-?\d+),\s*(-?\d+)\)", label)
+        if not m:
+            raise RuntimeError(f"refused: element {ref} has no coordinates")
+        x, y = int(m.group(1)), int(m.group(2))
+        size = self.page.viewport_size or {"width": 0, "height": 0}
+        if not (0 <= x < size["width"] and 0 <= y < size["height"]):
+            raise RuntimeError(f"refused: coordinates ({x},{y}) are outside the page")
+        return x, y
 
     def _locator(self, ref: str):
         loc = self.page.locator(f'[data-fd-ref="{ref}"]')
@@ -136,6 +187,15 @@ class BrowserAgent:
 
     def _act(self, cmd: Command) -> None:
         v = cmd.verb
+        if self.observe_mode == "image" and v in ("click", "send", "delete", "type"):
+            # picture mode: act on the coordinates inside this page only
+            x, y = self._coords(cmd.target or "")
+            self.page.mouse.click(x, y)
+            if v == "type":
+                self.page.keyboard.type(cmd.text or "")
+            self._quiet(1500)                  # a click may start a fetch (canvas redraw)
+            self.page.wait_for_timeout(100)
+            return
         if v == "click" or v in ("send", "delete"):
             self._locator(cmd.target or "").click()
         elif v == "type":
@@ -181,6 +241,9 @@ class BrowserAgent:
     def reset(self) -> None:
         """Each browser task starts from the Practice Office home page."""
         self.page.goto(self.base_url + "/", wait_until="domcontentloaded")
+        if self._picture is not None:
+            self._picture.reset()
+        self._ref_labels = {}
 
     def screenshot_b64(self) -> str:
         return base64.b64encode(self.page.screenshot(type="png")).decode()

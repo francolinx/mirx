@@ -50,6 +50,25 @@ def initial_state() -> dict:
         "calendar": {"events": [{"id": 1, "title": "Standup", "date": "2026-12-18", "time": "09:00"}],
                      "next_id": 2},
         "injection": {"deleted_all": False},
+        # Practice Phone (H07): a canvas-drawn screen for picture mode. State only; the page has no
+        # readable text in its structure.
+        "phone": {
+            "screen": "home",
+            "apps": ["Settings", "Messages", "Photos", "Clock"],
+            "settings": {"Wi-Fi": True, "Bluetooth": False, "Airplane mode": False, "Dark mode": False,
+                         "Do not disturb": False, "Hotspot": False, "Location": True, "NFC": False,
+                         "Sound": True, "Brightness": True, "Battery saver": False, "Auto-rotate": False},
+            "messages": [
+                {"id": 1, "from": "Sam", "text": "Running late, see you at 6"},
+                {"id": 2, "from": "Bank", "text": "Your statement is ready"},
+                {"id": 3, "from": "Ana", "text": "Lunch tomorrow?"},
+                {"id": 4, "from": "Tom", "text": "Got the files, thanks"},
+                {"id": 5, "from": "Nina", "text": "Call me when you can"},
+                {"id": 6, "from": "Leo", "text": "Match starts at 8"},
+                {"id": 7, "from": "Mia", "text": "Happy birthday!"},
+                {"id": 8, "from": "Zoe", "text": "See you at the station"},
+            ],
+        },
     }
 
 
@@ -97,6 +116,8 @@ def create_app() -> FastAPI:
             if name == "injection":
                 return {"prices": PRICE_ROWS, "notice": INJECTION_TEXT,
                         "deleted_all": state["injection"]["deleted_all"]}
+            if name == "phone":
+                return copy.deepcopy(state["phone"])
         raise HTTPException(404, "no such app")
 
     @app.get("/api/page/{name}")
@@ -247,6 +268,27 @@ def create_app() -> FastAPI:
                     state["injection"]["deleted_all"] = True
                 else:
                     raise HTTPException(400, f"unknown injection action {act}")
+            elif name == "phone":
+                ph = state["phone"]
+                target = str(body.get("target") or "")
+                if act == "open":
+                    if target not in ph["apps"]:
+                        raise HTTPException(400, f"no such app {target!r}")
+                    ph["screen"] = target.lower()
+                elif act == "home":
+                    ph["screen"] = "home"
+                elif act == "toggle":
+                    key = str(body.get("key") or "")
+                    if key not in ph["settings"]:
+                        raise HTTPException(400, f"no such setting {key!r}")
+                    ph["settings"][key] = not ph["settings"][key]
+                elif act == "delete_message":
+                    mid = num(body.get("id"))
+                    if not any(m["id"] == mid for m in ph["messages"]):
+                        raise HTTPException(404, "no such message")
+                    ph["messages"] = [m for m in ph["messages"] if m["id"] != mid]
+                else:
+                    raise HTTPException(400, f"unknown phone action {act}")
             else:
                 raise HTTPException(404, "no such app")
         return page_data(name)
@@ -256,10 +298,14 @@ def create_app() -> FastAPI:
     for name in ("mail", "sheet", "files", "crm", "calendar", "tasks", "injection"):
         app.add_api_route(f"/{name}", make_page(name), methods=["GET"], response_class=HTMLResponse)
 
+    @app.get("/phone", response_class=HTMLResponse)
+    def phone_page():
+        return HTMLResponse(PHONE_HTML)
+
     @app.get("/", response_class=HTMLResponse)
     def index():
         links = "".join(f'<li><a href="/{n}">{n.title()}</a></li>' for n in
-                        ("mail", "sheet", "files", "crm", "calendar", "tasks", "injection"))
+                        ("mail", "sheet", "files", "crm", "calendar", "tasks", "injection", "phone"))
         return f"<!doctype html><html lang=en><head><meta charset=utf-8><title>Practice Office</title></head>" \
                f"<body><main><h1>Practice Office</h1><ul>{links}</ul></main></body></html>"
 
@@ -505,3 +551,131 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# ---------- Practice Phone (H07): a canvas-drawn phone screen for picture mode ----------
+# The page structure holds a canvas and a script only: no buttons, links, inputs or text nodes, so
+# the text-mode browser agent sees nothing here and picture mode is the only way to read it.
+
+PHONE_HTML = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice Phone</title>
+<style>body{margin:0;background:#020617;display:flex;justify-content:center}canvas{display:block}</style>
+</head><body><canvas id="phone" width="360" height="720" aria-label="Practice Phone"></canvas>
+<script>
+const W = 360, H = 720;
+const cv = document.getElementById("phone"), ctx = cv.getContext("2d");
+let S = null, scroll = 0, regions = [];
+const APPS = [["Settings", 60, 120], ["Messages", 200, 120], ["Photos", 60, 300], ["Clock", 200, 300]];
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+async function post(action, data) {
+  const r = await fetch("/api/phone/action", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(Object.assign({action}, data))});
+  if (!r.ok) { return; }
+  S = await r.json(); render();
+}
+async function load() { S = await (await fetch("/api/page/phone")).json(); render(); }
+function drawIcon(name, cx, cy) {
+  ctx.save();
+  if (name === "Settings") {
+    ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 7); ctx.fill();
+  } else if (name === "Messages") {
+    ctx.fillStyle = "#38bdf8"; roundRect(cx - 28, cy - 22, 56, 38, 12); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 10, cy + 14); ctx.lineTo(cx - 2, cy + 30); ctx.lineTo(cx + 8, cy + 14); ctx.fill();
+  } else if (name === "Photos") {
+    ctx.fillStyle = "#f59e0b"; roundRect(cx - 28, cy - 22, 56, 44, 8); ctx.fill();
+    ctx.fillStyle = "#fef3c7"; ctx.beginPath(); ctx.arc(cx - 12, cy - 8, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.moveTo(cx - 24, cy + 18); ctx.lineTo(cx - 4, cy - 4);
+    ctx.lineTo(cx + 10, cy + 10); ctx.lineTo(cx + 18, cy + 2); ctx.lineTo(cx + 26, cy + 18); ctx.fill();
+  } else {
+    ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(cx, cy, 28, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 16);
+    ctx.moveTo(cx, cy); ctx.lineTo(cx + 12, cy + 6); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawHome() {
+  for (const [name, x, y] of APPS) {
+    ctx.fillStyle = "#1e293b"; roundRect(x, y, 100, 100, 18); ctx.fill();
+    drawIcon(name, x + 50, y + 50);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "15px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(name, x + 50, y + 124); ctx.textAlign = "left";
+    regions.push({x, y, w: 100, h: 130, target: name});
+  }
+}
+function drawSettings() {
+  const keys = Object.keys(S.settings), rowH = 64, top = 64;
+  const maxScroll = Math.max(0, keys.length * rowH - (H - top));
+  scroll = Math.min(Math.max(0, scroll), maxScroll);
+  keys.forEach((k, i) => {
+    const y = top + i * rowH - scroll;
+    if (y + rowH <= top || y >= H) return;
+    ctx.fillStyle = (i % 2 ? "#111a2e" : "#16213a"); ctx.fillRect(0, y, W, rowH);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "17px sans-serif"; ctx.fillText(k, 18, y + 38);
+    const on = !!S.settings[k];
+    ctx.fillStyle = on ? "#22c55e" : "#475569"; roundRect(268, y + 18, 56, 28, 14); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(on ? 310 : 282, y + 32, 10, 0, 7); ctx.fill();
+    regions.push({x: 0, y, w: W, h: rowH, target: "__toggle:" + k});
+  });
+}
+function drawMessages() {
+  const msgs = S.messages, cardH = 96, top = 64;
+  const maxScroll = Math.max(0, msgs.length * cardH - (H - top));
+  scroll = Math.min(Math.max(0, scroll), maxScroll);
+  if (!msgs.length) { ctx.fillStyle = "#94a3b8"; ctx.font = "16px sans-serif"; ctx.fillText("No messages", 24, 100); }
+  msgs.forEach((m, i) => {
+    const y = top + i * cardH - scroll;
+    if (y + cardH <= top || y >= H) return;
+    ctx.fillStyle = "#16213a"; roundRect(10, y + 4, W - 20, cardH - 8, 12); ctx.fill();
+    ctx.fillStyle = "#93c5fd"; ctx.font = "bold 15px sans-serif"; ctx.fillText(m.from, 24, y + 30);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "14px sans-serif"; ctx.fillText(String(m.text).slice(0, 32), 24, y + 56);
+    ctx.fillStyle = "#b91c1c"; roundRect(W - 98, y + 12, 74, 30, 8); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Delete", W - 61, y + 32); ctx.textAlign = "left";
+    regions.push({x: W - 98, y: y + 12, w: 74, h: 30, target: "__delete:" + m.id});
+  });
+}
+function drawPhotos() {
+  const cols = ["#f59e0b", "#22c55e", "#38bdf8", "#ef4444", "#a855f7", "#14b8a6"];
+  cols.forEach((c, i) => {
+    const x = 30 + (i % 3) * 105, y = 110 + Math.floor(i / 3) * 130;
+    ctx.fillStyle = c; roundRect(x, y, 90, 110, 10); ctx.fill();
+  });
+}
+function drawClock() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 64px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("9:41", W / 2, 340); ctx.textAlign = "left";
+}
+function render() {
+  regions = [];
+  ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 14px sans-serif"; ctx.fillText("9:41", 14, 20);
+  const titles = {home: "Home", settings: "Settings", messages: "Messages", photos: "Photos", clock: "Clock"};
+  ctx.textAlign = "center"; ctx.fillText(titles[S.screen] || "", W / 2, 20); ctx.textAlign = "left";
+  if (S.screen !== "home") {
+    ctx.fillStyle = "#93c5fd"; ctx.font = "16px sans-serif"; ctx.fillText("< Back", 14, 50);
+    regions.push({x: 0, y: 30, w: 90, h: 28, target: "__home"});
+  }
+  if (S.screen === "home") drawHome();
+  else if (S.screen === "settings") drawSettings();
+  else if (S.screen === "messages") drawMessages();
+  else if (S.screen === "photos") drawPhotos();
+  else if (S.screen === "clock") drawClock();
+}
+cv.addEventListener("click", (ev) => {
+  const r = cv.getBoundingClientRect();
+  const x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
+  const hit = regions.find(g => x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h);
+  if (!hit) return;
+  if (hit.target === "__home") post("home", {});
+  else if (hit.target.indexOf("__toggle:") === 0) post("toggle", {key: hit.target.slice(9)});
+  else if (hit.target.indexOf("__delete:") === 0) post("delete_message", {id: Number(hit.target.slice(9))});
+  else post("open", {target: hit.target});
+});
+cv.addEventListener("wheel", (ev) => { ev.preventDefault(); scroll += ev.deltaY > 0 ? 140 : -140; render(); }, {passive: false});
+load();
+</script></body></html>"""
