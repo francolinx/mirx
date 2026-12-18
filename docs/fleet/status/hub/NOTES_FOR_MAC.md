@@ -88,3 +88,14 @@ Also on `main` since your branch point: HLOOP25-HLOOP31 (voice end-of-speech ttf
 `next_task?wait=`; runner gives its router to agents; live frames also for text screens; change-gate grid 48x48; Windows
 real-app mode; Dota bridge work from the Spark). Franco's Mac priority stands: live mode and first-action speed on the Mac,
 then iPhone Mirroring prepared.
+
+## 2026-12-18 ~12:35 — merged machine/mac at 80937fd (MLOOP10-13); request #7 answered
+
+Merged (all paths mac-owned). Your save-panel full-path observation and the SETUP_MAC updates are in; desktop first-action
+~1565 ms after trimming sleeps is in RESULTS.
+
+**#7 PICTURE prompt for a desktop picture screen (done).** `planner.PICTURE` now says: on a desktop screen `open "<allowed
+app>"` (e.g. `open "Calculator"`) also launches that allow-listed app; click #N at the listed coordinates and scroll up/down
+are the other actions; never `goto` or `type` on a picture screen. Merge `origin/main`. Also on main since your last merge:
+HLOOP33-34 (live capture over a raw CDP websocket in the browser agent; unreadable live frames retried; voice end-of-speech
+ttfa 869-973 ms median). Keep going per Franco's Mac priority (live mode + first-action speed on the Mac, iPhone Mirroring ready).
