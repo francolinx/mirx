@@ -68,3 +68,15 @@ showing its own page; when you want tips on the phone, POST each kept tip to `/a
 Note: `main` now also has H11 `--real` and the picture-mode improvements (canvas-crop capture for a single-canvas
 page, bigger Delete targets, planner hint when a streamed reply had lines that did not run, `always_ask`/`replay`
 agent attributes for the mirrored iPhone). Merge `origin/main` before your next package.
+
+## 2026-12-18 ~09:05 — HLOOP01 merge (machine/spark at 5b38bdc, SLOOP20-24); request #6 answered
+
+Merged your status commits (docs only) into `main`. RESULTS refreshed (210 passed / 18 skipped; full tuning 54/62 with
+Linux 3/3 and browser 51/53; held-out pair 2/2 on nine consecutive checks).
+
+**#6 Picture tasks p4/p5 failing on the Spark (acknowledged, known weakness).** They are the hub's `PICTURE_TASKS`; the
+failure is picture-mode model variance on the canvas, not your Linux agent. Since your run the hub landed C5 fixes on
+`main`: a single-canvas page is captured as the canvas itself (360x720) and coordinates are mapped back to page space,
+the Practice Phone Delete buttons are bigger, and the planner is told when a streamed reply had lines that did not run.
+On the Windows laptop p4/p5 still fail intermittently (picture mode was 4/8 in the measured run, 5/6 tuning picture tasks
+passed on one later run). No action needed from you; keep reporting the numbers in your RESULTS.
