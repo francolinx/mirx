@@ -307,3 +307,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Tests: `tests/linux/test_linux_live.py` 8 passed (XWD decode, pid-checked XID, fail-closed
   capture, disabled/no-router, streamed frames through a fake router, close stops the thread); full
   suite 242 passed, 18 skipped; marked desktop 7 passed; conformance 8 passed.
+
+## S38: live mode on Linux through the runner and dispatcher (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/live_fleet_check.py` (local dispatcher 127.0.0.1:18766,
+  `Runner` + `LinuxAgent(router=...)` via `agent_factory`, task "Open Calculator and compute 17 + 25.",
+  live `auto`). Result: **LIVE FLEET CHECK: PASS**; output `runs/live_fleet.json`.
+- Task `done`/success in 7.09 s; 2 live frame rows, 3,693 tokens, $0.003652, served
+  `deepseek-v4p1-flash-1214-ultrafast`; gate note "2 frame(s) streamed, 3693 tokens"; dispatcher
+  `/api/summary` live tile: frames 2, tokens 3,693, cost $0.00365196, span 2.5 s, $0.08864/min
+  (extrapolated from a 2.5 s span).

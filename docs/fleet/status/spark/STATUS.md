@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S37 (see git log)
+last_commit: S38 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 242 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 50 passed
@@ -69,6 +69,10 @@ requests_open: 1
   ($0.001119/frame), 3.85 s, served deepseek-v4p1-flash-1214-ultrafast; text observation still used.
   REQUESTS #7 filed: runner does not pass its router to the agent, so live mode is off under the
   fleet runner until hub wires `agent.router`.
+- S38 live mode through the real runner + dispatcher (`scripts/linux/live_fleet_check.py`): PASS —
+  Calculator task done in 7.09 s, 2 live frames streamed (3,693 tokens, $0.003652), "live screen"
+  gate row, dispatcher `/api/summary` live tile frames=2 $0.08864/min (2.5 s span); `SETUP_SPARK.md`
+  section 8 added.
 
 ## In progress
 
@@ -93,6 +97,7 @@ requests_open: 1
 - S36 (package): full suite 232 passed, 18 skipped.
 - S37 (package): merged HLOOP25-HLOOP28; full suite 242 passed, 18 skipped; marked desktop 7 and
   conformance 8 passed.
+- S38 (package): live runner check PASS; full suite unchanged (242 passed, 18 skipped).
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
@@ -150,6 +155,6 @@ requests_open: 1
 
 ## Resume note
 
-Dota bridge packages S35-S36 and live mode on Linux (S37) are done. Next: keep the loop — merge
-main between packages, read NOTES_FOR_SPARK; remaining work: held-out Linux tasks re-check, watch
-REQUESTS #7 (runner router for live mode), any hub follow-ups; never start Steam or Dota.
+Dota bridge packages S35-S36 and live mode on Linux (S37-S38) are done. Next: keep the loop — merge
+main between packages, read NOTES_FOR_SPARK; held-out Linux tasks re-check due (last SLOOP33); watch
+REQUESTS #7; never start Steam or Dota.
