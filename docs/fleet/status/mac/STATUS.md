@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP16 (merge main b17ba51; hub #7 PICTURE prompt merged; picture-mode probe recorded; 92 mac+conformance, 253 offline)
+last_commit: MLOOP17 (tuning 4/4 x3 = 12/12; held-out 1/2 x3: h12 3/3, h11 0/3 planner limit)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 253 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -95,6 +95,9 @@ requests_open: 0 (items 1-7 answered on main)
 - **MLOOP16 (2026-12-18 ~12:45 EST):** merged main b17ba51 (hub #7 PICTURE prompt); picture-mode
   probe: live stream 84 captures / 1 frame sent / 1883 tokens / $0.00186708, planner did not solve
   the Calculator task (clicks + refused `press`); tests 92 mac+conformance, 253 offline.
+
+- **MLOOP17 (2026-12-18 ~12:50–13:00 EST):** tuning 4/4 x3 (12/12, t54 11–17 s); held-out 1/2 x3
+  (h12 3/3, h11 0/3 — planner alternates open vendor note / cmd+n).
 
 ## In progress
 
