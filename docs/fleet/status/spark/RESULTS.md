@@ -487,3 +487,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   31.42 s / 3 / 5,475). `live_desktop.py`: **LIVE DESKTOP: PASS** (2 frames).
 - Residual: a live frame whose image call outlives the task by >8 s is still not counted; hub
   LiveStream runs one image call at a time and does not wait on stop.
+
+## S59: held-out Linux tasks, three runs (2026-12-18, spark-23a1)
+
+- `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  - run 1: **1/2** — l04 PASS (6,084 tok / 18.53 s), l05 FAIL (5,777 tok / 15.29 s; planner clicked #1
+    then tried `type #9`; agent refused "refused: #9 is not a text field").
+  - run 2: **1/2** — l04 FAIL (15,424 tok / 41.3 s; after ctrl+s the planner typed the save path into
+    #8 (the document) and looped through the decider), l05 PASS (7,861 tok / 21.61 s).
+  - run 3: **2/2** — l04 5,100 tok / 14.3 s, l05 10,906 tok / 33.92 s.
+- All failures were planner/decider loops; the Linux agent's refusals and observations were correct.

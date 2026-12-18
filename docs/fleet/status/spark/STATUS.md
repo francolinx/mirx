@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S58 (see git log)
+last_commit: S59 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,11 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S59: held-out Linux tasks run 3 times: 1/2 (l05: planner tried `type #9`, agent refused "not a text
+  field"), 1/2 (l04: planner typed the path into the document instead of the save dialog), **2/2**
+  (l04 5,100 tok / 14.3 s; l05 10,906 tok / 33.92 s). Both failures were planner/decider loops; agent
+  guards answered correctly. Planner variance is higher this afternoon than the morning's 15-run streak.
 
 - S58: merged HLOOP54 (main 910a4c7; planner prompt tweak, hub merged machine/spark 8b92628); full suite
   248 passed, 107 skipped. Live fleet check was flaky after the merge: image calls measured up to 9.7 s,
