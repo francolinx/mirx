@@ -68,10 +68,11 @@ def observation_text(obs: dict) -> str:
 
 
 PICTURE = (
-    "- This screen is read from a picture (a phone or a canvas); it has no accessibility text. "
-    "Each element is listed as '#N Role: label at (x, y)'. The only actions that work here are click #N "
-    "(tap exactly the coordinates listed for #N) and scroll up/down (to move a long list). Never emit open, goto or type "
-    "on this screen: they do not work on a picture. If a tap did not change the screen, pick a different element from the "
+    "- This screen is read from a picture (a phone, a canvas or a desktop window); it has no accessibility text. "
+    "Each element is listed as '#N Role: label at (x, y)'. The actions that work here are click #N "
+    "(tap exactly the coordinates listed for #N) and scroll up/down (to move a long list); on a desktop screen "
+    "open \"<allowed app>\" (e.g. open \"Calculator\") also launches that allow-listed app. Never emit goto or type "
+    "on this screen. If a tap did not change the screen, pick a different element from the "
     "latest list or finish with done \"cannot: ...\"; do not repeat the same command.")
 
 
