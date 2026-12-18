@@ -1,37 +1,56 @@
 machine: spark
 role: spark
-user: not started
+user: darkstar
 branch: machine/spark
-last_commit: none
-stop_time: not set
-nexus: not checked
-tests_offline: not run
-tests_marked: not run
-ready_to_merge: no
-requests_open: 0
+last_commit: S07 (see git log)
+stop_time: 2026-12-19 08:00 local (EST)
+nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
+tests_offline: 161 passed, 2 skipped, 1 failed on full run excluding test_windows*.py (the failure imports WindowsAgent on Linux; REQUESTS #1); tests/linux offline 21 passed
+tests_marked: linux desktop 6 passed; conformance (linux) 8 passed
+ready_to_merge: yes
+requests_open: 4
 
 # Spark builder status
 
-Starter file written by the hub at H03. The spark builder replaces every line above on its first package.
-
 ## Done
 
-_None yet._
+- S00 preflight: aarch64 Ubuntu 24.04.5, Linux 7.0.0-1025-nvidia, Python 3.12.3, hostname spark-23a1.
+  Desktop session: X11, DISPLAY=:1, ubuntu:GNOME, user `darkstar` (Franco explicitly allowed real
+  actuation as darkstar in this desktop session; see DECISIONS.md).
+- AT-SPI: `pyatspi` module was missing from the system; the Ubuntu noble python3-pyatspi deb was
+  downloaded with `apt-get download` and its pure-python `pyatspi` copied into
+  `.venv/lib/python3.12/site-packages/` (no sudo). `toolkit-accessibility` turned on for darkstar.
+- S01 observe: allow-list narrowed to gedit + gnome-calculator; real AT-SPI trees recorded under
+  `tests/samples/linux/` (gedit main, gedit Save As dialog, calculator main and 42).
+- S02 guards: ownership by pid + /proc exe re-check, allow-list refusal, Linux chord guard via
+  `guards.chord_allowed(keys, "linux")`, file-dialog path guard inside runs/ (fail closed, Cancel only
+  when the name field is unreadable), literal text via EditableText.
+- S03 hands: `act` for click/type/press/open/wait; AT-SPI Action and EditableText; X11 synthetic keys
+  only for allowed in-app chords and calculator expressions, focus re-checked immediately before.
+- S04 saving: note saved as runs/spark_note.txt through the Save As dialog; home and /tmp refused with
+  no file created; `close()` kills the process group and leaves no process.
+- S05 browser: Playwright Chromium installed; browser tuning set live `auto` 47/47 (numbers in RESULTS.md).
+- S06 conformance: 8/8 pass on Linux (`pytest tests/conformance/test_conformance.py -m linux`).
+- S07 desktop tasks: `src/mirx/evals/tasks_linux.py` (l01-l03 tuning, l04-l05 held-out) and
+  `scripts/linux/run_linux_tasks.py`; tuning 2/3 (l01 flaky from planner prompt, REQUESTS #3),
+  held-out 1/2 (l05 blocked on ctrl+o, REQUESTS #4).
 
 ## In progress
 
-_None yet._
+- S08 fleet of one.
 
 ## Blockers
 
-_None._
+- `tests/test_windows.py`, `tests/test_windows_guards.py` and one cockpit test import WindowsAgent on
+  Linux (REQUESTS #1).
+- `suite._machine_tasks` does not load `tasks_linux` on Python 3.12 (REQUESTS #2); workaround script in
+  `scripts/linux/`.
 
 ## Needs Franco
 
-_None yet._
+- (optional) `sudo apt install python3-pyatspi` so a fresh venv does not need the deb copy; not required.
 
 ## Resume note
 
-Clone `https://github.com/francolinx/mirx`, check out `machine/spark` from `origin/main`, read `AGENTS.md`, `docs/fleet/CONTRACT.md`,
-`docs/fleet/LIVE_LOOP.md`, `docs/fleet/SPARK_PROMPT.md` and `docs/fleet/SPARK_PLAN.md`, and read `docs/fleet/status/hub/NOTES_FOR_SPARK.md`
-for what the hub shipped in H03 (guards.py, conformance suite, runner kinds).
+Continue at S08: start dispatcher on 127.0.0.1, linux runner and browser runner, send one task to each
+through the API, run scripts/fleet_check.py against the local dispatcher, then S09 Dota coach.

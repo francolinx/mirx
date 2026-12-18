@@ -1,111 +1,629 @@
 """Linux agent (DGX Spark): the AT-SPI accessibility tree of a window this agent launched itself.
 
 Same allow-list design as the Windows and macOS agents: only windows launched by this agent
-(tracked by window handle and process id) from an allow-list of apps may be observed or acted on.
-Cannot be run on the Windows build machine; `tree_to_elements` is unit-tested with a recorded tree.
+(tracked by process id) from an allow-list of apps may be observed or acted on. The allow-list is
+the text editor (gedit) and the calculator (gnome-calculator), nothing else.
+
+Actions prefer the AT-SPI interfaces (Action for buttons, EditableText for text fields) so they work
+on X11 and Wayland. Synthetic key events (pyatspi's XTest bridge) are a last resort: only on X11,
+only for the in-app chords allowed by `guards.chord_allowed(keys, "linux")`, and only while the
+owned window is the active one, re-checked immediately before the keys are sent.
+
+File dialogs (GTK file chooser, in the same process as the editor) may only confirm a path inside
+runs/; the path is typed literally by setting the field's text directly.
 
 Setup for Franco: docs/SETUP_SPARK.md.
 """
 
 from __future__ import annotations
 
+import os
+import pathlib
+import signal
 import subprocess
 import time
 
 from ..commands import Command
+from .guards import RUNS_DIR, chord_allowed, save_path_allowed
 
-ALLOWED_APPS = {"text editor": "gedit", "gedit": "gedit", "files": "nautilus", "nautilus": "nautilus",
-                "terminal": None, "firefox": "firefox", "chrome": "google-chrome"}
-ROLE_MAP = {
-    "push button": "Button", "entry": "Textbox", "text": "Textbox", "label": "Text", "link": "Link",
-    "menu item": "MenuItem", "check box": "CheckBox", "radio button": "RadioButton", "combo box": "ComboBox",
-    "list item": "ListItem", "tree item": "TreeItem", "slider": "Slider", "tab": "TabItem",
+# The allow-list: the text editor and the calculator, nothing else.
+ALLOWED_APPS = {
+    "gedit": "gedit",
+    "text editor": "gedit",
+    "gnome-calculator": "gnome-calculator",
+    "calculator": "gnome-calculator",
 }
+DEFAULT_ALLOWED = ("gedit", "gnome-calculator")
+
+# Same role words as the Windows agent so the planner prompt works unchanged.
+ROLE_MAP = {
+    "push button": "Button", "toggle button": "Button", "entry": "Textbox", "text": "Textbox",
+    "label": "Text", "link": "Link", "menu item": "MenuItem", "check box": "CheckBox",
+    "radio button": "RadioButton", "combo box": "ComboBox", "list item": "ListItem",
+    "tree item": "TreeItem", "slider": "Slider", "page tab": "TabItem", "spin button": "Spinner",
+    "table cell": "DataItem",
+}
+DIALOG_ROLES = ("file chooser", "dialog", "alert")
+DECISION_BUTTONS = {"save", "cancel", "open", "no", "yes", "ok", "don't save", "discard", "replace"}
+SAFE_DIALOG_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
+
+# Calculator keys: character -> (shift?, X11 keycode), for `type #N "17+25="` like on Windows.
+_CALC_KEYS = {
+    **{str(d): (False, 10 + (d - 1 if d else 9)) for d in range(10)},
+    ".": (False, 60), "=": (False, 21), "-": (False, 20), "+": (True, 21), "*": (True, 17),
+    "(": (True, 18), ")": (True, 19), "%": (True, 14), "/": (False, 61),
+}
+_CALC_ALLOWED = set(_CALC_KEYS) | {" "}
+
+# X11 keycodes (evdev + 8) for the in-app chords the guard allows.
+_MODS = {"ctrl": 37, "control": 37, "shift": 50, "alt": 64}
+_KEYS = {
+    "enter": 36, "return": 36, "tab": 23, "esc": 9, "escape": 9, "backspace": 22, "delete": 119,
+    "up": 111, "down": 116, "left": 113, "right": 114, "home": 110, "end": 115, "space": 65,
+    **dict(zip("abcdefghijklmnopqrstuvwxyz",
+               (38, 56, 54, 40, 26, 41, 42, 43, 31, 44, 45, 46, 58, 57, 32, 33, 24, 27, 39,
+                28, 30, 55, 25, 53, 29, 52))),
+    **{str(d): 10 + (d - 1 if d else 9) for d in range(10)},
+}
+
+
+def _clean(node: dict, max_elements: int = 120, dialog: bool = False, refs: dict | None = None) -> dict:
+    """Convert a recorded or live AT-SPI tree into the Mirx observation
+    {"app", "elements": {"#1": "Button: Save"}, "text"}. Non-showing subtrees are skipped; in a
+    file dialog only the file-name field and the decision buttons are exposed."""
+    elements: dict[str, str] = {}
+    texts: list[str] = []
+
+    def walk(node: dict, parent_role: str | None = None, root: bool = False) -> None:
+        if len(elements) >= max_elements:
+            return
+        if not root and node.get("showing") is False:
+            return
+        raw_role = str(node.get("role", "")).lower()
+        name = str(node.get("name") or "").strip()
+        value = node.get("value")
+        if dialog:
+            if raw_role == "file chooser" and name == "File Chooser Widget":
+                return
+            if raw_role in ("text", "entry") and node.get("editable", True):
+                label = "Textbox: File name"
+                if value not in (None, ""):
+                    label += f" [{str(value)[:60]}]"
+                ref = f"#{len(elements) + 1}"
+                elements[ref] = label
+                if refs is not None:
+                    refs[ref] = node.get("_acc")
+            elif raw_role == "push button" and name.lower() in DECISION_BUTTONS:
+                ref = f"#{len(elements) + 1}"
+                elements[ref] = f"Button: {name[:60]}"
+                if refs is not None:
+                    refs[ref] = node.get("_acc")
+            for child in node.get("children") or []:
+                walk(child, raw_role)
+            return
+        role = ROLE_MAP.get(raw_role)
+        if role == "Text":
+            if name and parent_role != "Button":
+                texts.append(name)
+        elif role:
+            if not name and role != "Textbox":
+                pass
+            else:
+                label = f"{role}: {name[:60]}" if name else f"{role}: <unnamed>"
+                if role == "Textbox" and value not in (None, ""):
+                    val = str(value)
+                    # A named field keeps " = value" (the planner prompt's convention); an unnamed
+                    # document/display shows its value in brackets so "=" stays the calculator's key.
+                    label += (f" = {val[:60]}" if name else f" [{val[:60]}]")
+                    if val.strip():
+                        texts.append(val[:200])
+                ref = f"#{len(elements) + 1}"
+                elements[ref] = label
+                if refs is not None:
+                    refs[ref] = node.get("_acc")
+        for child in node.get("children") or []:
+            walk(child, role or raw_role)
+
+    walk(node, root=True)
+    app = node.get("app") or node.get("name") or "App"
+    text = (node.get("name") or "") + "\n" + "\n".join(dict.fromkeys(texts))[:1500]
+    return {"app": app, "elements": elements, "text": text}
 
 
 def tree_to_elements(tree: dict, max_elements: int = 120) -> dict:
     """Convert a recorded AT-SPI tree (nested dicts with role/name/value/children) into the
     Mirx observation {"app", "elements": {"#1": "Button: Save"}, "text"}."""
-    elements: dict[str, str] = {}
-    texts: list[str] = []
+    return _clean(tree, max_elements)
 
-    def walk(node: dict) -> None:
-        if len(elements) >= max_elements:
-            return
-        role = ROLE_MAP.get(str(node.get("role", "")).lower())
-        name = str(node.get("name") or "").strip()
-        value = node.get("value")
-        if role == "Text":
-            if name:
-                texts.append(name)
-        elif role:
-            label = f"{role}: {name[:60]}" if name else f"{role}: <unnamed>"
-            if role == "Textbox" and value not in (None, ""):
-                label += f" = {str(value)[:40]}"
-            elements[f"#{len(elements) + 1}"] = label
-        for child in node.get("children") or []:
-            walk(child)
 
-    walk(tree)
-    return {"app": tree.get("app") or tree.get("name") or "App", "elements": elements,
-            "text": (tree.get("name") or "") + "\n" + "\n".join(dict.fromkeys(texts))[:1500]}
+def chord_keycodes(keys: str) -> list[int] | None:
+    """X11 keycodes for an allowed in-app chord, or None if any part is unknown."""
+    mods: list[int] = []
+    key: int | None = None
+    for part in [p.strip().lower() for p in keys.split("+") if p.strip()]:
+        if part in _MODS:
+            if _MODS[part] not in mods:
+                mods.append(_MODS[part])
+        elif part in _KEYS and key is None:
+            key = _KEYS[part]
+        else:
+            return None
+    if key is None:
+        return None
+    return mods + [key]
 
 
 class LinuxAgent:
-    """Launch-only-what-we-started agent using AT-SPI (pyatspi) over an X11 session."""
+    """Launch-only-what-we-started agent using AT-SPI (pyatspi) on Linux."""
 
     name = "linux"
 
-    def __init__(self, allowed_apps: tuple[str, ...] = ("gedit", "nautilus", "firefox")):
+    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED):
         import sys
         if not sys.platform.startswith("linux"):
             raise RuntimeError("LinuxAgent runs only on Linux with AT-SPI (pyatspi) installed")
         self.allowed_apps = set(allowed_apps)
-        self.owned: dict[int, str] = {}
+        self.owned: dict[int, str] = {}          # pid -> executable, apps this agent launched
         self.allowed_pids: set[int] = set()
         self._procs: list[subprocess.Popen] = []
+        self._refs: dict[str, tuple[int, object, str]] = {}
+        self._active: int | None = None
+        self._dialog_field: object | None = None
+
+    # ---------- helpers ----------
+
+    @staticmethod
+    def _atspi():
+        from gi.repository import Atspi  # type: ignore
+        return Atspi
+
+    @staticmethod
+    def _showing(acc) -> bool:
+        try:
+            return bool(acc.getState().contains(LinuxAgent._atspi().StateType.SHOWING))
+        except Exception:
+            return False
+
+    @staticmethod
+    def _active_window(acc) -> bool:
+        try:
+            return bool(acc.getState().contains(LinuxAgent._atspi().StateType.ACTIVE))
+        except Exception:
+            return False
+
+    @staticmethod
+    def _proc_exe(pid: int) -> str:
+        try:
+            return os.path.basename(os.readlink(f"/proc/{pid}/exe"))
+        except OSError:
+            return ""
+
+    def _find_app(self, pid: int):
+        import pyatspi  # type: ignore
+        try:
+            desktop = pyatspi.Registry.getDesktop(0)
+        except Exception:
+            return None
+        for app in desktop:
+            if app is None:
+                continue
+            try:
+                if app.get_process_id() == pid:
+                    return app
+            except Exception:
+                continue
+        return None
+
+    def _dialog_root(self, app):
+        """The app's open file dialog (an in-process GTK file chooser), or None."""
+        try:
+            n = app.childCount
+        except Exception:
+            return None
+        for i in range(n):
+            try:
+                c = app.getChildAtIndex(i)
+                if c is None:
+                    continue
+                role = (c.getRoleName() or "").lower()
+                name = (c.name or "").strip()
+                if role in DIALOG_ROLES and name != "File Chooser Widget" and self._showing(c):
+                    return c
+            except Exception:
+                continue
+        return None
+
+    def _top_windows(self, app) -> list:
+        out = []
+        try:
+            for i in range(app.childCount):
+                c = app.getChildAtIndex(i)
+                if c is not None:
+                    out.append(c)
+        except Exception:
+            pass
+        return out
+
+    def _dump(self, acc, depth: int = 0, maxd: int = 14, maxch: int = 120) -> dict | None:
+        Atspi = self._atspi()
+        try:
+            role = acc.getRoleName()
+            name = acc.name
+        except Exception:
+            return None
+        node: dict = {"role": role, "name": name, "_acc": acc}
+        try:
+            st = acc.getState()
+            node["showing"] = bool(st.contains(Atspi.StateType.SHOWING))
+            node["editable"] = bool(st.contains(Atspi.StateType.EDITABLE))
+        except Exception:
+            pass
+        if node.get("showing") is False and depth > 0:
+            return node                        # hidden subtrees are never walked
+        try:
+            if "Text" in (acc.get_interfaces() or []):
+                t = acc.queryText()
+                node["value"] = t.getText(0, min(t.characterCount, 80))
+        except Exception:
+            pass
+        if depth < maxd:
+            ch = []
+            try:
+                for i in range(min(acc.childCount, maxch)):
+                    c = acc.getChildAtIndex(i)
+                    if c is not None:
+                        n = self._dump(c, depth + 1, maxd, maxch)
+                        if n:
+                            ch.append(n)
+            except Exception:
+                pass
+            node["children"] = ch
+        return node
+
+    def _alive_pids(self) -> list[int]:
+        return [p for p in self.owned if self._find_app(p) is not None]
+
+    def _active_pid(self) -> int | None:
+        """The owned pid whose top-level window is currently active, if any."""
+        for pid in self._alive_pids():
+            app = self._find_app(pid)
+            if app is None:
+                continue
+            if any(self._active_window(w) for w in self._top_windows(app)):
+                return pid
+        return None
+
+    def _focus_owned(self, pid: int) -> bool:
+        """Make our own launched window the active one, then confirm it is."""
+        if self._active_pid() == pid:
+            return True
+        app = self._find_app(pid)
+        if app is None:
+            return False
+        for w in self._top_windows(app):
+            try:
+                if self._showing(w):
+                    w.queryComponent().grabFocus()
+                    break
+            except Exception:
+                continue
+        for _ in range(15):
+            if self._active_pid() == pid:
+                return True
+            time.sleep(0.1)
+        return False
+
+    # ---------- launch and ownership ----------
 
     def is_allowed(self, window_id: int) -> bool:
-        return window_id in self.owned and self.owned[window_id] in self.allowed_apps
+        """A window (identified by the pid of the process we launched) may be acted on only if
+        this agent launched it and the process behind it is still the allow-listed app."""
+        if window_id not in self.owned or self.owned[window_id] not in self.allowed_apps:
+            return False
+        exe = self._proc_exe(window_id)
+        return (not exe) or exe == self.owned[window_id]
 
     def launch(self, app: str) -> int:
         key = app.strip().lower()
         exe = ALLOWED_APPS.get(key)
         if not exe or exe not in self.allowed_apps:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
-        proc = subprocess.Popen([exe])
+        proc = subprocess.Popen([exe], start_new_session=True, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
         self._procs.append(proc)
-        time.sleep(2.0)
-        self.allowed_pids.add(proc.pid)
-        self.owned[proc.pid] = exe          # on X11 the top-level window is matched by its _NET_WM_PID
-        return proc.pid
+        end = time.time() + 15
+        while time.time() < end:
+            if proc.poll() is not None:
+                break                          # handed off to another instance: not ours
+            app_acc = self._find_app(proc.pid)
+            if app_acc is not None and any(self._showing(w) for w in self._top_windows(app_acc)):
+                time.sleep(0.5)                # let the window finish drawing
+                self.owned[proc.pid] = exe
+                self.allowed_pids.add(proc.pid)
+                self._active = proc.pid
+                return proc.pid
+            time.sleep(0.25)
+        self._kill_proc(proc)
+        raise RuntimeError(f"launched {exe} but no window appeared")
+
+    # ---------- observe / act ----------
 
     def observe(self) -> dict:
-        import pyatspi  # type: ignore  # only available on Linux
-        if not self.owned:
-            return {"app": "Desktop", "elements": {}, "text": "No app open."}
-        pid = next(iter(self.owned))
+        pids = self._alive_pids()
+        if not pids:
+            return {"app": "Desktop", "elements": {},
+                    "text": "No app open. Allowed apps: gedit (text editor), Calculator."}
+        pid = self._active_pid() or (self._active if self._active in pids else pids[-1])
+        app = self._find_app(pid)
+        if app is None:
+            return {"app": "Desktop", "elements": {}, "text": "Window not found."}
+        self._refs = {}
+        self._dialog_field = None
+        dlg = self._dialog_root(app)
+        if dlg is not None:
+            tree = self._dump(dlg, 0, 6)
+            if tree is None:
+                raise RuntimeError("refused: cannot read this dialog")
+            tree["app"] = f"{app.name} dialog"
+            refs: dict = {}
+            obs = _clean(tree, 60, dialog=True, refs=refs)
+            for r, acc in refs.items():
+                if acc is None or r not in obs["elements"]:
+                    continue
+                role = "Textbox" if obs["elements"][r].startswith("Textbox") else "Button"
+                self._refs[r] = (pid, acc, role)
+                if obs["elements"][r].startswith("Textbox: File name"):
+                    self._dialog_field = acc
+            return obs
+        tree = self._dump(app)
+        if tree is None:
+            raise RuntimeError("refused: cannot read this window")
+        tree["app"] = app.name
+        refs = {}
+        obs = _clean(tree, 120, dialog=False, refs=refs)
+        for r, acc in refs.items():
+            if acc is None:
+                continue
+            role = obs["elements"][r].split(":", 1)[0]
+            self._refs[r] = (pid, acc, role)
+        if self.owned.get(pid) == "gnome-calculator":
+            # Same wording as the Windows agent's Calculator so the shared checks can read the result.
+            for r, (_p, acc, role) in self._refs.items():
+                if role == "Textbox":
+                    shown = self._acc_text(acc).strip()
+                    if shown:
+                        obs["text"] += f"\nDisplay is {shown}"
+                        break
+        return obs
 
-        def dump(acc, depth=0):
-            return {"role": acc.getRoleName(), "name": acc.name, "value": None,
-                    "children": [dump(acc.getChildAtIndex(i), depth + 1) for i in range(min(acc.childCount, 80))]
-                    if depth < 8 else []}
+    def _ref(self, ref: str, pid: int):
+        if ref not in self._refs:
+            raise RuntimeError(f"no element {ref} on screen")
+        p, acc, role = self._refs[ref]
+        if p != pid or not self.is_allowed(p):
+            raise RuntimeError(f"refused: {ref} belongs to a window this agent did not launch")
+        return p, acc, role
 
-        desktop = pyatspi.Registry.getDesktop(0)
-        for app in desktop:
-            if app is not None and app.get_process_id() == pid:
-                tree = dump(app)
-                tree["app"] = self.owned[pid]
-                return tree_to_elements(tree)
-        return {"app": "Desktop", "elements": {}, "text": "Window not found."}
+    @staticmethod
+    def _acc_text(acc) -> str:
+        try:
+            t = acc.queryText()
+            return t.getText(0, t.characterCount)
+        except Exception:
+            return ""
+
+    def _dialog_field_acc(self, dlg):
+        """The file-name box of an open file dialog, or raise: an unreadable dialog fails closed."""
+        try:
+            tree = self._dump(dlg, 0, 6)
+        except Exception as exc:
+            raise RuntimeError(f"refused: cannot read this dialog ({type(exc).__name__})") from exc
+        if tree is None:
+            raise RuntimeError("refused: cannot read this dialog")
+        found: list = []
+
+        def walk(node):
+            if found:
+                return
+            raw = str(node.get("role", "")).lower()
+            if raw == "file chooser" and node.get("name") == "File Chooser Widget":
+                return
+            if raw in ("text", "entry") and node.get("showing") is not False and node.get("editable", True):
+                found.append(node.get("_acc"))
+                return
+            for c in node.get("children") or []:
+                walk(c)
+
+        walk(tree)
+        if not found or found[0] is None:
+            return None                        # an Open dialog with no visible name field
+        return found[0]
+
+    def _guard_dialog(self, pid: int, dlg, cmd: Command) -> None:
+        """A file dialog may only be confirmed with a path inside runs/; text is set literally.
+        A dialog whose file-name field cannot be read fails closed: only Cancel/No and pure
+        navigation keys are allowed."""
+        field = self._dialog_field_acc(dlg)
+        v = cmd.verb
+        if v == "type":
+            if field is None:
+                raise RuntimeError("refused: cannot read this dialog (no file-name field)")
+            _, acc, _role = self._ref(cmd.target or "", pid)
+            if acc is not field and acc != field:
+                raise RuntimeError("refused: only the file-name field may be typed in a file dialog")
+            if not save_path_allowed(cmd.text or ""):
+                raise RuntimeError(f"refused: file dialogs may only use a full path inside {RUNS_DIR}")
+            return
+        confirming = False
+        if v == "press":
+            if (cmd.target or "").strip().lower() in SAFE_DIALOG_KEYS:
+                return
+            confirming = True
+        elif v in ("click", "send", "delete", "pay"):
+            _, acc, role = self._ref(cmd.target or "", pid)
+            name = (getattr(acc, "name", "") or "").strip().lower()
+            if name in ("cancel", "no"):
+                return                         # Cancel is always allowed
+            confirming = role != "Textbox"
+        if confirming:
+            if field is None:
+                raise RuntimeError("refused: cannot read this dialog (no file-name field)")
+            value = self._acc_text(field)
+            if not save_path_allowed(value):
+                raise RuntimeError(f"refused: file dialog path {value!r} is outside {RUNS_DIR}")
+
+    def _send_chord(self, keys: str, pid: int) -> None:
+        if not chord_allowed(keys, "linux"):
+            raise RuntimeError(f"refused: {keys!r} would act outside the launched window")
+        session = os.environ.get("XDG_SESSION_TYPE", "").lower()
+        if not os.environ.get("DISPLAY") or session == "wayland":
+            raise RuntimeError("refused: synthetic keys are used only on X11; use a button or menu item")
+        codes = chord_keycodes(keys)
+        if not codes:
+            raise RuntimeError(f"refused: unsupported key or chord {keys!r}")
+        if not self._focus_owned(pid):
+            raise RuntimeError("refused: the launched window does not have focus")
+        import pyatspi  # type: ignore
+        mods, key = codes[:-1], codes[-1]
+        try:
+            for m in mods:
+                pyatspi.Registry.generateKeyboardEvent(m, None, pyatspi.KEY_PRESS)
+            pyatspi.Registry.generateKeyboardEvent(key, None, pyatspi.KEY_PRESSRELEASE)
+        finally:
+            for m in reversed(mods):
+                pyatspi.Registry.generateKeyboardEvent(m, None, pyatspi.KEY_RELEASE)
 
     def act(self, cmd: Command) -> None:
-        raise RuntimeError("LinuxAgent actuation is not exercised on the Windows build machine; see docs/SETUP_SPARK.md")
+        v = cmd.verb
+        if v == "open":
+            self.launch(cmd.target or "")
+            return
+        if v == "wait":
+            time.sleep(float(cmd.target or 1))
+            return
+        if v == "done":
+            return
+        if v == "scroll":
+            return
+        if v == "goto":
+            raise RuntimeError("refused: the Linux agent has no browser; use the browser agent")
+        if v == "press" and not chord_allowed(cmd.target or "", "linux"):
+            raise RuntimeError(f"refused: {cmd.target!r} would act outside the launched window")
+        pids = self._alive_pids()
+        if not pids:
+            raise RuntimeError('no window launched by this agent is open; use: open "gedit"')
+        pid = self._active_pid() or (self._active if self._active in pids else pids[-1])
+        if not self.is_allowed(pid):
+            raise RuntimeError(f"refused: window {pid} was not launched by this agent")
+        app = self._find_app(pid)
+        dlg = self._dialog_root(app) if app is not None else None
+        if v == "press":
+            if not chord_allowed(cmd.target or "", "linux"):
+                raise RuntimeError(f"refused: {cmd.target!r} would act outside the launched window")
+            if dlg is not None:
+                self._guard_dialog(pid, dlg, cmd)
+            self._send_chord(cmd.target or "", pid)
+            time.sleep(0.6)
+            return
+        if dlg is not None:
+            self._guard_dialog(pid, dlg, cmd)
+        if v in ("click", "send", "delete", "pay"):
+            _, acc, role = self._ref(cmd.target or "", pid)
+            try:
+                if acc.get_process_id() != pid or not self._showing(acc):
+                    raise RuntimeError("stale")
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                raise RuntimeError(f"refused: element {cmd.target} is no longer on screen") from exc
+            try:
+                action = acc.queryAction()
+                if action.nActions < 1:
+                    raise RuntimeError("no action")
+                action.doAction(0)
+            except Exception as exc:
+                raise RuntimeError(f"cannot click {cmd.target} ({role}): no AT-SPI action") from exc
+            time.sleep(0.8 if role == "MenuItem" else 0.3)
+        elif v == "type":
+            _, acc, role = self._ref(cmd.target or "", pid)
+            if self.owned.get(pid) == "gnome-calculator":
+                # Calculator takes the keyboard (X11): `type #N "17+25="` enters the whole expression.
+                text = cmd.text or ""
+                if not all(ch in _CALC_ALLOWED for ch in text):
+                    raise RuntimeError("Calculator only accepts digits and + - * / = . ( ) %")
+                if os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or not os.environ.get("DISPLAY"):
+                    raise RuntimeError("refused: synthetic keys are used only on X11; click the buttons instead")
+                if not self._focus_owned(pid):
+                    raise RuntimeError("refused: the launched window does not have focus")
+                import pyatspi  # type: ignore
+                for ch in text.replace(" ", ""):
+                    shift, code = _CALC_KEYS[ch]
+                    if shift:
+                        pyatspi.Registry.generateKeyboardEvent(50, None, pyatspi.KEY_PRESS)
+                    pyatspi.Registry.generateKeyboardEvent(code, None, pyatspi.KEY_PRESSRELEASE)
+                    if shift:
+                        pyatspi.Registry.generateKeyboardEvent(50, None, pyatspi.KEY_RELEASE)
+                    time.sleep(0.03)
+                time.sleep(0.35)
+                return
+            if role != "Textbox":
+                raise RuntimeError(f"refused: {cmd.target} is not a text field")
+            try:
+                if acc.get_process_id() != pid:
+                    raise RuntimeError("stale")
+                editable = acc.queryEditableText()
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                raise RuntimeError(f"refused: element {cmd.target} is not editable") from exc
+            text = cmd.text or ""
+            try:
+                ok = editable.setTextContents(text)
+            except Exception as exc:
+                raise RuntimeError(f"cannot type into {cmd.target}: {exc}") from exc
+            if ok is False:
+                raise RuntimeError(f"cannot type into {cmd.target}")
+            time.sleep(0.35)
+        else:
+            raise RuntimeError(f"linux agent cannot do {v}")
+
+    def reset(self) -> None:
+        self.close()
+
+    # ---------- cleanup ----------
+
+    @staticmethod
+    def _kill_proc(proc: subprocess.Popen) -> None:
+        try:
+            pgid = os.getpgid(proc.pid)
+        except OSError:
+            pgid = None
+        for sig, wait in ((signal.SIGTERM, 2.0), (signal.SIGKILL, 1.0)):
+            if proc.poll() is not None:
+                break
+            try:
+                if pgid is not None:
+                    os.killpg(pgid, sig)
+                else:
+                    proc.send_signal(sig)
+            except OSError:
+                pass
+            try:
+                proc.wait(wait)
+            except Exception:
+                continue
+        try:
+            proc.wait(0.5)
+        except Exception:
+            pass
 
     def close(self) -> None:
-        for p in self._procs:
-            try:
-                p.terminate()
-            except Exception:
-                pass
+        """Close every app this agent opened and leave no process behind."""
+        for proc in self._procs:
+            self._kill_proc(proc)
+        self._procs.clear()
+        self.allowed_pids.clear()
         self.owned.clear()
+        self._refs.clear()
+        self._active = None
+        self._dialog_field = None

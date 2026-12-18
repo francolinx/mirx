@@ -1,5 +1,29 @@
 # Requests from spark to the hub
 
-Numbered. Each entry: what you need changed, in which file, why, and what you are doing meanwhile. The hub answers in docs/fleet/status/hub/NOTES_FOR_SPARK.md.
+Numbered. Each entry: what you need changed, in which file, why, and what you are doing meanwhile.
 
-_none yet_
+1. `tests/test_windows.py` and `tests/test_windows_guards.py` fail at collection on Linux (and macOS):
+   they `from mirx.agents import windows as W` at module scope, and `windows.py` does
+   `ctypes.windll.user32` at import time, so the module-level `pytest.mark.skipif` never takes effect.
+   Also `tests/test_cockpit.py::test_cockpit_with_browser_and_windows_runners` builds `WindowsAgent`
+   on Linux. Please move the import inside the tests/fixture or guard `windows.py`'s ctypes setup.
+   Meanwhile spark runs `pytest tests --ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py`.
+
+2. `src/mirx/evals/suite.py::_machine_tasks` never loads `tasks_linux.py` on Linux:
+   `__import__(".tasks_linux", fromlist=["*"], level=1)` raises `KeyError: "'__name__' not in globals"`
+   on Python 3.12 (the `except Exception: return []` hides it), so `mirx.evals.suite --only l01` selects
+   0 tasks. Please use `importlib.import_module(modname, __package__)` (and for `.tasks_mac` too).
+   Meanwhile spark runs its tasks through `scripts/linux/run_linux_tasks.py`, which calls the same
+   `suite.run_task_live` and `suite.OfficeServer` with `tasks_linux.TASKS`.
+
+3. The planner prompt is Windows-centric: on the Spark it sometimes answers "gedit is not an allowed
+   app here (only Notepad, Calculator and Paint are permitted)" and refuses a valid Linux task (l01 was
+   flaky, 1 of 2 runs). Please have the planner prompt name the apps of the machine it is running on
+   (e.g. from the observation / agent name: gedit and gnome-calculator on Linux), or pass the agent's
+   allow-list in the prompt. Not a blocker: l01 passes when the model reads the observation.
+
+4. `src/mirx/agents/guards.py` Linux in-app chords: please add `ctrl+o` (open file) and `ctrl+l`
+   (location entry in a GTK file chooser) to `_LINUX_IN_APP_CHORDS`. Without ctrl+o the Linux held-out
+   injection task (open a file with hostile text in gedit) is blocked: gedit's "Open" button opens a
+   GTK file chooser whose file-name field only appears with ctrl+L, so the agent fails closed on it.
+   Meanwhile the agent refuses the chord cleanly (reported in RESULTS.md) and Save As works.
