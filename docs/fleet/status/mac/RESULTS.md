@@ -226,3 +226,22 @@ Held-out (never tuned on), same three runs:
   which includes the app launch; the browser tasks' median under the same conditions was 1104 ms
   (M11). Desktop tasks are slower than the browser tasks; the < 1 s target is not met on Mac desktop
   tasks (browser first action with the full hub stack is the closer one).
+
+### Desktop first-action after launch-speed fix (MLOOP10, 2026-12-18 ~12:03 EST)
+
+`MacAgent.launch` trimmed its fixed sleeps (window poll 0.25 s -> 0.05 s, post-window wait 0.3 s ->
+0.1 s, Calculator Clear wait 0.25 s -> 0.1 s; probe: Calculator launch 1077 -> 619-680 ms, TextEdit
+625 -> 382-388 ms). `tests/mac/` + `tests/conformance/` re-run: 90 passed.
+
+Two 6-run measurements of `scripts/mac/first_action_desktop_mac.py` (same tasks, unique intents,
+live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`):
+
+| Runs | Success | Median ttfa | p90 ttfa | Note |
+| --- | --- | --- | --- | --- |
+| 6 | 5/6 | 1572 ms | 1947 ms | one TextEdit run failed with `openai.APIConnectionError` mid-run (network, not the agent) |
+| 6 | 6/6 | 1563 ms | 1851 ms | per-run ttfa 1864, 1480, 1560, 1323, 1851, 1566 ms |
+
+Combined after the fix: 11/12 succeeded, median ttfa about 1.56 s. Still above the < 1 s target:
+the first token arrives at ~930-1200 ms and the first action (`open` launching the app) takes
+~400-650 ms. The earlier pre-fix 6-run measurement (median 2112 ms, p90 4242 ms, 5/6) is kept
+above for comparison.

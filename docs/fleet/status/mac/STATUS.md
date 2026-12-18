@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP09 (Mac picture/live mode + desktop first-action measured; MLOOP08 conformance 8/8 and desktop tasks)
+last_commit: MLOOP10 (launch speedup: desktop median ttfa 1563-1572 ms, 11/12 ok; MLOOP09 picture/live mode)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 240 passed, 57 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -56,6 +56,12 @@ requests_open: 4 (items 1-2 answered on main; items 3-6 open)
   - `scripts/mac/first_action_desktop_mac.py`: Mac desktop tasks, live `auto`, 6 runs (unique intents,
     no replay): **5/6 succeeded, median ttfa 2112 ms, p90 4242 ms** (browser tasks: 1104 ms median).
   - Tests: `tests/mac/ tests/conformance/` 90 passed.
+
+- **MLOOP10 (2026-12-18 ~12:00–12:04 EST): faster launch.** Fixed sleeps in `launch` trimmed
+  (poll 0.25->0.05 s, post-window 0.3->0.1 s, Clear 0.25->0.1 s): Calculator launch 1077 -> ~650 ms,
+  TextEdit 625 -> ~385 ms. Desktop first-action re-measured twice: 5/6 median 1572 ms (p90 1947)
+  and 6/6 median 1563 ms (p90 1851); combined 11/12, median ~1.56 s (was 2112 ms). Real tests:
+  90 passed.
 
 ## In progress
 
