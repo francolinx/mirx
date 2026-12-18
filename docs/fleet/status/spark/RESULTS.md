@@ -452,3 +452,8 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 6,627; median wall 18.42 s (l04 3,014 / 11.93 s; l05 10,240 / 24.91 s).
 - Merged HLOOP47 (64f9327, docs only: RESULTS live-mode row, PROGRESS).
+
+## S55: merge HLOOP51 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (ede2295, HLOOP51; hub merged machine/spark at c36ae91). NOTES_FOR_SPARK unchanged.
+- Full suite: 247 passed, 107 skipped.
