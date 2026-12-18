@@ -415,3 +415,12 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 
 - Merged `origin/main` (f3b3101, HLOOP40; hub merged machine/spark at 4f76202 + mac 3e0e854). No Spark requests.
 - Full suite: 246 passed, 107 skipped.
+
+## S50: Lua 5.1.5 compatibility of the Dota bot scripts (2026-12-18, spark-23a1)
+
+- Built Lua 5.1.5 from `lua.org/ftp/lua-5.1.5.tar.gz` with `make posix` (no readline) in the scratchpad;
+  `apt-get download lua5.1` failed with 401 from the ESM repo.
+- `tests/linux/lua_bridge_harness.lua src/mirx/dota` on Lua 5.1.5: **LUA BRIDGE OK: 10 HTTP calls
+  checked**; same on Lua 5.4. Added test 13: with `io = nil` (sandbox) and no `HTTPRequest`, the bot
+  keeps the previous intent (`retreat`) with no error.
+- `MIRX_LUA=<lua5.1.5> pytest tests/linux/test_dota_lua.py`: 1 passed.

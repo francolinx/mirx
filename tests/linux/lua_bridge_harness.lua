@@ -2,7 +2,7 @@
 -- Run with a Lua interpreter and the folder holding the two files:
 --   lua5.4 tests/linux/lua_bridge_harness.lua src/mirx/dota
 -- Stubs the Valve bot API functions used by the game's bots_example and a fake HTTPRequest.
--- Lua 5.1-compatible syntax (the game's Lua is 5.1; this was run on 5.4).
+-- Lua 5.1-compatible syntax (the game's Lua is 5.1; run on 5.1.5 and 5.4 on 2026-12-18).
 
 local dir = arg[1] or "src/mirx/dota"
 package.path = dir .. "/?.lua;" .. package.path
@@ -167,6 +167,17 @@ MIRX_INTENT_FILE = tmp .. ".missing"
 now = 210
 near(UpdateFarmLaneDesires()[1], 0.8, "missing file keeps retreat")
 near(UpdatePushLaneDesires()[1], 0.0, "missing file keeps retreat push")
+-- 13. sandboxed Lua without io: keeps previous intent, no error
+local fh2 = io.open(tmp, "w")
+fh2:write('{"intent": "group"}')
+fh2:close()
+MIRX_INTENT_FILE = tmp
+local io_saved = io
+io = nil
+now = 220
+near(UpdateRoamDesire()[1], 0.0, "no io keeps retreat roam")
+near(UpdateFarmLaneDesires()[1], 0.8, "no io keeps retreat farm")
+io = io_saved
 os.remove(tmp)
 
 print("LUA BRIDGE OK: " .. #calls .. " HTTP calls checked")

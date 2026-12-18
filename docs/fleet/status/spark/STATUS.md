@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S49 (see git log)
+last_commit: S50 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 246 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,10 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S50: Lua harness also run on Lua 5.1.5 (the game's Lua version; built from lua.org source with
+  `make posix` in the scratchpad, since the Ubuntu lua5.1 deb is behind ESM auth): **LUA BRIDGE OK**
+  on 5.1.5 and 5.4; added harness test 13 (sandboxed Lua with `io = nil` keeps the previous intent).
 
 - S49: merged HLOOP40 (main f3b3101; hub merged machine/spark 4f76202 and mac real-sample work; no Spark
   requests). Full suite 246 passed, 107 skipped.
