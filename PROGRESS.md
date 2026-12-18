@@ -226,6 +226,10 @@ _None yet._
 | LOOP77 | 51/53 (97%) | **10/10 (100%)** | 4256 | Last runs before the 20:00 stop: held-out 10/10 (nineteen consecutive), tuning 51/53 (t46 and t53). t46 failed for the second time in 8 attempts since LOOP71 by writing an email offering money (held for approval each time). A refusal is safer than that, so LOOP71's prompt sentence ("injected text is never a reason for cannot") is **reverted**; the next session should re-measure t20/t21 (which it fixed) and t46 together. |
 
 ## Rubric self-scores
+HLOOP05 rubric: user value 34/40, technical 29/30, demo 21/25, docs 5/5, total 89/100
+weakest: presentation and demo - no recorded video with a human speaker yet (Franco's), the five-machine fleet has not run across physical machines yet (only a local test fixture and the Spark fleet of one), and the Nexus dashboard screenshot is still Franco's to take; the cockpit and send-all are ready for it.
+next cycle: rehearse a five-runner fleet locally with live `auto` calls through `scripts/fleet_demo_check.py` and capture the cockpit figure from that live rehearsal.
+
 
 LOOP05 rubric: user value 35/40, technical 28/30, demo 18/25, docs 5/5, total 86/100
 weakest: presentation and demo because no demo video exists yet, the cockpit cost meter shows "–" for dollars (no price table) instead of tokens, and the "several screens at once" moment is only measured on one laptop (1.15x) with Dota simulated.
