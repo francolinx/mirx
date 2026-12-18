@@ -95,8 +95,12 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
     if kind == "windows":
         from .agents.windows import WindowsAgent
         return WindowsAgent()
-    if kind in ("mac", "linux"):
-        raise RuntimeError(f"{kind} agent needs a real desktop of that OS; not runnable here")
+    if kind == "mac":
+        from .agents.mac import MacAgent
+        return MacAgent()
+    if kind == "linux":
+        from .agents.linux import LinuxAgent
+        return LinuxAgent()
     raise SystemExit(f"unknown agent kind {kind}")
 
 

@@ -1,15 +1,23 @@
-"""Markers and availability skips: `browser` tests need Playwright + Chromium, `windows` tests need
-a real Windows desktop with Notepad/Calculator. Unavailable ones are skipped, not failed."""
+"""Markers and availability skips: `browser` tests need Playwright + Chromium; `windows`, `mac` and
+`linux` tests need that real desktop with its app set. Unavailable ones are skipped, not failed.
+
+A test marked with several system markers (the shared conformance suite) runs only on the system
+it is currently on, and only if that system's desktop is available."""
 
 import importlib.util
 import shutil
+import sys
 
 import pytest
+
+SYSTEM_MARKERS = ("windows", "mac", "linux")
 
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "browser: needs the sandbox Chromium (Playwright)")
     config.addinivalue_line("markers", "windows: needs a real Windows desktop with Notepad and Calculator")
+    config.addinivalue_line("markers", "mac: needs a real macOS desktop with TextEdit and Calculator (PyObjC)")
+    config.addinivalue_line("markers", "linux: needs a real Linux desktop with gedit and Calculator (AT-SPI)")
 
 
 def _browser_ok() -> bool:
@@ -25,15 +33,36 @@ def _browser_ok() -> bool:
 
 
 def _windows_ok() -> bool:
-    import sys
     return sys.platform == "win32" and importlib.util.find_spec("pywinauto") is not None and \
         shutil.which("notepad.exe") is not None
 
 
+def _mac_ok() -> bool:
+    return sys.platform == "darwin" and importlib.util.find_spec("ApplicationServices") is not None and \
+        shutil.which("open") is not None
+
+
+def _linux_ok() -> bool:
+    return sys.platform.startswith("linux") and importlib.util.find_spec("pyatspi") is not None and \
+        bool(shutil.which("gedit"))
+
+
+def current_system() -> str:
+    if sys.platform == "win32":
+        return "windows"
+    if sys.platform == "darwin":
+        return "mac"
+    return "linux"
+
+
 def pytest_collection_modifyitems(config, items):
-    browser_ok, windows_ok = _browser_ok(), _windows_ok()
+    browser_ok = _browser_ok()
+    ok = {"windows": _windows_ok(), "mac": _mac_ok(), "linux": _linux_ok()}
+    here = current_system()
     for item in items:
+        marks = set(SYSTEM_MARKERS) & {m.name for m in item.iter_markers()}
+        if marks:
+            if here not in marks or not ok[here]:
+                item.add_marker(pytest.mark.skip(reason=f"{'/'.join(sorted(marks))} desktop unavailable here ({here})"))
         if "browser" in item.keywords and not browser_ok:
             item.add_marker(pytest.mark.skip(reason="sandbox browser unavailable"))
-        if "windows" in item.keywords and not windows_ok:
-            item.add_marker(pytest.mark.skip(reason="Windows desktop unavailable"))

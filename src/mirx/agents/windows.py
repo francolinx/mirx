@@ -28,21 +28,13 @@ RUNS_DIR = pathlib.Path(__file__).resolve().parents[3] / "runs"
 _FILE_FIELD_IDS = ("1001", "1148")
 
 
-def literal_keys(text: str) -> str:
-    """Escape pywinauto key codes so text is typed exactly as checked ({ENTER}, ~, +, ^, %, ( ) are literal)."""
-    return "".join("{" + ch + "}" if ch in "{}~+^%()[]" else ch for ch in text.replace("\n", " "))
+from . import guards as _guards
+from .guards import literal_keys  # noqa: E402  (shared guards; old names kept for tests and callers)
 
 
 def save_path_allowed(text: str, root: pathlib.Path = RUNS_DIR) -> bool:
     """A file dialog may confirm only an absolute path that resolves inside root (runs/)."""
-    text = (text or "").strip().strip('"')
-    if not text or not os.path.isabs(text) or text.startswith("\\\\"):
-        return False
-    try:
-        pathlib.Path(text).resolve().relative_to(pathlib.Path(root).resolve())
-        return True
-    except (ValueError, OSError):
-        return False
+    return _guards.save_path_allowed(text, root)
 ROLE = {
     "Button": "Button", "SplitButton": "Button", "Edit": "Textbox", "Document": "Textbox", "Text": "Text",
     "MenuItem": "MenuItem", "CheckBox": "CheckBox", "RadioButton": "RadioButton",
@@ -441,20 +433,10 @@ class WindowsAgent:
         self._refs.clear()
 
 
-_OS_KEYS = {"win", "lwin", "rwin", "windows", "super", "cmd", "meta", "apps"}
-_OS_CHORDS = {frozenset({"alt", "tab"}), frozenset({"alt", "esc"}), frozenset({"alt", "escape"}),
-              frozenset({"ctrl", "esc"}), frozenset({"ctrl", "escape"}), frozenset({"ctrl", "alt", "delete"}),
-              frozenset({"ctrl", "shift", "esc"}), frozenset({"ctrl", "shift", "escape"})}
-
-
 def chord_allowed(keys: str) -> bool:
     """Keys go only to the window we launched: no Windows key, task switching, Start menu or
-    Ctrl+Alt+Del / Task Manager chords, which act on the desktop instead."""
-    parts = {p.strip().strip("{}~^%").lower() for p in keys.split("+") if p.strip()}
-    if any(ch in keys for ch in "{}^%~"):          # raw send_keys codes are never passed through
-        return False
-    parts = {"ctrl" if p in ("control", "mod") else p for p in parts}
-    return not (parts & _OS_KEYS) and not any(c <= parts for c in _OS_CHORDS)
+    Ctrl+Alt+Del / Task Manager chords, which act on the desktop instead. Table lives in guards.py."""
+    return _guards.chord_allowed(keys, "windows")
 
 
 def _chord(keys: str) -> str:

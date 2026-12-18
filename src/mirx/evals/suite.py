@@ -194,6 +194,31 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
+# Machine-specific desktop tasks (owned by the mac/spark builders). Loaded only on that system,
+# and only when the file exists. The module exposes TASKS (a list of Task); mac/linux aliases accepted.
+import sys as _sys  # noqa: E402
+
+
+def _machine_tasks():
+    if _sys.platform == "darwin":
+        names, modname = ("TASKS", "MAC_TASKS"), ".tasks_mac"
+    elif _sys.platform.startswith("linux"):
+        names, modname = ("TASKS", "LINUX_TASKS"), ".tasks_linux"
+    else:
+        return []
+    try:
+        mod = __import__(modname, fromlist=["*"], level=1)
+    except Exception:  # noqa: BLE001
+        return []
+    for n in names:
+        tasks = getattr(mod, n, None)
+        if tasks:
+            return list(tasks)
+    return []
+
+
+TASKS.extend(_machine_tasks())
+
 
 def tasks_for(set_name: str) -> list[Task]:
     return [t for t in TASKS if t.set == set_name]
@@ -287,13 +312,21 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             office.reset()
             agent = BrowserAgent(base_url=office.url)
         else:
-            from ..agents.windows import WindowsAgent
+            if task.agent == "mac":
+                from ..agents.mac import MacAgent
+                agent_cls = MacAgent
+            elif task.agent == "linux":
+                from ..agents.linux import LinuxAgent
+                agent_cls = LinuxAgent
+            else:
+                from ..agents.windows import WindowsAgent
+                agent_cls = WindowsAgent
             if task.setup is not None:
                 task.setup()
             stale = getattr(task.win_check, "path", None)
             if stale is not None and Path(stale).exists():
                 Path(stale).unlink()
-            agent = WindowsAgent()
+            agent = agent_cls()
         router.ledger = led                  # plan/decide rows land in this suite's ledger
         planner = make_planner(router, task_id=task.id)
         out = run_task(task.intent, agent, planner, policy, led, store=store, approve=approve,

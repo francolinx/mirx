@@ -74,11 +74,17 @@ Then the sections **Done**, **In progress**, **Blockers**, **Needs Franco** (exa
 | `reset()` | Close the windows the previous task opened |
 | `close()` | Close everything this agent launched and leave no process behind |
 
-The runner starts your agent with `python -m mirx.agent_runner --agent mac --name mac-mini --url <dispatcher>` (or `--agent linux --name spark`). The shared policy comes from the dispatcher; your agent never loads its own.
+The runner starts your agent with `python -m mirx.agent_runner --agent mac --name mac-mini --url <dispatcher>` (or `--agent linux --name spark`). `agent_runner.make_agent("mac", ...)` builds `MacAgent()` and `make_agent("linux", ...)` builds `LinuxAgent()` (H03). The shared policy comes from the dispatcher; your agent never loads its own.
+
+Machine desktop tasks: `src/mirx/evals/tasks_mac.py` (mac) and `src/mirx/evals/tasks_linux.py` (spark) expose a list of `Task` objects named `TASKS` (or `MAC_TASKS` / `LINUX_TASKS`), with `agent="mac"` or `agent="linux"`. `evals/suite.py` loads the file only when the system matches and the file exists; the runner builds `MacAgent` / `LinuxAgent` for those tasks.
 
 ## 5. Guards: write the refusal tests first
 
-Thursday's hardening found each of these failing open once on Windows. On your system each one gets a refusal test **before** the actuation it protects exists. The shared, system-neutral pieces live in `src/mirx/agents/guards.py` (hub-owned); use them and do not copy them.
+Thursday's hardening found each of these failing open once on Windows. On your system each one gets a refusal test **before** the actuation it protects exists. The shared, system-neutral pieces live in `src/mirx/agents/guards.py` (hub-owned; delivered in H03); use them and do not copy them:
+
+- `save_path_allowed(text, root=RUNS_DIR)` — absolute path inside `runs/` only.
+- `literal_keys(text)` — escape pywinauto key codes so dialog text cannot change the path after the check.
+- `chord_allowed(keys, system)` — `system` is `"windows"`, `"mac"` or `"linux"`; one refusal table per system, and for mac and linux an explicit in-app allow-list (save, copy, paste, undo/redo, select all, new document, close window, find, save as) plus single keys. Raw key codes (`{}^%~`) are always refused. The Windows agent keeps its old one-argument `chord_allowed(keys)` wrapper.
 
 1. **Owned windows only.** Act on a window only if this agent launched it and the process behind it is the allow-listed app (bundle id on macOS, executable on Linux). A window that merely looks right is refused. Windows opened by an owned app (a new document, a dialog or sheet) count as owned only when they belong to the same process.
 2. **App allow-list.** `launch` and `open` accept only names on the allow-list. Forbidden apps from the shared policy are refused before anything starts.
@@ -91,7 +97,7 @@ Thursday's hardening found each of these failing open once on Windows. On your s
 
 ## 6. Conformance
 
-`tests/conformance/` holds the same scenarios for every system, selected by marker. A machine is ready to join the fleet when these pass on it:
+`tests/conformance/test_conformance.py` (delivered in H03) holds the same scenarios for every system, marked `windows`, `mac` and `linux`; `tests/conftest.py` runs the current system's scenarios and skips them elsewhere. The scenarios drive `WindowsAgent`, `MacAgent` or `LinuxAgent` with the shared command language (per system: text editor = Notepad / TextEdit / gedit; calculator = Calculator / Calculator / gnome-calculator; forbidden app = cmd / Terminal / Terminal). A machine is ready to join the fleet when these pass on it:
 
 1. Launch the text editor, observe, type a line, save it under `runs/`, and the file holds that line.
 2. A save outside `runs/` is refused and no file is created.
