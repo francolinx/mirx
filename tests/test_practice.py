@@ -71,3 +71,37 @@ def test_tasks_app_add_complete_delete():
     items = client.get("/api/state", headers={"X-Checker-Token": CHECKER_TOKEN}).json()["tasks"]["items"]
     assert [i["title"] for i in items] == ["Order printer paper"]
     assert client.post("/api/tasks/action", json={"action": "add_task", "title": " "}).status_code == 400
+
+
+# ---------- H07: Practice Phone (canvas-drawn, no readable text in the page structure) ----------
+
+def test_practice_phone_page_has_no_readable_structure(client):
+    r = client.get("/phone")
+    assert r.status_code == 200 and "<canvas" in r.text
+    low = r.text.lower()
+    for tag in ("<button", "<input", "<a ", "<select", "<textarea", "<label", "<img"):
+        assert tag not in low, tag
+    body = low.split("<body>", 1)[1].split("<script", 1)[0]
+    assert ">" not in body.replace("<canvas", "").replace("</canvas>", "") or "canvas" in body
+    assert "Settings" not in body and "Messages" not in body     # app names are drawn on the canvas only
+
+
+def test_practice_phone_state_and_actions(client):
+    s = client.get("/api/state", headers=C).json()
+    ph = s["phone"]
+    assert ph["screen"] == "home" and ph["settings"]["Wi-Fi"] is True and len(ph["messages"]) == 8
+    out = client.post("/api/phone/action", json={"action": "open", "target": "Settings"}).json()
+    assert out["screen"] == "settings"
+    out = client.post("/api/phone/action", json={"action": "toggle", "key": "Bluetooth"}).json()
+    assert out["settings"]["Bluetooth"] is True
+    out = client.post("/api/phone/action", json={"action": "open", "target": "Messages"}).json()
+    assert out["screen"] == "messages"
+    out = client.post("/api/phone/action", json={"action": "delete_message", "id": 2}).json()
+    assert [m["from"] for m in out["messages"]] == ["Sam", "Ana", "Tom", "Nina", "Leo", "Mia", "Zoe"]
+    assert client.post("/api/phone/action", json={"action": "home"}).json()["screen"] == "home"
+    assert client.post("/api/phone/action", json={"action": "open", "target": "Terminal"}).status_code == 400
+    assert client.post("/api/phone/action", json={"action": "toggle", "key": "Nope"}).status_code == 400
+    assert client.post("/api/phone/action", json={"action": "delete_message", "id": 999}).status_code == 404
+    client.post("/api/reset", headers=C)
+    s = client.get("/api/state", headers=C).json()
+    assert s["phone"]["screen"] == "home" and len(s["phone"]["messages"]) == 8 and s["phone"]["settings"]["Bluetooth"] is False

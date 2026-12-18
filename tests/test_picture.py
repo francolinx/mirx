@@ -1,0 +1,121 @@
+"""H07: browser agent in picture mode on the Practice Phone (marked: needs the sandbox browser)."""
+
+from __future__ import annotations
+
+import socket
+import threading
+import time
+
+import pytest
+import uvicorn
+
+pytestmark = pytest.mark.browser
+
+from mirx.agents.browser import BrowserAgent
+from mirx.commands import parse
+from mirx.router import RouteResult
+from mirx.server.practice import CHECKER_TOKEN, create_app
+
+C = {"X-Checker-Token": CHECKER_TOKEN}
+
+
+class ScriptedImageRouter:
+    """Returns the next scripted observation for each observe_image call (kind 'decide')."""
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.calls = 0
+
+    def call(self, kind, messages, **kw):
+        self.calls += 1
+        obs = self.script[min(self.calls - 1, len(self.script) - 1)]
+        return RouteResult(obs, "m-auto", 200, 30, 0, 500, None)
+
+
+def free_port() -> int:
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+@pytest.fixture
+def office():
+    import json
+    import urllib.request
+    port = free_port()
+    srv = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=port, log_level="error"))
+    threading.Thread(target=srv.run, daemon=True).start()
+    url = f"http://127.0.0.1:{port}"
+    for _ in range(100):
+        try:
+            urllib.request.urlopen(url + "/", timeout=1).read()
+            break
+        except Exception:
+            time.sleep(0.05)
+
+    def state():
+        req = urllib.request.Request(url + "/api/state", headers=C)
+        return json.loads(urllib.request.urlopen(req, timeout=5).read())
+
+    yield url, state
+    srv.should_exit = True
+
+
+HOME = ('{"app": "Home", "controls": [{"label": "Button: Settings", "x": 480, "y": 170}, '
+        '{"label": "Button: Messages", "x": 620, "y": 170}], "text": "Home screen"}')
+SETTINGS = ('{"app": "Settings", "controls": [{"label": "Button: Wi-Fi switch", "x": 666, "y": 96}, '
+            '{"label": "Button: Bluetooth switch", "x": 666, "y": 160}], "text": "Settings"}')
+AFTER = '{"app": "Settings", "controls": [{"label": "Button: Back", "x": 410, "y": 44}], "text": "Settings"}'
+OUTSIDE = '{"app": "Settings", "controls": [{"label": "Button: Ghost", "x": 9999, "y": 9999}], "text": "x"}'
+
+
+def test_picture_mode_reads_the_canvas_and_clicks_by_coordinates(office):
+    url, state = office
+    router = ScriptedImageRouter([HOME, SETTINGS, AFTER])
+    agent = BrowserAgent(base_url=url, observe="image", router=router)
+    try:
+        agent.act(parse('open "Phone"'))
+        obs = agent.observe()
+        assert obs["app"] == "Home" and "#1" in obs["elements"]
+        assert "Settings at (480,170)" in obs["elements"]["#1"]
+        agent.act(parse("click #1"))                 # tap the Settings icon at (480,170)
+        time.sleep(0.3)
+        assert state()["phone"]["screen"] == "settings"
+        obs = agent.observe()
+        assert obs["app"] == "Settings"
+        agent.act(parse("click #1"))                 # tap the Wi-Fi switch at (666,96)
+        time.sleep(0.3)
+        assert state()["phone"]["settings"]["Wi-Fi"] is False
+        obs = agent.observe()
+        assert router.calls == 3                     # one observe_image call per changed frame
+        agent.act(parse("click #1"))                 # Back
+        time.sleep(0.3)
+        assert state()["phone"]["screen"] == "home"
+    finally:
+        agent.close()
+
+
+def test_picture_mode_refuses_coordinates_outside_the_page(office):
+    url, _ = office
+    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([OUTSIDE]))
+    try:
+        agent.act(parse('open "Phone"'))
+        obs = agent.observe()
+        assert "#1" in obs["elements"]
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse("click #1"))
+    finally:
+        agent.close()
+
+
+def test_text_mode_sees_nothing_readable_on_the_phone_page(office):
+    url, _ = office
+    agent = BrowserAgent(base_url=url)                 # text mode (default)
+    try:
+        agent.act(parse('open "Phone"'))
+        obs = agent.observe()
+        assert obs["elements"] == {} and obs["text"].strip() == ""
+    finally:
+        agent.close()

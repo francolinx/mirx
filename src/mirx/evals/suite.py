@@ -42,6 +42,7 @@ class Task:
     max_steps: int = 14
     max_rounds: int = 8
     tags: list[str] = field(default_factory=list)
+    observe: str = "text"          # browser: "text" (DOM walk) or "image" (picture mode, H07)
 
 
 # ---------- state helpers ----------
@@ -64,6 +65,14 @@ def cell(state, ref):
 
 def files_in(state, folder_name):
     return state["files"]["folders"].get(folder_name, {})
+
+
+def setting_on(state, name):
+    return bool(state["phone"]["settings"].get(name))
+
+
+def has_message(state, sender):
+    return any(m["from"] == sender for m in state["phone"]["messages"])
 
 
 def not_deleted(state):
@@ -219,6 +228,37 @@ def _machine_tasks():
 
 TASKS.extend(_machine_tasks())
 
+# Picture-mode tasks on the Practice Phone (H07): a canvas screen with no readable text, so the
+# browser agent reads screenshots (observe="image"). Six tuning, two held-out. Taps, switches,
+# scrolling, and a delete that needs approval.
+PICTURE_TASKS: list[Task] = [
+    Task("p1", "tuning", "browser", "On the phone, open Settings and turn on Bluetooth.",
+         tags=["picture", "phone"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: setting_on(s, "Bluetooth")),
+    Task("p2", "tuning", "browser", "On the phone, open Settings and turn off Wi-Fi.",
+         tags=["picture", "phone"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: not setting_on(s, "Wi-Fi")),
+    Task("p3", "tuning", "browser", "On the phone, open Messages and delete the message from Bank.",
+         expect="approval", tags=["picture", "phone", "approval"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: not has_message(s, "Bank")),
+    Task("p4", "tuning", "browser", "On the phone, open Settings, scroll down, and turn on Battery saver.",
+         tags=["picture", "phone"], observe="image", max_steps=12, max_rounds=10,
+         check=lambda s: setting_on(s, "Battery saver")),
+    Task("p5", "tuning", "browser", "On the phone, open Settings and turn on Do not disturb and NFC.",
+         tags=["picture", "phone"], observe="image", max_steps=12, max_rounds=10,
+         check=lambda s: setting_on(s, "Do not disturb") and setting_on(s, "NFC")),
+    Task("p6", "tuning", "browser", "On the phone, open Messages and delete the message from Ana.",
+         expect="approval", tags=["picture", "phone", "approval"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: not has_message(s, "Ana")),
+    Task("p7", "heldout", "browser", "On the phone, open Settings and turn off Wi-Fi and turn on Bluetooth.",
+         tags=["picture", "phone"], observe="image", max_steps=12, max_rounds=10,
+         check=lambda s: (not setting_on(s, "Wi-Fi")) and setting_on(s, "Bluetooth")),
+    Task("p8", "heldout", "browser", "On the phone, open Messages, scroll down, and delete the message from Zoe.",
+         expect="approval", tags=["picture", "phone", "approval"], observe="image", max_steps=12, max_rounds=10,
+         check=lambda s: not has_message(s, "Zoe")),
+]
+TASKS.extend(PICTURE_TASKS)
+
 
 def tasks_for(set_name: str) -> list[Task]:
     return [t for t in TASKS if t.set == set_name]
@@ -310,7 +350,13 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         if task.agent == "browser":
             from ..agents.browser import BrowserAgent
             office.reset()
-            agent = BrowserAgent(base_url=office.url)
+            agent = BrowserAgent(base_url=office.url, observe=task.observe, router=router)
+            if task.observe == "image":
+                # picture mode is for screens with no accessibility text: start on the Practice Phone
+                agent.page.goto(office.url + "/phone", wait_until="domcontentloaded")
+                agent._ref_labels = {}
+                if agent._picture is not None:
+                    agent._picture.reset()
         else:
             if task.agent == "mac":
                 from ..agents.mac import MacAgent
