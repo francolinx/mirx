@@ -941,10 +941,20 @@ class MacAgent:
         walk(browser, 0)
         return found[-1] if found else None
 
+    def _wait_for(self, fn, timeout: float = 2.5, interval: float = 0.05):
+        """Poll `fn()` until it returns a truthy value or `timeout` seconds pass."""
+        end = time.time() + timeout
+        while True:
+            value = fn()
+            if value or time.time() >= end:
+                return value
+            self._sleep(interval)
+
     def _sheet_navigate(self, dir_path: pathlib.Path) -> bool:
         """Move the save panel to `dir_path` (inside the home folder) using only accessibility
         actions: Where popup -> home folder, then AXOpen each path component in the browser.
-        Returns True only when the panel's Where popup shows the expected folder at every step."""
+        Each step is polled (the panel is out-of-process and may be slow under load); returns True
+        only when the panel's Where popup shows the expected folder at every step."""
         backend = self.backend
         if self._sheet_el is None:
             return False
@@ -957,26 +967,26 @@ class MacAgent:
             tri = self._sheet_find(identifier="NS_OPEN_SAVE_DISCLOSURE_TRIANGLE")
             if tri is None or not backend.perform(tri, "AXPress"):
                 return False
-            self._sleep(0.8)
+            if not self._wait_for(lambda: self._sheet_find(role="AXBrowser") is not None):
+                return False
         where = self._sheet_find(identifier="where popup")
         if where is None or not backend.perform(where, "AXPress"):
             return False
-        self._sleep(0.4)
-        home_item = self._sheet_find(role="AXMenuItem", title=home.name)
+        home_item = self._wait_for(lambda: self._sheet_find(role="AXMenuItem", title=home.name))
         if home_item is None or not backend.perform(home_item, "AXPress"):
             return False
-        self._sleep(0.6)
-        if self._where_value() != home.name:
+        self._sleep(0.5)                     # let the popup menu close before the next action
+        if not self._wait_for(lambda: self._where_value() == home.name):
             return False
         for part in rel.parts:
             if part in ("", ".", ".."):
                 return False
-            cell = self._browser_item(part)
+            cell = self._wait_for(lambda p=part: self._browser_item(p))
             if cell is None:
                 return False
             backend.perform(cell, "AXOpen")
-            self._sleep(0.6)
-            if self._where_value() != part:
+            self._sleep(0.3)                 # the panel shows the new folder name briefly; let it settle
+            if not self._wait_for(lambda p=part: self._where_value() == p):
                 return False
         return self._where_value() == dir_path.name
 
