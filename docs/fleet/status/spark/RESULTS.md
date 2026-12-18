@@ -344,3 +344,16 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   intents farm, farm, farm, retreat, group, group, attempt_objective; latencies 0.904-1.373 s, median
   1.113 s; 2,190 strategy tokens, $0.001652; served `deepseek-v4p1-flash-1214-ultrafast`; after the
   `attempt_objective` call the simulated bots took dire towers 9 -> 7.
+
+## S41: tips to the dispatcher via dota_start, Linux tuning re-check (2026-12-18, spark-23a1)
+
+- Merged HLOOP31 (answer to #7; hub change-gate default grid 48x48 — on our typed-line frames 48x48
+  gives max cell delta 0.0353, 64x64 gives 0.0666, so Linux keeps 64x64).
+- `dota_start.py` on 18784 with a local dispatcher on 18767 (`FLEET_URL`/`FLEET_TOKEN` random in
+  memory), one synthetic GSI post (clock 30, 900 gold) and one `/intent` call (live `auto`): tip
+  card in `GET /api/tips`: source `dota-coach`, clock 30, "You have 900 gold and only Tango and Iron
+  Branch; buy more items now.", served `deepseek-v4p1-flash-1214-ultrafast`, $0.0003618; intent
+  `farm` at 1.08 s; no token in `/status`. Result in `runs/tips_check/result.json`.
+- Command: `.venv/bin/python -m mirx.evals.suite --set tuning --only l01,l02,l03 --no-write` (live
+  `auto`): **3/3 passed**; tokens/task 2,526.7; median wall 5.47 s (l01 4,175 / 8.13 s; l02 2,661 /
+  5.47 s; l03 744 / 1.02 s blocked as expected).
