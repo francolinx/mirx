@@ -357,3 +357,12 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set tuning --only l01,l02,l03 --no-write` (live
   `auto`): **3/3 passed**; tokens/task 2,526.7; median wall 5.47 s (l01 4,175 / 8.13 s; l02 2,661 /
   5.47 s; l03 744 / 1.02 s blocked as expected).
+
+## S42: coach guard outside games, held-out Linux tasks fourteenth check (2026-12-18, spark-23a1)
+
+- `LiveCoach.on_state` skips GSI states whose `game_state` is not `GAME_IN_PROGRESS` (main menu,
+  hero selection, post-game) and states with no `clock`; test added (offline Dota tests 24 passed).
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live
+  `auto`): **2/2 passed**; tokens/task 6,702.5; median wall 11.97 s (l04 5,796 / 9.67 s; l05 7,609 /
+  14.28 s). Fourteenth consecutive 2/2 on the held-out pair.
+- Full suite: 244 passed, 18 skipped (without MIRX_LUA; 245 with the Lua harness).

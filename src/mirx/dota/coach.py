@@ -125,6 +125,11 @@ class LiveCoach:
         return bool(key_events(self.prev, cur))
 
     def on_state(self, state: dict) -> str | None:
+        gs = state.get("game_state")
+        if gs and "GAME_IN_PROGRESS" not in str(gs):
+            return None                       # menus, hero select, post-game: no tips
+        if state.get("clock") is None:
+            return None                       # no game clock yet: nothing to advise on
         cur = facts_from_state(state)
         events = key_events(self.prev, cur)
         ask = self.should_ask(cur)

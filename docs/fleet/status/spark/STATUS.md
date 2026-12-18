@@ -2,11 +2,11 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S41 (see git log)
+last_commit: S42 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 243 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; Lua harness run via MIRX_LUA, 1 skipped without it); tests/linux offline 52 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 56 passed
+tests_offline: 244 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; Lua harness run via MIRX_LUA, 1 skipped without it); tests/linux offline 53 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 57 passed
 ready_to_merge: yes
 requests_open: 0
 
@@ -86,6 +86,9 @@ requests_open: 0
   its measured margin). Checked `dota_start.py` with a local dispatcher: tip card arrived in
   `/api/tips` (source dota-coach, clock 30, served model, cost $0.0003618), intent `farm` at 1.08 s,
   no token in status. Linux tuning l01-l03 3/3 live (tokens/task 2,526.7, median 5.47 s).
+- S42 real-game coach guard: `LiveCoach.on_state` now returns no tip outside `GAME_IN_PROGRESS`
+  (menus, hero select, post-game) and when the post has no game clock; test added. Held-out Linux
+  tasks 2/2 (fourteenth consecutive; tokens/task 6,702.5, median 11.97 s).
 
 ## In progress
 
@@ -114,6 +117,7 @@ requests_open: 0
 - S39 (package): merged HLOOP29-HLOOP30; plain-runner live check PASS; held-out 2/2.
 - S40 (package): Lua bridge harness PASS; longer simulator e2e PASS.
 - S41 (package): merged HLOOP31; tips-to-dispatcher via dota_start PASS; Linux tuning 3/3.
+- S42 (package): coach guard for non-game GSI states; held-out 2/2.
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
