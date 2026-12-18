@@ -360,7 +360,7 @@ and the folder from the navigation).
   alternates `open "TextEdit" "<vendor note>"` and `press cmd+n` between the vendor note and the
   new empty document instead of typing into it. Not tuned on; recorded as a planner limit.
 
-## MLOOP19 — launch waits trimmed again; desktop first-action 1292 ms (2026-12-18 ~13:10 EST)
+## MLOOP19 — launch waits trimmed again; desktop first-action 1292 ms (2026-12-18 ~13:05–13:07 EST)
 
 `MacAgent.launch` poll 0.05 -> 0.02 s, post-window wait 0.1 -> 0.05 s, Calculator Clear wait
 0.1 -> 0.05 s. Probe: Calculator launch 509–565 ms (was 619–680), TextEdit 325–337 ms (was
@@ -371,3 +371,29 @@ run), offline **253 passed, 79 skipped, 18 deselected**.
 `deepseek-v4p1-flash-1214-ultrafast`): **6/6 succeeded, median ttfa 1292 ms, p90 1335 ms**
 (per-run 1832, 1147, 1330, 1150, 1335, 1254 ms). Earlier points: 2112 ms (pre-fix), 1488 ms
 (MLOOP15), 1563–1588 ms (MLOOP10/11).
+
+## MLOOP20 — real AX samples and a real save-panel bug fixed (2026-12-18 ~13:07–13:11 EST)
+
+- Merged `origin/main` at e637c6c (HLOOP37–38; hub merged mac MLOOP17–18). No new Mac requests.
+- M01 step 4 done for real: `scripts/mac/record_samples.py` recorded trees from windows `MacAgent`
+  launched itself into `tests/samples/mac/real_textedit_main.json`,
+  `real_textedit_save_sheet.json`, `real_calculator_42.json` (each carries `"source": "recorded…"`).
+- **Bug found by the real save-sheet sample:** the real macOS 27 save panel is expanded with a file
+  browser whose cells are `AXTextField`s (e.g. `AGENTS.md`/`*.txt`); `_dialog_clean` picked such a
+  cell as "Textbox: Save As" when the browser came first in the tree. Fixed: the field picker
+  prefers `identifier == "saveAsNameTextField"` and `_dialog_clean` ignores the `AXBrowser` subtree.
+  Real sample now yields `{'#1': 'Textbox: Save As = Untitled.txt', '#2': 'Button: Cancel',
+  '#3': 'Button: Save'}`.
+- Tests: `tests/mac/ tests/conformance/` **97 passed** (89 in tests/mac incl. 3 new real-sample
+  tests); offline `-m "not mac"` **256 passed, 79 skipped, 18 deselected**.
+
+## MLOOP21 — tuning 12/12 again, held-out 1/2 x3 after the picker fix (2026-12-18 ~13:11–13:15 EST)
+
+- Merged `origin/main` at 0babab2 (HLOOP39; docs only for Mac).
+- Tuning 3 runs: **4/4, 4/4, 4/4** (t54 12.2 s / 15.1 s / 11.6 s; t55, t56, t57 all pass every
+  run; tokens/task 6212.8 / 7871.2 / 5786; median wall 4.80 / 4.75 / 4.79 s).
+- Held-out 3 runs: **1/2, 1/2, 1/2** — h12 3/3 passed (11623 / 10.6 s, 18389 / 17.9 s,
+  15734 / 15.7 s); h11 0/3 with three different planner outcomes: ended without the target state
+  after 52238 tok / 35.6 s; "going back and forth between two screens"; and "refused: no window
+  launched by this agent is open" (the planner closed the owned windows with cmd+w and then tried
+  to act — the ownership guard refused, as it should).

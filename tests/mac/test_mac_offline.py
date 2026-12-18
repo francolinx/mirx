@@ -1,9 +1,9 @@
 """Offline tests for the macOS agent: allow-list, tree conversion, guards and actions against a
 fake accessibility backend (`fake_ax.py`). No real window, key or permission is needed.
 
-The trees in tests/samples/mac/ are synthetic (see its README): macOS Accessibility is not granted
-to this Python on the Mac Mini yet, so no live tree could be recorded. The refusal tests here are
-written before (and independent of) the live desktop tests in test_mac_desktop.py.
+The trees in tests/samples/mac/ are synthetic (early offline work) plus real trees recorded from
+windows MacAgent launched itself once Accessibility was granted (real_*.json; see its README).
+The refusal tests here are independent of the live desktop tests in test_mac_desktop.py.
 """
 
 from __future__ import annotations
@@ -767,3 +767,33 @@ def test_dialog_navigation_keys_are_allowed_but_confirming_keys_are_not(tmp_path
     sheet = backend.apps[5001].windows[0].children[-1]
     assert sheet.role == "AXSheet"
     agent.close()
+
+
+# ---------- recorded (real) trees from windows the agent launched (2026-12-18) ----------
+
+def test_real_textedit_tree_exposes_the_document_textbox():
+    tree = sample("real_textedit_main.json")
+    assert "recorded" in tree["source"]
+    obs = M.tree_to_elements(tree)
+    assert obs["app"] == "Untitled"
+    assert any(l.startswith("Textbox:") for l in obs["elements"].values())
+
+
+def test_real_calculator_tree_has_buttons_and_display_42():
+    tree = sample("real_calculator_42.json")
+    assert "recorded" in tree["source"]
+    obs = M.tree_to_elements(tree)
+    labels = " ".join(obs["elements"].values())
+    assert "Button: Add" in labels and "Button: Equals" in labels
+    assert M._calculator_display(tree) == "42"
+
+
+def test_real_save_sheet_picks_the_name_field_not_a_browser_cell():
+    """The real macOS 27 save panel is expanded with a file browser whose cells are AXTextFields
+    (e.g. 'AGENTS.md'); the clean dialog must show the panel's own name field, never a browser cell."""
+    tree = sample("real_textedit_save_sheet.json")
+    assert "recorded" in tree["source"]
+    obs = M._dialog_clean(tree)
+    assert obs["elements"] == {"#1": "Textbox: Save As = Untitled.txt",
+                               "#2": "Button: Cancel", "#3": "Button: Save"}
+    assert M._tree_find(tree, identifier="where popup") is not None     # real panel detected
