@@ -26,7 +26,8 @@ LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint
 - Fixed bugs found today: RESULTS.md writers dropped later sections (restored from git); suite and demo fleet shared port 8770 and
   skill/stop files (now separate); loop guards were skipped for stepwise planners; partial dollar sums; and (LOOP61)
   the save-path guard ignored SplitButton-type Open/Save buttons - it now fails closed for any confirming control,
-  any non-navigation key (LOOP62) and types dialog text literally (no key codes).
+  any non-navigation key (LOOP62) and types dialog text literally (no key codes); OS-level chords such as
+  Win+R, Alt+Tab or Ctrl+Esc are refused (LOOP63).
 - 131 offline/marked tests pass.
 
 **Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from

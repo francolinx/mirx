@@ -94,7 +94,7 @@ Results are on **Practice Office** (local web apps) and the **local Notepad/Calc
 - `send` and `delete` pause for approval on the phone; nothing is auto-approved in the product.
 - On-screen text is untrusted data; nine prompt-injection tasks are in the tuning set (eight web, one desktop: hostile text inside a file opened in Notepad) and one is in the held-out set. The hostile text has never been followed in any run.
 - File dialogs (Save as / Open) may only confirm an absolute path inside this repository's `runs/` folder (`agents/windows.py: save_path_allowed`); during LOOP26 the guard refused a path the model had mistyped one directory off.
-- Calculator is accepted only when the window we launched really hosts `CalculatorApp.exe` (the shared ApplicationFrameHost alone is never enough); Calculator keyboard input is limited to digits and `+ - * / = . ( ) %`.
+- Calculator is accepted only when the window we launched really hosts `CalculatorApp.exe` (the shared ApplicationFrameHost alone is never enough); Calculator keyboard input is limited to digits and `+ - * / = . ( ) %`; key chords that act on the desktop (Windows key, Alt+Tab, Ctrl+Esc, Task Manager) are refused, and dialog text is typed literally.
 - Approval cards on the phone name the target ("target: Button: Send [Compose]"), not just `click #15`.
 - Machine agents act only on sandbox resources they launched themselves: a Chromium profile pointed at the Practice Office origin, or Notepad/Calculator/Paint windows launched by the agent and identified by their executable (everything else refused, with tests).
 - Servers bind to `127.0.0.1` only and require `FLEET_TOKEN`. Keys live only in `.env`.
