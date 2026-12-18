@@ -136,3 +136,10 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Added offline refusal tests: `send`, `delete` and `pay` follow the same ownership guard as `click`
   (refused with no owned window and with a foreign pid); `observe()` with nothing open returns the
   Desktop placeholder. `tests/linux` offline: 29 passed.
+
+## SLOOP03: held-out Linux tasks again (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`,
+  never tuned on): **2/2 passed**; tokens/task 5,640.5; median wall 12.74 s; served
+  `deepseek-v4p1-flash-1214-ultrafast`. l04 tokens 3,915 / 8.53 s; l05 tokens 7,366 / 16.95 s.
+- Main unchanged (no new hub commits).
