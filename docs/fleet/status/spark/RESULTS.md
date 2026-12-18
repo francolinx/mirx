@@ -152,3 +152,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   cost per call $0.000152-$0.000443 (total $0.001764), model latency 797-1,128 ms per call. The latest tip
   on the page can be one post behind while a call is in flight; each tip carries the clock of the state it
   was made from. Page HTML at `/`, `/status` JSON, no tokens in `/status`.
+
+## SLOOP06: held-out Linux tasks, third check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 4,373.5; median wall 10.23 s (l04 2,967 tokens / 8.03 s; l05 5,780 / 12.43 s).
+  Third consecutive 2/2 on the held-out pair. Main unchanged.
