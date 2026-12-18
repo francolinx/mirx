@@ -55,31 +55,38 @@ It checks imports (ApplicationServices, Quartz, AppKit, playwright, fastapi, PIL
 permission reads, which `.env` names are present/empty/missing, and the Nexus Connection/Model lines
 (never a key or token).
 
-- **Screen Recording**: `True` on this machine. Needed to capture a window's picture (M09).
-- **Accessibility**: `False` on this machine. Without it every AX call returns `-25211` and the Mac
-  agent cannot launch, observe or act on TextEdit/Calculator; `launch()` refuses with
-  "Accessibility permission is not granted to this Python". Grant it by hand on the Mac:
-
-  1. System Settings → Privacy & Security → Accessibility.
+- **Screen Recording**: `True` on this machine. Needed to capture a window's picture (M09, live mode).
+- **Accessibility**: granted by Franco on 2026-12-18 (`AXIsProcessTrusted()` prints `True`). On
+  macOS 27.3 the grant is found under **System & App Protection Override** (the newer name for the
+  Accessibility list). The click path used:
+  1. System Settings → Privacy & Security → Accessibility (System & App Protection Override).
   2. Click **+**, press Cmd+Shift+G, paste `/Users/dexterthetester/mirx/.venv/bin/python`, click Open.
   3. Switch its toggle ON (and add **Terminal** if it is not listed).
   4. Start a new terminal and run `.venv/bin/python scripts/mac/mac_preflight.py`; Accessibility must say `PASS` and the script exit 0.
 
   Do not script or bypass these prompts.
+- **TextEdit plain text**: set by Franco (Format → Make Plain Text and Settings → New Document →
+  Plain text, auto-correct and text replacement off), so a saved note holds exactly the typed line
+  (the conformance save test checks this).
 
 ## 5. Tests on this machine (tested)
 
 ```bash
-.venv/bin/python -m pytest -q -m "not mac"      # offline tests (includes tests/mac/test_mac_offline.py, test_mac_iphone.py)
+.venv/bin/python -m pytest -q -m "not mac"              # 252 passed, 79 skipped, 16 deselected
+.venv/bin/python -m pytest -q tests/mac/ tests/conformance/   # 92 passed on the real Mac
 ```
 
-Offline tests include the Mac agent's guards and actions against a fake AX backend
-(`tests/mac/fake_ax.py`): allow-list, owned windows only, system chords, save-sheet path guard,
-literal dialog text, unreadable sheet, stale elements, close/reset, window capture provider, clicks
-by window coordinates, and the iPhone Mirroring session with a fake window list.
+`-m "not mac"` runs the offline tests, including the Mac agent's guards and actions against a fake
+AX backend (`tests/mac/fake_ax.py`): allow-list, owned windows only, system chords, save-sheet path
+guard, literal dialog text, unreadable sheet, stale elements, `open "App" "<path inside runs/>"`,
+new windows of owned apps (`cmd+n`), close/reset, window capture, clicks by window coordinates,
+picture/live mode (`test_mac_picture.py`), and the iPhone Mirroring session with a fake window list.
 
-`tests/mac/test_mac_desktop.py` and `tests/conformance/` need Accessibility; they are the real
-desktop checks once step 4 is done.
+`tests/mac/test_mac_desktop.py` (6 real desktop tests) and the hub's `tests/conformance/` (8
+CONTRACT section 6 scenarios, real TextEdit + Calculator) need Accessibility and pass on this Mac.
+Note for macOS 27: the save panel is out-of-process; the Mac agent navigates it by accessibility
+actions only (Where popup → home folder, `AXOpen` per folder) and never puts a path into the name
+field (see `docs/fleet/status/mac/DECISIONS.md`, 2026-12-18 11:12).
 
 ## 6. Nexus connection (tested)
 
@@ -101,27 +108,41 @@ the never-do rule; a send-email task → approval asked on the dispatcher and ap
 → done; `scripts/fleet_check.py` against the same dispatcher → PASS. The result is written to
 `runs/fleet_of_one/result.json`.
 
-## 8. Joining the real fleet (needs Franco)
+## 8. Mac desktop tasks, live mode and first-action time (tested)
 
-Once Accessibility is granted and `.env` has `FLEET_URL` and `FLEET_TOKEN` (the same token as the
-laptop dispatcher):
+```bash
+# Mac desktop tasks (TextEdit notes in runs/, Calculator, Terminal refusal; held-out h11, h12)
+.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57 --no-write
+.venv/bin/python -m mirx.evals.suite --set heldout --only h11,h12 --no-write
+# time to first action on Mac desktop tasks through the real runner + dispatcher (live auto)
+.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 6
+# live frames on a text task (TextEdit window, 64x64 change grid)
+.venv/bin/python scripts/mac/live_desktop_mac.py
+```
+
+Numbers are in `docs/fleet/status/mac/RESULTS.md`. The runner starts live mode on Mac tasks
+automatically when it has a router (`agent_runner` gives its router to the agent; live frames
+stream alongside the text observation, and `--observe image` uses the picture/live observation).
+
+## 9. Joining the real fleet (needs Franco)
+
+Once `.env` has `FLEET_URL` and `FLEET_TOKEN` (the same token as the laptop dispatcher; both are
+still missing/empty on this machine):
 
 ```bash
 .venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL"
+# iPhone Mirroring mode (picture-only; asks for the typed phrase at the keyboard first):
+.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL" --allow-iphone-mirror
 ```
 
 The dispatcher binds to `127.0.0.1` only; the Mac reaches it through Tailscale Serve that Franco
 turns on himself (private to his tailnet; never Tailscale Funnel, never a public bind).
 
-## 9. Not yet tested on this machine
+## 10. Not yet tested on this machine
 
-- Real TextEdit and Calculator actuation (`MacAgent.launch/observe/act` with live AX) and the eight
-  conformance scenarios — blocked on Accessibility (step 4).
-- Live Mac desktop tasks (`src/mirx/evals/tasks_mac.py`, t54–t57 and held-out h11, h12) — blocked on
-  Accessibility.
-- `scripts/first_action.py` desktop tasks — blocked on Accessibility. The browser-task table was
-  measured on this Mac (see `docs/fleet/status/mac/RESULTS.md`).
-- iPhone Mirroring on a real mirrored phone — prepared and not run; see `docs/IPHONE_MIRRORING.md`
-  and `docs/fleet/status/mac/REQUESTS.md` item 1 (`--allow-iphone-mirror` in the hub's runner).
-- Picture mode on the Practice Phone through the browser agent — see
-  `docs/fleet/status/mac/RESULTS.md` for the measured table.
+- iPhone Mirroring on a real mirrored phone — prepared and not run (needs Franco at the keyboard
+  and his phone); see `docs/IPHONE_MIRRORING.md`. The runner flag exits 2 without a TTY before
+  anything starts (verified).
+- Picture-mode planning on a Mac desktop window (`--observe image`): live capture and change gate
+  work (probe in RESULTS.md), the picture planner did not solve a Calculator task in the probe.
+- Real-app mode (`--real`) — only with Franco at the keyboard.
