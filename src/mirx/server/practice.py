@@ -636,7 +636,7 @@ function drawMessages() {
     ctx.fillStyle = "#b91c1c"; roundRect(224, y + 14, 116, 68, 12); ctx.fill();
     ctx.fillStyle = "#ffffff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
     ctx.fillText("Delete", 282, y + 54); ctx.textAlign = "left";
-    regions.push({x: 224, y: y + 14, w: 116, h: 68, target: "__delete:" + m.id});
+    regions.push({x: 220, y: y - 4, w: 132, h: 96, target: "__delete:" + m.id});   // forgiving hit area around the button
   });
 }
 function drawPhotos() {
