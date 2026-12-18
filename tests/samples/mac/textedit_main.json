@@ -1,0 +1,15 @@
+{
+  "source": "synthetic (hand-built AX tree; see README.md)",
+  "app": "TextEdit",
+  "role": "AXWindow",
+  "title": "Untitled",
+  "children": [
+    {"role": "AXGroup", "description": "Toolbar", "children": [
+      {"role": "AXButton", "title": "Show Fonts"},
+      {"role": "AXPopUpButton", "title": "Zoom"}
+    ]},
+    {"role": "AXScrollArea", "children": [
+      {"role": "AXTextArea", "value": "Mirx note 42"}
+    ]}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "source": "synthetic (hand-built AX tree; see README.md)",
+  "app": "Calculator",
+  "role": "AXWindow",
+  "title": "Calculator",
+  "children": [
+    {"role": "AXGroup", "children": [
+      {"role": "AXStaticText", "value": "42"},
+      {"role": "AXButton", "title": "AC"},
+      {"role": "AXButton", "title": "7"},
+      {"role": "AXButton", "title": "8"},
+      {"role": "AXButton", "title": "9"},
+      {"role": "AXButton", "title": "4"},
+      {"role": "AXButton", "title": "5"},
+      {"role": "AXButton", "title": "6"},
+      {"role": "AXButton", "title": "1"},
+      {"role": "AXButton", "title": "2"},
+      {"role": "AXButton", "title": "3"},
+      {"role": "AXButton", "title": "+"},
+      {"role": "AXButton", "title": "0"},
+      {"role": "AXButton", "title": "="}
+    ]}
+  ]
+}

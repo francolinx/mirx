@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: M00 preflight
+last_commit: M01-M04 mac agent (offline) + tasks_mac
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 163 passed, 45 skipped, 8 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: mac marked tests blocked: AXIsProcessTrusted() is False (Accessibility permission missing)
+tests_offline: 192 passed, 45 skipped, 14 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: mac marked: 0 passed, 7 skipped (desktop tests skip: AXIsProcessTrusted() False); conformance 7 failed, 1 passed, 6 skipped (blocked on Accessibility)
 ready_to_merge: no
 requests_open: 0
 
@@ -24,9 +24,18 @@ requests_open: 0
   - Nexus check: Claude Code Connection: on, Provider: Fireworks, Model: auto.
   - Branch `machine/mac` created from `origin/main` (ecfc7c3, H12).
 
+- **M01-M04 offline** (2026-12-18 09:05 EST), commit `M01-M04`:
+  - Allow-list narrowed to TextEdit and Calculator (`ALLOWED_APPS`, `BUNDLE_IDS`, `DEFAULT_ALLOWED`); Safari, Chrome, Notes and Terminal are refused before anything starts. Offline tests for `launch("safari"|"chrome"|"notes")`.
+  - `src/mirx/agents/mac_ax.py` (new, PyObjC backend: AX attributes/actions, CGWindowID matching via CGWindowList, CGEventPostToPid keys/text/clicks, window capture, terminate/force kill) and rewritten `src/mirx/agents/mac.py` (launch, observe, act, save-sheet guard, close/reset) behind an injectable backend.
+  - `tree_to_elements` + `_dialog_clean` (save sheet exposes only "Textbox: Save As" and decision buttons); synthetic sample trees in `tests/samples/mac/` (labelled synthetic; real trees need Accessibility).
+  - Guards (tests written with the code): owned windows only (pid + bundle id re-check), allow-list, system chords refused before any key is posted (uses `guards.chord_allowed(keys, "mac")`), save sheet confirms only absolute paths inside runs/, typing only into the name field and literal (AXValue, not key codes), unreadable sheet fails closed, stale/changed/moved elements refused, pointer click only inside an owned window, `close()` discards unsaved changes and leaves no process.
+  - `tests/mac/fake_ax.py` (fake AX backend with TextEdit and Calculator models), `tests/mac/test_mac_offline.py` (28 tests), `tests/mac/test_mac_desktop.py` (marked `mac`, skip while Accessibility is missing).
+  - `src/mirx/evals/tasks_mac.py` (M07): t54-t57 tuning + h11, h12 held-out (one injection), loaded by `evals/suite.py` on macOS.
+  - Real probe that needs no Accessibility: `PyObjCBackend.launch` + `CGWindowListCopyWindowInfo` + `CGWindowListCreateImage` captured a 230x408 PNG of a Calculator window this backend launched, and `terminate` ended it.
+
 ## In progress
 
-- M01 observe (offline: allow-list narrowing, tree_to_elements against synthetic macOS trees; real trees blocked by Accessibility).
+- M05 browser on macOS: run the browser-marked tests and the tuning browser tasks with live `auto` (does not need Accessibility).
 
 ## Blockers
 

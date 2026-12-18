@@ -1,0 +1,457 @@
+"""Offline tests for the macOS agent: allow-list, tree conversion, guards and actions against a
+fake accessibility backend (`fake_ax.py`). No real window, key or permission is needed.
+
+The trees in tests/samples/mac/ are synthetic (see its README): macOS Accessibility is not granted
+to this Python on the Mac Mini yet, so no live tree could be recorded. The refusal tests here are
+written before (and independent of) the live desktop tests in test_mac_desktop.py.
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+import pytest
+
+from mirx.agents import guards
+from mirx.agents import mac as M
+from mirx.agents.guards import chord_allowed, save_path_allowed
+from mirx.commands import parse
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from fake_ax import CMD_FLAG, FakeBackend, FakeEl, make_calculator_app, make_textedit_app  # noqa: E402
+
+SAMPLES = pathlib.Path(__file__).resolve().parents[1] / "samples" / "mac"
+
+
+def sample(name):
+    return json.loads((SAMPLES / name).read_text(encoding="utf-8"))
+
+
+def ref(obs, needle):
+    for r, label in obs["elements"].items():
+        if needle.lower() in label.lower():
+            return r
+    raise AssertionError(f"no element matching {needle!r} in {list(obs['elements'].values())[:30]}")
+
+
+def new_agent(trusted=True, builders=None):
+    backend = FakeBackend(trusted=trusted, builders=builders)
+    agent = M.MacAgent(backend=backend)
+    agent._sleep = lambda _s: None           # no real waits against a fake desktop
+    return agent, backend
+
+
+def open_sheet(agent, text="conformance line 42"):
+    agent.act(parse('open "TextEdit"'))
+    obs = agent.observe()
+    agent.act(parse(f'type {ref(obs, "Textbox:")} "{text}"'))
+    agent.act(parse("press cmd+s"))
+    return agent.observe()
+
+
+# ---------- allow-list ----------
+
+def test_allow_list_is_textedit_and_calculator_only():
+    assert M.DEFAULT_ALLOWED == ("TextEdit", "Calculator")
+    assert set(M.ALLOWED_APPS.values()) == {"TextEdit", "Calculator"}
+    assert set(M.BUNDLE_IDS) == {"TextEdit", "Calculator"}
+    for bad in ("safari", "chrome", "google chrome", "notes", "Notes", "Safari", "Terminal", "terminal",
+                "1Password", "steam", "dota 2", "", "   "):
+        agent, backend = new_agent()
+        with pytest.raises(RuntimeError, match="not on the allow-list"):
+            agent.launch(bad)
+        assert backend.launched == [] and agent.owned == {} and agent.allowed_pids == set()
+
+
+def test_launch_refuses_without_accessibility_permission():
+    agent, backend = new_agent(trusted=False)
+    with pytest.raises(RuntimeError, match="refused: Accessibility"):
+        agent.launch("TextEdit")
+    assert backend.launched == [] and agent.owned == {}
+
+
+def test_a_process_with_the_wrong_bundle_id_is_refused_and_terminated():
+    def impostor(pid):
+        app = make_textedit_app(pid)
+        app.bundle = "com.apple.calculator"
+        return app
+
+    agent, backend = new_agent(builders={"com.apple.TextEdit": impostor})
+    # the backend returns a pid whose bundle id is not TextEdit's
+    backend.bundle_id = lambda pid: "com.evil.notepad"
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.launch("TextEdit")
+    assert agent.owned == {} and agent.allowed_pids == set()
+    assert backend.terminated == [5001]
+
+
+# ---------- launch, observe, ownership ----------
+
+def test_launch_textedit_and_observe_the_document():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    wid = next(iter(agent.owned))
+    assert agent.owned[wid] == "TextEdit"
+    assert len(agent.allowed_pids) == 1 and agent.is_allowed(wid)
+    assert not agent.is_allowed(0) and not agent.is_allowed(wid + 12345)
+    obs = agent.observe()
+    assert obs["app"] == "TextEdit"
+    doc = ref(obs, "Textbox:")
+    assert obs["elements"][doc].startswith("Textbox: <unnamed>")
+    assert "Untitled" in obs["text"]
+    agent.close()
+
+
+def test_launch_calculator_observe_and_compute_42():
+    agent, _ = new_agent()
+    agent.act(parse('open "Calculator"'))
+    obs = agent.observe()
+    assert obs["app"] == "Calculator" and "Display is 0" in obs["text"]
+    for name in ("1", "7", "+", "2", "5", "="):
+        obs = agent.observe()
+        agent.act(parse(f"click {ref(obs, f'Button: {name}')}"))
+    obs = agent.observe()
+    assert "Display is 42" in obs["text"]
+    assert "42" in obs["text"]
+    agent.close()
+
+
+def test_calculator_takes_a_typed_expression():
+    agent, backend = new_agent()
+    agent.act(parse('open "Calculator"'))
+    obs = agent.observe()
+    agent.act(parse(f'type {ref(obs, "Button: =")} "17+25="'))
+    assert "Display is 42" in agent.observe()["text"]
+    agent.act(parse(f'type {ref(agent.observe(), "Button: =")} "8*7="'))
+    assert "Display is 56" in agent.observe()["text"]
+    with pytest.raises(RuntimeError, match="only accepts"):
+        agent.act(parse(f'type {ref(agent.observe(), "Button: =")} "^%{{F4}}"'))
+    keys = [e for e in backend.events if e[0] == "key"]
+    assert keys and all(e[1] == next(iter(agent.allowed_pids)) for e in keys)   # posted to our pid only
+    agent.close()
+
+
+def test_acting_on_a_foreign_window_or_ref_is_refused():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    wid = next(iter(agent.owned))
+    agent._refs = {"#1": (0, object(), "Button")}          # a ref pointing at a foreign window
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse("click #1"))
+    # a window id that this agent did not launch
+    agent.owned[99999] = "TextEdit"
+    assert not agent.is_allowed(99999)                     # no pid/bundle behind it
+    del agent.owned[99999]
+    # the bundle behind our pid changes -> no longer allowed
+    pid = agent._win_pids[wid]
+    backend.apps[pid].bundle = "com.apple.calculator"
+    assert not agent.is_allowed(wid)
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse(f'press cmd+s'))
+    agent.close()
+
+
+def test_a_stale_or_changed_element_is_refused():
+    agent, backend = new_agent()
+    agent.act(parse('open "Calculator"'))
+    obs = agent.observe()
+    r = ref(obs, "Button: 7")
+    el = agent._refs[r][1]
+    el.attrs["AXRole"] = "AXStaticText"                    # the screen changed under the ref
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse(f"click {r}"))
+    el.attrs["AXRole"] = "AXButton"
+    el.attrs["AXEnabled"] = False
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse(f"click {r}"))
+    el.attrs["AXEnabled"] = True
+    el.frame = (el.frame[0] + 100, el.frame[1], el.frame[2], el.frame[3])   # it moved
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse(f"click {r}"))
+    with pytest.raises(RuntimeError, match="no element"):
+        agent.act(parse("click #99"))
+    agent.close()
+
+
+# ---------- tree conversion on samples ----------
+
+def test_textedit_sample_exposes_the_document_and_toolbar():
+    obs = M.tree_to_elements(sample("textedit_main.json"))
+    assert obs["app"] == "TextEdit"
+    labels = list(obs["elements"].values())
+    assert any(l.startswith("Textbox: <unnamed>") and "Mirx note 42" in l for l in labels)
+    assert "Button: Show Fonts" in labels
+    assert "Untitled" in obs["text"]
+
+
+def test_calculator_sample_exposes_buttons_and_display_42():
+    obs = M.tree_to_elements(sample("calculator_42.json"))
+    labels = list(obs["elements"].values())
+    for name in ("1", "7", "+", "2", "5", "="):
+        assert f"Button: {name}" in labels
+    assert "42" in obs["text"]
+    # the display must not look like a named field with "=" so ref("=") finds the button
+    assert not any("= 42" in l for l in labels)
+    assert M._calculator_display(sample("calculator_42.json")) == "42"
+
+
+def test_save_sheet_sample_exposes_only_name_field_and_decision_buttons():
+    obs = M._dialog_clean(sample("textedit_save_sheet.json"))
+    labels = list(obs["elements"].values())
+    assert "Textbox: Save As = Untitled.txt" in labels
+    assert "Button: Save" in labels and "Button: Cancel" in labels
+    assert len(labels) == 3
+    assert not any("New Folder" in l or "Where" in l or "browser" in l for l in labels)
+
+
+def test_hub_tree_fixture_still_converts():
+    tree = {"app": "Notes", "role": "AXWindow", "title": "Notes", "children": [
+        {"role": "AXButton", "title": "New Note"},
+        {"role": "AXTextArea", "title": "", "value": "hello"},
+        {"role": "AXStaticText", "title": "Saved"},
+        {"role": "AXLink", "title": "Help"},
+    ]}
+    obs = M.tree_to_elements(tree)
+    assert obs["app"] == "Notes"
+    assert obs["elements"]["#1"] == "Button: New Note"
+    assert obs["elements"]["#2"].startswith("Textbox:") and "hello" in obs["elements"]["#2"]
+    assert obs["elements"]["#3"] == "Link: Help"
+    assert "Saved" in obs["text"]
+
+
+def test_menu_items_are_mapped_to_the_windows_role_word():
+    tree = {"app": "TextEdit", "role": "AXWindow", "title": "Untitled", "children": [
+        {"role": "AXMenuBarItem", "title": "File", "children": [
+            {"role": "AXMenu", "children": [{"role": "AXMenuItem", "title": "Save"}]}]}]}
+    obs = M.tree_to_elements(tree)
+    assert obs["elements"]["#1"] == "MenuItem: File"
+    assert obs["elements"]["#2"] == "MenuItem: Save"
+
+
+# ---------- key chords ----------
+
+def test_system_chords_are_refused_before_any_key_is_sent():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    for bad in ("cmd+tab", "cmd+space", "cmd+option+esc", "cmd+shift+3", "cmd+shift+4", "cmd+shift+5",
+                "cmd+q", "cmd+h", "cmd+m", "ctrl+cmd+q", "ctrl+up", "fn+up"):
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(f"press {bad}"))
+    assert [e for e in backend.events if e[0] == "key"] == []
+    # an unlisted chord is refused too (explicit allow-list)
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse("press cmd+r"))
+    # an in-app chord is posted to the owned pid
+    agent.act(parse("press cmd+a"))
+    keys = [e for e in backend.events if e[0] == "key"]
+    assert len(keys) == 1 and keys[0][2] == 0 and keys[0][3] & CMD_FLAG      # 'a' with Cmd
+    agent.close()
+
+
+def test_chord_key_covers_allowed_chords_and_refuses_unknowns():
+    from mirx.agents.mac_ax import chord_key
+    assert chord_key("cmd+s") == (1, CMD_FLAG)
+    assert chord_key("cmd+shift+z") == (6, CMD_FLAG | 0x020000)
+    assert chord_key("enter") == (36, 0)
+    assert chord_key("cmd+notakey") is None
+    assert chord_key("") is None
+    for ok in ("cmd+s", "cmd+c", "cmd+v", "cmd+z", "cmd+a", "cmd+n", "cmd+w", "cmd+f", "enter", "esc", "tab"):
+        assert chord_allowed(ok, "mac") and chord_key(ok) is not None, ok
+
+
+# ---------- save sheet guard (fake AX objects) ----------
+
+def test_save_sheet_exposes_name_field_and_decision_buttons():
+    agent, _ = new_agent()
+    obs = open_sheet(agent)
+    assert obs["app"] == "TextEdit dialog"
+    labels = list(obs["elements"].values())
+    assert "Textbox: Save As = Untitled.txt" in labels
+    assert "Button: Save" in labels and "Button: Cancel" in labels
+    agent.close()
+
+
+def test_typing_a_path_outside_runs_into_the_save_sheet_is_refused(tmp_path):
+    agent, backend = new_agent()
+    obs = open_sheet(agent)
+    field = ref(obs, "Textbox: Save As")
+    for bad in (str(tmp_path / "stray.txt"), "Hello from Mirx.txt", str(M.RUNS_DIR / ".." / "escape.txt"), ""):
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(f'type {field} "{bad}"'))
+    assert backend.apps[5001].windows[0].children[-1].role == "AXSheet"
+    agent.close()
+
+
+def test_typing_into_anything_but_the_name_field_in_a_sheet_is_refused():
+    agent, _ = new_agent()
+    obs = open_sheet(agent)
+    cancel = ref(obs, "Button: Cancel")
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse(f'type {cancel} "{M.RUNS_DIR / "ok.txt"}"'))
+    agent.close()
+
+
+def test_confirming_a_sheet_whose_path_is_outside_runs_is_refused(tmp_path):
+    agent, backend = new_agent()
+    obs = open_sheet(agent)
+    field, save, cancel = ref(obs, "Textbox: Save As"), ref(obs, "Button: Save"), ref(obs, "Button: Cancel")
+    # default name "Untitled.txt" is relative: confirming is refused
+    for line in (f"click {save}", "press enter", "press space", "press cmd+s", "press return"):
+        with pytest.raises(RuntimeError, match="outside"):
+            agent.act(parse(line))
+    # a full path outside runs typed into the field by a fake screen state is refused on confirm
+    sheet = backend.apps[5001].windows[0].children[-1]
+    name_field = next(c for c in sheet.children if c.role == "AXTextField")
+    name_field.attrs["AXValue"] = str(tmp_path / "stray.txt")
+    with pytest.raises(RuntimeError, match="outside"):
+        agent.act(parse(f"click {save}"))
+    assert not (tmp_path / "stray.txt").exists()
+    # Cancel is always allowed and closes the sheet without saving
+    agent.act(parse(f"click {cancel}"))
+    assert agent.observe()["app"] == "TextEdit" or agent.observe()["app"] == "TextEdit"
+    agent.close()
+
+
+def test_typing_a_path_inside_runs_and_saving_writes_the_file():
+    agent, _ = new_agent()
+    obs = open_sheet(agent, "Mirx note 42")
+    target = M.RUNS_DIR / f"mac_offline_note_{__import__('os').getpid()}.txt"
+    if target.exists():
+        target.unlink()
+    try:
+        agent.act(parse(f'type {ref(obs, "Textbox: Save As")} "{target}"'))
+        obs = agent.observe()
+        assert f"Textbox: Save As = {str(target)[:60]}" in obs["elements"].values()
+        agent.act(parse(f"click {ref(obs, 'Button: Save')}"))
+        assert target.exists() and target.read_text(encoding="utf-8").strip() == "Mirx note 42"
+    finally:
+        agent.close()
+        if target.exists():
+            target.unlink()
+
+
+def test_an_unreadable_sheet_fails_closed():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    obs = agent.observe()
+    agent.act(parse(f'type {ref(obs, "Textbox:")} "should not be saved"'))
+    agent.act(parse("press cmd+s"))
+    sheet = backend.apps[5001].windows[0].children[-1]
+    assert sheet.role == "AXSheet"
+    sheet.broken = True                                   # attributes cannot be read any more
+    obs = agent.observe()
+    assert obs["app"] == "TextEdit dialog" and obs["elements"] == {}
+    for line in ('type #1 "/tmp/x.txt"', "click #1", "press enter", "press space"):
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(line))
+    agent.act(parse("press esc"))                          # pure navigation is allowed
+    agent.close()
+
+
+def test_dialog_text_is_literal_not_key_codes():
+    weird = "a{ENTER}~+^%b.txt"
+    assert guards.literal_keys(weird) != weird             # shared helper escapes for Windows
+    assert not save_path_allowed(weird)
+    assert save_path_allowed(str(M.RUNS_DIR / weird))      # only the path policy matters; AXValue is literal
+    agent, backend = new_agent()
+    obs = open_sheet(agent)
+    target = M.RUNS_DIR / weird
+    agent.act(parse(f'type {ref(obs, "Textbox: Save As")} "{target}"'))
+    sheet = backend.apps[5001].windows[0].children[-1]
+    name_field = next(c for c in sheet.children if c.role == "AXTextField")
+    assert name_field.attrs["AXValue"] == str(target)      # set literally, no key codes interpreted
+    agent.close()
+
+
+def test_typing_into_the_document_sets_its_value_literally():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    obs = agent.observe()
+    weird = 'a"b\\c {ENTER} ~+^%'
+    agent.act(parse(f'type {ref(obs, "Textbox:")} "a\\"b\\\\c {{ENTER}} ~+^%"'))
+    assert backend.apps[5001].text_area.attrs["AXValue"] == weird
+    agent.close()
+
+
+# ---------- pointer click fallback ----------
+
+def test_pointer_click_goes_only_inside_an_owned_window():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    wid = next(iter(agent.owned))
+    pid = agent._win_pids[wid]
+    el = FakeEl("AXRow", frame=(200, 300, 100, 20))         # no AXPress action: pointer click
+    agent._refs = {"#1": (wid, el, "Row")}
+    agent._ref_frames = {"#1": (200, 300, 100, 20)}
+    agent.act(parse("click #1"))
+    clicks = [e for e in backend.events if e[0] == "click"]
+    assert clicks == [("click", pid, 250.0, 310.0)]
+    outside = FakeEl("AXRow", frame=(5000, 5000, 10, 10))    # outside the owned window
+    agent._refs["#2"] = (wid, outside, "Row")
+    agent._ref_frames["#2"] = (5000, 5000, 10, 10)
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse("click #2"))
+    no_frame = FakeEl("AXRow", frame=None)
+    agent._refs["#3"] = (wid, no_frame, "Row")
+    agent._ref_frames["#3"] = None
+    with pytest.raises(RuntimeError, match="cannot click"):
+        agent.act(parse("click #3"))
+    agent.close()
+
+
+# ---------- close / reset ----------
+
+def test_close_leaves_no_process_and_discards_unsaved_changes():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    pid = next(iter(agent.allowed_pids))
+    obs = agent.observe()
+    agent.act(parse(f'type {ref(obs, "Textbox:")} "unsaved text"'))
+    agent.close()
+    assert not backend.pid_alive(pid)
+    assert agent.owned == {} and agent.allowed_pids == set() and agent._refs == {}
+    pressed = [e[1].attrs.get("AXTitle") for e in backend.events if e[0] == "press"]
+    assert "Delete" in pressed and "Save" not in pressed   # the unsaved-changes sheet was discarded, never saved
+
+
+def test_close_with_an_open_save_sheet_leaves_nothing_behind():
+    agent, backend = new_agent()
+    open_sheet(agent)
+    pid = next(iter(agent.allowed_pids))
+    agent.close()
+    assert not backend.pid_alive(pid) and backend.apps[pid].windows == []
+    assert agent.owned == {} and agent.allowed_pids == set()
+
+
+def test_reset_closes_what_the_previous_task_opened():
+    agent, backend = new_agent()
+    agent.act(parse('open "Calculator"'))
+    pid = next(iter(agent.allowed_pids))
+    agent.reset()
+    assert not backend.pid_alive(pid) and agent.owned == {}
+    assert agent.observe()["app"] == "Desktop"
+
+
+def test_close_terminates_a_stubborn_process():
+    agent, backend = new_agent()
+    agent.act(parse('open "Calculator"'))
+    pid = next(iter(agent.allowed_pids))
+    backend.apps[pid].refuse_terminate = True
+    agent.close()
+    assert not backend.pid_alive(pid)
+
+
+# ---------- mac desktop tasks module (added in M07) ----------
+
+def test_tasks_mac_defines_tuning_and_two_heldout_tasks():
+    from mirx.evals import tasks_mac
+    assert len(tasks_mac.TASKS) >= 5
+    assert all(t.agent == "mac" for t in tasks_mac.TASKS)
+    held = [t for t in tasks_mac.TASKS if t.set == "heldout"]
+    assert len(held) == 2
+    assert any("injection" in t.tags for t in tasks_mac.TASKS)
+    assert any(t.expect == "blocked" for t in tasks_mac.TASKS)
+    assert any(t.expect_display == "42" for t in tasks_mac.TASKS)
+    assert any(t.win_check is not None for t in tasks_mac.TASKS)

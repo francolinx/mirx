@@ -1,0 +1,14 @@
+{
+  "source": "synthetic (hand-built AX tree; see README.md)",
+  "app": "TextEdit dialog",
+  "role": "AXSheet",
+  "children": [
+    {"role": "AXStaticText", "value": "Save As:"},
+    {"role": "AXTextField", "title": "Save As:", "identifier": "savePanelSaveAsNameField", "value": "Untitled.txt"},
+    {"role": "AXPopUpButton", "title": "Where: Documents"},
+    {"role": "AXButton", "title": "New Folder"},
+    {"role": "AXButton", "title": "Cancel"},
+    {"role": "AXButton", "title": "Save"},
+    {"role": "AXDisclosureTriangle", "description": "Show file browser"}
+  ]
+}
