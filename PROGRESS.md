@@ -6,7 +6,8 @@
 ## Summary for Franco
 
 **Day 3 (hub, Fri 18 Dec, 06:30 -> stop 20:00):** the project is now **Mirx** (`src/mirx`, package `mirx`, 133 tests pass, demo
-check PASS on port 8865). **Published**: `main` pushed to `https://github.com/francolinx/mirx` at bf3a705 (H02). Hub packages
+check PASS on port 8865). **Published**: `main` pushed to `https://github.com/francolinx/mirx` at bf3a705 (H02). **Contract ready** at c44a4f8 (H03):
+`guards.py`, conformance suite (8/8 on Windows), mac/linux runner kinds. Hub packages
 H00-H13 are tracked in the Day 3 table below; anything needing you is under **Needs Franco**.
 
 **Day 2 (resumed 13:27, stop 20:00).** Your six items are done and committed (FIX01-FIX06, details in the Day 2 table below):
