@@ -104,17 +104,17 @@ requests_open: 0 (items 1-7 answered on main)
   `tests/mac/ tests/conformance/` 94 passed (8 clean runs after one unnamed flake in a first full
   run); offline 253 passed, 79 skipped, 18 deselected.
 
-- **MLOOP19 (2026-12-18 ~13:10 EST):** launch waits trimmed again (Calculator launch 509–565 ms,
+- **MLOOP19 (2026-12-18 ~13:05–13:07 EST):** launch waits trimmed again (Calculator launch 509–565 ms,
   TextEdit 325–337 ms); desktop first-action 6/6, median 1292 ms, p90 1335 ms (was 1488/1812).
   Tests 94 mac+conformance, 253 offline.
 
-- **MLOOP20 (2026-12-18 ~13:15–13:25 EST):** merged main e637c6c; recorded real AX trees
+- **MLOOP20 (2026-12-18 ~13:07–13:11 EST):** merged main e637c6c; recorded real AX trees
   (`tests/samples/mac/real_*.json`, `scripts/mac/record_samples.py`); fixed a real bug the sample
   exposed (expanded save panel's browser file cells could be picked as the Save As field —
   `_dialog_clean` now picks `saveAsNameTextField` and skips AXBrowser); tests 97 mac+conformance,
   256 offline.
 
-- **MLOOP21 (2026-12-18 ~13:25–13:35 EST):** merged main 0babab2 (docs only); tuning 4/4 x3
+- **MLOOP21 (2026-12-18 ~13:11–13:15 EST):** merged main 0babab2 (docs only); tuning 4/4 x3
   (12/12); held-out 1/2 x3 (h12 3/3, h11 0/3 with three planner failure modes, one being the
   ownership guard correctly refusing after the planner closed all owned windows).
 
