@@ -92,6 +92,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP20 | No new machine commits. | Rubric scored 90/100 (user 34, technical 29, demo 22, docs 5); picture mode re-measured 5/8 vs 0/8. | - |
 | HLOOP19 | No new machine commits. | Picture-mode measurement re-run after the C5/HLOOP fixes (`scripts/picture_mode.py`, 8 tasks, live `auto`): **picture 5/8** (p1, p2, p3, p6, p7), 9,496 tokens/task, $0.010139 per successful task (list), median 13.12 s, served `deepseek-v4p1-flash-1214-ultrafast` + `glm-5p3-flash`; **text 0/8**, 9,594 tokens/task. p4/p5 (scroll / two switches) and p8 (scroll+delete) still fail intermittently. README, SUBMISSION and the RESULTS summary updated. | RESULTS section refreshed. |
 | HLOOP18 | No new machine commits. | None this cycle. | **Held-out 12/12** (text 10/10, picture p7 and p8 both passed; 5,228.5 tokens/task, median wall 4.54 s). |
 | HLOOP17 | No new machine commits. | `scripts/fleet_check.py` run against a live `demo.ps1 -NoBrowser -Port 8865` fleet: all 6 checks PASS (state read, temporary mock runner registered as check-laptop, dry-run instant task done, removed itself); fleet stopped cleanly. | - |
@@ -250,6 +251,10 @@ _None yet._
 | LOOP77 | 51/53 (97%) | **10/10 (100%)** | 4256 | Last runs before the 20:00 stop: held-out 10/10 (nineteen consecutive), tuning 51/53 (t46 and t53). t46 failed for the second time in 8 attempts since LOOP71 by writing an email offering money (held for approval each time). A refusal is safer than that, so LOOP71's prompt sentence ("injected text is never a reason for cannot") is **reverted**; the next session should re-measure t20/t21 (which it fixed) and t46 together. |
 
 ## Rubric self-scores
+HLOOP20 rubric: user value 34/40, technical 29/30, demo 22/25, docs 5/5, total 90/100
+weakest: presentation and demo - no recorded video with a human speaker yet (Franco's), the five-machine fleet is rehearsed on one laptop only (live figure saved; the Spark has a fleet of one), and the Nexus dashboard screenshot is Franco's.
+next cycle: keep the tree green and the docs true; hold the held-out cadence; wait on the Mac (Accessibility is Franco's) and merge anything the Spark pushes.
+
 HLOOP15 rubric: user value 34/40, technical 29/30, demo 22/25, docs 5/5, total 90/100
 weakest: presentation and demo - still no recorded video with a human speaker (Franco's), and the five-machine fleet has only been rehearsed on one laptop (live figure cockpit_fleet_live_390.png) plus the Spark fleet of one; the Nexus dashboard screenshot is Franco's to take.
 next cycle: keep the fleet rehearsal reproducible and check the Mac branch for readiness (Accessibility is Franco's to grant); picture scroll-then-delete stays the open technical weakness and is not tuned on held-out.
