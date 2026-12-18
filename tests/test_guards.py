@@ -66,3 +66,20 @@ def test_windows_agent_keeps_its_old_names():
     assert W.save_path_allowed is not guards.save_path_allowed          # wrapper keeps RUNS_DIR default
     assert W.chord_allowed("win+r") is False and W.chord_allowed("ctrl+s") is True
     assert W.RUNS_DIR.name == "runs"
+
+
+def test_open_command_may_name_a_file_inside_runs_only():
+    from mirx.agents import windows as W
+    from mirx.commands import parse
+    cmd = parse('open "TextEdit" "C:/repo/runs/note.txt"')
+    assert cmd.verb == "open" and cmd.target == "TextEdit" and cmd.text == "C:/repo/runs/note.txt"
+    plain = parse('open "TextEdit"')
+    assert plain.target == "TextEdit" and plain.text is None
+    agent = W.WindowsAgent()
+    inside = str(W.RUNS_DIR / "note.txt")
+    assert agent.open_target("notepad", inside) == ("notepad.exe", inside)
+    with pytest.raises(RuntimeError, match="inside runs"):
+        agent.open_target("notepad", str(W.RUNS_DIR.parent / "outside.txt"))
+    with pytest.raises(RuntimeError, match="not on the allow-list"):
+        agent.open_target("cmd", inside)
+    assert "first type the text" in __import__("mirx.planner", fromlist=["DESKTOP_APPS"]).DESKTOP_APPS["mac"]

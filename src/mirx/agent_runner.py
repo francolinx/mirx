@@ -157,7 +157,8 @@ def policy_from_text(text: str) -> Policy:
     return Policy(**data)
 
 
-def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770", real: bool = False):
+def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770", real: bool = False,
+               router=None, observe: str = "text"):
     if kind == "mock":
         from .agents.mock import MockDesktop
         return MockDesktop()
@@ -170,7 +171,7 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
         return WindowsAgent(real=real)
     if kind == "mac":
         from .agents.mac import MacAgent
-        return MacAgent()
+        return MacAgent(router=router, observe=observe)
     if kind == "linux":
         from .agents.linux import LinuxAgent
         return LinuxAgent()
@@ -181,9 +182,10 @@ class Runner:
     def __init__(self, client: DispatcherClient, agent_kind: str, name: str, dry_run: bool = True,
                  router: Router | None = None, runs_dir: Path | None = None, approval_timeout: float = 300.0,
                  agent_factory=None, office_url: str = "http://127.0.0.1:8770", stop_file: str | None = None,
-                 real: bool = False):
+                 real: bool = False, observe: str = "text"):
         self.client, self.kind, self.name = client, agent_kind, name
         self.real = real
+        self.observe = observe                           # mac: "text" or "image" (live/picture mode)
         self.dry_run = False if real else dry_run        # real mode never runs dry: it acts, with approvals
         self.agent_factory = agent_factory      # built inside the runner's own thread (Playwright needs it)
         self.office_url, self.stop_file = office_url, stop_file
@@ -211,7 +213,8 @@ class Runner:
             self.router = Router(Ledger(self.ledger_path, machine=self.name))     # before the agent: factories use it
         if self.agent is None:
             self.agent = (self.agent_factory() if self.agent_factory
-                          else make_agent(self.kind, self.name, self.runs, self.office_url, real=self.real))
+                          else make_agent(self.kind, self.name, self.runs, self.office_url, real=self.real,
+                                          router=self.router, observe=self.observe))
             if hasattr(self.agent, "router") and getattr(self.agent, "router", None) is None:
                 self.agent.router = self.router      # live mode (and picture mode) observe through the runner's router
 
@@ -352,6 +355,8 @@ def main() -> None:
     parser.add_argument("--office-url", default="http://127.0.0.1:8770", help="Practice Office URL for the browser agent")
     parser.add_argument("--stop-file", default=None, help="exit cleanly when this file exists")
     parser.add_argument("--runs-dir", default=None, help="where skills, ledgers and profiles live (default runs/)")
+    parser.add_argument("--observe", default="text", choices=["text", "image"],
+                        help="mac: image observation (live/picture mode) for screens without text")
     parser.add_argument("--allow-iphone-mirror", action="store_true",
                         help="macOS: act on the mirrored iPhone in picture mode; needs a person at the keyboard to type the "
                              "confirmation phrase, every action is sent to the phone for approval, replay is off")
@@ -380,7 +385,7 @@ def main() -> None:
                                        allow_iphone_mirror=True, confirmed=True)
     client = DispatcherClient(args.url, fleet_token())
     runner = Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
-                    office_url=args.office_url, stop_file=args.stop_file, real=args.real,
+                    office_url=args.office_url, stop_file=args.stop_file, real=args.real, observe=args.observe,
                     agent_factory=factory,
                     **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {}))
     holder["runner"] = runner

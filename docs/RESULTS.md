@@ -782,3 +782,22 @@ Command: `.venv\Scripts\python.exe scripts\voice_first_action.py --runs 20` on t
 | Success | Runs | Median ms | p90 ms | Target |
 | --- | --- | --- | --- | --- |
 | 20/20 | 20 measured | 973 | 1241 | under 1000 ms |
+
+---
+
+# Mac Mini results, 2026-12-18
+
+Machine: **Mac Mini M4** (macOS 27.3, arm64, sandbox user treated as `fleet`), 2026-12-18 EST. Copied by the hub from the mac builder's `docs/fleet/status/mac/RESULTS.md` at merge commit for `machine/mac` 33765d6. All numbers are the mac builder's measurements, live `auto`.
+
+| What | Command (on the Mac) | Result |
+| --- | --- | --- |
+| Conformance and tests | `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` | **90 passed**, including all 8 hub conformance scenarios on the real Mac (Accessibility granted 11:08 EST), 6 real desktop tests, 7 picture/live tests; offline `-m "not mac"` 240 passed, 57 skipped, 16 deselected |
+| Browser tuning tasks | `.venv/bin/python -m mirx.evals.suite --set tuning --no-write --only t01...t51 --port 8790` | 47/47 (100%), 3,695.4 tokens/task, median wall 3.95 s, served `deepseek-v4p1-flash-1214-ultrafast`, list price $0.033580 total, **$0.000714 per successful task**; replay 0 |
+| Fleet of one on 127.0.0.1 | `.venv/bin/python scripts/mac/fleet_of_one.py` | ALL PASS (mac-browser + mac-mini registered; instant tasks done; 1Password blocked; send asked the phone and finished after Approve; `fleet_check.py` PASS) |
+| Picture mode vs text mode, Practice Phone (8 tasks, synthetic canvas) | `.venv/bin/python scripts/mac/picture_mode_mac.py --port 8795` | picture 4/8 (10,348.9 tokens/task, $0.012528 per successful task, median 13.60 s), text 0/8 (10,488 tokens/task); the Mac window-capture provider is unit-tested and probed live on a Calculator window |
+| Mac desktop tasks, live `auto` | `.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57 --no-write` (and held-out h11, h12) | tuning 3/4, 4/4, 4/4 over three runs (t54 2/3 before the planner line fix, t55-t57 3/3); held-out 1/2, 1/2, 0/2: h11 (open an existing file in TextEdit) blocked by the `cmd+o` guard (hub answer: `open "TextEdit" "<path inside runs/>"`), h12 2/3 |
+| Time to first action on the Mac, browser tasks (100 runs over the 5 conditions) | `scripts/first_action.py` pattern on the Mac | medians 1494 / 1445 / 1109 / 1026 / 1104 ms (as before -> observe early), 100/100 success |
+| Time to first action on the Mac, desktop tasks (6 runs, unique intents) | `.venv/bin/python scripts/mac/first_action_desktop_mac.py` | 5/6 succeeded; median 2,112 ms, p90 4,242 ms (browser tasks on the same Mac 1,104 ms median) |
+| Live mode probe on a real Calculator window | `MacAgent(router=..., observe="image")` + `start_live` | 1 frame streamed: 2,123 tokens, $0.00215508, 0 errors |
+
+These are results on the Mac's sandbox desktop (TextEdit, Calculator) and Practice Office; the real-app suite is run only by Franco.

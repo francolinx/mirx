@@ -4,6 +4,7 @@
     type #5 "hello world"
     press cmd+s
     open "Safari"
+    open "TextEdit" "C:\\repo\\runs\\note.txt"     (a file inside runs/ only; see guards.save_path_allowed)
     goto "https://example.com"
     scroll down
     send #7
@@ -62,7 +63,13 @@ def parse(line: str) -> Command:
         return Command(verb, None, args[0], raw)
     if verb == "done":
         return Command(verb, None, " ".join(args) or None, raw)
-    if verb in ("click", "send", "delete", "pay", "press", "open", "scroll", "wait"):
+    if verb == "open":
+        if len(args) == 2:                 # open "<App>" "<absolute path inside runs/>"
+            return Command(verb, args[0], args[1], raw)
+        if len(args) != 1:
+            raise ParseError("open needs an app name (and optionally a file path inside runs/)")
+        return Command(verb, args[0], None, raw)
+    if verb in ("click", "send", "delete", "pay", "press", "scroll", "wait"):
         if len(args) != 1:
             raise ParseError(f"{verb} needs exactly one argument")
         return Command(verb, args[0], None, raw)
