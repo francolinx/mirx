@@ -164,3 +164,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 4,445.5; median wall 11.38 s (l04 3,218 / 9.62 s; l05 5,673 / 13.15 s).
   Fourth consecutive 2/2 on the held-out pair. Main unchanged.
+
+## SLOOP10: l01 stability after hub H08 per-machine planner prompt (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set tuning --only l01 --no-write`, three runs in a row
+  (live `auto`): PASS, PASS, PASS (8.97 s, 11.58 s, 9.65 s; tokens 4,893 / 5,582 / 4,754). l01 was flaky
+  before H08 named gedit and gnome-calculator in the planner prompt (REQUESTS #3); now 3/3.
