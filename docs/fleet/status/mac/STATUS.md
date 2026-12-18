@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP19 (launch waits trimmed: desktop first-action 6/6 median 1292 ms p90 1335 ms; 94 mac+conformance, 253 offline)
+last_commit: MLOOP20 (real AX samples recorded; save-panel browser-cell bug fixed; 97 mac+conformance, 256 offline)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 253 passed, 79 skipped, 18 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 94 passed (86 in tests/mac incl. 8 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
+tests_offline: 256 passed, 79 skipped, 18 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 97 passed (89 in tests/mac incl. 8 real desktop tests, 3 real-sample tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
 ready_to_merge: yes
 requests_open: 0 (items 1-7 answered on main)
 
@@ -107,6 +107,12 @@ requests_open: 0 (items 1-7 answered on main)
 - **MLOOP19 (2026-12-18 ~13:10 EST):** launch waits trimmed again (Calculator launch 509–565 ms,
   TextEdit 325–337 ms); desktop first-action 6/6, median 1292 ms, p90 1335 ms (was 1488/1812).
   Tests 94 mac+conformance, 253 offline.
+
+- **MLOOP20 (2026-12-18 ~13:15–13:25 EST):** merged main e637c6c; recorded real AX trees
+  (`tests/samples/mac/real_*.json`, `scripts/mac/record_samples.py`); fixed a real bug the sample
+  exposed (expanded save panel's browser file cells could be picked as the Save As field —
+  `_dialog_clean` now picks `saveAsNameTextField` and skips AXBrowser); tests 97 mac+conformance,
+  256 offline.
 
 ## In progress
 

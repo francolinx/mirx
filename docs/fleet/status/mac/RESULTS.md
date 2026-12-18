@@ -371,3 +371,18 @@ run), offline **253 passed, 79 skipped, 18 deselected**.
 `deepseek-v4p1-flash-1214-ultrafast`): **6/6 succeeded, median ttfa 1292 ms, p90 1335 ms**
 (per-run 1832, 1147, 1330, 1150, 1335, 1254 ms). Earlier points: 2112 ms (pre-fix), 1488 ms
 (MLOOP15), 1563–1588 ms (MLOOP10/11).
+
+## MLOOP20 — real AX samples and a real save-panel bug fixed (2026-12-18 ~13:15–13:25 EST)
+
+- Merged `origin/main` at e637c6c (HLOOP37–38; hub merged mac MLOOP17–18). No new Mac requests.
+- M01 step 4 done for real: `scripts/mac/record_samples.py` recorded trees from windows `MacAgent`
+  launched itself into `tests/samples/mac/real_textedit_main.json`,
+  `real_textedit_save_sheet.json`, `real_calculator_42.json` (each carries `"source": "recorded…"`).
+- **Bug found by the real save-sheet sample:** the real macOS 27 save panel is expanded with a file
+  browser whose cells are `AXTextField`s (e.g. `AGENTS.md`/`*.txt`); `_dialog_clean` picked such a
+  cell as "Textbox: Save As" when the browser came first in the tree. Fixed: the field picker
+  prefers `identifier == "saveAsNameTextField"` and `_dialog_clean` ignores the `AXBrowser` subtree.
+  Real sample now yields `{'#1': 'Textbox: Save As = Untitled.txt', '#2': 'Button: Cancel',
+  '#3': 'Button: Save'}`.
+- Tests: `tests/mac/ tests/conformance/` **97 passed** (89 in tests/mac incl. 3 new real-sample
+  tests); offline `-m "not mac"` **256 passed, 79 skipped, 18 deselected**.
