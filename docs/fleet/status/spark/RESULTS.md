@@ -179,3 +179,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   (46 px bold), current team intent `attempt_objective` (52 px), game clock `2:30` (72 px), and 7 call rows
   with served model `deepseek-v4p1-flash-1214-ultrafast`, tokens, cost ($0.000157-$0.000415) and ms
   (917-1,056). Hero name now shown as "Void Spirit" instead of the raw GSI name.
+
+## SLOOP12 (SLOOP12): held-out Linux tasks, fifth check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 5,669; median wall 12.73 s (l04 3,891 / 8.31 s; l05 7,447 / 17.16 s).
+  Fifth consecutive 2/2 on the held-out pair. Main unchanged.
