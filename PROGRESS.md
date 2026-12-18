@@ -5,6 +5,27 @@
 
 ## Summary for Franco
 
+**End of Day 3 (hub, Fri 18 Dec, 06:30-20:00):** Mirx is published on `main` at `https://github.com/francolinx/mirx`; the hub
+packages H00-H13 and the hub loop (HLOOP01-HLOOP66+) are done and pushed. **Franco's morning priority change is built**: live
+mode is the main path (changed frames stream to Nexus while a task runs, newest frame only, on by default, with the Live $/min
+tile and each task's measured first-action time in the cockpit); voice streams speech and acts on the first safe command while
+keeping the correction rule ("Click A. No, wait, click B" clicks only B; a local speech-to-text helper is allowed for
+transcription only and every decision goes through Nexus `auto`); **first action from the end of speech: 869-973 ms median
+(latest 10-run sample 869 ms, p90 924), 100% success**, measured with a scripted recognizer and shown on screen; real-app mode
+(`--real`, typed `I AM AT THE KEYBOARD` confirmation, approvals always asked, replay off for send/delete/pay; Windows Word /
+Excel / Outlook adopted and left open, Mac TextEdit / Calculator, iPhone Mirroring behind `--allow-iphone-mirror`) is the
+product path. **All three machines merged and green on their own hardware:** Windows laptop (204 passed, 151 skipped; demo
+check PASS; clean-install PASS from a fresh clone), Mac Mini (Accessibility granted, conformance 8/8, desktop first-action
+1,292 ms median, tuning 12/12, h12 3/3), DGX Spark (Linux conformance 8/8, held-out pair 2/2 repeated, live mode on Linux,
+Dota bridge end-to-end PASS on the simulator, Lua harness sandboxed). Latest results: tuning **58/59** (all 53 text tasks
+pass; picture p4 flake) and held-out **12/12** on the last run (11/12 or 12/12 across runs; text 10/10 throughout). Rubric
+self-score 94/100. **Needs you:** the ordered list is `docs/fleet/WITH_FRANCO.md` — grant nothing more on the Mac (done),
+put `FLEET_TOKEN`/`FLEET_URL` in the Mac's `.env` to join the fleet, delete seven probe files in the Mac's `~/Documents`,
+delete the stray placeholder file next to the project folder, record the demo from `docs/DEMO_SCRIPT.md`, confirm MIT, and
+fill the entry form from `docs/SUBMISSION.md`.
+
+## Summary for Franco
+
 **Day 3 (hub, Fri 18 Dec, 06:30 -> stop 20:00):** the project is now **Mirx** (`src/mirx`, package `mirx`). **Published** to
 `https://github.com/francolinx/mirx` (`main`); **contract ready** (guards, conformance suite, mac/linux runner kinds). All hub
 packages H00-H13 are done and in the Day 3 table below; the hub loop is running (table further down). **Franco's morning
@@ -100,6 +121,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP66 | No new machine commits. | End-of-day Summary for Franco written at the top of this file (priority change built, three machines merged and green, latest numbers, ordered Needs-you list). | - |
 | HLOOP65 | No new machine commits. | None. | **Held-out 12/12** (text 10/10, picture p7 and p8 pass; 9,413 tokens/task with live frames streaming, median wall 5.06 s). |
 | HLOOP64 | No new machine commits. | Full suite on the laptop after all merges: **204 passed, 151 skipped**. | - |
 | HLOOP63 | Merged machine/spark 43b8232 (S60-S61: merge HLOOP61, full suite 248 passed / 107 skipped on Linux; conformance 8 passed; dota_start --sim PASS). | None. | - |
