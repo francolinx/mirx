@@ -253,7 +253,10 @@ def _open_save_sheet(be: FakeBackend, app: FakeApp) -> None:
 def make_textedit_app(pid: int) -> FakeApp:
     text_area = FakeEl("AXTextArea", value="", frame=(120, 160, 560, 400), settable=("AXValue", "AXFocused"))
     window = FakeEl("AXWindow", title="Untitled", frame=(100, 100, 600, 500), wid=1000 + pid,
-                    children=[FakeEl("AXScrollArea", frame=(110, 140, 580, 440), children=[text_area])])
+                    children=[FakeEl("AXGroup", description="Toolbar", children=[
+                        FakeEl("AXButton", title="Show Fonts", actions=("AXPress",), frame=(560, 110, 90, 24))]),
+                        FakeEl("AXScrollArea", frame=(110, 140, 580, 440),
+                               children=[text_area])])
 
     def on_key(be, p, keycode, flags):
         if keycode == 1 and flags & CMD_FLAG:          # cmd+s

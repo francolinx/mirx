@@ -545,3 +545,67 @@ def test_suite_loads_the_mac_tasks_on_macos_only():
         assert {"t54", "t55", "t56", "t57"} <= ids
         assert {"h11", "h12"} <= {t.id for t in suite.tasks_for("heldout")}
         assert all(t.agent == "mac" for t in suite.TASKS if t.id in {"t54", "t57", "h11", "h12"})
+
+
+# ---------- extra guard coverage (loop hardening) ----------
+
+def test_keys_go_only_to_the_owned_process_when_two_apps_are_open():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    agent.act(parse('open "Calculator"'))
+    assert len(agent.allowed_pids) == 2
+    calc_pid = agent._win_pids[agent._active]
+    agent.act(parse("press cmd+a"))
+    keys = [e for e in backend.events if e[0] == "key"]
+    assert len(keys) == 1 and keys[0][1] == calc_pid             # the active owned app only
+    textedit_pid = next(p for p in agent.allowed_pids if p != calc_pid)
+    assert all(e[1] != textedit_pid for e in keys)
+    agent.close()
+
+
+def test_a_sheet_is_observed_even_when_another_app_is_active():
+    agent, backend = new_agent()
+    open_sheet(agent)
+    agent.act(parse('open "Calculator"'))
+    # the TextEdit window still has its sheet; observe prefers the dialog surface
+    obs = agent.observe()
+    assert obs["app"] == "TextEdit dialog"
+    assert any(l.startswith("Textbox: Save As") for l in obs["elements"].values())
+    # typing into the sheet from here still obeys the save guard
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse('type #1 "/tmp/outside.txt"'))
+    agent.close()
+
+
+def test_typing_into_a_non_text_element_in_a_regular_window_is_refused():
+    agent, _ = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    obs = agent.observe()
+    button = ref(obs, "Button: Show Fonts")
+    with pytest.raises(RuntimeError, match="not a text field"):
+        agent.act(parse(f'type {button} "17+25="'))
+    agent.close()
+
+
+def test_launch_works_with_a_synthetic_window_id_when_no_cg_window_matches():
+    agent, backend = new_agent()
+    backend.window_id = lambda pid, w: None
+    agent.act(parse('open "TextEdit"'))
+    wid = next(iter(agent.owned))
+    assert wid >= 0x40000000 and agent.is_allowed(wid)
+    obs = agent.observe()
+    assert obs["app"] == "TextEdit" and obs["elements"]
+    agent.close()
+    assert agent.owned == {}
+
+
+def test_scroll_and_wait_do_nothing_and_goto_is_refused():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    before = len(backend.events)
+    agent.act(parse("scroll down"))
+    agent.act(parse("wait 0"))
+    assert len(backend.events) == before
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse('goto "https://example.com"'))
+    agent.close()
