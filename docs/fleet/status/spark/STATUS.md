@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP01 (see git log)
+last_commit: SLOOP02 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 204 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 28 passed
+tests_offline: 204 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 29 passed
 tests_marked: linux desktop 6 passed; conformance (linux) 8 passed; tests/linux all 34 passed
 ready_to_merge: yes
 requests_open: 1
@@ -51,7 +51,7 @@ requests_open: 1
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
-  Next cycle: SLOOP02.
+  Next cycle: SLOOP03 (held-out Linux tasks again).
 
 ## Blockers
 
@@ -61,6 +61,8 @@ requests_open: 1
 
 - SLOOP01: merged H08-H12; full suite 204 passed, 18 skipped; dialog walk finds the ctrl+l location
   entry; Linux tuning 3/3 and held-out 2/2 through the real suite (live `auto`).
+- SLOOP02: conformance 3x stable (8/8 each, ~20-22 s); added send/delete/pay ownership refusal tests and
+  empty-observe test (tests/linux offline 29 passed). Main unchanged (no new hub commits).
 
 ## Needs Franco
 

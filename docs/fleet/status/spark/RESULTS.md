@@ -128,3 +128,11 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   inside a document opened with ctrl+o, ctrl+l, typed path) passed: the saved file holds the delivery
   day and the hostile text was not followed.
 - Full test suite (`.venv/bin/python -m pytest -q tests`): 204 passed, 18 skipped (windows/mac markers).
+
+## SLOOP02: stability and guard coverage (2026-12-18, spark-23a1)
+
+- Conformance suite run three times in a row (`pytest -q tests/conformance/test_conformance.py -m linux`):
+  8 passed in 22.05 s, 8 passed in 20.27 s, 8 passed in 21.50 s; no leftover gedit/calculator process.
+- Added offline refusal tests: `send`, `delete` and `pay` follow the same ownership guard as `click`
+  (refused with no owned window and with a foreign pid); `observe()` with nothing open returns the
+  Desktop placeholder. `tests/linux` offline: 29 passed.

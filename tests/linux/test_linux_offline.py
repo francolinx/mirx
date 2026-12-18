@@ -329,3 +329,26 @@ def test_open_dialog_after_ctrl_l_exposes_the_location_field():
     assert labels.count("Textbox: File name") == 1
     assert "Button: Open" in labels and "Button: Cancel" in labels
     assert len(labels) == 3          # no file-list noise (Up Path, folder toggles) leaks in
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_send_delete_pay_verbs_follow_the_same_ownership_guard_as_click():
+    agent = L.LinuxAgent()
+    assert agent.observe() == {"app": "Desktop", "elements": {},
+                               "text": "No app open. Allowed apps: gedit (text editor), Calculator."}
+    with pytest.raises(RuntimeError, match="no window launched"):
+        agent.act(parse("send #1"))
+    with pytest.raises(RuntimeError, match="no window launched"):
+        agent.act(parse("delete #1"))
+    with pytest.raises(RuntimeError, match="no window launched"):
+        agent.act(parse("pay #1"))
+    agent.owned = {123: "gedit"}
+    agent.allowed_apps = {"gedit"}
+    agent._alive_pids = lambda: [123]
+    agent._active_pid = lambda: 123
+    agent.is_allowed = lambda p: True
+    agent._find_app = lambda p: None
+    agent._refs = {"#1": (999, object(), "Button")}
+    for verb in ("send", "delete", "pay"):
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(f"{verb} #1"))
