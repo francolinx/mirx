@@ -452,3 +452,25 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 6,627; median wall 18.42 s (l04 3,014 / 11.93 s; l05 10,240 / 24.91 s).
 - Merged HLOOP47 (64f9327, docs only: RESULTS live-mode row, PROGRESS).
+
+## S55: merge HLOOP51 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (ede2295, HLOOP51; hub merged machine/spark at c36ae91). NOTES_FOR_SPARK unchanged.
+- Full suite: 247 passed, 107 skipped.
+
+## S56: longer Dota simulator match (2026-12-18, spark-23a1)
+
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18786 --strategy-interval 5 --tick 2 --ticks 14`
+  (live `auto`): **DOTA BRIDGE E2E: PASS**. 7 model decisions (1.344-2.610 s) + 7 cached, 0 fallbacks;
+  intents farm -> retreat -> group -> attempt_objective; dire towers 9 -> 7; `runs/dota_intent.json`
+  last wrote `attempt_objective`.
+
+## S57: Lua bridge clock fallback fix (2026-12-18, spark-23a1)
+
+- Bug: `M.Think()` read `GetGameTime()` with default 0 for the 5 s rate limit; a bot script without that
+  global would make one call and then never again. Fix: `game_now()` tries `GetGameTime()`, then
+  `GetBot():GetGameTime()`, then `os.time()`; `build_state` uses it too.
+- `tests/linux/lua_bridge_harness.lua` on Lua 5.1.5 and 5.4: **LUA BRIDGE OK: 12 HTTP calls checked**
+  (new test 14: bot clock drives the state clock, rate limit under and over 5 s).
+- `MIRX_LUA=<lua5.1.5> pytest tests/linux/test_dota_lua.py tests/linux/test_dota_bridge_e2e.py
+  tests/linux/test_dota_start.py`: 15 passed.

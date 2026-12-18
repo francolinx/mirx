@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S54 (see git log)
+last_commit: S57 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 247 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,18 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S57: fixed `strategy_bridge.lua` when `GetGameTime()` is missing: the 5 s rate limit used a
+  constant 0 clock, so only the first call ever ran. New `game_now()` falls back to the bot's
+  `GetGameTime()` and then `os.time()`; used for both the state clock and the rate limit. Harness
+  test 14 added (LUA BRIDGE OK: 12 HTTP calls checked on Lua 5.1.5 and 5.4).
+
+- S56: longer Dota simulator match (14 ticks): PASS; 7 model decisions (1.34-2.61 s, farm -> retreat ->
+  group -> attempt_objective), 7 cached, 0 fallbacks; dire towers 9 -> 7; `runs/dota_intent.json` holds
+  the last decision.
+
+- S55: merged HLOOP51 (main ede2295; hub merged machine/spark c36ae91; no new Spark requests). Full suite
+  247 passed, 107 skipped.
 
 - S54: held-out Linux tasks **2/2** (l04 3,014 tok / 11.93 s; l05 10,240 tok / 24.91 s; median 18.42 s).
   Merged HLOOP47 (main 64f9327, docs-only RESULTS/PROGRESS change).

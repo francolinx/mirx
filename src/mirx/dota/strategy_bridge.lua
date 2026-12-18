@@ -38,6 +38,22 @@ local function safe(fn, default)
     return default
 end
 
+-- Game clock in seconds: GetGameTime(), else the bot's own clock, else wall time if the script has os.time.
+local function game_now()
+    local t = safe(function() return GetGameTime() end, nil)
+    if t == nil then
+        local bot = safe(function() return GetBot() end, nil)
+        t = safe(function() return bot:GetGameTime() end, nil)
+    end
+    if t == nil then
+        local os_lib = rawget(_G, "os")
+        if type(os_lib) == "table" and type(os_lib.time) == "function" then
+            t = safe(function() return os_lib.time() end, nil)
+        end
+    end
+    return tonumber(t) or 0
+end
+
 local function json_escape(s)
     return tostring(s):gsub('\\', '\\\\'):gsub('"', '\\"')
 end
@@ -50,8 +66,7 @@ local function build_state()
     local my_team = safe(function() return bot and bot:GetTeam() or GetTeam() end, radiant)
     local enemy = (my_team == dire) and radiant or dire
 
-    local clock = math.floor(safe(function() return GetGameTime() end,
-                             safe(function() return bot:GetGameTime() end, 0)))
+    local clock = math.floor(game_now())
     local function alive(team)
         local v = safe(function() return GetTeamPlayersAlive(team) end, 5)
         if type(v) == "table" then return #v end
@@ -125,7 +140,7 @@ end
 
 -- Call from the bot's think/desire functions (team_desires.lua calls it). Rate-limited by game clock.
 function M.Think()
-    local now = safe(function() return GetGameTime() end, 0)
+    local now = game_now()
     if now - last_call < INTERVAL then return last_intent end
     last_call = now
     local word = post_state(build_state())
