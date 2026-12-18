@@ -6,8 +6,8 @@
 ## Summary for Franco
 
 **Day 3 (hub, Fri 18 Dec, 06:30 -> stop 20:00):** the project is now **Mirx** (`src/mirx`, package `mirx`, 133 tests pass, demo
-check PASS on port 8865). Hub packages H00-H13 are tracked in the Day 3 table below; the publication state and anything needing
-you are under **Needs Franco**.
+check PASS on port 8865). **Published**: `main` pushed to `https://github.com/francolinx/mirx` at bf3a705 (H02). Hub packages
+H00-H13 are tracked in the Day 3 table below; anything needing you is under **Needs Franco**.
 
 **Day 2 (resumed 13:27, stop 20:00).** Your six items are done and committed (FIX01-FIX06, details in the Day 2 table below):
 save-path guard (file dialogs confirm only paths inside `runs/`), narrowed Windows allow-list (no frame-host blanket; Calculator
@@ -61,7 +61,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | Package | Status | Commit | Notes |
 | --- | --- | --- | --- |
 | H00 resume and tidy | done | 0f9d6d9 | Nexus check: connection on, Fireworks, model auto. Port 8765 idle (no pid file), no leftover sandbox processes. Offline tests 133 passed. `run_overnight.ps1` resumes with the hub prompt; `MASTER_PROMPT.md` is a pointer. |
-| H02 publish to GitHub | in progress | (this commit) | `scripts/secret_scan.py`: exact .env values vs full history -> 0 hits; `--patterns` -> 0 random-looking, 21 placeholder hits (tests/docs: `test-token`, `<token>`, `sk-abc...` test string, script `?token=` URLs). `.env` never committed; no vendor/runs/.venv/.claude/db/pid/log tracked; `.claude/` added to `.gitignore`. |
+| H02 publish to GitHub | done | bf3a705 | **Published** to `https://github.com/francolinx/mirx` (private), branch `main`; pushed 07:0x with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never`.  `scripts/secret_scan.py`: exact .env values vs full history -> 0 hits; `--patterns` -> 0 random-looking, 21 placeholder hits (tests/docs: `test-token`, `<token>`, `sk-abc...` test string, script `?token=` URLs). `.env` never committed; no vendor/runs/.venv/.claude/db/pid/log tracked; `.claude/` added to `.gitignore`. |
 | H01 rename to Mirx | done | 2169916 | `git mv src/fleetdive src/mirx`; fleetdive/Fleetdive -> mirx/Mirx in 55 tracked text files (AGENTS.md, CLAUDE.md, docs/fleet/ untouched). pyproject name mirx + extras mac/linux/frames. Reinstalled editable; old fleetdive dist uninstalled. 133 tests pass (incl. browser + Windows marked); demo.ps1/demo_check/stop on 8865 PASS. README + RESULTS rename note. |
 
 ## Work packages
