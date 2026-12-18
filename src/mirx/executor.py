@@ -11,6 +11,7 @@ The planner loop is multi-step: observe, plan a few commands, act, observe again
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Callable, Iterable
 
@@ -45,6 +46,10 @@ def run_task(
     risky: Callable[[Command, dict], bool] | None = None,
     on_step: Callable[[dict], None] | None = None,
     progress_check: Callable[[str, list[str]], bool] | None = None,
+    timing: dict | None = None,
+    t_submit: float | None = None,
+    early_obs: dict | None = None,
+    t_observed: float | None = None,
 ) -> dict:
     """Run one task. `dry_run=True` logs what would happen and touches nothing.
 
@@ -52,7 +57,26 @@ def run_task(
     (typing the same text again, re-opening the same file), ask (up to four times per task) whether the executed
     commands already complete the task; if so, finish instead of looping."""
     task_id = task_id or uuid.uuid4().hex[:10]
-    obs = agent.observe()
+    # First-action timestamps (H05): wall-clock times for the ledger, merged as they become known.
+    timing = timing if timing is not None else {}
+    if t_submit is not None:
+        timing.setdefault("t_submit", t_submit)
+    if hasattr(planner, "timing"):
+        planner.timing = timing
+
+    def rec(**kw):
+        if timing:
+            kw["timing"] = dict(timing)
+        return ledger.record(**kw)
+
+    have_obs = False
+    if early_obs is not None:
+        obs = early_obs                     # observed before the task arrived (level 3+, re-checked before acting)
+        timing.setdefault("t_observed", t_observed or time.time())
+        have_obs = True                     # the first planner call can use it as it stands
+    else:
+        obs = agent.observe()
+        timing.setdefault("t_observed", time.time())
     app = obs.get("app")
     source, lines = "planner", None
 
@@ -69,7 +93,7 @@ def run_task(
                 source, lines = "replay", saved
                 replay_steps = store.steps_of(intent, app)
             else:
-                ledger.record(task_id=task_id, kind="gate", command="replay",
+                rec(task_id=task_id, kind="gate", command="replay",
                               note="saved skill no longer matches the screen; replanning")
 
     done, blocked, executed, used = False, None, [], {}
@@ -96,7 +120,9 @@ def run_task(
     rounds = max_rounds
     for round_no in range(rounds):
         if lines is None:
-            obs = agent.observe()
+            if not have_obs:
+                obs = agent.observe()
+            have_obs = False
             obs = dict(obs, history=history, seen=list(seen[-2:]))
             lines = planner(intent, obs)
         stop_round = False
@@ -104,6 +130,7 @@ def run_task(
         got_any = False
         for line in lines:
             got_any = True
+            timing.setdefault("t_first_line", time.time())
             if steps >= max_steps:
                 blocked = "step limit reached"
                 stop_round = True
@@ -111,7 +138,7 @@ def run_task(
             try:
                 cmd = parse(line)
             except ParseError as exc:
-                row = ledger.record(task_id=task_id, kind="gate", command=line,
+                row = rec(task_id=task_id, kind="gate", command=line,
                                     gate="block: unparseable", note=str(exc))
                 step(row)
                 failures += 1
@@ -129,7 +156,7 @@ def run_task(
                                    element_label=live.get("elements", {}).get(cmd.target or ""))
             if verdict.decision == "confirm":
                 ok = approve(cmd, verdict.rule)
-                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
+                row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
                                     note="approved" if ok else "denied")
                 step(row)
                 if not ok:
@@ -137,14 +164,14 @@ def run_task(
                     stop_round = True
                     break
             elif verdict.decision == "block":
-                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate=verdict.label)
+                row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate=verdict.label)
                 step(row)
                 blocked = verdict.rule
                 stop_round = True
                 break
             elif risky is not None and cmd.verb not in ("done", "wait") and risky(cmd, live):
                 ok = approve(cmd, "decider flagged this as risky")
-                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
+                row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
                                     note="approved (risky)" if ok else "denied (risky)")
                 step(row)
                 if not ok:
@@ -154,7 +181,7 @@ def run_task(
 
             if cmd.verb == "done" and (cmd.text or "").strip().lower().startswith(("cannot", "can't", "unable")):
                 # the planner says it could not do the task: report it, never save it as a skill
-                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
                                     note="planner could not do the task")
                 step(row)
                 blocked = f"could not do it: {(cmd.text or '').strip()[:120]}"
@@ -164,7 +191,7 @@ def run_task(
                 if confirm_done is not None and done_rejections < 2:
                     if not confirm_done(intent, agent.observe()):
                         done_rejections += 1
-                        row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw,
+                        row = rec(task_id=task_id, kind="gate", command=cmd.raw,
                                             gate="allow", note="decider says not done yet; continuing")
                         step(row)
                         history.append("(done rejected: task not finished yet)")
@@ -182,7 +209,7 @@ def run_task(
                 live_label = live.get("elements", {}).get(ref) or ""
                 if ref and live_label.split(" = ")[0] != (want or "").split(" = ")[0]:
                     # The screen changed under the saved skill: stop replaying, ask the planner.
-                    row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw,
+                    row = rec(task_id=task_id, kind="gate", command=cmd.raw,
                                         gate="allow",
                                         note="saved skill no longer matches the screen; replanning")
                     step(row)
@@ -191,7 +218,7 @@ def run_task(
             if cmd.element is not None:
                 used[cmd.target] = live.get("elements", {}).get(cmd.target, "")
                 if cmd.target not in live.get("elements", {}):
-                    row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw,
+                    row = rec(task_id=task_id, kind="gate", command=cmd.raw,
                                         gate="block: stale element",
                                         note=f"{cmd.target} not in current observation")
                     step(row)
@@ -208,7 +235,7 @@ def run_task(
                     and len(executed) >= 4 and cmd.verb in ("type", "press", "open") and cmd.raw in executed):
                 progress_checks += 1
                 finished = progress_check(intent, list(annotated))
-                row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
                                     note="repeat of earlier work; decider: " + ("task already complete" if finished
                                                                                  else "not complete, continuing"))
                 step(row)
@@ -222,7 +249,7 @@ def run_task(
                 try:
                     agent.act(cmd)
                 except RuntimeError as exc:
-                    row = ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
+                    row = rec(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
                                         note=f"failed: {exc}")
                     step(row)
                     failures += 1
@@ -238,7 +265,8 @@ def run_task(
                     history.append(f"(that failed: {cmd.raw} -> {str(exc)[:120]}; look at the screen again)")
                     stop_round = replan = True
                     break
-            row = ledger.record(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
+            timing.setdefault("t_first_action", time.time())
+            row = rec(task_id=task_id, kind=kind, command=cmd.raw, gate="allow",
                                 note="dry-run" if dry_run else None)
             step(row)
             executed.append(cmd.raw)
@@ -260,7 +288,7 @@ def run_task(
                     if stepwise and progress_check is not None and progress_checks < 4:
                         progress_checks += 1
                         if progress_check(intent, list(annotated)):
-                            step(ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                            step(rec(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
                                                note="repeated command; decider: task already complete"))
                             done = stop_round = True
                             break
@@ -280,7 +308,7 @@ def run_task(
                     if progress_check is not None and progress_checks < 4:
                         progress_checks += 1
                         if progress_check(intent, list(annotated)):
-                            row = ledger.record(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                            row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
                                                 note="back and forth; decider: task already complete")
                             step(row)
                             done = stop_round = True
