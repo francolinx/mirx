@@ -2,10 +2,10 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP13 (save-panel observation shows full target path: t54 3/3, h12 3/3, h11 0/3 planner behavior)
+last_commit: MLOOP14 (merge main b78b977; tuning 12/12; save-panel navigation polls with settle; 92 mac+conformance, 253 offline)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 252 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_offline: 253 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
 tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 92 passed (84 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
 ready_to_merge: yes
 requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac desktop picture mode)
@@ -83,6 +83,10 @@ requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac
   t54 3/3 (11–16 s); held-out h12 3/3, h11 0/3 (planner re-opens the vendor note after cmd+n
   instead of typing into the new owned active document — probed real: 2 owned windows, active is
   Untitled). Tests: mac+conformance 92 passed; offline 252 passed, 79 skipped.
+
+- **MLOOP14 (2026-12-18 ~12:40–12:50 EST): merge main b78b977; tuning 4/4 x3 (12/12); save-panel
+  navigation made robust (settle + poll each step; one flaky real failure under load fixed); tests
+  92 mac+conformance (twice), 253 offline.
 
 ## In progress
 
