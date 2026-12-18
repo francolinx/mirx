@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP15 (held-out 1/2, 0/2, 1/2; desktop first-action 6/6 median 1488 ms p90 1812 ms; preflight exits 0)
+last_commit: MLOOP16 (merge main b17ba51; hub #7 PICTURE prompt merged; picture-mode probe recorded; 92 mac+conformance, 253 offline)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 253 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
 tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 92 passed (84 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
 ready_to_merge: yes
-requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac desktop picture mode)
+requests_open: 0 (items 1-7 answered on main)
 
 # Mac builder status
 
@@ -91,6 +91,10 @@ requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac
 - **MLOOP15 (2026-12-18 ~12:55–13:05 EST):** held-out 3 runs 1/2, 0/2, 1/2 (h12 2/3, h11 0/3 on
   planner behavior); desktop first-action 6/6, median 1488 ms, p90 1812 ms; `mac_preflight.py`
   exits 0; hub `tests/test_real_apps.py` 9 passed.
+
+- **MLOOP16 (2026-12-18 ~12:45 EST):** merged main b17ba51 (hub #7 PICTURE prompt); picture-mode
+  probe: live stream 84 captures / 1 frame sent / 1883 tokens / $0.00186708, planner did not solve
+  the Calculator task (clicks + refused `press`); tests 92 mac+conformance, 253 offline.
 
 ## In progress
 

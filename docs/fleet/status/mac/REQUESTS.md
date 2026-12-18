@@ -87,3 +87,9 @@ through the real runner (24 live frame calls in 6 tasks, $0.025759).
    `open \"Calculator\"` launches the allowed app; then click #N at the listed coordinates." Meanwhile
    text tasks are the Mac live-mode path (live frames stream alongside text observation) and are
    measured in RESULTS.md.
+
+## Status 2026-12-18 12:46 EST (after merging main at b17ba51)
+
+Item 7 was answered on main (PICTURE prompt now allows `open "<allowed app>"` on a desktop picture
+screen) and merged. Probe after the change is in RESULTS.md (MLOOP16): live capture/change gate
+work; the picture planner still does not solve the Calculator task (clicks + a refused `press`).

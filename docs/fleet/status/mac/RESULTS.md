@@ -335,3 +335,17 @@ and the folder from the navigation).
 - `scripts/mac/mac_preflight.py` now exits **0** (Accessibility PASS, Screen Recording PASS,
   FIREWORKS_API_KEY/NEXUS_BASE_URL present, FLEET_TOKEN empty, FLEET_URL missing, nexus Connection
   on, Model auto). Hub `tests/test_real_apps.py`: 9 passed.
+
+## MLOOP16 — merge main b17ba51; hub answered #7 (PICTURE prompt); picture-mode probe (2026-12-18 ~12:45 EST)
+
+- Merged `origin/main` at b17ba51 (HLOOP35–36; hub merged mac MLOOP13–14; `planner.PICTURE` now
+  says a desktop `open "<allowed app>"` launches the allow-listed app). Tests after merge:
+  `tests/mac/ tests/conformance/` **92 passed**; offline `-m "not mac"` **253 passed, 79 skipped,
+  16 deselected**.
+- Picture/live probe after the prompt change (`MacAgent(router, observe="image")`, live `auto`,
+  "Open Calculator and compute 17 + 25."): live stream ran (84 captures, **1 frame sent**, 1883
+  tokens, $0.00186708, 1 error); the planner emitted `open "Calculator"` (worked), then 7 clicks on
+  picture refs and `press enter` (refused: picture mode only supports click/type), did not solve
+  the task. The capture/scale is right (Calculator window 230x408 points, captured PNG 230x408, so
+  scale 1.0). Picture-mode planning on a desktop window remains a model/prompt limit; text
+  observation + live frames is the measured Mac path (MLOOP12/15).
