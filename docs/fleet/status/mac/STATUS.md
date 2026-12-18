@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP17 (tuning 4/4 x3 = 12/12; held-out 1/2 x3: h12 3/3, h11 0/3 planner limit)
+last_commit: MLOOP19 (launch waits trimmed: desktop first-action 6/6 median 1292 ms p90 1335 ms; 94 mac+conformance, 253 offline)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 253 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 92 passed (84 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
+tests_offline: 253 passed, 79 skipped, 18 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 94 passed (86 in tests/mac incl. 8 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
 ready_to_merge: yes
 requests_open: 0 (items 1-7 answered on main)
 
@@ -99,19 +99,33 @@ requests_open: 0 (items 1-7 answered on main)
 - **MLOOP17 (2026-12-18 ~12:50–13:00 EST):** tuning 4/4 x3 (12/12, t54 11–17 s); held-out 1/2 x3
   (h12 3/3, h11 0/3 — planner alternates open vendor note / cmd+n).
 
+- **MLOOP18 (2026-12-18 ~13:00 EST):** two more real desktop tests in `tests/mac/test_mac_desktop.py`
+  (open a file inside runs/ loads its text; cmd+n opens a second owned, active window). Full
+  `tests/mac/ tests/conformance/` 94 passed (8 clean runs after one unnamed flake in a first full
+  run); offline 253 passed, 79 skipped, 18 deselected.
+
+- **MLOOP19 (2026-12-18 ~13:10 EST):** launch waits trimmed again (Calculator launch 509–565 ms,
+  TextEdit 325–337 ms); desktop first-action 6/6, median 1292 ms, p90 1335 ms (was 1488/1812).
+  Tests 94 mac+conformance, 253 offline.
+
 ## In progress
 
-- Mac loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Remaining per Franco's Mac priority:
-  first-action speed on the Mac (desktop ttfa 2112 ms median vs < 1 s target; live mode needs the
-  hub wiring of REQUESTS item 6 before a live-mode task measurement is possible), keep iPhone
-  Mirroring ready behind `--allow-iphone-mirror`, and keep `ready_to_merge` truthful (yes: all
-  mac-marked tests and the 8 conformance scenarios pass on the real Mac).
+- Mac loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. State at MLOOP18 (2026-12-18 ~13:00
+  EST): all hub requests #1–#7 answered and merged; live mode works on Mac text tasks through the
+  real runner (live frames stream alongside the text observation; `--observe image` for picture
+  mode); desktop first-action median ~1.5 s (6/6 in the latest run, 1488 ms, p90 1812 ms; < 1 s
+  target not met on desktop tasks); tuning 12/12 in the last three runs (t54 11–17 s); held-out
+  h12 3/3, h11 0/3 (planner alternates open vendor note / cmd+n — a model limit, not tuned on).
+  Remaining loop work: merge `origin/main` each cycle and read NOTES_FOR_MAC.md, rerun tuning and
+  held-out (every third cycle), keep iPhone Mirroring ready behind `--allow-iphone-mirror`, keep
+  `ready_to_merge` truthful (yes: 94 passed in tests/mac + conformance on the real Mac).
 
 ## Blockers
 
-- None for the Mac agent itself. h11 (held-out injection task) cannot pass under the current guards:
-  opening an existing file needs cmd+o, which `guards.chord_allowed(keys, "mac")` refuses, and
-  `open "TextEdit"` only launches the app. Requested from the hub (REQUESTS item 4).
+- None for the Mac agent itself. Held-out h11 does not pass yet: the guard allows opening the
+  fixture (`open "TextEdit" "<abs path inside runs/>"`) and the new document window is owned and
+  active after `cmd+n`, but the planner re-opens the vendor note instead of typing into the new
+  document. Recorded honestly; not tuned on.
 
 ## Needs Franco
 
@@ -145,10 +159,12 @@ requests_open: 0 (items 1-7 answered on main)
 
 A fresh session: read this file, `docs/fleet/MAC_PROMPT.md`, `AGENTS.md`, `docs/fleet/CONTRACT.md`,
 `docs/fleet/MAC_PLAN.md`, `docs/fleet/LIVE_LOOP.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md`
-after merging `origin/main`. `ready_to_merge: yes`; all mac-marked tests and the 8 hub conformance
-scenarios pass on the real Mac (`.venv/bin/python -m pytest -q tests/mac/ tests/conformance/`).
-Next work is Franco's Mac priority: live mode (`observe="image"` + `frames.LiveStream`, `start_live`/
-`stop_live` on `MacAgent` using the owned-window capture provider) and first-action speed on Mac
-tasks; then keep the loop (merge main, read NOTES_FOR_MAC.md, commit as `MLOOPnn`, push
-`machine/mac`). Never touch `docs/figures/cockpit_fleet_390.png` (tests regenerate it; revert before
-committing).
+after merging `origin/main`. `ready_to_merge: yes`; `.venv/bin/python -m pytest -q tests/mac/
+tests/conformance/` -> 94 passed on the real Mac (8 real desktop tests + 8 hub conformance
+scenarios); `-m "not mac"` -> 253 passed, 79 skipped, 18 deselected. `scripts/mac/mac_preflight.py`
+exits 0. Next loop cycles: merge `origin/main` and read NOTES_FOR_MAC.md; run
+`.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57 --no-write` and
+`--set heldout --only h11,h12 --no-write`; `scripts/mac/first_action_desktop_mac.py --runs 6`;
+`scripts/mac/live_desktop_mac.py`; `scripts/mac/fleet_of_one.py`. Commit as `MLOOPnn` and push
+`machine/mac`. Never touch `docs/figures/cockpit_fleet_390.png` (tests regenerate it; revert with
+`git checkout -- docs/figures/cockpit_fleet_390.png` before committing). Never print `.env`.
