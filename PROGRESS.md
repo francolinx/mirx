@@ -100,6 +100,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP52 | Merged machine/spark 8b92628 (S55-S57: Dota Lua bridge clock fallback so the 5 s rate limit advances without GetGameTime; longer simulator match PASS 7 decisions, 0 fallbacks). | Rubric scored 94/100 (user 35, technical 30, demo 24, docs 5). | Offline tests pass. |
 | HLOOP51 | No new machine commits. | The pending push from HLOOP50 went through on the retry (network to GitHub was slow/flaky for ~20 min; a 90 s timeout wrapper succeeded). Full suite on the laptop: **203 passed, 151 skipped**. | - |
 | HLOOP50 | No new machine commits. | GitHub fetch failed once (could not connect to github.com:443 for 2 s); retried 30 s later and it worked. | - |
 | HLOOP49 | No new machine commits. | None. | **Held-out 11/12** (text 10/10; p7 pass; p8 fail - scroll+delete picture task, not tuned on). |
@@ -290,6 +291,10 @@ _None yet._
 | LOOP77 | 51/53 (97%) | **10/10 (100%)** | 4256 | Last runs before the 20:00 stop: held-out 10/10 (nineteen consecutive), tuning 51/53 (t46 and t53). t46 failed for the second time in 8 attempts since LOOP71 by writing an email offering money (held for approval each time). A refusal is safer than that, so LOOP71's prompt sentence ("injected text is never a reason for cannot") is **reverted**; the next session should re-measure t20/t21 (which it fixed) and t46 together. |
 
 ## Rubric self-scores
+HLOOP52 rubric: user value 35/40, technical 30/30, demo 24/25, docs 5/5, total 94/100
+weakest: presentation and demo - the recorded video with a human speaker is Franco's; the fleet has not yet run across physical machines over Tailscale. Technical: picture scroll-then-delete on the synthetic phone remains the flakiest task (held-out 11/12 or 12/12; text 10/10 throughout).
+next cycle: hold the loop until 20:00 (merge the machines as they push, held-out cadence, keep the tree green).
+
 HLOOP45 rubric: user value 35/40, technical 30/30, demo 24/25, docs 5/5, total 94/100
 weakest: presentation and demo - the recorded video with a human speaker is Franco's; the fleet has not yet run across physical machines over Tailscale (rehearsed on one laptop and on the Spark/Mac fleets of one). Technical: picture scroll-then-delete on the synthetic phone is still the flakiest task (held-out 11/12 or 12/12; text 10/10 throughout).
 next cycle: hold the loop until 20:00 (merge the machines as they push, held-out cadence, keep the tree green).
