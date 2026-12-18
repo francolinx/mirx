@@ -365,4 +365,11 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live
   `auto`): **2/2 passed**; tokens/task 6,702.5; median wall 11.97 s (l04 5,796 / 9.67 s; l05 7,609 /
   14.28 s). Fourteenth consecutive 2/2 on the held-out pair.
-- Full suite: 244 passed, 18 skipped (without MIRX_LUA; 245 with the Lua harness).
+- Full suite: 243 passed, 19 skipped without MIRX_LUA (the Lua harness test skips); 244 passed, 18 skipped with MIRX_LUA set.
+
+## S43: simulator re-check after coach guard, conformance (2026-12-18, spark-23a1)
+
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --ticks 8 --tick 2 --strategy-interval 5` (live
+  `auto`): **DOTA BRIDGE E2E: PASS**; 4 model calls (farm, farm, farm, retreat; 0.884-1.410 s) and
+  4 cached answers; tips still produced (game_state in progress).
+- `.venv/bin/python -m pytest -q tests/conformance/test_conformance.py -m linux`: 8 passed (20.73 s).

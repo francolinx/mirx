@@ -105,7 +105,11 @@ Valve example bots: .../game/dota/scripts/vscripts/bots_example       (present, 
    from the installed game, not from the wiki. `--check` confirms whether the folder and file exist.
 
 2. Start Dota 2 normally **[you]**. In the main menu the page should show posts arriving (`posts`
-   on `/status` and in the meta line under the clock).
+   on `/status` and in the meta line under the clock). If no posts arrive: check `--check` shows the
+   cfg file as present, check the `uri` line has the real `GSI_TOKEN` and port 8780, and check the
+   coach page is running on 8780 (`curl http://127.0.0.1:8780/status`). The snap-packaged Steam runs
+   Dota in the same network namespace as the desktop, so `127.0.0.1:8780` is reachable from the game;
+   this was not tested with the game open (Mirx never starts Dota).
 
 ## 3. Bot scripts **[you]**
 
