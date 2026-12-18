@@ -23,6 +23,7 @@ Setup for Franco: docs/SETUP_MAC.md.
 from __future__ import annotations
 
 import os
+import pathlib
 import re
 import time
 
@@ -58,6 +59,10 @@ SAFE_DIALOG_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "
 _PRESS_ROLES = {"AXButton", "AXCheckBox", "AXRadioButton", "AXMenuItem", "AXMenuBarItem",
                 "AXPopUpButton", "AXComboBox", "AXDisclosureTriangle", "AXMenuButton"}
 _CALC_ALLOWED = set("0123456789+-*/=.()% ")
+# Calculator's AXDescription words for its keys -> the symbol the same key shows (and the same
+# word the Windows/Linux agents and the conformance tests use, e.g. "+" and "=").
+_CALC_LABELS = {"add": "+", "subtract": "-", "multiply": "*", "divide": "/", "equals": "=",
+                "point": ".", "percent": "%"}
 # character -> (shift?, keycode) for `type #N "17+25="` in Calculator, like on Windows and Linux.
 _CALC_KEYS = {"=": (0, 24), "-": (0, 27), "/": (0, 44), ".": (0, 47),
               "+": (1, 24), "*": (1, 28), "(": (1, 25), ")": (1, 29), "%": (1, 23),
@@ -183,6 +188,20 @@ def _dialog_clean(tree: dict, max_elements: int = 60, refs: dict | None = None) 
     return {"app": app, "elements": elements, "text": "\n".join(dict.fromkeys(texts))[:1500]}
 
 
+def _tree_find(tree: dict, role: str | None = None, identifier: str | None = None,
+               title: str | None = None) -> dict | None:
+    """First node of a dumped tree matching the given role / AXIdentifier / title."""
+    if ((role is None or tree.get("role") == role)
+            and (identifier is None or tree.get("identifier") == identifier)
+            and (title is None or _clean(tree.get("title") or tree.get("description") or "") == title)):
+        return tree
+    for child in tree.get("children") or []:
+        found = _tree_find(child, role, identifier, title)
+        if found is not None:
+            return found
+    return None
+
+
 def _calculator_display(tree: dict) -> str | None:
     """The main Calculator display: the last numeric static text in the tree."""
     found: list[str] = []
@@ -227,6 +246,9 @@ class MacAgent:
         self._dialog_field: object | None = None
         self._dialog_labels: dict[str, str] = {}
         self._dialog_unreadable = False
+        self._sheet_el = None                    # the live AXSheet we are looking at
+        self._dialog_real = False                # macOS save panel (Where popup + browser)
+        self._dialog_dir: pathlib.Path | None = None   # folder the panel was navigated to
 
     # ---------- launch and ownership ----------
 
@@ -349,7 +371,8 @@ class MacAgent:
         if role is None:
             return None
         node: dict = {"role": str(role), "_el": el}
-        for key, attr in (("subrole", "AXSubrole"), ("title", "AXTitle"), ("description", "AXDescription")):
+        for key, attr in (("subrole", "AXSubrole"), ("title", "AXTitle"), ("description", "AXDescription"),
+                          ("identifier", "AXIdentifier")):
             v = backend.attr(el, attr)
             if v not in (None, ""):
                 node[key] = str(v)
@@ -373,12 +396,15 @@ class MacAgent:
 
     def observe(self) -> dict:
         backend = self.backend
+        prev_sheet = self._sheet_el
         self._refs = {}
         self._ref_frames = {}
         self._dialog_wid = None
         self._dialog_field = None
         self._dialog_labels = {}
         self._dialog_unreadable = False
+        self._sheet_el = None
+        self._dialog_real = False
         alive = [w for w in self.owned if self.is_allowed(w)]
         if not alive:
             return {"app": "Desktop", "elements": {},
@@ -395,12 +421,17 @@ class MacAgent:
         pid = self._win_pids.get(wid)
         if sheet is not None:
             self._dialog_wid = wid
+            self._sheet_el = sheet
+            same_sheet = prev_sheet is not None and backend.same_element(prev_sheet, sheet)
+            if not same_sheet:
+                self._dialog_dir = None
             tree = self._dump(sheet, 0, 8, 80)
             if tree is None or not tree.get("children"):
                 self._dialog_unreadable = True
                 return {"app": f"{app} dialog", "elements": {},
                         "text": "The dialog could not be read."}
             tree["app"] = f"{app} dialog"
+            self._dialog_real = _tree_find(tree, identifier="where popup") is not None
             refs: dict = {}
             obs = _dialog_clean(tree, refs=refs)
             for ref, el in refs.items():
@@ -432,6 +463,14 @@ class MacAgent:
             self._refs[ref] = (wid, el, role)
             self._ref_frames[ref] = backend.frame(el)
         if app == "Calculator":
+            # Real Calculator names its keys by word ("Add", "Equals"); show the symbol too.
+            for ref, label in list(obs["elements"].items()):
+                if not label.startswith("Button: "):
+                    continue
+                name = label[len("Button: "):]
+                sym = _CALC_LABELS.get(name.strip().lower())
+                if sym and sym not in name:
+                    obs["elements"][ref] = f"Button: {sym} ({name})"
             shown = _calculator_display(tree)
             if shown is not None:
                 obs["text"] += f"\nDisplay is {shown}"
@@ -493,7 +532,10 @@ class MacAgent:
                 return
             if v == "type":
                 el, _role = self._ref(cmd.target or "", wid)
-                self._set_text(el, pid, cmd.text or "")
+                if self._dialog_real:
+                    self._type_dialog_path(cmd.text or "")
+                else:
+                    self._set_text(el, pid, cmd.text or "")
                 self._sleep(0.3)
                 return
             if v in ("click", "send", "delete", "pay"):
@@ -603,6 +645,118 @@ class MacAgent:
             self.backend.post_key(pid, code, _MOD_FLAGS["shift"] if shift else 0)
             self._sleep(0.03)
 
+    # ---------- real macOS save panel (Where popup + folder browser) ----------
+
+    def _sheet_find(self, role: str | None = None, identifier: str | None = None,
+                    title: str | None = None):
+        """First live element under the open sheet matching role / AXIdentifier / title."""
+        backend = self.backend
+        if self._sheet_el is None:
+            return None
+
+        def walk(el, depth: int):
+            if el is None or depth > 12:
+                return None
+            ok_role = role is None or str(backend.attr(el, "AXRole") or "") == role
+            ok_id = identifier is None or str(backend.attr(el, "AXIdentifier") or "") == identifier
+            ok_title = title is None or _clean(backend.attr(el, "AXTitle") or "") == title
+            if ok_role and ok_id and ok_title:
+                return el
+            for child in backend.attr(el, "AXChildren") or []:
+                found = walk(child, depth + 1)
+                if found is not None:
+                    return found
+            return None
+
+        return walk(self._sheet_el, 0)
+
+    def _where_value(self) -> str | None:
+        where = self._sheet_find(identifier="where popup")
+        if where is None:
+            return None
+        return _clean(self.backend.attr(where, "AXValue") or "")
+
+    def _browser_item(self, name: str):
+        """The last-column browser cell whose text is `name`, if the save panel shows one."""
+        backend = self.backend
+        browser = self._sheet_find(role="AXBrowser")
+        if browser is None:
+            return None
+        found: list = []
+
+        def walk(el, depth: int):
+            if el is None or depth > 14 or len(found) > 300:
+                return
+            if str(backend.attr(el, "AXRole") or "") == "AXTextField":
+                if _clean(_scalar(backend.attr(el, "AXValue")) or "") == name:
+                    found.append(el)
+            for child in backend.attr(el, "AXChildren") or []:
+                walk(child, depth + 1)
+
+        walk(browser, 0)
+        return found[-1] if found else None
+
+    def _sheet_navigate(self, dir_path: pathlib.Path) -> bool:
+        """Move the save panel to `dir_path` (inside the home folder) using only accessibility
+        actions: Where popup -> home folder, then AXOpen each path component in the browser.
+        Returns True only when the panel's Where popup shows the expected folder at every step."""
+        backend = self.backend
+        if self._sheet_el is None:
+            return False
+        home = pathlib.Path.home().resolve()
+        try:
+            rel = dir_path.resolve().relative_to(home)
+        except ValueError:
+            return False
+        if self._sheet_find(role="AXBrowser") is None:
+            tri = self._sheet_find(identifier="NS_OPEN_SAVE_DISCLOSURE_TRIANGLE")
+            if tri is None or not backend.perform(tri, "AXPress"):
+                return False
+            self._sleep(0.8)
+        where = self._sheet_find(identifier="where popup")
+        if where is None or not backend.perform(where, "AXPress"):
+            return False
+        self._sleep(0.4)
+        home_item = self._sheet_find(role="AXMenuItem", title=home.name)
+        if home_item is None or not backend.perform(home_item, "AXPress"):
+            return False
+        self._sleep(0.6)
+        if self._where_value() != home.name:
+            return False
+        for part in rel.parts:
+            if part in ("", ".", ".."):
+                return False
+            cell = self._browser_item(part)
+            if cell is None:
+                return False
+            backend.perform(cell, "AXOpen")
+            self._sleep(0.6)
+            if self._where_value() != part:
+                return False
+        return self._where_value() == dir_path.name
+
+    def _type_dialog_path(self, text: str) -> None:
+        """`type` into the real save panel: the text is an absolute path inside runs/ (already
+        checked by the guard). The panel is navigated to the parent folder by accessibility
+        actions and its name field is set to the file name; nothing is typed by keyboard."""
+        backend = self.backend
+        target = pathlib.Path(text)
+        if not target.is_absolute() or not save_path_allowed(str(target)):
+            raise RuntimeError(f"refused: file dialog path {text!r} is outside {RUNS_DIR}")
+        dir_path, name = target.parent.resolve(), target.name
+        if not name or "/" in name or ":" in name:
+            raise RuntimeError("refused: the save dialog needs a plain file name")
+        if not self._sheet_navigate(dir_path):
+            raise RuntimeError(f"refused: could not open {dir_path} in the save dialog")
+        field = self._sheet_find(identifier="saveAsNameTextField") or self._dialog_field
+        if field is None or not backend.set_value(field, name):
+            raise RuntimeError("refused: could not set the file name in the save dialog")
+        self._sleep(0.3)
+        if _clean(_scalar(backend.attr(field, "AXValue")) or "") != name:
+            raise RuntimeError("refused: the save dialog did not accept the file name")
+        self._dialog_field = field
+        self._dialog_dir = dir_path
+
     # ---------- save-sheet guard ----------
 
     def _guard_dialog(self, cmd: Command) -> None:
@@ -639,9 +793,23 @@ class MacAgent:
         if confirming:
             if self._dialog_field is None:
                 raise RuntimeError("refused: cannot read this dialog (no file-name field)")
-            value = _scalar(self.backend.attr(self._dialog_field, "AXValue")) or ""
-            if not save_path_allowed(value):
-                raise RuntimeError(f"refused: file dialog path {value!r} is outside {RUNS_DIR}")
+            if self._dialog_real:
+                # The real panel holds only a file name; the folder is the one this agent
+                # navigated to by accessibility actions. Both must still be inside runs/.
+                if self._dialog_dir is None:
+                    raise RuntimeError("refused: the save dialog is not in a folder inside runs/")
+                name = _clean(_scalar(self.backend.attr(self._dialog_field, "AXValue")) or "")
+                if not name or "/" in name or ":" in name:
+                    raise RuntimeError("refused: the save dialog needs a plain file name")
+                target = str(self._dialog_dir / name)
+                if not save_path_allowed(target):
+                    raise RuntimeError(f"refused: file dialog path {target!r} is outside {RUNS_DIR}")
+                if self._where_value() != self._dialog_dir.name:
+                    raise RuntimeError("refused: the save dialog is not in the folder this agent opened")
+            else:
+                value = _scalar(self.backend.attr(self._dialog_field, "AXValue")) or ""
+                if not save_path_allowed(value):
+                    raise RuntimeError(f"refused: file dialog path {value!r} is outside {RUNS_DIR}")
 
     # ---------- cleanup ----------
 
@@ -705,6 +873,9 @@ class MacAgent:
         self._dialog_field = None
         self._dialog_labels = {}
         self._dialog_unreadable = False
+        self._sheet_el = None
+        self._dialog_real = False
+        self._dialog_dir = None
 
 
 def _is_macos() -> bool:
