@@ -143,3 +143,12 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   never tuned on): **2/2 passed**; tokens/task 5,640.5; median wall 12.74 s; served
   `deepseek-v4p1-flash-1214-ultrafast`. l04 tokens 3,915 / 8.53 s; l05 tokens 7,366 / 16.95 s.
 - Main unchanged (no new hub commits).
+
+## SLOOP04: coach page live smoke with timing (2026-12-18, spark-23a1)
+
+- Command: `GSI_TOKEN=t1 BOT_TOKEN=b1 .venv/bin/python scripts/linux/coach_page.py --port 18780 --interval 0
+  --every-n-posts 2` fed the 8 `gsi_sim.synthetic_match` posts one by one via `gsi_sim.replay`.
+- `/status` answered 2-32 ms after each post; 8 posts -> 6 coach calls (every 2nd post), all tips kept,
+  cost per call $0.000152-$0.000443 (total $0.001764), model latency 797-1,128 ms per call. The latest tip
+  on the page can be one post behind while a call is in flight; each tip carries the clock of the state it
+  was made from. Page HTML at `/`, `/status` JSON, no tokens in `/status`.
