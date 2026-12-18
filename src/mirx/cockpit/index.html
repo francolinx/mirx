@@ -145,6 +145,11 @@
   </section>
 
   <section>
+    <h2>Coach tips</h2>
+    <div id="tips"><div class="empty">No tips yet.</div></div>
+  </section>
+
+  <section>
     <h2>Fleet timeline</h2>
     <div class="card fleetTotal" id="fleetTotal">Fleet total: <strong>0</strong> steps · <strong>0</strong> tokens · <strong>–</strong></div>
     <div class="steps" id="steps"><div class="empty">No steps yet.</div></div>
@@ -255,6 +260,17 @@ function renderSteps(rows) {
   }).join("");
 }
 
+function renderTips(list) {
+  const box = document.getElementById("tips");
+  if (!box) return;
+  if (!list || !list.length) { box.innerHTML = '<div class="empty">No tips yet.</div>'; return; }
+  box.innerHTML = list.slice(-6).reverse().map(t => `
+    <div class="step"><div class="top"><span class="kind">${esc(t.source || "coach")}</span>
+      <span class="model">${esc(t.clock || "")}</span></div>
+      <div>${esc(t.text)}</div>
+      <div class="model">${esc(t.served_model || "")} · ${fmtCost(t.cost_usd)}</div></div>`).join("");
+}
+
 function renderTasks(ts) {
   const box = document.getElementById("tasks");
   if (!ts.length) { box.innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
@@ -292,6 +308,7 @@ function render(state) {
   renderDetail(state);
   renderApprovals(state.approvals);
   renderSteps(state.ledger);
+  renderTips(state.tips || []);
   renderTasks(state.tasks);
   const ft = document.getElementById("fleetTotal");
   if (ft) {

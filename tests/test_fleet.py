@@ -182,3 +182,18 @@ def test_fleet_demo_check_expected_machines_and_missing(tmp_path):
             runner._stop = True
         server.should_exit = True
         thread.join(timeout=5)
+
+
+def test_coach_tips_endpoint_and_state(tmp_path):
+    from fastapi.testclient import TestClient
+    app = create_app(db_path=tmp_path / "tips.sqlite3", token=TOKEN)
+    client = TestClient(app)
+    assert client.post("/api/tips", json={"text": "x"}).status_code == 401
+    assert client.post("/api/tips", headers=H, json={"text": " "}).status_code == 400
+    r = client.post("/api/tips", headers=H, json={"source": "coach", "clock": "12:30", "text": "Push top tower",
+                                                  "served_model": "m-auto", "cost_usd": 0.0002}).json()
+    assert r["id"] == 1
+    tips = client.get("/api/tips", headers=H).json()
+    assert len(tips) == 1 and tips[0]["text"] == "Push top tower" and tips[0]["clock"] == "12:30"
+    st = client.get("/api/state", headers=H).json()
+    assert st["tips"][0]["served_model"] == "m-auto" and st["tips"][0]["cost_usd"] == 0.0002

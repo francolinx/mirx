@@ -83,6 +83,7 @@ class BrowserAgent:
         self.router = router
         self._ref_labels: dict[str, str] = {}
         self._picture = None
+        self._picture_offset = (0, 0)
 
         self.base_url = base_url.rstrip("/")
         origin = "{0.scheme}://{0.netloc}".format(urlparse(self.base_url))
@@ -139,8 +140,24 @@ class BrowserAgent:
             self._picture = PictureStream(self.router)
         from .frames import settle
         self._quiet()
+        # A page that is one canvas (the Practice Phone) is captured as that canvas: a 360x720 picture
+        # the model reads far more accurately than the whole 1100x800 page. Coordinates are mapped back.
+        self._picture_offset = (0, 0)
+        canvas = self.page.locator("canvas")
+        try:
+            single_canvas = canvas.count() == 1 and self.page.evaluate(
+                "() => { const c = document.querySelector('canvas'); const r = c.getBoundingClientRect();"
+                " return r.width > 200 && r.height > 200; }")
+        except Exception:  # noqa: BLE001
+            single_canvas = False
+        if single_canvas:
+            box = canvas.bounding_box() or {"x": 0, "y": 0}
+            self._picture_offset = (int(box["x"]), int(box["y"]))
+            capture = lambda: canvas.screenshot(type="png")
+        else:
+            capture = lambda: self.page.screenshot(type="png")
         # quiet period: wait until two captures in a row match, or 800 ms, before reading the screen
-        png = settle(lambda: self.page.screenshot(type="png"), max_wait=0.8, poll=0.05)
+        png = settle(capture, max_wait=0.8, poll=0.05)
         self._picture.offer(png)
         obs = self._picture.observe()
         if obs is None:
@@ -166,9 +183,11 @@ class BrowserAgent:
             raise RuntimeError(f"refused: element {ref} has no coordinates")
         x, y = int(m.group(1)), int(m.group(2))
         size = self.page.viewport_size or {"width": 0, "height": 0}
-        if not (0 <= x < size["width"] and 0 <= y < size["height"]):
-            raise RuntimeError(f"refused: coordinates ({x},{y}) are outside the page")
-        return x, y
+        ox, oy = getattr(self, "_picture_offset", (0, 0))
+        px, py = x + ox, y + oy
+        if not (0 <= px < size["width"] and 0 <= py < size["height"]):
+            raise RuntimeError(f"refused: coordinates ({px},{py}) are outside the page")
+        return px, py
 
     def _locator(self, ref: str):
         loc = self.page.locator(f'[data-fd-ref="{ref}"]')

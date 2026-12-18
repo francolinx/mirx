@@ -85,7 +85,7 @@ def run_task(
     quick = grammar.instant(intent)
     if quick is not None:
         source, lines = "instant", quick
-    elif store is not None:
+    elif store is not None and getattr(agent, "replay", True):
         saved = store.get(intent, app)
         if saved is not None and replay_filter is not None and not replay_filter(saved):
             saved = None
@@ -178,6 +178,16 @@ def run_task(
                 ok = approve(cmd, "decider flagged this as risky")
                 row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
                                     note="approved (risky)" if ok else "denied (risky)")
+                step(row)
+                if not ok:
+                    blocked = f"not approved: {cmd.raw}"
+                    stop_round = True
+                    break
+            elif getattr(agent, "always_ask", False) and cmd.verb not in ("done", "wait"):
+                # e.g. the mirrored iPhone: every action on it needs the phone's approval
+                ok = approve(cmd, "every action on this device needs approval on the phone")
+                row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="confirm",
+                                    note="approved (always ask)" if ok else "denied (always ask)")
                 step(row)
                 if not ok:
                     blocked = f"not approved: {cmd.raw}"
@@ -326,6 +336,13 @@ def run_task(
             # that can change the screen, instead of trusting element numbers from before it.
             # (Runs after the loop guards: they used to be skipped for stepwise planners.)
             if stepwise and source == "planner" and cmd.verb not in ("type", "wait"):
+                if hasattr(lines, "__next__"):      # a streamed reply: was there more after this line?
+                    try:
+                        next(lines)
+                        history.append(f"(note: your last reply had more lines after {cmd.raw}; only the lines up to here ran "
+                                       "because the screen was observed again. Check what is still left to do.)")
+                    except StopIteration:
+                        pass
                 stop_round = True
                 replan = True
                 break

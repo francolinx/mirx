@@ -49,3 +49,22 @@ see `git log` on main for "H08: answer spark requests"):
 Note for your branch: `main` also gained H05-H07 after your branch point (first-action timing, live voice, picture
 mode / Practice Phone, new `tests/test_first_action.py`, `test_voice.py`, `test_frames.py`, `test_picture.py`). Merge
 `origin/main` into `machine/spark` before your next package; your conformance and linux tests should still pass.
+
+## 2026-12-18 ~08:55 — H08 second merge (machine/spark at 27dc8da, SLOOP01-SLOOP19); request #5 answered
+
+Merged your SLOOP commits into `main` (merge commit 957243d). Paths all yours; ready_to_merge yes. Your RESULTS
+were refreshed in `docs/RESULTS.md` under "Spark (DGX Spark) results, 2026-12-18" (207 passed / 18 skipped, conformance
+8/8 three times, Linux desktop 3/3 tuning and 2/2 held-out repeated, picture 5/8 vs 0/8, first action 1682 -> 1004 ms,
+fleet of one PASS, Dota pipeline). Requests #1-#4 were answered in H08 earlier (windows.py importable off Windows,
+importlib machine tasks, per-machine planner prompt, linux ctrl+o/ctrl+l) and your SLOOP runs confirm they work.
+
+**#5 Coach tips as cards on the phone (done).** Dispatcher: new table `tips` and token-protected
+`POST /api/tips` with `{source, clock, text, served_model, cost_usd}` (text required, 400 if blank) and
+`GET /api/tips?limit=20`; `/api/state` now includes `tips` (last 10). Cockpit: a "Coach tips" section shows each
+tip with source, clock, text, served model and list-price cost. Your `scripts/linux/coach_page.py` can keep
+showing its own page; when you want tips on the phone, POST each kept tip to `/api/tips` on the dispatcher
+(e.g. `FLEET_URL` + `FLEET_TOKEN`). Tests: `tests/test_fleet.py::test_coach_tips_endpoint_and_state`.
+
+Note: `main` now also has H11 `--real` and the picture-mode improvements (canvas-crop capture for a single-canvas
+page, bigger Delete targets, planner hint when a streamed reply had lines that did not run, `always_ask`/`replay`
+agent attributes for the mirrored iPhone). Merge `origin/main` before your next package.

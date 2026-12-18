@@ -38,8 +38,13 @@ def _windows_ok() -> bool:
 
 
 def _mac_ok() -> bool:
-    return sys.platform == "darwin" and importlib.util.find_spec("ApplicationServices") is not None and \
-        shutil.which("open") is not None
+    if sys.platform != "darwin" or importlib.util.find_spec("ApplicationServices") is None or not shutil.which("open"):
+        return False
+    try:                                      # without Accessibility the Mac cannot act: skip, do not fail
+        from ApplicationServices import AXIsProcessTrusted  # type: ignore
+        return bool(AXIsProcessTrusted())
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _linux_ok() -> bool:

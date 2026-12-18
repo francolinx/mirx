@@ -632,11 +632,11 @@ function drawMessages() {
     if (y + cardH <= top || y >= H) return;
     ctx.fillStyle = "#16213a"; roundRect(10, y + 4, W - 20, cardH - 8, 12); ctx.fill();
     ctx.fillStyle = "#93c5fd"; ctx.font = "bold 15px sans-serif"; ctx.fillText(m.from, 24, y + 30);
-    ctx.fillStyle = "#e2e8f0"; ctx.font = "14px sans-serif"; ctx.fillText(String(m.text).slice(0, 32), 24, y + 56);
-    ctx.fillStyle = "#b91c1c"; roundRect(W - 98, y + 12, 74, 30, 8); ctx.fill();
-    ctx.fillStyle = "#ffffff"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("Delete", W - 61, y + 32); ctx.textAlign = "left";
-    regions.push({x: W - 98, y: y + 12, w: 74, h: 30, target: "__delete:" + m.id});
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "14px sans-serif"; ctx.fillText(String(m.text).slice(0, 22), 24, y + 56);
+    ctx.fillStyle = "#b91c1c"; roundRect(224, y + 14, 116, 68, 12); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Delete", 282, y + 54); ctx.textAlign = "left";
+    regions.push({x: 224, y: y + 14, w: 116, h: 68, target: "__delete:" + m.id});
   });
 }
 function drawPhotos() {
