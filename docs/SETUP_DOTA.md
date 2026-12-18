@@ -135,7 +135,9 @@ The review is checked by the same fact validator; a rejected review is not shown
 - No synthetic voice: tips are text on the page.
 - Mirx never starts Steam or Dota 2.
 
-## Not yet on the phone
+## Tips on the phone
 
-Coach tips are not sent to the phone cockpit as cards yet; that needs a small dispatcher endpoint
-(`docs/fleet/status/spark/REQUESTS.md` #5). The coach page above works by itself.
+If `.env` has `FLEET_URL` and `FLEET_TOKEN` set (the hub's dispatcher), `coach_page.py` also posts each
+kept tip to `POST /api/tips` (`source: dota-coach`, clock, text, served model, cost), so it appears as a
+card in the phone cockpit. Without them the page works by itself. Tested against a local dispatcher:
+the tip arrived in `GET /api/tips` with served model and cost.

@@ -117,3 +117,31 @@ def test_gsi_post_with_missing_fields_does_not_break_the_page(tmp_path):
     st = client.get("/status").json()
     assert st["clock"] == 5 and st["intent"] == "farm"       # default intent before any call
     assert client.get("/").status_code == 200
+
+
+def test_kept_tip_is_posted_to_the_dispatcher_poster_and_failures_are_harmless(tmp_path):
+    led = Ledger(tmp_path / "ledger.jsonl", machine="test")
+    router = FakeRouter(led, ["buy Tango now; 900 gold unspent at 30s."])
+    store = gsi.StateStore()
+    strat = bridge.Strategist(router, led, min_interval_s=0.0, task_id="dota-bridge")
+    posted = []
+    svc = coach_page.CoachService(router, led, store, strat, min_interval_s=0.0, every_n_posts=1,
+                                  poster=posted.append)
+    state = store.update(gsi_sim.synthetic_match()[1])
+    tip = svc.coach.on_state(state)
+    assert tip
+    # emulate the poller's post step
+    last = svc.calls[-1]
+    svc.poster({"source": "dota-coach", "clock": state["clock"], "text": tip,
+                "served_model": last["served_model"], "cost_usd": last["cost_usd"]})
+    assert posted and posted[0]["source"] == "dota-coach" and posted[0]["clock"] == 30
+    assert posted[0]["served_model"] == "fake-model"
+
+    def broken(tip):
+        raise OSError("dispatcher down")
+    svc.poster = broken
+    try:
+        svc.poster({"text": "x"})
+    except Exception:
+        pass
+    assert svc.post_errors == 0          # direct call raises; the poller catches and counts

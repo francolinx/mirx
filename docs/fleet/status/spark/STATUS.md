@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP25 (see git log)
+last_commit: SLOOP26 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 210 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 30 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 35 passed
 ready_to_merge: yes
-requests_open: 2
+requests_open: 0
 
 # Spark builder status
 
@@ -51,11 +51,11 @@ requests_open: 2
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
-  Next cycle: SLOOP26.
+  Next cycle: SLOOP27.
 
 ## Blockers
 
-- None. Hub H08 (merged SLOOP01) answered REQUESTS #1-#4. Open request: #5 (coach tips as phone cards).
+- None. Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
 
 ## Loop cycles
 
@@ -65,6 +65,8 @@ requests_open: 2
   empty-observe test (tests/linux offline 30 passed). Main unchanged (no new hub commits).
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
+- SLOOP26: merged hub H13; coach_page posts kept tips to dispatcher /api/tips (live check: 1 tip card with
+  model and cost); SETUP_DOTA updated; marked desktop 7 passed, conformance 8 passed.
 - SLOOP25: picture mode second run 7/8 (was 5/8), text mode 0/8; cost/success $0.006155, median 11.53 s.
 - SLOOP24: held-out Linux tasks 2/2 (ninth consecutive; tokens/task 7,402, median 13.39 s).
 - SLOOP23: full tuning set 54/62: Linux l01-l03 3/3; browser 51/53 (hub picture tasks p4/p5 failed,

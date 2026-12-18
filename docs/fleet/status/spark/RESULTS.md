@@ -226,3 +226,14 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   picture mode **7/8 passed** (first run 5/8); 9,178.8 tokens/task (73,430 total); $0.006155 per
   successful task; median wall 11.53 s; served `deepseek-v4p1-flash-1214-ultrafast`.
   Text mode **0/8** (as expected on the canvas); 10,137.4 tokens/task; median wall 12.41 s.
+
+## SLOOP26: coach tips to the phone cockpit as cards (2026-12-18, spark-23a1)
+
+- Hub H13 answered REQUESTS #5 with `POST /api/tips` / `GET /api/tips`. `coach_page.py` now posts each
+  kept tip when `FLEET_URL` and `FLEET_TOKEN` are set (header `X-Fleet-Token`, never printed; failures
+  counted, page unaffected).
+- Live check: local dispatcher on 127.0.0.1:18765 + coach page on 18780 fed synthetic post clock 30;
+  `GET /api/tips` returned 1 tip: source `dota-coach`, clock `30`, text "With 900 gold and only 4 last hits,
+  spend gold and ...", served `deepseek-v4p1-flash-1214-ultrafast`, cost $0.0002682.
+- `tests/linux/test_dota_coach_page.py`: 6 passed. Marked desktop 7 passed, conformance 8 passed after
+  merging main eac5ef0.
