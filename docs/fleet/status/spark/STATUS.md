@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP33 (see git log)
+last_commit: SLOOP34 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 216 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 30 passed
@@ -51,7 +51,7 @@ requests_open: 0
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
-  Next cycle: SLOOP34.
+  Next cycle: SLOOP35.
 
 ## Blockers
 
@@ -65,6 +65,7 @@ requests_open: 0
   empty-observe test (tests/linux offline 30 passed). Main unchanged (no new hub commits).
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
+- SLOOP34: merged HLOOP18-HLOOP20 (held-out 12/12 on hub); full suite re-run green.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
 - SLOOP32: merged HLOOP12-HLOOP13; marked desktop tests 7 passed.
 - SLOOP31: merged HLOOP10-HLOOP11 (hub merged machine/spark f940958); offline Linux + Dota tests pass.
