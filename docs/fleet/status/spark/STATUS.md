@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S38 (see git log)
+last_commit: S39 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 242 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 50 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 55 passed
 ready_to_merge: yes
-requests_open: 1
+requests_open: 0
 
 # Spark builder status
 
@@ -73,6 +73,10 @@ requests_open: 1
   Calculator task done in 7.09 s, 2 live frames streamed (3,693 tokens, $0.003652), "live screen"
   gate row, dispatcher `/api/summary` live tile frames=2 $0.08864/min (2.5 s span); `SETUP_SPARK.md`
   section 8 added.
+- S39 merged HLOOP29-HLOOP30 (runner now binds its router to the agent, REQUESTS #7 answered): plain
+  `Runner` + `LinuxAgent` live check PASS (1 frame, 2,249 tokens, $0.002309, task done 6.25 s); held-out
+  Linux tasks 2/2 (thirteenth consecutive, tokens/task 5,826.5, median 11.61 s); full suite 242
+  passed, 18 skipped.
 
 ## In progress
 
@@ -98,6 +102,7 @@ requests_open: 1
 - S37 (package): merged HLOOP25-HLOOP28; full suite 242 passed, 18 skipped; marked desktop 7 and
   conformance 8 passed.
 - S38 (package): live runner check PASS; full suite unchanged (242 passed, 18 skipped).
+- S39 (package): merged HLOOP29-HLOOP30; plain-runner live check PASS; held-out 2/2.
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
@@ -155,6 +160,7 @@ requests_open: 1
 
 ## Resume note
 
-Dota bridge packages S35-S36 and live mode on Linux (S37-S38) are done. Next: keep the loop — merge
-main between packages, read NOTES_FOR_SPARK; held-out Linux tasks re-check due (last SLOOP33); watch
-REQUESTS #7; never start Steam or Dota.
+Dota bridge (S35-S36), live mode on Linux (S37-S39) done; REQUESTS all answered. Next: keep the loop —
+merge main between packages, read NOTES_FOR_SPARK, re-run held-out Linux tasks every third cycle, look
+for any remaining Dota/live polish (e.g. a longer simulated match with the real service, or Linux
+live frames during picture-style windows); never start Steam or Dota.

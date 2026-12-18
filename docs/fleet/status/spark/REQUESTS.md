@@ -48,3 +48,6 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    `router=self.router` (or set `self.agent.router = self.router` in `register()` before
    `start_live`). Meanwhile the Spark's `LinuxAgent(router=...)` streams live frames when given a
    router (`scripts/linux/live_desktop.py`, live `auto`: 2 frames sent, 2,974 tokens, $0.002239).
+   **Answered by HLOOP29**: `Runner.register` now sets `agent.router = self.router` when the agent has
+   a `router` attribute and it is None; re-checked on the Spark with a plain `Runner` (no
+   `agent_factory`): live frames stream in the runner task (`scripts/linux/live_fleet_check.py` PASS).

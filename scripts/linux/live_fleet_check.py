@@ -1,9 +1,8 @@
 """Live mode on Linux through the real runner and dispatcher (local, 127.0.0.1 only).
 
-Starts a local dispatcher, builds a `Runner` for a `LinuxAgent` whose router is bound through
-`agent_factory` (the runner does not pass its router to the agent yet: REQUESTS #7), sends one
-desktop task, and checks that live frames streamed to Nexus during the task and reached the
-dispatcher ledger and summary (the cockpit's live tile data).
+Starts a local dispatcher, builds a plain `Runner` for a `LinuxAgent` (the runner binds its router
+to the agent since hub HLOOP29), sends one desktop task, and checks that live frames streamed to
+Nexus during the task and reached the dispatcher ledger and summary (the cockpit's live tile data).
 
     .venv/bin/python scripts/linux/live_fleet_check.py
 
@@ -49,6 +48,9 @@ def main() -> int:
     db = RUNS / "dispatcher.db"
     if db.exists():
         db.unlink()
+    skills = RUNS / "skills_spark-live.json"
+    if skills.exists():
+        skills.unlink()                  # fresh run, not a replay: the task takes the full planner path
     log = open(RUNS / "dispatcher.log", "w", encoding="utf-8")
     proc = subprocess.Popen([PY, "-m", "mirx.server.dispatcher", "--host", "127.0.0.1", "--port", "18766",
                              "--db", str(db)], cwd=str(ROOT), env=dict(os.environ), stdout=log, stderr=log)
@@ -61,15 +63,7 @@ def main() -> int:
                 break
             except Exception:
                 time.sleep(0.2)
-        holder: dict = {}
-
-        def factory():
-            from mirx.agents.linux import LinuxAgent
-            return LinuxAgent(router=holder["runner"].router)
-
-        runner = Runner(DispatcherClient(URL, token), "linux", "spark-live", dry_run=False,
-                        agent_factory=factory, runs_dir=RUNS)
-        holder["runner"] = runner
+        runner = Runner(DispatcherClient(URL, token), "linux", "spark-live", dry_run=False, runs_dir=RUNS)
         th = threading.Thread(target=runner.loop, kwargs={"once": True, "idle_timeout": 90}, daemon=True)
         th.start()
         mid = None
@@ -101,6 +95,7 @@ def main() -> int:
             "live_cost_usd": (round(sum(r["cost_usd"] for r in live_rows), 6)
                               if live_rows and all(r.get("cost_usd") is not None for r in live_rows) else None),
             "live_note": live_note.get("note") if live_note else None,
+            "agent_last_live": getattr(runner.agent, "last_live", None) if runner.agent else None,
             "summary_live": summary.get("live"),
             "served_models": sorted({r.get("served_model") for r in live_rows if r.get("served_model")}),
         })

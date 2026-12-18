@@ -317,3 +317,17 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   `deepseek-v4p1-flash-1214-ultrafast`; gate note "2 frame(s) streamed, 3693 tokens"; dispatcher
   `/api/summary` live tile: frames 2, tokens 3,693, cost $0.00365196, span 2.5 s, $0.08864/min
   (extrapolated from a 2.5 s span).
+
+## S39: plain-runner live check and held-out Linux tasks (2026-12-18, spark-23a1)
+
+- Merged HLOOP29-HLOOP30 (`Runner.register` binds its router to the agent; REQUESTS #7 answered).
+- `.venv/bin/python scripts/linux/live_fleet_check.py` with a plain `Runner` (no `agent_factory`),
+  fresh skill store, task "Open Calculator and compute 17 + 25." (live `auto`): **PASS** — task done
+  in 6.25 s, 2 frames captured / 1 sent, 2,249 tokens, $0.002309, gate note "1 frame(s) streamed,
+  2249 tokens", summary live tile frames=1 $0.138539/min (single-frame span 0.0 s, extrapolated),
+  served `deepseek-v4p1-flash-1214-ultrafast`. A replayed (cached-skill) run finished in 2.82 s
+  with 0 frames streamed: too short for the first live frame.
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live
+  `auto`): **2/2 passed**; tokens/task 5,826.5; median wall 11.61 s (l04 4,790 / 10.3 s; l05 6,863 /
+  12.91 s). Thirteenth consecutive 2/2 on the held-out pair.
+- Full suite: 242 passed, 18 skipped.
