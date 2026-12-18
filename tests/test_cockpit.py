@@ -255,3 +255,70 @@ def test_screen_text_in_an_approval_card_is_shown_as_text(tmp_path):
             br.close()
     finally:
         d_srv.should_exit = True
+
+
+def test_fleet_cockpit_five_machines_multi_send_timeline_and_approvals(tmp_path):
+    """H09: one card per machine with system, state and current step at 390 px; send one instruction to
+    several machines at once; a fleet timeline with model, tokens, cost and a fleet total; approvals in
+    one queue naming machine and target."""
+    from fastapi.testclient import TestClient
+    port = free_port()
+    app = create_app(db_path=tmp_path / "fleet.sqlite3", token=TOKEN)
+    srv, _ = serve(app, port)
+    time.sleep(0.8)
+    H = {"X-Fleet-Token": TOKEN}
+    cl = TestClient(app)
+    kinds = [("laptop-a", "browser", "windows"), ("laptop-b", "browser", "windows"), ("laptop-win", "windows", "windows"),
+             ("mac-mini", "mac", "mac"), ("spark", "linux", "linux")]
+    ids = {}
+    for name, kind, system in kinds:
+        ids[name] = cl.post("/api/register", headers=H, json={"name": name, "kind": kind, "system": system,
+                                                              "commit": "abc1234"}).json()["machine_id"]
+    # one ledger step from three machines, with model, tokens and list-price cost
+    for name, model, tokens, cost in [("laptop-a", "deepseek-v4p1-flash-1214-ultrafast", 900, 0.0002),
+                                      ("mac-mini", "glm-5p3-flash", 700, 0.0001),
+                                      ("spark", "kimi-k3p1-pro-ultrafast", 1100, 0.0004)]:
+        tid = cl.post("/api/tasks", headers=H, json={"machine": ids[name], "intent": "demo"}).json()["id"]
+        cl.post(f"/api/tasks/{tid}/ledger", headers=H, json={"rows": [
+            {"machine": name, "task_id": tid, "kind": "plan", "requested_model": "auto", "served_model": model,
+             "prompt_tokens": tokens - 50, "completion_tokens": 50, "cost_usd": cost, "command": "click #1"}]})
+    # an approval waiting from the Mac, naming its target
+    t_mac = cl.post("/api/tasks", headers=H, json={"machine": ids["mac-mini"], "intent": "send"}).json()["id"]
+    cl.post(f"/api/tasks/{t_mac}/approvals", headers=H, json={
+        "machine": "mac-mini", "command": "send #4", "rule": "send needs approval (target: Button: Send [Compose])"})
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            br = pw.chromium.launch()
+            page = br.new_page(viewport={"width": 390, "height": 844})
+            page.goto(f"http://127.0.0.1:{port}/?token={TOKEN}", wait_until="domcontentloaded")
+            page.wait_for_selector(".machine", timeout=10000)
+            page.wait_for_function("document.querySelectorAll('.machine').length === 5", timeout=10000)
+            cards = page.eval_on_selector_all(".machine", "els => els.map(e => e.innerText)")
+            assert len(cards) == 5
+            text = "\n".join(cards)
+            for name in ("laptop-a", "laptop-win", "mac-mini", "spark"):
+                assert name in text
+            assert "mac · mac" in text and "linux · linux" in text          # system beside each machine
+            assert "now: click #1" in text                                   # current step on the card
+            total = page.inner_text("#fleetTotal")
+            assert "Fleet total" in total and "2,700" in total and "5/5 machines online" in total
+            assert "$" in total                                              # fleet dollar total
+            approval = page.inner_text("#approvals")
+            assert "mac-mini" in approval and "Button: Send [Compose]" in approval
+            steps = page.inner_text("#steps")
+            assert "glm-5p3-flash" in steps and "deepseek-v4p1-flash-1214-ultrafast" in steps and "tok" in steps
+            # send one instruction to every online machine at once
+            page.check("#sendAll")
+            page.fill("#intent", "In the Sheet, enter 9 in cell B2.")
+            page.click("#sendBtn")
+            page.wait_for_function("document.getElementById('toast').textContent.includes('5 machines')", timeout=5000)
+            tasks = cl.get("/api/tasks", headers=H).json()
+            sent = [t for t in tasks if t["intent"] == "In the Sheet, enter 9 in cell B2."]
+            assert len(sent) == 5 and {t["machine"] for t in sent} == set(ids.values())
+            page.wait_for_timeout(600)
+            FIG.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(FIG / "cockpit_fleet_390.png"), full_page=True)
+            br.close()
+    finally:
+        srv.should_exit = True
