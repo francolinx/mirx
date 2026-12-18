@@ -1,6 +1,6 @@
 # Patterns taken from the open-source Skydive alternatives
 
-Fleetdive reuses the best ideas from the projects that appeared after OpenAI Skydive launched on 14 December 2026. This file says which idea comes from where, where it lives here, and what is new.
+Mirx reuses the best ideas from the projects that appeared after OpenAI Skydive launched on 14 December 2026. This file says which idea comes from where, where it lives here, and what is new.
 
 Sources were checked on 17 December 2026. Star counts and speed claims in those projects are their authors' own and are not repeated here.
 
@@ -26,7 +26,7 @@ Sources were checked on 17 December 2026. Star counts and speed claims in those 
 - **A separate local pointer model** (Dexter-1 and similar). It would make decisions outside the router. If added later, it must be disclosed as a non-Nexus component.
 - **Driving the real Skydive** (skydive-mac-cli, Pocketdive). It depends on a closed product and its terms.
 
-## New in Fleetdive
+## New in Mirx
 
 1. **Every model decision through one router** (`router.py`), with the served model, tokens and cost logged per step (`ledger.py`).
 2. **A fleet:** one dispatcher, many machines on different operating systems, tasks in parallel (WP03, WP04).

@@ -1,4 +1,4 @@
-"""WP01: live smoke test of Nexus Auto through fleetdive.router.Router (model id "auto").
+"""WP01: live smoke test of Nexus Auto through mirx.router.Router (model id "auto").
 
 One text call, one streamed call, and five image calls carrying a small PNG drawn in code
 (a window with a labelled button). Records served model, latency and whether the image was read.
@@ -16,9 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from fleetdive.env import load_dotenv  # noqa: E402
-from fleetdive.ledger import Ledger  # noqa: E402
-from fleetdive.router import Router  # noqa: E402
+from mirx.env import load_dotenv  # noqa: E402
+from mirx.ledger import Ledger  # noqa: E402
+from mirx.router import Router  # noqa: E402
 
 
 def _png(width: int, height: int, pixels: list[list[tuple[int, int, int]]]) -> bytes:
@@ -100,7 +100,7 @@ def main() -> int:
     out += ["", f"Image turns read correctly: **{ok} of 5**.", ""]
     text = "\n".join(out)
     results = Path(__file__).resolve().parents[1] / "docs" / "RESULTS.md"
-    from fleetdive.results_doc import write_section
+    from mirx.results_doc import write_section
     write_section(results, "WP01 smoke test", text)
     print(text)
     return 0

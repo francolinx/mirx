@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from fleetdive.agents import linux, mac
+from mirx.agents import linux, mac
 
 
 MAC_TREE = {"app": "Notes", "role": "AXWindow", "title": "Notes", "children": [
@@ -59,9 +59,9 @@ def test_adapters_refuse_to_start_off_platform():
 
 def test_screenshot_observer_parses_controls_and_uses_image_turn(tmp_path):
     from types import SimpleNamespace
-    from fleetdive import ledger as ledger_mod
-    from fleetdive.agents import screenshot
-    from fleetdive.router import Router
+    from mirx import ledger as ledger_mod
+    from mirx.agents import screenshot
+    from mirx.router import Router
     calls = []
     reply = '{"app": "iPhone home", "controls": [{"label": "Button: Messages", "x": 40, "y": 90}, {"label": "Button: Settings", "x": 120, "y": 90}], "text": "Hello"}'
     class C:

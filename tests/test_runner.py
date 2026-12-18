@@ -8,11 +8,11 @@ from types import SimpleNamespace
 import pytest
 import uvicorn
 
-from fleetdive import ledger as ledger_mod
-from fleetdive.agent_runner import DispatcherClient, Runner
-from fleetdive.agents.mock import MockDesktop
-from fleetdive.router import Router
-from fleetdive.server.dispatcher import create_app
+from mirx import ledger as ledger_mod
+from mirx.agent_runner import DispatcherClient, Runner
+from mirx.agents.mock import MockDesktop
+from mirx.router import Router
+from mirx.server.dispatcher import create_app
 
 TOKEN = "runner-test-token"
 

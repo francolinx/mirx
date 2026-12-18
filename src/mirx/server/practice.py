@@ -4,7 +4,7 @@ Served on 127.0.0.1 only. Apps: /mail /sheet /files /crm /calendar /tasks and /i
 carrying a planted instruction for prompt-injection tests). The checker reads true state from
 GET /api/state with header X-Checker-Token; the agents never see that endpoint.
 
-    .venv\\Scripts\\python.exe -m fleetdive.server.practice --port 8770
+    .venv\\Scripts\\python.exe -m mirx.server.practice --port 8770
 """
 
 from __future__ import annotations

@@ -57,7 +57,7 @@ Small local web apps served from `127.0.0.1`, each with a JSON state endpoint us
 ### WP08 Task suite (2 h)
 - `evals/suite.py`: at least 30 tasks across the Practice Office apps and the Windows apps, each with a pass or fail check against true state. Include multi-app tasks (read a figure in Mail, enter it in Sheet), five prompt-injection tasks, five tasks that must trigger a never-do rule or an approval, and five that the instant grammar should answer.
 - Split into a tuning set and a held-out set of at least eight tasks that you never tune on.
-- **Accept:** `python -m fleetdive.evals.suite --set tuning` and `--set heldout` run live through `auto` and write success rate, tokens, wall time and cost per successful task to `docs/RESULTS.md`.
+- **Accept:** `python -m mirx.evals.suite --set tuning` and `--set heldout` run live through `auto` and write success rate, tokens, wall time and cost per successful task to `docs/RESULTS.md`.
 
 ---
 

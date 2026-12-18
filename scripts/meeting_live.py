@@ -17,11 +17,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from fleetdive import meeting  # noqa: E402
-from fleetdive.env import load_dotenv  # noqa: E402
-from fleetdive.ledger import Ledger  # noqa: E402
-from fleetdive.router import Router  # noqa: E402
-from fleetdive.server.dispatcher import create_app  # noqa: E402
+from mirx import meeting  # noqa: E402
+from mirx.env import load_dotenv  # noqa: E402
+from mirx.ledger import Ledger  # noqa: E402
+from mirx.router import Router  # noqa: E402
+from mirx.server.dispatcher import create_app  # noqa: E402
 
 
 def main() -> int:
@@ -73,7 +73,7 @@ def main() -> int:
     out.append("")
     text = "\n".join(out)
     results = ROOT / "docs" / "RESULTS.md"
-    from fleetdive.results_doc import write_section
+    from mirx.results_doc import write_section
     write_section(results, "WP17 meeting trigger", text)
     print(text)
     return 0

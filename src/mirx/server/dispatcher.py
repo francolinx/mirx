@@ -3,7 +3,7 @@
 FastAPI + SQLite, bound to 127.0.0.1 only, token auth on every route (header X-Fleet-Token,
 or ?token= for WebSocket and the cockpit's own fetches). Serves the phone cockpit at /.
 
-    .venv\\Scripts\\python.exe -m fleetdive.server.dispatcher --port 8765
+    .venv\\Scripts\\python.exe -m mirx.server.dispatcher --port 8765
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from ..ledger import summarize
 from ..policy import POLICY_FILE
 
 ROOT = Path(__file__).resolve().parents[3]
-COCKPIT_DIR = ROOT / "src" / "fleetdive" / "cockpit"
+COCKPIT_DIR = ROOT / "src" / "mirx" / "cockpit"
 DEFAULT_DB = ROOT / "runs" / "dispatcher.sqlite3"
 
 SCHEMA = """
@@ -59,7 +59,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
     conn.commit()
-    app = FastAPI(title="Fleetdive dispatcher", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Mirx dispatcher", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.token = token
     app.state.db = conn
     db_lock = threading.RLock()
@@ -328,7 +328,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def cockpit_page():
         index = cockpit / "index.html"
         if not index.exists():
-            return HTMLResponse("<h1>Fleetdive</h1><p>Cockpit not built yet.</p>")
+            return HTMLResponse("<h1>Mirx</h1><p>Cockpit not built yet.</p>")
         return HTMLResponse(index.read_text(encoding="utf-8"))
 
     @app.get("/health")
@@ -350,7 +350,7 @@ def main() -> None:
     if args.host not in ("127.0.0.1", "localhost"):
         raise SystemExit("refusing to bind to a non-loopback address")
     app = create_app(db_path=args.db, token=fleet_token())
-    print(f"Fleetdive dispatcher on http://127.0.0.1:{args.port}  (token required; see .env)")
+    print(f"Mirx dispatcher on http://127.0.0.1:{args.port}  (token required; see .env)")
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 
 

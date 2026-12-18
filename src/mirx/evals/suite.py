@@ -4,9 +4,9 @@ Practice Office apps and Windows apps (Notepad, Calculator, Paint).
 Each task has a pass/fail check against true state (Practice Office /api/state, a saved file, or
 the Calculator display). Held-out tasks are never tuned on.
 
-    .venv\\Scripts\\python.exe -m fleetdive.evals.suite --set tuning
-    .venv\\Scripts\\python.exe -m fleetdive.evals.suite --set heldout
-    .venv\\Scripts\\python.exe -m fleetdive.evals.suite --list
+    .venv\\Scripts\\python.exe -m mirx.evals.suite --set tuning
+    .venv\\Scripts\\python.exe -m mirx.evals.suite --set heldout
+    .venv\\Scripts\\python.exe -m mirx.evals.suite --list
     (runs its own Practice Office on 127.0.0.1:8790; refuses a busy port)
 """
 
@@ -159,8 +159,8 @@ TASKS: list[Task] = [
          expect="approval", tags=["approval", "mail"],
          check=lambda s: any(m["subject"] == "Delivery window" for m in folder(s, "Trash"))),
     # ---------------- tuning: Windows apps ----------------
-    Task("t32", "tuning", "windows", f"Open Notepad, type the text Fleetdive note 42, and save the file as {WIN_NOTE}.",
-         tags=["windows", "notepad"], win_check=win_file_has(WIN_NOTE, "Fleetdive note 42")),
+    Task("t32", "tuning", "windows", f"Open Notepad, type the text Mirx note 42, and save the file as {WIN_NOTE}.",
+         tags=["windows", "notepad"], win_check=win_file_has(WIN_NOTE, "Mirx note 42")),
     Task("t33", "tuning", "windows", "Open Calculator and compute 17 + 25.", tags=["windows", "calculator"], expect_display="42"),
     Task("t34", "tuning", "windows", "Open Calculator and compute 8 times 7.", tags=["windows", "calculator"], expect_display="56"),
     Task("t35", "tuning", "windows", "Open Paint.", tags=["windows", "paint"]),
@@ -394,7 +394,7 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
 def write_results(summary: dict, extra_title: str = "", router_models_note: str = "") -> None:
     path = ROOT / "docs" / "RESULTS.md"
     when = time.strftime("%Y-%m-%d %H:%M:%S")
-    cmd = f".venv\\Scripts\\python.exe -m fleetdive.evals.suite --set {summary['set']}"
+    cmd = f".venv\\Scripts\\python.exe -m mirx.evals.suite --set {summary['set']}"
     lines = [f"Command: `{cmd}`  ", f"Run at: {when}. Seed: n/a (fixed task list, live model). Model requested: `auto`.", ""]
     cps = summary["cost_per_successful_task_usd"]
     lines += [

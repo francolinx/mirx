@@ -4,13 +4,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from fleetdive import grammar, ledger as ledger_mod
-from fleetdive.agents import Agent, MockDesktop
-from fleetdive.commands import ParseError, parse
-from fleetdive.executor import run_task
-from fleetdive.policy import Policy
-from fleetdive.replay import SkillStore, key_for
-from fleetdive.router import Router, cost_of
+from mirx import grammar, ledger as ledger_mod
+from mirx.agents import Agent, MockDesktop
+from mirx.commands import ParseError, parse
+from mirx.executor import run_task
+from mirx.policy import Policy
+from mirx.replay import SkillStore, key_for
+from mirx.router import Router, cost_of
 
 
 # ---------- commands ----------

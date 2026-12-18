@@ -1,4 +1,4 @@
-# Per-model prices in USD per 1M tokens, used by fleetdive.router.cost_of.
+# Per-model prices in USD per 1M tokens, used by mirx.router.cost_of.
 #
 # Source: https://fireworks.ai/pricing  (Serverless, "Standard" column: input / cached input / output)
 # Read: 2026-12-17 by the build agent (WebFetch of the public pricing page).

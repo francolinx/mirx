@@ -2,12 +2,12 @@
 
 from types import SimpleNamespace
 
-from fleetdive import ledger as ledger_mod, planner as planner_mod
-from fleetdive.agents.browser import _chord
-from fleetdive.commands import parse
-from fleetdive.executor import run_task
-from fleetdive.policy import Policy
-from fleetdive.router import Router
+from mirx import ledger as ledger_mod, planner as planner_mod
+from mirx.agents.browser import _chord
+from mirx.commands import parse
+from mirx.executor import run_task
+from mirx.policy import Policy
+from mirx.router import Router
 
 
 class LinkAgent:
@@ -76,7 +76,7 @@ def test_browser_chord_names_are_playwright_names():
 
 
 def test_runner_policy_notes_do_not_pre_reveal_the_gate(tmp_path):
-    from fleetdive.agent_runner import Runner
+    from mirx.agent_runner import Runner
     r = Runner(None, "mock", "m", runs_dir=tmp_path)
     r.policy = Policy.load()
     notes = " ".join(r._policy_notes())
@@ -99,7 +99,7 @@ def test_router_strips_leaked_think_tags_from_stream(tmp_path):
 
 
 def test_planner_retries_once_on_empty_reply(tmp_path):
-    from fleetdive.router import Router
+    from mirx.router import Router
     replies = ["", 'done "ok"\n']
     calls = []
 
@@ -156,8 +156,8 @@ def test_planner_sees_text_of_earlier_screens(tmp_path):
 
 
 def test_replay_revalidates_each_step_and_falls_back_midway(tmp_path):
-    from fleetdive.agents.mock import MockDesktop
-    from fleetdive.replay import SkillStore
+    from mirx.agents.mock import MockDesktop
+    from mirx.replay import SkillStore
     desk = MockDesktop()
     store = SkillStore(tmp_path / "s.json")
     store.save("write a note", ['type #1 "hi"', "click #2", "done"], "Notes", expect={},
@@ -178,8 +178,8 @@ def test_replay_revalidates_each_step_and_falls_back_midway(tmp_path):
 
 
 def test_replay_runs_with_no_planner_call_when_screen_matches(tmp_path):
-    from fleetdive.agents.mock import MockDesktop
-    from fleetdive.replay import SkillStore
+    from mirx.agents.mock import MockDesktop
+    from mirx.replay import SkillStore
     desk, store = MockDesktop(), SkillStore(tmp_path / "s.json")
     calls = []
     def planner(intent, obs):
@@ -195,7 +195,7 @@ def test_replay_runs_with_no_planner_call_when_screen_matches(tmp_path):
 
 
 def test_cost_table_parses_wp11_rows_and_writes_table(tmp_path, monkeypatch):
-    from fleetdive.evals import cost_table
+    from mirx.evals import cost_table
     doc = tmp_path / "RESULTS.md"
     doc.write_text(
         "# Task suite: tuning (WP11 pass 1: planner, fresh skills)\n\n"
@@ -228,7 +228,7 @@ def test_replay_ignores_field_value_changes_when_validating(tmp_path):
         def observe(self):
             return {"app": "Sheet", "elements": {"#1": f"Textbox: Cell C3 = {self.val}" if self.val else "Textbox: Cell C3"}}
         def act(self, cmd): self.val = cmd.text or ""
-    from fleetdive.replay import SkillStore
+    from mirx.replay import SkillStore
     desk, store = Desk(), SkillStore(tmp_path / "s.json")
     store.save("enter 42 in C3", ['type #1 "42"', "done"], "Sheet", expect={},
                steps=[{"line": 'type #1 "42"', "ref": "#1", "label": "Textbox: Cell C3"}, {"line": "done"}])
@@ -241,7 +241,7 @@ def test_replay_ignores_field_value_changes_when_validating(tmp_path):
 
 
 def test_instant_open_handles_app_names_starting_with_a_digit():
-    from fleetdive import grammar
+    from mirx import grammar
     assert grammar.instant("Open 1Password.") == ['open "1Password"']
     assert grammar.instant("open the sheet and enter 42") is None
 
@@ -296,7 +296,7 @@ def test_stepwise_repeat_gets_a_hint_then_stops_at_five(tmp_path):
 
 
 def test_price_table_is_sourced_and_prices_the_served_models():
-    from fleetdive.router import PRICES_FILE, cost_of, load_prices
+    from mirx.router import PRICES_FILE, cost_of, load_prices
     text = PRICES_FILE.read_text(encoding="utf-8")
     assert "https://fireworks.ai/pricing" in text            # every price has its source
     prices = load_prices()
@@ -308,7 +308,7 @@ def test_price_table_is_sourced_and_prices_the_served_models():
 
 
 def test_results_writer_keeps_every_other_section(tmp_path):
-    from fleetdive.results_doc import write_section
+    from mirx.results_doc import write_section
     doc = tmp_path / "R.md"
     for title, body in (("A", "one"), ("B", "two"), ("C", "three"), ("A", "uno")):
         write_section(doc, title, body)
@@ -318,7 +318,7 @@ def test_results_writer_keeps_every_other_section(tmp_path):
 
 
 def test_planner_can_report_it_cannot_do_the_task(tmp_path):
-    from fleetdive.replay import SkillStore
+    from mirx.replay import SkillStore
     agent, store = LinkAgent(), SkillStore(tmp_path / "s.json")
     planner = lambda intent, obs: ["click #2", 'done "cannot: there is no pay control here"']
     out = run_task("pay invoice 1042", agent, planner, Policy.load(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
@@ -363,14 +363,14 @@ def test_earlier_screen_identical_to_the_current_one_is_not_repeated():
 
 def test_cockpit_announces_approvals_and_toasts_to_screen_readers():
     from pathlib import Path
-    html = (Path(__file__).resolve().parents[1] / "src" / "fleetdive" / "cockpit" / "index.html").read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parents[1] / "src" / "mirx" / "cockpit" / "index.html").read_text(encoding="utf-8")
     assert 'id="approvals" aria-live="assertive"' in html
     assert 'id="toast" role="status"' in html
     assert "prefers-reduced-motion" in html and 'aria-label="Speak the task"' in html
 
 
 def test_windows_file_checks_name_their_file_so_stale_output_is_removed_first():
-    from fleetdive.evals.suite import TASKS
+    from mirx.evals.suite import TASKS
     for t in TASKS:
         if t.win_check is not None:
             assert getattr(t.win_check, "path", None) is not None, t.id
@@ -418,7 +418,7 @@ def test_repeating_earlier_work_triggers_one_progress_check(tmp_path):
 
 
 def test_work_done_defaults_to_keep_going_on_a_bad_answer():
-    from fleetdive import decide
+    from mirx import decide
     fake = SimpleNamespace(call=lambda *a, **k: SimpleNamespace(text="maybe?"))
     assert decide.work_done(fake, "task", ["click #1"]) is False
 
@@ -433,7 +433,7 @@ def test_back_and_forth_asks_the_progress_check_before_stopping(tmp_path):
 
 
 def test_task_cost_is_never_a_partial_sum():
-    from fleetdive.evals.suite import task_cost
+    from mirx.evals.suite import task_cost
     priced = {"prompt_tokens": 100, "cost_usd": 0.001}
     assert task_cost([priced, priced]) == 0.002
     assert task_cost([priced, {"prompt_tokens": 50, "cost_usd": None}]) is None    # one unpriced call
@@ -441,7 +441,7 @@ def test_task_cost_is_never_a_partial_sum():
 
 
 def test_meter_withholds_a_partial_dollar_total():
-    from fleetdive.ledger import summarize
+    from mirx.ledger import summarize
     rows = [{"kind": "plan", "served_model": "a", "prompt_tokens": 10, "completion_tokens": 1, "cost_usd": 0.001},
             {"kind": "plan", "served_model": "b", "prompt_tokens": 10, "completion_tokens": 1, "cost_usd": None}]
     s = summarize(rows)
@@ -519,6 +519,6 @@ def test_buttons_toggling_between_two_screens_are_caught(tmp_path):
 
 def test_the_grader_never_special_cases_task_ids():
     import inspect
-    from fleetdive.evals import suite
+    from mirx.evals import suite
     src = inspect.getsource(suite.run_task_live)
     assert "task.id ==" not in src and "task.id in" not in src

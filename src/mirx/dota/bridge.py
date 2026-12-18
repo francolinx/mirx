@@ -3,7 +3,7 @@
 At most one Nexus Auto call (kind `strategy`) every 10 seconds. The answer must be one intent from
 a fixed list; unknown, invalid or late answers fall back to the previous intent.
 
-    .venv\\Scripts\\python.exe -m fleetdive.dota.bridge --port 8761
+    .venv\\Scripts\\python.exe -m mirx.dota.bridge --port 8761
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8761)
     args = parser.parse_args()
-    token = os.environ.get("BOT_TOKEN", "fleetdive-bot")
+    token = os.environ.get("BOT_TOKEN", "mirx-bot")
     led = Ledger("runs/dota_bridge.jsonl", machine="strategist")
     strategist = Strategist(Router(led), led)
     print(f"Strategist bridge on http://127.0.0.1:{args.port}/intent (header X-Bot-Token)")

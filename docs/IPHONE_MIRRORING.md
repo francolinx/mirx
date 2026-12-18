@@ -7,7 +7,7 @@ The iPhone is driven through macOS's **iPhone Mirroring** window on the Mac Mini
 - 5 of 5 image calls on `auto` were read correctly (a 96x48 PNG drawn in code: blue button, white square label, right side). Served model: `deepseek-v4p1-flash-1214-ultrafast`, about 0.7–1.2 s per call, ~170–270 completion tokens.
 - With a tiny token cap (80) the served model spent the whole budget reasoning and returned empty text; with 600+ tokens and `reasoning_effort=low` every call worked.
 
-So the screenshot path is enabled **behind a flag**: `fleetdive.agents.screenshot.observe_image(router, png_bytes, hint=...)` sends one PNG to `auto` (kind `decide`) and returns `{"app", "elements": {"#1": "Button: Send at (120,340)"}, "text"}`. It is off by default; the Mac agent uses it only when the accessibility observation is empty (i.e. inside the mirroring window).
+So the screenshot path is enabled **behind a flag**: `mirx.agents.screenshot.observe_image(router, png_bytes, hint=...)` sends one PNG to `auto` (kind `decide`) and returns `{"app", "elements": {"#1": "Button: Send at (120,340)"}, "text"}`. It is off by default; the Mac agent uses it only when the accessibility observation is empty (i.e. inside the mirroring window).
 
 ## How the Mac agent would drive the mirroring window
 

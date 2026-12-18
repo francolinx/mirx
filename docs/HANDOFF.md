@@ -1,6 +1,6 @@
-# Fleetdive: master handoff
+# Mirx: master handoff
 
-Prepared 17 December 2026 for the coding agent building this project on Franco's Windows laptop (Claude Code connected to Fireworks Nexus). A second agent, Google Antigravity, is attempting the same project separately. "Fleetdive" is a working name; rename freely.
+Prepared 17 December 2026 for the coding agent building this project on Franco's Windows laptop (Claude Code connected to Fireworks Nexus). A second agent, Google Antigravity, is attempting the same project separately. "Mirx" is a working name; rename freely.
 
 Architecture diagrams (FigJam): https://www.figma.com/board/uI67ZivSr9tNxbYCPXyTSF
 

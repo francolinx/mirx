@@ -6,8 +6,8 @@ import pytest
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows agent module needs win32")
 
-from fleetdive.agents import windows as W  # noqa: E402
-from fleetdive.commands import parse  # noqa: E402
+from mirx.agents import windows as W  # noqa: E402
+from mirx.commands import parse  # noqa: E402
 
 
 def test_save_path_must_resolve_inside_runs(tmp_path):
@@ -64,7 +64,7 @@ def test_typing_a_path_outside_runs_into_a_file_dialog_is_refused(tmp_path):
     with pytest.raises(RuntimeError, match="refused"):
         agent.act(parse(f'type #1 "{tmp_path / "stray.txt"}"'))
     with pytest.raises(RuntimeError, match="refused"):
-        agent.act(parse('type #1 "Hello from Fleetdive.txt"'))       # relative name: refused too
+        agent.act(parse('type #1 "Hello from Mirx.txt"'))       # relative name: refused too
 
 
 def test_confirming_a_dialog_whose_path_is_outside_runs_is_refused(tmp_path):

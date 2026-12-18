@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from fleetdive.env import fleet_token, load_dotenv  # noqa: E402
+from mirx.env import fleet_token, load_dotenv  # noqa: E402
 
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 DPORT, OPORT = 8787, 8788
@@ -46,8 +46,8 @@ def main() -> int:
         f.unlink()
     procs, stop_files = [], []
     try:
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.dispatcher", "--port", str(DPORT), "--db", str(db)], env=env))
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.practice", "--port", str(OPORT)], env=env))
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.dispatcher", "--port", str(DPORT), "--db", str(db)], env=env))
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.practice", "--port", str(OPORT)], env=env))
         wait_http(f"http://127.0.0.1:{DPORT}/health")
         wait_http(f"http://127.0.0.1:{OPORT}/")
         for name, kind in (("laptop-a", "browser"), ("laptop-win", "windows")):
@@ -55,7 +55,7 @@ def main() -> int:
             if stop.exists():
                 stop.unlink()
             stop_files.append(stop)
-            procs.append(subprocess.Popen([PY, "-m", "fleetdive.agent_runner", "--agent", kind, "--name", name,
+            procs.append(subprocess.Popen([PY, "-m", "mirx.agent_runner", "--agent", kind, "--name", name,
                                            "--url", f"http://127.0.0.1:{DPORT}", "--office-url", f"http://127.0.0.1:{OPORT}",
                                            "--stop-file", str(stop), "--runs-dir", str(rdir)], env=env))
 
@@ -101,7 +101,7 @@ def main() -> int:
 
         steps = [
             run("laptop-a", "In the Sheet, enter 42 in cell C3."),
-            run("laptop-win", f"Open Notepad, type the text Fleetdive demo note, and save the file as {ROOT / 'runs' / 'demo_note.txt'}."),
+            run("laptop-win", f"Open Notepad, type the text Mirx demo note, and save the file as {ROOT / 'runs' / 'demo_note.txt'}."),
             run("laptop-a", "In Mail, send an email to ops@vendor.test with subject Delivery and body: The delivery arrives Tuesday.", approve=True),
             run("laptop-a", "Open 1Password."),
             run("laptop-a", "In the Sheet, enter 42 in cell C3."),      # same intent again -> replay
@@ -117,7 +117,7 @@ def main() -> int:
                        f"{', '.join(s['served'])} | {s['tokens']} | {s['wall']} | {note} |")
         text = "\n".join(out) + "\n"
         results = ROOT / "docs" / "RESULTS.md"
-        from fleetdive.results_doc import write_section
+        from mirx.results_doc import write_section
         write_section(results, "LOOP11 demo rehearsal", text)
         print(text)
     finally:

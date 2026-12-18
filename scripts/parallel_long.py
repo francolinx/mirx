@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
-from fleetdive.env import fleet_token, load_dotenv  # noqa: E402
+from mirx.env import fleet_token, load_dotenv  # noqa: E402
 from parallel_fleet import Api, wait_http  # noqa: E402
 
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
@@ -75,7 +75,7 @@ def office_b(s):
 def desk(s):
     words = {"+": "plus", "*": "times", "-": "minus", "/": "divided by"}
     sums = ", then ".join(f"{a} {words[op]} {b}" for a, op, b in s["sums"])
-    return (f"Open Notepad, type the text Fleetdive long task {s['tag']}, and save the file as {RUNS / f'long_{s['tag']}.txt'}. "
+    return (f"Open Notepad, type the text Mirx long task {s['tag']}, and save the file as {RUNS / f'long_{s['tag']}.txt'}. "
             f"Then open Calculator and compute {sums}.")
 
 
@@ -147,8 +147,8 @@ def main() -> int:
         (RUNS / f"skills_{n}.json").unlink(missing_ok=True)
     procs, flags = [], []
     try:
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.dispatcher", "--port", str(DPORT), "--db", str(db)], env=env))
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.practice", "--port", str(OPORT)], env=env))
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.dispatcher", "--port", str(DPORT), "--db", str(db)], env=env))
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.practice", "--port", str(OPORT)], env=env))
         wait_http(f"http://127.0.0.1:{DPORT}/health")
         wait_http(f"http://127.0.0.1:{OPORT}/")
         url = f"http://127.0.0.1:{DPORT}"
@@ -156,7 +156,7 @@ def main() -> int:
             flag = RUNS / f"stop_{name}_{DPORT}.flag"
             flag.unlink(missing_ok=True)
             flags.append(flag)
-            procs.append(subprocess.Popen([PY, "-m", "fleetdive.agent_runner", "--agent", kind, "--name", name, "--url", url,
+            procs.append(subprocess.Popen([PY, "-m", "mirx.agent_runner", "--agent", kind, "--name", name, "--url", url,
                                            "--office-url", f"http://127.0.0.1:{OPORT}", "--stop-file", str(flag)], env=env))
         api = Api(url, token)
         ids = {}

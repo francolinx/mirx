@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from fleetdive.server.dispatcher import create_app
+from mirx.server.dispatcher import create_app
 
 TOKEN = "test-token-123"
 H = {"X-Fleet-Token": TOKEN}

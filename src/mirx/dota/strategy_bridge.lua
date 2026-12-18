@@ -1,8 +1,8 @@
--- Fleetdive strategist stub for a Dota 2 bot script.
+-- Mirx strategist stub for a Dota 2 bot script.
 -- LOCAL / PRIVATE LOBBIES AND BOT MATCHES ONLY. Nothing here joins public matchmaking.
 --
 -- Drop this file into the bot script's Lua folder (see docs/SETUP_DOTA.md). Every 10 seconds the
--- bot posts a compact state to the local Fleetdive bridge and reads one team intent back:
+-- bot posts a compact state to the local Mirx bridge and reads one team intent back:
 --   push_lane | defend | farm | group | retreat | attempt_objective
 -- If the bridge is slow, returns an unknown word, or is down, the bot keeps its previous intent.
 --
@@ -10,7 +10,7 @@
 -- adapt the four functions marked [ADAPT] to the API of the script you run.
 
 local BRIDGE_URL = "http://127.0.0.1:8761/intent"
-local BRIDGE_TOKEN = os.getenv("BOT_TOKEN") or "fleetdive-bot"
+local BRIDGE_TOKEN = os.getenv("BOT_TOKEN") or "mirx-bot"
 local INTERVAL = 10.0
 local VALID = { push_lane = true, defend = true, farm = true, group = true, retreat = true, attempt_objective = true }
 
@@ -48,7 +48,7 @@ local function post_state(state)
 end
 
 -- Call this from the bot's think function. Returns the current team intent.
-function FleetdiveThink()
+function MirxThink()
     local now = GetGameTime()
     if now - last_call < INTERVAL then return last_intent end
     last_call = now

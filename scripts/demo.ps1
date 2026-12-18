@@ -1,4 +1,4 @@
-# Fleetdive one-command demo.
+# Mirx one-command demo.
 # Starts the dispatcher, the Practice Office, two browser runners (separate profiles) and one
 # Windows runner, opens the phone cockpit in your browser, and prints the cockpit URL.
 # Stop everything it started with scripts\stop.ps1 (same -Port).
@@ -25,7 +25,7 @@ $oport = $Port + 5
 $url = "http://127.0.0.1:$dport"
 $busy = Get-NetTCPConnection -State Listen -LocalPort $dport, $oport -ErrorAction SilentlyContinue
 if ($busy) {
-    Write-Host "Port $dport or $oport is already in use: a Fleetdive demo is probably running."
+    Write-Host "Port $dport or $oport is already in use: a Mirx demo is probably running."
     Write-Host "Use it at $url/?token=<FLEET_TOKEN from .env>, or stop it with scripts\stop.ps1 -Port $Port."
     exit 1
 }
@@ -39,16 +39,16 @@ function Start-Part($name, $argList, $flag) {
     Write-Host ("  started {0} (pid {1})" -f $name, $p.Id)
 }
 
-Write-Host "Starting Fleetdive on port $dport..."
-Start-Part "dispatcher" @("-m", "fleetdive.server.dispatcher", "--port", "$dport", "--db", $db) ""
-Start-Part "practice-office" @("-m", "fleetdive.server.practice", "--port", "$oport") ""
+Write-Host "Starting Mirx on port $dport..."
+Start-Part "dispatcher" @("-m", "mirx.server.dispatcher", "--port", "$dport", "--db", $db) ""
+Start-Part "practice-office" @("-m", "mirx.server.practice", "--port", "$oport") ""
 for ($i = 0; $i -lt 50; $i++) {
     try { Invoke-WebRequest "$url/health" -UseBasicParsing -TimeoutSec 1 | Out-Null; break } catch { Start-Sleep -Milliseconds 200 }
 }
 foreach ($r in @(@("laptop-a", "browser"), @("laptop-b", "browser"), @("laptop-win", "windows"))) {
     $flag = Join-Path $runs ("stop_{0}_{1}.flag" -f $r[0], $dport)
     if (Test-Path $flag) { Remove-Item $flag -Force }
-    Start-Part ("runner-{0}-{1}" -f $r[0], $r[1]) @("-m", "fleetdive.agent_runner", "--agent", $r[1], "--name", $r[0], "--url", $url, "--office-url", "http://127.0.0.1:$oport", "--stop-file", $flag) $flag
+    Start-Part ("runner-{0}-{1}" -f $r[0], $r[1]) @("-m", "mirx.agent_runner", "--agent", $r[1], "--name", $r[0], "--url", $url, "--office-url", "http://127.0.0.1:$oport", "--stop-file", $flag) $flag
 }
 
 $pids | ConvertTo-Json | Out-File -FilePath (Join-Path $runs "demo_pids_$dport.json") -Encoding ascii

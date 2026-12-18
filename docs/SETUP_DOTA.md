@@ -1,13 +1,13 @@
 # Dota 2 setup notes (local lobbies and bot matches only)
 
-Fleetdive's Dota work has three parts: a **strategist bridge** a bot script calls, a **live coach** that reads Game State Integration, and a **match review** from OpenDota data. Nothing here joins public matchmaking or plays against people; bot scripts run only in a local lobby, a bot match or a private lobby with a consenting friend (Valve's bot scripting interface).
+Mirx's Dota work has three parts: a **strategist bridge** a bot script calls, a **live coach** that reads Game State Integration, and a **match review** from OpenDota data. Nothing here joins public matchmaking or plays against people; bot scripts run only in a local lobby, a bot match or a private lobby with a consenting friend (Valve's bot scripting interface).
 
-Unattended tests run against simulated state (`fleetdive.dota.gsi_sim`) and a saved public match (`samples/match_9149377385.json`). The steps below are for Franco to do with the game open.
+Unattended tests run against simulated state (`mirx.dota.gsi_sim`) and a saved public match (`samples/match_9149377385.json`). The steps below are for Franco to do with the game open.
 
 ## 1. Strategist bridge
 
 ```
-.venv\Scripts\python.exe -m fleetdive.dota.bridge --port 8761
+.venv\Scripts\python.exe -m mirx.dota.bridge --port 8761
 ```
 
 Set `BOT_TOKEN` in `.env` (never commit it). The service listens on `127.0.0.1:8761` only.
@@ -16,15 +16,15 @@ Set `BOT_TOKEN` in `.env` (never commit it). The service listens on `127.0.0.1:8
 - Intents: `push_lane`, `defend`, `farm`, `group`, `retreat`, `attempt_objective`.
 - At most one Nexus Auto call (`auto`, ledger kind `strategy`) every 10 seconds. Invalid, unknown or failed answers keep the previous intent.
 
-Lua stub: `src/fleetdive/dota/strategy_bridge.lua`. Copy it into the bot script's Lua folder (for OpenHyperAI and the reference `dota2bot` layout that is the script's `bots/` or `lua/` directory; check the script's README), adapt the two functions marked `[ADAPT]` to that script's getters and HTTP helper, and call `FleetdiveThink()` from the bot's think function. The scripted layer keeps doing movement, last-hitting and spells; the model only chooses the team intent.
+Lua stub: `src/mirx/dota/strategy_bridge.lua`. Copy it into the bot script's Lua folder (for OpenHyperAI and the reference `dota2bot` layout that is the script's `bots/` or `lua/` directory; check the script's README), adapt the two functions marked `[ADAPT]` to that script's getters and HTTP helper, and call `MirxThink()` from the bot's think function. The scripted layer keeps doing movement, last-hitting and spells; the model only chooses the team intent.
 
 ## 2. Live coach (Game State Integration)
 
 1. Find the game's `game/dota/cfg/gamestate_integration/` folder. Valve's current documentation for Game State Integration is the Developer Wiki page "Game State Integration"; check it for the exact path and launch option for the installed game version — do not rely on memory.
-2. Create `gamestate_integration_fleetdive.cfg` there:
+2. Create `gamestate_integration_mirx.cfg` there:
 
 ```
-"Fleetdive Coach"
+"Mirx Coach"
 {
     "uri"       "http://127.0.0.1:8760/gsi?token=<GSI_TOKEN>"
     "timeout"   "5.0"
@@ -47,15 +47,15 @@ Lua stub: `src/fleetdive/dota/strategy_bridge.lua`. Copy it into the bot script'
 3. Put `GSI_TOKEN=<long random string>` in `.env` and start the receiver:
 
 ```
-.venv\Scripts\python.exe -m fleetdive.dota.gsi --port 8760
+.venv\Scripts\python.exe -m mirx.dota.gsi --port 8760
 ```
 
-4. In a local lobby, start a bot match. The receiver keeps rolling state (clock, hero, level, gold, items, abilities, kills/deaths, alive, recent events). The coach (`fleetdive.dota.coach.LiveCoach`) asks `auto` for one short tip on key events (death, gold swing >= 500, item completed) or every N posts. Every tip is checked against the facts; a tip that names anything not in the facts is dropped and counted in the ledger. Tips are text only — no synthetic voice.
+4. In a local lobby, start a bot match. The receiver keeps rolling state (clock, hero, level, gold, items, abilities, kills/deaths, alive, recent events). The coach (`mirx.dota.coach.LiveCoach`) asks `auto` for one short tip on key events (death, gold swing >= 500, item completed) or every N posts. Every tip is checked against the facts; a tip that names anything not in the facts is dropped and counted in the ledger. Tips are text only — no synthetic voice.
 
 ## 3. Match review
 
 ```
-.venv\Scripts\python.exe -m fleetdive.dota.review --match samples/match_9149377385.json
+.venv\Scripts\python.exe -m mirx.dota.review --match samples/match_9149377385.json
 ```
 
 Fetches nothing itself: pass any OpenDota match JSON (download with `curl https://api.opendota.com/api/matches/<id> -o samples/match_<id>.json`). The timeline is built in code; the review cites the data field for every claim; the validator rejects any hero, item, player or number not in the facts. A sample review is in `docs/figures/match_review_9149377385.md`.

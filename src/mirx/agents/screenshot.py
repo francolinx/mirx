@@ -22,7 +22,7 @@ SYSTEM = (
 
 
 def parse_screen(text: str) -> dict:
-    """Convert the model's JSON into the Fleetdive observation with #N element refs."""
+    """Convert the model's JSON into the Mirx observation with #N element refs."""
     try:
         m = re.search(r"\{.*\}", text, re.S)
         data = json.loads(m.group(0) if m else text)

@@ -79,7 +79,7 @@ class BrowserAgent:
         origin = "{0.scheme}://{0.netloc}".format(urlparse(self.base_url))
         self.allowed_origins = set(allowed_origins or [origin])
         self._own_profile = profile_dir is None
-        self.profile_dir = Path(profile_dir) if profile_dir else Path(tempfile.mkdtemp(prefix="fleetdive_profile_"))
+        self.profile_dir = Path(profile_dir) if profile_dir else Path(tempfile.mkdtemp(prefix="mirx_profile_"))
         self.profile_dir.mkdir(parents=True, exist_ok=True)
         self._pw = sync_playwright().start()
         self.context = self._pw.chromium.launch_persistent_context(

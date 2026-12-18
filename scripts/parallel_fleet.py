@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from fleetdive.env import fleet_token, load_dotenv  # noqa: E402
+from mirx.env import fleet_token, load_dotenv  # noqa: E402
 
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 DPORT, OPORT = 8781, 8782
@@ -69,9 +69,9 @@ def main() -> int:
         if f.exists():
             f.unlink()
     try:
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.dispatcher", "--port", str(DPORT),
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.dispatcher", "--port", str(DPORT),
                                        "--db", str(db)], env=env))
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.practice", "--port", str(OPORT)], env=env))
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.practice", "--port", str(OPORT)], env=env))
         wait_http(f"http://127.0.0.1:{DPORT}/health")
         wait_http(f"http://127.0.0.1:{OPORT}/")
         url = f"http://127.0.0.1:{DPORT}"
@@ -82,7 +82,7 @@ def main() -> int:
             if stop.exists():
                 stop.unlink()
             stop_files.append(stop)
-            procs.append(subprocess.Popen([PY, "-m", "fleetdive.agent_runner", "--agent", kind, "--name", name,
+            procs.append(subprocess.Popen([PY, "-m", "mirx.agent_runner", "--agent", kind, "--name", name,
                                            "--url", url, "--office-url", f"http://127.0.0.1:{OPORT}",
                                            "--stop-file", str(stop)], env=env))
         api = Api(url, token)
@@ -133,7 +133,7 @@ def main() -> int:
         ]
         text = "\n".join(out)
         results = ROOT / "docs" / "RESULTS.md"
-        from fleetdive.results_doc import write_section
+        from mirx.results_doc import write_section
         write_section(results, "WP10 parallel fleet", text)
         print(text)
     finally:

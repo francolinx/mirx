@@ -1,10 +1,12 @@
-# Fleetdive
+# Mirx
+
+> Mirx was called Fleetdive until 18 December 2026; older commit messages and some documents still use that name.
 
 **One phone, several computers, each doing desktop work at once — with Fireworks Nexus Auto (`auto`) making every model decision, and a ledger showing which model served each step and what it cost.**
 
-Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 70% of his weekly allowance, and it only drives one Mac. Fleetdive is an open, multi-machine alternative: a phone cockpit picks a machine and sends a task; a small agent on each machine reads the screen as text, plans in a one-command-per-line language, and acts — while a deterministic policy gate blocks never-do rules, a saved skill can replay a solved task at zero tokens, and a cost meter on the phone shows every step.
+Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 70% of his weekly allowance, and it only drives one Mac. Mirx is an open, multi-machine alternative: a phone cockpit picks a machine and sends a task; a small agent on each machine reads the screen as text, plans in a one-command-per-line language, and acts — while a deterministic policy gate blocks never-do rules, a saved skill can replay a solved task at zero tokens, and a cost meter on the phone shows every step.
 
-"Fleetdive" is a working name.
+"Mirx" is a working name.
 
 ![Phone cockpit: three machines working at once](docs/figures/cockpit_parallel_390.png)
 
@@ -28,11 +30,11 @@ powershell -ExecutionPolicy Bypass -File scripts\stop.ps1
 Run the task suite live through `auto`:
 
 ```powershell
-.venv\Scripts\python.exe -m fleetdive.evals.suite --set tuning
-.venv\Scripts\python.exe -m fleetdive.evals.suite --set heldout
+.venv\Scripts\python.exe -m mirx.evals.suite --set tuning
+.venv\Scripts\python.exe -m mirx.evals.suite --set heldout
 ```
 
-`FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Every model call goes through `fleetdive.router.Router` with model id `auto`; the served model is read back from the response and logged in the ledger.
+`FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Every model call goes through `mirx.router.Router` with model id `auto`; the served model is read back from the response and logged in the ledger.
 
 ## Architecture
 
@@ -53,10 +55,10 @@ Run the task suite live through `auto`:
               |  ledger rows   |  |  ledger     | |  ledger          |
               +-------+--------+  +-------------+ +------------------+
                       |
-             fleetdive.router.Router  -->  Fireworks Nexus Auto (model "auto")
+             mirx.router.Router  -->  Fireworks Nexus Auto (model "auto")
 ```
 
-Components (all in `src/fleetdive/`):
+Components (all in `src/mirx/`):
 
 - `router.py`, `ledger.py` — the only model client; every call logs requested model `auto`, served model, tokens, latency and cost.
 - `commands.py`, `grammar.py`, `replay.py`, `executor.py` — command language, zero-model instant commands, skill replay with per-step re-validation, multi-step loop with fresh observations.
@@ -78,8 +80,8 @@ Components (all in `src/fleetdive/`):
 | Held-out suite, 10 tasks (never tuned on) | 4/10 (40%) baseline -> **10/10 (100%)** (LOOP15, 18, 24, 27, 30; 9/10 at LOOP12) |
 | Skill replay on the tuning set (LOOP55 refresh of WP11, 53 tasks, Practice Office + local Notepad/Calculator/Paint) | pass 1: 52/53, 3636 tokens/task, 3.82 s median; pass 2 (replay): **53/53, 647 tokens/task, 1.16 s median**, 34 tasks replayed at zero tokens, 0 fallbacks |
 | Cost comparison (WP12 table, LOOP55 inputs) | tokens per successful task 3710 -> 647 (-83%), success 52/53 planner-only and 53/53 with replay; wall per successful task 3.90 s -> 1.16 s |
-| Fleetdive's own dollar cost (list price) | **$0.000542 -> $0.000125 per successful task** (planner only 52/53 -> with replay 53/53, LOOP55; every call priced. Earlier fully priced runs: LOOP45 $0.000660 -> $0.000150 at 53/53 each; LOOP37 $0.000568 -> $0.000298 at 52/53; held-out $0.001001 at 10/10 (LOOP45). The FIX05 run on 45 tasks gave $0.000674 -> $0.000168 at 42/45. The LOOP24 figures were partial sums - one served model was unpriced - and are withdrawn): measured tokens x Fireworks' published per-model list prices in `config/prices.toml` (source https://fireworks.ai/pricing; served ids mapped to the nearest listed model, see that file) |
-| Skydive price-equivalent based on time (not Fleetdive's cost) | the user's $4.60 per Skydive-hour applied to Fleetdive's measured wall time: $0.0050 -> $0.0015 per successful task; a comparison of time, not a bill |
+| Mirx's own dollar cost (list price) | **$0.000542 -> $0.000125 per successful task** (planner only 52/53 -> with replay 53/53, LOOP55; every call priced. Earlier fully priced runs: LOOP45 $0.000660 -> $0.000150 at 53/53 each; LOOP37 $0.000568 -> $0.000298 at 52/53; held-out $0.001001 at 10/10 (LOOP45). The FIX05 run on 45 tasks gave $0.000674 -> $0.000168 at 42/45. The LOOP24 figures were partial sums - one served model was unpriced - and are withdrawn): measured tokens x Fireworks' published per-model list prices in `config/prices.toml` (source https://fireworks.ai/pricing; served ids mapped to the nearest listed model, see that file) |
+| Skydive price-equivalent based on time (not Mirx's cost) | the user's $4.60 per Skydive-hour applied to Mirx's measured wall time: $0.0050 -> $0.0015 per successful task; a comparison of time, not a bill |
 | Parallel fleet on one laptop (WP10, short tasks) | 3 tasks in parallel 11.0 s vs 3 in sequence 12.6 s (1.15x), all 6 done |
 | Parallel fleet with long multi-app tasks (`scripts\parallel_long.py`, every run in RESULTS) | parallel wall below the sequential sum in every run; latest (LOOP43): **42.5 s in parallel vs 103.4 s in sequence, 3/3 verified by true state in both phases**; earlier runs varied (2/3 to 3/3 per phase), so no single speed-up is claimed; the Windows task runs under 30 s |
 | Dota coach live on simulated state (WP14) | 7 tips kept, 0 rejected by the fact validator (earlier run with a narrower word list rejected 1 tip) |
@@ -106,7 +108,7 @@ Results are on **Practice Office** (local web apps) and the **local Notepad/Calc
 - iPhone Mirroring is a plan plus a tested screenshot-observe path (`docs/IPHONE_MIRRORING.md`); the mirroring window itself was not driven.
 - The Dota bridge, coach and review ran on simulated GSI state and a saved OpenDota match; no real game client, Lua bot script or local lobby match was tested.
 - Speech input uses the browser's built-in recognizer and was only tested with a fake recognizer, not a real microphone.
-- Fleetdive's dollar cost is a list-price estimate: served ids such as `deepseek-v4p1-flash-1214-ultrafast` are not listed by name and are priced as the nearest listed model; Nexus plan billing may differ. The Skydive price-equivalent is the user's price applied to measured wall time, not Fleetdive's cost and not a bill.
+- Mirx's dollar cost is a list-price estimate: served ids such as `deepseek-v4p1-flash-1214-ultrafast` are not listed by name and are priced as the nearest listed model; Nexus plan billing may differ. The Skydive price-equivalent is the user's price applied to measured wall time, not Mirx's cost and not a bill.
 - Tasks are small office actions on Practice Office and Notepad/Calculator/Paint; the real-app task suite, Nexus Analytics screenshots and the demo video need Franco.
 - `scripts/demo.ps1 -NoBrowser` + `scripts/demo_check.py` + `scripts/stop.ps1` were run end to end (Day 2); the default mode opens the cockpit in your own browser, which the agent never did.
 - Long desktop chains (open, read, rewrite, save) still sometimes lose their place with the current served model (t53 passed 5 of 6 standalone attempts at LOOP49).
@@ -122,7 +124,7 @@ AGENTS.md, PROGRESS.md, DECISIONS.md     operating rules, build log, decisions
 docs/RESULTS.md                          every measured number with its command
 docs/DEMO_SCRIPT.md, SUBMISSION.md       demo shot list, submission draft
 docs/SETUP_MAC.md, SETUP_SPARK.md, SETUP_DOTA.md, IPHONE_MIRRORING.md
-src/fleetdive/                           the package (see Architecture)
+src/mirx/                           the package (see Architecture)
 tests/                                   offline tests; browser/windows ones are marked and skipped when unavailable
 scripts/                                 smoke test, parallel fleet, Dota live, meeting live, demo/stop
 samples/                                 saved public match, hero/item tables, fictional meeting transcript
@@ -130,4 +132,4 @@ samples/                                 saved public match, hero/item tables, f
 
 ## Speech input
 
-The cockpit's microphone button uses the browser's built-in speech recognition to fill the task box; you review the text and tap Run. Typing always works. In Chrome the browser may send the audio to its own recognizer service; Fleetdive sends nothing extra. Not tested with a real microphone yet.
+The cockpit's microphone button uses the browser's built-in speech recognition to fill the task box; you review the text and tap Run. Typing always works. In Chrome the browser may send the audio to its own recognizer service; Mirx sends nothing extra. Not tested with a real microphone yet.

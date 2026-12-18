@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from fleetdive import ledger as ledger_mod
-from fleetdive.dota import bridge, coach, gsi, gsi_sim, review, validator
-from fleetdive.router import Router
+from mirx import ledger as ledger_mod
+from mirx.dota import bridge, coach, gsi, gsi_sim, review, validator
+from mirx.router import Router
 
 TOKEN = "gsi-secret"
 
@@ -142,7 +142,7 @@ def test_bridge_rate_limits_validates_and_falls_back(tmp_path):
 # ---------- WP17 meeting trigger ----------
 
 def test_meeting_parse_rejects_quotes_not_in_transcript():
-    from fleetdive import meeting
+    from mirx import meeting
     lines = [{"speaker": "Maya", "text": "I'll send the price comparison after this call."},
              {"speaker": "Tom", "text": "Sounds good."}]
     ok = meeting.parse_commitments('[{"quote": "I\'ll send the price comparison after this call.", "speaker": "Maya", "task": "Send price comparison"}]', lines)
@@ -155,8 +155,8 @@ def test_meeting_parse_rejects_quotes_not_in_transcript():
 def test_meeting_watcher_dedupes_and_posts_drafts_to_approval_queue(tmp_path):
     import json
     from fastapi.testclient import TestClient
-    from fleetdive import meeting
-    from fleetdive.server.dispatcher import create_app
+    from mirx import meeting
+    from mirx.server.dispatcher import create_app
     sample = json.loads((__import__("pathlib").Path(__file__).resolve().parents[1] / "samples" / "meeting_sample.json").read_text(encoding="utf-8"))
     router, led, _ = router_with(tmp_path, [
         '[]',

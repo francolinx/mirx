@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fleetdive"
+name = "mirx"
 version = "0.1.0"
 description = "A phone-orchestrated fleet of computer-use agents, routed through Fireworks Nexus Auto."
 requires-python = ">=3.11"
@@ -15,6 +15,9 @@ server = ["fastapi>=0.110", "uvicorn>=0.29", "websockets>=12"]
 dev = ["pytest>=8", "httpx>=0.27"]
 browser = ["playwright>=1.40"]
 windows = ["pywinauto>=0.6.8"]
+mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobjc-framework-Cocoa"]
+linux = []  # PyGObject comes from system packages
+frames = ["Pillow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

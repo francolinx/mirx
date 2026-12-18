@@ -15,7 +15,7 @@
 ## Decision per platform
 
 **macOS (Mac Mini M4): keep our adapter (`agents/mac.py`) behind our `Agent` interface.**
-Freefall is the strongest candidate and accepts an OpenAI-compatible provider, but its brain and gate live in its own Swift/Python app with its own model config; pointing it at Nexus `auto` would leave its planner/decider outside `fleetdive.router.Router` and its ledger, which breaks the "every model call goes through one router with served model and cost logged" claim that the submission is built on. Our adapter is small, uses the same policy file and ledger as every other machine, and was unit-tested on the tree conversion. Revisit adopting Freefall's Swift accessibility code (MIT) if our `act()` proves slow to finish.
+Freefall is the strongest candidate and accepts an OpenAI-compatible provider, but its brain and gate live in its own Swift/Python app with its own model config; pointing it at Nexus `auto` would leave its planner/decider outside `mirx.router.Router` and its ledger, which breaks the "every model call goes through one router with served model and cost logged" claim that the submission is built on. Our adapter is small, uses the same policy file and ledger as every other machine, and was unit-tested on the tree conversion. Revisit adopting Freefall's Swift accessibility code (MIT) if our `act()` proves slow to finish.
 
 **Windows laptop: keep our adapter (`agents/windows.py`).**
 It is already tested end to end on this laptop (Notepad save inside `runs/`, Calculator 17+25=42, Paint launch, foreign-window refusal). DeskDive's Windows build is a Rust binary with its own runtime; adopting it would add a second planner/ledger path for no measured gain.
@@ -24,7 +24,7 @@ It is already tested end to end on this laptop (Notepad save inside `runs/`, Cal
 DeskDive has no confirmed ARM64 build and would need Rust cross-compilation on the Spark; its OpenAI-compatible endpoint would again bypass the router. Our AT-SPI adapter is pure Python (pip wheels work on ARM64) and shares the allow-list design.
 
 **Dota bot script (local lobby only): use OpenHyperAI as the scripted layer, unchanged, with our Lua stub.**
-The bot script does mechanics at game speed; our `strategy_bridge.lua` calls the Fleetdive bridge over HTTP. No bot script code was copied.
+The bot script does mechanics at game speed; our `strategy_bridge.lua` calls the Mirx bridge over HTTP. No bot script code was copied.
 
 **Cockpit: our own single page.** Skydive-Mobile's QR pairing was not cloned (secondary list); the cockpit uses a token in the URL, which is simpler and needs no external service.
 

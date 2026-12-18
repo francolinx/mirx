@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from fleetdive.env import fleet_token, load_dotenv  # noqa: E402
+from mirx.env import fleet_token, load_dotenv  # noqa: E402
 
 URL = "http://127.0.0.1:8765"
 JOBS = {"laptop-a": "In the Sheet, enter 7 in cell A2.",

@@ -3,7 +3,7 @@
 Validates the shared token (query `?token=` or header `X-GSI-Token`) and keeps a rolling state:
 clock, hero, level, gold, items, abilities, kills/deaths, alive flag and recent events.
 
-    .venv\\Scripts\\python.exe -m fleetdive.dota.gsi --port 8760
+    .venv\\Scripts\\python.exe -m mirx.dota.gsi --port 8760
 """
 
 from __future__ import annotations
@@ -121,7 +121,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8760)
     args = parser.parse_args()
-    token = os.environ.get("GSI_TOKEN", "fleetdive-gsi")
+    token = os.environ.get("GSI_TOKEN", "mirx-gsi")
     print(f"GSI receiver on http://127.0.0.1:{args.port}/gsi?token=<GSI_TOKEN>")
     uvicorn.run(create_app(token), host="127.0.0.1", port=args.port, log_level="warning")
 

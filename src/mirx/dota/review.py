@@ -3,7 +3,7 @@
 Every claim in the review cites the data field it came from. The validator rejects any hero, item,
 player or number that is not in the timeline/facts; a rejected review is dropped and reported.
 
-    .venv\\Scripts\\python.exe -m fleetdive.dota.review --match samples/match_9149377385.json --out docs/figures/match_review_9149377385.md
+    .venv\\Scripts\\python.exe -m mirx.dota.review --match samples/match_9149377385.json --out docs/figures/match_review_9149377385.md
 """
 
 from __future__ import annotations

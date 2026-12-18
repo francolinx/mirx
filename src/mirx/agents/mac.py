@@ -27,7 +27,7 @@ ROLE_MAP = {
 
 def tree_to_elements(tree: dict, max_elements: int = 120) -> dict:
     """Convert a recorded macOS accessibility tree (nested dicts with role/title/value/children)
-    into the Fleetdive observation: {"app", "elements": {"#1": "Button: Save", ...}, "text"}."""
+    into the Mirx observation: {"app", "elements": {"#1": "Button: Save", ...}, "text"}."""
     elements: dict[str, str] = {}
     texts: list[str] = []
 

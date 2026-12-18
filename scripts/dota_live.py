@@ -14,10 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from fleetdive.dota import bridge, coach, gsi, gsi_sim, review  # noqa: E402
-from fleetdive.env import load_dotenv  # noqa: E402
-from fleetdive.ledger import Ledger, read  # noqa: E402
-from fleetdive.router import Router  # noqa: E402
+from mirx.dota import bridge, coach, gsi, gsi_sim, review  # noqa: E402
+from mirx.env import load_dotenv  # noqa: E402
+from mirx.ledger import Ledger, read  # noqa: E402
+from mirx.router import Router  # noqa: E402
 
 
 def main() -> int:
@@ -76,7 +76,7 @@ def main() -> int:
             f"- timeline rows: {len(facts['timeline'])}; players: {len(facts['players'])}", ""]
     text_out = "\n".join(out)
     results = ROOT / "docs" / "RESULTS.md"
-    from fleetdive.results_doc import write_section
+    from mirx.results_doc import write_section
     write_section(results, "Phase D live runs", text_out)
     print(text_out)
     return 0

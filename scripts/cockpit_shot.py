@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from fleetdive.env import fleet_token, load_dotenv  # noqa: E402
+from mirx.env import fleet_token, load_dotenv  # noqa: E402
 
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 DPORT, OPORT = 8785, 8786
@@ -45,8 +45,8 @@ def main() -> int:
     procs = []
     stop_files = []
     try:
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.dispatcher", "--port", str(DPORT), "--db", str(db)], env=env))
-        procs.append(subprocess.Popen([PY, "-m", "fleetdive.server.practice", "--port", str(OPORT)], env=env))
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.dispatcher", "--port", str(DPORT), "--db", str(db)], env=env))
+        procs.append(subprocess.Popen([PY, "-m", "mirx.server.practice", "--port", str(OPORT)], env=env))
         wait_http(f"http://127.0.0.1:{DPORT}/health")
         wait_http(f"http://127.0.0.1:{OPORT}/")
         for name, kind in (("laptop-a", "browser"), ("laptop-b", "browser"), ("laptop-win", "windows")):
@@ -54,7 +54,7 @@ def main() -> int:
             if stop.exists():
                 stop.unlink()
             stop_files.append(stop)
-            procs.append(subprocess.Popen([PY, "-m", "fleetdive.agent_runner", "--agent", kind, "--name", name,
+            procs.append(subprocess.Popen([PY, "-m", "mirx.agent_runner", "--agent", kind, "--name", name,
                                            "--url", f"http://127.0.0.1:{DPORT}", "--office-url", f"http://127.0.0.1:{OPORT}",
                                            "--stop-file", str(stop), "--runs-dir", str(ROOT / "runs" / "shot")], env=env))
         import json

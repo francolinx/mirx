@@ -1,4 +1,4 @@
-# Never-do rules. Enforced in code by src/fleetdive/policy.py on every command, on every machine.
+# Never-do rules. Enforced in code by src/mirx/policy.py on every command, on every machine.
 # No model can override these. Edit this file to change what the agents may do.
 # Secrets (passwords, keys, card numbers) are always blocked and are not configurable here.
 

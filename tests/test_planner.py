@@ -4,11 +4,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from fleetdive import decide, ledger as ledger_mod, planner as planner_mod
-from fleetdive.agents import MockDesktop
-from fleetdive.executor import run_task
-from fleetdive.policy import Policy
-from fleetdive.router import Router
+from mirx import decide, ledger as ledger_mod, planner as planner_mod
+from mirx.agents import MockDesktop
+from mirx.executor import run_task
+from mirx.policy import Policy
+from mirx.router import Router
 
 
 class ScriptedClient:

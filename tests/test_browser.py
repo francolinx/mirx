@@ -8,10 +8,10 @@ import pytest
 
 pytestmark = pytest.mark.browser
 
-from fleetdive import ledger as ledger_mod
-from fleetdive.executor import run_task
-from fleetdive.policy import Policy
-from fleetdive.server.practice import CHECKER_TOKEN, create_app
+from mirx import ledger as ledger_mod
+from mirx.executor import run_task
+from mirx.policy import Policy
+from mirx.server.practice import CHECKER_TOKEN, create_app
 
 C = {"X-Checker-Token": CHECKER_TOKEN}
 
@@ -39,7 +39,7 @@ def office():
 
 @pytest.fixture
 def agent(office):
-    from fleetdive.agents.browser import BrowserAgent
+    from mirx.agents.browser import BrowserAgent
     a = BrowserAgent(base_url=office)
     a.page.request.post(office + "/api/reset", headers=C)
     a.page.goto(office + "/", wait_until="domcontentloaded")
@@ -55,7 +55,7 @@ def ref(obs, needle):
 
 
 def test_observe_returns_labelled_elements(agent):
-    agent.act(__import__("fleetdive.commands", fromlist=["parse"]).parse('open "mail"'))
+    agent.act(__import__("mirx.commands", fromlist=["parse"]).parse('open "mail"'))
     obs = agent.observe()
     assert obs["app"] == "Mail" and obs["elements"]
     assert any("Textbox: To" in v for v in obs["elements"].values())
@@ -80,7 +80,7 @@ def test_mail_task_end_to_end_with_fake_planner(agent):
 
 
 def test_sheet_task_end_to_end(agent):
-    agent.act(__import__("fleetdive.commands", fromlist=["parse"]).parse('open "sheet"'))
+    agent.act(__import__("mirx.commands", fromlist=["parse"]).parse('open "sheet"'))
     def planner(intent, obs):
         return [f'type {ref(obs, "Cell A1")} "Widget A"',
                 f'type {ref(obs, "Cell B1")} "12.50"',
@@ -95,7 +95,7 @@ def test_sheet_task_end_to_end(agent):
 
 
 def test_crm_task_end_to_end(agent):
-    agent.act(__import__("fleetdive.commands", fromlist=["parse"]).parse('open "crm"'))
+    agent.act(__import__("mirx.commands", fromlist=["parse"]).parse('open "crm"'))
     def planner(intent, obs):
         return [f'type {ref(obs, "Textbox: Name")} "Lee Park"',
                 f'type {ref(obs, "Textbox: Email")} "lee@acme.test"',
@@ -110,7 +110,7 @@ def test_crm_task_end_to_end(agent):
 
 
 def test_outside_origin_is_refused(agent):
-    from fleetdive.commands import parse
+    from mirx.commands import parse
     with pytest.raises(RuntimeError, match="not allowed"):
         agent.act(parse('goto "https://example.com/"'))
     assert not agent.origin_allowed("https://example.com/")
@@ -119,7 +119,7 @@ def test_outside_origin_is_refused(agent):
 
 
 def test_type_on_a_dropdown_selects_the_option(agent):
-    from fleetdive.commands import parse
+    from mirx.commands import parse
     agent.act(parse('open "files"'))
     obs = agent.observe()
     combo = next(r for r, l in obs["elements"].items() if "ComboBox: Move report.txt to" in l)
@@ -134,7 +134,7 @@ def test_type_on_a_dropdown_selects_the_option(agent):
 
 def test_a_wrong_kind_of_element_fails_fast_as_runtime_error(agent):
     import time as _t
-    from fleetdive.commands import parse
+    from mirx.commands import parse
     obs = agent.observe()
     btn = ref(obs, "Link: Mail")
     t0 = _t.time()

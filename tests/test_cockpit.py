@@ -12,11 +12,11 @@ import uvicorn
 
 pytestmark = pytest.mark.browser
 
-from fleetdive import ledger as ledger_mod
-from fleetdive.agent_runner import DispatcherClient, Runner
-from fleetdive.router import Router
-from fleetdive.server.dispatcher import create_app
-from fleetdive.server.practice import create_app as create_office
+from mirx import ledger as ledger_mod
+from mirx.agent_runner import DispatcherClient, Runner
+from mirx.router import Router
+from mirx.server.dispatcher import create_app
+from mirx.server.practice import create_app as create_office
 
 TOKEN = "cockpit-test-token"
 FIG = Path(__file__).resolve().parents[1] / "docs" / "figures"
@@ -71,8 +71,8 @@ class ScriptModel:
 
 
 def test_cockpit_with_browser_and_windows_runners(tmp_path):
-    from fleetdive.agents.browser import BrowserAgent
-    from fleetdive.agents.windows import WindowsAgent
+    from mirx.agents.browser import BrowserAgent
+    from mirx.agents.windows import WindowsAgent
 
     dport, oport = free_port(), free_port()
     d_srv, d_th = serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), dport)
@@ -215,7 +215,7 @@ def test_cockpit_explains_a_wrong_token_in_plain_words(tmp_path):
     import socket, threading, time
     import uvicorn
     from playwright.sync_api import sync_playwright
-    from fleetdive.server.dispatcher import create_app
+    from mirx.server.dispatcher import create_app
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
     srv = uvicorn.Server(uvicorn.Config(create_app(db_path=tmp_path / "d.sqlite3", token="right"), host="127.0.0.1",
                                         port=port, log_level="error"))

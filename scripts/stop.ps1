@@ -31,4 +31,4 @@ foreach ($entry in $entries) {
 }
 Remove-Item $file -Force
 foreach ($f in $flags) { if (Test-Path $f) { Remove-Item $f -Force } }
-Write-Host "Fleetdive demo stopped."
+Write-Host "Mirx demo stopped."

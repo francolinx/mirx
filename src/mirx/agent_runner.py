@@ -1,8 +1,8 @@
 """Machine agent runner: registers with the dispatcher, pulls tasks, runs the executor, streams
 ledger rows back, forwards "confirm" verdicts to the approval queue and waits for the phone.
 
-    .venv\\Scripts\\python.exe -m fleetdive.agent_runner --agent mock --name laptop --dry-run
-    .venv\\Scripts\\python.exe -m fleetdive.agent_runner --agent browser --name laptop --url http://127.0.0.1:8765
+    .venv\\Scripts\\python.exe -m mirx.agent_runner --agent mock --name laptop --dry-run
+    .venv\\Scripts\\python.exe -m mirx.agent_runner --agent browser --name laptop --url http://127.0.0.1:8765
 """
 
 from __future__ import annotations

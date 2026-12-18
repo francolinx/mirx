@@ -7,8 +7,8 @@ import pytest
 
 pytestmark = pytest.mark.windows
 
-from fleetdive.agents.windows import WindowsAgent, _enum_visible
-from fleetdive.commands import parse
+from mirx.agents.windows import WindowsAgent, _enum_visible
+from mirx.commands import parse
 
 RUNS = pathlib.Path(__file__).resolve().parents[1] / "runs"
 
@@ -38,9 +38,9 @@ def test_notepad_types_and_saves_a_note_inside_runs(tmp_path):
         obs = agent.observe()
         assert obs["app"] == "Notepad"
         doc = ref(obs, "Textbox:")
-        agent.act(parse(f'type {doc} "Fleetdive note 42"'))
+        agent.act(parse(f'type {doc} "Mirx note 42"'))
         obs = agent.observe()
-        assert any("Fleetdive note 42" in l for l in obs["elements"].values())
+        assert any("Mirx note 42" in l for l in obs["elements"].values())
         agent.act(parse(f'click {ref(obs, "MenuItem: File")}'))
         obs = wait_obs(agent, lambda o: any("Save as" in l for l in o["elements"].values()))
         agent.act(parse(f'click {ref(obs, "MenuItem: Save as")}'))
@@ -50,7 +50,7 @@ def test_notepad_types_and_saves_a_note_inside_runs(tmp_path):
         obs = agent.observe()
         agent.act(parse(f'click {ref(obs, "Button: Save")}'))
         time.sleep(1.2)
-        assert target.exists() and target.read_text(encoding="utf-8").strip() == "Fleetdive note 42"
+        assert target.exists() and target.read_text(encoding="utf-8").strip() == "Mirx note 42"
     finally:
         agent.close()
         if target.exists():
