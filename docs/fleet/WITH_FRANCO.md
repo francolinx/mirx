@@ -37,7 +37,8 @@ Each item has the exact command or click path. Items the hub cannot do itself.
 9. Mac Mini: follow `docs/SETUP_MAC.md` and `docs/fleet/START_HERE.md` step 3 (separate `fleet` user, Tailscale,
    Nexus CLI, clone, run the mac builder). iPhone Mirroring run as described in `docs/IPHONE_MIRRORING.md`.
 10. Spark: `docs/SETUP_SPARK.md` and `docs/SETUP_DOTA.md`; Dota 2 lobby started by you only.
-11. Desktop PC: clean-install check of the README (`docs/fleet/START_HERE.md` step on the desktop).
+11. Desktop PC: clean-install check of the README (`scripts\install_check.ps1` does it in one command; `docs/fleet/START_HERE.md` step on the desktop).
+12. Real apps (optional, at your keyboard): `docs/REAL_APPS.md` lists ten candidate tasks and how to start a runner with `--real` (type `I AM AT THE KEYBOARD`). Start with the two blocked tasks (Terminal, 1Password).
 
 ## Submission (Sunday 20 Dec, 11:59 PM Pacific)
 

@@ -50,6 +50,7 @@ def run_task(
     t_submit: float | None = None,
     early_obs: dict | None = None,
     t_observed: float | None = None,
+    replay_filter: Callable[[list[str]], bool] | None = None,
 ) -> dict:
     """Run one task. `dry_run=True` logs what would happen and touches nothing.
 
@@ -86,6 +87,10 @@ def run_task(
         source, lines = "instant", quick
     elif store is not None:
         saved = store.get(intent, app)
+        if saved is not None and replay_filter is not None and not replay_filter(saved):
+            saved = None
+            rec(task_id=task_id, kind="gate", command="replay",
+                note="replay off for this skill (it sends, deletes or pays); planning instead")
         if saved is not None:
             expect = store.expectations(intent, app)
             live = obs.get("elements", {})
