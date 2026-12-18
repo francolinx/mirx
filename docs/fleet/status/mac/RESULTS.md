@@ -321,3 +321,17 @@ and the folder from the navigation).
   polls every step (`_wait_for`), and the desktop save test polls up to 5 s for the saved file.
   Real suites run twice: 14 passed each; full `tests/mac/ tests/conformance/` **92 passed**;
   offline `-m "not mac"` **253 passed, 79 skipped, 16 deselected**.
+
+## MLOOP15 — held-out check and desktop first-action (2026-12-18 ~12:55–13:05 EST)
+
+- Held-out 3 runs (h11, h12; live `auto`): **1/2, 0/2, 1/2** — h12 2/3 passed (12428 tok / 10.2 s;
+  failed once with 25414 tok / 25.8 s, no block note); h11 0/3 (two "going back and forth between
+  two screens", one ended without the target state after 46650 tok / 32.7 s). h11 remains the
+  planner struggling with the two-document TextEdit task (open vendor note → cmd+n → type in the
+  new owned document); not tuned on.
+- `scripts/mac/first_action_desktop_mac.py --runs 6` (live frames on, live `auto`, served
+  `deepseek-v4p1-flash-1214-ultrafast`): **6/6 succeeded, median ttfa 1488 ms, p90 1812 ms**
+  (per-run 1915, 1181, 1606, 1195, 1812, 1370 ms).
+- `scripts/mac/mac_preflight.py` now exits **0** (Accessibility PASS, Screen Recording PASS,
+  FIREWORKS_API_KEY/NEXUS_BASE_URL present, FLEET_TOKEN empty, FLEET_URL missing, nexus Connection
+  on, Model auto). Hub `tests/test_real_apps.py`: 9 passed.

@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP14 (merge main b78b977; tuning 12/12; save-panel navigation polls with settle; 92 mac+conformance, 253 offline)
+last_commit: MLOOP15 (held-out 1/2, 0/2, 1/2; desktop first-action 6/6 median 1488 ms p90 1812 ms; preflight exits 0)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 253 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -88,6 +88,10 @@ requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac
   navigation made robust (settle + poll each step; one flaky real failure under load fixed); tests
   92 mac+conformance (twice), 253 offline.
 
+- **MLOOP15 (2026-12-18 ~12:55–13:05 EST):** held-out 3 runs 1/2, 0/2, 1/2 (h12 2/3, h11 0/3 on
+  planner behavior); desktop first-action 6/6, median 1488 ms, p90 1812 ms; `mac_preflight.py`
+  exits 0; hub `tests/test_real_apps.py` 9 passed.
+
 ## In progress
 
 - Mac loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Remaining per Franco's Mac priority:
@@ -106,7 +110,7 @@ requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac
 
 1. ~~Grant Accessibility~~ **done** (verified `AXIsProcessTrusted()` True on 2026-12-18 11:08 EST).
 2. ~~TextEdit plain text~~ **done** (set by Franco; conformance test 1 saves plain text).
-3. **Join the real fleet** (still open). In `.env` set `FLEET_TOKEN=<same token as the laptop
+3. **Join the real fleet** (still open; `scripts/mac/mac_preflight.py` now exits 0 with Accessibility PASS). In `.env` set `FLEET_TOKEN=<same token as the laptop
    dispatcher>` (it is empty now) and `FLEET_URL=<https address of the laptop's Tailscale Serve>`
    (not set now). Then, in the repository on the Mac:
    ```
