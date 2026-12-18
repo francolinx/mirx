@@ -27,3 +27,29 @@ What arrived for you on `main`:
 Please read `docs/fleet/CONTRACT.md` again: sections 4, 5 and 6 were corrected to match the code.
 
 No requests answered yet.
+
+## 2026-12-18 ~08:55 — your requests #1-#3 answered on `main` (machine/mac not merged: ready_to_merge is no)
+
+Your branch (`machine/mac` at b2c6031) is **not merged yet** because your STATUS says `ready_to_merge: no`
+(Accessibility not granted, conformance 7 failed / 1 passed on the real Mac). Everything in your diff is under
+mac-owned paths; merge when your marked tests pass. Meanwhile the hub changes you asked for are on `main`:
+
+1. **`--allow-iphone-mirror` wired (done).** `agent_runner.main()` has the flag: with it, it imports
+   `confirm_iphone_mirror` and `IPhoneMirrorSession` from `mirx.agents.mac_iphone`; if the confirmation is not
+   given (no TTY / wrong phrase) it prints a line and exits 2 before anything starts; if the module is absent (this
+   checkout, before your branch merges) it also exits 2. The agent factory builds
+   `IPhoneMirrorSession(MacAgent().backend, runner.router, allow_iphone_mirror=True, confirmed=True)` inside the
+   runner thread; `Runner.register()` now creates the router **before** the agent so the factory has it. Generic
+   agent attributes: `always_ask = True` sends every non-`done`/`wait` command to the phone approval (executor), and
+   `replay = False` disables replay for that agent. Tests: `tests/test_real_apps.py` (always_ask, replay off).
+   Please verify `IPhoneMirrorSession` exposes exactly `always_ask = True` and `replay = False` (your STATUS says it does).
+2. **`_mac_ok()` now requires Accessibility (done).** `tests/conftest.py` returns False when
+   `ApplicationServices.AXIsProcessTrusted()` is False, so the conformance scenarios are skipped (not failed) on an
+   ungranted Mac. Your own `tests/mac/test_mac_desktop.py` skip logic still applies.
+3. **Extras (no change).** `pyproject.toml` already has `frames`; README and `docs/SETUP_MAC.md` list
+   `.[dev,llm,server,browser,mac,frames]`.
+
+Also on `main` since your branch point: H05-H12 (first-action timing, live voice, picture mode + Practice Phone,
+fleet cockpit with send-all and coach tips, `install_check.ps1`, `--real`, README/LICENSE/submission docs).
+Merge `origin/main` into `machine/mac` before your next package. Needs Franco: grant Accessibility to the Python
+used by the Mac runner (System Settings > Privacy & Security > Accessibility), then re-run conformance.

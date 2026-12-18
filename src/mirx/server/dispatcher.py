@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS approvals (
   id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, machine TEXT, command TEXT, rule TEXT,
   status TEXT DEFAULT 'pending', created REAL, decided REAL);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS tips (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, clock TEXT, text TEXT,
+  served_model TEXT, cost_usd REAL, ts REAL);
 """
 
 
@@ -143,6 +146,29 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         conn.execute("DELETE FROM machines WHERE id=?", (mid,))
         conn.commit()
         return {"ok": True, "removed": mid}
+
+    # ---------- coach tips (one-way cards, e.g. the Dota coach on the Spark) ----------
+
+    @app.post("/api/tips")
+    @locked
+    def add_tip(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        text = str(body.get("text") or "").strip()
+        if not text:
+            raise HTTPException(400, "text is required")
+        cost = body.get("cost_usd")
+        cur = conn.execute("INSERT INTO tips(source,clock,text,served_model,cost_usd,ts) VALUES(?,?,?,?,?,?)",
+                           (str(body.get("source") or "coach")[:40], str(body.get("clock") or "")[:20], text[:400],
+                            str(body.get("served_model") or "")[:60], float(cost) if cost is not None else None, now()))
+        conn.commit()
+        return {"id": cur.lastrowid, "ts": now()}
+
+    @app.get("/api/tips")
+    @locked
+    def tips(request: Request, x_fleet_token: str | None = Header(None), limit: int = 20):
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = conn.execute("SELECT * FROM tips ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in reversed(rows)]
 
     # ---------- tasks ----------
 
@@ -305,6 +331,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
             "approvals": approvals(request, x_fleet_token, status="pending"),
             "summary": _summary(),
             "ledger": ledger_rows(request, x_fleet_token, limit=80),
+            "tips": tips(request, x_fleet_token, limit=10),
             "server_time": now(),
         }
 

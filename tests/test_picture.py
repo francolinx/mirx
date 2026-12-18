@@ -63,15 +63,16 @@ def office():
     srv.should_exit = True
 
 
-HOME = ('{"app": "Home", "controls": [{"label": "Button: Settings", "x": 480, "y": 170}, '
-        '{"label": "Button: Messages", "x": 620, "y": 170}], "text": "Home screen"}')
-SETTINGS = ('{"app": "Settings", "controls": [{"label": "Button: Wi-Fi switch", "x": 666, "y": 96}, '
-            '{"label": "Button: Bluetooth switch", "x": 666, "y": 160}], "text": "Settings"}')
-AFTER = '{"app": "Settings", "controls": [{"label": "Button: Back", "x": 410, "y": 44}], "text": "Settings"}'
+HOME = ('{"app": "Home", "controls": [{"label": "Button: Settings", "x": 110, "y": 170}, '
+        '{"label": "Button: Messages", "x": 250, "y": 170}], "text": "Home screen"}')
+SETTINGS = ('{"app": "Settings", "controls": [{"label": "Button: Wi-Fi switch", "x": 296, "y": 96}, '
+            '{"label": "Button: Bluetooth switch", "x": 296, "y": 160}], "text": "Settings"}')
+AFTER = '{"app": "Settings", "controls": [{"label": "Button: Back", "x": 40, "y": 44}], "text": "Settings"}'
 OUTSIDE = '{"app": "Settings", "controls": [{"label": "Button: Ghost", "x": 9999, "y": 9999}], "text": "x"}'
 
 
 def test_picture_mode_reads_the_canvas_and_clicks_by_coordinates(office):
+    # a single canvas is captured as the picture, so the model's coordinates are canvas pixels
     url, state = office
     router = ScriptedImageRouter([HOME, SETTINGS, AFTER])
     agent = BrowserAgent(base_url=url, observe="image", router=router)
@@ -79,13 +80,13 @@ def test_picture_mode_reads_the_canvas_and_clicks_by_coordinates(office):
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
         assert obs["app"] == "Home" and "#1" in obs["elements"]
-        assert "Settings at (480,170)" in obs["elements"]["#1"]
-        agent.act(parse("click #1"))                 # tap the Settings icon at (480,170)
+        assert "Settings at (110,170)" in obs["elements"]["#1"]
+        agent.act(parse("click #1"))                 # tap the Settings icon at (110,170)
         time.sleep(0.3)
         assert state()["phone"]["screen"] == "settings"
         obs = agent.observe()
         assert obs["app"] == "Settings"
-        agent.act(parse("click #1"))                 # tap the Wi-Fi switch at (666,96)
+        agent.act(parse("click #1"))                 # tap the Wi-Fi switch at (296,96)
         time.sleep(0.3)
         assert state()["phone"]["settings"]["Wi-Fi"] is False
         obs = agent.observe()

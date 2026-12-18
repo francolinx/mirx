@@ -205,11 +205,11 @@ class Runner:
                                    machine_id=self.machine_id)
         self.machine_id = reg["machine_id"]
         self.policy = policy_from_text(reg.get("policy") or "[policy]\n")
+        if self.router is None:
+            self.router = Router(Ledger(self.ledger_path, machine=self.name))     # before the agent: factories use it
         if self.agent is None:
             self.agent = (self.agent_factory() if self.agent_factory
                           else make_agent(self.kind, self.name, self.runs, self.office_url))
-        if self.router is None:
-            self.router = Router(Ledger(self.ledger_path, machine=self.name))
 
     def run_one(self, task: dict) -> dict:
         tid = task["id"]
@@ -338,6 +338,9 @@ def main() -> None:
     parser.add_argument("--office-url", default="http://127.0.0.1:8770", help="Practice Office URL for the browser agent")
     parser.add_argument("--stop-file", default=None, help="exit cleanly when this file exists")
     parser.add_argument("--runs-dir", default=None, help="where skills, ledgers and profiles live (default runs/)")
+    parser.add_argument("--allow-iphone-mirror", action="store_true",
+                        help="macOS: act on the mirrored iPhone in picture mode; needs a person at the keyboard to type the "
+                             "confirmation phrase, every action is sent to the phone for approval, replay is off")
     parser.add_argument("--real", action="store_true",
                         help="act on real apps, not the sandbox: needs a person at the keyboard to type the confirmation phrase; "
                              "approvals are always asked and replay is off for anything that sends, deletes or pays")
@@ -345,10 +348,29 @@ def main() -> None:
     if args.real and not confirm_real():
         print("Real mode was not confirmed; nothing was started.", flush=True)
         raise SystemExit(2)
+    holder: dict = {}
+    factory = None
+    if args.allow_iphone_mirror:
+        try:
+            from .agents.mac_iphone import IPhoneMirrorSession, confirm_iphone_mirror
+        except ImportError:
+            print("iPhone Mirroring support is not in this checkout (it lives on machine/mac until merged).", flush=True)
+            raise SystemExit(2)
+        if not confirm_iphone_mirror():
+            print("iPhone Mirroring was not confirmed; nothing was started.", flush=True)
+            raise SystemExit(2)
+
+        def factory():                       # built in the runner thread, with the runner's router
+            from .agents.mac import MacAgent
+            return IPhoneMirrorSession(MacAgent().backend, holder["runner"].router,
+                                       allow_iphone_mirror=True, confirmed=True)
     client = DispatcherClient(args.url, fleet_token())
-    Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
-           office_url=args.office_url, stop_file=args.stop_file, real=args.real,
-           **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {})).loop(once=args.once)
+    runner = Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
+                    office_url=args.office_url, stop_file=args.stop_file, real=args.real,
+                    agent_factory=factory,
+                    **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {}))
+    holder["runner"] = runner
+    runner.loop(once=args.once)
 
 
 if __name__ == "__main__":

@@ -186,3 +186,52 @@ def test_real_runner_replays_a_safe_skill(tmp_path):
     finally:
         srv.should_exit = True
         th.join(timeout=5)
+
+
+def test_always_ask_agent_sends_every_action_to_approval(tmp_path):
+    from mirx.commands import parse
+    from mirx.executor import run_task
+    from mirx.ledger import Ledger
+
+    class MirrorPhone(MockDesktop):
+        always_ask = True
+        replay = False
+
+    agent = MirrorPhone()
+    asked = []
+
+    def approve(cmd, rule):
+        asked.append((cmd.raw, rule))
+        return True
+
+    out = run_task("type a note", agent, lambda intent, obs: iter(['type #1 "hi"', 'done "ok"']),
+                   Policy(), Ledger(tmp_path / "l.jsonl"), dry_run=False, approve=approve)
+    assert out["success"] and asked and asked[0][0] == 'type #1 "hi"'
+    assert "every action" in asked[0][1]
+    agent2 = MirrorPhone()
+    out2 = run_task("type a note", agent2, lambda intent, obs: iter(['type #1 "hi"', 'done "ok"']),
+                    Policy(), Ledger(tmp_path / "l2.jsonl"), dry_run=False, approve=lambda c, r: False)
+    assert not out2["success"] and "not approved" in out2["blocked"] and agent2.note == ""
+
+
+def test_agent_with_replay_false_never_replays(tmp_path):
+    from mirx.executor import run_task
+    from mirx.ledger import Ledger
+    from mirx.replay import SkillStore
+
+    class MirrorPhone(MockDesktop):
+        always_ask = True
+        replay = False
+
+    store = SkillStore(tmp_path / "s.json")
+    store.save("write a note", ['type #1 "saved"', "done"], "Notes", expect={}, steps=[])
+    agent = MirrorPhone()
+    calls = []
+
+    def planner(intent, obs):
+        calls.append(1)
+        return iter(['type #1 "planned"', 'done "ok"'])
+
+    out = run_task("write a note", agent, planner, Policy(), Ledger(tmp_path / "l.jsonl"), store=store,
+                   dry_run=False, approve=lambda c, r: True)
+    assert out["success"] and out["source"] == "planner" and calls and agent.note == "planned"
