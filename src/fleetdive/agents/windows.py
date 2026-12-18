@@ -28,6 +28,11 @@ RUNS_DIR = pathlib.Path(__file__).resolve().parents[3] / "runs"
 _FILE_FIELD_IDS = ("1001", "1148")
 
 
+def literal_keys(text: str) -> str:
+    """Escape pywinauto key codes so text is typed exactly as checked ({ENTER}, ~, +, ^, %, ( ) are literal)."""
+    return "".join("{" + ch + "}" if ch in "{}~+^%()[]" else ch for ch in text.replace("\n", " "))
+
+
 def save_path_allowed(text: str, root: pathlib.Path = RUNS_DIR) -> bool:
     """A file dialog may confirm only an absolute path that resolves inside root (runs/)."""
     text = (text or "").strip().strip('"')
@@ -324,13 +329,13 @@ class WindowsAgent:
                 c.click_input()
                 time.sleep(0.15)
                 c.type_keys("^a")
-                c.type_keys(text, with_spaces=True, pause=0.005)
+                c.type_keys(literal_keys(text), with_spaces=True, pause=0.005)
             else:
                 try:
                     c.iface_value.SetValue(text)        # Notepad's document control
                 except Exception:
                     c.click_input()
-                    c.type_keys(text, with_spaces=True, pause=0.01)
+                    c.type_keys(literal_keys(text), with_spaces=True, pause=0.01)
         elif v == "press":
             win.set_focus()
             from pywinauto.keyboard import send_keys
@@ -375,7 +380,9 @@ class WindowsAgent:
                 if not save_path_allowed(cmd.text or ""):
                     raise RuntimeError(f"refused: file dialogs may only use a full path inside {RUNS_DIR}")
             return
-        confirming = v == "press" and "enter" in (cmd.target or "").lower()
+        # fail closed: any key except pure navigation (Enter, Alt+S, Alt+O, ...) may confirm the dialog
+        safe_keys = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
+        confirming = v == "press" and (cmd.target or "").strip().lower() not in safe_keys
         if v in ("click", "send", "delete"):
             _, c, ct = self._ref(cmd.target or "", hwnd)
             name = (c.window_text() or "").strip().lower()

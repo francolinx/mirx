@@ -105,3 +105,15 @@ def test_a_split_button_open_is_guarded_like_save(tmp_path):
     with pytest.raises(RuntimeError, match="outside"):
         agent.act(parse("click #4"))
     assert not split_open.clicked
+
+
+def test_keyboard_accelerators_cannot_confirm_a_dialog_outside_runs(tmp_path):
+    agent, save, _ = dialog_agent(str(tmp_path / "outside.txt"))
+    for keys in ("alt+s", "alt+o", "enter", "space"):
+        with pytest.raises(RuntimeError, match="outside"):
+            agent.act(parse(f"press {keys}"))
+
+
+def test_dialog_text_is_typed_literally_not_as_key_codes():
+    assert W.literal_keys("a{BACKSPACE}b~c+d") == "a{{}BACKSPACE{}}b{~}c{+}d"
+    assert W.literal_keys(r"C:\repo\runs\x (1).txt") == r"C:\repo\runs\x {(}1{)}.txt"

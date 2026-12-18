@@ -25,8 +25,9 @@ LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint
   work repeats; approval cards name the target element; plain-language phone errors; mic button.
 - Fixed bugs found today: RESULTS.md writers dropped later sections (restored from git); suite and demo fleet shared port 8770 and
   skill/stop files (now separate); loop guards were skipped for stepwise planners; partial dollar sums; and (LOOP61)
-  the save-path guard ignored SplitButton-type Open/Save buttons - it now fails closed for any confirming control.
-- 129 offline/marked tests pass.
+  the save-path guard ignored SplitButton-type Open/Save buttons - it now fails closed for any confirming control,
+  any non-navigation key (LOOP62) and types dialog text literally (no key codes).
+- 131 offline/marked tests pass.
 
 **Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
 docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
@@ -158,6 +159,7 @@ _None yet._
 | LOOP59 | 52-53/53 | 10/10 (LOOP57) | 3636 | Module docs: the suite docstring states the real task counts (35 base + 18 variants tuning, 10 held-out), the three desktop apps, and that the suite runs its own Practice Office on port 8790. |
 | LOOP60 | 52/53 (98%) | **10/10 (100%)** | 3668 | Held-out 10/10 (4144 tokens/task): fifteen consecutive 10/10 runs. Tuning 52/53: t53 opened the Save dialog and clicked Cancel three times in a row (the decider correctly answered "not complete" each time); the screen-cycling guard from LOOP53 stopped that real loop. Rubric scored. |
 | LOOP61 | 52/53 (LOOP60) | 10/10 (LOOP60) | 3668 | Windows agent maps SplitButton (the Open dialog's "Open" button was invisible to the planner). **Security fix found while doing it:** the save-path guard only treated controls of type Button as confirming, so a SplitButton "Open"/"Save" would have bypassed it; the guard now fails closed - any clicked control in a file dialog except a text field or Cancel/No counts as confirming and needs a path inside runs/. New test with a SplitButton fake. t53 2/4, t32 and t52 pass. |
+| LOOP62 | 52/53 (LOOP60) | 10/10 (LOOP60) | 3668 | Two more fail-open paths in the save-path guard closed: (1) keyboard accelerators - only Enter used to count as confirming, so `press alt+s` could save anywhere; now every key except pure navigation (Esc, Tab, arrows, Home/End) triggers the path check; (2) dialog text was typed with pywinauto key codes, so `{BACKSPACE}` or `~` inside checked text could change the real path after the check; text is now typed literally (`literal_keys`). Tests for both; real Notepad/Paint saves (t32, t52) still pass. |
 
 ## Rubric self-scores
 
