@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S62 (see git log)
+last_commit: S63 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,8 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S63: held-out Linux tasks **2/2** (l04 4,454 tok / 10.09 s; l05 10,466 tok / 15.3 s; median 12.7 s).
 
 - S62: merged HLOOP67 (main e7a98d1; hub merged machine/spark 43b8232; PROGRESS + end-of-day
   summary; no Spark requests). Full suite 248 passed, 107 skipped.
