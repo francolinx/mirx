@@ -16,9 +16,12 @@ Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows]"
+.venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows,frames]"
 .venv\Scripts\python.exe -m pytest -q
 ```
+
+`powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs exactly those three commands from a fresh
+clone, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step.
 
 Run the demo on this laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit):
 
