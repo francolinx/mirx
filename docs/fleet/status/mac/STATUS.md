@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP11 (hub #4-#6 merged: open file inside runs/, cmd+n windows owned, live frames on text tasks; desktop ttfa median 1588 ms 6/6)
+last_commit: MLOOP12 (live mode on a Mac text task: 3/3 changed frames streamed, 2802 tokens, $0.00214721; fleet-of-one ALL PASS)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 252 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -72,6 +72,11 @@ requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac
   - Live mode via real runner/dispatcher (6 runs): 6/6, median ttfa 1588 ms, p90 1724 ms;
     24 live frame calls, 29630 tokens, $0.025759. Picture-mode probe: 49 captured, 1 sent,
     $0.00110508; planner did not solve the task in picture mode.
+
+- **MLOOP12 (2026-12-18 ~12:15 EST): live mode on a Mac text task.** `scripts/mac/live_desktop_mac.py`:
+  TextEdit typing produced a changed frame each time (3 captured / 3 sent, 2802 tokens,
+  $0.00214721, 0 errors), text observation kept the typed line. `scripts/mac/fleet_of_one.py`
+  re-run after the merge: ALL PASS.
 
 ## In progress
 

@@ -277,3 +277,14 @@ above for comparison.
   stream captured 49 frames in ~15 s, change gate sent **1 frame** (1248 tokens, $0.00110508,
   0 errors); the picture planner did not solve the Calculator task in that run (emitted `scroll
   down` repeatedly and one click) — recorded as a planner/model limit in picture mode, not tuned.
+
+## MLOOP12 — live mode on a Mac text task (2026-12-18 ~12:15 EST)
+
+`scripts/mac/live_desktop_mac.py` (text observation stays the observation; live frames stream in
+parallel on the owned TextEdit window, 64x64 change grid, live `auto`):
+
+- live started: True; frame 1 at 1.47 s (after `open "TextEdit"`), frame 2 at 3.05 s after the first
+  typed line, frame 3 after a second typed line — **3 frames captured / 3 sent**, **2802 tokens**,
+  **$0.00214721**, 0 errors (`runs/live_desktop_mac.json`, ledger `runs/live_desktop_mac.jsonl`).
+- The text observation still showed the typed line (`text_observation_has_line: true`).
+- `scripts/mac/fleet_of_one.py` re-run after the merge: **ALL PASS** (including `fleet_check.py`).
