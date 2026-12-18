@@ -11,3 +11,5 @@ One line per choice made without asking: date and time, what, why.
 - 2026-12-18 ~08:21 EST — save sheet is observed as "TextEdit dialog" with only the name field ("Textbox: Save As") and decision buttons, so the main window's document textbox cannot be mistaken for the file field.
 - 2026-12-18 ~08:22 EST — marked desktop tests skip themselves when `AXIsProcessTrusted()` is False (conftest.py is hub-owned and still selects them); conformance failures on the Mac are recorded under Blockers.
 - 2026-12-18 ~08:22 EST — `tasks_mac.py` ids t54-t57 tuning, h11-h12 held-out.
+- 2026-12-18 ~08:35 EST — TextEdit plain-text preference (`defaults write com.apple.TextEdit RichText -bool NO`) was denied by the permission classifier; not retried another way. Put under Needs Franco; the save flow needs plain text for the conformance check.
+- 2026-12-18 ~08:35 EST — FLEET_TOKEN is empty and FLEET_URL is unset in `.env`; `scripts/mac/fleet_of_one.py` makes its own temporary token for the 127.0.0.1 sandbox run, and the real fleet join is under Needs Franco.

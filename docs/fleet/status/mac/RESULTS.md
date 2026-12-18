@@ -85,3 +85,30 @@ command loop; p8 was refused by the browser agent's coordinate guard (`coordinat
 outside the page`). These are the hub's browser-agent picture-mode tasks, not the Mac window-capture
 path; the Mac window-capture provider (`src/mirx/agents/mac_capture.py`) is unit-tested offline and
 its real capture was probed on a launched Calculator window (see the probe section above).
+
+## M11 — Time to first action on the Mac (browser tasks), live `auto`
+
+- Command: `.venv/bin/python scripts/first_action.py --no-write --runs 20 --port 8792`
+- Date: 2026-12-18 (~08:40 EST). Machine: **Mac Mini M4**, dispatcher + Practice Office + browser
+  runner on 127.0.0.1. Live `auto`. Raw data: `runs/first_action.json`.
+- Tasks: alternating (10 each) `In the Sheet, enter N in cell C3.` (typed-value first step) and
+  `In Files, create a new folder called ReportsN.` (click-first step), each intent new so every run
+  is planned live (no replay, no instant). 20 runs per cumulative condition, 100 runs in total.
+- Note: the hub's script prints a hard-coded "on the Windows laptop" label in its own table text;
+  this run was on the Mac Mini (`--no-write`, so the hub-owned `docs/RESULTS.md` was not touched).
+- **Desktop tasks: not measured** — the Mac desktop tasks need Accessibility, which is not granted
+  (see STATUS.md, Needs Franco).
+
+Time to first action = t_first_action − t_submit, on successful runs only (success shown beside
+every figure). All times in milliseconds.
+
+| Condition | Success | Median ttfa | p90 ttfa | Median submit->observed | Median submit->first token | Median submit->first line | Served models | Cached tokens (sum) | Keep-alive calls |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1: as before | 20/20 | 1494 | 1830 | 431 | 1367 | 1369 | `deepseek-v4p1-flash-1214-ultrafast` | 51860 | 0 |
+| 2: + warm connection (keep-alive after 30 s idle) | 20/20 | 1445 | 1565 | 438 | 1304 | 1307 | `deepseek-v4p1-flash-1214-ultrafast` | 58682 | 0 |
+| 3: + observe early | 20/20 | 1109 | 1427 | 55 | 969 | 971 | `deepseek-v4p1-flash-1214-ultrafast` | 60744 | 0 |
+| 4: + cache-friendly prompt | 20/20 | 1026 | 1428 | 66 | 883 | 885 | `deepseek-v4p1-flash-1214-ultrafast` | 59504 | 0 |
+| 5: + short first step | 20/20 | 1104 | 1471 | 52 | 958 | 961 | `deepseek-v4p1-flash-1214-ultrafast` | 63962 | 0 |
+
+All 100 runs succeeded (100/100). Results are on the Practice Office browser tasks on this Mac,
+labelled as such.
