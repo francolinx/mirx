@@ -15,7 +15,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Tuning suite, 53 tasks, live `auto` (Practice Office + Notepad/Calculator/Paint, Windows laptop) | 53/53 on 18 Dec with the kept first-action changes; also 53/53 at LOOP31, 43, 45, 49 | Task suite: tuning |
 | Held-out suite, never tuned on (Windows laptop) | 10/10 on nineteen consecutive runs (LOOP15 to LOOP77); 12-task held-out set (with 2 picture tasks) 11/12 on 18 Dec | Task suite: heldout |
 | Skill replay and cost (53 tasks, Windows laptop) | 3,636 -> 647 tokens/task (-83%); $0.000542 -> $0.000125 list price per successful task; 52/53 planner-only -> 53/53 with replay | WP11 / WP12 / LOOP55 |
-| Time to first action from the end of speech (voice path, scripted recognizer, 20 runs) | median 973 ms (p90 1241), 20/20 — under 1 s at the median | Time to first action from the end of speech (voice) |
+| Time to first action from the end of speech (voice path, scripted recognizer) | latest 10 runs: median 869 ms (p90 924), 10/10; earlier 20 runs: median 973 ms (p90 1241), 20/20 — under 1 s at the median | Time to first action from the end of speech (voice) |
 | Time to first action (20 runs per condition, live `auto`, Windows laptop) | 1497 ms median (p90 1812) as before -> 1035 ms (p90 1675) kept default -> 950 ms (p90 1169) with 0.1 s polling; 20/20 each; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
 | Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | first run picture 4/8 (9,328 tokens/task, $0.011938 per successful task list, median 12.89 s); re-run after fixes picture 5/8 (9,496 tokens/task, $0.010139, median 13.12 s); text 0/8 (about 9,600 tokens/task); Spark second run 7/8 | Picture mode on the Practice Phone |
 | Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; Linux desktop tasks 2/3 tuning, 1/2 held-out before hub fixes | Spark (DGX Spark) results |
@@ -139,30 +139,30 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`. Tasks answe
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-18 11:22:22. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-18 12:18:16. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 12 | 100% | 8994 | 6.34 | 79 | $0.004557 |
+| heldout | 12 | 11 | 92% | 8249.1 | 4.21 | 71 | $0.004667 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.054679 for all 12 tasks, failed ones included, divided by 12 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.051334 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 5 | 8538 | 6.13 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 5 | 6687 | 3.97 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 6 | 8388 | 5.18 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 12 | 18706 | 9.85 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 6 | 8845 | 6.22 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 6 | 8738 | 6.53 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 7 | 10584 | 6.47 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h08 | pass | browser | instant | 1 | 1028 | 1.45 | deepseek-v4p1-flash-1214-ultrafast | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 1 | 1179 | 1.7 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h10 | pass | browser | planner | 12 | 19126 | 9.8 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 8 | 7512 | 9.68 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | pass | browser | planner | 10 | 8597 | 9.63 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: no message from Zoe appears in Messages; the  |
+| h01 | pass | browser | planner | 4 | 4699 | 4.78 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 6 | 10411 | 3.68 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 3 | 3572 | 3.57 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 14 | 21855 | 11.72 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 9 | 14150 | 6.1 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 5 | 7684 | 4.26 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 5 | 6244 | 3.47 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 0 | 0 | 1.05 |  | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 1 | 1048 | 1.05 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h10 | pass | browser | planner | 5 | 7456 | 4.17 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 9 | 11237 | 9.22 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | FAIL | browser | planner | 10 | 10633 | 10.83 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: tapping Delete Zoe did not remove the message |
 
 ---
 
@@ -777,11 +777,11 @@ Task sources seen over the 20 runs: 10 instant, 9 replay, 1 planner (the first S
 
 # Time to first action from the end of speech (voice)
 
-Command: `.venv\Scripts\python.exe scripts\voice_first_action.py --runs 20` on the Windows laptop, 2026-12-18, live `auto`. Scripted speech recognizer in the cockpit (Live voice on; the real microphone is Franco's to try). Each run: the final transcript of `In the Sheet, enter N in cell C3.` arrives in the cockpit (t_end_of_speech, recorded in the page) and the cockpit sends the task at once; t_first_action comes from the dispatcher ledger. Time = t_first_action - t_end_of_speech.
+Command: `.venv\Scripts\python.exe scripts\voice_first_action.py --runs 10` on the Windows laptop, 2026-12-18, live `auto`. Scripted speech recognizer in the cockpit (Live voice on; the real microphone is Franco's to try). Each run: the final transcript of `In the Sheet, enter N in cell C3.` arrives in the cockpit (t_end_of_speech, recorded in the page) and the cockpit sends the task at once; t_first_action comes from the dispatcher ledger. Time = t_first_action - t_end_of_speech.
 
 | Success | Runs | Median ms | p90 ms | Target |
 | --- | --- | --- | --- | --- |
-| 20/20 | 20 measured | 973 | 1241 | under 1000 ms |
+| 10/10 | 10 measured | 869 | 924 | under 1000 ms |
 
 ---
 
