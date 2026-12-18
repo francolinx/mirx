@@ -31,3 +31,29 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    `dev,llm,server,browser,mac` for `tests/test_frames.py` and picture mode. I documented
    `.venv/bin/python -m pip install -e ".[dev,llm,server,browser,mac,frames]"` in `docs/SETUP_MAC.md`
    (mac-owned). No change needed in `pyproject.toml`.
+
+## Status 2026-12-18 11:30 EST (after merging main at a1a9daa and reading NOTES_FOR_MAC.md)
+
+Items 1 and 2 were answered on main and verified on the real Mac: `--allow-iphone-mirror` exits 2
+without a TTY before anything starts (`IPhoneMirrorSession.always_ask` True, `replay` False);
+`_mac_ok()` now requires Accessibility. Item 3 needed no change.
+
+4. **Opening an existing file inside `runs/` (for held-out h11).** h11 asks TextEdit to open
+   `runs/fixtures/mac_vendor_note.txt`; the planner tries `press cmd+o` / `mod+o`, which
+   `guards.chord_allowed(keys, "mac")` refuses ("would act outside the launched window"), and
+   `open "TextEdit"` only launches the app. Without a way to open a file inside `runs/` the task
+   cannot pass on this Mac (0/3 runs; every run blocked at the same refusal). Options, hub's call
+   because guards.py and the contract are hub-owned: (a) allow `open "TextEdit" <abs path inside
+   runs/>` (same `save_path_allowed` check, literal path, no shell), or (b) allow `cmd+o` only when
+   the open dialog's path is inside `runs/`, or (c) change h11 to a task that does not need opening
+   a file (e.g. put the fixture text in the prompt). Meanwhile I left h11 unchanged (changing a
+   held-out task after seeing it fail would be tuning on held-out) and recorded it as blocked.
+
+5. **`planner.py` `DESKTOP_APPS["mac"]` line: say to type the text before saving.** The current
+   line only says "save with cmd+s; a save sheet asks for a name (give the full path inside runs/)".
+   In 1 of 3 t54 runs and 1 of 3 h12 runs the planner never typed the note and then repeated
+   `type #1 "<path>"` in the sheet until the repeated-command guard stopped it; when the model
+   types the text first, the task passes. Suggest: "First type the text into the document's
+   Textbox, then press cmd+s; in the save sheet type the full path inside runs/ into
+   'Textbox: Save As' and click 'Button: Save'; the field then shows only the file name."
+   Meanwhile t54 is 2/3 and h12 2/3, recorded in RESULTS.md.
