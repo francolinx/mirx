@@ -213,3 +213,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   reported in REQUESTS #6. Windows-agent tasks cannot run on Linux (expected).
 - Browser tokens 224,416 total, median wall 4.12 s; served models `deepseek-v4p1-flash-1214-ultrafast`,
   `glm-5p3`; total list-price cost $0.061754 for all 62 tasks.
+
+## SLOOP24: held-out Linux tasks, ninth check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 7,402; median wall 13.39 s (l04 6,317 / 10.54 s; l05 8,487 / 16.24 s).
+  Ninth consecutive 2/2 on the held-out pair. Main unchanged.
