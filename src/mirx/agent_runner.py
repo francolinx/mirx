@@ -257,6 +257,7 @@ class Runner:
                        progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
                        replay_filter=replay_allowed_in_real if self.real else None)
         flush()
+        self.router.ledger = Ledger(self.ledger_path, machine=self.name)   # idle keep-alive rows stay local, not under this task
         self.client.finish(tid, {"success": out["success"], "result": out})
         return out
 

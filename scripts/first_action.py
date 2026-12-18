@@ -88,7 +88,7 @@ def pct(values: list[float], q: float) -> float:
     return s[idx]
 
 
-def run_condition(cond: int, runs: int, disp_url: str, office_url: str, port: int, keep: bool) -> dict:
+def run_condition(cond: int, runs: int, disp_url: str, office_url: str, port: int, keep: bool, gap: float = 0.0) -> dict:
     from mirx.server.dispatcher import create_app
     dport = int(disp_url.rsplit(":", 1)[1])
     db = ROOT / "runs" / f"first_action_{port}_c{cond}.sqlite3"
@@ -157,10 +157,14 @@ def run_condition(cond: int, runs: int, disp_url: str, office_url: str, port: in
             records.append(rec)
             print(f"  c{cond} {i + 1}/{runs} {status:7} ok={ok} {intent[:44]:44} "
                   f"ttfa={((timing.get('t_first_action') or 0) - (timing.get('t_submit') or 0)) * 1000:.0f} ms")
+            if gap:
+                time.sleep(gap)          # deliberate idle between runs (keep-alive test)
         try:
             http(disp_url + f"/api/machines/{mid}", method="DELETE", headers=H)
         except Exception:
             pass
+        ka_total = sum(1 for r in http(disp_url + "/api/ledger?limit=500", headers=H)
+                       if r.get("command") == "keep-alive")
     finally:
         stop_file.write_text("stop", encoding="ascii")
         try:
@@ -177,7 +181,80 @@ def run_condition(cond: int, runs: int, disp_url: str, office_url: str, port: in
             "p90": pct(ttfas, 0.9) if ttfas else None,
             "served": served,
             "cached": sum(r["cached"] for r in records), "prompt": sum(r["prompt"] for r in records),
-            "keepalive": sum(r["keepalive"] for r in records), "records": records}
+            "keepalive": ka_total, "records": records}
+
+
+def run_fast_modes(runs: int, disp_url: str, office_url: str, port: int) -> dict:
+    """Instant commands and replay, reported separately (LIVE_LOOP Work 1): the same five timestamps."""
+    from mirx.server.dispatcher import create_app
+    dport = int(disp_url.rsplit(":", 1)[1])
+    db = ROOT / "runs" / f"first_action_{port}_fast.sqlite3"
+    if db.exists():
+        db.unlink()
+    disp = Server(create_app(db_path=db, token=TOKEN), dport)
+    runs_dir = ROOT / "runs" / "first_action_fast"
+    shutil.rmtree(runs_dir, ignore_errors=True)
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    stop_file = runs_dir / "stop"
+    env = dict(os.environ, FLEET_TOKEN=TOKEN, PYTHONPATH=str(ROOT / "src"))
+    env.pop("MIRX_FA", None)                 # kept default
+    proc = subprocess.Popen([sys.executable, "-m", "mirx.agent_runner", "--agent", "browser", "--name", "fa-fast",
+                             "--url", disp_url, "--office-url", office_url, "--runs-dir", str(runs_dir),
+                             "--stop-file", str(stop_file)], env=env)
+    H = {"X-Fleet-Token": TOKEN}
+    out = {"instant": [], "replay": [], "sources": {}}
+    try:
+        mid = None
+        for _ in range(200):
+            mid = next((m["id"] for m in http(disp_url + "/api/machines", headers=H)
+                        if m["name"] == "fa-fast" and m["online"]), None)
+            if mid:
+                break
+            time.sleep(0.1)
+        if not mid:
+            raise RuntimeError("runner did not register")
+        for i in range(runs):
+            http(office_url + "/api/reset", method="POST", headers=CHECKER)
+            intent = "scroll down" if i % 2 == 0 else "In the Sheet, enter 5 in cell C4."
+            tid = http(disp_url + "/api/tasks", method="POST", body={"machine": mid, "intent": intent}, headers=H)["id"]
+            status, source = "queued", "?"
+            end = time.time() + 60
+            while time.time() < end:
+                row = next((t for t in http(disp_url + "/api/tasks", headers=H) if t["id"] == tid), None)
+                if row and row["status"] in ("done", "blocked"):
+                    status = row["status"]
+                    try:
+                        data = json.loads(row["result"] or "{}")
+                        source = (data.get("result") or data).get("source", "?")
+                    except Exception:
+                        source = "?"
+                    break
+                time.sleep(0.05)
+            rows = [r for r in http(disp_url + "/api/ledger?limit=500", headers=H) if r.get("task_id") == tid]
+            timing = {}
+            for r in rows:
+                for k, v in (r.get("timing") or {}).items():
+                    if v is not None:
+                        timing[k] = v
+            ms = ((timing.get("t_first_action") or 0) - (timing.get("t_submit") or 0)) * 1000 if timing.get("t_first_action") else None
+            if i % 2 == 0 and ms is not None:
+                out["instant"].append(ms)
+            elif source == "replay" and ms is not None:
+                out["replay"].append(ms)
+            out["sources"][source] = out["sources"].get(source, 0) + 1
+            print(f"  fast {i + 1}/{runs} {intent[:30]:30} {status} src={source} ttfa={ms:.0f} ms" if ms is not None else "  fast n/a")
+        try:
+            http(disp_url + f"/api/machines/{mid}", method="DELETE", headers=H)
+        except Exception:
+            pass
+    finally:
+        stop_file.write_text("stop", encoding="ascii")
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        disp.stop()
+    return out
 
 
 def table(results: list[dict], runs: int, tasks_note: str) -> str:
@@ -208,6 +285,8 @@ def main() -> int:
     ap.add_argument("--conditions", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     ap.add_argument("--port", type=int, default=8792)
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--gap", type=float, default=0.0, help="seconds of idle between runs (keep-alive test)")
+    ap.add_argument("--fast", action="store_true", help="also measure instant commands and replay separately")
     args = ap.parse_args()
     from mirx.env import load_dotenv
     load_dotenv()
@@ -220,9 +299,27 @@ def main() -> int:
     try:
         for cond in args.conditions:
             print(f"condition {cond}: {CONDITIONS[cond]} ({args.runs} runs)")
-            results.append(run_condition(cond, args.runs, disp_url, office_url, args.port, keep=True))
+            results.append(run_condition(cond, args.runs, disp_url, office_url, args.port, keep=True, gap=args.gap))
+        fast = run_fast_modes(args.runs, disp_url, office_url, args.port) if args.fast else None
     finally:
         office.stop()
+    if fast:
+        def stats(v):
+            return (statistics.median(v), pct(v, 0.9)) if v else (float("nan"), float("nan"))
+        im, ip = stats(fast["instant"])
+        rm, rp = stats(fast["replay"])
+        note = "\n".join([
+            f"Instant commands and replay, reported separately (`scripts/first_action.py --runs {args.runs} --fast`, kept default, "
+            "live `auto`, runs alternating `scroll down` and `In the Sheet, enter 5 in cell C4.`; the Sheet task plans on its "
+            "first run and replays afterwards). Time to first action = t_first_action - t_submit in ms; no model call is made "
+            "on these paths.", "",
+            "| Path | Runs measured | Median ttfa ms | p90 ttfa ms | Model calls |", "| --- | --- | --- | --- | --- |",
+            f"| instant (`scroll down`) | {len(fast['instant'])} | {im:.0f} | {ip:.0f} | 0 |",
+            f"| replay (saved Sheet skill) | {len(fast['replay'])} | {rm:.0f} | {rp:.0f} | 0 |", "",
+            f"Task sources seen: {fast['sources']}."])
+        print("\n" + note)
+        if not args.no_write:
+            write_section(ROOT / "docs" / "RESULTS.md", "Time to first action: instant commands and replay", note)
     body = table(results, args.runs,
                  f"alternating ({args.runs // 2} each) `In the Sheet, enter N in cell C3.` (typed-value first step) and "
                  "`In Files, create a new folder called ReportsN.` (click-first step); each intent is new, so every "

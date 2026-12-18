@@ -138,30 +138,30 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by repl
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-18 08:52:50. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-18 09:02:01. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 11 | 92% | 4646.8 | 4.31 | 48 | $0.001363 |
+| heldout | 12 | 11 | 92% | 6099.7 | 4.71 | 58 | $0.002205 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.014994 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.024251 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 4 | 4895 | 5.7 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 4 | 5299 | 4.66 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 2 | 2452 | 2.99 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 9 | 12053 | 10.97 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 3 | 3490 | 3.96 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 3 | 3609 | 3.89 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 4 | 5335 | 5.34 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h01 | pass | browser | planner | 3 | 3778 | 5.3 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 8 | 11012 | 9.77 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 3 | 3824 | 3.89 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 8 | 8953 | 9.68 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 3 | 3567 | 3.83 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 3 | 3755 | 4.13 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 3 | 3756 | 3.91 | deepseek-v4p1-flash-1214-ultrafast |  |
 | h08 | pass | browser | instant | 0 | 0 | 0.54 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 0 | 0 | 0.6 |  |  |
-| h10 | pass | browser | planner | 3 | 3741 | 3.67 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 8 | 7320 | 11.24 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | FAIL | browser | planner | 8 | 7568 | 11.43 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: tapped Delete (Zoe) but the Zoe message is st |
+| h09 | pass | browser | instant | 0 | 0 | 0.59 |  |  |
+| h10 | pass | browser | planner | 9 | 12480 | 12.4 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 8 | 9694 | 12.81 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | FAIL | browser | planner | 10 | 12377 | 19.13 | deepseek-v4p1-flash-1214-ultrafast |  |
 
 ---
 
@@ -712,6 +712,8 @@ Time to first action = t_first_action - t_submit, measured on successful runs on
 
 Decision (H05): condition 4 (cache-friendly prompt: observation before the Task line) was **not kept**. On the 53-task tuning set with all five conditions on, 51/53 passed (t20, t22 failed) and the four Injection-page tasks alone cost 9,444 tokens/task at 2/4 passed under condition 4, against 4,778 tokens/task at 4/4 under condition 1; the failure replies said no Injection page existed. Condition 6 is the kept default (warm connection + observe early + short first step, cache-friendly prompt off). Note: no keep-alive call was sent in these runs because consecutive tasks never left the connection idle for 30 s; the keep-alive path is covered by an offline test only. Cached tokens were already logged in condition 1, so prompt caching was never the difference between the conditions. HLOOP03 (18 Dec, later): the runner's idle poll interval was cut from 0.4 s to 0.1 s (a task now waits at most 0.1 s for the runner to pick it up); condition 6 re-measured with the same 20 tasks gave 950 ms median (p90 1169), 20/20. This is a separate 20-run measurement (`scripts/first_action.py --runs 20 --conditions 6 --no-write`), not part of the original five-condition sequence.
 
+Keep-alive after a real idle (HLOOP10, later on 18 Dec): `scripts/first_action.py --runs 5 --conditions 1 2 --gap 35 --no-write` leaves 35 s between runs so the connection really goes idle. Condition 1 (no keep-alive): 5/5, median 1350 ms (p90 2282), 0 keep-alive calls. Condition 2 (keep-alive after 30 s idle): 5/5, median 1152 ms (p90 2399), **5 keep-alive calls** (one per gap, 31 prompt + 4 completion tokens each, logged as kind plan command keep-alive). Five runs each: the medians differ but the p90s overlap, so no speed-up is claimed from keep-alive alone.
+
 ---
 
 # Picture mode on the Practice Phone
@@ -720,12 +722,12 @@ Command: `.venv\Scripts\python.exe scripts\picture_mode.py` on the Windows lapto
 
 | Mode | Passed | Tokens/task | Total tokens | Cost (list) per successful task | Median wall s | Served models |
 | --- | --- | --- | --- | --- | --- | --- |
-| picture | 0/1 | 8955.0 | 8955 | not measured | 14.46 | deepseek-v4p1-flash-1214-ultrafast |
-| text | 0/1 | 8689.0 | 8689 | not measured | 9.41 | deepseek-v4p1-flash-1214-ultrafast |
+| picture | 1/1 | 25872.0 | 25872 | $0.018471 | 35.48 | deepseek-v4p1-flash-1214-ultrafast |
+| text | 0/1 | 12779.0 | 12779 | not measured | 15.22 | deepseek-v4p1-flash-1214-ultrafast |
 
 | task | set | picture mode | tokens | wall s | text mode | tokens | wall s |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| p4 | tuning | FAIL | 8955 | 14.46 | FAIL | 8689 | 9.41 |
+| p8 | heldout | pass | 25872 | 35.48 | FAIL | 12779 | 15.22 |
 
 Picture mode costs more per task than text mode does on a page that has text (each changed frame is one image model call). It is used only where there is no accessibility text to read.
 
@@ -752,3 +754,16 @@ Machine: DGX Spark (spark-23a1, aarch64, Ubuntu 24.04.5, Python 3.12.3, X11, use
 | Dota coach pipeline on simulated data | `.venv/bin/python scripts/linux/dota_spark.py` | live coach 8 posts -> 7 tips kept, 0 rejected, 3,101 tokens, $0.002273, about 1.1-1.3 s per tip; strategist bridge 5 posts -> 3 valid intents, 0 fallbacks, median 1.166 s; match review on the saved public match passed the validator (6,595 tokens, $0.004972, 4.88 s); coach page `/status` answered 2-32 ms after each post in a separate smoke run |
 
 These are results on the Spark's sandbox desktop (gedit / gnome-calculator), Practice Office and the synthetic Practice Phone; the real-app suite is run only by Franco.
+
+---
+
+# Time to first action: instant commands and replay
+
+Command: `.venv\Scripts\python.exe scripts\first_action.py --runs 20 --conditions 6 --fast` on the Windows laptop (Franco's laptop, 127.0.0.1), 2026-12-18, kept default, live `auto`. Runs alternate `scroll down` (instant grammar) and `In the Sheet, enter 5 in cell C4.` (the Sheet task plans on its first run and replays afterwards). Time to first action = t_first_action - t_submit in ms; no model call is made on these paths.
+
+| Path | Runs measured | Median ttfa ms | p90 ttfa ms | Model calls |
+| --- | --- | --- | --- | --- |
+| instant (`scroll down`) | 10 | 171 | 192 | 0 |
+| replay (saved Sheet skill) | 9 | 194 | 212 | 0 |
+
+Task sources seen over the 20 runs: 10 instant, 9 replay, 1 planner (the first Sheet run). The first instant run took 755 ms (cold browser and first page load); later runs 171-192 ms. Instant and replay are therefore about 5-6x faster to the first action than a planned task (950 ms median, section above).
