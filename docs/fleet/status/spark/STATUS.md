@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP13 (see git log)
+last_commit: SLOOP14 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 207 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 29 passed
@@ -51,7 +51,7 @@ requests_open: 1
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
-  Next cycle: SLOOP14.
+  Next cycle: SLOOP15 (held-out Linux tasks).
 
 ## Blockers
 
@@ -65,6 +65,8 @@ requests_open: 1
   empty-observe test (tests/linux offline 29 passed). Main unchanged (no new hub commits).
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
+- SLOOP14: added offline test that the Lua stub only talks to 127.0.0.1 and names all six intents
+  (tests/test_dota.py 10 passed); main unchanged.
 - SLOOP13: `scripts/secret_scan.py`: 1 .env secret value checked against history, 0 hits; restored a
   test-generated change to hub-owned docs/figures/cockpit_fleet_390.png.
 - SLOOP12: held-out Linux tasks 2/2 (fifth consecutive; tokens/task 5,669, median 12.73 s).

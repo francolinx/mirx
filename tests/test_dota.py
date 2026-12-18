@@ -178,3 +178,14 @@ def test_meeting_watcher_dedupes_and_posts_drafts_to_approval_queue(tmp_path):
     pending = c.get("/api/approvals", headers=H, params={"status": "pending"}).json()
     assert pending and pending[0]["id"] == aid and pending[0]["machine"] == "meeting"
     assert "price comparison" in pending[0]["command"] and "Maya" in pending[0]["rule"]
+
+
+def test_lua_stub_only_talks_to_loopback():
+    from pathlib import Path
+    import re
+    text = (Path(__file__).resolve().parents[1] / "src" / "mirx" / "dota" / "strategy_bridge.lua").read_text(encoding="utf-8")
+    urls = re.findall(r"https?://[^\s\"']+", text)
+    assert urls and all(u.startswith("http://127.0.0.1:") for u in urls)
+    assert "INTENTS" not in text or "push_lane" in text
+    for intent in ("push_lane", "defend", "farm", "group", "retreat", "attempt_objective"):
+        assert intent in text
