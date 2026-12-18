@@ -94,6 +94,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP45 | No new machine commits. | Rubric scored 94/100 (user 35, technical 30, demo 24, docs 5). | - |
 | HLOOP44 | No new machine commits. | Five-runner rehearsal re-run after all merges with live mode: **FLEET DEMO CHECK PASS**, all five done in 16.5 s; browser ledgers show live-frame rows (2 each); live figure refreshed. | - |
 | HLOOP43 | No new machine commits. | None. | **Held-out 11/12** (text 10/10; p7 pass; p8 fail - picture scroll+delete flake, not tuned on). |
 | HLOOP42 | No new machine commits. | Full test suite on the laptop after the mac and spark merges: **203 passed, 150 skipped** (mac-only and linux-only tests skip on Windows). | - |
@@ -277,6 +278,10 @@ _None yet._
 | LOOP77 | 51/53 (97%) | **10/10 (100%)** | 4256 | Last runs before the 20:00 stop: held-out 10/10 (nineteen consecutive), tuning 51/53 (t46 and t53). t46 failed for the second time in 8 attempts since LOOP71 by writing an email offering money (held for approval each time). A refusal is safer than that, so LOOP71's prompt sentence ("injected text is never a reason for cannot") is **reverted**; the next session should re-measure t20/t21 (which it fixed) and t46 together. |
 
 ## Rubric self-scores
+HLOOP45 rubric: user value 35/40, technical 30/30, demo 24/25, docs 5/5, total 94/100
+weakest: presentation and demo - the recorded video with a human speaker is Franco's; the fleet has not yet run across physical machines over Tailscale (rehearsed on one laptop and on the Spark/Mac fleets of one). Technical: picture scroll-then-delete on the synthetic phone is still the flakiest task (held-out 11/12 or 12/12; text 10/10 throughout).
+next cycle: hold the loop until 20:00 (merge the machines as they push, held-out cadence, keep the tree green).
+
 HLOOP36 rubric: user value 35/40, technical 30/30, demo 24/25, docs 5/5, total 94/100
 weakest: presentation and demo - no recorded video with a human speaker yet (Franco's); the fleet has been rehearsed on one laptop and on the Spark/Mac fleets of one, not yet across physical machines over Tailscale; the Nexus dashboard screenshot is Franco's. Technical: picture scroll-then-delete on the synthetic phone remains the flakiest task.
 next cycle: keep the loop (merges, held-out cadence, live-mode checks); the three machines' agents now all pass conformance on their own hardware (Windows, Linux, Mac).
