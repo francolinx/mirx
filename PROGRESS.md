@@ -77,6 +77,13 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | H02 publish to GitHub | done | bf3a705 | **Published** to `https://github.com/francolinx/mirx` (private), branch `main`; pushed 06:38 with `GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never`.  `scripts/secret_scan.py`: exact .env values vs full history -> 0 hits; `--patterns` -> 0 random-looking, 21 placeholder hits (tests/docs: `test-token`, `<token>`, `sk-abc...` test string, script `?token=` URLs). `.env` never committed; no vendor/runs/.venv/.claude/db/pid/log tracked; `.claude/` added to `.gitignore`. |
 | H01 rename to Mirx | done | 2169916 | `git mv src/fleetdive src/mirx`; fleetdive/Fleetdive -> mirx/Mirx in 55 tracked text files (AGENTS.md, CLAUDE.md, docs/fleet/ untouched). pyproject name mirx + extras mac/linux/frames. Reinstalled editable; old fleetdive dist uninstalled. 133 tests pass (incl. browser + Windows marked); demo.ps1/demo_check/stop on 8865 PASS. README + RESULTS rename note. |
 
+### Hub loop (from 08:45)
+
+| Cycle | Merge / requests | Improvement | Checks |
+| --- | --- | --- | --- |
+| HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
+| HLOOP02 | No new machine commits. | Picture mode: `open "<name>"` on a picture screen taps the on-screen element whose label matches (so the planner's `open "Settings"` works); an out-of-page coordinate is refused without clicking but is recoverable (planner may retry, max 2), not a terminal refusal. | tests/test_picture.py 4 passed; p5 1/2, p4 0/2 live (the model reports scrolled-list coordinates below the 720px canvas: 850, 891 - still flaky). |
+
 ## Work packages
 
 | WP | Status | Commit | Notes |

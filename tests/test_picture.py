@@ -105,8 +105,9 @@ def test_picture_mode_refuses_coordinates_outside_the_page(office):
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
         assert "#1" in obs["elements"]
-        with pytest.raises(RuntimeError, match="refused"):
+        with pytest.raises(RuntimeError, match="outside the page") as exc:
             agent.act(parse("click #1"))
+        assert "refused" not in str(exc.value)        # recoverable: the click was not made, the planner may retry
     finally:
         agent.close()
 
@@ -118,5 +119,21 @@ def test_text_mode_sees_nothing_readable_on_the_phone_page(office):
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
         assert obs["elements"] == {} and obs["text"].strip() == ""
+    finally:
+        agent.close()
+
+
+def test_picture_mode_open_taps_a_matching_element_label(office):
+    url, state = office
+    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([HOME, SETTINGS]))
+    try:
+        agent.act(parse('open "Phone"'))             # Practice Office app name: navigates as usual
+        obs = agent.observe()
+        assert "#1" in obs["elements"]
+        agent.act(parse('open "Settings"'))          # a label on the picture: taps it
+        time.sleep(0.3)
+        assert state()["phone"]["screen"] == "settings"
+        with pytest.raises(RuntimeError, match="no on-screen element named"):
+            agent.act(parse('open "Nonexistent"'))   # recoverable error, not a refusal
     finally:
         agent.close()

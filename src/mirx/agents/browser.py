@@ -186,7 +186,8 @@ class BrowserAgent:
         ox, oy = getattr(self, "_picture_offset", (0, 0))
         px, py = x + ox, y + oy
         if not (0 <= px < size["width"] and 0 <= py < size["height"]):
-            raise RuntimeError(f"refused: coordinates ({px},{py}) are outside the page")
+            # never clicked; a model coordinate error on a picture screen is recoverable (the planner looks again)
+            raise RuntimeError(f"coordinates ({px},{py}) are outside the page; pick an element from the current list")
         return px, py
 
     def _locator(self, ref: str):
@@ -206,6 +207,19 @@ class BrowserAgent:
 
     def _act(self, cmd: Command) -> None:
         v = cmd.verb
+        if self.observe_mode == "image" and v == "open":
+            # On a picture screen an app name is a label on screen: "open Settings" taps the element
+            # whose label matches. Practice Office app names still navigate as usual.
+            app = (cmd.target or "").strip().lower()
+            if app not in APPS and app not in ("practice office", "home"):
+                hit = next((ref for ref, label in self._ref_labels.items() if app and app in label.lower()), None)
+                if hit is None:
+                    raise RuntimeError(f"no on-screen element named {cmd.target!r}; use click #N on a listed element")
+                x, y = self._coords(hit)
+                self.page.mouse.click(x, y)
+                self._quiet(1500)
+                self.page.wait_for_timeout(100)
+                return
         if self.observe_mode == "image" and v in ("click", "send", "delete", "type"):
             # picture mode: act on the coordinates inside this page only
             x, y = self._coords(cmd.target or "")
