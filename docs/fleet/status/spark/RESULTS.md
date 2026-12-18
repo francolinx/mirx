@@ -197,3 +197,25 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 6,464; median wall 13.95 s (l04 4,368 / 7.92 s; l05 8,560 / 19.99 s).
   Seventh consecutive 2/2 on the held-out pair. Main unchanged.
+
+## SLOOP21: held-out Linux tasks, eighth check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 5,735.5; median wall 10.77 s (l04 4,742 / 9.47 s; l05 6,729 / 12.06 s).
+  Eighth consecutive 2/2 on the held-out pair. Main unchanged.
+
+## SLOOP23: full tuning set re-run on the Spark (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set tuning --no-write` (now 62 tasks: 53 browser incl.
+  6 Practice Phone picture tasks, 6 Windows-agent tasks that error on Linux, 3 Linux desktop tasks l01-l03).
+- Result: 54/62. Linux tasks l01, l02, l03: 3/3 passed. Browser tasks: 51/53 passed; the two failures are
+  hub-owned picture tasks p4 (`stale element #1`) and p5 (`no Practice Office app named 'Settings'`),
+  reported in REQUESTS #6. Windows-agent tasks cannot run on Linux (expected).
+- Browser tokens 224,416 total, median wall 4.12 s; served models `deepseek-v4p1-flash-1214-ultrafast`,
+  `glm-5p3`; total list-price cost $0.061754 for all 62 tasks.
+
+## SLOOP24: held-out Linux tasks, ninth check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 7,402; median wall 13.39 s (l04 6,317 / 10.54 s; l05 8,487 / 16.24 s).
+  Ninth consecutive 2/2 on the held-out pair. Main unchanged.
