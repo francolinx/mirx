@@ -72,7 +72,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         return wrapper
 
     def auth(x_fleet_token: str | None, token_q: str | None) -> None:
-        if (x_fleet_token or token_q or "") != token:
+        import hmac                       # constant-time compare: no timing hint about the token
+        if not hmac.compare_digest((x_fleet_token or token_q or "").encode(), token.encode()):
             raise HTTPException(status_code=401, detail="missing or wrong token")
 
     def now() -> float:

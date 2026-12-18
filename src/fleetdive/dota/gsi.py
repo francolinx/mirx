@@ -8,6 +8,8 @@ clock, hero, level, gold, items, abilities, kills/deaths, alive flag and recent 
 
 from __future__ import annotations
 
+import hmac
+
 import argparse
 import threading
 import time
@@ -91,7 +93,7 @@ def create_app(token: str, store: StateStore | None = None) -> FastAPI:
     app.state.store = store
 
     def check(tok_q: str | None, tok_h: str | None) -> None:
-        if (tok_q or tok_h or "") != token:
+        if not hmac.compare_digest((tok_q or tok_h or "").encode(), token.encode()):
             raise HTTPException(403, "bad GSI token")
 
     @app.post("/gsi")

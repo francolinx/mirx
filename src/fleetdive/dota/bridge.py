@@ -8,6 +8,8 @@ a fixed list; unknown, invalid or late answers fall back to the previous intent.
 
 from __future__ import annotations
 
+import hmac
+
 import argparse
 import json
 import os
@@ -77,14 +79,14 @@ def create_app(token: str, strategist: Strategist) -> FastAPI:
 
     @app.post("/intent")
     async def intent(request: Request, x_bot_token: str | None = Header(None)):
-        if (x_bot_token or "") != token:
+        if not hmac.compare_digest((x_bot_token or "").encode(), token.encode()):
             raise HTTPException(403, "bad bot token")
         state = await request.json()
         return strategist.decide(state)
 
     @app.get("/stats")
     def stats(x_bot_token: str | None = Header(None)):
-        if (x_bot_token or "") != token:
+        if not hmac.compare_digest((x_bot_token or "").encode(), token.encode()):
             raise HTTPException(403, "bad bot token")
         return {"intent": strategist.intent, "calls": strategist.calls, "valid": strategist.valid,
                 "fallbacks": strategist.fallbacks, "latencies_s": strategist.latencies[-20:]}
