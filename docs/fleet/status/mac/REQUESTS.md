@@ -70,3 +70,20 @@ without a TTY before anything starts (`IPhoneMirrorSession.always_ask` True, `re
      dispatcher task field (e.g. `"observe": "image"`) would let a phone/canvas task choose live
      mode; text tasks keep `observe="text"` and `start_live()` returns None.
    Meanwhile: `MacAgent(router=..., observe="image")` is tested offline and probed live directly.
+
+## Status 2026-12-18 12:30 EST (after merging main at d7fd453)
+
+Items 4, 5 and 6 were answered on main and implemented on the Mac: `open "App" "<abs path inside
+runs/>"` (real probe + offline tests), the planner line (h12 3/3), Mac live/picture wiring
+(`suite`/`runner` pass `router` and `observe`). Live frames now stream during Mac text tasks
+through the real runner (24 live frame calls in 6 tasks, $0.025759).
+
+7. **PICTURE prompt for a Mac desktop picture task (hub-owned `planner.py`).** With
+   `observe="image"` on `MacAgent`, the planner gets the `PICTURE` guidance ("Never emit open, goto
+   or type on this screen"), but a Mac picture task starts with no app open; `MacAgent` in picture
+   mode does launch allow-listed apps on `open "App"` (and refuses anything else). In a live probe
+   the model emitted `open "Calculator"` anyway (it worked), then `scroll down` repeatedly and did
+   not solve the task. Suggest a desktop-picture line: "On this desktop screen `open \"TextEdit\"` /
+   `open \"Calculator\"` launches the allowed app; then click #N at the listed coordinates." Meanwhile
+   text tasks are the Mac live-mode path (live frames stream alongside text observation) and are
+   measured in RESULTS.md.

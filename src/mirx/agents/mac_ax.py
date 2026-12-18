@@ -87,10 +87,11 @@ class PyObjCBackend:
         except Exception:
             return []
 
-    def launch(self, app_path: str, bundle_id: str) -> int | None:
-        """Start a NEW instance (`open -na`) and return its pid, or None if none appeared."""
+    def launch(self, app_path: str, bundle_id: str, open_path: str | None = None) -> int | None:
+        """Start a NEW instance (`open -na [file]`) and return its pid, or None if none appeared."""
         before = set(self.running_pids(bundle_id))
-        subprocess.run(["open", "-na", app_path], check=False, capture_output=True, timeout=15)
+        argv = ["open", "-na", app_path] + ([str(open_path)] if open_path else [])
+        subprocess.run(argv, check=False, capture_output=True, timeout=15)
         end = time.time() + 10
         while time.time() < end:
             new = [p for p in self.running_pids(bundle_id) if p not in before]

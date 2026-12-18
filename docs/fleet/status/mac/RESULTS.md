@@ -245,3 +245,67 @@ Combined after the fix: 11/12 succeeded, median ttfa about 1.56 s. Still above t
 the first token arrives at ~930-1200 ms and the first action (`open` launching the app) takes
 ~400-650 ms. The earlier pre-fix 6-run measurement (median 2112 ms, p90 4242 ms, 5/6) is kept
 above for comparison.
+
+## MLOOP11 — hub answers #4–#6 merged (2026-12-18 ~12:05–12:30 EST)
+
+- Merged `origin/main` at d7fd453 (HLOOP32): hub added `open "<App>" "<abs path inside runs/>"`,
+  the mac planner line ("type the text first, then cmd+s…"), and Mac live/picture wiring in
+  `suite.run_task_live` / `agent_runner.make_agent` (+ `--observe text|image`).
+- `MacAgent`: `open "TextEdit" "<abs path inside runs/>"` passes `save_path_allowed` and the file
+  must exist inside `runs/`, then launches the allow-listed app with the file (`open -na app path`);
+  relative paths and paths outside runs/ are refused before launch (real probe: TextEdit opened
+  `runs/fixtures/mac_open_probe.txt`, document showed "Tuesday"). New windows opened by an owned
+  process (`cmd+n` in TextEdit) are re-scanned into the owned set and become the active window;
+  windows that disappear are dropped. Live frames now also stream during text tasks (64x64 grid,
+  like Linux), as the hub's runner calls `start_live` whenever the agent has a router.
+- Tests: `tests/mac/ tests/conformance/` **92 passed**; offline `-m "not mac"` **252 passed,
+  79 skipped, 16 deselected**.
+- Held-out after the open-file support (3 runs): **1/2 each** — h12 3/3 passed; h11 0/3, now
+  failing on planner behavior rather than the guard: one run emitted the relative path
+  `runs/fixtures/mac_vendor_note.txt` (refused: guard needs the absolute path), the others
+  alternated `open "TextEdit" "<fixture>"` / `press cmd+n` between the vendor note and the new
+  document ("going back and forth between two screens" / "repeated command loop"). Not tuned on.
+- Mac tuning after the changes: 4/4 (t54 14326 tok / 23.1 s, t55 3737 / 3.8 s, t56 6747 / 3.7 s,
+  t57 instant).
+- Live mode through the real runner + dispatcher (`scripts/mac/first_action_desktop_mac.py`,
+  `--runs 6`, 2026-12-18 ~12:26 EST): **6/6 succeeded, median ttfa 1588 ms, p90 1724 ms**
+  (per-run 1729, 1228, 1724, 1299, 1635, 1541 ms), served `deepseek-v4p1-flash-1214-ultrafast`;
+  **24 live frame calls** during the 6 tasks, 29630 tokens, **$0.025759** (ledger
+  `runs/fa_desktop_mac/runner/ledger_mac-fa.jsonl`). A prior 6-run pass in the same session gave
+  median 1444 ms, p90 1791 ms.
+- Picture/live probe (`MacAgent(router, observe="image")`, live `auto`, Calculator task): live
+  stream captured 49 frames in ~15 s, change gate sent **1 frame** (1248 tokens, $0.00110508,
+  0 errors); the picture planner did not solve the Calculator task in that run (emitted `scroll
+  down` repeatedly and one click) — recorded as a planner/model limit in picture mode, not tuned.
+
+## MLOOP12 — live mode on a Mac text task (2026-12-18 ~12:15 EST)
+
+`scripts/mac/live_desktop_mac.py` (text observation stays the observation; live frames stream in
+parallel on the owned TextEdit window, 64x64 change grid, live `auto`):
+
+- live started: True; frame 1 at 1.47 s (after `open "TextEdit"`), frame 2 at 3.05 s after the first
+  typed line, frame 3 after a second typed line — **3 frames captured / 3 sent**, **2802 tokens**,
+  **$0.00214721**, 0 errors (`runs/live_desktop_mac.json`, ledger `runs/live_desktop_mac.jsonl`).
+- The text observation still showed the typed line (`text_observation_has_line: true`).
+- `scripts/mac/fleet_of_one.py` re-run after the merge: **ALL PASS** (including `fleet_check.py`).
+
+## MLOOP13 — save-panel observation shows the full target path (2026-12-18 ~12:25–12:35 EST)
+
+The real save panel's name field holds only the file name; after the agent navigates to the folder,
+the observation now shows `Textbox: Save As = <folder navigated to>/<file name>` (the path the Save
+will write), like the Windows dialog. The guard is unchanged (it re-reads the basename from AXValue
+and the folder from the navigation).
+
+- Real tests: `tests/mac/ tests/conformance/` 92 passed; offline `-m "not mac"` 252 passed, 79
+  skipped, 16 deselected.
+- Tuning t54 ("Open TextEdit, type Mirx note 42, save as runs/mac_task.txt"): **3/3 passed** after
+  the change (10238 tok / 11.4 s; 10297 / 11.6 s; 17796 / 15.8 s), vs 1/3 just before (model used to
+  repeat `type #1 "<path>"` in the sheet because it did not see the full path).
+- Held-out 3 runs after the change: **1/2 each** — h12 3/3 passed (12616 / 12.9 s, 11380 / 11.1 s,
+  13766 / 12.2 s); h11 0/3, blocked by "going back and forth between two screens": after
+  `open "TextEdit" "<vendor note>"` and `press cmd+n` (the new empty document is owned and active —
+  probed on the real Mac: 2 owned windows, active is the new Untitled one) the planner re-opens the
+  vendor note instead of typing into the new document. Planner/model behavior on the held-out task;
+  not tuned on.
+- Tuning before this change in the same cycle (3 runs): 3/4, 3/4, 4/4 (t54 1/3, t55 3/3, t56 3/3,
+  t57 3/3).

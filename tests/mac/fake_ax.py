@@ -80,6 +80,7 @@ class FakeBackend:
         self.apps: dict[int, FakeApp] = {}
         self.events: list[tuple] = []
         self.launched: list[tuple[str, str]] = []
+        self.opened: list[tuple[str, str]] = []
         self._next_pid = 5000
         self.terminated: list[int] = []
         self.captures: list[int] = []
@@ -96,8 +97,10 @@ class FakeBackend:
     def running_pids(self, bundle_id: str) -> list[int]:
         return [p for p, a in self.apps.items() if a.bundle == bundle_id and a.alive]
 
-    def launch(self, app_path: str, bundle_id: str) -> int | None:
+    def launch(self, app_path: str, bundle_id: str, open_path: str | None = None) -> int | None:
         self.launched.append((app_path, bundle_id))
+        if open_path:
+            self.opened.append((bundle_id, open_path))
         builder = self.builders.get(bundle_id)
         if builder is None:
             return None
@@ -105,6 +108,11 @@ class FakeBackend:
         pid = self._next_pid
         app = builder(pid)
         app.bundle = bundle_id
+        if open_path and app.text_area is not None:
+            try:
+                app.text_area.attrs["AXValue"] = pathlib.Path(open_path).read_text(encoding="utf-8")
+            except OSError:
+                pass
         self.apps[pid] = app
         return pid
 
@@ -260,9 +268,18 @@ def make_textedit_app(pid: int) -> FakeApp:
                         FakeEl("AXScrollArea", frame=(110, 140, 580, 440),
                                children=[text_area])])
 
+    new_docs = {"n": 0}
+
     def on_key(be, p, keycode, flags):
         if keycode == 1 and flags & CMD_FLAG:          # cmd+s
             _open_save_sheet(be, app)
+        elif keycode == 45 and flags & CMD_FLAG:       # cmd+n: a new document window, same process
+            new_docs["n"] += 1
+            n = new_docs["n"]
+            ta = FakeEl("AXTextArea", value="", frame=(120, 160, 560, 400), settable=("AXValue", "AXFocused"))
+            app.windows.append(FakeEl(
+                "AXWindow", title="Untitled", frame=(140 + 30 * n, 120 + 30 * n, 600, 500), wid=1500 + pid + n,
+                children=[FakeEl("AXScrollArea", frame=(110, 140, 580, 440), children=[ta])]))
 
     def on_terminate(be, a):
         # An unsaved document makes TextEdit show a save-changes sheet instead of quitting.
