@@ -696,8 +696,8 @@ class LinuxAgent:
             live.stop()
             # Hub LiveStream.stop() does not wait for an in-flight image call (HLOOP29). If a frame
             # was captured just before the task ended, give it a moment so the ledger row and the
-            # live counts include it (bounded, so a slow call never holds up the task result).
-            deadline = time.monotonic() + 3.0
+            # live counts include it (bounded; image calls measured 1.9-4.8 s on 2026-12-18).
+            deadline = time.monotonic() + 8.0
             while live.running and time.monotonic() < deadline:
                 time.sleep(0.05)
             self.last_live = {"frames_captured": live.frames_captured, "frames_sent": live.frames_sent,

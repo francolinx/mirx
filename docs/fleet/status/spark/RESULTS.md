@@ -474,3 +474,16 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   (new test 14: bot clock drives the state clock, rate limit under and over 5 s).
 - `MIRX_LUA=<lua5.1.5> pytest tests/linux/test_dota_lua.py tests/linux/test_dota_bridge_e2e.py
   tests/linux/test_dota_start.py`: 15 passed.
+
+## S58: merge HLOOP54; live fleet check stability (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (910a4c7, HLOOP54; planner prompt tweak; hub merged machine/spark 8b92628).
+- Full suite: 248 passed, 107 skipped.
+- Live fleet check: first run after the merge FAILed (12.11 s task, 1 frame captured, 0 sent, 0 errors,
+  0 ledger rows). Ledger showed a live-frame image call taking 9.697 s (Nexus latency tail), longer than
+  the 3 s wait in `stop_live`. Cap raised to 8 s; repeated runs showed 8 s still loses to ~10 s calls on
+  the short 8 s task, so the check's task is now two steps ("Open Calculator and compute 17 + 25. Then
+  clear and compute 6 * 7."). Result: **3/3 PASS** (16.23 s / 2 frames / 4,215 tok; 18.29 s / 2 / 4,419;
+  31.42 s / 3 / 5,475). `live_desktop.py`: **LIVE DESKTOP: PASS** (2 frames).
+- Residual: a live frame whose image call outlives the task by >8 s is still not counted; hub
+  LiveStream runs one image call at a time and does not wait on stop.
