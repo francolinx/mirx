@@ -1,36 +1,50 @@
-# Submission draft
+# Submission text (for the entry form)
+
+Project: **Mirx** (working name; called Fleetdive until 18 December 2026) — https://github.com/francolinx/mirx (private until Franco publishes it).
+
+## One-line pitch
+
+One phone, several computers, each doing desktop work at once — every model decision made by Fireworks Nexus Auto (`auto`), with a ledger showing which model served each step and what it cost.
 
 ## The problem
 
-OpenAI Skydive is macOS-only, has weekly hour caps, and one session at a time. About two hours of Skydive used about 70% of Franco's weekly allowance. People with several computers — and a phone in their hand — want to hand tedious desktop work to whichever machine is free, without paying frontier-video prices for clicking buttons.
+OpenAI Skydive is macOS-only, has weekly hour caps, and runs one session at a time. About two hours of it used about 70% of Franco's weekly allowance. People with several computers — and a phone in their hand — want to hand tedious desktop work to whichever machine is free, without paying frontier-video prices for clicking buttons.
 
 ## The build
 
-Mirx is an open, multi-machine desktop agent. One phone cockpit picks a machine and sends a task; a small runner on each machine reads the screen as text, plans one command per line through **Fireworks Nexus Auto (`auto`)**, and acts. Around that:
+Mirx is an open, multi-machine desktop agent. A phone cockpit picks a machine (or sends one instruction to several machines at once) and sends a task; a small runner on each machine reads the screen as text — or as changed pictures when a screen has no text — plans one command per line through **Fireworks Nexus Auto (`auto`)**, and acts. Around that:
 
-- **One router, one ledger.** Every model call goes through `mirx.router.Router` with model id `auto`; the served model, tokens and latency are logged per step and shown on the phone.
+- **One router, one ledger.** Every model call goes through `mirx.router.Router` with model id `auto`; the served model, tokens, cached tokens and latency are logged per step and shown on the phone, with a fleet timeline and fleet total across all machines.
 - **Never-do rules as code.** `policy.py` evaluates every command before it runs; `send`/`delete` wait for approval on the phone; clicking a Send/Delete control is gated like the verb; `pay` and forbidden apps/domains/secret-shaped text are blocked. Prompt injection from screen text is tested.
 - **Zero-cost replay.** A solved task is saved as a skill, re-validated element by element on the live screen, and reruns with no model call; a mismatch falls back to the planner.
-- **A sandbox for unattended testing.** Practice Office local web apps (Mail, Sheet, Files, CRM, Calendar, Tasks, Injection) plus Notepad, Calculator and Paint windows the agent launches itself and identifies by executable, with an allow-list that refuses everything else; file dialogs may only save inside the repo's `runs/` folder.
-- **Dota 2, local lobbies only.** A GSI receiver, a live coach whose tips are validated against the game data (invented heroes/items/numbers are dropped), a match review from OpenDota data with every claim citing its field, and a strategist bridge a bot script calls at most once every 10 seconds.
+- **Time to first action, measured.** Five timestamps per task in the ledger; warm connection, observing while idle, and a short first planner call cut the median from 1497 ms to 1035 ms on Practice Office tasks with live `auto`.
+- **Picture mode for screens with no text.** A canvas-drawn Practice Phone (no readable DOM text), a change gate on a small greyscale grid, a quiet-period settle, newest-frame-only, and one image model call per changed frame — measured beside text mode on the same eight tasks.
+- **Voice by rule.** Speech fills the task box; an optional live-voice switch (off by default) only lets four early-safe instant phrases run from an interim transcript, a correction word discards what came before it, and "Click A. No, wait, click B." produces exactly one click, on B.
+- **A sandbox for unattended testing.** Practice Office local web apps (Mail, Sheet, Files, CRM, Calendar, Tasks, Injection) plus Notepad, Calculator and Paint windows the agent launches itself and identifies by executable; an allow-list refuses everything else; file dialogs may only save inside the repo's `runs/` folder. A machine contract and eight-scenario conformance suite let three coding agents on three machines build at once; the Linux agent on the DGX Spark passes conformance 8/8.
+- **Dota 2, local lobbies only.** A GSI receiver, a live coach whose tips are validated against the game data, a match review from OpenDota data with every claim citing its field, and a strategist bridge a bot script calls at most once every 10 seconds.
 - **Meeting trigger.** Explicit spoken commitments in a transcript window become drafts in the approval queue.
 
 ## The live example
 
-Run `scripts\demo.ps1`, open the printed cockpit URL on the phone: pick a machine, send "In the Sheet, enter 42 in cell C3." — watch the served model and tokens per step. Send an email task — the approval card names the target ("Button: Send [Compose]"); approve it. Send "Open 1Password." — the gate blocks it with zero model calls and logs the rule. Run the Sheet task again — it replays at zero tokens. Tasks can also be spoken with the mic button (the browser's own recognizer fills the box; you still tap Run).
+Start the fleet with `scripts\demo.ps1` (or `-NoBrowser -Port 8870`), open the cockpit on the phone: pick a machine and send "In the Sheet, enter 42 in cell C3." — watch the served model and tokens per step. Send an email task — the approval card names the target ("Button: Send [Compose]"); approve it. Send "Open 1Password." — the gate blocks it with zero model calls and logs the rule. Run the Sheet task again — it replays at zero tokens. Tick "All machines" to send one instruction to every online machine at once. Speak a task with the mic button (and, if you like, switch on Live voice).
 
-## Measured (details, commands and dates in `docs/RESULTS.md`)
+## Measured (details, commands, dates and machines in `docs/RESULTS.md`)
 
-- Tuning suite, 53 tasks, live `auto` (Practice Office + local Notepad/Calculator/Paint): 53/53 at LOOP31, LOOP43, LOOP45 and LOOP49 (52/53 in two other runs; the flakiest task is a desktop prompt-injection chain). Held-out set, never tuned on: 10/10 on eighteen consecutive re-runs.
-- Replay (53 tasks, Practice Office + local Notepad/Calculator/Paint): 3636 -> 647 tokens per task, 3.82 s -> 1.16 s median; 52/53 planner-only, 53/53 with replay (LOOP55).
-- Mirx's own cost (Fireworks list prices, `config/prices.toml`): $0.000542 -> $0.000125 per successful task (LOOP55; LOOP45 run: $0.000660 -> $0.000150 at 53/53 each).
+- Tuning suite, 53 tasks, live `auto` (Practice Office + local Notepad/Calculator/Paint): 53/53 at LOOP31, 43, 45, 49 and again on 18 Dec with the kept first-action changes. Held-out set, never tuned on: 10/10 on nineteen consecutive runs (LOOP15 to LOOP77).
+- Replay (53 tasks): 3,636 -> 647 tokens per task (-83%), 3.82 s -> 1.16 s median; 52/53 planner-only, 53/53 with replay (LOOP55).
+- Mirx's own cost (Fireworks list prices, `config/prices.toml`, every call priced): $0.000542 -> $0.000125 per successful task (LOOP55); held-out $0.001001 per successful task at 10/10 (LOOP45).
+- Time to first action, 20 runs per condition, live `auto`: as before 1497 ms median (p90 1812) -> kept default 1035 ms median (p90 1675), 20/20 success each; the cache-friendly prompt was measured and dropped because it made tuning worse.
+- Picture mode vs text mode on the synthetic Practice Phone (8 tasks): 4/8 picture (9,328 tokens/task, $0.011938 list-price per successful task, median 12.89 s) vs 0/8 text; it costs more and is flaky on small toggles.
+- Linux agent on the DGX Spark: conformance 8/8; browser tuning set 47/47; Linux desktop tasks 2/3 tuning, 1/2 held-out before the hub's fixes.
 - For comparison only, a time-based Skydive price-equivalent (the user's $4.60/h applied to measured wall time, not Mirx's cost): $0.0050 -> $0.0015 per successful task.
-- Image turns on `auto` read correctly 5/5 (Nexus Auto routed to a vision-capable model).
-- Meeting trigger on the fictional sample: 4/4 commitments, 0 false positives, 0 misses.
-- Parallel fleet on one laptop: short tasks 11.0 s vs 12.6 s in sequence; long multi-app tasks, latest run 42.5 s in parallel vs 103.4 s in sequence with 3/3 verified in both; earlier runs varied (all runs in docs/RESULTS.md).
+- Image turns on `auto` read correctly 5/5. Meeting trigger on the fictional sample: 4/4 commitments, 0 false positives, 0 misses. Parallel fleet on one laptop: short tasks 11.0 s vs 12.6 s; long multi-app tasks 42.5 s parallel vs 103.4 s sequence with 3/3 verified in both (LOOP43; earlier runs varied).
 
 ## My favorite feature about Fireworks Nexus Auto is…
 
 *(draft for Franco to rewrite in his own words)*
 
 …that it is one model id, `auto`, that just works for everything this product does — planning a click, answering a strict-JSON yes/no, reading a screenshot, picking a team intent from a game state, reviewing a match — and it tells you which model actually served each call. That last part turned into the best feature of the product: because every call comes back with its served model and token counts, the phone can show what each step cost, and the ledger becomes evidence instead of a claim. Swapping `auto` in for a pinned frontier model never made me change a prompt; it just quietly picked fast models for the easy steps and vision when an image arrived.
+
+## AI disclosure
+
+Built during the buildathon by AI coding agents (Claude Code, connected to Fireworks Nexus Auto) working from Franco's written operating rules: a hub agent on the laptop built the core product, contract, tests and documents; a spark agent on the DGX Spark built the Linux agent and Dota work; a mac agent works on the Mac Mini from the same contract. Franco wrote the requirements, set the rules, and records the demo in his own voice. No synthetic voice or AI-generated video is produced by the project.
