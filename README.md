@@ -6,9 +6,9 @@
 
 Franco's problem in one sentence: about two hours of ChatGPT Skydive used about 70% of his weekly allowance, and it only drives one Mac. Mirx is an open, multi-machine alternative: a phone cockpit picks a machine and sends a task (or sends one instruction to several machines at once); a small agent on each machine reads the screen as text — or as changed pictures when a screen has no text — plans in a one-command-per-line language, and acts. A deterministic policy gate blocks never-do rules, a saved skill can replay a solved task at zero tokens, and a cost meter on the phone shows every step's served model, tokens and list-price cost.
 
-![Phone cockpit with five machines](docs/figures/cockpit_fleet_390.png)
+![Phone cockpit with five machines](docs/figures/cockpit_fleet_live_390.png)
 
-*Fleet cockpit at 390 px with five machines (browser test fixture): one card per machine with system, state and current step; one timeline for all machines with a fleet total; one approval queue. More figures in `docs/figures/`.*
+*Fleet cockpit at 390 px after a local five-runner rehearsal with live `auto` calls (`scripts/fleet_rehearsal.py`: two browser runners, one Windows runner, two mock runners; `scripts/fleet_demo_check.py` PASS, all five done in 12.3 s): one card per machine with system, state and current step; one timeline for all machines with a fleet total; one approval queue. A scripted-model fixture is in `docs/figures/cockpit_fleet_390.png`; more figures in `docs/figures/`.*
 
 ## Three commands
 
