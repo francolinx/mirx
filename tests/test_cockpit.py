@@ -231,3 +231,26 @@ def test_cockpit_explains_a_wrong_token_in_plain_words(tmp_path):
             br.close()
     finally:
         srv.should_exit = True
+
+
+def test_screen_text_in_an_approval_card_is_shown_as_text(tmp_path):
+    from playwright.sync_api import sync_playwright
+    dport = free_port()
+    d_srv, _ = serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), dport)
+    time.sleep(0.8)
+    try:
+        client = DispatcherClient(f"http://127.0.0.1:{dport}", TOKEN)
+        mid = client.register("box", "browser")["machine_id"]
+        tid = client._call("POST", "/api/tasks", {"machine": mid, "intent": "x"})["id"]
+        client.ask_approval(tid, "box", "click #1", 'gate (target: Button: <img src=x onerror="window.pwned=1">)')
+        with sync_playwright() as pw:
+            br = pw.chromium.launch()
+            page = br.new_page()
+            page.goto(f"http://127.0.0.1:{dport}/?token={TOKEN}", wait_until="domcontentloaded")
+            page.wait_for_selector(".approval", timeout=10000)
+            assert page.locator(".approval img").count() == 0
+            assert "<img" in page.inner_text(".approval")
+            assert page.evaluate("window.pwned === undefined")
+            br.close()
+    finally:
+        d_srv.should_exit = True
