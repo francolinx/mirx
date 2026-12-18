@@ -195,3 +195,34 @@ Held-out (never tuned on), same three runs:
   2/3 for h12).
 - Earlier run before the Calculator Clear fix (11:22): t55 passed, t56 failed because restored
   display "42" from t55 was read as the answer; fixed (MLOOP08).
+
+## Mac picture / live mode and desktop first-action time (2026-12-18 ~11:40–11:55 EST)
+
+- `MacAgent(router=..., observe="image")` added (MLOOP09): picture observation of the owned window
+  through `frames.PictureStream` (PNG → change gate → at most one `observe_image` call), and live
+  mode `start_live()`/`stop_live()` using `frames.LiveStream` on the owned window's capture
+  (`backend.capture_window(wid)`), newest frame only, one image call in flight. Clicks/types use the
+  picture coordinates scaled to the owned window and `click_at` (inside the window only).
+- Offline tests: `tests/mac/test_mac_picture.py` 7 passed (fake backend + fake router).
+- Real probe on the Mac Mini (Calculator window, live `auto`): `start_live` captured and streamed
+  **1 frame**, 2123 tokens, **$0.00215508** (`runs/probe_live_router.jsonl`), 0 errors; the
+  observation returned `picture=True` with the window's controls at pixel coordinates.
+- **Not yet wired by the hub:** `suite.run_task_live` and `agent_runner.make_agent` build
+  `MacAgent()` without `router`/`observe`, so live/picture mode on Mac tasks needs a small hub
+  change (REQUESTS item 6). The probe drove `MacAgent(router=..., observe="image")` directly.
+
+### Time to first action on Mac desktop tasks, live `auto`
+
+- Command: `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 6` (script in
+  `scripts/mac/`, same five ledger timestamps as `scripts/first_action.py`). Date: 2026-12-18
+  ~11:52 EST. Machine: Mac Mini M4, dispatcher + `--agent mac` runner on 127.0.0.1. Raw data:
+  `runs/fa_desktop_mac/results.json`.
+- Tasks (each intent new, so every run is planned live, no replay): alternating "Open Calculator and
+  compute A + B." and "Open TextEdit, type the text Mirx note N, and save the file as
+  runs/fa_desktop_mac/note_i.txt." Served model `deepseek-v4p1-flash-1214-ultrafast` on every call.
+- Result: **5/6 succeeded**; **median ttfa 2112 ms, p90 4242 ms** on successful runs. Per run:
+  2331 (ok), 1696 (FAIL: TextEdit note run blocked after 11551 tokens — planner repeat), 4242 (ok),
+  1551 (ok), 2112 (ok), 1618 (ok). The first action is `open "Calculator"` / `open "TextEdit"`,
+  which includes the app launch; the browser tasks' median under the same conditions was 1104 ms
+  (M11). Desktop tasks are slower than the browser tasks; the < 1 s target is not met on Mac desktop
+  tasks (browser first action with the full hub stack is the closer one).

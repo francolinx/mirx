@@ -57,3 +57,16 @@ without a TTY before anything starts (`IPhoneMirrorSession.always_ask` True, `re
    Textbox, then press cmd+s; in the save sheet type the full path inside runs/ into
    'Textbox: Save As' and click 'Button: Save'; the field then shows only the file name."
    Meanwhile t54 is 2/3 and h12 2/3, recorded in RESULTS.md.
+
+6. **Live / picture mode wiring for `MacAgent` (hub-owned `suite.py` and `agent_runner.py`).**
+   `MacAgent` now accepts `router=` and `observe="text"|"image"` and has `start_live(task_id)` /
+   `stop_live()` like `BrowserAgent` (MLOOP09; `tests/mac/test_mac_picture.py` 7 passed; real
+   probe streamed a Calculator window frame). Both factories still call `MacAgent()` with no
+   arguments, so the runner/suite never reach picture or live mode on the Mac:
+   - `src/mirx/evals/suite.py` `run_task_live`: for `task.agent == "mac"` build
+     `MacAgent(router=router, observe=task.observe)` (same as the browser branch).
+   - `src/mirx/agent_runner.py` `make_agent(...)` / `Runner`: pass `router` into `make_agent` and
+     build `MacAgent(router=router, observe=<"image" if the task asks for it else "text">)`. A
+     dispatcher task field (e.g. `"observe": "image"`) would let a phone/canvas task choose live
+     mode; text tasks keep `observe="text"` and `start_live()` returns None.
+   Meanwhile: `MacAgent(router=..., observe="image")` is tested offline and probed live directly.

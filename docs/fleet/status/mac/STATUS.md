@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP08 (real conformance 8/8, real desktop tests 6/6, Mac desktop tasks measured)
+last_commit: MLOOP09 (Mac picture/live mode + desktop first-action measured; MLOOP08 conformance 8/8 and desktop tasks)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 240 passed, 57 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 83 passed (75 in tests/mac incl. 6 real desktop tests + 8 hub conformance scenarios on the real Mac)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 90 passed (82 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
 ready_to_merge: yes
-requests_open: 3 (items 1-2 answered on main; items 3-5 open)
+requests_open: 4 (items 1-2 answered on main; items 3-6 open)
 
 # Mac builder status
 
@@ -48,14 +48,22 @@ requests_open: 3 (items 1-2 answered on main; items 3-5 open)
     Table and causes in RESULTS.md.
   - Tests: `tests/mac/ tests/conformance/` 83 passed; offline 240 passed, 57 skipped, 16 deselected.
 
+- **MLOOP09 (2026-12-18 ~11:40–11:55 EST): Mac picture/live mode + desktop first-action time.**
+  - `MacAgent(router=..., observe="image")` with picture observation (`frames.PictureStream`) and
+    `start_live`/`stop_live` (`frames.LiveStream` on the owned window capture); `tests/mac/test_mac_picture.py`
+    7 passed. Real probe on Calculator: 1 frame streamed, 2123 tokens, $0.00215508, 0 errors.
+    Hub wiring in `suite.py`/`agent_runner.py` requested (REQUESTS item 6).
+  - `scripts/mac/first_action_desktop_mac.py`: Mac desktop tasks, live `auto`, 6 runs (unique intents,
+    no replay): **5/6 succeeded, median ttfa 2112 ms, p90 4242 ms** (browser tasks: 1104 ms median).
+  - Tests: `tests/mac/ tests/conformance/` 90 passed.
+
 ## In progress
 
-- Mac loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Next per Franco's Mac priority: live mode
-  and first-action speed on the Mac (`observe="image"` / `frames.LiveStream` for `MacAgent`, with
-  `start_live`/`stop_live` like `BrowserAgent`), then time-to-first-action measurement on Mac tasks
-  with the hub's `scripts/first_action.py` pattern; keep iPhone Mirroring ready behind
-  `--allow-iphone-mirror`. Keep `ready_to_merge` truthful (currently yes: all mac-marked tests and
-  the 8 conformance scenarios pass on the real Mac).
+- Mac loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Remaining per Franco's Mac priority:
+  first-action speed on the Mac (desktop ttfa 2112 ms median vs < 1 s target; live mode needs the
+  hub wiring of REQUESTS item 6 before a live-mode task measurement is possible), keep iPhone
+  Mirroring ready behind `--allow-iphone-mirror`, and keep `ready_to_merge` truthful (yes: all
+  mac-marked tests and the 8 conformance scenarios pass on the real Mac).
 
 ## Blockers
 
