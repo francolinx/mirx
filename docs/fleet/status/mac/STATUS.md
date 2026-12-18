@@ -24,7 +24,7 @@ requests_open: 3
   - Nexus check: Claude Code Connection: on, Provider: Fireworks, Model: auto.
   - Branch `machine/mac` created from `origin/main` (ecfc7c3, H12).
 
-- **M01-M04 offline** (2026-12-18 09:05 EST), commit `M01-M04`:
+- **M01-M04 offline** (2026-12-18 ~08:23 EST), commit `M01-M04`:
   - Allow-list narrowed to TextEdit and Calculator (`ALLOWED_APPS`, `BUNDLE_IDS`, `DEFAULT_ALLOWED`); Safari, Chrome, Notes and Terminal are refused before anything starts. Offline tests for `launch("safari"|"chrome"|"notes")`.
   - `src/mirx/agents/mac_ax.py` (new, PyObjC backend: AX attributes/actions, CGWindowID matching via CGWindowList, CGEventPostToPid keys/text/clicks, window capture, terminate/force kill) and rewritten `src/mirx/agents/mac.py` (launch, observe, act, save-sheet guard, close/reset) behind an injectable backend.
   - `tree_to_elements` + `_dialog_clean` (save sheet exposes only "Textbox: Save As" and decision buttons); synthetic sample trees in `tests/samples/mac/` (labelled synthetic; real trees need Accessibility).
@@ -33,8 +33,8 @@ requests_open: 3
   - `src/mirx/evals/tasks_mac.py` (M07): t54-t57 tuning + h11, h12 held-out (one injection), loaded by `evals/suite.py` on macOS.
   - Real probe that needs no Accessibility: `PyObjCBackend.launch` + `CGWindowListCopyWindowInfo` + `CGWindowListCreateImage` captured a 230x408 PNG of a Calculator window this backend launched, and `terminate` ended it.
 
-- **M05 browser on macOS** (2026-12-18 ~09:20 EST): `-m browser` 18 passed, 1 skipped; browser tuning tasks live `auto` (47 text-mode browser tasks) **47/47 passed**, 3695.4 tokens/task, median wall 3.95 s, cost $0.033580 total / $0.000714 per success (list), served `deepseek-v4p1-flash-1214-ultrafast`. Table in `RESULTS.md`.
-- **M08 fleet of one** (2026-12-18 ~09:40 EST): `scripts/mac/fleet_of_one.py` ALL PASS on 127.0.0.1 (dispatcher + Practice Office + browser runner + mac runner; instant tasks done; 1Password blocked; send approval approved via API → done; `fleet_check.py` PASS). A desktop task on the mac runner is blocked with "Accessibility permission is not granted" (expected while blocked). FLEET_TOKEN is empty and FLEET_URL unset in `.env` → Needs Franco.
+- **M05 browser on macOS** (2026-12-18 ~08:26 EST): `-m browser` 18 passed, 1 skipped; browser tuning tasks live `auto` (47 text-mode browser tasks) **47/47 passed**, 3695.4 tokens/task, median wall 3.95 s, cost $0.033580 total / $0.000714 per success (list), served `deepseek-v4p1-flash-1214-ultrafast`. Table in `RESULTS.md`.
+- **M08 fleet of one** (2026-12-18 ~08:27 EST): `scripts/mac/fleet_of_one.py` ALL PASS on 127.0.0.1 (dispatcher + Practice Office + browser runner + mac runner; instant tasks done; 1Password blocked; send approval approved via API → done; `fleet_check.py` PASS). A desktop task on the mac runner is blocked with "Accessibility permission is not granted" (expected while blocked). FLEET_TOKEN is empty and FLEET_URL unset in `.env` → Needs Franco.
 - **M09 picture mode** (2026-12-18): `WindowCaptureProvider` (owned window by CGWindowID) + `MacAgent.click_at` (window coordinates, checked inside the owned window, posted to its process), offline tests; real capture probe captured a launched Calculator window PNG (230x408). Picture-mode tasks on the Practice Phone via `scripts/mac/picture_mode_mac.py` running now (results in RESULTS.md).
 - **M10 iPhone Mirroring** (2026-12-18): `src/mirx/agents/mac_iphone.py` + 11 offline tests with a fake window list (confirmation phrase + TTY, bundle-id ownership, picture-only, always ask, replay off, banking/wallet/password/payment labels refused, close never quits it); `docs/IPHONE_MIRRORING.md` rewritten for Franco. Runner flag `--allow-iphone-mirror` requested from hub (REQUESTS item 1).
 - **M12 SETUP_MAC.md** rewritten as tested steps (Accessibility grant path, venv, extras incl. frames, browser tests, offline tests, fleet of one, joining the real fleet, not-yet-tested list).

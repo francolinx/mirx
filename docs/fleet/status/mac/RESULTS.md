@@ -8,7 +8,7 @@ Machine for every entry below: **Mac Mini M4** (macOS 27.3, build 26C62, arm64; 
 ## M05 — Browser tuning tasks, live `auto` (Practice Office, 127.0.0.1)
 
 - Command: `.venv/bin/python -m mirx.evals.suite --set tuning --no-write --only t01,t02,t03,t04,t05,t06,t07,t08,t09,t10,t11,t12,t13,t14,t15,t16,t17,t18,t19,t20,t21,t22,t23,t24,t25,t26,t27,t28,t29,t30,t31,t36,t37,t38,t39,t40,t41,t42,t43,t44,t45,t46,t47,t48,t49,t50,t51 --port 8790`
-- Date: 2026-12-18 (finished ~09:20 EST). Seed: n/a (fixed task list, live model).
+- Date: 2026-12-18 (finished ~08:26 EST). Seed: n/a (fixed task list, live model).
 - Task list: the 47 text-mode **browser** tuning tasks of `mirx.evals.suite` (t01–t31, t36–t51; includes
   approvals, never-do blocks, injection pages, instant grammar). Picture tasks p1–p8 and the desktop
   tasks are not in this table.
@@ -29,7 +29,7 @@ labelled as such.
 ## M08 — A fleet of one on 127.0.0.1
 
 - Command: `.venv/bin/python scripts/mac/fleet_of_one.py`
-- Date: 2026-12-18 (~09:40 EST). Machine: Mac Mini M4. Dispatcher, Practice Office, `browser` runner and
+- Date: 2026-12-18 (~08:27 EST). Machine: Mac Mini M4. Dispatcher, Practice Office, `browser` runner and
   `mac` runner all on 127.0.0.1 (free ports chosen by the script; temporary db under `runs/fleet_of_one/`).
 - Result: **ALL PASS** (`runs/fleet_of_one/result.json`):
   - both runners registered (`mac-browser`, `mac-mini`);
@@ -46,7 +46,7 @@ labelled as such.
 ## Real window capture probe (no Accessibility needed)
 
 - Command: `.venv/bin/python` with `mirx.agents.mac_ax.PyObjCBackend`: `launch("/System/Applications/Calculator.app", "com.apple.calculator")`, `cg_windows(pid)`, `capture_window(window_id)`, `terminate(pid)`.
-- Date: 2026-12-18 (~09:30 EST). Machine: Mac Mini M4. Screen Recording is granted (`CGPreflightScreenCaptureAccess()` True).
+- Date: 2026-12-18 (~08:24 EST). Machine: Mac Mini M4. Screen Recording is granted (`CGPreflightScreenCaptureAccess()` True).
 - Result: the launched Calculator window (CGWindowID 832, 230x408 at 510,495) was captured as a
   230x408 PNG; `terminate(pid)` ended the process (`pid_alive` False). This proves the capture path
   for M09's `WindowCaptureProvider`; it is a synthetic-app window, not the Practice Phone or a phone.
@@ -54,7 +54,7 @@ labelled as such.
 ## M09 — Picture mode on the Practice Phone, live `auto`
 
 - Command: `.venv/bin/python scripts/mac/picture_mode_mac.py --port 8795`
-- Date: 2026-12-18 (~09:55 EST). Machine: Mac Mini M4. Screen: **Practice Phone**, a canvas-drawn
+- Date: 2026-12-18 (~08:32 EST). Machine: Mac Mini M4. Screen: **Practice Phone**, a canvas-drawn
   synthetic phone page served on 127.0.0.1 (not a real phone; the hub's `scripts/picture_mode.py`
   logic run through `scripts/mac/picture_mode_mac.py` so the hub-owned `docs/RESULTS.md` is not
   written). Tasks: `PICTURE_TASKS` p1–p8 (6 tuning, 2 held-out). Model `auto`, served
