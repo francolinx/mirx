@@ -117,3 +117,10 @@ def test_keyboard_accelerators_cannot_confirm_a_dialog_outside_runs(tmp_path):
 def test_dialog_text_is_typed_literally_not_as_key_codes():
     assert W.literal_keys("a{BACKSPACE}b~c+d") == "a{{}BACKSPACE{}}b{~}c{+}d"
     assert W.literal_keys(r"C:\repo\runs\x (1).txt") == r"C:\repo\runs\x {(}1{)}.txt"
+
+
+def test_os_level_key_chords_are_refused():
+    for bad in ("win+r", "lwin", "alt+tab", "ctrl+esc", "ctrl+alt+delete", "ctrl+shift+esc", "Win+D", "{LWIN}", "^{ESC}", "%{TAB}"):
+        assert not W.chord_allowed(bad), bad
+    for ok in ("ctrl+s", "ctrl+shift+s", "enter", "alt+f", "ctrl+o", "esc", "mod+s"):
+        assert W.chord_allowed(ok), ok

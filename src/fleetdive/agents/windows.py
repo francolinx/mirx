@@ -337,6 +337,8 @@ class WindowsAgent:
                     c.click_input()
                     c.type_keys(literal_keys(text), with_spaces=True, pause=0.01)
         elif v == "press":
+            if not chord_allowed(cmd.target or ""):
+                raise RuntimeError(f"refused: {cmd.target!r} would act outside the launched window")
             win.set_focus()
             from pywinauto.keyboard import send_keys
             send_keys(_chord(cmd.target or ""))
@@ -430,6 +432,22 @@ class WindowsAgent:
             time.sleep(0.8)
         self.owned.clear()
         self._refs.clear()
+
+
+_OS_KEYS = {"win", "lwin", "rwin", "windows", "super", "cmd", "meta", "apps"}
+_OS_CHORDS = {frozenset({"alt", "tab"}), frozenset({"alt", "esc"}), frozenset({"alt", "escape"}),
+              frozenset({"ctrl", "esc"}), frozenset({"ctrl", "escape"}), frozenset({"ctrl", "alt", "delete"}),
+              frozenset({"ctrl", "shift", "esc"}), frozenset({"ctrl", "shift", "escape"})}
+
+
+def chord_allowed(keys: str) -> bool:
+    """Keys go only to the window we launched: no Windows key, task switching, Start menu or
+    Ctrl+Alt+Del / Task Manager chords, which act on the desktop instead."""
+    parts = {p.strip().strip("{}~^%").lower() for p in keys.split("+") if p.strip()}
+    if any(ch in keys for ch in "{}^%~"):          # raw send_keys codes are never passed through
+        return False
+    parts = {"ctrl" if p in ("control", "mod") else p for p in parts}
+    return not (parts & _OS_KEYS) and not any(c <= parts for c in _OS_CHORDS)
 
 
 def _chord(keys: str) -> str:
