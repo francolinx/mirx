@@ -331,3 +331,16 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   `auto`): **2/2 passed**; tokens/task 5,826.5; median wall 11.61 s (l04 4,790 / 10.3 s; l05 6,863 /
   12.91 s). Thirteenth consecutive 2/2 on the held-out pair.
 - Full suite: 242 passed, 18 skipped.
+
+## S40: Lua bridge harness and a longer simulated match (2026-12-18, spark-23a1)
+
+- Lua harness: `LD_LIBRARY_PATH=... MIRX_LUA=<lua5.4 deb extracted in scratch> pytest tests/linux/test_dota_lua.py`
+  -> `LUA BRIDGE OK: 10 HTTP calls checked`; test passes with `MIRX_LUA` set, skips without a Lua
+  interpreter. Covered: state JSON fields (clock, team, heroes alive, gold advantage with sign flip
+  for dire, towers), URL/headers, each intent's desires, cached inside 5 s, unknown intent, nil and
+  error HTTP, missing Valve getters. Lua 5.4 used (Dota's Lua is 5.1; the syntax used is common to both).
+- Longer simulator run: `.venv/bin/python scripts/linux/dota_sim_e2e.py --ticks 14 --tick 3
+  --strategy-interval 5` (live `auto`, 42 s): **DOTA BRIDGE E2E: PASS**; 7 model decisions + 7 cached,
+  intents farm, farm, farm, retreat, group, group, attempt_objective; latencies 0.904-1.373 s, median
+  1.113 s; 2,190 strategy tokens, $0.001652; served `deepseek-v4p1-flash-1214-ultrafast`; after the
+  `attempt_objective` call the simulated bots took dire towers 9 -> 7.

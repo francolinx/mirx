@@ -147,8 +147,10 @@ yet.
      provides one; otherwise it returns `nil` and the bots keep the default intent. Adapt the
      marked `[ADAPT]` functions (`build_state`, `transport`) to your bot script's own getters and
      HTTP helper if it has them.
-   - These two Lua files were checked for syntax shape, loopback-only URLs and the six intent names
-     by offline tests; they have **not** been run inside the game (Mirx never starts Dota 2).
+   - Offline checks on 2026-12-18: the harness `tests/linux/lua_bridge_harness.lua` ran both files
+     on Lua 5.4 with the Valve API functions stubbed and a fake `HTTPRequest` (10 HTTP calls checked:
+     state JSON, every intent's desires, cached answers, unknown answer, nil/error HTTP, missing
+     getters). They have **not** been run inside the game (Mirx never starts Dota 2).
 
 3. The scripted bots keep doing movement, last-hitting and spells; the model only chooses one team
    intent every few seconds. The Lua files are never executed by Mirx.

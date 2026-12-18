@@ -2,11 +2,11 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S39 (see git log)
+last_commit: S40 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 242 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 50 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 55 passed
+tests_offline: 243 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; Lua harness run via MIRX_LUA, 1 skipped without it); tests/linux offline 52 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 56 passed
 ready_to_merge: yes
 requests_open: 0
 
@@ -77,6 +77,11 @@ requests_open: 0
   `Runner` + `LinuxAgent` live check PASS (1 frame, 2,249 tokens, $0.002309, task done 6.25 s); held-out
   Linux tasks 2/2 (thirteenth consecutive, tokens/task 5,826.5, median 11.61 s); full suite 242
   passed, 18 skipped.
+- S40 Lua bridge harness: `tests/linux/lua_bridge_harness.lua` ran `strategy_bridge.lua` +
+  `team_desires.lua` on Lua 5.4 (downloaded deb, no sudo) with stubbed Valve API + fake HTTPRequest:
+  10 HTTP calls checked, PASS; fixed the require name (`/strategy_bridge`). Longer simulator run
+  (14 ticks, 42 s): PASS, 7 model decisions with intents farm -> retreat -> group ->
+  attempt_objective, 7 cached, median 1.113 s, towers_dire 9 -> 7 after the objective call.
 
 ## In progress
 
@@ -103,6 +108,7 @@ requests_open: 0
   conformance 8 passed.
 - S38 (package): live runner check PASS; full suite unchanged (242 passed, 18 skipped).
 - S39 (package): merged HLOOP29-HLOOP30; plain-runner live check PASS; held-out 2/2.
+- S40 (package): Lua bridge harness PASS; longer simulator e2e PASS.
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
