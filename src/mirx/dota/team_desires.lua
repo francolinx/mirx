@@ -1,0 +1,57 @@
+-- Mirx team desires for Valve's bot interface (drop-in replacement for bots_example/team_desires.lua).
+-- LOCAL / PRIVATE LOBBIES AND BOT MATCHES ONLY.
+--
+-- Install beside mirx_bridge.lua in the game's custom bot folder (see docs/SETUP_DOTA.md, step 3).
+-- The desire functions keep the shapes of Valve's example file (three lane numbers for
+-- push/defend/farm, {desire, player} for roam, one number for Roshan) and raise the one the
+-- Mirx strategist picked. "retreat" lowers push/roam/Roshan so the bot script's own retreat logic
+-- (low health) takes over; Valve's example desires have no retreat hook of their own.
+--
+-- NOT run inside the game (Mirx never starts Dota 2); shapes follow the installed
+-- game/dota/scripts/vscripts/bots_example/team_desires.lua of 2026-12-18.
+
+local Mirx = require(GetScriptDirectory() .. "/mirx_bridge")
+
+----------------------------------------------------------------------------------------------------
+
+function UpdatePushLaneDesires()
+	local intent = Mirx.Think()
+	if intent == "push_lane" then return { 1.0, 1.0, 1.0 } end
+	if intent == "retreat" then return { 0.0, 0.0, 0.0 } end
+	return { 0.0, 0.5, 1.0 }
+end
+
+----------------------------------------------------------------------------------------------------
+
+function UpdateDefendLaneDesires()
+	local intent = Mirx.Think()
+	if intent == "defend" then return { 1.0, 1.0, 1.0 } end
+	return { 0.1, 0.2, 0.3 }
+end
+
+----------------------------------------------------------------------------------------------------
+
+function UpdateFarmLaneDesires()
+	local intent = Mirx.Think()
+	if intent == "farm" then return { 1.0, 1.0, 1.0 } end
+	if intent == "retreat" then return { 0.8, 0.8, 0.8 } end
+	return { 0.5, 0.6, 0.7 }
+end
+
+----------------------------------------------------------------------------------------------------
+
+function UpdateRoamDesire()
+	local intent = Mirx.Think()
+	if intent == "group" then return { 1.0, GetTeamMember( 1 ) } end
+	if intent == "retreat" then return { 0.0, GetTeamMember( 1 ) } end
+	return { 0.5, GetTeamMember( 1 ) }
+end
+
+----------------------------------------------------------------------------------------------------
+
+function UpdateRoshanDesire()
+	local intent = Mirx.Think()
+	if intent == "attempt_objective" then return 1.0 end
+	if intent == "retreat" then return 0.0 end
+	return 0.8
+end

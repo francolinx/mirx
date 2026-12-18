@@ -140,5 +140,24 @@ Check reachability with `.venv/bin/python scripts/fleet_check.py` (tested agains
 
 ## 7. Dota 2 (local lobby only)
 
-See `docs/SETUP_DOTA.md` for the Spark: the combined coach page service on port 8780, the GSI cfg
-file, the Lua stub and the local-lobby steps. Mirx never starts Steam or Dota 2.
+See `docs/SETUP_DOTA.md` for the Spark: one command starts the receiver, bridge and coach page on
+port 8780 (`.venv/bin/python scripts/linux/dota_start.py`, `--check`, `--print-config`, `--sim`),
+where the GSI cfg file and the bot scripts go (`.../game/dota/cfg/gamestate_integration/` and
+`.../game/dota/scripts/vscripts/bots/` under snap Steam), the Lua files (`strategy_bridge.lua`,
+`team_desires.lua`) and the local-lobby steps. Mirx never starts Steam or Dota 2.
+
+## 8. Live mode on Linux
+
+While a task runs, changed frames of the agent's own active window (checked by `_NET_WM_PID`, one
+`xwd -id` capture, never the whole screen) stream to Nexus (`auto`, label `live frame`); text stays
+the observation. On by default during tasks; `MIRX_LIVE=0` turns it off.
+
+```bash
+.venv/bin/python scripts/linux/live_desktop.py      # real gedit, prints frames/tokens/cost
+.venv/bin/python scripts/linux/live_fleet_check.py  # through a local dispatcher + runner
+```
+
+Tested 2026-12-18: live desktop PASS (2 frames, 2,974 tokens, $0.002239); fleet check PASS (task
+done, 2 live frames, $0.003652, summary live tile frames=2, $0.08864/min over a 2.5 s span). Under
+the fleet runner the agent needs its router bound (`agent_factory` in the check script; hub
+REQUESTS #7 asks the runner to pass it).

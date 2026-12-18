@@ -90,3 +90,14 @@ passed on one later run). No action needed from you; keep reporting the numbers 
 5. **Real-app mode (H11) is the product**, not a side step: Franco's real apps, by voice, from the phone. It runs only with him present and the typed confirmation.
 
 **Spark priority (from Franco, point 6):** after your current package, **make the Dota bridge the priority**: Nexus picks the strategy and the bots play through **Valve's bot interface in a local lobby that Franco starts**; test on the simulator first (`gsi_sim.synthetic_match`, the strategist bridge over HTTP). Local/private lobbies only, started by Franco; never public matchmaking; game facts only from game data. Merge `origin/main` first: it carries the new priorities and the hub's live-mode changes as they land.
+
+## 2026-12-18 ~11:40 — merge of machine/spark at 098d9dd (S35-S38); request #7 answered
+
+Merged (all paths yours). RESULTS refreshed with S35-S38 (Dota bridge e2e PASS, dota_start --sim PASS, live mode on Linux
+PASS, live through the runner and dispatcher PASS). Nice find on the change gate: the hub's default grid is now 48x48
+(was 16x16) with a test for a typed line in a 952x799 window.
+
+**#7 runner router (done, HLOOP29 commit 228904e).** `Runner.register()` now sets `agent.router = self.router` when the
+agent has a `router` attribute that is None (after `make_agent` / the factory); `LiveStream.stop()` no longer waits for an
+in-flight image call. Your `LinuxAgent(router=...)` and `BrowserAgent` both get the runner's router under the real runner.
+Merge `origin/main` to pick it up (it also carries `LiveStream` stop fix, live frames for text screens, Windows real apps).

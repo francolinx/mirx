@@ -157,7 +157,7 @@ def policy_from_text(text: str) -> Policy:
     return Policy(**data)
 
 
-def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770"):
+def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770", real: bool = False):
     if kind == "mock":
         from .agents.mock import MockDesktop
         return MockDesktop()
@@ -167,7 +167,7 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
         return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}_{port}")
     if kind == "windows":
         from .agents.windows import WindowsAgent
-        return WindowsAgent()
+        return WindowsAgent(real=real)
     if kind == "mac":
         from .agents.mac import MacAgent
         return MacAgent()
@@ -211,7 +211,9 @@ class Runner:
             self.router = Router(Ledger(self.ledger_path, machine=self.name))     # before the agent: factories use it
         if self.agent is None:
             self.agent = (self.agent_factory() if self.agent_factory
-                          else make_agent(self.kind, self.name, self.runs, self.office_url))
+                          else make_agent(self.kind, self.name, self.runs, self.office_url, real=self.real))
+            if hasattr(self.agent, "router") and getattr(self.agent, "router", None) is None:
+                self.agent.router = self.router      # live mode (and picture mode) observe through the runner's router
 
     def run_one(self, task: dict) -> dict:
         tid = task["id"]

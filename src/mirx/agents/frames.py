@@ -14,7 +14,7 @@ import threading
 import time
 from typing import Callable, Protocol
 
-GRID = 16
+GRID = 48                      # 16x16 missed a typed line in a large window (spark S37: max cell delta 0.004); 48 catches it
 DEFAULT_THRESHOLD = 0.02        # mean absolute grey difference (0..1) below which a frame is unchanged
 DEFAULT_CELL_THRESHOLD = 0.02   # a single grid cell changing by this much also counts (a small switch flip)
 SETTLE_S = 0.8                  # wait at most this long for the screen to go quiet after an action
@@ -163,9 +163,10 @@ class LiveStream:
         return self
 
     def stop(self) -> None:
+        """Stop capturing; do not wait for an in-flight model call (the daemon thread exits on its own)."""
         self._stop.set()
         if self._thread is not None:
-            self._thread.join(timeout=5)
+            self._thread.join(timeout=0.5)
 
     @property
     def running(self) -> bool:

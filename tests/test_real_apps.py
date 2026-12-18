@@ -235,3 +235,27 @@ def test_agent_with_replay_false_never_replays(tmp_path):
     out = run_task("write a note", agent, planner, Policy(), Ledger(tmp_path / "l.jsonl"), store=store,
                    dry_run=False, approve=lambda c, r: True)
     assert out["success"] and out["source"] == "planner" and calls and agent.note == "planned"
+
+
+def test_windows_real_mode_apps_and_adopted_windows_left_open(monkeypatch):
+    from mirx.agents import windows as W
+    assert W.identify({"hwnd": 1, "pid": 5, "title": "Doc1 - Word"}, "word", lambda pid: "winword.exe") is True
+    assert W.identify({"hwnd": 1, "pid": 5, "title": "Doc1 - Word"}, "word", lambda pid: "notepad.exe") is False
+    assert "word" not in W.WindowsAgent().allowed_apps                 # sandbox agent: the three apps only
+    real = W.WindowsAgent(real=True)
+    assert {"word", "excel", "outlook"} <= real.allowed_apps
+    with pytest.raises(RuntimeError, match="not on the allow-list"):
+        real.launch("terminal")
+    # an adopted (already open) real-app window is never closed by the agent
+    posted = []
+    fake_user32 = SimpleNamespace(PostMessageW=lambda h, m, w, l: posted.append(h))
+    monkeypatch.setattr(W, "_user32", fake_user32)
+    monkeypatch.setattr(W, "_enum_visible", lambda: [{"hwnd": 777, "pid": 5, "title": "Doc1 - Word",
+                                                     "class": "OpusApp", "owner": 0}])
+    agent = W.WindowsAgent(real=True)
+    agent.owned[777] = "word"
+    agent.adopted.add(777)
+    agent._owned_dialogs = lambda: []
+    agent.close()
+    assert posted == []                                                 # Word left open with Franco's document
+    assert agent.owned == {} and agent.adopted == set()

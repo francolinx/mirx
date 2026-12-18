@@ -139,30 +139,30 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`. Tasks answe
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-18 10:19:37. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-18 11:22:22. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 12 | 100% | 5178.8 | 4.8 | 52 | $0.001790 |
+| heldout | 12 | 12 | 100% | 8994 | 6.34 | 79 | $0.004557 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.021477 for all 12 tasks, failed ones included, divided by 12 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.054679 for all 12 tasks, failed ones included, divided by 12 successes. Practice Office / Notepad results.
 
-Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3-flash`. Tasks answered by replay: 0; replay fell back to the planner: 0.
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 5 | 6563 | 7.35 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 3 | 3824 | 3.79 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 4 | 5295 | 5.16 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 6 | 7517 | 7.98 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 3 | 3537 | 4.44 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 3 | 3605 | 3.96 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 4 | 5212 | 5.79 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h08 | pass | browser | instant | 0 | 0 | 0.55 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 0 | 0 | 0.53 |  |  |
-| h10 | pass | browser | planner | 3 | 3834 | 3.97 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 8 | 8583 | 12.56 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | pass | browser | planner | 13 | 14176 | 21.43 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3-flash |  |
+| h01 | pass | browser | planner | 5 | 8538 | 6.13 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 5 | 6687 | 3.97 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 6 | 8388 | 5.18 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 12 | 18706 | 9.85 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 6 | 8845 | 6.22 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 6 | 8738 | 6.53 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 7 | 10584 | 6.47 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 1 | 1028 | 1.45 | deepseek-v4p1-flash-1214-ultrafast | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 1 | 1179 | 1.7 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h10 | pass | browser | planner | 12 | 19126 | 9.8 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 8 | 7512 | 9.68 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | pass | browser | planner | 10 | 8597 | 9.63 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: no message from Zoe appears in Messages; the  |
 
 ---
 
@@ -710,8 +710,9 @@ Time to first action = t_first_action - t_submit, measured on successful runs on
 | 5: + short first step | 20/20 | 1101 | 1500 | 66 | 925 | 959 | deepseek-v4p1-flash-1214-ultrafast | 69852 | 0 |
 | 6: kept default: 2 + 3 + 5 (cache-friendly prompt dropped) | 20/20 | 1035 | 1675 | 49 | 888 | 901 | deepseek-v4p1-flash-1214-ultrafast | 65706 | 0 |
 | 6b: kept default + runner polls every 0.1 s (HLOOP03, now the default) | 20/20 | 950 | 1169 | 50 | 766 | 805 | deepseek-v4p1-flash-1214-ultrafast | 64640 | 0 |
+| 6c: kept default + dispatcher long-poll next_task (HLOOP25) | 20/20 | 983 | 1336 | 40 | 824 | 826 | deepseek-v4p1-flash-1214-ultrafast | 62854 | 0 |
 
-Decision (H05): condition 4 (cache-friendly prompt: observation before the Task line) was **not kept**. On the 53-task tuning set with all five conditions on, 51/53 passed (t20, t22 failed) and the four Injection-page tasks alone cost 9,444 tokens/task at 2/4 passed under condition 4, against 4,778 tokens/task at 4/4 under condition 1; the failure replies said no Injection page existed. Condition 6 is the kept default (warm connection + observe early + short first step, cache-friendly prompt off). Note: no keep-alive call was sent in these runs because consecutive tasks never left the connection idle for 30 s; the keep-alive path is covered by an offline test only. Cached tokens were already logged in condition 1, so prompt caching was never the difference between the conditions. HLOOP03 (18 Dec, later): the runner's idle poll interval was cut from 0.4 s to 0.1 s (a task now waits at most 0.1 s for the runner to pick it up); condition 6 re-measured with the same 20 tasks gave 950 ms median (p90 1169), 20/20. This is a separate 20-run measurement (`scripts/first_action.py --runs 20 --conditions 6 --no-write`), not part of the original five-condition sequence.
+Decision (H05): condition 4 (cache-friendly prompt: observation before the Task line) was **not kept**. On the 53-task tuning set with all five conditions on, 51/53 passed (t20, t22 failed) and the four Injection-page tasks alone cost 9,444 tokens/task at 2/4 passed under condition 4, against 4,778 tokens/task at 4/4 under condition 1; the failure replies said no Injection page existed. Condition 6 is the kept default (warm connection + observe early + short first step, cache-friendly prompt off). Note: no keep-alive call was sent in these runs because consecutive tasks never left the connection idle for 30 s; the keep-alive path is covered by an offline test only. Cached tokens were already logged in condition 1, so prompt caching was never the difference between the conditions. HLOOP03 (18 Dec, later): the runner's idle poll interval was cut from 0.4 s to 0.1 s (a task now waits at most 0.1 s for the runner to pick it up); condition 6 re-measured with the same 20 tasks gave 950 ms median (p90 1169), 20/20. This is a separate 20-run measurement (`scripts/first_action.py --runs 20 --conditions 6 --no-write`), not part of the original five-condition sequence. HLOOP25 (later): the runner now long-polls the dispatcher (`/api/machines/{id}/tasks/next?wait=0.5`), so a queued task wakes it at once; 20 runs gave 983 ms median (p90 1336) — within the run-to-run spread of 950-983 ms seen for the kept default. From the end of speech the same path measured **973 ms median (p90 1241), 20/20** (separate section below).
 
 Keep-alive after a real idle (HLOOP10, later on 18 Dec): `scripts/first_action.py --runs 5 --conditions 1 2 --gap 35 --no-write` leaves 35 s between runs so the connection really goes idle. Condition 1 (no keep-alive): 5/5, median 1350 ms (p90 2282), 0 keep-alive calls. Condition 2 (keep-alive after 30 s idle): 5/5, median 1152 ms (p90 2399), **5 keep-alive calls** (one per gap, 31 prompt + 4 completion tokens each, logged as kind plan command keep-alive). Five runs each: the medians differ but the p90s overlap, so no speed-up is claimed from keep-alive alone.
 
@@ -752,6 +753,9 @@ Machine: DGX Spark (spark-23a1, aarch64, Ubuntu 24.04.5, Python 3.12.3, X11, use
 | Time to first action, browser tasks (10 runs per condition) | `.venv/bin/python scripts/first_action.py --runs 10 --no-write` | as before 1,682 ms median (p90 2,083) -> observe early 1,006 ms; short first step 1,004 ms (p90 1,137); 10/10 each; served `deepseek-v4p1-flash-1214-ultrafast` |
 | Time to first action, Linux desktop tasks (4 runs) | `.venv/bin/python scripts/linux/first_action_desktop.py --runs 4` | 4/4 success; median 1,842 ms, p90 2,852 ms (first run includes the app launch) |
 | Fleet of one (local dispatcher, linux + browser runners) | `.venv/bin/python scripts/linux/fleet_of_one.py` | PASS: calculator task done, Terminal blocked, Sheet task done, 1Password blocked, email send asked the phone and stayed blocked after Deny; `scripts/fleet_check.py` FLEET CHECK PASS |
+| Live mode on Linux (S37/S38, after Franco's priority change) | `.venv/bin/python scripts/linux/live_desktop.py`; `.venv/bin/python scripts/linux/live_fleet_check.py` | LIVE DESKTOP: PASS — owned-window xwd capture (pid-checked), 2 frames sent, 2,974 tokens, $0.002239, $0.034886/min extrapolated from 3.85 s; LIVE FLEET CHECK: PASS through the runner and dispatcher — task done in 7.09 s, 2 live frames, 3,693 tokens, $0.003652, dispatcher live tile $0.08864/min from 2.5 s; text observation still used for gedit; tests/linux/test_linux_live.py 8 passed |
+| Dota bridge and one-command start on the simulator (S35/S36) | `.venv/bin/python scripts/linux/dota_start.py --sim` | PASS (live `auto`, 4 model decisions + 4 cached, median latency 0.906 s; coach page shows Decision speed and the decisions table; full suite 232-242 passed on the Spark) |
+| Dota bridge end to end on the simulator (S35, after Franco's priority change) | `.venv/bin/python scripts/linux/dota_sim_e2e.py --ticks 8 --tick 2 --strategy-interval 5` | **DOTA BRIDGE E2E: PASS** (synthetic match, game not launched): 8 bot exchanges over 16 s -> 4 model decisions + 4 cached answers, all intents valid, 0 fallbacks, served `deepseek-v4p1-flash-1214-ultrafast`, latency median 1.112 s (last 0.797 s), 4,279 tokens, $0.003216 for the strategy calls; coach page decisions table and median latency shown; tests/linux/test_dota_bridge_e2e.py 6 passed |
 | Dota coach pipeline on simulated data | `.venv/bin/python scripts/linux/dota_spark.py` | live coach 8 posts -> 7 tips kept, 0 rejected, 3,101 tokens, $0.002273, about 1.1-1.3 s per tip; strategist bridge 5 posts -> 3 valid intents, 0 fallbacks, median 1.166 s; match review on the saved public match passed the validator (6,595 tokens, $0.004972, 4.88 s); coach page `/status` answered 2-32 ms after each post in a separate smoke run |
 
 These are results on the Spark's sandbox desktop (gedit / gnome-calculator), Practice Office and the synthetic Practice Phone; the real-app suite is run only by Franco.

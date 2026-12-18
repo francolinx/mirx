@@ -17,9 +17,12 @@ Setup for Franco: docs/SETUP_SPARK.md.
 
 from __future__ import annotations
 
+import io
 import os
 import pathlib
+import re
 import signal
+import struct
 import subprocess
 import time
 
@@ -153,12 +156,63 @@ def chord_keycodes(keys: str) -> list[int] | None:
     return mods + [key]
 
 
+def xwd_to_png(data: bytes) -> bytes:
+    """Convert an XWD dump (xwd -id <window>, ZPixmap) to PNG bytes. Pure header parse + Pillow."""
+    from PIL import Image
+    if len(data) < 100:
+        raise ValueError("xwd data too short")
+    (header_size, file_version, pixmap_format, pixmap_depth, width, height, _xoffset, byte_order,
+     _bitmap_unit, _bitmap_bit_order, _bitmap_pad, bpp, bytes_per_line, _visual_class,
+     red_mask, green_mask, blue_mask, _bits_per_rgb, _colormap_entries, ncolors, *_rest) = \
+        struct.unpack(">25I", data[:100])
+    if file_version != 7 or pixmap_format != 2 or width == 0 or height == 0:
+        raise ValueError(f"unsupported xwd header (version {file_version}, format {pixmap_format})")
+    offset = header_size + ncolors * 12
+    raw = data[offset: offset + bytes_per_line * height]
+    if len(raw) < bytes_per_line * height:
+        raise ValueError("xwd pixel data truncated")
+    # 32-bit BGRX / 24-bit BGR are what X servers on Linux produce for depth 24/32 windows.
+    if bpp == 32 and red_mask == 0xFF0000 and green_mask == 0xFF00 and blue_mask == 0xFF:
+        mode = "BGRX" if byte_order == 0 else "XRGB"
+        img = Image.frombytes("RGB", (width, height), raw, "raw", mode, bytes_per_line)
+    elif bpp == 24 and red_mask == 0xFF0000 and green_mask == 0xFF00 and blue_mask == 0xFF:
+        mode = "BGR" if byte_order == 0 else "RGB"
+        img = Image.frombytes("RGB", (width, height), raw, "raw", mode, bytes_per_line)
+    else:
+        raise ValueError(f"unsupported xwd pixel layout (bpp {bpp}, masks {red_mask:#x}/{green_mask:#x}/{blue_mask:#x})")
+    out = io.BytesIO()
+    img.save(out, format="PNG")
+    return out.getvalue()
+
+
+def _xprop(args: list[str]) -> str:
+    try:
+        r = subprocess.run(["xprop", *args], capture_output=True, text=True, timeout=2)
+        return r.stdout if r.returncode == 0 else ""
+    except Exception:  # noqa: BLE001 - no X or no xprop: capture unavailable
+        return ""
+
+
+def active_xid_for_pid(pid: int) -> str | None:
+    """The X id of the active window, only when its _NET_WM_PID is exactly `pid` (our own process)."""
+    active = _xprop(["-root", "_NET_ACTIVE_WINDOW"])
+    m = re.search(r"#\s*(0x[0-9a-fA-F]+)", active)
+    if not m:
+        return None
+    xid = m.group(1)
+    owner = _xprop(["-id", xid, "_NET_WM_PID"])
+    pm = re.search(r"=\s*(\d+)", owner)
+    if not pm or int(pm.group(1)) != pid:
+        return None
+    return xid
+
+
 class LinuxAgent:
     """Launch-only-what-we-started agent using AT-SPI (pyatspi) on Linux."""
 
     name = "linux"
 
-    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED):
+    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, router=None, live: bool | None = None):
         import sys
         if not sys.platform.startswith("linux"):
             raise RuntimeError("LinuxAgent runs only on Linux with AT-SPI (pyatspi) installed")
@@ -169,6 +223,13 @@ class LinuxAgent:
         self._refs: dict[str, tuple[int, object, str]] = {}
         self._active: int | None = None
         self._dialog_field: object | None = None
+        # Live mode (Franco's priority, 18 Dec): while a task runs, changed frames of our own active
+        # window stream to Nexus continuously, newest frame only, on by default during tasks
+        # (MIRX_LIVE=0 turns it off). Text observation stays the observation for these apps.
+        self.router = router
+        self.live_enabled = (os.environ.get("MIRX_LIVE", "1") != "0") if live is None else live
+        self._live = None
+        self.last_live: dict | None = None
 
     # ---------- helpers ----------
 
@@ -590,6 +651,53 @@ class LinuxAgent:
     def reset(self) -> None:
         self.close()
 
+    # ---------- live mode ----------
+
+    def _live_capture(self) -> bytes | None:
+        """Called from the live thread: a PNG of the active owned window only (xwd on its X id).
+
+        Never captures the whole screen and never another process's window: the active X window's
+        _NET_WM_PID must be one of the pids this agent launched (and still the allow-listed app).
+        Returns None when no owned window is active or anything cannot be verified (fail closed).
+        """
+        pid = self._active_pid()
+        if pid is None or not self.is_allowed(pid):
+            return None
+        xid = active_xid_for_pid(pid)
+        if not xid:
+            return None
+        try:
+            r = subprocess.run(["xwd", "-id", xid, "-silent"], capture_output=True, timeout=3)
+        except Exception:  # noqa: BLE001 - capture failure never stops the stream
+            return None
+        if r.returncode != 0 or not r.stdout:
+            return None
+        try:
+            return xwd_to_png(r.stdout)
+        except Exception:  # noqa: BLE001 - an unreadable frame is dropped, not sent
+            return None
+
+    def start_live(self, task_id: str | None = None):
+        """Start streaming changed frames to Nexus while a task runs (on by default during tasks)."""
+        if not self.live_enabled or self.router is None:
+            return None
+        if self._live is not None and self._live.running:
+            return self._live
+        from .frames import LiveStream
+        # A 64x64 grid (15x12 px cells on a 950 px window) so typing one line counts as a change
+        # (measured max cell delta 0.067 at 64, 0.016 at 32, 0.004 at 16); the hub's 16x16 default is
+        # tuned for pages, where one click repaints whole regions.
+        self._live = LiveStream(self.router, self._live_capture, task_id=task_id, size=64).start()
+        return self._live
+
+    def stop_live(self) -> None:
+        live = self._live
+        if live is not None:
+            live.stop()
+            self.last_live = {"frames_captured": live.frames_captured, "frames_sent": live.frames_sent,
+                              "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
+            self._live = None
+
     # ---------- cleanup ----------
 
     @staticmethod
@@ -619,6 +727,8 @@ class LinuxAgent:
 
     def close(self) -> None:
         """Close every app this agent opened and leave no process behind."""
+        if self._live is not None:
+            self.stop_live()
         for proc in self._procs:
             self._kill_proc(proc)
         self._procs.clear()

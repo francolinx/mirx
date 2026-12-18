@@ -184,3 +184,24 @@ def test_live_mode_streams_frames_during_a_task(office):
         assert agent.last_live["frames_sent"] >= 2 and agent.last_live["tokens"] > 0
     finally:
         agent.close()
+
+
+def test_live_mode_also_streams_frames_on_a_text_screen(office):
+    """Text screens keep the text observation; live frames still stream while the task runs."""
+    url, _ = office
+    router = ScriptedImageRouter([HOME])
+    agent = BrowserAgent(base_url=url, router=router)          # text mode (default)
+    try:
+        agent.act(parse('open "Mail"'))
+        live = agent.start_live(task_id="t-text")
+        assert live is not None
+        end = time.time() + 10
+        while time.time() < end and live.frames_sent < 1:
+            time.sleep(0.05)
+        assert live.frames_sent >= 1
+        obs = agent.observe()
+        assert obs["url"].endswith("/mail") and obs["elements"]       # text observation, not the picture
+        agent.stop_live()
+        assert agent.last_live["frames_sent"] >= 1
+    finally:
+        agent.close()

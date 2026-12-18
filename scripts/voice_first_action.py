@@ -139,6 +139,9 @@ def main() -> int:
                 print(f"  {i + 1}/{args.runs} {status:7} ok={ok} end-of-speech -> first action = "
                       f"{ms:.0f} ms" if ms is not None else f"  {i + 1}/{args.runs} no first action")
                 time.sleep(0.4)
+            page.wait_for_timeout(800)
+            shown = page.inner_text("#tasks") if page.query_selector("#tasks") else ""
+            print("cockpit shows first-action time on the task row:", "first action" in shown)
             br.close()
         good = [r["ms"] for r in records if r["ok"] and r["ms"] is not None]
         med = statistics.median(good) if good else None

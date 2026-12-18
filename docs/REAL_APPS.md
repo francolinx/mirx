@@ -17,11 +17,12 @@ run it unattended.
 3. `--real` refuses to start unless a person is at the keyboard: it needs an interactive console and you
    must type exactly `I AM AT THE KEYBOARD`. An unattended process (no console, stdin closed) cannot turn
    it on.
-4. In real mode: **approvals are always asked** (every send, delete and pay waits for Approve on the phone);
+4. Real-app mode uses a small allow-list of real apps: on Windows Word, Excel and Outlook (on top of Notepad, Calculator and Paint); an already-open Word/Excel/Outlook window is adopted and **left open** when a task ends (never closed by the agent, so unsaved work is safe). On the Mac: TextEdit and Calculator (the mac builder's allow-list); iPhone Mirroring behind `--allow-iphone-mirror`. Everything else is refused.
+5. In real mode: **approvals are always asked** (every send, delete and pay waits for Approve on the phone);
    **replay is off for any saved skill that sends, deletes or pays**; and the never-do list
    (`config/policy.toml`) is printed before the first task. The code gate still blocks forbidden apps,
    domains, verbs and text. File dialogs still confirm only paths inside `runs/`.
-5. Send one task from the cockpit to that machine, and watch the screen. Stop the runner with Ctrl+C.
+6. Send one task from the cockpit to that machine (or speak it on the phone with Live voice), and watch the screen. The cockpit card shows a **REAL APPS** badge. Stop the runner with Ctrl+C.
 
 ## Ten candidates
 

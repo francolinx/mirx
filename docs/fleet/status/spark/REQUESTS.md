@@ -40,3 +40,11 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    p5 `action failed: no Practice Office app named 'Settings'` (tokens 8,895 and 11,118). The other four
    picture tasks passed; earlier `scripts/picture_mode.py` on the same machine gave 5/8 picture mode.
    Looks like model/coordinate variance on the canvas, not the Linux agent. Spark does not edit hub files.
+
+7. `src/mirx/agent_runner.py`: the runner never gives its router to the agent it builds (`make_agent`
+   constructs `BrowserAgent(...)` / `LinuxAgent()` without `router`, and `Runner` does not set
+   `agent.router = self.router`), so `start_live()` returns `None` and live mode is off when an agent
+   runs under the real runner; the hub's live tests pass `router=` directly. Please pass
+   `router=self.router` (or set `self.agent.router = self.router` in `register()` before
+   `start_live`). Meanwhile the Spark's `LinuxAgent(router=...)` streams live frames when given a
+   router (`scripts/linux/live_desktop.py`, live `auto`: 2 frames sent, 2,974 tokens, $0.002239).
