@@ -237,3 +237,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   spend gold and ...", served `deepseek-v4p1-flash-1214-ultrafast`, cost $0.0002682.
 - `tests/linux/test_dota_coach_page.py`: 6 passed. Marked desktop 7 passed, conformance 8 passed after
   merging main eac5ef0.
+
+## SLOOP27: held-out Linux tasks, tenth check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 10,010; median wall 17.59 s (l04 5,095 / 9.87 s; l05 14,925 / 25.32 s).
+  Tenth consecutive 2/2 on the held-out pair. Main unchanged.
