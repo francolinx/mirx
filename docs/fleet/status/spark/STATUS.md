@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S51 (see git log)
+last_commit: S52 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 246 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,9 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S52: merged HLOOP46 (main 02cc92e; hub merged machine/spark 65d4eb6; no Spark requests in
+  NOTES_FOR_SPARK). Full suite 246 passed, 107 skipped.
 
 - S51: conformance (linux) 8 passed; `dota_start.py --check` still finds the real snap Dota paths and
   reports the GSI cfg folder and `bots/` as MISSING with exact steps; `dota_start.py --sim` PASS.

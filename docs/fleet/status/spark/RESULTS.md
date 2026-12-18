@@ -431,3 +431,8 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - `scripts/linux/dota_start.py --check`: finds `.../dota 2 beta/game/dota` under snap Steam; GSI cfg
   folder and `scripts/vscripts/bots` MISSING (Franco's step), `bots_example` present.
 - `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
+
+## S52: merge HLOOP46 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (02cc92e, HLOOP46; hub merged machine/spark at 65d4eb6). No Spark requests.
+- Full suite: 246 passed, 107 skipped.
