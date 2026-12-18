@@ -7,7 +7,13 @@
 
 **Day 3 (hub, Fri 18 Dec, 06:30 -> stop 20:00):** the project is now **Mirx** (`src/mirx`, package `mirx`). **Published** to
 `https://github.com/francolinx/mirx` (`main`); **contract ready** (guards, conformance suite, mac/linux runner kinds). All hub
-packages H00-H13 are done and in the Day 3 table below; the hub loop is running (table further down). State at 10:45:
+packages H00-H13 are done and in the Day 3 table below; the hub loop is running (table further down). **Franco's morning
+priority change is applied**: live mode is the main path (changed frames stream to Nexus while a task runs, newest only, on by
+default, Live $/min in the cockpit), voice streams and acts on the first safe command, first action from the end of speech
+measured **869-973 ms median** and shown on each task row, real-app mode is the product path (`--real`, typed confirmation,
+Word/Excel/Outlook adopted on Windows; Mac TextEdit/Calculator), and the Mac and Spark are merged (Mac: Accessibility granted,
+conformance 8/8 on the real Mac, desktop first-action 1,292 ms median, h12 3/3; Spark: Linux conformance 8/8, Dota bridge
+end-to-end PASS on the simulator, Lua harness sandboxed). State at 10:45 (earlier that morning):
 **195 tests pass, 39 skipped** (Linux/mac-only tests skip on Windows); clean-install check from a fresh clone PASS (183 passed,
 demo check PASS on port 8871); tuning suite **53/53 text tasks** (57/59 with the six picture tasks) with the kept first-action
 changes; held-out **12/12** on the last two runs (text 10/10 both times; picture p7 and p8 both passed on the last two runs,
@@ -94,6 +100,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP46 | No new machine commits. | Summary for Franco refreshed for the afternoon state (priority change applied, live mode, voice ttfa 869-973 ms, Mac and Spark merged). | - |
 | HLOOP45 | No new machine commits. | Rubric scored 94/100 (user 35, technical 30, demo 24, docs 5). | - |
 | HLOOP44 | No new machine commits. | Five-runner rehearsal re-run after all merges with live mode: **FLEET DEMO CHECK PASS**, all five done in 16.5 s; browser ledgers show live-frame rows (2 each); live figure refreshed. | - |
 | HLOOP43 | No new machine commits. | None. | **Held-out 11/12** (text 10/10; p7 pass; p8 fail - picture scroll+delete flake, not tuned on). |
