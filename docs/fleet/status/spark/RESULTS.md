@@ -219,3 +219,10 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 7,402; median wall 13.39 s (l04 6,317 / 10.54 s; l05 8,487 / 16.24 s).
   Ninth consecutive 2/2 on the held-out pair. Main unchanged.
+
+## SLOOP25: picture mode second run on the Spark (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/picture_spark.py` (live `auto`, Practice Phone, 8 PICTURE_TASKS):
+  picture mode **7/8 passed** (first run 5/8); 9,178.8 tokens/task (73,430 total); $0.006155 per
+  successful task; median wall 11.53 s; served `deepseek-v4p1-flash-1214-ultrafast`.
+  Text mode **0/8** (as expected on the canvas); 10,137.4 tokens/task; median wall 12.41 s.
