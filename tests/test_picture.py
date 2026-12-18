@@ -63,15 +63,16 @@ def office():
     srv.should_exit = True
 
 
-HOME = ('{"app": "Home", "controls": [{"label": "Button: Settings", "x": 480, "y": 170}, '
-        '{"label": "Button: Messages", "x": 620, "y": 170}], "text": "Home screen"}')
-SETTINGS = ('{"app": "Settings", "controls": [{"label": "Button: Wi-Fi switch", "x": 666, "y": 96}, '
-            '{"label": "Button: Bluetooth switch", "x": 666, "y": 160}], "text": "Settings"}')
-AFTER = '{"app": "Settings", "controls": [{"label": "Button: Back", "x": 410, "y": 44}], "text": "Settings"}'
+HOME = ('{"app": "Home", "controls": [{"label": "Button: Settings", "x": 110, "y": 170}, '
+        '{"label": "Button: Messages", "x": 250, "y": 170}], "text": "Home screen"}')
+SETTINGS = ('{"app": "Settings", "controls": [{"label": "Button: Wi-Fi switch", "x": 296, "y": 96}, '
+            '{"label": "Button: Bluetooth switch", "x": 296, "y": 160}], "text": "Settings"}')
+AFTER = '{"app": "Settings", "controls": [{"label": "Button: Back", "x": 40, "y": 44}], "text": "Settings"}'
 OUTSIDE = '{"app": "Settings", "controls": [{"label": "Button: Ghost", "x": 9999, "y": 9999}], "text": "x"}'
 
 
 def test_picture_mode_reads_the_canvas_and_clicks_by_coordinates(office):
+    # a single canvas is captured as the picture, so the model's coordinates are canvas pixels
     url, state = office
     router = ScriptedImageRouter([HOME, SETTINGS, AFTER])
     agent = BrowserAgent(base_url=url, observe="image", router=router)
@@ -79,13 +80,13 @@ def test_picture_mode_reads_the_canvas_and_clicks_by_coordinates(office):
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
         assert obs["app"] == "Home" and "#1" in obs["elements"]
-        assert "Settings at (480,170)" in obs["elements"]["#1"]
-        agent.act(parse("click #1"))                 # tap the Settings icon at (480,170)
+        assert "Settings at (110,170)" in obs["elements"]["#1"]
+        agent.act(parse("click #1"))                 # tap the Settings icon at (110,170)
         time.sleep(0.3)
         assert state()["phone"]["screen"] == "settings"
         obs = agent.observe()
         assert obs["app"] == "Settings"
-        agent.act(parse("click #1"))                 # tap the Wi-Fi switch at (666,96)
+        agent.act(parse("click #1"))                 # tap the Wi-Fi switch at (296,96)
         time.sleep(0.3)
         assert state()["phone"]["settings"]["Wi-Fi"] is False
         obs = agent.observe()
@@ -104,8 +105,9 @@ def test_picture_mode_refuses_coordinates_outside_the_page(office):
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
         assert "#1" in obs["elements"]
-        with pytest.raises(RuntimeError, match="refused"):
+        with pytest.raises(RuntimeError, match="outside the page") as exc:
             agent.act(parse("click #1"))
+        assert "refused" not in str(exc.value)        # recoverable: the click was not made, the planner may retry
     finally:
         agent.close()
 
@@ -117,5 +119,68 @@ def test_text_mode_sees_nothing_readable_on_the_phone_page(office):
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
         assert obs["elements"] == {} and obs["text"].strip() == ""
+    finally:
+        agent.close()
+
+
+def test_picture_mode_open_taps_a_matching_element_label(office):
+    url, state = office
+    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([HOME, SETTINGS]))
+    try:
+        agent.act(parse('open "Phone"'))             # Practice Office app name: navigates as usual
+        obs = agent.observe()
+        assert "#1" in obs["elements"]
+        agent.act(parse('open "Settings"'))          # a label on the picture: taps it
+        time.sleep(0.3)
+        assert state()["phone"]["screen"] == "settings"
+        with pytest.raises(RuntimeError, match="no on-screen element named"):
+            agent.act(parse('open "Nonexistent"'))   # recoverable error, not a refusal
+    finally:
+        agent.close()
+
+
+def test_picture_mode_open_or_type_cannot_tap_a_delete_control(office):
+    url, state = office
+    danger = ('{"app": "Messages", "controls": [{"label": "Button: Delete (Zoe)", "x": 110, "y": 170}, '
+              '{"label": "Button: Send", "x": 250, "y": 170}], "text": "Messages"}')
+    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([danger]))
+    try:
+        agent.act(parse('open "Phone"'))
+        obs = agent.observe()
+        assert "Delete (Zoe)" in obs["elements"]["#1"]
+        with pytest.raises(RuntimeError, match="use click #N"):
+            agent.act(parse('open "Delete (Zoe)"'))          # would tap Delete without the gate
+        with pytest.raises(RuntimeError, match="use click #N"):
+            agent.act(parse('type #1 "x"'))                  # type taps the element too
+        with pytest.raises(RuntimeError, match="use click #N"):
+            agent.act(parse('open "Send"'))
+        time.sleep(0.2)
+        assert state()["phone"]["screen"] == "home"          # nothing was tapped
+    finally:
+        agent.close()
+
+
+
+def test_live_mode_streams_frames_during_a_task(office):
+    url, state = office
+    router = ScriptedImageRouter([HOME, SETTINGS, SETTINGS])
+    agent = BrowserAgent(base_url=url, observe="image", router=router)
+    try:
+        agent.act(parse('open "Phone"'))
+        live = agent.start_live(task_id="t-live")
+        assert live is not None
+        end = time.time() + 10
+        while time.time() < end and live.frames_sent < 1:
+            time.sleep(0.05)
+        assert live.frames_sent >= 1                      # streamed before any observe() call
+        obs = agent.observe()
+        assert obs["app"] == "Home" and "#1" in obs["elements"]
+        agent.act(parse("click #1"))
+        time.sleep(0.3)
+        assert state()["phone"]["screen"] == "settings"
+        obs = agent.observe()                             # the streamed observation after the tap
+        assert obs["app"] == "Settings"
+        agent.stop_live()
+        assert agent.last_live["frames_sent"] >= 2 and agent.last_live["tokens"] > 0
     finally:
         agent.close()

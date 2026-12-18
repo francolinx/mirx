@@ -32,8 +32,9 @@ In the order to do it. Each item has the exact command or click path. Nothing he
 ## 3. On the other machines (only you can run these)
 
 9. Mac Mini: follow `docs/SETUP_MAC.md` and `docs/fleet/START_HERE.md` step 3 — a separate `fleet` user,
-   Tailscale, the Nexus CLI, clone, start the mac builder (`docs/fleet/MAC_PROMPT.md`). iPhone Mirroring run as
-   in `docs/IPHONE_MIRRORING.md`.
+   Tailscale, the Nexus CLI, clone, start the mac builder (`docs/fleet/MAC_PROMPT.md`). **Grant Accessibility** to the
+   Python used by the Mac runner (System Settings > Privacy & Security > Accessibility) — the mac builder's
+   conformance run is blocked on it (`docs/fleet/status/mac/STATUS.md`). iPhone Mirroring run as in `docs/IPHONE_MIRRORING.md`.
 10. Spark: `docs/SETUP_SPARK.md` and `docs/SETUP_DOTA.md` (Dota 2 local/private lobby started by you only).
 11. Desktop PC: run `powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` in a fresh clone
     (it creates the environment, installs, tests, starts a demo on a spare port, checks and stops it, PASS/FAIL

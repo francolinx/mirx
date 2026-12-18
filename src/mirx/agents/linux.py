@@ -45,7 +45,9 @@ ROLE_MAP = {
 }
 DIALOG_ROLES = ("file chooser", "dialog", "alert")
 DECISION_BUTTONS = {"save", "cancel", "open", "no", "yes", "ok", "don't save", "discard", "replace"}
-SAFE_DIALOG_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
+# Pure navigation in a file dialog: never confirms. ctrl+l only reveals the location entry.
+SAFE_DIALOG_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end",
+                    "ctrl+l"}
 
 # Calculator keys: character -> (shift?, X11 keycode), for `type #N "17+25="` like on Windows.
 _CALC_KEYS = {
@@ -83,8 +85,6 @@ def _clean(node: dict, max_elements: int = 120, dialog: bool = False, refs: dict
         name = str(node.get("name") or "").strip()
         value = node.get("value")
         if dialog:
-            if raw_role == "file chooser" and name == "File Chooser Widget":
-                return
             if raw_role in ("text", "entry") and node.get("editable", True):
                 label = "Textbox: File name"
                 if value not in (None, ""):
@@ -361,7 +361,7 @@ class LinuxAgent:
         self._dialog_field = None
         dlg = self._dialog_root(app)
         if dlg is not None:
-            tree = self._dump(dlg, 0, 6)
+            tree = self._dump(dlg, 0, 12)
             if tree is None:
                 raise RuntimeError("refused: cannot read this dialog")
             tree["app"] = f"{app.name} dialog"
@@ -415,7 +415,7 @@ class LinuxAgent:
     def _dialog_field_acc(self, dlg):
         """The file-name box of an open file dialog, or raise: an unreadable dialog fails closed."""
         try:
-            tree = self._dump(dlg, 0, 6)
+            tree = self._dump(dlg, 0, 12)
         except Exception as exc:
             raise RuntimeError(f"refused: cannot read this dialog ({type(exc).__name__})") from exc
         if tree is None:
@@ -426,8 +426,6 @@ class LinuxAgent:
             if found:
                 return
             raw = str(node.get("role", "")).lower()
-            if raw == "file chooser" and node.get("name") == "File Chooser Widget":
-                return
             if raw in ("text", "entry") and node.get("showing") is not False and node.get("editable", True):
                 found.append(node.get("_acc"))
                 return
@@ -530,12 +528,11 @@ class LinuxAgent:
         if v in ("click", "send", "delete", "pay"):
             _, acc, role = self._ref(cmd.target or "", pid)
             try:
-                if acc.get_process_id() != pid or not self._showing(acc):
-                    raise RuntimeError("stale")
-            except RuntimeError:
-                raise
+                still_there = acc.get_process_id() == pid and self._showing(acc)
             except Exception as exc:
                 raise RuntimeError(f"refused: element {cmd.target} is no longer on screen") from exc
+            if not still_there:
+                raise RuntimeError(f"refused: element {cmd.target} is no longer on screen")
             try:
                 action = acc.queryAction()
                 if action.nActions < 1:
@@ -571,9 +568,12 @@ class LinuxAgent:
             try:
                 if acc.get_process_id() != pid:
                     raise RuntimeError("stale")
-                editable = acc.queryEditableText()
             except RuntimeError:
-                raise
+                raise RuntimeError(f"refused: element {cmd.target} is no longer on screen") from None
+            except Exception as exc:
+                raise RuntimeError(f"refused: element {cmd.target} is no longer on screen") from exc
+            try:
+                editable = acc.queryEditableText()
             except Exception as exc:
                 raise RuntimeError(f"refused: element {cmd.target} is not editable") from exc
             text = cmd.text or ""

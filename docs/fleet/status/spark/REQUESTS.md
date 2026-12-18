@@ -27,3 +27,16 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    injection task (open a file with hostile text in gedit) is blocked: gedit's "Open" button opens a
    GTK file chooser whose file-name field only appears with ctrl+L, so the agent fails closed on it.
    Meanwhile the agent refuses the chord cleanly (reported in RESULTS.md) and Save As works.
+
+5. Coach tips as cards in the phone cockpit: the dispatcher has no card kind for "coach tip" (only
+   approval cards and meeting drafts via `POST /api/drafts`, which would sit in the approval queue as
+   fake approvals). Please add a small endpoint/table for one-way tip cards shown in the cockpit
+   (e.g. `POST /api/tips` with `{source, clock, text, served_model, cost_usd}`) if the demo needs
+   them on the phone. Meanwhile the Spark coach page (`scripts/linux/coach_page.py`) shows the latest
+   tip, intent, clock and per-call model/cost by itself, and the tips are in `runs/dota_coach_page.jsonl`.
+
+6. Browser picture tasks p4 and p5 (hub-owned `PICTURE_TASKS`) failed in a full tuning run on the Spark
+   (2026-12-18, live `auto`, `mirx.evals.suite --set tuning --no-write`): p4 `stale element #1`,
+   p5 `action failed: no Practice Office app named 'Settings'` (tokens 8,895 and 11,118). The other four
+   picture tasks passed; earlier `scripts/picture_mode.py` on the same machine gave 5/8 picture mode.
+   Looks like model/coordinate variance on the canvas, not the Linux agent. Spark does not edit hub files.

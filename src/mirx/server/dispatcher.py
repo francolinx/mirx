@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS approvals (
   id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, machine TEXT, command TEXT, rule TEXT,
   status TEXT DEFAULT 'pending', created REAL, decided REAL);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS tips (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, clock TEXT, text TEXT,
+  served_model TEXT, cost_usd REAL, ts REAL);
 """
 
 
@@ -144,6 +147,29 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         conn.commit()
         return {"ok": True, "removed": mid}
 
+    # ---------- coach tips (one-way cards, e.g. the Dota coach on the Spark) ----------
+
+    @app.post("/api/tips")
+    @locked
+    def add_tip(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        text = str(body.get("text") or "").strip()
+        if not text:
+            raise HTTPException(400, "text is required")
+        cost = body.get("cost_usd")
+        cur = conn.execute("INSERT INTO tips(source,clock,text,served_model,cost_usd,ts) VALUES(?,?,?,?,?,?)",
+                           (str(body.get("source") or "coach")[:40], str(body.get("clock") or "")[:20], text[:400],
+                            str(body.get("served_model") or "")[:60], float(cost) if cost is not None else None, now()))
+        conn.commit()
+        return {"id": cur.lastrowid, "ts": now()}
+
+    @app.get("/api/tips")
+    @locked
+    def tips(request: Request, x_fleet_token: str | None = Header(None), limit: int = 20):
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = conn.execute("SELECT * FROM tips ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in reversed(rows)]
+
     # ---------- tasks ----------
 
     @app.post("/api/tasks")
@@ -164,20 +190,26 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         return {"id": tid, "machine": machine, "status": "queued"}
 
     @app.get("/api/machines/{mid}/tasks/next")
-    @locked
-    def next_task(mid: str, request: Request, x_fleet_token: str | None = Header(None)):
+    def next_task(mid: str, request: Request, x_fleet_token: str | None = Header(None), wait: float = 0.0):
+        """Pull the next queued task. `wait` (seconds, max 2) long-polls: the runner gets a task the moment
+        it is queued instead of on the next poll tick (time to first action, and it wakes at once for voice)."""
         auth(x_fleet_token, request.query_params.get("token"))
-        conn.execute("UPDATE machines SET last_seen=?, status='idle' WHERE id=?", (now(), mid))
-        row = conn.execute("SELECT * FROM tasks WHERE machine=? AND status='queued' ORDER BY created LIMIT 1",
-                           (mid,)).fetchone()
-        if not row:
-            conn.commit()
-            return {"task": None}
-        conn.execute("UPDATE tasks SET status='running', updated=? WHERE id=?", (now(), row["id"]))
-        conn.execute("UPDATE machines SET status='busy', last_seen=? WHERE id=?", (now(), mid))
-        conn.commit()
-        return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid,
-                         "created": row["created"]}}       # created = t_submit (H05)
+        deadline = _time.time() + max(0.0, min(float(wait or 0.0), 2.0))
+        while True:
+            with db_lock:
+                conn.execute("UPDATE machines SET last_seen=?, status='idle' WHERE id=?", (now(), mid))
+                row = conn.execute("SELECT * FROM tasks WHERE machine=? AND status='queued' ORDER BY created LIMIT 1",
+                                   (mid,)).fetchone()
+                if row:
+                    conn.execute("UPDATE tasks SET status='running', updated=? WHERE id=?", (now(), row["id"]))
+                    conn.execute("UPDATE machines SET status='busy', last_seen=? WHERE id=?", (now(), mid))
+                    conn.commit()
+                    return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid,
+                                     "created": row["created"]}}       # created = t_submit (H05)
+                conn.commit()
+            if _time.time() >= deadline:
+                return {"task": None}
+            _time.sleep(0.02)
 
     @app.post("/api/tasks/{tid}/result")
     @locked
@@ -286,7 +318,19 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         per_machine = {}
         for m in {r.get("machine") or "?" for r in rows}:
             per_machine[m] = summarize([r for r in rows if (r.get("machine") or "?") == m])
-        return {"total": total, "per_machine": per_machine, "rows": len(rows)}
+        live = [r for r in rows if r.get("command") == "live frame"]
+        live_stats = {"frames": len(live), "tokens": 0, "cost_usd": None, "per_minute_usd": None, "span_s": 0.0}
+        if live:
+            live_stats["tokens"] = sum((r.get("prompt_tokens") or 0) + (r.get("completion_tokens") or 0) for r in live)
+            costs = [r.get("cost_usd") for r in live]
+            ts = [r.get("ts") for r in live if r.get("ts")]
+            span = (max(ts) - min(ts)) if len(ts) >= 2 else 0.0
+            live_stats["span_s"] = round(span, 1)
+            if all(c is not None for c in costs):
+                total_cost = round(sum(costs), 8)
+                live_stats["cost_usd"] = total_cost
+                live_stats["per_minute_usd"] = round(total_cost / (max(span, 1.0) / 60.0), 6)
+        return {"total": total, "per_machine": per_machine, "rows": len(rows), "live": live_stats}
 
     @app.get("/api/summary")
     @locked
@@ -305,6 +349,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
             "approvals": approvals(request, x_fleet_token, status="pending"),
             "summary": _summary(),
             "ledger": ledger_rows(request, x_fleet_token, limit=80),
+            "tips": tips(request, x_fleet_token, limit=10),
             "server_time": now(),
         }
 

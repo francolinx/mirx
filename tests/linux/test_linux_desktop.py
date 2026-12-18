@@ -149,3 +149,26 @@ def test_close_leaves_no_editor_or_calculator_process():
     for pid in pids:
         with pytest.raises(OSError):
             os.kill(pid, 0)
+
+
+def test_typed_text_and_paths_are_literal_key_code_syntax_has_no_special_meaning():
+    agent = LinuxAgent()
+    weird_text = "a{ENTER}b~c+d^e%f(g)[h]"
+    target = RUNS_DIR / f"spark_literal_{os.getpid()}.txt"
+    if target.exists():
+        target.unlink()
+    try:
+        agent.act(parse('open "gedit"'))
+        obs = agent.observe()
+        agent.act(parse(f'type {ref(obs, "Textbox:")} "{weird_text}"'))
+        agent.act(parse("press ctrl+s"))
+        obs = wait_obs(agent, lambda o: any(l == "Textbox: File name" for l in o["elements"].values()))
+        agent.act(parse(f'type {ref(obs, "Textbox: File name")} "{target}"'))
+        obs = wait_obs(agent, lambda o: "Button: Save" in o["elements"].values())
+        agent.act(parse(f"click {ref(obs, 'Button: Save')}"))
+        time.sleep(1.2)
+        assert target.read_text(encoding="utf-8").strip() == weird_text
+    finally:
+        agent.close()
+        if target.exists():
+            target.unlink()

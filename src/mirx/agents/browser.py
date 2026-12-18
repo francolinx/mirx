@@ -10,8 +10,11 @@ user's own browser profile.
 from __future__ import annotations
 
 import base64
+import io
+import os
 import re
 import shutil
+import socket
 import tempfile
 import time
 from pathlib import Path
@@ -74,7 +77,7 @@ class BrowserAgent:
 
     def __init__(self, base_url: str = "http://127.0.0.1:8770", profile_dir: str | Path | None = None,
                  headless: bool = True, allowed_origins: list[str] | None = None,
-                 observe: str = "text", router=None):
+                 observe: str = "text", router=None, live: bool | None = None):
         from playwright.sync_api import sync_playwright
 
         if observe not in ("text", "image"):
@@ -83,6 +86,18 @@ class BrowserAgent:
         self.router = router
         self._ref_labels: dict[str, str] = {}
         self._picture = None
+        self._picture_offset = (0, 0)
+        # Live mode (on by default during tasks; MIRX_LIVE=0 turns it off): while a task runs, changed
+        # screen frames stream to Nexus continuously (newest frame only). Only for screens without
+        # text (observe="image"); text screens keep their text observation.
+        self.live_enabled = (os.environ.get("MIRX_LIVE", "1") != "0") if live is None else live
+        self._live = None
+        self.last_live: dict | None = None
+        self._live_cdp = None
+        self._live_browser = None
+        self._live_pw = None
+        self._last_action_at = 0.0
+        self._canvas_box: tuple[int, int, int, int] | None = None
 
         self.base_url = base_url.rstrip("/")
         origin = "{0.scheme}://{0.netloc}".format(urlparse(self.base_url))
@@ -91,8 +106,13 @@ class BrowserAgent:
         self.profile_dir = Path(profile_dir) if profile_dir else Path(tempfile.mkdtemp(prefix="mirx_profile_"))
         self.profile_dir.mkdir(parents=True, exist_ok=True)
         self._pw = sync_playwright().start()
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        self._cdp_port = s.getsockname()[1]          # for the live-mode capture thread (CDP)
+        s.close()
         self.context = self._pw.chromium.launch_persistent_context(
-            str(self.profile_dir), headless=headless, viewport={"width": 1100, "height": 800})
+            str(self.profile_dir), headless=headless, viewport={"width": 1100, "height": 800},
+            args=[f"--remote-debugging-port={self._cdp_port}"])
         self.context.route("**/*", self._guard)
         self.context.set_default_timeout(5000)     # local pages: a 30 s wait only hides a wrong ref
         self.page = self.context.pages[0] if self.context.pages else self.context.new_page()
@@ -130,8 +150,82 @@ class BrowserAgent:
         app = "Practice Office" if path in ("", "/") else (path.split("/")[0].title())
         return {"app": app, "elements": elements, "text": data["text"], "url": self.page.url}
 
+    # ---------- live mode ----------
+
+    def _detect_canvas(self) -> None:
+        """A page that is one canvas (the Practice Phone) is captured as that canvas: a 360x720 picture."""
+        box = None
+        try:
+            box = self.page.evaluate(
+                "() => { const cs = document.querySelectorAll('canvas'); if (cs.length !== 1) return null;"
+                " const r = cs[0].getBoundingClientRect();"
+                " return (r.width > 200 && r.height > 200) ? [r.left, r.top, r.width, r.height] : null; }")
+        except Exception:  # noqa: BLE001
+            box = None
+        if box:
+            self._canvas_box = (int(box[0]), int(box[1]), int(box[2]), int(box[3]))
+            self._picture_offset = (self._canvas_box[0], self._canvas_box[1])
+        else:
+            self._canvas_box = None
+            self._picture_offset = (0, 0)
+
+    def _live_capture(self) -> bytes | None:
+        """Called from the live thread: a CDP screenshot of this agent's own page (crop to the canvas)."""
+        if self._live_cdp is None:
+            from playwright.sync_api import sync_playwright
+            self._live_pw = sync_playwright().start()
+            self._live_browser = self._live_pw.chromium.connect_over_cdp(f"http://127.0.0.1:{self._cdp_port}")
+            ctx = self._live_browser.contexts[0]
+            page = ctx.pages[0]
+            self._live_cdp = ctx.new_cdp_session(page)
+        data = self._live_cdp.send("Page.captureScreenshot", {"format": "png"})
+        png = base64.b64decode(data["data"])
+        box = self._canvas_box
+        if box:
+            from PIL import Image
+            img = Image.open(io.BytesIO(png)).crop((box[0], box[1], box[0] + box[2], box[1] + box[3]))
+            out = io.BytesIO()
+            img.save(out, format="PNG")
+            png = out.getvalue()
+        return png
+
+    def start_live(self, task_id: str | None = None):
+        """Start streaming changed frames to Nexus while a task runs (picture screens only)."""
+        if not self.live_enabled or self.observe_mode != "image" or self.router is None:
+            return None
+        if self._live is not None and self._live.running:
+            return self._live
+        self._detect_canvas()
+        from .frames import LiveStream
+        self._live = LiveStream(self.router, self._live_capture, task_id=task_id).start()
+        return self._live
+
+    def stop_live(self) -> None:
+        live = self._live
+        if live is not None:
+            live.stop()
+            self.last_live = {"frames_captured": live.frames_captured, "frames_sent": live.frames_sent,
+                              "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
+            self._live = None
+        for closer in (self._live_browser, self._live_pw):
+            try:
+                if closer is not None:
+                    closer.close() if closer is self._live_browser else closer.stop()
+            except Exception:  # noqa: BLE001
+                pass
+        self._live_cdp, self._live_browser, self._live_pw = None, None, None
+
     def _observe_image(self) -> dict:
-        """Picture mode: screenshot of this page -> change gate -> at most one observe_image call."""
+        """Picture mode: screenshot of this page -> change gate -> at most one observe_image call.
+        In live mode the newest streamed observation (taken after the last action) is used instead."""
+        if self._live is not None and self._live.running:
+            end = time.time() + 2.5
+            while time.time() < end:
+                obs = self._live.fresh(after=self._last_action_at)
+                if obs is not None:
+                    self._ref_labels = dict(obs.get("elements") or {})
+                    return obs
+                time.sleep(0.03)
         if self._picture is None:
             if self.router is None:
                 raise RuntimeError("picture mode needs a router for the image observation")
@@ -139,8 +233,16 @@ class BrowserAgent:
             self._picture = PictureStream(self.router)
         from .frames import settle
         self._quiet()
+        # A page that is one canvas (the Practice Phone) is captured as that canvas: a 360x720 picture
+        # the model reads far more accurately than the whole 1100x800 page. Coordinates are mapped back.
+        self._detect_canvas()
+        canvas = self.page.locator("canvas")
+        if self._canvas_box is not None:
+            capture = lambda: canvas.screenshot(type="png")
+        else:
+            capture = lambda: self.page.screenshot(type="png")
         # quiet period: wait until two captures in a row match, or 800 ms, before reading the screen
-        png = settle(lambda: self.page.screenshot(type="png"), max_wait=0.8, poll=0.05)
+        png = settle(capture, max_wait=0.8, poll=0.05)
         self._picture.offer(png)
         obs = self._picture.observe()
         if obs is None:
@@ -156,6 +258,15 @@ class BrowserAgent:
         except Exception:  # noqa: BLE001 - a busy page just gets the settle timeout
             pass
 
+    _DANGER_LABEL = re.compile(r"(?i)\b(send|delete|remove|submit|trash|erase|pay)\b")
+
+    def _picture_danger_guard(self, cmd: Command, label: str) -> None:
+        """In picture mode `open`/`type` tap the element too; a send/delete/pay control must go through
+        the gate as `click #N` (so the phone is asked), never as an open/type tap."""
+        if self._DANGER_LABEL.search(label or ""):
+            raise RuntimeError(f"{cmd.raw!r} would tap a send/delete/pay control ({label[:50]}); "
+                               "use click #N so the phone can approve it")
+
     def _coords(self, ref: str) -> tuple[int, int]:
         """Coordinates of a picture-mode element, refused unless they fall inside the page."""
         label = self._ref_labels.get(ref)
@@ -166,9 +277,12 @@ class BrowserAgent:
             raise RuntimeError(f"refused: element {ref} has no coordinates")
         x, y = int(m.group(1)), int(m.group(2))
         size = self.page.viewport_size or {"width": 0, "height": 0}
-        if not (0 <= x < size["width"] and 0 <= y < size["height"]):
-            raise RuntimeError(f"refused: coordinates ({x},{y}) are outside the page")
-        return x, y
+        ox, oy = getattr(self, "_picture_offset", (0, 0))
+        px, py = x + ox, y + oy
+        if not (0 <= px < size["width"] and 0 <= py < size["height"]):
+            # never clicked; a model coordinate error on a picture screen is recoverable (the planner looks again)
+            raise RuntimeError(f"coordinates ({px},{py}) are outside the page; pick an element from the current list")
+        return px, py
 
     def _locator(self, ref: str):
         loc = self.page.locator(f'[data-fd-ref="{ref}"]')
@@ -187,12 +301,30 @@ class BrowserAgent:
 
     def _act(self, cmd: Command) -> None:
         v = cmd.verb
+        if self.observe_mode == "image" and v == "open":
+            # On a picture screen an app name is a label on screen: "open Settings" taps the element
+            # whose label matches. Practice Office app names still navigate as usual.
+            app = (cmd.target or "").strip().lower()
+            if app not in APPS and app not in ("practice office", "home"):
+                hit = next((ref for ref, label in self._ref_labels.items() if app and app in label.lower()), None)
+                if hit is None:
+                    raise RuntimeError(f"no on-screen element named {cmd.target!r}; use click #N on a listed element")
+                self._picture_danger_guard(cmd, self._ref_labels.get(hit, ""))
+                x, y = self._coords(hit)
+                self.page.mouse.click(x, y)
+                self._last_action_at = time.time()
+                self._quiet(1500)
+                self.page.wait_for_timeout(100)
+                return
         if self.observe_mode == "image" and v in ("click", "send", "delete", "type"):
             # picture mode: act on the coordinates inside this page only
+            if v == "type":
+                self._picture_danger_guard(cmd, self._ref_labels.get(cmd.target or "", ""))
             x, y = self._coords(cmd.target or "")
             self.page.mouse.click(x, y)
             if v == "type":
                 self.page.keyboard.type(cmd.text or "")
+            self._last_action_at = time.time()
             self._quiet(1500)                  # a click may start a fetch (canvas redraw)
             self.page.wait_for_timeout(100)
             return
@@ -240,16 +372,19 @@ class BrowserAgent:
 
     def reset(self) -> None:
         """Each browser task starts from the Practice Office home page."""
+        self.stop_live()
         self.page.goto(self.base_url + "/", wait_until="domcontentloaded")
         if self._picture is not None:
             self._picture.reset()
         self._ref_labels = {}
+        self._last_action_at = 0.0
 
     def screenshot_b64(self) -> str:
         return base64.b64encode(self.page.screenshot(type="png")).decode()
 
     def close(self) -> None:
         try:
+            self.stop_live()
             self.context.close()
             self._pw.stop()
         finally:

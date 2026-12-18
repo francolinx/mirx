@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -34,6 +35,7 @@ class Ledger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.machine = machine
         self._step = 0
+        self._lock = threading.Lock()  # live-mode frames and the planner may log from two threads
         self.on_row = on_row          # optional callback (used by the runner to stream rows)
 
     def record(self, **fields: Any) -> dict:
@@ -42,15 +44,16 @@ class Ledger:
             raise KeyError(f"unknown ledger fields: {sorted(unknown)}")
         if fields.get("kind") not in KINDS:
             raise ValueError(f"kind must be one of {KINDS}, got {fields.get('kind')!r}")
-        row = {name: None for name in FIELDS}
-        row.update(fields)
-        row["ts"] = round(time.time(), 3)
-        row["machine"] = row["machine"] or self.machine
-        if row["step"] is None:
-            row["step"] = self._step
-        self._step = int(row["step"]) + 1
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, default=str) + "\n")
+        with self._lock:
+            row = {name: None for name in FIELDS}
+            row.update(fields)
+            row["ts"] = round(time.time(), 3)
+            row["machine"] = row["machine"] or self.machine
+            if row["step"] is None:
+                row["step"] = self._step
+            self._step = int(row["step"]) + 1
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, default=str) + "\n")
         if self.on_row is not None:
             self.on_row(dict(row))
         return row

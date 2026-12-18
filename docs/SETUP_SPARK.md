@@ -1,63 +1,144 @@
-# Setup on the NVIDIA DGX Spark (Linux ARM64, for Franco)
+# Setup on the NVIDIA DGX Spark (Linux ARM64)
 
-Exact steps to turn the Spark into a Mirx machine and Dota strategist host. The Linux agent (`src/mirx/agents/linux.py`) reads the AT-SPI accessibility tree of windows it launched itself and refuses everything else. It was written and unit-tested on Windows (tree conversion + allow-list) but **has not been run on Linux/ARM64** — expect to finish the actuation half with a desktop session open.
+Steps that were actually run and tested on this machine on 2026-12-18 (EST):
 
-## 1. Fresh user account
+- Machine: DGX Spark, hostname `spark-23a1`, `aarch64`, Ubuntu 24.04.5, kernel `7.0.0-1025-nvidia`,
+  Python 3.12.3.
+- Session: **X11**, `XDG_SESSION_TYPE=x11`, `DISPLAY=:1`, `XDG_CURRENT_DESKTOP=ubuntu:GNOME`.
+  Wayland was not tested; the agent uses AT-SPI actions first and X11 synthetic keys only as a last
+  resort (refused under Wayland).
+- User: `darkstar` (Franco explicitly allowed real actuation as `darkstar` in this desktop session;
+  see `docs/fleet/status/spark/DECISIONS.md`). Nothing here needs `sudo`.
 
-```bash
-sudo adduser fleet
-sudo usermod -aG sudo fleet    # optional; a plain account is fine
-```
+## 1. System packages already present
 
-Log in as `fleet` on the desktop session (X11 — AT-SPI over X11 is what the adapter targets; on Wayland the accessibility bus often needs `ACCESSIBILITY_ENABLED=1` and extra packages).
+`python3.12`, `python3.12-venv`, `git`, `curl`, `gnome-text-editor`, `gedit`, `gnome-calculator`,
+`gir1.2-atspi-2.0`, `libatspi2.0-0t64`, `libgirepository`/PyGObject (`python3 -c "import gi"` works).
 
-## 2. System packages
-
-```bash
-sudo apt update
-sudo apt install -y python3.12 python3.12-venv python3-pip git curl \
-  python3-gi gir1.2-atspi-2.0 gir1.2-gtk-3.0 at-spi2-core dbus-x11 \
-  xdg-utils gedit nautilus firefox
-```
-
-Enable the accessibility bus for the session: in Settings → Universal Access turn on "Always show Universal Access Menu" (or set `gsettings set org.gnome.desktop.interface toolkit-accessibility true`) and log out/in.
-
-## 3. Install Mirx
+AT-SPI for Python is exposed as `gi.repository.Atspi`, but the `pyatspi` module that the agent and
+the test conftest expect is not installed system-wide. On the Spark it was added without `sudo`:
 
 ```bash
-git clone <the public repo> mirx && cd mirx
-python3.12 -m venv .venv
-.venv/bin/pip install -e ".[dev,llm,server]"
-cp .env.example .env    # FIREWORKS_API_KEY, FLEET_TOKEN (same as the fleet), FLEET_URL
-.venv/bin/python -m pytest -q
+apt-get download python3-pyatspi
+dpkg-deb -x python3-pyatspi_2.46.1-1_all.deb /tmp/pyatspi_deb
+cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi .venv/lib/python3.12/site-packages/
 ```
 
-The Nexus desktop app does not run on the Spark; Mirx only uses the Nexus API (`https://api.fireworks.ai/inference/v1`, model `auto`), so nothing else is needed.
+(After a fresh `.venv` repeat the copy, or ask Franco for `sudo apt install python3-pyatspi`.)
 
-## 4. Register with the dispatcher over Tailscale
+Turn on the accessibility tree for the account and log in again if the apps expose nothing:
 
 ```bash
-curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up
-.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url http://<dispatcher-tailscale-ip>:8765
+gsettings set org.gnome.desktop.interface toolkit-accessibility true
 ```
 
-Keep the dispatcher on `127.0.0.1` on its own machine and reach it privately with Tailscale; never bind a public interface.
+## 2. Environment
 
-## 5. Dota 2 on the Spark (local lobby only)
+```bash
+cd ~/mirx
+python3 -m venv --system-site-packages .venv      # --system-site-packages so gi/PyGObject is visible
+.venv/bin/python -m pip install -e ".[dev,llm,server,browser,linux]"
+.venv/bin/python -m playwright install chromium   # ~128 MiB, installed to ~/.cache/ms-playwright
+```
 
-Dota 2 on ARM64 Linux runs through x86 emulation (Steam/Proton); performance is not guaranteed. With the game open:
+`.env` in the repo root needs `FIREWORKS_API_KEY` (present) and `NEXUS_BASE_URL` (present).
+`FLEET_TOKEN` is **empty** in `.env` on this Spark; the local dispatcher and runners
+need a value (the fleet-of-one script generates a random one in memory). To join the real fleet set
+`FLEET_TOKEN` and `FLEET_URL` in `.env` yourself.
 
-1. Start the strategist bridge: `.venv/bin/python -m mirx.dota.bridge --port 8761` (set `BOT_TOKEN` in `.env`).
-2. Copy `src/mirx/dota/strategy_bridge.lua` into the bot script's Lua folder and adapt the `[ADAPT]` functions.
-3. Start the GSI receiver: `.venv/bin/python -m mirx.dota.gsi --port 8760` and add the cfg from `docs/SETUP_DOTA.md`.
-4. Run a **local lobby / bot match** only. On screen: "Local lobby, Valve bot interface".
+## 3. Tests
 
-## Not yet done on the Spark
+```bash
+.venv/bin/python -m pytest -q tests
+```
 
-- Real AT-SPI actuation (`LinuxAgent.act`) is a stub; finish it with `pyatspi` actions (`acc.queryAction().doAction(i)`) and text setting, on the `fleet` account.
-- No ARM64 binary was built or tested; everything here is pure Python plus pip wheels.
+2026-12-18 (after merging hub H08): 204 passed, 18 skipped (Windows and macOS marked tests). Earlier
+the `--ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py` workaround was needed; H08
+made `windows.py` importable off Windows so no ignores are needed now.
 
-## Before implementing actuation
+Real-desktop tests (launch gedit and gnome-calculator windows, close them again):
 
-The Windows agent's guards must carry over: refuse OS-level key chords (`agents/windows.py: chord_allowed` - on this platform add Cmd+Tab / Cmd+Space / Super equivalents), confirm file dialogs only with a path inside `runs/` (`save_path_allowed`), type dialog text literally, and act only on windows the agent launched. LOOP61-63 found each of these failing open once on Windows; write the refusal tests first.
+```bash
+.venv/bin/python -m pytest -q tests/linux -m linux                        # 6 passed
+.venv/bin/python -m pytest -q tests/conformance/test_conformance.py -m linux   # 8 passed
+```
+
+## 4. The Linux agent
+
+`src/mirx/agents/linux.py` (`LinuxAgent`) acts only on windows it launched itself from the allow-list
+`gedit` (text editor) and `gnome-calculator`. Everything else is refused (`firefox`, `chrome`,
+`files`, `terminal`, ...).
+
+- **Owned windows**: tracked by process id; `is_allowed` re-checks `/proc/<pid>/exe`.
+- **Observe**: AT-SPI tree of the owned app, same role words as the Windows agent. Non-showing
+  widgets are skipped. In a file dialog only the file-name field and the Save/Cancel/Open buttons
+  are exposed.
+- **Act**: AT-SPI Action for buttons/menu items, `EditableText.setTextContents` for text fields and
+  dialogs. `press` uses `guards.chord_allowed(keys, "linux")` and X11 synthetic key events only for
+  the allowed in-app chords, only while the owned window is the active one (re-checked immediately
+  before). Calculator accepts `type #N "17+25="` on X11.
+- **File dialogs**: a save may confirm only an absolute path inside `runs/`; text is set literally,
+  not typed as keys. A dialog whose name field cannot be read (gedit's *Open* dialog) fails closed:
+  only Cancel/No and navigation keys are allowed.
+- **Cleanup**: `close()` terminates the process group; no window or process is left.
+
+What works today: type in gedit, save under `runs/`, open an existing file in gedit (`ctrl+o`, then
+`ctrl+l` to reveal the location entry, type the path inside `runs/`, Open), calculator sum by clicks or
+typed expression, refusals (foreign window, forbidden app, system chords, save or open outside `runs/`),
+the eight conformance scenarios.
+
+## 5. Running tasks
+
+Browser tasks (Practice Office on 127.0.0.1):
+
+```bash
+.venv/bin/python -m mirx.evals.suite --set tuning --no-write
+```
+
+Linux desktop tasks (`src/mirx/evals/tasks_linux.py`):
+
+```bash
+.venv/bin/python scripts/linux/run_linux_tasks.py --set tuning
+.venv/bin/python scripts/linux/run_linux_tasks.py --set heldout
+```
+
+`mirx.evals.suite` loads `tasks_linux.py` on Linux since hub H08 (`--set heldout --only l04,l05` for
+the two held-out tasks); `scripts/linux/run_linux_tasks.py` still works and calls the same
+`suite.run_task_live`.
+
+Fleet of one (local dispatcher, linux runner, browser runner, never-do and approval checks):
+
+```bash
+.venv/bin/python scripts/linux/fleet_of_one.py
+```
+
+## 6. Joining the real fleet
+
+Put the hub's dispatcher URL (Tailscale Serve, https, private to your devices) and the shared token
+in `.env`:
+
+```
+FLEET_URL=https://<hub-tailscale-name>
+FLEET_TOKEN=<the same token the hub uses>
+```
+
+Then start the runner (it binds nothing; it only connects out):
+
+```bash
+.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url "$FLEET_URL"
+```
+
+and the browser runner (needs a local Practice Office on 127.0.0.1:8770):
+
+```bash
+.venv/bin/python -m mirx.server.practice --port 8770
+.venv/bin/python -m mirx.agent_runner --agent browser --name spark-browser --url "$FLEET_URL" --office-url http://127.0.0.1:8770
+```
+
+Check reachability with `.venv/bin/python scripts/fleet_check.py` (tested against a local dispatcher:
+`FLEET CHECK PASS`).
+
+## 7. Dota 2 (local lobby only)
+
+See `docs/SETUP_DOTA.md` for the Spark: the combined coach page service on port 8780, the GSI cfg
+file, the Lua stub and the local-lobby steps. Mirx never starts Steam or Dota 2.

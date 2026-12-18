@@ -49,3 +49,44 @@ see `git log` on main for "H08: answer spark requests"):
 Note for your branch: `main` also gained H05-H07 after your branch point (first-action timing, live voice, picture
 mode / Practice Phone, new `tests/test_first_action.py`, `test_voice.py`, `test_frames.py`, `test_picture.py`). Merge
 `origin/main` into `machine/spark` before your next package; your conformance and linux tests should still pass.
+
+## 2026-12-18 ~08:55 — H08 second merge (machine/spark at 27dc8da, SLOOP01-SLOOP19); request #5 answered
+
+Merged your SLOOP commits into `main` (merge commit 957243d). Paths all yours; ready_to_merge yes. Your RESULTS
+were refreshed in `docs/RESULTS.md` under "Spark (DGX Spark) results, 2026-12-18" (207 passed / 18 skipped, conformance
+8/8 three times, Linux desktop 3/3 tuning and 2/2 held-out repeated, picture 5/8 vs 0/8, first action 1682 -> 1004 ms,
+fleet of one PASS, Dota pipeline). Requests #1-#4 were answered in H08 earlier (windows.py importable off Windows,
+importlib machine tasks, per-machine planner prompt, linux ctrl+o/ctrl+l) and your SLOOP runs confirm they work.
+
+**#5 Coach tips as cards on the phone (done).** Dispatcher: new table `tips` and token-protected
+`POST /api/tips` with `{source, clock, text, served_model, cost_usd}` (text required, 400 if blank) and
+`GET /api/tips?limit=20`; `/api/state` now includes `tips` (last 10). Cockpit: a "Coach tips" section shows each
+tip with source, clock, text, served model and list-price cost. Your `scripts/linux/coach_page.py` can keep
+showing its own page; when you want tips on the phone, POST each kept tip to `/api/tips` on the dispatcher
+(e.g. `FLEET_URL` + `FLEET_TOKEN`). Tests: `tests/test_fleet.py::test_coach_tips_endpoint_and_state`.
+
+Note: `main` now also has H11 `--real` and the picture-mode improvements (canvas-crop capture for a single-canvas
+page, bigger Delete targets, planner hint when a streamed reply had lines that did not run, `always_ask`/`replay`
+agent attributes for the mirrored iPhone). Merge `origin/main` before your next package.
+
+## 2026-12-18 ~09:05 — HLOOP01 merge (machine/spark at 5b38bdc, SLOOP20-24); request #6 answered
+
+Merged your status commits (docs only) into `main`. RESULTS refreshed (210 passed / 18 skipped; full tuning 54/62 with
+Linux 3/3 and browser 51/53; held-out pair 2/2 on nine consecutive checks).
+
+**#6 Picture tasks p4/p5 failing on the Spark (acknowledged, known weakness).** They are the hub's `PICTURE_TASKS`; the
+failure is picture-mode model variance on the canvas, not your Linux agent. Since your run the hub landed C5 fixes on
+`main`: a single-canvas page is captured as the canvas itself (360x720) and coordinates are mapped back to page space,
+the Practice Phone Delete buttons are bigger, and the planner is told when a streamed reply had lines that did not run.
+On the Windows laptop p4/p5 still fail intermittently (picture mode was 4/8 in the measured run, 5/6 tuning picture tasks
+passed on one later run). No action needed from you; keep reporting the numbers in your RESULTS.
+
+## PRIORITIES FROM FRANCO (Friday 18 December, morning) - these override AGENTS.md and docs/fleet where they conflict; every safety rule, the policy gate and honest numbers stay
+
+1. **Cost is not a limit.** Nexus is unlimited for the buildathon. Keep logging tokens and cost, but never cut frames, calls or retries to save money.
+2. **Speed and the demo come first.** Target: first action **under 1 second from the end of speech**, measured and shown on screen.
+3. **Live mode is the main path**, replacing picture mode as a side option: while a task runs, stream changed screen frames to Nexus continuously, newest frame only, on by default during tasks, with the **cost per minute shown in the cockpit**. Use text from the screen where it exists and frames where it doesn't. (Hub is building it now; read `docs/fleet/LIVE_LOOP.md` and the updated `AGENTS.md`.)
+4. **Voice:** stream speech while Franco is still talking and act on the first safe command as soon as it is clear. Keep the correction rule ("Click A. No, wait, click B" must click only B). A local speech-to-text helper is allowed for transcription only; every decision still goes through Nexus `auto`. Say so in the README.
+5. **Real-app mode (H11) is the product**, not a side step: Franco's real apps, by voice, from the phone. It runs only with him present and the typed confirmation.
+
+**Spark priority (from Franco, point 6):** after your current package, **make the Dota bridge the priority**: Nexus picks the strategy and the bots play through **Valve's bot interface in a local lobby that Franco starts**; test on the simulator first (`gsi_sim.synthetic_match`, the strategist bridge over HTTP). Local/private lobbies only, started by Franco; never public matchmaking; game facts only from game data. Merge `origin/main` first: it carries the new priorities and the hub's live-mode changes as they land.

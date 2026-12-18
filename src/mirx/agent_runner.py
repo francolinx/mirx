@@ -119,8 +119,9 @@ class DispatcherClient:
     def heartbeat(self, mid: str, status: str = "idle") -> None:
         self._call("POST", f"/api/machines/{mid}/heartbeat", {"status": status})
 
-    def next_task(self, mid: str) -> dict | None:
-        return self._call("GET", f"/api/machines/{mid}/tasks/next").get("task")
+    def next_task(self, mid: str, wait: float = 0.0) -> dict | None:
+        path = f"/api/machines/{mid}/tasks/next" + (f"?wait={wait}" if wait else "")
+        return self._call("GET", path).get("task")
 
     def push_ledger(self, tid: str, rows: list[dict]) -> None:
         if rows:
@@ -201,15 +202,16 @@ class Runner:
 
     def register(self) -> None:
         reg = self.client.register(self.name, self.kind,
-                                   {"pid": os.getpid(), "system": machine_system(), "commit": repo_commit()},
+                                   {"pid": os.getpid(), "system": machine_system(), "commit": repo_commit(),
+                                    "real": bool(getattr(self, "real", False))},
                                    machine_id=self.machine_id)
         self.machine_id = reg["machine_id"]
         self.policy = policy_from_text(reg.get("policy") or "[policy]\n")
+        if self.router is None:
+            self.router = Router(Ledger(self.ledger_path, machine=self.name))     # before the agent: factories use it
         if self.agent is None:
             self.agent = (self.agent_factory() if self.agent_factory
                           else make_agent(self.kind, self.name, self.runs, self.office_url))
-        if self.router is None:
-            self.router = Router(Ledger(self.ledger_path, machine=self.name))
 
     def run_one(self, task: dict) -> dict:
         tid = task["id"]
@@ -250,13 +252,22 @@ class Runner:
         desktop = self.kind if self.kind in ("windows", "mac", "linux") else "windows"
         planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes(), desktop=desktop)
         timing: dict = {}
-        out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
-                       approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
-                       max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
-                       early_obs=early_obs, t_observed=early_at,
-                       progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
-                       replay_filter=replay_allowed_in_real if self.real else None)
+        live = self.agent.start_live(task_id=tid) if hasattr(self.agent, "start_live") else None   # live mode: on during tasks
+        try:
+            out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
+                           approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
+                           max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
+                           early_obs=early_obs, t_observed=early_at,
+                           progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
+                           replay_filter=replay_allowed_in_real if self.real else None)
+        finally:
+            if hasattr(self.agent, "stop_live"):
+                self.agent.stop_live()
+            if live is not None:
+                pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": "live screen",
+                                "gate": "allow", "note": f"{live.frames_sent} frame(s) streamed, {live.tokens} tokens"})
         flush()
+        self.router.ledger = Ledger(self.ledger_path, machine=self.name)   # idle keep-alive rows stay local, not under this task
         self.client.finish(tid, {"success": out["success"], "result": out})
         return out
 
@@ -277,18 +288,19 @@ class Runner:
         except Exception:  # noqa: BLE001 - an early observation is only an optimisation
             self._early_obs = None
 
-    def loop(self, once: bool = False, poll: float = 0.4, idle_timeout: float = 20.0) -> None:
+    def loop(self, once: bool = False, poll: float = 0.1, idle_timeout: float = 20.0) -> None:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
         self.register()
         if self.real and self.policy is not None:
             for line in never_do_lines(self.policy):
                 print(line, flush=True)
-        self._prepare_idle()
+        self._prepare_idle()                # reset + observe once, so the first task finds an observation ready
+        need_prepare = False
         deadline = time.time() + idle_timeout
         while not self._stop:
             if self.stop_file and Path(self.stop_file).exists():
                 break
-            task = self.client.next_task(self.machine_id)
+            task = self.client.next_task(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
             if task:
                 try:
                     self.run_one(task)
@@ -297,7 +309,7 @@ class Runner:
                     traceback.print_exc()
                     self.client.finish(task["id"], {"success": False, "result": {
                         "blocked": f"runner error: {type(exc).__name__}: {exc}"}})
-                self._prepare_idle()
+                self._prepare_idle()        # leave the screen at its start with a fresh observation for the next task
                 if once:
                     break
             elif once and time.time() > deadline:
@@ -338,6 +350,9 @@ def main() -> None:
     parser.add_argument("--office-url", default="http://127.0.0.1:8770", help="Practice Office URL for the browser agent")
     parser.add_argument("--stop-file", default=None, help="exit cleanly when this file exists")
     parser.add_argument("--runs-dir", default=None, help="where skills, ledgers and profiles live (default runs/)")
+    parser.add_argument("--allow-iphone-mirror", action="store_true",
+                        help="macOS: act on the mirrored iPhone in picture mode; needs a person at the keyboard to type the "
+                             "confirmation phrase, every action is sent to the phone for approval, replay is off")
     parser.add_argument("--real", action="store_true",
                         help="act on real apps, not the sandbox: needs a person at the keyboard to type the confirmation phrase; "
                              "approvals are always asked and replay is off for anything that sends, deletes or pays")
@@ -345,10 +360,29 @@ def main() -> None:
     if args.real and not confirm_real():
         print("Real mode was not confirmed; nothing was started.", flush=True)
         raise SystemExit(2)
+    holder: dict = {}
+    factory = None
+    if args.allow_iphone_mirror:
+        try:
+            from .agents.mac_iphone import IPhoneMirrorSession, confirm_iphone_mirror
+        except ImportError:
+            print("iPhone Mirroring support is not in this checkout (it lives on machine/mac until merged).", flush=True)
+            raise SystemExit(2)
+        if not confirm_iphone_mirror():
+            print("iPhone Mirroring was not confirmed; nothing was started.", flush=True)
+            raise SystemExit(2)
+
+        def factory():                       # built in the runner thread, with the runner's router
+            from .agents.mac import MacAgent
+            return IPhoneMirrorSession(MacAgent().backend, holder["runner"].router,
+                                       allow_iphone_mirror=True, confirmed=True)
     client = DispatcherClient(args.url, fleet_token())
-    Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
-           office_url=args.office_url, stop_file=args.stop_file, real=args.real,
-           **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {})).loop(once=args.once)
+    runner = Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
+                    office_url=args.office_url, stop_file=args.stop_file, real=args.real,
+                    agent_factory=factory,
+                    **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {}))
+    holder["runner"] = runner
+    runner.loop(once=args.once)
 
 
 if __name__ == "__main__":

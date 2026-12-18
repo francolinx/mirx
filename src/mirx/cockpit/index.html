@@ -119,6 +119,7 @@
       <div class="stat"><div class="n" id="mModel">0</div><div class="l">Model steps</div></div>
       <div class="stat"><div class="n" id="mFree">0</div><div class="l">Free steps</div></div>
       <div class="stat"><div class="n" id="mBlocked">0</div><div class="l">Blocked</div></div>
+      <div class="stat"><div class="n" id="mLive">–</div><div class="l">Live $/min</div></div>
     </div>
   </section>
 
@@ -142,6 +143,11 @@
   <section>
     <h2>Waiting for you</h2>
     <div id="approvals" aria-live="assertive" aria-relevant="additions"></div>
+  </section>
+
+  <section>
+    <h2>Coach tips</h2>
+    <div id="tips"><div class="empty">No tips yet.</div></div>
   </section>
 
   <section>
@@ -208,7 +214,7 @@ function renderMachines(ms, ledger) {
     <button type="button" class="machine ${m.id === selected ? "sel" : ""}" role="radio" aria-checked="${m.id === selected}"
             data-id="${esc(m.id)}">
       <div class="name"><span class="dot ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}"></span>${esc(m.name)}</div>
-      <div class="meta">${esc(m.system || m.kind)} · ${esc(m.kind)} · ${esc(m.online ? m.status : "away")}</div>
+      <div class="meta">${esc(m.system || m.kind)} · ${esc(m.kind)} · ${esc(m.online ? m.status : "away")}${m.info && m.info.real ? " · REAL APPS" : ""}</div>
       <div class="now">${now}</div>
     </button>`;
   }).join("");
@@ -255,11 +261,36 @@ function renderSteps(rows) {
   }).join("");
 }
 
-function renderTasks(ts) {
+function renderTips(list) {
+  const box = document.getElementById("tips");
+  if (!box) return;
+  if (!list || !list.length) { box.innerHTML = '<div class="empty">No tips yet.</div>'; return; }
+  box.innerHTML = list.slice(-6).reverse().map(t => `
+    <div class="step"><div class="top"><span class="kind">${esc(t.source || "coach")}</span>
+      <span class="model">${esc(t.clock || "")}</span></div>
+      <div>${esc(t.text)}</div>
+      <div class="model">${esc(t.served_model || "")} · ${fmtCost(t.cost_usd)}</div></div>`).join("");
+}
+
+function firstActionMs(tid, ledger) {
+  let tSubmit = null, tAction = null;
+  for (const r of (ledger || [])) {
+    if (r.task_id !== tid) continue;
+    const tm = r.timing || {};
+    if (tm.t_submit) tSubmit = tm.t_submit;
+    if (tm.t_first_action) tAction = tm.t_first_action;
+  }
+  return (tSubmit && tAction) ? Math.round((tAction - tSubmit) * 1000) : null;
+}
+function renderTasks(ts, ledger) {
   const box = document.getElementById("tasks");
   if (!ts.length) { box.innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
-  box.innerHTML = ts.slice(0, 8).map(t => `
-    <div class="taskrow"><span>${esc(t.intent)}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`).join("");
+  box.innerHTML = ts.slice(0, 8).map(t => {
+    const ms = firstActionMs(t.id, ledger);
+    const fa = ms == null ? "" : `<span class="model" title="measured: first action minus the dispatcher accepting the task">first action ${(ms / 1000).toFixed(2)} s</span>`;
+    return `
+    <div class="taskrow"><span>${esc(t.intent)} ${fa}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`;
+  }).join("");
 }
 
 function renderDetail(state) {
@@ -292,7 +323,15 @@ function render(state) {
   renderDetail(state);
   renderApprovals(state.approvals);
   renderSteps(state.ledger);
-  renderTasks(state.tasks);
+  renderTips(state.tips || []);
+  renderTasks(state.tasks, state.ledger);
+  const lv = (state.summary || {}).live || {};
+  const liveTile = document.getElementById("mLive");
+  if (liveTile) {
+    liveTile.textContent = lv.per_minute_usd != null ? fmtCost(lv.per_minute_usd) : "–";
+    liveTile.title = lv.frames ? `${lv.frames} live frame(s), ${lv.tokens} tokens over ${lv.span_s} s; list price from config/prices.toml` :
+      "Live mode streams changed screen frames while a task runs (screens without text)";
+  }
   const ft = document.getElementById("fleetTotal");
   if (ft) {
     const steps = (s.model_steps || 0) + (s.free_steps || 0) + (s.blocked || 0);

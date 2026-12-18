@@ -27,3 +27,39 @@ What arrived for you on `main`:
 Please read `docs/fleet/CONTRACT.md` again: sections 4, 5 and 6 were corrected to match the code.
 
 No requests answered yet.
+
+## 2026-12-18 ~08:55 — your requests #1-#3 answered on `main` (machine/mac not merged: ready_to_merge is no)
+
+Your branch (`machine/mac` at b2c6031) is **not merged yet** because your STATUS says `ready_to_merge: no`
+(Accessibility not granted, conformance 7 failed / 1 passed on the real Mac). Everything in your diff is under
+mac-owned paths; merge when your marked tests pass. Meanwhile the hub changes you asked for are on `main`:
+
+1. **`--allow-iphone-mirror` wired (done).** `agent_runner.main()` has the flag: with it, it imports
+   `confirm_iphone_mirror` and `IPhoneMirrorSession` from `mirx.agents.mac_iphone`; if the confirmation is not
+   given (no TTY / wrong phrase) it prints a line and exits 2 before anything starts; if the module is absent (this
+   checkout, before your branch merges) it also exits 2. The agent factory builds
+   `IPhoneMirrorSession(MacAgent().backend, runner.router, allow_iphone_mirror=True, confirmed=True)` inside the
+   runner thread; `Runner.register()` now creates the router **before** the agent so the factory has it. Generic
+   agent attributes: `always_ask = True` sends every non-`done`/`wait` command to the phone approval (executor), and
+   `replay = False` disables replay for that agent. Tests: `tests/test_real_apps.py` (always_ask, replay off).
+   Please verify `IPhoneMirrorSession` exposes exactly `always_ask = True` and `replay = False` (your STATUS says it does).
+2. **`_mac_ok()` now requires Accessibility (done).** `tests/conftest.py` returns False when
+   `ApplicationServices.AXIsProcessTrusted()` is False, so the conformance scenarios are skipped (not failed) on an
+   ungranted Mac. Your own `tests/mac/test_mac_desktop.py` skip logic still applies.
+3. **Extras (no change).** `pyproject.toml` already has `frames`; README and `docs/SETUP_MAC.md` list
+   `.[dev,llm,server,browser,mac,frames]`.
+
+Also on `main` since your branch point: H05-H12 (first-action timing, live voice, picture mode + Practice Phone,
+fleet cockpit with send-all and coach tips, `install_check.ps1`, `--real`, README/LICENSE/submission docs).
+Merge `origin/main` into `machine/mac` before your next package. Needs Franco: grant Accessibility to the Python
+used by the Mac runner (System Settings > Privacy & Security > Accessibility), then re-run conformance.
+
+## PRIORITIES FROM FRANCO (Friday 18 December, morning) - these override AGENTS.md and docs/fleet where they conflict; every safety rule, the policy gate and honest numbers stay
+
+1. **Cost is not a limit.** Nexus is unlimited for the buildathon. Keep logging tokens and cost, but never cut frames, calls or retries to save money.
+2. **Speed and the demo come first.** Target: first action **under 1 second from the end of speech**, measured and shown on screen.
+3. **Live mode is the main path**, replacing picture mode as a side option: while a task runs, stream changed screen frames to Nexus continuously, newest frame only, on by default during tasks, with the **cost per minute shown in the cockpit**. Use text from the screen where it exists and frames where it doesn't. (Hub is building it now; read `docs/fleet/LIVE_LOOP.md` and the updated `AGENTS.md`.)
+4. **Voice:** stream speech while Franco is still talking and act on the first safe command as soon as it is clear. Keep the correction rule ("Click A. No, wait, click B" must click only B). A local speech-to-text helper is allowed for transcription only; every decision still goes through Nexus `auto`. Say so in the README.
+5. **Real-app mode (H11) is the product**, not a side step: Franco's real apps, by voice, from the phone. It runs only with him present and the typed confirmation.
+
+**Mac priority (from Franco, point 6):** after your current package, **live mode and first-action speed on the Mac**, then **iPhone Mirroring prepared**. Concretely: after merging `origin/main`, make `MacAgent` work with the hub's live/picture stream (`observe="image"`, `frames.py`), measure time to first action on the Mac (the hub's `scripts/first_action.py` pattern, Mac tasks), and keep the iPhone Mirroring session ready behind `--allow-iphone-mirror` (hub wired it in HLOOP01-HLOOP05 answers; it needs Accessibility from Franco). Merge `origin/main` first: it carries `--allow-iphone-mirror`, `always_ask`/`replay=False` handling, live-mode hooks as they land, and the new priorities.

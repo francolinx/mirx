@@ -10,6 +10,7 @@ runs/ if a caller saves them); they are never committed.
 from __future__ import annotations
 
 from io import BytesIO
+import threading
 import time
 from typing import Callable, Protocol
 
@@ -126,3 +127,82 @@ class PictureStream:
         self.gate.reset()
         self.newest.take()
         self.last_observation = None
+
+
+class LiveStream:
+    """Live mode (Franco's priority, 18 Dec): while a task runs, stream changed screen frames to Nexus
+    continuously. One capture thread; newest frame only (an older unsent frame is dropped); the change
+    gate drops unchanged frames; one image call in flight at a time, through `observe_image` (`auto`).
+    The newest streamed observation is what `observe()` hands to the planner, so observation latency
+    is hidden behind the planner's own model time. Cost is logged (command "live frame") and the
+    cockpit shows live cost per minute."""
+
+    def __init__(self, router, capture: Callable[[], bytes | None], *, task_id: str | None = None,
+                 interval: float = 0.4, threshold: float = DEFAULT_THRESHOLD, size: int = GRID,
+                 cell_threshold: float = DEFAULT_CELL_THRESHOLD):
+        self.router, self.capture, self.task_id = router, capture, task_id
+        self.interval = interval
+        self.gate = ChangeGate(threshold, size, cell_threshold)
+        self.newest = NewestOnly()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self.latest: dict | None = None
+        self.latest_at = 0.0
+        self.frames_captured = 0
+        self.frames_sent = 0
+        self.tokens = 0
+        self.cost_usd = 0.0
+        self.errors = 0
+
+    def start(self) -> "LiveStream":
+        if self._thread is None or not self._thread.is_alive():
+            self._stop.clear()
+            self._thread = threading.Thread(target=self._run, name="mirx-live", daemon=True)
+            self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                png = self.capture()
+            except Exception:  # noqa: BLE001 - a failed capture never stops the stream
+                png = None
+                self.errors += 1
+            if png is not None:
+                self.frames_captured += 1
+                self.newest.put(png)
+            frame = self.newest.take()
+            if frame is not None and self.gate.changed(frame):
+                stats: dict = {}
+                try:
+                    from .screenshot import observe_image
+                    obs = observe_image(self.router, frame, task_id=self.task_id, label="live frame", stats=stats)
+                except Exception:  # noqa: BLE001
+                    self.errors += 1
+                    obs = None
+                if obs is not None:
+                    obs = dict(obs, picture=True)
+                    with self._lock:
+                        self.latest = obs
+                        self.latest_at = time.time()
+                        self.frames_sent += 1
+                        self.tokens += int(stats.get("prompt_tokens") or 0) + int(stats.get("completion_tokens") or 0)
+                        self.cost_usd += float(stats.get("cost_usd") or 0.0)
+            self._stop.wait(self.interval)
+
+    def fresh(self, after: float | None = None) -> dict | None:
+        """The newest streamed observation if it is newer than `after` (a wall-clock time), else None."""
+        with self._lock:
+            if self.latest is not None and (after is None or self.latest_at >= after):
+                return self.latest
+        return None

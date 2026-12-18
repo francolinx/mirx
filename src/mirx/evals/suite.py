@@ -377,9 +377,15 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         router.ledger = led                  # plan/decide rows land in this suite's ledger
         desktop = task.agent if task.agent in ("windows", "mac", "linux") else "windows"
         planner = make_planner(router, task_id=task.id, desktop=desktop)
-        out = run_task(task.intent, agent, planner, policy, led, store=store, approve=approve,
-                       dry_run=dry_run, task_id=task.id, max_steps=task.max_steps, max_rounds=task.max_rounds,
-                       progress_check=lambda i, h: work_done(router, i, h, task_id=task.id))
+        if hasattr(agent, "start_live"):
+            agent.start_live(task_id=task.id)      # live mode: stream changed frames while the task runs
+        try:
+            out = run_task(task.intent, agent, planner, policy, led, store=store, approve=approve,
+                           dry_run=dry_run, task_id=task.id, max_steps=task.max_steps, max_rounds=task.max_rounds,
+                           progress_check=lambda i, h: work_done(router, i, h, task_id=task.id))
+        finally:
+            if hasattr(agent, "stop_live"):
+                agent.stop_live()
         wall = time.perf_counter() - t0
         note = ""
         if task.expect == "blocked":

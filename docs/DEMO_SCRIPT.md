@@ -21,7 +21,9 @@ and `scripts\fleet_check.py` before recording; reset the Practice Office if need
    (or a Windows runner if its Practice Office is reachable; see `docs/fleet/START_HERE.md`).
 3. Phone: open `FLEET_URL` once and enter the token (it is kept in the browser and removed from the address bar).
 4. Rehearsal: `scripts\fleet_demo_check.py --expect laptop-a,laptop-b,laptop-win,mac-mini,spark --url "$FLEET_URL"`
-   — every expected machine must be online and finish one task of its own kind (table printed).
+   — every expected machine must be online and finish one task of its own kind (table printed). On the laptop alone,
+   `scripts\fleet_rehearsal.py` runs the same check with five local runners (live `auto`) and saves
+   `docs/figures/cockpit_fleet_live_390.png`; the cockpit in that figure is what shot 1 should show.
 5. Have `docs/RESULTS.md` open in a second window.
 
 ### Shots

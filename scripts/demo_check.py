@@ -42,7 +42,7 @@ def main() -> int:
     deadline = time.time() + 30          # a closed port can take ~2 s per refused connect on Windows
     while time.time() < deadline:
         try:
-            ids = {m["name"]: m["id"] for m in api("GET", "/api/machines") if m.get("status") != "offline"}
+            ids = {m["name"]: m["id"] for m in api("GET", "/api/machines") if m.get("online")}
         except Exception:
             pass
         if set(JOBS) <= set(ids):

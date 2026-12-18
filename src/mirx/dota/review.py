@@ -101,7 +101,9 @@ SYSTEM = (
     "Three things to practise (3 bullets), and What the data cannot show (1 bullet). "
     "Every number you write (gold, net worth, K/D/A, last hits, times) must appear verbatim in the JSON "
     "facts; do not compute differences, sums, averages or percentages. "
-    "Never mention a hero, item or number that is not in the facts.")
+    "Never mention a hero, item or number that is not in the facts. "
+    "Write every ordinary English word in lowercase, even at the start of a sentence, heading or bullet; "
+    "capitalise only hero, item and player names exactly as they appear in the facts.")
 
 
 def make_review(router: Router, facts: dict, task_id: str = "dota-review") -> tuple[str, bool, list[str]]:
