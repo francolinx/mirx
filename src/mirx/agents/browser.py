@@ -311,6 +311,9 @@ class BrowserAgent:
             raise
         except Exception as exc:  # noqa: BLE001 - playwright.Error / TimeoutError
             raise RuntimeError(f"{type(exc).__name__}: {str(exc).splitlines()[0][:160]}") from exc
+        if self.observe_mode == "image" and cmd.verb not in ("done", "wait"):
+            # every action (scroll, press, open, click, type) must be followed by a fresh streamed picture
+            self._last_action_at = time.time()
 
     def _act(self, cmd: Command) -> None:
         v = cmd.verb

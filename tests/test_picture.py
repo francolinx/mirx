@@ -205,3 +205,47 @@ def test_live_mode_also_streams_frames_on_a_text_screen(office):
         assert agent.last_live["frames_sent"] >= 1
     finally:
         agent.close()
+
+
+MESSAGES = ('{"app": "Messages", "controls": [{"label": "Button: Delete (Sam)", "x": 282, "y": 80}], "text": "Messages"}')
+MESSAGES_SCROLLED = ('{"app": "Messages", "controls": [{"label": "Button: Delete (Zoe)", "x": 282, "y": 650}], '
+                     '"text": "Messages scrolled"}')
+
+
+
+class SwitchRouter:
+    """HOME on the first call, Messages afterwards; switches to the scrolled list when told to."""
+
+    def __init__(self):
+        self.calls, self.scrolled = 0, False
+
+    def call(self, kind, messages, **kw):
+        self.calls += 1
+        if self.calls == 1:
+            return RouteResult(HOME, "m-auto", 100, 20, 0, 50, 0.0001)
+        return RouteResult(MESSAGES_SCROLLED if self.scrolled else MESSAGES, "m-auto", 100, 20, 0, 50, 0.0001)
+
+
+def test_live_mode_observation_is_fresh_after_scroll(office):
+    url, state = office
+    router = SwitchRouter()
+    agent = BrowserAgent(base_url=url, observe="image", router=router)
+    try:
+        agent.act(parse('open "Phone"'))
+        live = agent.start_live(task_id="t-scroll")
+        end = time.time() + 10
+        while time.time() < end and live.frames_sent < 1:
+            time.sleep(0.05)
+        assert agent.observe()["app"] == "Home"
+        agent.act(parse("click #2"))                 # Messages icon
+        time.sleep(0.4)
+        obs = agent.observe()
+        assert "Delete (Sam)" in obs["elements"]["#1"]
+        router.scrolled = True
+        agent.act(parse("scroll down"))              # must also mark the streamed observation stale
+        time.sleep(0.4)
+        obs = agent.observe()
+        assert "Delete (Zoe)" in obs["elements"]["#1"], obs      # not the pre-scroll observation
+        agent.stop_live()
+    finally:
+        agent.close()
