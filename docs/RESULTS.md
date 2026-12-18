@@ -109,28 +109,28 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`, `glm-5p3-fl
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m fleetdive.evals.suite --set heldout`  
-Run at: 2026-12-17 19:12:21. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-17 19:21:59. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 10 | 10 | 100% | 4246.1 | 4.14 | 34 | $0.001048 |
+| heldout | 10 | 10 | 100% | 4899.3 | 4.59 | 36 | $0.001041 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.010479 for all 10 tasks, failed ones included, divided by 10 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.010406 for all 10 tasks, failed ones included, divided by 10 successes. Practice Office / Notepad results.
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 4 | 5472 | 6.6 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 4 | 4030 | 5.14 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 4 | 3891 | 4.87 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 10 | 14436 | 15.49 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 3 | 3346 | 3.72 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 3 | 3593 | 4.2 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 3 | 3706 | 3.68 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h08 | pass | browser | instant | 0 | 0 | 0.57 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 0 | 0 | 0.58 |  |  |
-| h10 | pass | browser | planner | 3 | 3987 | 4.09 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h01 | pass | browser | planner | 5 | 6359 | 8.16 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 4 | 5225 | 4.75 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 3 | 3929 | 3.75 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 9 | 14653 | 14.34 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 3 | 3393 | 4.47 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 3 | 3570 | 4.08 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 4 | 5197 | 4.71 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 0 | 0 | 0.6 |  | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 0 | 0 | 0.57 |  |  |
+| h10 | pass | browser | planner | 5 | 6667 | 6.38 | deepseek-v4p1-flash-1214-ultrafast |  |
 
 ---
 

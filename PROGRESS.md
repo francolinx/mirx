@@ -9,7 +9,7 @@ parallel vs sequence measured, real list-price cost from `config/prices.toml`, a
 LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint results with live `auto`; commands in docs/RESULTS.md.
 
 - **Tuning suite (53 tasks): 53/53** at LOOP31, LOOP43 and both LOOP45 passes (52/53 at LOOP37; the desktop-injection chain t53 is the flakiest);
-  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 64 (9/10 at LOOP12; never tuned on).
+  **held-out 10/10** at LOOP15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 64, 69 (9/10 at LOOP12; never tuned on).
 - **Fleetdive's own cost (list price, every call priced):** $0.000542 -> $0.000125 per successful task (planner only 52/53 -> with
   replay 53/53, LOOP55; LOOP45: $0.000660 -> $0.000150 at 53/53 each; LOOP37: $0.000568 -> $0.000298 at 52/53); tokens per
   successful task 3710 -> 647 (-83%); held-out $0.001001
@@ -169,6 +169,7 @@ _None yet._
 | LOOP66 | 52/53 (LOOP64) | 10/10 (LOOP64) | 3716 | Server audit: the dispatcher, Dota GSI receiver and strategist bridge compared tokens with `!=`; they now use `hmac.compare_digest` (constant time). All still bind 127.0.0.1 only; existing wrong-token tests pass (132). |
 | LOOP67 | 52/53 (LOOP64) | 10/10 (LOOP64) | 3716 | Cockpit audit: approval cards now carry screen text (target labels), so every server field must render as text. All template fields already went through `esc()`; approval ids now do too. New browser test: an approval whose label contains `<img onerror=...>` shows the markup as text, creates no element and runs no script. |
 | LOOP68 | 52/53 (LOOP64) | 10/10 (LOOP64) | 3716 | One-command demo re-verified after LOOP61-67: `demo.ps1 -NoBrowser -Port 8865` -> `demo_check.py` PASS (3 machines; Sheet, Calendar and a Notepad save into runs/ all done) -> `stop.ps1`, no leftover processes. |
+| LOOP69 | 52/53 (LOOP64) | **10/10 (100%)** | 3716 | Held-out after LOOP66-68 (constant-time tokens, cockpit escaping): 10/10, 4899 tokens/task, 4.59 s median - seventeen consecutive 10/10 runs. |
 
 ## Rubric self-scores
 
