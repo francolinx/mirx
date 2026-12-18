@@ -59,7 +59,7 @@ def test_coach_page_status_shows_tip_clock_intent_model_and_cost(tmp_path):
     assert tip and "Tango" in tip
     strat.decide({"clock": 900, "team": "radiant", "gold_advantage": 4200})
     st = svc.status()
-    assert st["clock"] == 30 and st["hero"] == "npc_dota_hero_void_spirit"
+    assert st["clock"] == 30 and st["hero"] == "Void Spirit"
     assert st["intent"] == "push_lane"
     assert st["latest_tip"] is None or st["latest_tip"]["text"]
     labels = [c["label"] for c in st["calls"]]

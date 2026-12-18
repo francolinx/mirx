@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP10 (see git log)
+last_commit: SLOOP11 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 207 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 29 passed
@@ -51,7 +51,7 @@ requests_open: 1
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
-  Next cycle: SLOOP11.
+  Next cycle: SLOOP12 (held-out Linux tasks).
 
 ## Blockers
 
@@ -65,6 +65,8 @@ requests_open: 1
   empty-observe test (tests/linux offline 29 passed). Main unchanged (no new hub commits).
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
+- SLOOP11: coach page rendered in Playwright at 1280x720 (screenshot runs/coach_page.png); readable
+  tip/intent/clock/call table; hero shown with display name; tests 4 passed.
 - SLOOP10: l01 stability 3/3 after H08 prompt fix (was flaky before).
 - SLOOP09: held-out Linux tasks 2/2 (fourth consecutive; tokens/task 4,445.5, median 11.38 s).
 - SLOOP08: full suite `pytest -q tests` 207 passed, 18 skipped; main unchanged.

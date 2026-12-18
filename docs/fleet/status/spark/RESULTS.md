@@ -170,3 +170,12 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set tuning --only l01 --no-write`, three runs in a row
   (live `auto`): PASS, PASS, PASS (8.97 s, 11.58 s, 9.65 s; tokens 4,893 / 5,582 / 4,754). l01 was flaky
   before H08 named gedit and gnome-calculator in the planner prompt (REQUESTS #3); now 3/3.
+
+## SLOOP11: coach page rendered in Playwright (2026-12-18, spark-23a1)
+
+- Command: `coach_page.py --port 18780 --interval 0 --every-n-posts 1` fed 6 synthetic posts + one
+  `/intent` call, opened with Playwright Chromium at 1280x720, screenshot `runs/coach_page.png`.
+- Page showed: latest tip "With 2600 gold at level 5, spend it now to convert your gold lead into an item."
+  (46 px bold), current team intent `attempt_objective` (52 px), game clock `2:30` (72 px), and 7 call rows
+  with served model `deepseek-v4p1-flash-1214-ultrafast`, tokens, cost ($0.000157-$0.000415) and ms
+  (917-1,056). Hero name now shown as "Void Spirit" instead of the raw GSI name.

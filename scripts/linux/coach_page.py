@@ -142,7 +142,8 @@ class CoachService:
         st = self.store.current()
         with self._lock:
             return {
-                "clock": st.get("clock"), "hero": st.get("hero"), "gold": st.get("gold"),
+                "clock": st.get("clock"), "hero": coach.display_hero(st.get("hero")) or st.get("hero"),
+                "gold": st.get("gold"),
                 "posts": len(self.store.history), "age_s": self.store.age(),
                 "intent": self.strategist.intent, "intent_calls": self.strategist.calls,
                 "latest_tip": self.latest_tip,
