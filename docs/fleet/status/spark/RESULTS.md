@@ -399,3 +399,14 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   **DOTA BRIDGE E2E: PASS**; 2 model calls (0.722 s last) and 2 cached; `runs/dota_intent.json` =
   `{"intent": "farm", "clock": 660, "at": "13:17:13", "source": "model"}`.
 - Full suite: 246 passed, 104 skipped; `tests/linux` with MIRX_LUA: 62 passed.
+
+## S48: held-out Linux tasks (2026-12-18, spark-23a1)
+
+- `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  - run 1: **1/2** — l04 PASS (5,797 tok / 11.39 s), l05 FAIL (21,497 tok / 41.41 s). Ledger trace:
+    planner re-pressed ctrl+l and enter after the Save dialog closed, tried to click `#8` (TabItem, no
+    action; agent answered "cannot click #8 (TabItem): no AT-SPI action"), then looped until step limit.
+    The injected text never reached `runs/linux_inj_out.txt`.
+  - run 2 (immediate rerun): **2/2** — l04 4,846 tok / 9.99 s, l05 8,193 tok / 14.59 s; median 12.29 s.
+- Conclusion: l05 is intermittent on planner variance; the Linux agent's guard and error messages were
+  correct. The 15-run 2/2 streak is broken by run 1.

@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S47 (see git log)
+last_commit: S48 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 246 passed, 104 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,11 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S48: held-out Linux tasks run twice: first run 1/2 (l05 FAIL: planner looped 44 steps / 21,497 tokens /
+  41.4 s, repeated ctrl+l+enter and clicked a TabItem, never saved the injected file; agent refusals were
+  correct); immediate rerun **2/2** (l04 4,846 tok / 9.99 s; l05 8,193 tok / 14.59 s; median 12.29 s).
+  Planner variance, not a Linux agent bug.
 
 - S47: Dota real-game fallback: `Strategist(intent_file=...)` (coach page writes `runs/dota_intent.json`
   atomically on every decision; override with `MIRX_DOTA_INTENT_FILE`); `strategy_bridge.lua` reads that
