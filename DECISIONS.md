@@ -17,3 +17,4 @@ One line per choice made without asking: date and time, what, why.
 - FIX06 (Day 2): speech input uses the browser's built-in SpeechRecognition (in Chrome this may send audio to the browser vendor's recognizer; it is the browser's feature, not a Fleetdive provider). It only fills the task box; it never submits. Hidden when the browser has no recognizer; 'not allowed' falls back to typing with a toast.
 - LOOP23: suite Practice Office moved to port 8790 and refuses a busy port (8770 belongs to the demo fleet).
 - LOOP37: glm-5p3 priced as the listed 'GLM 5.3' (Standard). LOOP24 dollar figures withdrawn (partial sums over priced calls only).
+- 2026-12-18 06:30 H00: hub session, stop time Friday 18 December 20:00 Eastern. Nexus check via `~/.local/bin/nexus.cmd claude status`: connection on, provider Fireworks, model auto. Port 8765 has no pid file and nothing listening; no leftover Notepad/Calculator processes, so nothing was stopped. Offline tests: 133 passed.

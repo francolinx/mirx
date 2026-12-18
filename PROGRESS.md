@@ -1,5 +1,8 @@
 # Progress
 
+- Session (Day 3, hub): started 2026-12-18 06:30 EST; **stop time Friday 18 December 2026, 8:00 PM Eastern**.
+- Nexus check (`nexus claude status`, 06:30): Claude Code connection **on**, provider Fireworks, model **auto**.
+
 ## Summary for Franco
 
 **Day 2 (resumed 13:27, stop 20:00).** Your six items are done and committed (FIX01-FIX06, details in the Day 2 table below):

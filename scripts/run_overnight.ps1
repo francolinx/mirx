@@ -13,7 +13,7 @@
 # All state lives in PROGRESS.md, so each restart is a fresh session that resumes from it.
 
 param(
-    [string]$StopAt = "2026-12-17 12:00",
+    [string]$StopAt = "2026-12-18 20:00",
     [string]$CliCommand = "claude",
     [string[]]$CliArgs = @("-p"),
     [int]$PauseSeconds = 20
@@ -23,9 +23,7 @@ $stop = [datetime]::Parse($StopAt)
 $log = Join-Path $PSScriptRoot "..\runs\overnight.log"
 New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
 
-$prompt = @"
-You are resuming unattended work in this folder. Read AGENTS.md, then PROGRESS.md, and continue from the first unfinished item in docs/BUILD_PLAN.md. If every package is done, run the next hardening cycle. Do not stop before the stop time in AGENTS.md. Never ask a question; log choices in DECISIONS.md.
-"@
+$prompt = "Read docs/fleet/HUB_PROMPT.md and follow it. Stop time: $($stop.ToString('dddd h:mm tt'))."
 
 $run = 0
 while ((Get-Date) -lt $stop) {
