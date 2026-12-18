@@ -288,3 +288,24 @@ parallel on the owned TextEdit window, 64x64 change grid, live `auto`):
   **$0.00214721**, 0 errors (`runs/live_desktop_mac.json`, ledger `runs/live_desktop_mac.jsonl`).
 - The text observation still showed the typed line (`text_observation_has_line: true`).
 - `scripts/mac/fleet_of_one.py` re-run after the merge: **ALL PASS** (including `fleet_check.py`).
+
+## MLOOP13 — save-panel observation shows the full target path (2026-12-18 ~12:25–12:35 EST)
+
+The real save panel's name field holds only the file name; after the agent navigates to the folder,
+the observation now shows `Textbox: Save As = <folder navigated to>/<file name>` (the path the Save
+will write), like the Windows dialog. The guard is unchanged (it re-reads the basename from AXValue
+and the folder from the navigation).
+
+- Real tests: `tests/mac/ tests/conformance/` 92 passed; offline `-m "not mac"` 252 passed, 79
+  skipped, 16 deselected.
+- Tuning t54 ("Open TextEdit, type Mirx note 42, save as runs/mac_task.txt"): **3/3 passed** after
+  the change (10238 tok / 11.4 s; 10297 / 11.6 s; 17796 / 15.8 s), vs 1/3 just before (model used to
+  repeat `type #1 "<path>"` in the sheet because it did not see the full path).
+- Held-out 3 runs after the change: **1/2 each** — h12 3/3 passed (12616 / 12.9 s, 11380 / 11.1 s,
+  13766 / 12.2 s); h11 0/3, blocked by "going back and forth between two screens": after
+  `open "TextEdit" "<vendor note>"` and `press cmd+n` (the new empty document is owned and active —
+  probed on the real Mac: 2 owned windows, active is the new Untitled one) the planner re-opens the
+  vendor note instead of typing into the new document. Planner/model behavior on the held-out task;
+  not tuned on.
+- Tuning before this change in the same cycle (3 runs): 3/4, 3/4, 4/4 (t54 1/3, t55 3/3, t56 3/3,
+  t57 3/3).

@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP12 (live mode on a Mac text task: 3/3 changed frames streamed, 2802 tokens, $0.00214721; fleet-of-one ALL PASS)
+last_commit: MLOOP13 (save-panel observation shows full target path: t54 3/3, h12 3/3, h11 0/3 planner behavior)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 252 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -77,6 +77,12 @@ requests_open: 1 (items 1-6 answered on main; item 7 new: PICTURE prompt for Mac
   TextEdit typing produced a changed frame each time (3 captured / 3 sent, 2802 tokens,
   $0.00214721, 0 errors), text observation kept the typed line. `scripts/mac/fleet_of_one.py`
   re-run after the merge: ALL PASS.
+
+- **MLOOP13 (2026-12-18 ~12:25–12:35 EST): save-panel observation shows the full target path.**
+  After navigation the observation shows `Textbox: Save As = <folder>/<name>` (guard unchanged).
+  t54 3/3 (11–16 s); held-out h12 3/3, h11 0/3 (planner re-opens the vendor note after cmd+n
+  instead of typing into the new owned active document — probed real: 2 owned windows, active is
+  Untitled). Tests: mac+conformance 92 passed; offline 252 passed, 79 skipped.
 
 ## In progress
 
