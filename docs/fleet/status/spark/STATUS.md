@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S36 (see git log)
+last_commit: S37 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 232 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 42 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 47 passed
+tests_offline: 242 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 50 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 55 passed
 ready_to_merge: yes
-requests_open: 0
+requests_open: 1
 
 # Spark builder status
 
@@ -61,6 +61,14 @@ requests_open: 0
   functions; coach page verified in Playwright (`runs/coach_page_decisions.png`: intent, clock 13:30,
   decision speed 0.90 s / 0.91 s, per-decision table); fixed `LiveCoach.should_ask` to enforce
   `min_interval_s` (tips were not rate-limited before).
+- S37 live mode on Linux: `LinuxAgent(router=..., live=...)` with `start_live` / `stop_live` /
+  `_live_capture`: `xwd -id <xid>` on the active window only, after checking `_NET_WM_PID` equals an
+  owned allow-listed pid (fail closed, never a full-screen grab), pure-Python XWD->PNG; LiveStream
+  with a 64x64 grid so typing one line counts as a change. Live run `scripts/linux/live_desktop.py`
+  (real gedit, live `auto`): PASS, 2 frames sent (initial + after typing), 2,974 tokens, $0.002239
+  ($0.001119/frame), 3.85 s, served deepseek-v4p1-flash-1214-ultrafast; text observation still used.
+  REQUESTS #7 filed: runner does not pass its router to the agent, so live mode is off under the
+  fleet runner until hub wires `agent.router`.
 
 ## In progress
 
@@ -83,6 +91,8 @@ requests_open: 0
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
 - SLOOP34: merged HLOOP18-HLOOP20 (held-out 12/12 on hub); full suite re-run green.
 - S36 (package): full suite 232 passed, 18 skipped.
+- S37 (package): merged HLOOP25-HLOOP28; full suite 242 passed, 18 skipped; marked desktop 7 and
+  conformance 8 passed.
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
@@ -140,7 +150,6 @@ requests_open: 0
 
 ## Resume note
 
-Dota bridge packages S35-S36 are done (simulator e2e PASS; one command; SETUP_DOTA exact paths;
-coach page screenshot). Next: S37 live mode on Linux (owned-window capture for LinuxAgent through
-`mirx.agents.frames.LiveStream`, wired like the browser agent's live mode). Never start Steam or
-Dota. Check main only between packages.
+Dota bridge packages S35-S36 and live mode on Linux (S37) are done. Next: keep the loop — merge
+main between packages, read NOTES_FOR_SPARK; remaining work: held-out Linux tasks re-check, watch
+REQUESTS #7 (runner router for live mode), any hub follow-ups; never start Steam or Dota.

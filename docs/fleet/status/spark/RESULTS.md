@@ -290,3 +290,20 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   now at most one tip per interval (test added).
 - Tests: `tests/linux/test_dota_start.py` 5 passed, `test_dota_bridge_e2e.py` 7 passed; full suite
   232 passed, 18 skipped.
+
+## S37: live mode on Linux (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/live_desktop.py` (real gedit launched by the agent, live
+  `auto` through `Router`, `mirx.agents.frames.LiveStream` -> `observe_image`). Result: **LIVE
+  DESKTOP: PASS**; output `runs/live_desktop.json`, ledger `runs/live_desktop.jsonl`.
+- Capture: `xwd -id <active xid> -silent` only after `_NET_WM_PID` of the active X window equals an
+  owned, allow-listed pid (fail closed otherwise; never a full-screen grab). Window 952x799.
+- Numbers: 2 frames captured and sent (first at 1.97 s, second 1.85 s after typing a line), 2,974
+  tokens, $0.002239 total, $0.001119 per frame, $0.034886/min extrapolated from the 3.85 s window,
+  0 errors, served `deepseek-v4p1-flash-1214-ultrafast`; `observe()` still returned the text
+  observation with the typed line.
+- Change gate: hub's 16x16 grid missed a typed line in gedit (max cell delta 0.004; 0.016 at 32);
+  Linux live uses size=64 (max cell delta 0.067).
+- Tests: `tests/linux/test_linux_live.py` 8 passed (XWD decode, pid-checked XID, fail-closed
+  capture, disabled/no-router, streamed frames through a fake router, close stops the thread); full
+  suite 242 passed, 18 skipped; marked desktop 7 passed; conformance 8 passed.
