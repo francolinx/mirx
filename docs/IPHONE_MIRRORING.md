@@ -15,6 +15,8 @@ mirrored phone.**
   `com.apple.ScreenContinuity`. A window that merely looks like it is refused.
 - **Picture observation only**: `type`, `press`, `open` and `goto` are refused in this mode; only
   `click #N` on coordinates inside the owned window (posted to its process), `scroll`, `wait`, `done`.
+  A `frames.ChangeGate` drops unchanged frames before any model call (at most one image turn per
+  changed frame); `reset()` clears it for a new task.
 - **Every action asks for approval on the cockpit phone** (`always_ask = True`); `send`, `delete`, `pay`
   always wait for approval as on every machine.
 - **Replay is off** (`replay = False`): saved skills are never replayed on the phone.

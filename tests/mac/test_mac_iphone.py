@@ -20,10 +20,17 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from fake_ax import FakeBackend  # noqa: E402
 
 
-def png_header(width, height):
-    """Bytes that start like a PNG of the given size (all the coordinate mapping reads)."""
-    return (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", width, height)
-            + b"\x08\x02\x00\x00\x00" + b"\x00" * 4)
+def png_header(width, height, color=(255, 255, 255)):
+    """A real PNG of the given size and solid colour (frames.grey_grid reads it; the coordinate
+    mapping reads its IHDR width/height)."""
+    import zlib
+    raw = b"".join(b"\x00" + bytes(color) * width for _ in range(height))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 
 class MirrorBackend(FakeBackend):
@@ -169,6 +176,20 @@ def test_type_and_other_verbs_are_refused_in_picture_only_mode():
 def test_mode_flags_are_always_ask_and_no_replay():
     assert I.IPhoneMirrorSession.always_ask is True
     assert I.IPhoneMirrorSession.replay is False
+
+
+def test_unchanged_frame_costs_no_model_call_and_reset_reads_again():
+    s, backend, calls = session()
+    s.observe()
+    assert s.model_calls == 1 and len(calls) == 1
+    s.observe()
+    assert s.model_calls == 1 and len(calls) == 1          # same picture: nothing sent
+    backend.png = png_header(200, 400, (0, 0, 0))           # the screen changed (different capture)
+    s.observe()
+    assert s.model_calls == 2 and len(calls) == 2
+    s.reset()
+    s.observe()
+    assert s.model_calls == 3                               # a new task reads the screen again
 
 
 def test_close_never_quits_the_mirroring_app():

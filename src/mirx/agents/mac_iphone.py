@@ -1,7 +1,8 @@
 """iPhone Mirroring on the Mac: prepared, never run by an agent on its own.
 
 The mirrored phone is a video stream with no accessibility tree, so it is observed ONLY as pictures
-(`mirx.agents.screenshot.observe_image`, one image turn per changed frame through the router).
+(`mirx.agents.screenshot.observe_image`, one image turn per changed frame through the router: a
+`frames.ChangeGate` drops unchanged frames before any model call).
 Franco opens iPhone Mirroring himself, in his own account, at the keyboard. This module makes the
 window usable only when ALL of these hold:
 
@@ -24,6 +25,7 @@ import re
 import struct
 
 from ..commands import Command
+from .frames import ChangeGate
 
 IPHONE_BUNDLE_ID = "com.apple.ScreenContinuity"
 PHRASE = "I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE"
@@ -107,6 +109,7 @@ class IPhoneMirrorSession:
         self.last_observation: dict | None = None
         self.last_window: int | None = None
         self.last_png: bytes | None = None
+        self.gate = ChangeGate()                  # one image turn per changed frame at most
         self.model_calls = 0
 
     # ---------- ownership ----------
@@ -134,6 +137,8 @@ class IPhoneMirrorSession:
         png = self.capture_fn(wid)
         if png is None:
             return {"app": "iPhone Mirroring", "elements": {}, "text": "The mirrored window could not be captured."}
+        if not self.gate.changed(png) and self.last_observation is not None:
+            return dict(self.last_observation)    # unchanged frame: no model call
         self.last_window, self.last_png = wid, png
         if self.observe_fn is None:
             from .screenshot import observe_image
@@ -188,9 +193,16 @@ class IPhoneMirrorSession:
             return
         raise RuntimeError(f"refused: iPhone Mirroring is picture-only; {v!r} is not available")
 
+    def reset(self) -> None:
+        """Start a new task clean: forget the last frame so the next capture is read."""
+        self.gate.reset()
+        self.last_observation = None
+        self.last_png = None
+
     def close(self) -> None:
         """Never quits iPhone Mirroring (this session did not launch it); forgets the window."""
         self.owned.clear()
         self.last_observation = None
         self.last_window = None
         self.last_png = None
+        self.gate.reset()
