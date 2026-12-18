@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP18 (2 more real desktop tests: open file inside runs/, cmd+n new window; 94 passed mac+conformance)
+last_commit: MLOOP19 (launch waits trimmed: desktop first-action 6/6 median 1292 ms p90 1335 ms; 94 mac+conformance, 253 offline)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 253 passed, 79 skipped, 18 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -103,6 +103,10 @@ requests_open: 0 (items 1-7 answered on main)
   (open a file inside runs/ loads its text; cmd+n opens a second owned, active window). Full
   `tests/mac/ tests/conformance/` 94 passed (8 clean runs after one unnamed flake in a first full
   run); offline 253 passed, 79 skipped, 18 deselected.
+
+- **MLOOP19 (2026-12-18 ~13:10 EST):** launch waits trimmed again (Calculator launch 509–565 ms,
+  TextEdit 325–337 ms); desktop first-action 6/6, median 1292 ms, p90 1335 ms (was 1488/1812).
+  Tests 94 mac+conformance, 253 offline.
 
 ## In progress
 

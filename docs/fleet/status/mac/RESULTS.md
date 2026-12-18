@@ -359,3 +359,15 @@ and the folder from the navigation).
   18618 / 19.5 s); h11 0/3, all three "going back and forth between two screens": the planner
   alternates `open "TextEdit" "<vendor note>"` and `press cmd+n` between the vendor note and the
   new empty document instead of typing into it. Not tuned on; recorded as a planner limit.
+
+## MLOOP19 — launch waits trimmed again; desktop first-action 1292 ms (2026-12-18 ~13:10 EST)
+
+`MacAgent.launch` poll 0.05 -> 0.02 s, post-window wait 0.1 -> 0.05 s, Calculator Clear wait
+0.1 -> 0.05 s. Probe: Calculator launch 509–565 ms (was 619–680), TextEdit 325–337 ms (was
+382–388). Real tests: `tests/mac/ tests/conformance/` **94 passed** (twice before the measurement
+run), offline **253 passed, 79 skipped, 18 deselected**.
+
+`scripts/mac/first_action_desktop_mac.py --runs 6` (live frames on, live `auto`, served
+`deepseek-v4p1-flash-1214-ultrafast`): **6/6 succeeded, median ttfa 1292 ms, p90 1335 ms**
+(per-run 1832, 1147, 1330, 1150, 1335, 1254 ms). Earlier points: 2112 ms (pre-fix), 1488 ms
+(MLOOP15), 1563–1588 ms (MLOOP10/11).
