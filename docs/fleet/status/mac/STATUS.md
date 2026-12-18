@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP17 (tuning 4/4 x3 = 12/12; held-out 1/2 x3: h12 3/3, h11 0/3 planner limit)
+last_commit: MLOOP18 (2 more real desktop tests: open file inside runs/, cmd+n new window; 94 passed mac+conformance)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 253 passed, 79 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 92 passed (84 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
+tests_offline: 253 passed, 79 skipped, 18 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 94 passed (86 in tests/mac incl. 8 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
 ready_to_merge: yes
 requests_open: 0 (items 1-7 answered on main)
 
@@ -98,6 +98,11 @@ requests_open: 0 (items 1-7 answered on main)
 
 - **MLOOP17 (2026-12-18 ~12:50–13:00 EST):** tuning 4/4 x3 (12/12, t54 11–17 s); held-out 1/2 x3
   (h12 3/3, h11 0/3 — planner alternates open vendor note / cmd+n).
+
+- **MLOOP18 (2026-12-18 ~13:00 EST):** two more real desktop tests in `tests/mac/test_mac_desktop.py`
+  (open a file inside runs/ loads its text; cmd+n opens a second owned, active window). Full
+  `tests/mac/ tests/conformance/` 94 passed (8 clean runs after one unnamed flake in a first full
+  run); offline 253 passed, 79 skipped, 18 deselected.
 
 ## In progress
 
