@@ -208,8 +208,37 @@ def dispatcher_poster(base_url: str, token: str):
     return post
 
 
-def main() -> int:
+def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
+          strategy_interval: float = 5.0, ledger: str | Path | None = None) -> int:
+    """Start the receiver, bridge, poller and page in this process until interrupted."""
     load_dotenv()
+    gsi_token = os.environ.get("GSI_TOKEN", "mirx-gsi")
+    bot_token = os.environ.get("BOT_TOKEN", "mirx-bot")
+    store = gsi.StateStore()
+    led = Ledger(ledger or (ROOT / "runs" / "dota_coach_page.jsonl"), machine="coach-page")
+    router = Router(led)
+    strategist = bridge.Strategist(router, led, min_interval_s=strategy_interval, task_id="dota-bridge")
+    fleet_url = os.environ.get("FLEET_URL", "").strip()
+    fleet_token = os.environ.get("FLEET_TOKEN", "").strip()
+    poster = dispatcher_poster(fleet_url, fleet_token) if fleet_url and fleet_token else None
+    service = CoachService(router, led, store, strategist, min_interval_s=interval,
+                           every_n_posts=every_n_posts, poster=poster)
+    stop = threading.Event()
+    threading.Thread(target=service.poll_forever, args=(stop,), daemon=True).start()
+    app = build_app(gsi_token, bot_token, service, store, strategist)
+    print(f"Coach page on http://127.0.0.1:{port}/  (GSI: /gsi?token=<GSI_TOKEN>, bridge: /intent); "
+          f"strategy every {strategy_interval:g} s; tips every {interval:g} s; "
+          f"tips to phone cockpit: {'yes' if poster else 'no (set FLEET_URL and FLEET_TOKEN in .env)'}",
+          flush=True)
+    import uvicorn
+    try:
+        uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    finally:
+        stop.set()
+    return 0
+
+
+def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8780)
     parser.add_argument("--interval", type=float, default=20.0, help="minimum seconds between coach tips")
@@ -218,28 +247,7 @@ def main() -> int:
                         help="seconds between Nexus strategy calls (default 5)")
     parser.add_argument("--ledger", default=str(ROOT / "runs" / "dota_coach_page.jsonl"))
     args = parser.parse_args()
-    gsi_token = os.environ.get("GSI_TOKEN", "mirx-gsi")
-    bot_token = os.environ.get("BOT_TOKEN", "mirx-bot")
-    store = gsi.StateStore()
-    led = Ledger(args.ledger, machine="coach-page")
-    router = Router(led)
-    strategist = bridge.Strategist(router, led, min_interval_s=args.strategy_interval, task_id="dota-bridge")
-    fleet_url = os.environ.get("FLEET_URL", "").strip()
-    fleet_token = os.environ.get("FLEET_TOKEN", "").strip()
-    poster = dispatcher_poster(fleet_url, fleet_token) if fleet_url and fleet_token else None
-    service = CoachService(router, led, store, strategist, min_interval_s=args.interval,
-                           every_n_posts=args.every_n_posts, poster=poster)
-    stop = threading.Event()
-    threading.Thread(target=service.poll_forever, args=(stop,), daemon=True).start()
-    app = build_app(gsi_token, bot_token, service, store, strategist)
-    print(f"Coach page on http://127.0.0.1:{args.port}/  (GSI: /gsi?token=<GSI_TOKEN>, bridge: /intent); "
-          f"tips to phone cockpit: {'yes' if poster else 'no (set FLEET_URL and FLEET_TOKEN in .env)'}")
-    import uvicorn
-    try:
-        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
-    finally:
-        stop.set()
-    return 0
+    return serve(args.port, args.interval, args.every_n_posts, args.strategy_interval, args.ledger)
 
 
 if __name__ == "__main__":

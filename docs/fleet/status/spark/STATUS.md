@@ -2,11 +2,11 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S35 (see git log)
+last_commit: S36 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 226 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 36 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 41 passed
+tests_offline: 232 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 42 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 47 passed
 ready_to_merge: yes
 requests_open: 0
 
@@ -53,6 +53,14 @@ requests_open: 0
   plays a simulated bot match (GSI posts + `/intent` + intents applied to gold/towers/heroes) with
   live `auto`: PASS, 4 model decisions + 4 cached, median 1.112 s, 0 fallbacks, page shows intent,
   clock and decision latency.
+- S36 Dota real-game readiness: `scripts/linux/dota_start.py` one command (`--check`, `--print-config`,
+  `--sim`, default starts receiver+bridge+page); found the installed game on this Spark (snap Steam,
+  `.../dota 2 beta/game/dota`), exact paths in `docs/SETUP_DOTA.md`; `strategy_bridge.lua` rewritten
+  against the installed Valve bot API examples (`bots_example/`) with guarded getters and a
+  `transport()` hook; new `team_desires.lua` drop-in mapping the six intents to Valve's five desire
+  functions; coach page verified in Playwright (`runs/coach_page_decisions.png`: intent, clock 13:30,
+  decision speed 0.90 s / 0.91 s, per-decision table); fixed `LiveCoach.should_ask` to enforce
+  `min_interval_s` (tips were not rate-limited before).
 
 ## In progress
 
@@ -74,6 +82,7 @@ requests_open: 0
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
 - SLOOP34: merged HLOOP18-HLOOP20 (held-out 12/12 on hub); full suite re-run green.
+- S36 (package): full suite 232 passed, 18 skipped.
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
@@ -131,7 +140,7 @@ requests_open: 0
 
 ## Resume note
 
-Priority now: S36 (Dota one command `scripts/linux/dota_start.py`, exact bot-script and GSI config
-paths in docs/SETUP_DOTA.md, coach page showing strategy/clock/decision latency verified with a
-Playwright screenshot), then S37 live mode on Linux (owned-window capture for LinuxAgent through
-`mirx.agents.frames.LiveStream`). Never start Steam or Dota.
+Dota bridge packages S35-S36 are done (simulator e2e PASS; one command; SETUP_DOTA exact paths;
+coach page screenshot). Next: S37 live mode on Linux (owned-window capture for LinuxAgent through
+`mirx.agents.frames.LiveStream`, wired like the browser agent's live mode). Never start Steam or
+Dota. Check main only between packages.

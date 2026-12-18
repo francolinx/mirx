@@ -271,3 +271,22 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Tests: `tests/linux/test_dota_bridge_e2e.py` 6 passed (sync `/intent`, decision history, cached
   no-decision, sim intent effects, Lua stub field match, in-process end-to-end); full suite 226 passed,
   18 skipped.
+
+## S36: Dota one command, exact game paths, coach page readout (2026-12-18, spark-23a1)
+
+- `scripts/linux/dota_start.py --check` on this Spark: Steam library
+  `/home/darkstar/snap/steam/common/.local/share/Steam`; Dota folder
+  `.../steamapps/common/dota 2 beta/game/dota`; `cfg/` exists, `cfg/gamestate_integration` missing;
+  `scripts/vscripts/bots_example` present (8 Valve example files), `scripts/vscripts/bots` missing.
+  Exact commands written into `docs/SETUP_DOTA.md`.
+- One command live check (port 18782, `--strategy-interval 4`, random in-memory tokens, 8 synthetic
+  bot ticks + GSI posts, live `auto`): banner shows placeholders only, no token in `/status`;
+  4 model decisions (farm, farm, farm, retreat) + 4 cached, latencies 0.903-1.204 s, median 0.906 s;
+  page in Playwright 1280x800: intent `retreat`, clock `13:30`, "Decision speed 0.90 s / 0.91 s",
+  decisions table with per-decision latency; screenshot `runs/coach_page_decisions.png`, status
+  `runs/coach_page_status.json`.
+- `dota_start.py --sim --port 18783` (live `auto`): PASS.
+- Fixed `LiveCoach.should_ask`: `min_interval_s` was ignored (tips could fire on every key event);
+  now at most one tip per interval (test added).
+- Tests: `tests/linux/test_dota_start.py` 5 passed, `test_dota_bridge_e2e.py` 7 passed; full suite
+  232 passed, 18 skipped.
