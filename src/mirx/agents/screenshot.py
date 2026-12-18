@@ -52,12 +52,17 @@ def parse_screen(text: str) -> dict:
             "text": str(data.get("text") or "")[:400]}
 
 
-def observe_image(router: Router, png_bytes: bytes, *, task_id: str | None = None, hint: str = "") -> dict:
+def observe_image(router: Router, png_bytes: bytes, *, task_id: str | None = None, hint: str = "",
+                  label: str = "image observe", stats: dict | None = None) -> dict:
+    """One image turn through the router (`auto`). `stats` (if given) receives tokens, cost and served model."""
     b64 = base64.b64encode(png_bytes).decode()
     prompt = "List the controls on this screen." + (f" Hint: {hint}" if hint else "")
     res = router.call("decide", [{"role": "system", "content": SYSTEM},
                                  {"role": "user", "content": [
                                      {"type": "text", "text": prompt},
                                      {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
-                      task_id=task_id, label="image observe", max_tokens=3000, reasoning_effort="low")
+                      task_id=task_id, label=label, max_tokens=3000, reasoning_effort="low")
+    if stats is not None:
+        stats.update(prompt_tokens=res.prompt_tokens, completion_tokens=res.completion_tokens,
+                     cost_usd=res.cost_usd, served_model=res.served_model)
     return parse_screen(res.text)

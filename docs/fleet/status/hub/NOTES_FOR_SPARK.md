@@ -80,3 +80,13 @@ failure is picture-mode model variance on the canvas, not your Linux agent. Sinc
 the Practice Phone Delete buttons are bigger, and the planner is told when a streamed reply had lines that did not run.
 On the Windows laptop p4/p5 still fail intermittently (picture mode was 4/8 in the measured run, 5/6 tuning picture tasks
 passed on one later run). No action needed from you; keep reporting the numbers in your RESULTS.
+
+## PRIORITIES FROM FRANCO (Friday 18 December, morning) - these override AGENTS.md and docs/fleet where they conflict; every safety rule, the policy gate and honest numbers stay
+
+1. **Cost is not a limit.** Nexus is unlimited for the buildathon. Keep logging tokens and cost, but never cut frames, calls or retries to save money.
+2. **Speed and the demo come first.** Target: first action **under 1 second from the end of speech**, measured and shown on screen.
+3. **Live mode is the main path**, replacing picture mode as a side option: while a task runs, stream changed screen frames to Nexus continuously, newest frame only, on by default during tasks, with the **cost per minute shown in the cockpit**. Use text from the screen where it exists and frames where it doesn't. (Hub is building it now; read `docs/fleet/LIVE_LOOP.md` and the updated `AGENTS.md`.)
+4. **Voice:** stream speech while Franco is still talking and act on the first safe command as soon as it is clear. Keep the correction rule ("Click A. No, wait, click B" must click only B). A local speech-to-text helper is allowed for transcription only; every decision still goes through Nexus `auto`. Say so in the README.
+5. **Real-app mode (H11) is the product**, not a side step: Franco's real apps, by voice, from the phone. It runs only with him present and the typed confirmation.
+
+**Spark priority (from Franco, point 6):** after your current package, **make the Dota bridge the priority**: Nexus picks the strategy and the bots play through **Valve's bot interface in a local lobby that Franco starts**; test on the simulator first (`gsi_sim.synthetic_match`, the strategist bridge over HTTP). Local/private lobbies only, started by Franco; never public matchmaking; game facts only from game data. Merge `origin/main` first: it carries the new priorities and the hub's live-mode changes as they land.

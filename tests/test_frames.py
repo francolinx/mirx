@@ -126,3 +126,40 @@ def test_parse_screen_salvages_a_truncated_reply():
     obs = parse_screen(cut)
     assert obs["app"] == "Settings"
     assert obs["elements"] == {"#1": "Button: < Back at (407,44)", "#2": "Toggle: Wi-Fi (On) at (664,94)"}
+
+
+def test_live_stream_streams_changed_frames_newest_only_and_counts_cost():
+    from mirx.router import RouteResult
+
+    calls = []
+
+    class SlowRouter:
+        def call(self, kind, messages, **kw):
+            calls.append(kw.get("label"))
+            time.sleep(0.05)
+            return RouteResult('{"app": "Home", "controls": [{"label": "Button: Settings", "x": 110, "y": 170}], "text": "Home"}',
+                               "m-auto", 100, 20, 0, 50, 0.0002)
+
+    seq = iter([png("black"), png("black"), png("white"), png("white"), png("black")] * 10)
+    live = frames.LiveStream(SlowRouter(), lambda: next(seq, None), task_id="t", interval=0.01)
+    live.start()
+    end = time.time() + 5
+    while time.time() < end and live.frames_sent < 2:
+        time.sleep(0.02)
+    live.stop()
+    assert calls and calls[0] == "live frame" and calls.count("live frame") == live.frames_sent
+    assert live.frames_sent >= 2 and live.frames_captured >= live.frames_sent
+    assert live.tokens == 120 * live.frames_sent and live.cost_usd == pytest.approx(0.0002 * live.frames_sent)
+    obs = live.fresh()
+    assert obs["picture"] is True and "Settings" in obs["elements"]["#1"]
+    assert live.fresh(after=time.time() + 10) is None          # nothing newer than a future time
+    assert not live.running
+
+
+def test_newest_only_drops_an_older_unsent_frame():
+    slot = frames.NewestOnly()
+    a, b, c = png("black"), png("white"), png("gray")
+    slot.put(a)
+    slot.put(b)
+    slot.put(c)
+    assert slot.take() == c and slot.take() is None

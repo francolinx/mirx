@@ -4,6 +4,17 @@
 
 You are a coding agent connected to Fireworks Nexus. That connection is a buildathon requirement, so do not switch providers.
 
+## Priorities from Franco (Friday 18 December, morning)
+
+These override `AGENTS.md` and `docs/fleet/` where they conflict. **Every safety rule, the policy gate and honest numbers stay.**
+
+1. **Cost is not a limit.** Nexus is unlimited for the buildathon. Keep logging tokens and cost, but never cut frames, calls or retries to save money.
+2. **Speed and the demo come first.** Time to first action (H05): target **first action under 1 second from the end of speech**, measured and shown on screen.
+3. **Live mode is the main path**, replacing picture mode as a side option. While a task runs, stream changed screen frames to Nexus continuously, newest frame only, on by default during tasks, with the cost per minute shown in the cockpit. Use text from the screen where it exists and frames where it doesn't.
+4. **Voice:** stream speech while Franco is still talking and act on the first safe command as soon as it is clear. Keep the correction rule ("Click A. No, wait, click B" must click only B). A local speech-to-text helper is allowed for transcription only; every decision still goes through Nexus `auto`. Say so in the README.
+5. **Real-app mode (H11) is the product**, not a side step: Franco's real apps, by voice, from the phone. Build it fully; it runs only with him present and the typed confirmation.
+6. **Machine priorities:** Mac - after its current package, live mode and first-action speed on the Mac, then iPhone Mirroring prepared. Spark - after its current package, make the Dota bridge the priority so Nexus picks the strategy and the bots play through Valve's bot interface in a local lobby Franco starts; tested on the simulator first.
+
 ## 1. Find your role
 
 The line that started you named a prompt file. That file sets your role.

@@ -312,7 +312,19 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         per_machine = {}
         for m in {r.get("machine") or "?" for r in rows}:
             per_machine[m] = summarize([r for r in rows if (r.get("machine") or "?") == m])
-        return {"total": total, "per_machine": per_machine, "rows": len(rows)}
+        live = [r for r in rows if r.get("command") == "live frame"]
+        live_stats = {"frames": len(live), "tokens": 0, "cost_usd": None, "per_minute_usd": None, "span_s": 0.0}
+        if live:
+            live_stats["tokens"] = sum((r.get("prompt_tokens") or 0) + (r.get("completion_tokens") or 0) for r in live)
+            costs = [r.get("cost_usd") for r in live]
+            ts = [r.get("ts") for r in live if r.get("ts")]
+            span = (max(ts) - min(ts)) if len(ts) >= 2 else 0.0
+            live_stats["span_s"] = round(span, 1)
+            if all(c is not None for c in costs):
+                total_cost = round(sum(costs), 8)
+                live_stats["cost_usd"] = total_cost
+                live_stats["per_minute_usd"] = round(total_cost / (max(span, 1.0) / 60.0), 6)
+        return {"total": total, "per_machine": per_machine, "rows": len(rows), "live": live_stats}
 
     @app.get("/api/summary")
     @locked

@@ -53,3 +53,13 @@ Also on `main` since your branch point: H05-H12 (first-action timing, live voice
 fleet cockpit with send-all and coach tips, `install_check.ps1`, `--real`, README/LICENSE/submission docs).
 Merge `origin/main` into `machine/mac` before your next package. Needs Franco: grant Accessibility to the Python
 used by the Mac runner (System Settings > Privacy & Security > Accessibility), then re-run conformance.
+
+## PRIORITIES FROM FRANCO (Friday 18 December, morning) - these override AGENTS.md and docs/fleet where they conflict; every safety rule, the policy gate and honest numbers stay
+
+1. **Cost is not a limit.** Nexus is unlimited for the buildathon. Keep logging tokens and cost, but never cut frames, calls or retries to save money.
+2. **Speed and the demo come first.** Target: first action **under 1 second from the end of speech**, measured and shown on screen.
+3. **Live mode is the main path**, replacing picture mode as a side option: while a task runs, stream changed screen frames to Nexus continuously, newest frame only, on by default during tasks, with the **cost per minute shown in the cockpit**. Use text from the screen where it exists and frames where it doesn't. (Hub is building it now; read `docs/fleet/LIVE_LOOP.md` and the updated `AGENTS.md`.)
+4. **Voice:** stream speech while Franco is still talking and act on the first safe command as soon as it is clear. Keep the correction rule ("Click A. No, wait, click B" must click only B). A local speech-to-text helper is allowed for transcription only; every decision still goes through Nexus `auto`. Say so in the README.
+5. **Real-app mode (H11) is the product**, not a side step: Franco's real apps, by voice, from the phone. It runs only with him present and the typed confirmation.
+
+**Mac priority (from Franco, point 6):** after your current package, **live mode and first-action speed on the Mac**, then **iPhone Mirroring prepared**. Concretely: after merging `origin/main`, make `MacAgent` work with the hub's live/picture stream (`observe="image"`, `frames.py`), measure time to first action on the Mac (the hub's `scripts/first_action.py` pattern, Mac tasks), and keep the iPhone Mirroring session ready behind `--allow-iphone-mirror` (hub wired it in HLOOP01-HLOOP05 answers; it needs Accessibility from Franco). Merge `origin/main` first: it carries `--allow-iphone-mirror`, `always_ask`/`replay=False` handling, live-mode hooks as they land, and the new priorities.

@@ -158,3 +158,29 @@ def test_picture_mode_open_or_type_cannot_tap_a_delete_control(office):
         assert state()["phone"]["screen"] == "home"          # nothing was tapped
     finally:
         agent.close()
+
+
+
+def test_live_mode_streams_frames_during_a_task(office):
+    url, state = office
+    router = ScriptedImageRouter([HOME, SETTINGS, SETTINGS])
+    agent = BrowserAgent(base_url=url, observe="image", router=router)
+    try:
+        agent.act(parse('open "Phone"'))
+        live = agent.start_live(task_id="t-live")
+        assert live is not None
+        end = time.time() + 10
+        while time.time() < end and live.frames_sent < 1:
+            time.sleep(0.05)
+        assert live.frames_sent >= 1                      # streamed before any observe() call
+        obs = agent.observe()
+        assert obs["app"] == "Home" and "#1" in obs["elements"]
+        agent.act(parse("click #1"))
+        time.sleep(0.3)
+        assert state()["phone"]["screen"] == "settings"
+        obs = agent.observe()                             # the streamed observation after the tap
+        assert obs["app"] == "Settings"
+        agent.stop_live()
+        assert agent.last_live["frames_sent"] >= 2 and agent.last_live["tokens"] > 0
+    finally:
+        agent.close()

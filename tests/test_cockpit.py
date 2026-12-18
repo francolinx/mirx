@@ -279,9 +279,17 @@ def test_fleet_cockpit_five_machines_multi_send_timeline_and_approvals(tmp_path)
                                       ("mac-mini", "glm-5p3-flash", 700, 0.0001),
                                       ("spark", "kimi-k3p1-pro-ultrafast", 1100, 0.0004)]:
         tid = cl.post("/api/tasks", headers=H, json={"machine": ids[name], "intent": "demo"}).json()["id"]
-        cl.post(f"/api/tasks/{tid}/ledger", headers=H, json={"rows": [
-            {"machine": name, "task_id": tid, "kind": "plan", "requested_model": "auto", "served_model": model,
-             "prompt_tokens": tokens - 50, "completion_tokens": 50, "cost_usd": cost, "command": "click #1"}]})
+        row = {"machine": name, "task_id": tid, "kind": "plan", "requested_model": "auto", "served_model": model,
+               "prompt_tokens": tokens - 50, "completion_tokens": 50, "cost_usd": cost, "command": "click #1"}
+        if name == "laptop-a":
+            row["timing"] = {"t_submit": 100.0, "t_observed": 100.05, "t_first_line": 100.9, "t_first_action": 100.95}
+        cl.post(f"/api/tasks/{tid}/ledger", headers=H, json={"rows": [row]})
+        if name == "spark":       # live-mode frames (cost per minute shown in the cockpit)
+            cl.post(f"/api/tasks/{tid}/ledger", headers=H, json={"rows": [
+                {"machine": name, "task_id": tid, "kind": "decide", "command": "live frame", "served_model": model,
+                 "prompt_tokens": 400, "completion_tokens": 40, "cost_usd": 0.0002, "ts": 200.0},
+                {"machine": name, "task_id": tid, "kind": "decide", "command": "live frame", "served_model": model,
+                 "prompt_tokens": 400, "completion_tokens": 40, "cost_usd": 0.0002, "ts": 212.0}]})
     # an approval waiting from the Mac, naming its target
     t_mac = cl.post("/api/tasks", headers=H, json={"machine": ids["mac-mini"], "intent": "send"}).json()["id"]
     cl.post(f"/api/tasks/{t_mac}/approvals", headers=H, json={
@@ -302,12 +310,14 @@ def test_fleet_cockpit_five_machines_multi_send_timeline_and_approvals(tmp_path)
             assert "mac · mac" in text and "linux · linux" in text          # system beside each machine
             assert "now: click #1" in text                                   # current step on the card
             total = page.inner_text("#fleetTotal")
-            assert "Fleet total" in total and "2,700" in total and "5/5 machines online" in total
+            assert "Fleet total" in total and "3,580" in total and "5/5 machines online" in total
             assert "$" in total                                              # fleet dollar total
             approval = page.inner_text("#approvals")
             assert "mac-mini" in approval and "Button: Send [Compose]" in approval
             steps = page.inner_text("#steps")
             assert "glm-5p3-flash" in steps and "deepseek-v4p1-flash-1214-ultrafast" in steps and "tok" in steps
+            assert "first action 0.95 s" in page.inner_text("#tasks")          # measured first-action time on screen
+            assert page.inner_text("#mLive").startswith("$")                   # live cost per minute tile
             # send one instruction to every online machine at once
             page.check("#sendAll")
             page.fill("#intent", "In the Sheet, enter 9 in cell B2.")

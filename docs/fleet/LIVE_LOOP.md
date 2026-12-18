@@ -1,5 +1,14 @@
 # The fast loop: what Mirx takes from it and what it leaves
 
+> **Updated priorities from Franco (Friday 18 December, morning; override the rest of this file and AGENTS.md where they conflict; every safety rule, the policy gate and honest numbers stay):**
+>
+> 1. **Cost is not a limit.** Nexus is unlimited for the buildathon. Keep logging tokens and cost, but never cut frames, calls or retries to save money.
+> 2. **Speed and the demo come first.** Target: **first action under 1 second from the end of speech**, measured and shown on screen.
+> 3. **Live mode is the main path**, replacing picture mode as a side option. While a task runs, stream changed screen frames to Nexus continuously, newest frame only, on by default during tasks, with the **cost per minute shown in the cockpit**. Use text from the screen where it exists and frames where it doesn't.
+> 4. **Voice:** stream speech while Franco is still talking and act on the first safe command as soon as it is clear. Keep the correction rule ("Click A. No, wait, click B" must click only B). A local speech-to-text helper is allowed for transcription only; every decision still goes through Nexus `auto`. Say so in the README.
+> 5. **Real-app mode (H11) is the product:** Franco's real apps, by voice, from the phone; it runs only with him present and the typed confirmation.
+> 6. **Machines:** Mac - after its current package, live mode and first-action speed on the Mac, then iPhone Mirroring prepared. Spark - after its current package, make the Dota bridge the priority (Nexus picks the strategy, bots play through Valve's bot interface in a local lobby Franco starts; tested on the simulator first).
+
 Shared reading for all three builders. The hub owns this file.
 
 ## The claim
@@ -18,23 +27,26 @@ The teardowns disagree with each other on basic measurements, and OpenAI has not
 
 ## Where Mirx stands
 
-| Step | Mirx on 18 December | State |
+| Step | Mirx on 18 December (after the morning priority change) | State |
 | --- | --- | --- |
 | 5. Commands streamed and run one by one | `Router.stream_lines`, `executor.py` | Built and tested |
-| 2. Speech to text before the model | Browser recognizer in the cockpit | Built; tested only with a simulated recognizer |
-| No model call for simple or repeated work | `grammar.py`, `replay.py` | Built and measured |
-| 4. Fast model, cache, open connection | One client per `Router`; cached tokens are logged; `auto` chooses the model | Never tuned, never measured as a latency |
-| 1 and 3. Changed frames, newest frame, on a loop | Not built. Mirx reads the screen as text, on demand, when a task exists | By design |
+| 2. Speech to text before the model | Browser recognizer in the cockpit; live voice streams interim speech and runs only early-safe instant phrases before the final transcript; a local speech-to-text helper is allowed for transcription only | Built; tested with a scripted recognizer |
+| No model call for simple or repeated work | `grammar.py`, `replay.py` | Built and measured (instant 171 ms, replay 194 ms to first action) |
+| 4. Fast model, cache, open connection | One client per `Router`; cached tokens are logged; keep-alive after 30 s idle; observe early while idle; short first step; runner polls every 0.1 s | Measured: 1497 -> 950 ms median to first action, 20/20 each |
+| 1 and 3. Changed frames, newest frame, on a loop | **Live mode (now the main path):** while a task runs, changed screen frames stream to Nexus continuously, newest frame only, on by default during tasks, with cost per minute in the cockpit; text is used where the screen has it, frames where it does not | Built in the hub loop |
+| Real-app mode | `--real` on the runner: Franco's real apps, by voice from the phone, typed confirmation at the keyboard, approvals always asked | Built; run only by Franco |
 
 What Mirx does not have is a number for **time to first action**. A planned task takes about 4 to 5 seconds end to end and a replayed one about 1.1 seconds, but nobody has measured how long the user waits before the first thing moves.
 
 ## The position
 
-Mirx does **not** stream the screen or the microphone to a model. It spends tokens when there is a task and when the screen has changed, and nothing while it waits. That is the cost argument of the whole project, and it is also how people use a capable agent: they hand over a task and walk away.
+**Priority change (18 Dec):** Mirx now streams the screen to Nexus **while a task runs** (live mode: changed frames only, newest frame only, cost per minute shown on the phone) and streams speech while Franco is still talking (acting only on the first safe command). It still spends nothing on the screen while it waits, and cost is no longer a reason to cut frames, calls or retries: Nexus is unlimited for the buildathon. Tokens and cost stay logged for honesty and for the cockpit meter.
 
 Mirx **does** take the cheap half of the recipe. Three pieces of work follow from it.
 
 ## Work 1: time to first action (hub, H05)
+
+**Target (Franco, 18 Dec):** first action under 1 second from the end of speech, measured and shown on screen (the cockpit shows each task's measured first-action time).
 
 **Definition.** For one task on one machine:
 
@@ -56,7 +68,7 @@ Time to first action is `t_first_action - t_submit`.
 
 Keep a change only if the tuning set and the held-out set do not get worse. Instant commands and replay are reported separately; they are already fast.
 
-## Work 2: screens with no text (hub H07, then mac and spark)
+## Work 2: screens with no text -> now live mode (hub, then mac and spark)
 
 A mirrored phone, a game and a canvas have no accessibility tree. For those, and only those, Mirx uses pictures.
 

@@ -250,12 +250,20 @@ class Runner:
         desktop = self.kind if self.kind in ("windows", "mac", "linux") else "windows"
         planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes(), desktop=desktop)
         timing: dict = {}
-        out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
-                       approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
-                       max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
-                       early_obs=early_obs, t_observed=early_at,
-                       progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
-                       replay_filter=replay_allowed_in_real if self.real else None)
+        live = self.agent.start_live(task_id=tid) if hasattr(self.agent, "start_live") else None   # live mode: on during tasks
+        try:
+            out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
+                           approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
+                           max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
+                           early_obs=early_obs, t_observed=early_at,
+                           progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
+                           replay_filter=replay_allowed_in_real if self.real else None)
+        finally:
+            if hasattr(self.agent, "stop_live"):
+                self.agent.stop_live()
+            if live is not None:
+                pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": "live screen",
+                                "gate": "allow", "note": f"{live.frames_sent} frame(s) streamed, {live.tokens} tokens"})
         flush()
         self.router.ledger = Ledger(self.ledger_path, machine=self.name)   # idle keep-alive rows stay local, not under this task
         self.client.finish(tid, {"success": out["success"], "result": out})

@@ -119,6 +119,7 @@
       <div class="stat"><div class="n" id="mModel">0</div><div class="l">Model steps</div></div>
       <div class="stat"><div class="n" id="mFree">0</div><div class="l">Free steps</div></div>
       <div class="stat"><div class="n" id="mBlocked">0</div><div class="l">Blocked</div></div>
+      <div class="stat"><div class="n" id="mLive">–</div><div class="l">Live $/min</div></div>
     </div>
   </section>
 
@@ -271,11 +272,25 @@ function renderTips(list) {
       <div class="model">${esc(t.served_model || "")} · ${fmtCost(t.cost_usd)}</div></div>`).join("");
 }
 
-function renderTasks(ts) {
+function firstActionMs(tid, ledger) {
+  let tSubmit = null, tAction = null;
+  for (const r of (ledger || [])) {
+    if (r.task_id !== tid) continue;
+    const tm = r.timing || {};
+    if (tm.t_submit) tSubmit = tm.t_submit;
+    if (tm.t_first_action) tAction = tm.t_first_action;
+  }
+  return (tSubmit && tAction) ? Math.round((tAction - tSubmit) * 1000) : null;
+}
+function renderTasks(ts, ledger) {
   const box = document.getElementById("tasks");
   if (!ts.length) { box.innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
-  box.innerHTML = ts.slice(0, 8).map(t => `
-    <div class="taskrow"><span>${esc(t.intent)}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`).join("");
+  box.innerHTML = ts.slice(0, 8).map(t => {
+    const ms = firstActionMs(t.id, ledger);
+    const fa = ms == null ? "" : `<span class="model" title="measured: first action minus the dispatcher accepting the task">first action ${(ms / 1000).toFixed(2)} s</span>`;
+    return `
+    <div class="taskrow"><span>${esc(t.intent)} ${fa}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`;
+  }).join("");
 }
 
 function renderDetail(state) {
@@ -309,7 +324,14 @@ function render(state) {
   renderApprovals(state.approvals);
   renderSteps(state.ledger);
   renderTips(state.tips || []);
-  renderTasks(state.tasks);
+  renderTasks(state.tasks, state.ledger);
+  const lv = (state.summary || {}).live || {};
+  const liveTile = document.getElementById("mLive");
+  if (liveTile) {
+    liveTile.textContent = lv.per_minute_usd != null ? fmtCost(lv.per_minute_usd) : "–";
+    liveTile.title = lv.frames ? `${lv.frames} live frame(s), ${lv.tokens} tokens over ${lv.span_s} s; list price from config/prices.toml` :
+      "Live mode streams changed screen frames while a task runs (screens without text)";
+  }
   const ft = document.getElementById("fleetTotal");
   if (ft) {
     const steps = (s.model_steps || 0) + (s.free_steps || 0) + (s.blocked || 0);
