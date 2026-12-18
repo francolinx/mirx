@@ -24,8 +24,9 @@ LOOP12-LOOP45+. All numbers are Practice Office / local Notepad-Calculator-Paint
   never followed); Calculator by typed expression (allow-listed keys); planner may answer `done "cannot: ..."`; progress check when
   work repeats; approval cards name the target element; plain-language phone errors; mic button.
 - Fixed bugs found today: RESULTS.md writers dropped later sections (restored from git); suite and demo fleet shared port 8770 and
-  skill/stop files (now separate); loop guards were skipped for stepwise planners; partial dollar sums.
-- 127 offline/marked tests pass.
+  skill/stop files (now separate); loop guards were skipped for stepwise planners; partial dollar sums; and (LOOP61)
+  the save-path guard ignored SplitButton-type Open/Save buttons - it now fails closed for any confirming control.
+- 129 offline/marked tests pass.
 
 **Needs you:** try the cockpit mic with a real microphone (only tested with a fake recognizer); record the demo video from
 docs/DEMO_SCRIPT.md; Mac/Linux/iPhone/Dota real runs as before. The stray file
