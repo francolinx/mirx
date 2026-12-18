@@ -27,3 +27,10 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    injection task (open a file with hostile text in gedit) is blocked: gedit's "Open" button opens a
    GTK file chooser whose file-name field only appears with ctrl+L, so the agent fails closed on it.
    Meanwhile the agent refuses the chord cleanly (reported in RESULTS.md) and Save As works.
+
+5. Coach tips as cards in the phone cockpit: the dispatcher has no card kind for "coach tip" (only
+   approval cards and meeting drafts via `POST /api/drafts`, which would sit in the approval queue as
+   fake approvals). Please add a small endpoint/table for one-way tip cards shown in the cockpit
+   (e.g. `POST /api/tips` with `{source, clock, text, served_model, cost_usd}`) if the demo needs
+   them on the phone. Meanwhile the Spark coach page (`scripts/linux/coach_page.py`) shows the latest
+   tip, intent, clock and per-call model/cost by itself, and the tips are in `runs/dota_coach_page.jsonl`.

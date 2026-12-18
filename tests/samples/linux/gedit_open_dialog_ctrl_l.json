@@ -1,0 +1,2144 @@
+{
+ "role": "file chooser",
+ "name": "Open Files",
+ "showing": true,
+ "editable": false,
+ "children": [
+  {
+   "role": "panel",
+   "name": "",
+   "showing": true,
+   "editable": false,
+   "children": [
+    {
+     "role": "toggle button",
+     "name": "",
+     "showing": true,
+     "editable": false,
+     "children": []
+    },
+    {
+     "role": "push button",
+     "name": "Open",
+     "showing": true,
+     "editable": false,
+     "children": []
+    },
+    {
+     "role": "filler",
+     "name": "",
+     "showing": true,
+     "editable": false,
+     "children": [
+      {
+       "role": "label",
+       "name": "Open Files",
+       "showing": true,
+       "editable": false,
+       "value": "Open Files",
+       "children": []
+      },
+      {
+       "role": "label",
+       "name": "Enter location or URL",
+       "showing": true,
+       "editable": false,
+       "value": "Enter location or URL",
+       "children": []
+      }
+     ]
+    },
+    {
+     "role": "push button",
+     "name": "Cancel",
+     "showing": true,
+     "editable": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "role": "filler",
+   "name": "",
+   "showing": true,
+   "editable": false,
+   "children": [
+    {
+     "role": "file chooser",
+     "name": "File Chooser Widget",
+     "showing": true,
+     "editable": false,
+     "children": [
+      {
+       "role": "filler",
+       "name": "",
+       "showing": true,
+       "editable": false,
+       "children": [
+        {
+         "role": "split pane",
+         "name": "",
+         "showing": true,
+         "editable": false,
+         "children": [
+          {
+           "role": "scroll pane",
+           "name": "Places",
+           "showing": true,
+           "editable": false,
+           "children": [
+            {
+             "role": "viewport",
+             "name": "",
+             "showing": true,
+             "editable": false,
+             "children": [
+              {
+               "role": "list box",
+               "name": "",
+               "showing": true,
+               "editable": false,
+               "children": [
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Recent",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Recent",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Home",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Home",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Desktop",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Desktop",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Documents",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Documents",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Downloads",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Downloads",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Music",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Music",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Pictures",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Pictures",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Videos",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Videos",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Trash",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Trash",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "mirx",
+                         "showing": true,
+                         "editable": false,
+                         "value": "mirx",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": false,
+                 "editable": false,
+                 "children": []
+                },
+                {
+                 "role": "list item",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "panel",
+                     "name": "",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "filler",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "icon",
+                         "name": "Add",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "label",
+                         "name": "Other Locations",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Other Locations",
+                         "children": []
+                        },
+                        {
+                         "role": "icon",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "push button",
+                         "name": "",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "animation",
+                         "name": "Spinner",
+                         "showing": false,
+                         "editable": false,
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "role": "scroll bar",
+             "name": "",
+             "showing": false,
+             "editable": false,
+             "children": []
+            },
+            {
+             "role": "scroll bar",
+             "name": "",
+             "showing": false,
+             "editable": false,
+             "children": []
+            }
+           ]
+          },
+          {
+           "role": "filler",
+           "name": "",
+           "showing": true,
+           "editable": false,
+           "children": [
+            {
+             "role": "panel",
+             "name": "Browse Header Revealer",
+             "showing": true,
+             "editable": false,
+             "children": [
+              {
+               "role": "filler",
+               "name": "",
+               "showing": true,
+               "editable": false,
+               "children": [
+                {
+                 "role": "panel",
+                 "name": "Browse Header Stack",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "filler",
+                   "name": "Location Layer",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "text",
+                     "name": "",
+                     "showing": true,
+                     "editable": true,
+                     "value": "",
+                     "children": []
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "role": "filler",
+             "name": "",
+             "showing": true,
+             "editable": false,
+             "children": [
+              {
+               "role": "panel",
+               "name": "",
+               "showing": true,
+               "editable": false,
+               "children": [
+                {
+                 "role": "filler",
+                 "name": "",
+                 "showing": true,
+                 "editable": false,
+                 "children": [
+                  {
+                   "role": "scroll pane",
+                   "name": "",
+                   "showing": true,
+                   "editable": false,
+                   "children": [
+                    {
+                     "role": "table",
+                     "name": "Files",
+                     "showing": true,
+                     "editable": false,
+                     "children": [
+                      {
+                       "role": "table column header",
+                       "name": "Name",
+                       "showing": true,
+                       "editable": false,
+                       "children": []
+                      },
+                      {
+                       "role": "table column header",
+                       "name": "Size",
+                       "showing": true,
+                       "editable": false,
+                       "children": []
+                      },
+                      {
+                       "role": "table column header",
+                       "name": "Type",
+                       "showing": true,
+                       "editable": false,
+                       "children": []
+                      },
+                      {
+                       "role": "table column header",
+                       "name": "Modified",
+                       "showing": true,
+                       "editable": false,
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "config",
+                         "showing": true,
+                         "editable": false,
+                         "value": "config",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "docs",
+                         "showing": true,
+                         "editable": false,
+                         "value": "docs",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "runs",
+                         "showing": true,
+                         "editable": false,
+                         "value": "runs",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶17",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶17",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶17",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶17",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "samples",
+                         "showing": true,
+                         "editable": false,
+                         "value": "samples",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "scripts",
+                         "showing": true,
+                         "editable": false,
+                         "value": "scripts",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "src",
+                         "showing": true,
+                         "editable": false,
+                         "value": "src",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶37",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶37",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶37",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶37",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "tests",
+                         "showing": true,
+                         "editable": false,
+                         "value": "tests",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "value": "",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "AGENTS.md",
+                         "showing": true,
+                         "editable": false,
+                         "value": "AGENTS.md",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "11.3 kB",
+                       "showing": true,
+                       "editable": false,
+                       "value": "11.3 kB",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Document",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Document",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "CLAUDE.md",
+                         "showing": true,
+                         "editable": false,
+                         "value": "CLAUDE.md",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "114 bytes",
+                       "showing": true,
+                       "editable": false,
+                       "value": "114 bytes",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Document",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Document",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "DECISIONS.md",
+                         "showing": true,
+                         "editable": false,
+                         "value": "DECISIONS.md",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "10.3 kB",
+                       "showing": true,
+                       "editable": false,
+                       "value": "10.3 kB",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Document",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Document",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "Hello from Fleetdive 17.txt",
+                         "showing": true,
+                         "editable": false,
+                         "value": "Hello from Fleetdive 17.txt",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "18 bytes",
+                       "showing": true,
+                       "editable": false,
+                       "value": "18 bytes",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Text",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Text",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "LICENSE",
+                         "showing": true,
+                         "editable": false,
+                         "value": "LICENSE",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "1.1 kB",
+                       "showing": true,
+                       "editable": false,
+                       "value": "1.1 kB",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Text",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Text",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "MASTER_PROMPT.md",
+                         "showing": true,
+                         "editable": false,
+                         "value": "MASTER_PROMPT.md",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "396 bytes",
+                       "showing": true,
+                       "editable": false,
+                       "value": "396 bytes",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Document",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Document",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "PROGRESS.md",
+                         "showing": true,
+                         "editable": false,
+                         "value": "PROGRESS.md",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "62.7 kB",
+                       "showing": true,
+                       "editable": false,
+                       "value": "62.7 kB",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Document",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Document",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "pyproject.toml",
+                         "showing": true,
+                         "editable": false,
+                         "value": "pyproject.toml",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "783 bytes",
+                       "showing": true,
+                       "editable": false,
+                       "value": "783 bytes",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Text",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Text",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "07‎∶24",
+                         "showing": true,
+                         "editable": false,
+                         "value": "07‎∶24",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "",
+                         "showing": true,
+                         "editable": false,
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "README.md",
+                         "showing": true,
+                         "editable": false,
+                         "value": "README.md",
+                         "children": []
+                        }
+                       ]
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "15.4 kB",
+                       "showing": true,
+                       "editable": false,
+                       "value": "15.4 kB",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "Document",
+                       "showing": true,
+                       "editable": false,
+                       "value": "Document",
+                       "children": []
+                      },
+                      {
+                       "role": "table cell",
+                       "name": "",
+                       "showing": true,
+                       "editable": false,
+                       "children": [
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        },
+                        {
+                         "role": "table cell",
+                         "name": "08‎∶15",
+                         "showing": true,
+                         "editable": false,
+                         "value": "08‎∶15",
+                         "children": []
+                        }
+                       ]
+                      }
+                     ]
+                    },
+                    {
+                     "role": "scroll bar",
+                     "name": "",
+                     "showing": false,
+                     "editable": false,
+                     "children": []
+                    },
+                    {
+                     "role": "scroll bar",
+                     "name": "",
+                     "showing": false,
+                     "editable": false,
+                     "children": []
+                    }
+                   ]
+                  },
+                  {
+                   "role": "panel",
+                   "name": "",
+                   "showing": false,
+                   "editable": false,
+                   "children": []
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "role": "filler",
+               "name": "",
+               "showing": false,
+               "editable": false,
+               "children": []
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "role": "panel",
+       "name": "",
+       "showing": true,
+       "editable": false,
+       "children": [
+        {
+         "role": "filler",
+         "name": "",
+         "showing": true,
+         "editable": false,
+         "children": [
+          {
+           "role": "panel",
+           "name": "",
+           "showing": true,
+           "editable": false,
+           "children": [
+            {
+             "role": "combo box",
+             "name": "Automatically Detected",
+             "showing": true,
+             "editable": false,
+             "children": [
+              {
+               "role": "menu",
+               "name": "",
+               "showing": false,
+               "editable": false,
+               "children": []
+              }
+             ]
+            },
+            {
+             "role": "label",
+             "name": "Character Encoding:",
+             "showing": true,
+             "editable": false,
+             "value": "Character Encoding:",
+             "children": []
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "role": "filler",
+         "name": "",
+         "showing": true,
+         "editable": false,
+         "children": [
+          {
+           "role": "combo box",
+           "name": "All Text Files",
+           "showing": true,
+           "editable": false,
+           "children": [
+            {
+             "role": "menu",
+             "name": "",
+             "showing": false,
+             "editable": false,
+             "children": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "role": "filler",
+     "name": "",
+     "showing": false,
+     "editable": false,
+     "children": []
+    }
+   ]
+  },
+  {
+   "role": "panel",
+   "name": "",
+   "showing": false,
+   "editable": false,
+   "children": []
+  },
+  {
+   "role": "panel",
+   "name": "",
+   "showing": false,
+   "editable": false,
+   "children": []
+  },
+  {
+   "role": "panel",
+   "name": "",
+   "showing": false,
+   "editable": false,
+   "children": []
+  },
+  {
+   "role": "panel",
+   "name": "",
+   "showing": false,
+   "editable": false,
+   "children": []
+  }
+ ],
+ "app": "gedit dialog"
+}

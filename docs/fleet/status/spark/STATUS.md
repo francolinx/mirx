@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S07 (see git log)
+last_commit: SLOOP19 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 161 passed, 2 skipped, 1 failed on full run excluding test_windows*.py (the failure imports WindowsAgent on Linux; REQUESTS #1); tests/linux offline 21 passed
-tests_marked: linux desktop 6 passed; conformance (linux) 8 passed
+tests_offline: 207 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 30 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 35 passed
 ready_to_merge: yes
-requests_open: 4
+requests_open: 1
 
 # Spark builder status
 
@@ -34,21 +34,71 @@ requests_open: 4
 - S07 desktop tasks: `src/mirx/evals/tasks_linux.py` (l01-l03 tuning, l04-l05 held-out) and
   `scripts/linux/run_linux_tasks.py`; tuning 2/3 (l01 flaky from planner prompt, REQUESTS #3),
   held-out 1/2 (l05 blocked on ctrl+o, REQUESTS #4).
+- S08 fleet of one: `scripts/linux/fleet_of_one.py` PASS (linux + browser runners through a local
+  dispatcher, never-do blocked on both, approval asked and denied); `scripts/fleet_check.py` PASS.
+- S09 Dota coach without the game: `scripts/linux/dota_spark.py` ran coach (7 tips kept, 0 rejected),
+  bridge (3 model calls, 0 fallbacks, median 1.17 s) and review (validator passed) on simulated data;
+  coach page `scripts/linux/coach_page.py` smoke-tested live; `docs/SETUP_DOTA.md` rewritten for the
+  Spark. Tips-to-cockpit cards need a hub endpoint (REQUESTS #5).
+
+- S10 picture mode on the Practice Phone: 5/8 picture vs 0/8 text (live `auto`, Practice Phone canvas).
+- S11 time to first action: browser 10/10 per condition, best median 1,004 ms (condition 5), p90 1,137 ms;
+  Linux desktop 4/4, median 1,842 ms.
+- S12 `docs/SETUP_SPARK.md` rewritten as the steps tested on this Spark (X11, darkstar, pyatspi deb
+  copy, Playwright Chromium, tests, fleet, Dota pointer).
 
 ## In progress
 
-- S08 fleet of one.
+- Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
+  task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
+  Next cycle: SLOOP20.
 
 ## Blockers
 
-- `tests/test_windows.py`, `tests/test_windows_guards.py` and one cockpit test import WindowsAgent on
-  Linux (REQUESTS #1).
-- `suite._machine_tasks` does not load `tasks_linux` on Python 3.12 (REQUESTS #2); workaround script in
-  `scripts/linux/`.
+- None. Hub H08 (merged SLOOP01) answered REQUESTS #1-#4. Open request: #5 (coach tips as phone cards).
+
+## Loop cycles
+
+- SLOOP01: merged H08-H12; full suite 204 passed, 18 skipped; dialog walk finds the ctrl+l location
+  entry; Linux tuning 3/3 and held-out 2/2 through the real suite (live `auto`).
+- SLOOP02: conformance 3x stable (8/8 each, ~20-22 s); added send/delete/pay ownership refusal tests and
+  empty-observe test (tests/linux offline 30 passed). Main unchanged (no new hub commits).
+- SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
+- SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
+- SLOOP19: coach page tolerates sparse GSI posts ({} and clock-only) without breaking /status or /;
+  test added (tests/linux/test_dota_coach_page.py 5 passed); main unchanged.
+- SLOOP18: held-out Linux tasks 2/2 (seventh consecutive; tokens/task 6,464, median 13.95 s).
+- SLOOP17: refusal tests for `type` on a non-Textbox and on a non-editable Textbox (tests/linux offline
+  30 passed); main unchanged, no hub tips endpoint yet.
+- SLOOP16: fleet of one re-run after hub H05-H12 merge: PASS (linux done, browser done, both never-do
+  blocked, approval asked and denied); main unchanged.
+- SLOOP15: held-out Linux tasks 2/2 (sixth consecutive; tokens/task 6,290.5, median 11.48 s).
+- SLOOP14: added offline test that the Lua stub only talks to 127.0.0.1 and names all six intents
+  (tests/test_dota.py 10 passed); main unchanged.
+- SLOOP13: `scripts/secret_scan.py`: 1 .env secret value checked against history, 0 hits; restored a
+  test-generated change to hub-owned docs/figures/cockpit_fleet_390.png.
+- SLOOP12: held-out Linux tasks 2/2 (fifth consecutive; tokens/task 5,669, median 12.73 s).
+- SLOOP11: coach page rendered in Playwright at 1280x720 (screenshot runs/coach_page.png); readable
+  tip/intent/clock/call table; hero shown with display name; tests 4 passed.
+- SLOOP10: l01 stability 3/3 after H08 prompt fix (was flaky before).
+- SLOOP09: held-out Linux tasks 2/2 (fourth consecutive; tokens/task 4,445.5, median 11.38 s).
+- SLOOP08: full suite `pytest -q tests` 207 passed, 18 skipped; main unchanged.
+- SLOOP07: added marked desktop test that key-code-like text (`a{ENTER}b~c+d^e%f(g)[h]`) and its path are
+  saved literally by gedit through the dialog (passed in 10.77 s); `tests/linux -m linux` 7 passed.
+- SLOOP06: held-out Linux tasks 2/2 again (third consecutive; tokens/task 4,373.5, median 10.23 s).
+- SLOOP04: coach page live smoke on synthetic posts: 8 posts -> 6 calls, $0.001764 total, 0.8-1.1 s per call,
+  /status answered in 2-32 ms; page shows tip, intent, clock, per-call model/cost.
 
 ## Needs Franco
 
 - (optional) `sudo apt install python3-pyatspi` so a fresh venv does not need the deb copy; not required.
+- Join the real fleet from this Spark: in `.env` set `FLEET_URL=<the hub's Tailscale Serve https URL>`
+  and a non-empty `FLEET_TOKEN=<the same token the hub uses>` (the token is currently empty in `.env`),
+  then run:
+  `.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url "$FLEET_URL"`
+  (and for the browser runner: `--agent browser --name spark-browser --url "$FLEET_URL" --office-url http://127.0.0.1:8770`).
+- Dota with the game open: follow `docs/SETUP_DOTA.md` sections 2-4 (GSI cfg in the game's
+  `gamestate_integration` folder, Lua stub in the bot script, local lobby with bots).
 
 ## Resume note
 

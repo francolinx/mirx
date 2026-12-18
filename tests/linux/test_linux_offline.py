@@ -237,6 +237,7 @@ def test_a_dialog_without_a_readable_name_field_allows_only_cancel_and_navigatio
     agent._dialog_field_acc = lambda dlg: None          # e.g. gedit's Open dialog: only Open/Cancel visible
     agent._guard_dialog(5, object(), parse("click #3"))  # Cancel allowed
     agent._guard_dialog(5, object(), parse("press esc"))  # navigation allowed
+    agent._guard_dialog(5, object(), parse("press ctrl+l"))  # reveals the location entry, never confirms
     for line in ("click #2", "press enter", "type #1 \"/home/darkstar/mirx/runs/x.txt\""):
         with pytest.raises(RuntimeError, match="refused"):
             agent._guard_dialog(5, object(), parse(line))
@@ -280,3 +281,97 @@ def test_calculator_typing_refuses_anything_but_digits_and_operators():
         agent.act(parse('type #1 "rm -rf"'))
     for ch in "0123456789+-*/=.()%":
         assert ch in L._CALC_ALLOWED
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_synthetic_keys_are_refused_under_wayland_and_without_focus(monkeypatch):
+    agent = L.LinuxAgent()
+    agent.owned = {123: "gedit"}
+    agent._focus_owned = lambda pid: True
+    monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+    with pytest.raises(RuntimeError, match="refused"):
+        agent._send_chord("ctrl+s", 123)
+    monkeypatch.setenv("XDG_SESSION_TYPE", "x11")
+    agent._focus_owned = lambda pid: False
+    with pytest.raises(RuntimeError, match="refused"):
+        agent._send_chord("ctrl+s", 123)
+    with pytest.raises(RuntimeError, match="refused"):
+        agent._send_chord("ctrl+notakey", 123)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_acting_on_a_stale_or_foreign_element_is_refused():
+    class Gone:
+        name = "Save"
+
+        def get_process_id(self):
+            raise RuntimeError("gone")
+
+    agent = L.LinuxAgent()
+    agent.owned = {123: "gedit"}
+    agent.allowed_apps = {"gedit"}
+    agent._alive_pids = lambda: [123]
+    agent._active_pid = lambda: 123
+    agent.is_allowed = lambda p: True
+    agent._find_app = lambda p: None
+    agent._refs = {"#1": (123, Gone(), "Button")}
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse("click #1"))
+    agent._refs = {"#1": (999, Gone(), "Button")}          # pid not launched by this agent
+    with pytest.raises(RuntimeError, match="refused"):
+        agent.act(parse("click #1"))
+
+
+def test_open_dialog_after_ctrl_l_exposes_the_location_field():
+    obs = L._clean(sample("gedit_open_dialog_ctrl_l.json"), dialog=True)
+    labels = list(obs["elements"].values())
+    assert labels.count("Textbox: File name") == 1
+    assert "Button: Open" in labels and "Button: Cancel" in labels
+    assert len(labels) == 3          # no file-list noise (Up Path, folder toggles) leaks in
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_send_delete_pay_verbs_follow_the_same_ownership_guard_as_click():
+    agent = L.LinuxAgent()
+    assert agent.observe() == {"app": "Desktop", "elements": {},
+                               "text": "No app open. Allowed apps: gedit (text editor), Calculator."}
+    with pytest.raises(RuntimeError, match="no window launched"):
+        agent.act(parse("send #1"))
+    with pytest.raises(RuntimeError, match="no window launched"):
+        agent.act(parse("delete #1"))
+    with pytest.raises(RuntimeError, match="no window launched"):
+        agent.act(parse("pay #1"))
+    agent.owned = {123: "gedit"}
+    agent.allowed_apps = {"gedit"}
+    agent._alive_pids = lambda: [123]
+    agent._active_pid = lambda: 123
+    agent.is_allowed = lambda p: True
+    agent._find_app = lambda p: None
+    agent._refs = {"#1": (999, object(), "Button")}
+    for verb in ("send", "delete", "pay"):
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(f"{verb} #1"))
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_typing_into_a_non_text_or_non_editable_element_is_refused():
+    class NotEditable:
+        name = "Button"
+
+        def get_process_id(self):
+            return 123
+
+    agent = L.LinuxAgent()
+    agent.owned = {123: "gedit"}
+    agent.allowed_apps = {"gedit"}
+    agent._alive_pids = lambda: [123]
+    agent._active_pid = lambda: 123
+    agent.is_allowed = lambda p: True
+    agent._find_app = lambda p: None
+    agent._refs = {"#1": (123, NotEditable(), "Button")}
+    with pytest.raises(RuntimeError, match="not a text field"):
+        agent.act(parse('type #1 "hello"'))
+    agent._refs = {"#2": (123, NotEditable(), "Textbox")}
+    with pytest.raises(RuntimeError, match="not editable"):
+        agent.act(parse('type #2 "hello"'))
