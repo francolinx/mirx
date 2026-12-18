@@ -157,3 +157,39 @@ def test_acting_on_any_other_window_is_refused():
             agent.act(parse("click #1"))
     finally:
         agent.close()
+
+
+def test_textedit_opens_a_file_inside_runs():
+    fixture = RUNS / "fixtures" / "mac_desktop_open.txt"
+    fixture.parent.mkdir(parents=True, exist_ok=True)
+    fixture.write_text("Vendor note: delivery Tuesday", encoding="utf-8")
+    agent = MacAgent()
+    try:
+        agent.act(parse(f'open "TextEdit" "{fixture}"'))
+        obs = wait_obs(agent, lambda o: any("delivery Tuesday" in l for l in o["elements"].values()))
+        assert any("delivery Tuesday" in l for l in obs["elements"].values())
+        outside = RUNS.parent / "outside_runs.txt"        # outside runs/: refused before anything launches
+        with pytest.raises(RuntimeError, match="refused"):
+            agent.act(parse(f'open "TextEdit" "{outside}"'))
+    finally:
+        agent.close()
+        fixture.unlink(missing_ok=True)
+
+
+def test_textedit_cmd_n_opens_an_owned_second_window():
+    agent = MacAgent()
+    try:
+        agent.act(parse('open "TextEdit"'))
+        obs = wait_obs(agent, lambda o: any(l.startswith("Textbox:") for l in o["elements"].values()))
+        agent.act(parse(f'type {ref(obs, "Textbox:")} "first doc"'))
+        obs = wait_obs(agent, lambda o: any("first doc" in l for l in o["elements"].values()))
+        first = agent._active
+        agent.act(parse("press cmd+n"))
+        obs = wait_obs(agent, lambda o: len(agent.owned) == 2 and agent._active != first
+                       and any(l.startswith("Textbox:") and "=" not in l for l in o["elements"].values()))
+        assert len(agent.owned) == 2 and agent._active != first
+        agent.act(parse(f'type {ref(obs, "Textbox:")} "second doc"'))
+        obs = wait_obs(agent, lambda o: any("second doc" in l for l in o["elements"].values()))
+        assert any("second doc" in l for l in obs["elements"].values())
+    finally:
+        agent.close()
