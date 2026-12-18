@@ -352,3 +352,26 @@ def test_send_delete_pay_verbs_follow_the_same_ownership_guard_as_click():
     for verb in ("send", "delete", "pay"):
         with pytest.raises(RuntimeError, match="refused"):
             agent.act(parse(f"{verb} #1"))
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
+def test_typing_into_a_non_text_or_non_editable_element_is_refused():
+    class NotEditable:
+        name = "Button"
+
+        def get_process_id(self):
+            return 123
+
+    agent = L.LinuxAgent()
+    agent.owned = {123: "gedit"}
+    agent.allowed_apps = {"gedit"}
+    agent._alive_pids = lambda: [123]
+    agent._active_pid = lambda: 123
+    agent.is_allowed = lambda p: True
+    agent._find_app = lambda p: None
+    agent._refs = {"#1": (123, NotEditable(), "Button")}
+    with pytest.raises(RuntimeError, match="not a text field"):
+        agent.act(parse('type #1 "hello"'))
+    agent._refs = {"#2": (123, NotEditable(), "Textbox")}
+    with pytest.raises(RuntimeError, match="not editable"):
+        agent.act(parse('type #2 "hello"'))
