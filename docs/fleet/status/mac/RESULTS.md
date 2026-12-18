@@ -309,3 +309,15 @@ and the folder from the navigation).
   not tuned on.
 - Tuning before this change in the same cycle (3 runs): 3/4, 3/4, 4/4 (t54 1/3, t55 3/3, t56 3/3,
   t57 3/3).
+
+## MLOOP14 — merge main b78b977; tuning 12/12; navigation made robust (2026-12-18 ~12:40–12:50 EST)
+
+- Merged `origin/main` at b78b977 (HLOOP33–34; hub merged mac MLOOP10; browser live capture fix).
+  No new NOTES_FOR_MAC.md entries.
+- Tuning 3 runs after MLOOP13 (before this merge): **4/4, 4/4, 4/4** — tokens/task 5608 / 7093.8 /
+  10258.5, median wall 4.29 / 4.96 / 4.63 s (t54 3/3, t55 3/3, t56 3/3, t57 3/3).
+- One flaky failure appeared under load: the save-panel navigation used fixed sleeps and could
+  check the Where popup during a transient state. Navigation now settles after each press and
+  polls every step (`_wait_for`), and the desktop save test polls up to 5 s for the saved file.
+  Real suites run twice: 14 passed each; full `tests/mac/ tests/conformance/` **92 passed**;
+  offline `-m "not mac"` **253 passed, 79 skipped, 16 deselected**.

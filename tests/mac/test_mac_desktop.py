@@ -85,7 +85,9 @@ def test_textedit_types_and_saves_a_note_inside_runs():
         agent.act(parse(f'type {ref(obs, "Textbox: Save As")} "{target}"'))
         obs = agent.observe()
         agent.act(parse(f'click {ref(obs, "Button: Save")}'))
-        time.sleep(1.2)
+        end = time.time() + 5.0
+        while time.time() < end and not (target.exists() and target.read_text(encoding="utf-8").strip() == "Mirx note 42"):
+            time.sleep(0.1)
         assert target.exists() and target.read_text(encoding="utf-8").strip() == "Mirx note 42"
     finally:
         agent.close()
