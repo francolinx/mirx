@@ -1,0 +1,70 @@
+{
+  "role": "AXWindow",
+  "subrole": "AXStandardWindow",
+  "title": "Untitled",
+  "identifier": "_NS:31",
+  "children": [
+    {
+      "role": "AXScrollArea",
+      "identifier": "_NS:8",
+      "children": [
+        {
+          "role": "AXTextArea",
+          "identifier": "First Text View",
+          "children": []
+        },
+        {
+          "role": "AXScrollBar",
+          "identifier": "_NS:24",
+          "value": "0.18518517911434174",
+          "enabled": false,
+          "children": []
+        },
+        {
+          "role": "AXScrollBar",
+          "identifier": "_NS:27",
+          "value": "0.0",
+          "enabled": false,
+          "children": []
+        }
+      ]
+    },
+    {
+      "role": "AXButton",
+      "subrole": "AXCloseButton",
+      "children": []
+    },
+    {
+      "role": "AXButton",
+      "subrole": "AXFullScreenButton",
+      "children": [
+        {
+          "role": "AXGroup",
+          "children": [
+            {
+              "role": "AXGroup",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "AXButton",
+      "subrole": "AXMinimizeButton",
+      "children": []
+    },
+    {
+      "role": "AXMenuButton",
+      "description": "document actions",
+      "enabled": false,
+      "children": []
+    },
+    {
+      "role": "AXStaticText",
+      "value": "Untitled",
+      "children": []
+    }
+  ],
+  "source": "recorded on Mac Mini M4, macOS 27.3, 2026-12-18 from a window MacAgent launched itself"
+}

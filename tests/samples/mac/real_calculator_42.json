@@ -1,0 +1,227 @@
+{
+  "role": "AXWindow",
+  "subrole": "AXStandardWindow",
+  "title": "Calculator",
+  "identifier": "main",
+  "children": [
+    {
+      "role": "AXGroup",
+      "subrole": "AXHostingView",
+      "children": [
+        {
+          "role": "AXSplitGroup",
+          "identifier": "main, SidebarNavigationSplitView",
+          "children": [
+            {
+              "role": "AXSplitter",
+              "value": "-1.0",
+              "enabled": false,
+              "children": []
+            },
+            {
+              "role": "AXGroup",
+              "subrole": "AXHostingView",
+              "children": [
+                {
+                  "role": "AXGroup",
+                  "identifier": "CalculatorKeypadView",
+                  "children": [
+                    {
+                      "role": "AXScrollArea",
+                      "subrole": "AXScrollAreaAutoFocus",
+                      "identifier": "StandardResultView",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "description": "Last Expression",
+                          "value": "17 + 25",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "role": "AXScrollArea",
+                      "subrole": "AXScrollAreaAutoFocus",
+                      "identifier": "StandardInputView;value:42",
+                      "children": [
+                        {
+                          "role": "AXStaticText",
+                          "description": "Edit field",
+                          "value": "42",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Delete",
+                      "identifier": "Delete",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "All Clear",
+                      "identifier": "AllClear",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Percent",
+                      "identifier": "Percent",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Divide",
+                      "identifier": "Divide",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "7",
+                      "identifier": "Seven",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "8",
+                      "identifier": "Eight",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "9",
+                      "identifier": "Nine",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Multiply",
+                      "identifier": "Multiply",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "4",
+                      "identifier": "Four",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "5",
+                      "identifier": "Five",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "6",
+                      "identifier": "Six",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Subtract",
+                      "identifier": "Subtract",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "1",
+                      "identifier": "One",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "2",
+                      "identifier": "Two",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "3",
+                      "identifier": "Three",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Add",
+                      "identifier": "Add",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Change Sign",
+                      "identifier": "Negate",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "0",
+                      "identifier": "Zero",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Point",
+                      "identifier": "Decimal",
+                      "children": []
+                    },
+                    {
+                      "role": "AXButton",
+                      "description": "Equals",
+                      "identifier": "Equals",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "AXToolbar",
+      "children": [
+        {
+          "role": "AXButton",
+          "description": "Show Sidebar",
+          "children": []
+        },
+        {
+          "role": "AXButton",
+          "description": "Mode",
+          "identifier": "Mode: basic; unitConversion: false",
+          "children": []
+        }
+      ]
+    },
+    {
+      "role": "AXButton",
+      "subrole": "AXCloseButton",
+      "children": []
+    },
+    {
+      "role": "AXButton",
+      "subrole": "AXZoomButton",
+      "enabled": false,
+      "children": [
+        {
+          "role": "AXGroup",
+          "children": [
+            {
+              "role": "AXGroup",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "AXButton",
+      "subrole": "AXMinimizeButton",
+      "children": []
+    }
+  ],
+  "source": "recorded on Mac Mini M4, macOS 27.3, 2026-12-18 from a window MacAgent launched itself"
+}
