@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S45 (see git log)
+last_commit: S46 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 244 passed, 100 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 245 passed, 104 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 57 passed
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,10 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S46: merged HLOOP39 (main 0babab2; mac desktop first-action work, no Spark requests in NOTES_FOR_SPARK).
+  Full suite 245 passed, 104 skipped; sim e2e re-check PASS (3 model calls 0.87-1.21 s, 3 cached);
+  live desktop re-check PASS (cost/min $0.0436, typed text seen).
 
 - S00 preflight: aarch64 Ubuntu 24.04.5, Linux 7.0.0-1025-nvidia, Python 3.12.3, hostname spark-23a1.
   Desktop session: X11, DISPLAY=:1, ubuntu:GNOME, user `darkstar` (Franco explicitly allowed real
@@ -186,4 +190,4 @@ requests_open: 0
 
 Dota bridge (S35-S36, S40-S41), live mode on Linux (S37-S39) done; REQUESTS all answered. Next: keep
 the loop — merge main between packages, read NOTES_FOR_SPARK, held-out Linux tasks every third cycle
-(next SLOOP/S42), watch for hub requests; never start Steam or Dota.
+(next S48), watch for hub requests; never start Steam or Dota.

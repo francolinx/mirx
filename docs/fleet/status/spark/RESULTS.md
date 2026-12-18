@@ -379,3 +379,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live
   `auto`): **2/2 passed**; tokens/task 4,980; median wall 10.93 s (l04 3,028 / 8.9 s; l05 6,932 /
   12.96 s). Fifteenth consecutive 2/2 on the held-out pair.
+
+## S46: merge HLOOP39, re-checks (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (HLOOP39, 0babab2; mac desktop first-action 1,292 ms median, 6/6). No Spark
+  requests in NOTES_FOR_SPARK.
+- Full suite: 245 passed, 104 skipped (`.venv/bin/python -m pytest -q tests`; mac-marked tests skip on Linux).
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18784 --strategy-interval 5 --tick 2 --ticks 6`
+  (live `auto`): **DOTA BRIDGE E2E: PASS**; 3 model calls (farm, farm, farm; 0.869-1.205 s) and 3 cached.
+- `.venv/bin/python scripts/linux/live_desktop.py`: **LIVE DESKTOP: PASS**; 2 frames, 2 ledger rows,
+  cost/frame $0.001326, cost/min $0.04361 (extrapolated), typed text seen, 3.65 s.

@@ -26,3 +26,4 @@ One line per choice made without asking: date and time, what, why.
 - 2026-12-18 11:24 — Linux live-mode capture uses `xwd -id <active window>` (window contents only), not a full-screen grab, after checking `_NET_WM_PID` == an owned allow-listed pid; a frame that cannot be verified or decoded is dropped (fail closed).
 - 2026-12-18 11:26 — Linux LiveStream uses a 64x64 change grid (hub default 16x16 missed one typed line in gedit: max cell delta 0.004 vs 0.067 at 64). Cost per minute for the 3.85 s run is an extrapolation and is labelled so.
 - 2026-12-18 11:28 — Filed REQUESTS #7: hub runner never passes its router to `make_agent`, so live mode cannot start under the fleet runner until `agent.router` is wired; tested directly with `LinuxAgent(router=...)`.
+- 2026-12-18 13:20 — After the HLOOP39 merge, re-ran the Dota simulator e2e and Linux live desktop checks (both PASS) before starting new work; no code changes this package.
