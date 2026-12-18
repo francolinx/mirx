@@ -100,6 +100,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP47 | No new machine commits. | RESULTS summary table gains a live-mode row (laptop, Spark, Mac measured frames/tokens/cost). | - |
 | HLOOP46 | No new machine commits. | Summary for Franco refreshed for the afternoon state (priority change applied, live mode, voice ttfa 869-973 ms, Mac and Spark merged). | - |
 | HLOOP45 | No new machine commits. | Rubric scored 94/100 (user 35, technical 30, demo 24, docs 5). | - |
 | HLOOP44 | No new machine commits. | Five-runner rehearsal re-run after all merges with live mode: **FLEET DEMO CHECK PASS**, all five done in 16.5 s; browser ledgers show live-frame rows (2 each); live figure refreshed. | - |
