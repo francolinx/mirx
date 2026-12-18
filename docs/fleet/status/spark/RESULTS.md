@@ -373,3 +373,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
   `auto`): **DOTA BRIDGE E2E: PASS**; 4 model calls (farm, farm, farm, retreat; 0.884-1.410 s) and
   4 cached answers; tips still produced (game_state in progress).
 - `.venv/bin/python -m pytest -q tests/conformance/test_conformance.py -m linux`: 8 passed (20.73 s).
+
+## S45: held-out Linux tasks fifteenth check (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live
+  `auto`): **2/2 passed**; tokens/task 4,980; median wall 10.93 s (l04 3,028 / 8.9 s; l05 6,932 /
+  12.96 s). Fifteenth consecutive 2/2 on the held-out pair.
