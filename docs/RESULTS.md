@@ -139,30 +139,30 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`. Tasks answe
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-18 12:18:16. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-18 12:49:25. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 11 | 92% | 8249.1 | 4.21 | 71 | $0.004667 |
+| heldout | 12 | 11 | 92% | 8486.7 | 5.25 | 74 | $0.005063 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.051334 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.055696 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
 
-Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
+Served models seen: `deepseek-v4p1-flash-1214-ultrafast`, `kimi-k3p1-pro-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 4 | 4699 | 4.78 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 6 | 10411 | 3.68 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 3 | 3572 | 3.57 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 14 | 21855 | 11.72 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 9 | 14150 | 6.1 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 5 | 7684 | 4.26 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 5 | 6244 | 3.47 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h08 | pass | browser | instant | 0 | 0 | 1.05 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 1 | 1048 | 1.05 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h10 | pass | browser | planner | 5 | 7456 | 4.17 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 9 | 11237 | 9.22 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | FAIL | browser | planner | 10 | 10633 | 10.83 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: tapping Delete Zoe did not remove the message |
+| h01 | pass | browser | planner | 4 | 4867 | 5.25 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 9 | 13760 | 8.92 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 4 | 7270 | 3.6 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 12 | 19565 | 10.53 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 5 | 7095 | 4.17 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 5 | 6519 | 4.55 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 6 | 7731 | 5.29 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 0 | 0 | 1.08 |  | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 2 | 4894 | 1.08 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h10 | pass | browser | planner | 8 | 10990 | 5.26 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 8 | 7681 | 10.12 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | FAIL | browser | planner | 11 | 11468 | 10.73 | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro-ultrafast |  |
 
 ---
 
@@ -797,7 +797,8 @@ Machine: **Mac Mini M4** (macOS 27.3, arm64, sandbox user treated as `fleet`), 2
 | Picture mode vs text mode, Practice Phone (8 tasks, synthetic canvas) | `.venv/bin/python scripts/mac/picture_mode_mac.py --port 8795` | picture 4/8 (10,348.9 tokens/task, $0.012528 per successful task, median 13.60 s), text 0/8 (10,488 tokens/task); the Mac window-capture provider is unit-tested and probed live on a Calculator window |
 | Mac desktop tasks, live `auto` | `.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57 --no-write` (and held-out h11, h12) | tuning 3/4, 4/4, 4/4 over three runs (t54 2/3 before the planner line fix, t55-t57 3/3); held-out 1/2, 1/2, 0/2: h11 (open an existing file in TextEdit) blocked by the `cmd+o` guard (hub answer: `open "TextEdit" "<path inside runs/>"`), h12 2/3 |
 | Time to first action on the Mac, browser tasks (100 runs over the 5 conditions) | `scripts/first_action.py` pattern on the Mac | medians 1494 / 1445 / 1109 / 1026 / 1104 ms (as before -> observe early), 100/100 success |
-| Time to first action on the Mac, desktop tasks | `.venv/bin/python scripts/mac/first_action_desktop_mac.py` | first run: 5/6 succeeded, median 2,112 ms, p90 4,242 ms; after MLOOP10 trimmed fixed sleeps (launch ~650 ms for Calculator, ~385 ms TextEdit): median about 1,565 ms, 11/12 ok over 12 runs (browser tasks on the same Mac 1,104 ms median) |
+| Time to first action on the Mac, desktop tasks | `.venv/bin/python scripts/mac/first_action_desktop_mac.py` | first run: 5/6, median 2,112 ms, p90 4,242 ms; after MLOOP10 trimmed sleeps: median about 1,565 ms, 11/12; MLOOP15 re-run: **6/6, median 1,488 ms, p90 1,812 ms** (browser tasks on the same Mac 1,104 ms median) |
+| Mac held-out desktop tasks (h11, h12) repeated (MLOOP15) | `.venv/bin/python -m mirx.evals.suite --set heldout --only h11,h12 --no-write` | 1/2, 0/2, 1/2 across three runs (h12 passes; h11 - opening an existing file in TextEdit - still fails on planner behavior; never tuned on) |
 | Mac desktop tasks after MLOOP13 (save panel shows the full path it will write) | `.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57` | t54 3/3 (11-16 s), held-out h12 3/3; h11 (open an existing file) still 0/3 on planner behavior (hub answer: `open "TextEdit" "<path inside runs/>"`, mac to implement in mac.py) |
 | Live mode probe on a real Calculator window | `MacAgent(router=..., observe="image")` + `start_live` | 1 frame streamed: 2,123 tokens, $0.00215508, 0 errors |
 
