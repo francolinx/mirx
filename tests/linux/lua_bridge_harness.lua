@@ -38,6 +38,8 @@ HTTPRequest = function(url, method, body, headers)
     return next_reply()
 end
 
+local http_stub = HTTPRequest
+
 -- Dota's Lua resolves require(GetScriptDirectory() .. "/name") to the bots folder; emulate that.
 local real_require = require
 function require(name)
@@ -179,5 +181,23 @@ near(UpdateRoamDesire()[1], 0.0, "no io keeps retreat roam")
 near(UpdateFarmLaneDesires()[1], 0.8, "no io keeps retreat farm")
 io = io_saved
 os.remove(tmp)
+
+-- 14. GetGameTime missing: the bot's own GetGameTime drives the state clock and the 5 s rate limit
+HTTPRequest = http_stub
+http_mode = "reply"
+GetGameTime = nil
+GetBot = function() return { GetGameTime = function() return now end, GetTeam = function() return team end } end
+now = 230
+replies = { '{"intent":"group"}' }
+local before14 = #calls
+near(UpdateRoamDesire()[1], 1.0, "bot clock drives the call")
+eq(#calls, before14 + 1, "one call with bot clock")
+has(calls[#calls].body, '"clock":230', "bot clock in state")
+now = 234
+UpdateRoamDesire()
+eq(#calls, before14 + 1, "rate limited under 5 s with bot clock")
+now = 236
+UpdateRoamDesire()
+eq(#calls, before14 + 2, "calls again after 5 s with bot clock")
 
 print("LUA BRIDGE OK: " .. #calls .. " HTTP calls checked")
