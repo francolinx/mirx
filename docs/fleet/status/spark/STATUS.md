@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP21 (see git log)
+last_commit: SLOOP22 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 210 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 30 passed
@@ -51,7 +51,7 @@ requests_open: 1
 
 - Spark loop: merge `main` each cycle, read `NOTES_FOR_SPARK.md`, then pick from failing/flaky Linux
   task, guard without a refusal test, coach page, setup docs; every third cycle run held-out Linux tasks.
-  Next cycle: SLOOP22.
+  Next cycle: SLOOP23.
 
 ## Blockers
 
@@ -65,6 +65,8 @@ requests_open: 1
   empty-observe test (tests/linux offline 30 passed). Main unchanged (no new hub commits).
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
+- SLOOP22: `scripts/linux/run_linux_tasks.py --set tuning --only l02` still passes (tokens 2,777, 5.13 s);
+  main unchanged.
 - SLOOP21: held-out Linux tasks 2/2 (eighth consecutive; tokens/task 5,735.5, median 10.77 s).
 - SLOOP20: full suite `pytest -q tests` 210 passed, 18 skipped; main unchanged.
 - SLOOP19: coach page tolerates sparse GSI posts ({} and clock-only) without breaking /status or /;
