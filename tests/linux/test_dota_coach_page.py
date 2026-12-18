@@ -105,3 +105,15 @@ def test_status_endpoint_and_bridge_auth(tmp_path):
     st = client.get("/status").json()
     assert st["clock"] == 30 and st["posts"] == 1
     assert "gsi-tok" not in json.dumps(st) and "bot-tok" not in json.dumps(st)
+
+
+def test_gsi_post_with_missing_fields_does_not_break_the_page(tmp_path):
+    from fastapi.testclient import TestClient
+    svc, store, strat = make_service(tmp_path)
+    app = coach_page.build_app("gsi-tok", "bot-tok", svc, store, strat)
+    client = TestClient(app)
+    assert client.post("/gsi?token=gsi-tok", json={}).status_code == 200
+    assert client.post("/gsi?token=gsi-tok", json={"map": {"clock_time": 5}}).status_code == 200
+    st = client.get("/status").json()
+    assert st["clock"] == 5 and st["intent"] == "farm"       # default intent before any call
+    assert client.get("/").status_code == 200
