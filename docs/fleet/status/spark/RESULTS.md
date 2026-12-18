@@ -271,3 +271,49 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Tests: `tests/linux/test_dota_bridge_e2e.py` 6 passed (sync `/intent`, decision history, cached
   no-decision, sim intent effects, Lua stub field match, in-process end-to-end); full suite 226 passed,
   18 skipped.
+
+## S36: Dota one command, exact game paths, coach page readout (2026-12-18, spark-23a1)
+
+- `scripts/linux/dota_start.py --check` on this Spark: Steam library
+  `/home/darkstar/snap/steam/common/.local/share/Steam`; Dota folder
+  `.../steamapps/common/dota 2 beta/game/dota`; `cfg/` exists, `cfg/gamestate_integration` missing;
+  `scripts/vscripts/bots_example` present (8 Valve example files), `scripts/vscripts/bots` missing.
+  Exact commands written into `docs/SETUP_DOTA.md`.
+- One command live check (port 18782, `--strategy-interval 4`, random in-memory tokens, 8 synthetic
+  bot ticks + GSI posts, live `auto`): banner shows placeholders only, no token in `/status`;
+  4 model decisions (farm, farm, farm, retreat) + 4 cached, latencies 0.903-1.204 s, median 0.906 s;
+  page in Playwright 1280x800: intent `retreat`, clock `13:30`, "Decision speed 0.90 s / 0.91 s",
+  decisions table with per-decision latency; screenshot `runs/coach_page_decisions.png`, status
+  `runs/coach_page_status.json`.
+- `dota_start.py --sim --port 18783` (live `auto`): PASS.
+- Fixed `LiveCoach.should_ask`: `min_interval_s` was ignored (tips could fire on every key event);
+  now at most one tip per interval (test added).
+- Tests: `tests/linux/test_dota_start.py` 5 passed, `test_dota_bridge_e2e.py` 7 passed; full suite
+  232 passed, 18 skipped.
+
+## S37: live mode on Linux (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/live_desktop.py` (real gedit launched by the agent, live
+  `auto` through `Router`, `mirx.agents.frames.LiveStream` -> `observe_image`). Result: **LIVE
+  DESKTOP: PASS**; output `runs/live_desktop.json`, ledger `runs/live_desktop.jsonl`.
+- Capture: `xwd -id <active xid> -silent` only after `_NET_WM_PID` of the active X window equals an
+  owned, allow-listed pid (fail closed otherwise; never a full-screen grab). Window 952x799.
+- Numbers: 2 frames captured and sent (first at 1.97 s, second 1.85 s after typing a line), 2,974
+  tokens, $0.002239 total, $0.001119 per frame, $0.034886/min extrapolated from the 3.85 s window,
+  0 errors, served `deepseek-v4p1-flash-1214-ultrafast`; `observe()` still returned the text
+  observation with the typed line.
+- Change gate: hub's 16x16 grid missed a typed line in gedit (max cell delta 0.004; 0.016 at 32);
+  Linux live uses size=64 (max cell delta 0.067).
+- Tests: `tests/linux/test_linux_live.py` 8 passed (XWD decode, pid-checked XID, fail-closed
+  capture, disabled/no-router, streamed frames through a fake router, close stops the thread); full
+  suite 242 passed, 18 skipped; marked desktop 7 passed; conformance 8 passed.
+
+## S38: live mode on Linux through the runner and dispatcher (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/live_fleet_check.py` (local dispatcher 127.0.0.1:18766,
+  `Runner` + `LinuxAgent(router=...)` via `agent_factory`, task "Open Calculator and compute 17 + 25.",
+  live `auto`). Result: **LIVE FLEET CHECK: PASS**; output `runs/live_fleet.json`.
+- Task `done`/success in 7.09 s; 2 live frame rows, 3,693 tokens, $0.003652, served
+  `deepseek-v4p1-flash-1214-ultrafast`; gate note "2 frame(s) streamed, 3693 tokens"; dispatcher
+  `/api/summary` live tile: frames 2, tokens 3,693, cost $0.00365196, span 2.5 s, $0.08864/min
+  (extrapolated from a 2.5 s span).

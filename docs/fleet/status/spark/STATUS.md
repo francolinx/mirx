@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S35 (see git log)
+last_commit: S38 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 226 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 36 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 41 passed
+tests_offline: 242 passed, 18 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores); tests/linux offline 50 passed
+tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 55 passed
 ready_to_merge: yes
-requests_open: 0
+requests_open: 1
 
 # Spark builder status
 
@@ -53,6 +53,26 @@ requests_open: 0
   plays a simulated bot match (GSI posts + `/intent` + intents applied to gold/towers/heroes) with
   live `auto`: PASS, 4 model decisions + 4 cached, median 1.112 s, 0 fallbacks, page shows intent,
   clock and decision latency.
+- S36 Dota real-game readiness: `scripts/linux/dota_start.py` one command (`--check`, `--print-config`,
+  `--sim`, default starts receiver+bridge+page); found the installed game on this Spark (snap Steam,
+  `.../dota 2 beta/game/dota`), exact paths in `docs/SETUP_DOTA.md`; `strategy_bridge.lua` rewritten
+  against the installed Valve bot API examples (`bots_example/`) with guarded getters and a
+  `transport()` hook; new `team_desires.lua` drop-in mapping the six intents to Valve's five desire
+  functions; coach page verified in Playwright (`runs/coach_page_decisions.png`: intent, clock 13:30,
+  decision speed 0.90 s / 0.91 s, per-decision table); fixed `LiveCoach.should_ask` to enforce
+  `min_interval_s` (tips were not rate-limited before).
+- S37 live mode on Linux: `LinuxAgent(router=..., live=...)` with `start_live` / `stop_live` /
+  `_live_capture`: `xwd -id <xid>` on the active window only, after checking `_NET_WM_PID` equals an
+  owned allow-listed pid (fail closed, never a full-screen grab), pure-Python XWD->PNG; LiveStream
+  with a 64x64 grid so typing one line counts as a change. Live run `scripts/linux/live_desktop.py`
+  (real gedit, live `auto`): PASS, 2 frames sent (initial + after typing), 2,974 tokens, $0.002239
+  ($0.001119/frame), 3.85 s, served deepseek-v4p1-flash-1214-ultrafast; text observation still used.
+  REQUESTS #7 filed: runner does not pass its router to the agent, so live mode is off under the
+  fleet runner until hub wires `agent.router`.
+- S38 live mode through the real runner + dispatcher (`scripts/linux/live_fleet_check.py`): PASS —
+  Calculator task done in 7.09 s, 2 live frames streamed (3,693 tokens, $0.003652), "live screen"
+  gate row, dispatcher `/api/summary` live tile frames=2 $0.08864/min (2.5 s span); `SETUP_SPARK.md`
+  section 8 added.
 
 ## In progress
 
@@ -74,6 +94,10 @@ requests_open: 0
 - SLOOP03: held-out Linux tasks 2/2 passed again (l04 8.53 s, l05 16.95 s; tokens/task 5,640.5).
 - SLOOP05: SETUP_SPARK updated for hub H08 (no pytest ignores, open-file works, suite loads tasks_linux).
 - SLOOP34: merged HLOOP18-HLOOP20 (held-out 12/12 on hub); full suite re-run green.
+- S36 (package): full suite 232 passed, 18 skipped.
+- S37 (package): merged HLOOP25-HLOOP28; full suite 242 passed, 18 skipped; marked desktop 7 and
+  conformance 8 passed.
+- S38 (package): live runner check PASS; full suite unchanged (242 passed, 18 skipped).
 - S35 (package): merged HLOOP21-HLOOP24 (Franco's priority change: Dota bridge first on Spark, then
   live mode on Linux); full suite 226 passed, 18 skipped.
 - SLOOP33: held-out Linux tasks 2/2 (twelfth consecutive; tokens/task 5,991.5, median 11.7 s).
@@ -131,7 +155,6 @@ requests_open: 0
 
 ## Resume note
 
-Priority now: S36 (Dota one command `scripts/linux/dota_start.py`, exact bot-script and GSI config
-paths in docs/SETUP_DOTA.md, coach page showing strategy/clock/decision latency verified with a
-Playwright screenshot), then S37 live mode on Linux (owned-window capture for LinuxAgent through
-`mirx.agents.frames.LiveStream`). Never start Steam or Dota.
+Dota bridge packages S35-S36 and live mode on Linux (S37-S38) are done. Next: keep the loop — merge
+main between packages, read NOTES_FOR_SPARK; held-out Linux tasks re-check due (last SLOOP33); watch
+REQUESTS #7; never start Steam or Dota.

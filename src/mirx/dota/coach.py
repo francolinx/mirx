@@ -6,6 +6,8 @@ item, player or number not in the facts is dropped (and counted in the ledger), 
 
 from __future__ import annotations
 
+import time
+
 import json
 import re
 from dataclasses import dataclass, field
@@ -114,6 +116,8 @@ class LiveCoach:
 
     def should_ask(self, cur: dict) -> bool:
         self.posts += 1
+        if self.last_tip_at is not None and time.time() - self.last_tip_at < self.min_interval_s:
+            return False                      # never more than one tip per min_interval_s
         if self.last_tip_at is None:
             return True
         if self.posts % self.every_n_posts == 0:
@@ -143,5 +147,5 @@ class LiveCoach:
                                note=f"tip rejected: unknown facts {bad[:5]}" if tip else "tip rejected: empty")
             return None
         self.stats.tips += 1
-        self.last_tip_at = __import__("time").time()
+        self.last_tip_at = time.time()
         return tip

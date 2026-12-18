@@ -139,3 +139,20 @@ def test_simulated_match_end_to_end_through_the_page_app():
         assert "gsi-tok" not in json.dumps(st) and "bot-tok" not in json.dumps(st)
         html = c.get("/").text
         assert "Strategy decisions" in html and "Decision speed" in html and "came back" in html
+
+
+def test_live_coach_keeps_at_most_one_tip_per_min_interval():
+    import tempfile
+    from mirx.dota import coach, gsi_sim
+    with tempfile.TemporaryDirectory() as td:
+        led = Ledger(pathlib.Path(td) / "l.jsonl", machine="test")
+        router = FakeRouter(led, ["buy Tango now; 900 gold unspent at 30s."] * 2)
+        live = coach.LiveCoach(router, led, min_interval_s=60.0, every_n_posts=1)
+        store = gsi.StateStore()
+        post = gsi_sim.synthetic_match()[1]          # clock 30, 900 gold
+        first = live.on_state(store.update(post))
+        second = live.on_state(store.update(post))
+        assert first and second is None and live.stats.tips == 1 and len(router.answers) == 1
+        live.last_tip_at = 0.0                       # pretend a minute passed
+        third = live.on_state(store.update(post))
+        assert third and live.stats.tips == 2
