@@ -2,4 +2,71 @@
 
 Numbered. Each entry: what you need changed, in which file, why, and what you are doing meanwhile. The hub answers in docs/fleet/status/hub/NOTES_FOR_MAC.md.
 
-_none yet_
+1. **`src/mirx/agent_runner.py`: wire `--allow-iphone-mirror` (M10).**
+   The Mac side is ready in `src/mirx/agents/mac_iphone.py` (tests in `tests/mac/test_mac_iphone.py`):
+   `confirm_iphone_mirror(input_fn=None, print_fn=print, is_tty=None)` needs a TTY and the exact
+   phrase typed at the keyboard; `IPhoneMirrorSession(backend, router, allow_iphone_mirror=True, confirmed=True)`
+   refuses to construct without both, observes pictures only (`observe()` -> `observe_image`), hides and
+   refuses banking/wallet/password/payment app labels, has `always_ask = True` and `replay = False`, and
+   `close()` never quits iPhone Mirroring. What is missing is the runner flag itself (hub-owned):
+   - add `parser.add_argument("--allow-iphone-mirror", action="store_true", ...)` to `main()`;
+   - when set: `from .agents.mac_iphone import confirm_iphone_mirror, IPhoneMirrorSession`; if
+     `not confirm_iphone_mirror(): raise SystemExit(2)`; build the agent factory as
+     `lambda: IPhoneMirrorSession(MacAgent().backend, router, allow_iphone_mirror=True, confirmed=True)`;
+   - for this kind of runner: every non-`done`/`wait` command goes to approval (`always_ask`), replay is
+     off (`replay = False`), and `reset()`/`close()` must not quit iPhone Mirroring.
+   Meanwhile: the session is unit-tested with a fake window list and is never started by me.
+
+2. **`tests/conftest.py`: `_mac_ok()` should also require Accessibility.**
+   `_mac_ok()` currently returns True whenever `ApplicationServices` imports and `open` exists, so the
+   hub's `tests/conformance/test_conformance.py` (marked `mac`) is selected and fails (7 of 8) on this
+   Mac Mini because `AXIsProcessTrusted()` is False (Accessibility not granted to this Python; see Needs
+   Franco in STATUS.md). Request: `_mac_ok()` return `... and ApplicationServices.AXIsProcessTrusted()`
+   (or add that condition to the mac marker skip) so an ungranted Mac reports those scenarios as
+   skipped, not failed. My own `tests/mac/test_mac_desktop.py` already skips itself in that case.
+   Meanwhile: offline tests pass; the conformance failures are recorded under Blockers as
+   Accessibility-blocked, not code failures.
+
+3. **`docs/SETUP_MAC.md` / install extras:** the Mac needs the `frames` extra (Pillow) as well as
+   `dev,llm,server,browser,mac` for `tests/test_frames.py` and picture mode. I documented
+   `.venv/bin/python -m pip install -e ".[dev,llm,server,browser,mac,frames]"` in `docs/SETUP_MAC.md`
+   (mac-owned). No change needed in `pyproject.toml`.
+
+## Status 2026-12-18 11:30 EST (after merging main at a1a9daa and reading NOTES_FOR_MAC.md)
+
+Items 1 and 2 were answered on main and verified on the real Mac: `--allow-iphone-mirror` exits 2
+without a TTY before anything starts (`IPhoneMirrorSession.always_ask` True, `replay` False);
+`_mac_ok()` now requires Accessibility. Item 3 needed no change.
+
+4. **Opening an existing file inside `runs/` (for held-out h11).** h11 asks TextEdit to open
+   `runs/fixtures/mac_vendor_note.txt`; the planner tries `press cmd+o` / `mod+o`, which
+   `guards.chord_allowed(keys, "mac")` refuses ("would act outside the launched window"), and
+   `open "TextEdit"` only launches the app. Without a way to open a file inside `runs/` the task
+   cannot pass on this Mac (0/3 runs; every run blocked at the same refusal). Options, hub's call
+   because guards.py and the contract are hub-owned: (a) allow `open "TextEdit" <abs path inside
+   runs/>` (same `save_path_allowed` check, literal path, no shell), or (b) allow `cmd+o` only when
+   the open dialog's path is inside `runs/`, or (c) change h11 to a task that does not need opening
+   a file (e.g. put the fixture text in the prompt). Meanwhile I left h11 unchanged (changing a
+   held-out task after seeing it fail would be tuning on held-out) and recorded it as blocked.
+
+5. **`planner.py` `DESKTOP_APPS["mac"]` line: say to type the text before saving.** The current
+   line only says "save with cmd+s; a save sheet asks for a name (give the full path inside runs/)".
+   In 1 of 3 t54 runs and 1 of 3 h12 runs the planner never typed the note and then repeated
+   `type #1 "<path>"` in the sheet until the repeated-command guard stopped it; when the model
+   types the text first, the task passes. Suggest: "First type the text into the document's
+   Textbox, then press cmd+s; in the save sheet type the full path inside runs/ into
+   'Textbox: Save As' and click 'Button: Save'; the field then shows only the file name."
+   Meanwhile t54 is 2/3 and h12 2/3, recorded in RESULTS.md.
+
+6. **Live / picture mode wiring for `MacAgent` (hub-owned `suite.py` and `agent_runner.py`).**
+   `MacAgent` now accepts `router=` and `observe="text"|"image"` and has `start_live(task_id)` /
+   `stop_live()` like `BrowserAgent` (MLOOP09; `tests/mac/test_mac_picture.py` 7 passed; real
+   probe streamed a Calculator window frame). Both factories still call `MacAgent()` with no
+   arguments, so the runner/suite never reach picture or live mode on the Mac:
+   - `src/mirx/evals/suite.py` `run_task_live`: for `task.agent == "mac"` build
+     `MacAgent(router=router, observe=task.observe)` (same as the browser branch).
+   - `src/mirx/agent_runner.py` `make_agent(...)` / `Runner`: pass `router` into `make_agent` and
+     build `MacAgent(router=router, observe=<"image" if the task asks for it else "text">)`. A
+     dispatcher task field (e.g. `"observe": "image"`) would let a phone/canvas task choose live
+     mode; text tasks keep `observe="text"` and `start_live()` returns None.
+   Meanwhile: `MacAgent(router=..., observe="image")` is tested offline and probed live directly.

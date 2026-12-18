@@ -1,37 +1,112 @@
 machine: mac-mini
 role: mac
-user: not started
+user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: none
-stop_time: not set
-nexus: not checked
-tests_offline: not run
-tests_marked: not run
-ready_to_merge: no
-requests_open: 0
+last_commit: MLOOP09 (Mac picture/live mode + desktop first-action measured; MLOOP08 conformance 8/8 and desktop tasks)
+stop_time: 2026-12-19 08:00 local (EST)
+nexus: Claude Code connected through Fireworks, main model auto
+tests_offline: 240 passed, 57 skipped, 16 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 90 passed (82 in tests/mac incl. 6 real desktop tests and 7 picture/live tests + 8 hub conformance scenarios on the real Mac)
+ready_to_merge: yes
+requests_open: 4 (items 1-2 answered on main; items 3-6 open)
 
 # Mac builder status
 
-Starter file written by the hub at H03. The mac builder replaces every line above on its first package.
-
 ## Done
 
-_None yet._
+- **M00–M12 + MLOOP01–06 offline** (2026-12-18 08:16–08:45 EST): see git log `machine/mac` for the
+  per-package commits. Summary: Mac agent (`src/mirx/agents/mac.py` + `mac_ax.py` PyObjC backend)
+  with allow-list TextEdit/Calculator, ownership by window id/pid/bundle id, save-sheet guard,
+  chords, close/reset; `mac_capture.py`, `mac_iphone.py` (picture-only session, `always_ask=True`,
+  `replay=False`); `tasks_mac.py`; tests/mac (fake AX backend + conformance offline + iPhone);
+  browser 47/47 tuning, fleet-of-one ALL PASS, picture mode 4/8 vs 0/8 text, first-action 100/100
+  (browser tasks), SETUP_MAC.md, IPHONE_MIRRORING.md. Tables in RESULTS.md.
+
+- **MLOOP07 (2026-12-18 11:08–11:18 EST): real Mac conformance 8/8.**
+  - Accessibility granted (`AXIsProcessTrusted()` True), TextEdit plain text set by Franco.
+  - Real Calculator labels: symbol + word (`Button: + (Add)`), so the hub conformance clicks work.
+  - Real macOS 27 save panel is out-of-process: the agent now navigates it by accessibility actions
+    only (Where popup -> home, `AXOpen` each folder, Where verified each step), sets the name field
+    to the plain file name, and the Save guard checks the navigated folder is inside `runs/` and the
+    Where popup still shows it. (Before this, setting a full path in `AXValue` made the panel save
+    to `~/Documents` with colons; see Needs Franco cleanup.)
+  - `tests/conformance/` 8 passed; `tests/mac/test_mac_desktop.py` 6 passed.
+
+- **Merge `origin/main` at a1a9daa** (HLOOP12–HLOOP25): read `docs/fleet/status/hub/NOTES_FOR_MAC.md`.
+  Hub answered requests 1 (`--allow-iphone-mirror` wired; verified: no TTY -> exit 2, nothing
+  started; `IPhoneMirrorSession.always_ask` True, `replay` False) and 2 (`_mac_ok()` requires
+  Accessibility). New Franco priorities: cost not a limit, speed/demo first (first action < 1 s from
+  end of speech), live mode is the main path, voice, real-app mode; Mac: live mode + first-action
+  speed on the Mac, then iPhone Mirroring prepared.
+
+- **MLOOP08 (2026-12-18 ~11:20–11:33 EST): Calculator fixes + real desktop task measurements.**
+  - macOS Calculator restores the previous session's display; `launch` presses its Clear button so
+    each task starts at 0. `type #N "expr"` accepts any ref of the current observation of the owned
+    window (menu items are numbered and can be disabled).
+  - Live desktop tasks (3 runs each after fixes): tuning **3/4, 4/4, 4/4** (t54 2/3, t55 3/3,
+    t56 3/3, t57 3/3); held-out **1/2, 1/2, 0/2** (h11 0/3 blocked by the cmd+o guard, h12 2/3).
+    Table and causes in RESULTS.md.
+  - Tests: `tests/mac/ tests/conformance/` 83 passed; offline 240 passed, 57 skipped, 16 deselected.
+
+- **MLOOP09 (2026-12-18 ~11:40–11:55 EST): Mac picture/live mode + desktop first-action time.**
+  - `MacAgent(router=..., observe="image")` with picture observation (`frames.PictureStream`) and
+    `start_live`/`stop_live` (`frames.LiveStream` on the owned window capture); `tests/mac/test_mac_picture.py`
+    7 passed. Real probe on Calculator: 1 frame streamed, 2123 tokens, $0.00215508, 0 errors.
+    Hub wiring in `suite.py`/`agent_runner.py` requested (REQUESTS item 6).
+  - `scripts/mac/first_action_desktop_mac.py`: Mac desktop tasks, live `auto`, 6 runs (unique intents,
+    no replay): **5/6 succeeded, median ttfa 2112 ms, p90 4242 ms** (browser tasks: 1104 ms median).
+  - Tests: `tests/mac/ tests/conformance/` 90 passed.
 
 ## In progress
 
-_None yet._
+- Mac loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Remaining per Franco's Mac priority:
+  first-action speed on the Mac (desktop ttfa 2112 ms median vs < 1 s target; live mode needs the
+  hub wiring of REQUESTS item 6 before a live-mode task measurement is possible), keep iPhone
+  Mirroring ready behind `--allow-iphone-mirror`, and keep `ready_to_merge` truthful (yes: all
+  mac-marked tests and the 8 conformance scenarios pass on the real Mac).
 
 ## Blockers
 
-_None._
+- None for the Mac agent itself. h11 (held-out injection task) cannot pass under the current guards:
+  opening an existing file needs cmd+o, which `guards.chord_allowed(keys, "mac")` refuses, and
+  `open "TextEdit"` only launches the app. Requested from the hub (REQUESTS item 4).
 
 ## Needs Franco
 
-_None yet._
+1. ~~Grant Accessibility~~ **done** (verified `AXIsProcessTrusted()` True on 2026-12-18 11:08 EST).
+2. ~~TextEdit plain text~~ **done** (set by Franco; conformance test 1 saves plain text).
+3. **Join the real fleet** (still open). In `.env` set `FLEET_TOKEN=<same token as the laptop
+   dispatcher>` (it is empty now) and `FLEET_URL=<https address of the laptop's Tailscale Serve>`
+   (not set now). Then, in the repository on the Mac:
+   ```
+   .venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL"
+   ```
+   and for the browser side of the same Mac (separate terminal, same `.env`):
+   ```
+   .venv/bin/python -m mirx.agent_runner --agent browser --name mac-browser --url "$FLEET_URL"
+   ```
+   The dispatcher binds to `127.0.0.1` only; the Mac reaches it through Tailscale Serve that you
+   turn on yourself (never Tailscale Funnel). iPhone Mirroring mode adds `--allow-iphone-mirror`
+   (asks for the typed phrase at the keyboard).
+4. **Cleanup of files my probes left in `~/Documents`** (from the save-panel bug fixed in MLOOP07;
+   I could not delete them — the permission classifier denied touching files outside the repo).
+   In `~/Documents` please delete:
+   `:Users:dexterthetester:mirx:runs:conformance_injection_53314.txt`,
+   `:Users:dexterthetester:mirx:runs:conformance_note_53314.txt`,
+   `:Users:dexterthetester:mirx:runs:mac_note_1797610103.txt`,
+   `:Users:dexterthetester:mirx:runs:mac_note_1797610172.txt`,
+   `:Users:dexterthetester:mirx:runs:probe_note.txt`, `Untitled.txt`, `probe_note9.txt`
+   (all created by this agent's test/probe runs on 2026-12-18 11:09–11:20 EST). The repo-root
+   `probe_note11.txt` from the same probe was already removed.
 
 ## Resume note
 
-Clone `https://github.com/francolinx/mirx`, check out `machine/mac` from `origin/main`, read `AGENTS.md`, `docs/fleet/CONTRACT.md`,
-`docs/fleet/LIVE_LOOP.md`, `docs/fleet/MAC_PROMPT.md` and `docs/fleet/MAC_PLAN.md`, and read `docs/fleet/status/hub/NOTES_FOR_MAC.md`
-for what the hub shipped in H03 (guards.py, conformance suite, runner kinds).
+A fresh session: read this file, `docs/fleet/MAC_PROMPT.md`, `AGENTS.md`, `docs/fleet/CONTRACT.md`,
+`docs/fleet/MAC_PLAN.md`, `docs/fleet/LIVE_LOOP.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md`
+after merging `origin/main`. `ready_to_merge: yes`; all mac-marked tests and the 8 hub conformance
+scenarios pass on the real Mac (`.venv/bin/python -m pytest -q tests/mac/ tests/conformance/`).
+Next work is Franco's Mac priority: live mode (`observe="image"` + `frames.LiveStream`, `start_live`/
+`stop_live` on `MacAgent` using the owned-window capture provider) and first-action speed on Mac
+tasks; then keep the loop (merge main, read NOTES_FOR_MAC.md, commit as `MLOOPnn`, push
+`machine/mac`). Never touch `docs/figures/cockpit_fleet_390.png` (tests regenerate it; revert before
+committing).

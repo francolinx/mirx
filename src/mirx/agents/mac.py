@@ -1,33 +1,110 @@
-"""macOS agent: the accessibility tree of a window this agent launched itself (PyObjC, macOS only).
+"""macOS desktop agent: the accessibility (AX) tree of windows this agent launched itself.
 
 Same allow-list design as the Windows agent: only windows launched by this agent (tracked by
-window handle and process id) from an allow-list of apps may be observed or acted on.
-Cannot be run on the Windows build machine; `tree_to_elements` is unit-tested with a recorded tree.
+window id, process id and the bundle id behind the process) from an allow-list of apps may be
+observed or acted on. The allow-list is TextEdit and Calculator, nothing else.
+
+Actions prefer accessibility actions: AXPress on buttons, menu items and checkboxes; AXValue on
+text fields and text areas when the attribute is settable. Keys, when needed, are posted to the
+owned process (CGEventPostToPid), never to the system event stream, and only for the in-app
+chords `guards.chord_allowed(keys, "mac")` allows. Pointer clicks, where there is no accessibility
+action, go to a point inside an owned window after the window is re-checked as owned.
+
+A save sheet may only confirm a path inside runs/; the path is set literally (AXValue, or unicode
+text events), so key codes cannot change it after the check. A sheet that cannot be read fails
+closed.
+
+All macOS calls go through a backend (`mac_ax.PyObjCBackend` in production, a fake in offline
+tests), so the guards and the tree conversion are tested without a desktop.
 
 Setup for Franco: docs/SETUP_MAC.md.
 """
 
 from __future__ import annotations
 
-import subprocess
+import os
+import pathlib
+import re
+import struct
 import time
 
 from ..commands import Command
+from .guards import RUNS_DIR, chord_allowed, save_path_allowed
 
-ALLOWED_APPS = {"notepad-like": "Notes", "notes": "Notes", "calculator": "Calculator", "textedit": "TextEdit",
-                "safari": "Safari", "chrome": "Google Chrome"}
-BUNDLE_IDS = {"Notes": "com.apple.Notes", "Calculator": "com.apple.calculator", "TextEdit": "com.apple.TextEdit"}
+# The allow-list: the text editor and the calculator, nothing else.
+ALLOWED_APPS = {
+    "textedit": "TextEdit", "text edit": "TextEdit", "text editor": "TextEdit", "textedit.app": "TextEdit",
+    "calculator": "Calculator", "calc": "Calculator", "calculator.app": "Calculator",
+}
+BUNDLE_IDS = {"TextEdit": "com.apple.TextEdit", "Calculator": "com.apple.calculator"}
+APP_PATHS = {"TextEdit": "/System/Applications/TextEdit.app",
+             "Calculator": "/System/Applications/Calculator.app"}
+DEFAULT_ALLOWED = ("TextEdit", "Calculator")
+
+# Same role words as the Windows agent so the planner prompt works unchanged.
 ROLE_MAP = {
     "AXButton": "Button", "AXTextField": "Textbox", "AXTextArea": "Textbox", "AXStaticText": "Text",
-    "AXLink": "Link", "AXMenuItem": "MenuItem", "AXCheckBox": "CheckBox", "AXRadioButton": "RadioButton",
-    "AXPopUpButton": "ComboBox", "AXComboBox": "ComboBox", "AXTabGroup": "TabGroup", "AXRow": "Row",
-    "AXCell": "Cell", "AXSlider": "Slider", "AXTable": "Table", "AXOutline": "Outline",
+    "AXLink": "Link", "AXMenuItem": "MenuItem", "AXMenuBarItem": "MenuItem",
+    "AXCheckBox": "CheckBox", "AXRadioButton": "RadioButton",
+    "AXPopUpButton": "ComboBox", "AXComboBox": "ComboBox", "AXMenuButton": "ComboBox",
+    "AXTabGroup": "TabGroup", "AXRow": "Row", "AXCell": "Cell", "AXSlider": "Slider",
+    "AXTable": "Table", "AXOutline": "Outline", "AXDisclosureTriangle": "Button",
+    "AXIncrementor": "Spinner",
 }
+# Roles a press/dialog is made of (a sheet is an AXSheet/AXDialog attached to the owned window).
+DIALOG_ROLES = ("AXSheet", "AXDialog")
+DECISION_BUTTONS = {"save", "cancel", "replace", "open", "don't save", "delete", "ok", "yes", "no",
+                    "stop", "continue", "discard"}
+SAFE_DIALOG_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
+
+_PRESS_ROLES = {"AXButton", "AXCheckBox", "AXRadioButton", "AXMenuItem", "AXMenuBarItem",
+                "AXPopUpButton", "AXComboBox", "AXDisclosureTriangle", "AXMenuButton"}
+_CALC_ALLOWED = set("0123456789+-*/=.()% ")
+# Calculator's AXDescription words for its keys -> the symbol the same key shows (and the same
+# word the Windows/Linux agents and the conformance tests use, e.g. "+" and "=").
+_CALC_LABELS = {"add": "+", "subtract": "-", "multiply": "*", "divide": "/", "equals": "=",
+                "point": ".", "percent": "%"}
+# character -> (shift?, keycode) for `type #N "17+25="` in Calculator, like on Windows and Linux.
+_CALC_KEYS = {"=": (0, 24), "-": (0, 27), "/": (0, 44), ".": (0, 47),
+              "+": (1, 24), "*": (1, 28), "(": (1, 25), ")": (1, 29), "%": (1, 23),
+              **{str(d): (0, k) for d, k in zip("1234567890", (18, 19, 20, 21, 23, 22, 26, 28, 25, 29))}}
 
 
-def tree_to_elements(tree: dict, max_elements: int = 120) -> dict:
-    """Convert a recorded macOS accessibility tree (nested dicts with role/title/value/children)
-    into the Mirx observation: {"app", "elements": {"#1": "Button: Save", ...}, "text"}."""
+def _clean(text) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def _png_size(png: bytes) -> tuple[int, int] | None:
+    """(width, height) from a PNG header, or None."""
+    try:
+        if png[:8] == b"\x89PNG\r\n\x1a\n" and png[12:16] == b"IHDR":
+            w, h = struct.unpack(">II", png[16:24])
+            return int(w), int(h)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _scalar(value):
+    """A plain AXValue (str/int/float) as text; AXValueRefs (position/size) and others become None."""
+    if isinstance(value, str):
+        return value[:2000]
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, (int, float)):
+        return str(value)
+    return None
+
+
+def _display_text(node: dict) -> str:
+    title = _clean(node.get("title") or node.get("description") or "")
+    return title or _clean(_scalar(node.get("value")) or "")
+
+
+def tree_to_elements(tree: dict, max_elements: int = 120, refs: dict | None = None) -> dict:
+    """Convert a recorded macOS accessibility tree (nested dicts with role/title/description/value/
+    children) into the Mirx observation: {"app", "elements": {"#1": "Button: Save", ...}, "text"}.
+    When `refs` is given, refs[ref] is set to the node's live element handle (`_el`)."""
     elements: dict[str, str] = {}
     texts: list[str] = []
 
@@ -35,98 +112,964 @@ def tree_to_elements(tree: dict, max_elements: int = 120) -> dict:
         if len(elements) >= max_elements:
             return
         role = ROLE_MAP.get(node.get("role"))
-        title = (node.get("title") or node.get("description") or "").strip()
+        title = _clean(node.get("title") or node.get("description") or "")
         value = node.get("value")
         if role == "Text":
-            if title:
-                texts.append(title)
+            shown = title or _clean(_scalar(value) or "")
+            if shown:
+                texts.append(shown)
         elif role:
             label = f"{role}: {title[:60]}" if title else f"{role}: <unnamed>"
             if role == "Textbox" and value not in (None, ""):
-                label += f" = {str(value)[:40]}"
+                label += f" = {str(value)[:60]}"
             ref = f"#{len(elements) + 1}"
             elements[ref] = label
+            if refs is not None and node.get("_el") is not None:
+                refs[ref] = node["_el"]
         for child in node.get("children") or []:
             walk(child)
 
     walk(tree)
-    return {"app": tree.get("app") or tree.get("title") or "App", "elements": elements,
-            "text": (tree.get("title") or "") + "\n" + "\n".join(dict.fromkeys(texts))[:1500]}
+    app = tree.get("app") or tree.get("title") or "App"
+    text = (tree.get("title") or "") + "\n" + "\n".join(dict.fromkeys(texts))[:1500]
+    return {"app": app, "elements": elements, "text": text}
+
+
+def _is_file_field(node: dict) -> bool:
+    if node.get("role") not in ("AXTextField", "AXTextArea"):
+        return False
+    if node.get("enabled") is False:
+        return False
+    hint = " ".join(str(node.get(k) or "") for k in ("title", "description", "identifier", "placeholder")).lower()
+    value = str(_scalar(node.get("value")) or "").lower()
+    return ("save" in hint or "name" in hint or "file" in hint or "untitled" in value
+            or value.endswith((".txt", ".rtf", ".html", ".md")))
+
+
+def _pick_file_field(fields: list[dict]) -> dict | None:
+    if not fields:
+        return None
+    for f in fields:
+        if _is_file_field(f):
+            return f
+    return fields[0]
+
+
+def _dialog_clean(tree: dict, max_elements: int = 60, refs: dict | None = None) -> dict:
+    """A save sheet/dialog: expose only the file-name field (as "Textbox: Save As") and the
+    decision buttons (Save, Cancel, Replace, ...). Everything else in the sheet is not shown."""
+    elements: dict[str, str] = {}
+    texts: list[str] = []
+    fields: list[dict] = []
+    buttons: list[dict] = []
+
+    def walk(node: dict) -> None:
+        raw = node.get("role")
+        title = _clean(node.get("title") or node.get("description") or "")
+        if raw == "AXStaticText":
+            shown = _display_text(node)
+            if shown:
+                texts.append(shown)
+        elif raw in ("AXTextField", "AXTextArea"):
+            if node.get("enabled") is not False:
+                fields.append(node)
+        elif raw in ("AXButton", "AXPopUpButton"):
+            if title.lower() in DECISION_BUTTONS:
+                buttons.append(node)
+        for child in node.get("children") or []:
+            walk(child)
+
+    walk(tree)
+    field = _pick_file_field(fields)
+    if field is not None and len(elements) < max_elements:
+        value = _clean(_scalar(field.get("value")) or "")
+        label = "Textbox: Save As" + (f" = {value[:60]}" if value else "")
+        ref = f"#{len(elements) + 1}"
+        elements[ref] = label
+        if refs is not None and field.get("_el") is not None:
+            refs[ref] = field["_el"]
+    for b in buttons:
+        if len(elements) >= max_elements:
+            break
+        title = _clean(b.get("title") or b.get("description") or "")
+        ref = f"#{len(elements) + 1}"
+        elements[ref] = f"Button: {title[:60]}"
+        if refs is not None and b.get("_el") is not None:
+            refs[ref] = b["_el"]
+    app = tree.get("app") or "App dialog"
+    return {"app": app, "elements": elements, "text": "\n".join(dict.fromkeys(texts))[:1500]}
+
+
+def _tree_find(tree: dict, role: str | None = None, identifier: str | None = None,
+               title: str | None = None) -> dict | None:
+    """First node of a dumped tree matching the given role / AXIdentifier / title."""
+    if ((role is None or tree.get("role") == role)
+            and (identifier is None or tree.get("identifier") == identifier)
+            and (title is None or _clean(tree.get("title") or tree.get("description") or "") == title)):
+        return tree
+    for child in tree.get("children") or []:
+        found = _tree_find(child, role, identifier, title)
+        if found is not None:
+            return found
+    return None
+
+
+def _calculator_display(tree: dict) -> str | None:
+    """The main Calculator display: the last numeric static text in the tree."""
+    found: list[str] = []
+
+    def walk(node: dict) -> None:
+        if node.get("role") == "AXStaticText":
+            value = _clean(_scalar(node.get("value")) or node.get("title") or "")
+            if value and re.fullmatch(r"-?[\d,]+(\.\d+)?", value):
+                found.append(value)
+        for child in node.get("children") or []:
+            walk(child)
+
+    walk(tree)
+    return found[-1] if found else None
 
 
 class MacAgent:
-    """Launch-only-what-we-started agent. Needs macOS + PyObjC (ApplicationServices)."""
+    """Launch-only-what-we-started agent on macOS. Needs PyObjC (ApplicationServices, Quartz, AppKit)."""
 
     name = "mac"
+    _sleep = staticmethod(time.sleep)          # tests replace it to run without real waits
 
-    def __init__(self, allowed_apps: tuple[str, ...] = tuple(BUNDLE_IDS)):
-        if not _is_macos():
-            raise RuntimeError("MacAgent runs only on macOS with PyObjC installed")
+    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, backend=None, router=None,
+                 observe: str = "text", live_enabled: bool = True):
+        if backend is None:                      # an injected backend (offline tests) needs no macOS
+            if not _is_macos():
+                raise RuntimeError("MacAgent runs only on macOS with PyObjC installed")
+            try:
+                from .mac_ax import PyObjCBackend
+                backend = PyObjCBackend()
+            except Exception as exc:  # noqa: BLE001
+                raise RuntimeError("MacAgent needs PyObjC (ApplicationServices, Quartz, AppKit)") from exc
+        if observe not in ("text", "image"):
+            raise ValueError("observe must be 'text' or 'image'")
+        self.backend = backend
+        self.observe_mode = observe              # "image": picture mode / live stream (no AX text)
+        self.router = router                     # needed for picture mode and live mode
+        self.live_enabled = live_enabled
+        self._live = None                        # frames.LiveStream while a task runs
+        self.last_live: dict | None = None
+        self._last_action_at = 0.0
+        self._picture = None                     # frames.PictureStream (no live stream)
+        self._ref_labels: dict[str, str] = {}    # picture-mode refs -> "Role: label at (x, y)"
+        self._picture_png: bytes | None = None
+        self._picture_wid: int | None = None
         self.allowed_apps = set(allowed_apps)
-        self.owned: dict[int, str] = {}          # AXUIElement handle (id) -> app name
+        self.owned: dict[int, str] = {}          # window id -> app name, windows we launched
         self.allowed_pids: set[int] = set()
-        self._procs: list[subprocess.Popen] = []
+        self._win_els: dict[int, object] = {}
+        self._win_pids: dict[int, int] = {}
         self._refs: dict[str, tuple[int, object, str]] = {}
+        self._ref_frames: dict[str, tuple[float, float, float, float] | None] = {}
+        self._active: int | None = None
+        self._dialog_wid: int | None = None
+        self._dialog_field: object | None = None
+        self._dialog_labels: dict[str, str] = {}
+        self._dialog_unreadable = False
+        self._sheet_el = None                    # the live AXSheet we are looking at
+        self._dialog_real = False                # macOS save panel (Where popup + browser)
+        self._dialog_dir: pathlib.Path | None = None   # folder the panel was navigated to
+
+    # ---------- launch and ownership ----------
 
     def is_allowed(self, window_id: int) -> bool:
-        return window_id in self.owned and self.owned[window_id] in self.allowed_apps
+        """True only for a window this agent launched, from the allow-list, whose process is still
+        the allow-listed app (bundle id)."""
+        app = self.owned.get(window_id)
+        if app is None or app not in self.allowed_apps:
+            return False
+        backend = getattr(self, "backend", None)
+        if backend is None:
+            return True                          # constructed without __init__ (hub unit test)
+        pid = self._win_pids.get(window_id)
+        want = BUNDLE_IDS.get(app)
+        if pid is None or pid not in self.allowed_pids or not want:
+            return False
+        return backend.bundle_id(pid) == want
 
     def launch(self, app: str) -> int:
-        key = app.strip().lower()
-        bundle = BUNDLE_IDS.get(ALLOWED_APPS.get(key, app.strip()))
-        if not bundle or ALLOWED_APPS.get(key, app.strip()) not in self.allowed_apps:
+        key = (app or "").strip().lower()
+        name = ALLOWED_APPS.get(key)
+        if not name or name not in self.allowed_apps:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
-        from ApplicationServices import AXUIElementCreateApplication, AXUIElementCopyAttributeValue  # type: ignore
-        proc = subprocess.Popen(["open", "-na", app.strip()])
-        self._procs.append(proc)
-        time.sleep(2.5)
-        import subprocess as sp
-        pid = int(sp.check_output(["pgrep", "-n", "-f", app.strip()]).decode().strip())
+        backend = self.backend
+        if not backend.trusted():
+            raise RuntimeError("refused: Accessibility permission is not granted to this Python "
+                               "(System Settings -> Privacy & Security -> Accessibility; see docs/SETUP_MAC.md)")
+        path = APP_PATHS[name] if os.path.exists(APP_PATHS[name]) else name
+        pid = backend.launch(path, BUNDLE_IDS[name])
+        if not pid:
+            raise RuntimeError(f"launched {name} but no process appeared")
+        end = time.time() + 10
+        wins: list = []
+        bundle_ok = False
+        while time.time() < end:
+            if backend.bundle_id(pid) == BUNDLE_IDS[name]:
+                bundle_ok = True
+                wins = [w for w in (backend.windows(pid) or [])
+                        if str(backend.attr(w, "AXRole") or "") == "AXWindow"]
+                if wins:
+                    break
+            self._sleep(0.25)
+        if not wins:
+            backend.terminate(pid)
+            if not bundle_ok:
+                raise RuntimeError(f"refused: the process behind the {name} window is not {name}")
+            raise RuntimeError(f"launched {name} but no {name} window appeared")
         self.allowed_pids.add(pid)
-        root = AXUIElementCreateApplication(pid)
-        windows = AXUIElementCopyAttributeValue(root, "AXWindows", None)[1]
-        h = int(id(windows[0]))
-        self.owned[h] = app.strip()
-        return h
+        wids = []
+        for i, w in enumerate(wins):
+            wid = backend.window_id(pid, w)
+            if wid is None:
+                wid = self._synthetic_wid(pid, i)
+            self.owned[wid] = name
+            self._win_els[wid] = w
+            self._win_pids[wid] = pid
+            wids.append(wid)
+        self._active = wids[-1]
+        self._sleep(0.3)
+        if name == "Calculator":
+            self._clear_calculator(self._win_els[wids[-1]])   # macOS restores the last display
+        return self._active
 
-    def _window(self, window_id: int):
-        if not self.is_allowed(window_id):
-            raise RuntimeError(f"refused: window {window_id} was not launched by this agent")
-        from ApplicationServices import AXUIElementCopyAttributeValue  # type: ignore
-        windows = AXUIElementCopyAttributeValue(self._root, "AXWindows", None)[1]
-        return windows[0]
+    def _clear_calculator(self, win_el) -> None:
+        """Press the owned Calculator's Clear button after launch: macOS Calculator restores the
+        previous session's display and expression, and each task must start from a clean 0."""
+        backend = self.backend
 
-    def observe(self) -> dict:
-        from ApplicationServices import AXUIElementCopyAttributeValue  # type: ignore
-        if not self.owned:
-            return {"app": "Desktop", "elements": {}, "text": "No app open."}
-        wid = next(iter(self.owned))
-        win = self._window(wid)
+        def find(el, depth: int = 0):
+            if el is None or depth > 8:
+                return None
+            if str(backend.attr(el, "AXRole") or "") == "AXButton":
+                label = _clean(backend.attr(el, "AXTitle") or backend.attr(el, "AXDescription") or "")
+                if label.lower() in ("clear", "all clear", "ac", "c"):
+                    return el
+            for child in backend.attr(el, "AXChildren") or []:
+                found = find(child, depth + 1)
+                if found is not None:
+                    return found
+            return None
 
-        def dump(el, depth=0):
-            role = AXUIElementCopyAttributeValue(el, "AXRole", None)[1]
-            title = AXUIElementCopyAttributeValue(el, "AXTitle", None)[1]
-            value = AXUIElementCopyAttributeValue(el, "AXValue", None)[1]
-            kids = AXUIElementCopyAttributeValue(el, "AXChildren", None)[1] or []
-            return {"role": role, "title": title, "value": value,
-                    "children": [dump(k, depth + 1) for k in list(kids)[:80]] if depth < 8 else []}
+        button = find(win_el)
+        if button is not None and backend.perform(button, "AXPress"):
+            self._sleep(0.25)
 
-        tree = dump(win)
-        tree["app"] = self.owned[wid]
-        obs = tree_to_elements(tree)
+    @staticmethod
+    def _synthetic_wid(pid: int, index: int) -> int:
+        """A stable window id when no CGWindowID could be matched (never a real CGWindowID)."""
+        return 0x40000000 + (pid & 0xFFFFF) * 16 + index
+
+    def _find_sheet(self, wid: int):
+        """The sheet/dialog attached to an owned window, or None."""
+        backend = self.backend
+        win = self._win_els.get(wid)
+        if win is None:
+            return None
+        for k in (backend.attr(win, "AXChildren") or []):
+            role = backend.attr(k, "AXRole")
+            if role is None or str(role) in DIALOG_ROLES:      # an unreadable child fails closed
+                return k
+        deeper = self._find_dialog_deeper(win, 0, 3)
+        if deeper is not None:
+            return deeper
+        pid = self._win_pids.get(wid)
+        for w in (backend.windows(pid) or []) if pid else []:
+            role = backend.attr(w, "AXRole")
+            if role is None or str(role) in DIALOG_ROLES:
+                return w
+        return None
+
+    def _find_dialog_deeper(self, el, depth: int, max_depth: int):
+        """A sheet/dialog nested inside groups of the owned window (explicit role only)."""
+        if depth >= max_depth:
+            return None
+        backend = self.backend
+        try:
+            kids = list(backend.attr(el, "AXChildren") or [])
+        except TypeError:
+            return None
+        for k in kids[:60]:
+            role = backend.attr(k, "AXRole")
+            if role is not None and str(role) in DIALOG_ROLES:
+                return k
+            if depth + 1 < max_depth:
+                found = self._find_dialog_deeper(k, depth + 1, max_depth)
+                if found is not None:
+                    return found
+        return None
+
+    def _active_wid(self) -> int:
+        alive = [w for w in self.owned if self.is_allowed(w)]
+        if not alive:
+            raise RuntimeError('refused: no window launched by this agent is open; use: open "TextEdit"')
+        for w in alive:
+            if self._find_sheet(w) is not None:
+                return w
+        return self._active if self._active in alive else alive[-1]
+
+    # ---------- observe ----------
+
+    def _dump(self, el, depth: int = 0, max_depth: int = 10, max_children: int = 120) -> dict | None:
+        backend = self.backend
+        role = backend.attr(el, "AXRole")
+        if role is None:
+            return None
+        node: dict = {"role": str(role), "_el": el}
+        for key, attr in (("subrole", "AXSubrole"), ("title", "AXTitle"), ("description", "AXDescription"),
+                          ("identifier", "AXIdentifier")):
+            v = backend.attr(el, attr)
+            if v not in (None, ""):
+                node[key] = str(v)
+        value = _scalar(backend.attr(el, "AXValue"))
+        if value not in (None, ""):
+            node["value"] = value
+        if backend.attr(el, "AXEnabled") is False:
+            node["enabled"] = False
+        if depth < max_depth:
+            try:
+                kids = list(backend.attr(el, "AXChildren") or [])
+            except TypeError:
+                kids = []
+            children = []
+            for k in kids[:max_children]:
+                n = self._dump(k, depth + 1, max_depth, max_children)
+                if n is not None:
+                    children.append(n)
+            node["children"] = children
+        return node
+
+    # ---------- picture mode and live mode (observe="image") ----------
+
+    def _picture_window(self) -> int | None:
+        """The owned window a picture observation is taken from: the active one if alive."""
+        alive = [w for w in self.owned if self.is_allowed(w)]
+        if not alive:
+            return None
+        return self._active if self._active in alive else alive[-1]
+
+    def _live_capture(self) -> bytes | None:
+        """Called from the live thread: PNG of the owned window this agent launched (CGWindowID)."""
+        wid = self._picture_window()
+        if wid is None:
+            return None
+        return self.backend.capture_window(wid)
+
+    def start_live(self, task_id: str | None = None):
+        """Live mode: while a task runs, stream changed frames of the owned window to Nexus
+        (frames.LiveStream: newest frame only, change gate, one image call at a time). Picture
+        screens only, like the browser agent; on a text screen this returns None."""
+        if not self.live_enabled or self.observe_mode != "image" or self.router is None:
+            return None
+        if self._live is not None and self._live.running:
+            return self._live
+        from .frames import LiveStream
+        self._live = LiveStream(self.router, self._live_capture, task_id=task_id).start()
+        return self._live
+
+    def stop_live(self) -> None:
+        live = self._live
+        if live is not None:
+            live.stop()
+            self.last_live = {"frames_captured": live.frames_captured, "frames_sent": live.frames_sent,
+                              "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
+            self._live = None
+
+    def _observe_image(self) -> dict:
+        """Picture mode: a PNG of the owned window -> change gate -> at most one observe_image call
+        (through the router, `auto`). In live mode the newest streamed observation taken after the
+        last action is used instead, so observation latency hides behind the planner's own call."""
+        wid = self._picture_window()
+        if wid is None:
+            return {"app": "Desktop", "elements": {},
+                    "text": "No app open. Allowed apps: TextEdit, Calculator."}
+        if self._live is not None and self._live.running:
+            end = time.time() + 2.5
+            while time.time() < end:
+                obs = self._live.fresh(after=self._last_action_at)
+                if obs is not None:
+                    self._ref_labels = dict(obs.get("elements") or {})
+                    self._picture_wid = wid
+                    self._picture_png = None
+                    return dict(obs, picture=True)
+                time.sleep(0.03)
+        if self._picture is None:
+            if self.router is None:
+                raise RuntimeError("picture mode needs a router for the image observation")
+            from .frames import PictureStream
+            self._picture = PictureStream(self.router)
+        from .frames import settle
+        png = settle(lambda: self.backend.capture_window(wid), max_wait=0.8, poll=0.05)
+        if png is None:
+            return {"app": self.owned.get(wid, "Mac"), "elements": {},
+                    "text": "The window could not be captured."}
+        self._picture.offer(png)
+        obs = self._picture.observe()
+        if obs is None:
+            obs = {"app": self.owned.get(wid, "Screen"), "elements": {}, "text": ""}
+        obs = dict(obs, picture=True)
+        self._ref_labels = dict(obs.get("elements") or {})
+        self._picture_png = png
+        self._picture_wid = wid
         return obs
 
+    def _picture_coords(self, ref: str) -> tuple[int, float, float]:
+        """Owned window id and window-relative point for a picture-mode element ("... at (x, y)").
+        Retina: the PNG can be larger than the window in points, so scale by window width / PNG width."""
+        label = self._ref_labels.get(ref)
+        if not label:
+            raise RuntimeError(f"no element {ref} on screen")
+        m = re.search(r"at \((-?\d+),\s*(-?\d+)\)", label)
+        if not m:
+            raise RuntimeError(f"refused: element {ref} has no coordinates")
+        px, py = float(m.group(1)), float(m.group(2))
+        wid = self._picture_wid if self._picture_wid is not None else self._picture_window()
+        if wid is None or not self.is_allowed(wid):
+            raise RuntimeError("refused: no window launched by this agent is open")
+        scale = 1.0
+        size = _png_size(self._picture_png or b"")
+        if size and size[0] > 0:
+            win_el = self._win_els.get(wid)
+            frame = self.backend.frame(win_el) if win_el is not None else None
+            if frame is not None and frame[2] > 0:
+                scale = frame[2] / float(size[0])
+        return wid, px * scale, py * scale
+
+    def _act_picture(self, cmd: Command) -> None:
+        v = cmd.verb
+        if v == "wait":
+            self._sleep(float(cmd.target or 1))
+            return
+        if v in ("done", "scroll"):
+            return
+        if v == "open":
+            # The allow-list launcher still applies in picture mode (it starts an owned window).
+            self.launch(cmd.target or "")
+            self._last_action_at = time.time()
+            return
+        if v in ("click", "send", "delete", "type", "pay"):
+            wid, x, y = self._picture_coords(cmd.target or "")
+            if not self.is_allowed(wid):
+                raise RuntimeError(f"refused: window {wid} was not launched by this agent")
+            self.click_at(wid, x, y)          # checks the point is inside the owned window
+            if v == "type":
+                pid = self._win_pids.get(wid)
+                if pid is None:
+                    raise RuntimeError("refused: the owned window has no process behind it")
+                self.backend.activate(pid)
+                self.backend.post_text(pid, cmd.text or "")
+            self._last_action_at = time.time()
+            self._sleep(0.3)
+            return
+        raise RuntimeError(f"refused: picture mode only supports click #N (and type #N \"...\"); {v!r} is not available")
+
+    def observe(self) -> dict:
+        if self.observe_mode == "image":
+            return self._observe_image()
+        backend = self.backend
+        prev_sheet = self._sheet_el
+        self._refs = {}
+        self._ref_frames = {}
+        self._dialog_wid = None
+        self._dialog_field = None
+        self._dialog_labels = {}
+        self._dialog_unreadable = False
+        self._sheet_el = None
+        self._dialog_real = False
+        alive = [w for w in self.owned if self.is_allowed(w)]
+        if not alive:
+            return {"app": "Desktop", "elements": {},
+                    "text": "No app open. Allowed apps: TextEdit, Calculator."}
+        wid, sheet = None, None
+        for w in reversed(alive):
+            s = self._find_sheet(w)
+            if s is not None:
+                wid, sheet = w, s
+                break
+        if wid is None:
+            wid = self._active if self._active in alive else alive[-1]
+        app = self.owned[wid]
+        pid = self._win_pids.get(wid)
+        if sheet is not None:
+            self._dialog_wid = wid
+            self._sheet_el = sheet
+            same_sheet = prev_sheet is not None and backend.same_element(prev_sheet, sheet)
+            if not same_sheet:
+                self._dialog_dir = None
+            tree = self._dump(sheet, 0, 8, 80)
+            if tree is None or not tree.get("children"):
+                self._dialog_unreadable = True
+                return {"app": f"{app} dialog", "elements": {},
+                        "text": "The dialog could not be read."}
+            tree["app"] = f"{app} dialog"
+            self._dialog_real = _tree_find(tree, identifier="where popup") is not None
+            refs: dict = {}
+            obs = _dialog_clean(tree, refs=refs)
+            for ref, el in refs.items():
+                label = obs["elements"][ref]
+                role = "Textbox" if label.startswith("Textbox") else "Button"
+                self._refs[ref] = (wid, el, role)
+                self._ref_frames[ref] = backend.frame(el)
+                if label.startswith("Textbox: Save As"):
+                    self._dialog_field = el
+            self._dialog_labels = dict(obs["elements"])
+            return obs
+        win_el = self._win_els.get(wid)
+        if win_el is None:
+            raise RuntimeError("refused: cannot read this window")
+        tree = self._dump(win_el, 0, 10, 120)
+        if tree is None:
+            raise RuntimeError("refused: cannot read this window")
+        if pid:
+            menu = backend.attr(backend.app_element(pid), "AXMenuBar")
+            if menu is not None:
+                mt = self._dump(menu, 0, 4, 80)
+                if mt is not None:
+                    tree["children"] = list(tree.get("children") or []) + list(mt.get("children") or [])
+        tree["app"] = app
+        refs = {}
+        obs = tree_to_elements(tree, max_elements=120, refs=refs)
+        for ref, el in refs.items():
+            role = obs["elements"][ref].split(":", 1)[0]
+            self._refs[ref] = (wid, el, role)
+            self._ref_frames[ref] = backend.frame(el)
+        if app == "Calculator":
+            # Real Calculator names its keys by word ("Add", "Equals"); show the symbol too.
+            for ref, label in list(obs["elements"].items()):
+                if not label.startswith("Button: "):
+                    continue
+                name = label[len("Button: "):]
+                sym = _CALC_LABELS.get(name.strip().lower())
+                if sym and sym not in name:
+                    obs["elements"][ref] = f"Button: {sym} ({name})"
+            shown = _calculator_display(tree)
+            if shown is not None:
+                obs["text"] += f"\nDisplay is {shown}"
+        return obs
+
+    # ---------- element lookup ----------
+
+    def _ref(self, ref: str, wid: int):
+        if ref not in self._refs:
+            raise RuntimeError(f"no element {ref} on screen")
+        w, el, role = self._refs[ref]
+        if w != wid or not self.is_allowed(w):
+            raise RuntimeError(f"refused: {ref} belongs to a window this agent did not launch")
+        if not self._still_on_screen(ref, el, role):
+            raise RuntimeError(f"refused: {ref} is no longer on the window this agent launched")
+        return el, role
+
+    def _still_on_screen(self, ref: str, el, role: str) -> bool:
+        """Re-read the element before acting: same role, still enabled, and not moved."""
+        backend = self.backend
+        ax_role = str(backend.attr(el, "AXRole") or "")
+        if not ax_role or ROLE_MAP.get(ax_role) != role:
+            return False
+        if backend.attr(el, "AXEnabled") is False:
+            return False
+        before = self._ref_frames.get(ref)
+        if before is not None and before[2] > 0 and before[3] > 0:
+            now = backend.frame(el)
+            if now is not None and (abs(now[0] - before[0]) > 8 or abs(now[1] - before[1]) > 8):
+                return False
+        return True
+
+    # ---------- acting ----------
+
     def act(self, cmd: Command) -> None:
-        raise RuntimeError("MacAgent actuation is not exercised on the Windows build machine; see docs/SETUP_MAC.md")
+        if self.observe_mode == "image":
+            self._act_picture(cmd)
+            return
+        v = cmd.verb
+        if v == "open":
+            self.launch(cmd.target or "")
+            return
+        if v == "wait":
+            self._sleep(float(cmd.target or 1))
+            return
+        if v in ("done", "scroll"):
+            return
+        if v == "goto":
+            raise RuntimeError("refused: the macOS agent has no browser; use the browser agent")
+        if v == "press" and not chord_allowed(cmd.target or "", "mac"):
+            raise RuntimeError(f"refused: {cmd.target!r} would act outside the launched window")
+        wid = self._active_wid()
+        if not self.is_allowed(wid):
+            raise RuntimeError(f"refused: window {wid} was not launched by this agent")
+        pid = self._win_pids.get(wid)
+        app = self.owned.get(wid)
+        if self._find_sheet(wid) is not None:
+            self._guard_dialog(cmd)
+            if v == "press":
+                self._send_chord(cmd.target or "", wid, pid)
+                self._sleep(0.6)
+                return
+            if v == "type":
+                el, _role = self._ref(cmd.target or "", wid)
+                if self._dialog_real:
+                    self._type_dialog_path(cmd.text or "")
+                else:
+                    self._set_text(el, pid, cmd.text or "")
+                self._sleep(0.3)
+                return
+            if v in ("click", "send", "delete", "pay"):
+                el, role = self._ref(cmd.target or "", wid)
+                self._click_element(wid, pid, el, role)
+                self._sleep(0.5 if (self._dialog_labels.get(cmd.target or "", "").lower().endswith("save")) else 0.3)
+                return
+            raise RuntimeError(f"macOS agent cannot do {v} in a dialog")
+        if v == "press":
+            self._send_chord(cmd.target or "", wid, pid)
+            self._sleep(0.6 if (cmd.target or "").strip().lower().startswith(("cmd", "mod", "command")) else 0.25)
+            return
+        if v in ("click", "send", "delete", "pay"):
+            el, role = self._ref(cmd.target or "", wid)
+            self._click_element(wid, pid, el, role)
+            self._sleep(0.5 if role == "MenuItem" else 0.3)
+            return
+        if v == "type":
+            if app == "Calculator":
+                # Calculator takes the keyboard: `type #N "17+25="` enters the whole expression.
+                # The ref only has to be an element of the current observation of this owned window
+                # (the prompt says "any Calculator button"); the keys go to the owned process.
+                target = cmd.target or ""
+                if target not in self._refs:
+                    raise RuntimeError(f"no element {target} on screen")
+                w, _el, _role = self._refs[target]
+                if w != wid or not self.is_allowed(w):
+                    raise RuntimeError(f"refused: {target} belongs to a window this agent did not launch")
+                text = cmd.text or ""
+                if not all(ch in _CALC_ALLOWED for ch in text):
+                    raise RuntimeError("Calculator only accepts digits and + - * / = . ( ) %")
+                self._send_calc_expression(pid, text)
+                self._sleep(0.35)
+                return
+            el, role = self._ref(cmd.target or "", wid)
+            if role != "Textbox":
+                raise RuntimeError(f"refused: {cmd.target} is not a text field")
+            self._set_text(el, pid, cmd.text or "")
+            self._sleep(0.3)
+            return
+        raise RuntimeError(f"macOS agent cannot do {v}")
+
+    def _click_element(self, wid: int, pid: int, el, role: str) -> None:
+        backend = self.backend
+        ax_role = str(backend.attr(el, "AXRole") or "")
+        actions = backend.actions(el) or []
+        if ax_role in _PRESS_ROLES:
+            if ("AXPress" in actions or not actions) and backend.perform(el, "AXPress"):
+                return
+        frame = backend.frame(el)
+        if frame is None or frame[2] <= 0 or frame[3] <= 0:
+            raise RuntimeError(f"cannot click {role}: no accessible action and no position")
+        # Pointer click: re-check ownership immediately before, and stay inside the owned window.
+        if not self.is_allowed(wid):
+            raise RuntimeError(f"refused: window {wid} was not launched by this agent")
+        win_el = self._win_els.get(wid)
+        win_frame = backend.frame(win_el) if win_el is not None else None
+        x, y = frame[0] + frame[2] / 2.0, frame[1] + frame[3] / 2.0
+        if win_frame is not None:
+            wx, wy, ww, wh = win_frame
+            if not (wx <= x <= wx + ww and wy <= y <= wy + wh):
+                raise RuntimeError("refused: the element is outside the window this agent launched")
+        backend.post_click(pid, x, y)
+
+    def click_at(self, window_id: int, x: float, y: float) -> None:
+        """Click a point given in an owned window's own coordinates (0,0 = its top-left, e.g. from a
+        picture observation). The point must lie inside that window; it is re-checked as owned
+        immediately before the click is posted to that window's process."""
+        if not self.is_allowed(window_id):
+            raise RuntimeError(f"refused: window {window_id} was not launched by this agent")
+        backend = self.backend
+        win_el = self._win_els.get(window_id)
+        frame = backend.frame(win_el) if win_el is not None else None
+        if frame is None:
+            raise RuntimeError("refused: cannot read the owned window's position")
+        wx, wy, ww, wh = frame
+        px, py = float(x), float(y)
+        if not (0 <= px <= ww and 0 <= py <= wh):
+            raise RuntimeError("refused: the point is outside the window this agent launched")
+        if not self.is_allowed(window_id):                 # re-check immediately before the click
+            raise RuntimeError(f"refused: window {window_id} was not launched by this agent")
+        pid = self._win_pids.get(window_id)
+        if pid is None:
+            raise RuntimeError("refused: the owned window has no process behind it")
+        backend.activate(pid)
+        backend.post_click(pid, wx + px, wy + py)
+
+    def _set_text(self, el, pid: int, text: str) -> None:
+        """Set a text field's value directly (literal text), else post unicode events to the process."""
+        backend = self.backend
+        if backend.is_settable(el, "AXValue") and backend.set_value(el, text):
+            return
+        if backend.is_settable(el, "AXFocused"):
+            backend.set_attr(el, "AXFocused", True)
+        backend.activate(pid)
+        backend.post_text(pid, text)
+
+    def _send_chord(self, keys: str, wid: int, pid: int) -> None:
+        if not chord_allowed(keys, "mac"):
+            raise RuntimeError(f"refused: {keys!r} would act outside the launched window")
+        if not self.is_allowed(wid):
+            raise RuntimeError(f"refused: window {wid} was not launched by this agent")
+        from .mac_ax import chord_key
+        kc = chord_key(keys)
+        if kc is None:
+            raise RuntimeError(f"refused: unsupported key or chord {keys!r}")
+        self.backend.activate(pid)
+        self.backend.post_key(pid, kc[0], kc[1])
+
+    def _send_calc_expression(self, pid: int, text: str) -> None:
+        from .mac_ax import _MOD_FLAGS
+        self.backend.activate(pid)
+        for ch in text.replace(" ", ""):
+            shift, code = _CALC_KEYS[ch]
+            self.backend.post_key(pid, code, _MOD_FLAGS["shift"] if shift else 0)
+            self._sleep(0.03)
+
+    # ---------- real macOS save panel (Where popup + folder browser) ----------
+
+    def _sheet_find(self, role: str | None = None, identifier: str | None = None,
+                    title: str | None = None):
+        """First live element under the open sheet matching role / AXIdentifier / title."""
+        backend = self.backend
+        if self._sheet_el is None:
+            return None
+
+        def walk(el, depth: int):
+            if el is None or depth > 12:
+                return None
+            ok_role = role is None or str(backend.attr(el, "AXRole") or "") == role
+            ok_id = identifier is None or str(backend.attr(el, "AXIdentifier") or "") == identifier
+            ok_title = title is None or _clean(backend.attr(el, "AXTitle") or "") == title
+            if ok_role and ok_id and ok_title:
+                return el
+            for child in backend.attr(el, "AXChildren") or []:
+                found = walk(child, depth + 1)
+                if found is not None:
+                    return found
+            return None
+
+        return walk(self._sheet_el, 0)
+
+    def _where_value(self) -> str | None:
+        where = self._sheet_find(identifier="where popup")
+        if where is None:
+            return None
+        return _clean(self.backend.attr(where, "AXValue") or "")
+
+    def _browser_item(self, name: str):
+        """The last-column browser cell whose text is `name`, if the save panel shows one."""
+        backend = self.backend
+        browser = self._sheet_find(role="AXBrowser")
+        if browser is None:
+            return None
+        found: list = []
+
+        def walk(el, depth: int):
+            if el is None or depth > 14 or len(found) > 300:
+                return
+            if str(backend.attr(el, "AXRole") or "") == "AXTextField":
+                if _clean(_scalar(backend.attr(el, "AXValue")) or "") == name:
+                    found.append(el)
+            for child in backend.attr(el, "AXChildren") or []:
+                walk(child, depth + 1)
+
+        walk(browser, 0)
+        return found[-1] if found else None
+
+    def _sheet_navigate(self, dir_path: pathlib.Path) -> bool:
+        """Move the save panel to `dir_path` (inside the home folder) using only accessibility
+        actions: Where popup -> home folder, then AXOpen each path component in the browser.
+        Returns True only when the panel's Where popup shows the expected folder at every step."""
+        backend = self.backend
+        if self._sheet_el is None:
+            return False
+        home = pathlib.Path.home().resolve()
+        try:
+            rel = dir_path.resolve().relative_to(home)
+        except ValueError:
+            return False
+        if self._sheet_find(role="AXBrowser") is None:
+            tri = self._sheet_find(identifier="NS_OPEN_SAVE_DISCLOSURE_TRIANGLE")
+            if tri is None or not backend.perform(tri, "AXPress"):
+                return False
+            self._sleep(0.8)
+        where = self._sheet_find(identifier="where popup")
+        if where is None or not backend.perform(where, "AXPress"):
+            return False
+        self._sleep(0.4)
+        home_item = self._sheet_find(role="AXMenuItem", title=home.name)
+        if home_item is None or not backend.perform(home_item, "AXPress"):
+            return False
+        self._sleep(0.6)
+        if self._where_value() != home.name:
+            return False
+        for part in rel.parts:
+            if part in ("", ".", ".."):
+                return False
+            cell = self._browser_item(part)
+            if cell is None:
+                return False
+            backend.perform(cell, "AXOpen")
+            self._sleep(0.6)
+            if self._where_value() != part:
+                return False
+        return self._where_value() == dir_path.name
+
+    def _type_dialog_path(self, text: str) -> None:
+        """`type` into the real save panel: the text is an absolute path inside runs/ (already
+        checked by the guard). The panel is navigated to the parent folder by accessibility
+        actions and its name field is set to the file name; nothing is typed by keyboard."""
+        backend = self.backend
+        target = pathlib.Path(text)
+        if not target.is_absolute() or not save_path_allowed(str(target)):
+            raise RuntimeError(f"refused: file dialog path {text!r} is outside {RUNS_DIR}")
+        dir_path, name = target.parent.resolve(), target.name
+        if not name or "/" in name or ":" in name:
+            raise RuntimeError("refused: the save dialog needs a plain file name")
+        if not self._sheet_navigate(dir_path):
+            raise RuntimeError(f"refused: could not open {dir_path} in the save dialog")
+        field = self._sheet_find(identifier="saveAsNameTextField") or self._dialog_field
+        if field is None or not backend.set_value(field, name):
+            raise RuntimeError("refused: could not set the file name in the save dialog")
+        self._sleep(0.3)
+        if _clean(_scalar(backend.attr(field, "AXValue")) or "") != name:
+            raise RuntimeError("refused: the save dialog did not accept the file name")
+        self._dialog_field = field
+        self._dialog_dir = dir_path
+
+    # ---------- save-sheet guard ----------
+
+    def _guard_dialog(self, cmd: Command) -> None:
+        """A save sheet may only confirm a path inside runs/. Typing is only into its file-name
+        field and only an absolute path inside runs/. An unreadable sheet fails closed: only
+        Cancel and pure navigation keys are allowed."""
+        v = cmd.verb
+        target = cmd.target or ""
+        labels = self._dialog_labels or {}
+        if v == "type":
+            if self._dialog_field is None:
+                raise RuntimeError("refused: cannot read this dialog (no file-name field)")
+            if not labels.get(target, "").startswith("Textbox: Save As"):
+                raise RuntimeError("refused: only the file-name field may be typed in a file dialog")
+            if not save_path_allowed(cmd.text or ""):
+                raise RuntimeError(f"refused: file dialogs may only use a full path inside {RUNS_DIR}")
+            return
+        if v == "press":
+            if target.strip().lower() in SAFE_DIALOG_KEYS:
+                return
+            confirming = True
+        elif v in ("click", "send", "delete", "pay"):
+            label = labels.get(target)
+            if label is None:
+                raise RuntimeError(f"refused: {target} is not on this dialog")
+            if label.startswith("Textbox:"):
+                return                       # clicking the name field is not confirming
+            name = label.split(":", 1)[1].strip().lower() if ":" in label else ""
+            if name in ("cancel", "no", "stop"):
+                return                       # Cancel is always allowed
+            confirming = True
+        else:
+            confirming = False
+        if confirming:
+            if self._dialog_field is None:
+                raise RuntimeError("refused: cannot read this dialog (no file-name field)")
+            if self._dialog_real:
+                # The real panel holds only a file name; the folder is the one this agent
+                # navigated to by accessibility actions. Both must still be inside runs/.
+                if self._dialog_dir is None:
+                    raise RuntimeError("refused: the save dialog is not in a folder inside runs/")
+                name = _clean(_scalar(self.backend.attr(self._dialog_field, "AXValue")) or "")
+                if not name or "/" in name or ":" in name:
+                    raise RuntimeError("refused: the save dialog needs a plain file name")
+                target = str(self._dialog_dir / name)
+                if not save_path_allowed(target):
+                    raise RuntimeError(f"refused: file dialog path {target!r} is outside {RUNS_DIR}")
+                if self._where_value() != self._dialog_dir.name:
+                    raise RuntimeError("refused: the save dialog is not in the folder this agent opened")
+            else:
+                value = _scalar(self.backend.attr(self._dialog_field, "AXValue")) or ""
+                if not save_path_allowed(value):
+                    raise RuntimeError(f"refused: file dialog path {value!r} is outside {RUNS_DIR}")
+
+    # ---------- cleanup ----------
+
+    def reset(self) -> None:
+        """Start each task clean: close what the previous task opened."""
+        self.close()
+
+    def _dismiss_sheet(self, sheet) -> None:
+        """Press the discard/cancel button of an unsaved-changes sheet; never Save."""
+        backend = self.backend
+        tree = self._dump(sheet, 0, 6, 40)
+        if tree is None:
+            return
+
+        def walk(node: dict) -> None:
+            if node.get("role") == "AXButton":
+                name = _clean(node.get("title") or node.get("description") or "").lower()
+                if name in ("don't save", "delete", "discard", "cancel", "no"):
+                    backend.perform(node.get("_el"), "AXPress")
+            for child in node.get("children") or []:
+                walk(child)
+
+        walk(tree)
 
     def close(self) -> None:
-        for h in list(self.owned):
-            try:
-                from ApplicationServices import AXUIElementPerformAction  # type: ignore
-                AXUIElementPerformAction(h, "AXPress")
-            except Exception:
-                pass
+        """Close everything this agent launched and leave no process or sheet behind."""
+        try:
+            self.stop_live()
+        except Exception:  # noqa: BLE001 - a stopped stream never blocks cleanup
+            pass
+        self._picture = None
+        self._ref_labels = {}
+        self._picture_png = None
+        self._picture_wid = None
+        backend = getattr(self, "backend", None)
+        pids = sorted(self.allowed_pids)
+        if backend is not None:
+            for pid in pids:
+                backend.terminate(pid)
+            deadline = time.time() + 2.0
+            while time.time() < deadline:
+                alive = [p for p in pids if backend.pid_alive(p)]
+                if not alive:
+                    break
+                for p in alive:
+                    for w in (backend.windows(p) or []):
+                        role = str(backend.attr(w, "AXRole") or "")
+                        if role in DIALOG_ROLES:
+                            self._dismiss_sheet(w)
+                        else:
+                            for k in (backend.attr(w, "AXChildren") or []):
+                                if str(backend.attr(k, "AXRole") or "") in DIALOG_ROLES:
+                                    self._dismiss_sheet(k)
+                time.sleep(0.2)
+            for pid in pids:
+                if backend.pid_alive(pid):
+                    try:
+                        backend.force_kill(pid)
+                    except OSError:
+                        pass
+        self.allowed_pids.clear()
         self.owned.clear()
+        self._win_els.clear()
+        self._win_pids.clear()
+        self._refs.clear()
+        self._ref_frames.clear()
+        self._active = None
+        self._dialog_wid = None
+        self._dialog_field = None
+        self._dialog_labels = {}
+        self._dialog_unreadable = False
+        self._sheet_el = None
+        self._dialog_real = False
+        self._dialog_dir = None
 
 
 def _is_macos() -> bool:
