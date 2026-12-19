@@ -6,7 +6,7 @@
 > (same targets met: 40/40 reviews accepted, 7 item calls <= 8, no coordinates in watcher lines).
 > Spark measurements of the merged `main` code follow after the merge.
 
-## Merged main (d2ea290, hub P6 + H17) measured on the Spark (2026-12-19 18:17-18:30 EST, spark-23a1, simulator only)
+## Merged main (d2ea290, hub P6 + H17) measured on the Spark (2026-12-19 18:15-18:30 EST, spark-23a1, simulator only)
 
 All commands run from the repo root on `machine/spark` at 325468c (merged `origin/main` d2ea290),
 live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`; `--no-write` keeps hub-owned
@@ -55,7 +55,7 @@ new item coach (P6 point 6) and death-review prompt (P6 point 3):
 The real-speed card at 15.8 s is the 5 s game-clock window plus the review call(s) (two attempts
 if the first is rejected); the under-10 s aim is still not met (hub measured 16.7 s in P7).
 
-## Loop cycle (2026-12-19 17:50-17:55 EST, spark-23a1, simulator only): 10x Morphling match, fallbacks 2 -> 0
+## Loop cycle (2026-12-19 17:49-17:51 EST, spark-23a1, simulator only): 10x Morphling match, fallbacks 2 -> 0
 
 Command: `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write` (live `auto`).
 - Before: 451/451 bot requests answered (median 5.2 ms), 19 decisions, **valid 17, fallbacks 2**
@@ -69,7 +69,7 @@ Command: `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-wri
 ## P6 point 3: death review wording, 10-run measurement (2026-12-19, spark-23a1, simulator only)
 
 Command: `.venv/bin/python scripts/linux/dota_deaths_demo.py --runs 10 --no-write` (2026-12-19
-17:47-17:50 EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`). Simulator only: the
+17:42-17:45 EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`). Simulator only: the
 scripted Morphling mid fixture (4 windows from 5 deaths, 12:00 and 12:40 shared), 1 `auto` call per
 window + 1 pattern call per run, validator-checked with one retry.
 
@@ -93,7 +93,7 @@ Sven low` at 2:30 (t=150, scripted Axe + low Sven 150-165 s), `back` at 235/508/
 (`tests/test_dota_watcher.py::test_nothing_fires_while_he_is_dead`); each detector at most once in
 30 s; tests 10 passed.
 
-`scripts/linux/dota_watcher_demo.py --no-write` (2026-12-19 18:09 EST, live `auto`): first pass
+`scripts/linux/dota_watcher_demo.py --no-write` (2026-12-19 18:02 EST, live `auto`): first pass
 9/9 explains accepted (median 863 ms) but two lines put raw coordinates in a sentence ("Mirana at
 1401,1101", "Sven at 1453,1273"). Fix: `explain_alert` leaves x/y/last_x/last_y out of the facts
 the model sees (so the validator rejects any coordinate it invents) and the prompt says to name the
@@ -950,7 +950,7 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   reads them as data; `tests/test_dota_watcher.py` checks the exact first times (missing 108, go 150,
   "go, Axe has Sven low") and that every detector still fires at most once in 30 s. Watcher tests 10 passed.
 
-## Loop cycles on merged main (2026-12-19 18:32-18:35 EST, spark-23a1, simulator only)
+## Loop cycles on merged main (2026-12-19 18:31-18:33 EST, spark-23a1, simulator only)
 
 - Lua harness fuzz on Lua 5.1, seeds 12345 / 54321 / 90210 x 500 steps: **LUA BRIDGE OK** each
   (295-310 HTTP requests, 10-11 chat lines, 2 mode files, team feed checked).
@@ -959,24 +959,24 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   3 distinct intents (6 changes); decision latency median 1,363 ms, max 4,774 ms; 49,747 tokens,
   $0.023233 (list); 9 watcher alerts with place names.
 - `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18781 --ticks 12 --tick 2.0` (with captain
-  override, live `auto`, 18:37 EST): **DOTA BRIDGE E2E: PASS**; 5 decisions (4 model 1.019-1.164 s,
+  override, live `auto`, 18:33 EST): **DOTA BRIDGE E2E: PASS**; 5 decisions (4 model 1.019-1.164 s,
   1 captain override `group` at 690 s), 0 fallbacks; dire towers 9 -> 7.
-- Cycle 18:44 EST on merged main: item coach demo run 2: 5 tips (0.33/min), 2 item tips, rejected
+- Cycle 18:35 EST on merged main: item coach demo run 2: 5 tips (0.33/min), 2 item tips, rejected
   2/5 (40%), 5 silent, median 1,001 ms (max 1,117 ms); 10x match cycle run 3: 451/451 answered,
   19 decisions (valid 19, fallbacks 0), 4 distinct intents (3 changes), decision latency median
   1,543 ms / max 4,541 ms, 50,568 tokens, $0.022824 (list).
-- Cycle 18:51 EST on merged main: 10x match cycle run 4: 451/451 answered (median 5.9 ms), 19
+- Cycle 18:37 EST on merged main: 10x match cycle run 4: 451/451 answered (median 5.9 ms), 19
   decisions (valid 19, fallbacks 0), 3 distinct intents (3 changes), decision latency median
   1,575 ms / max 5,020 ms, 49,892 tokens, $0.023197 (list).
-- Second 10-run death review on merged main (18:52-18:55 EST, `dota_deaths_demo.py --runs 10
+- Second 10-run death review on merged main (18:37-18:39 EST, `dota_deaths_demo.py --runs 10
   --no-write`, live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (two sessions on
   merged main: 80/80 accepted).
-- Cycle 19:01 EST on merged main: watcher demo: 9 alerts, explain 9/9 accepted, median 922 ms;
+- Cycle 18:40 EST on merged main: watcher demo: 9 alerts, explain 9/9 accepted, median 922 ms;
   item coach demo run 3: 10 tips (0.67/min), 2 item tips, rejected 5/10 (50%), 0 silent, median
   983 ms (max 1,397 ms); Lua fuzz seed 777001 x 500: LUA BRIDGE OK (296 requests, 10 chat lines).
-- Cycle 19:05 EST on merged main: 10x match cycle run 5: 451/451 answered (median 5.5 ms), 18
+- Cycle 18:42 EST on merged main: 10x match cycle run 5: 451/451 answered (median 5.5 ms), 18
   decisions (valid 18, fallbacks 0), 4 distinct intents (6 changes), decision latency median
   1,428 ms / max 5,185 ms, 50,036 tokens, $0.02468 (list).
-- Cycle 19:08 EST on merged main: `dota_sim_e2e.py --port 18782 --ticks 30 --tick 2.0` (captain
+- Cycle 18:43 EST on merged main: `dota_sim_e2e.py --port 18782 --ticks 30 --tick 2.0` (captain
   override, live `auto`): **DOTA BRIDGE E2E: PASS**; 11 decisions (10 model 0.875-1.534 s, 1 captain
   override), 0 fallbacks.

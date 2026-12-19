@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: see git log (machine/spark 325468c at 18:15 EST: merged origin/main d2ea290 H17-H19; hub owns P6 points 3/4/5/6/7 on main; Spark keeps S-P2, S-P9, S-P10 kit, Linux focus retry, bridge max_tokens 8000)
+last_commit: see git log (machine/spark 325468c at 18:13 EST: merged origin/main d2ea290 H17-H19; hub owns P6 points 3/4/5/6/7 on main; Spark keeps S-P2, S-P9, S-P10 kit, Linux focus retry, bridge max_tokens 8000)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 483 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 18:16 EST, after merging origin/main d2ea290)
@@ -15,7 +15,7 @@ requests_open: 0 (#10 and #11 answered by hub 032d920; P6 point 6 superseded by 
 Saturday checkpoints (in this order):
 
 1. **Stop the night launcher** in its terminal (Ctrl+C) if it is still running; after the 20:00 feature freeze only fixes, measurements and documents go in.
-2. **Code is on `main`:** the hub merged everything (main d2ea290, 18:15 EST: P7 live coach, S-P2 Lua team feed, S-P9 recording/clips, P6 points 3/4/5/6/7, Spark results). `git pull` on `main` (or keep this `machine/spark` branch, merged d2ea290). Working tree is clean and the offline suite is 483 passed / 166 skipped.
+2. **Code is on `main`:** the hub merged everything (main d2ea290, 18:13 EST: P7 live coach, S-P2 Lua team feed, S-P9 recording/clips, P6 points 3/4/5/6/7, Spark results). `git pull` on `main` (or keep this `machine/spark` branch, merged d2ea290). Working tree is clean and the offline suite is 483 passed / 166 skipped.
 3. **Steam launch option:** Library -> Dota 2 -> right-click -> Properties -> General -> Launch Options: add `-gamestateintegration` (no quotes), close the dialog.
 4. **In the Spark's `.env`:** add `DOTA_ACCOUNT_ID=<number on your Dota profile>` (never print it) and in Dota's settings turn on "Expose Public Match Data" (for your own 20-match death note; until then the note ran on 20 fetched professional matches).
 5. **Install the Mirx bot files:** `.venv/bin/python scripts/linux/dota_install.py --check` (read-only), then `.venv/bin/python scripts/linux/dota_install.py --apply` (copies the example bots, writes `strategy_bridge.lua` + `team_desires.lua` with your `BOT_TOKEN`, writes the GSI cfg with your `GSI_TOKEN`, prints every path). `--undo` removes them.
@@ -32,7 +32,7 @@ Saturday checkpoints (in this order):
 
 ## Done
 
-- P6 point 3 (death review wording, 2026-12-19 17:50 EST, spark-23a1, simulator only): first 10-run
+- P6 point 3 (death review wording, 2026-12-19 17:47 EST, spark-23a1, simulator only): first 10-run
   measurement 36/40 accepted (rejections: "Teleport"/"Waveformed" wording, moment without mm:ss);
   REVIEW_SYSTEM prompt now names Town Portal Scroll/Waveform and requires moment as mm:ss (validator
   unchanged); rerun **40/40 accepted, 0 rejected**, pattern 10/10, per-run median 1.9-3.0 s a review.
@@ -40,7 +40,7 @@ Saturday checkpoints (in this order):
   in alert lines. P6 point 7 docs (DOTA_COACH.md, SETUP_DOTA.md) updated with what exists vs
   simulator only.
 
-- P6 point 6 (item coach, 2026-12-19 17:38 EST, spark-23a1, simulator only): one build order a phase
+- P6 point 6 (item coach, 2026-12-19 17:41 EST, spark-23a1, simulator only): one build order a phase
   from the 60 sampled games (share >= 20%, components folded into the finished item; orders in
   RESULTS.md); tips only about the next build-order item or a component, naming the cause item and
   what a component builds into; repeat rule (same item only after gold dipped below cost and came
@@ -302,7 +302,7 @@ Saturday checkpoints (in this order):
 
 ## Blockers
 
-- 2026-12-19 18:05 — Steam is open on the desktop (active window "Steam Settings", Franco's session), so Linux desktop tests that launch gedit are paused to avoid disturbing it; held-out Linux suite last passed 2/2 twice (17:52-17:56). Offline, simulator and in-process replay work continue.
+- 2026-12-19 18:02 — Steam is open on the desktop (active window "Steam Settings", Franco's session), so Linux desktop tests that launch gedit are paused to avoid disturbing it; held-out Linux suite last passed 2/2 twice (17:52-17:56). Offline, simulator and in-process replay work continue.
 - Earlier: None. REQUESTS #9 was fixed by the hub (4d4d97c, merged N13); Linux suite runs again (cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2). Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
 
 ## Loop cycles
@@ -373,7 +373,7 @@ Saturday checkpoints (in this order):
 
 Resumed 2026-12-19 17:11 EST after the 08:00 overnight stop (system clock). Merged origin/main
 twice: H16 (1c1cbe1) and d2ea290 (hub H17-H19: own death-review worker queue; hub's P6 points
-3/5/6/4/7 on main; answers #10/#11). Branch machine/spark at 325468c (18:15 EST):
+3/5/6/4/7 on main; answers #10/#11). Branch machine/spark at 325468c (18:13 EST):
 - Spark-owned work merged on main: S-P2 Lua team feed, S-P9 recording + clips/reel + proof, S-P10
   first-contact lines + replay tick prep, P6 point 6 item coach (superseded by hub's version on
   main; do not re-apply), P6 point 3 wording (superseded; hub's 40/40 accepted), P6 point 5
