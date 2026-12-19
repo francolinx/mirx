@@ -1057,10 +1057,15 @@ class MacAgent:
         def walk(el, depth: int):
             if el is None or depth > 12:
                 return None
-            ok_role = role is None or str(backend.attr(el, "AXRole") or "") == role
-            ok_id = identifier is None or str(backend.attr(el, "AXIdentifier") or "") == identifier
-            ok_title = title is None or _clean(backend.attr(el, "AXTitle") or "") == title
-            if ok_role and ok_id and ok_title:
+            # Read each attribute only when the earlier ones match (one AX call per node instead of
+            # three on the big save-sheet tree; the sheet walk is on the slow path of every save).
+            if role is not None and str(backend.attr(el, "AXRole") or "") != role:
+                pass
+            elif identifier is not None and str(backend.attr(el, "AXIdentifier") or "") != identifier:
+                pass
+            elif title is not None and _clean(backend.attr(el, "AXTitle") or "") != title:
+                pass
+            else:
                 return el
             for child in backend.attr(el, "AXChildren") or []:
                 found = walk(child, depth + 1)
@@ -1130,6 +1135,9 @@ class MacAgent:
         home_item = self._wait_for(lambda: self._sheet_find(role="AXMenuItem", title=home.name))
         if home_item is None or not backend.perform(home_item, "AXPress"):
             return False
+        # The Where popup can already show the home folder (a fresh sheet opens there), so a poll
+        # alone would race the still-closing menu and the pending selection would later undo the
+        # next folder open. Keep the settle wait before moving on.
         self._sleep(0.5)                     # let the popup menu close before the next action
         if not self._wait_for(lambda: self._where_value() == home.name):
             return False
@@ -1140,7 +1148,6 @@ class MacAgent:
             if cell is None:
                 return False
             backend.perform(cell, "AXOpen")
-            self._sleep(0.3)                 # the panel shows the new folder name briefly; let it settle
             if not self._wait_for(lambda p=part: self._where_value() == p):
                 return False
         return self._where_value() == dir_path.name
@@ -1161,8 +1168,7 @@ class MacAgent:
         field = self._sheet_find(identifier="saveAsNameTextField") or self._dialog_field
         if field is None or not backend.set_value(field, name):
             raise RuntimeError("refused: could not set the file name in the save dialog")
-        self._sleep(0.3)
-        if _clean(_scalar(backend.attr(field, "AXValue")) or "") != name:
+        if not self._wait_for(lambda: _clean(_scalar(backend.attr(field, "AXValue")) or "") == name, timeout=0.8):
             raise RuntimeError("refused: the save dialog did not accept the file name")
         self._dialog_field = field
         self._dialog_dir = dir_path
