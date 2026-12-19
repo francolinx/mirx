@@ -1312,3 +1312,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 4.31 s); held-out **2/2** (median wall 9.96 s); chores **9/10** (c8 failed 3.78 s, 3 calls).
+
+## MLOOP109 — cycle green; chores 9/10 (c4) (2026-12-19 07:10–07:16 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.79 s); held-out **2/2** (median wall 14.11 s); chores **9/10** (c4 "Send not on screen").
