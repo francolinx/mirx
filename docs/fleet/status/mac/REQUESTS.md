@@ -119,3 +119,12 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     without it, so `PicturePlanner` is not selected for Mac picture tasks. Pass
     `picture_mode="one_call"` when `task.observe == "image"` (or add a task field). Meanwhile the
     probe drives `MacAgent(picture_mode="one_call")` directly and it is tested offline.
+
+11. **URGENT (regression on main 1a93b67, hub-owned `src/mirx/evals/suite.py` `run_task_live`).**
+    `if agent_cls is WindowsAgent:` was added in the non-Windows branch, but `WindowsAgent` is only
+    imported in the `else` branch, so every Mac task now fails instantly with
+    `UnboundLocalError: cannot access local variable 'WindowsAgent' where it is not associated with a
+    value` (tuning 0/4, held-out 0/2, 0 tokens; 2026-12-19 00:36 EST). Fix: compare the class name
+    (`getattr(agent_cls, "__name__", "") == "WindowsAgent"`) or import WindowsAgent at module top.
+    Meanwhile Mac tuning/held-out cannot run; the Mac agent itself is unchanged (tests/mac +
+    conformance 124 passed before this merge).

@@ -75,6 +75,10 @@ requests_open: 1 (item 8: locate token budget; 9 and 10 answered in main 33dcc3b
 
 ## Blockers
 
+- **Main 1a93b67 broke `suite.run_task_live` for Mac tasks** (`UnboundLocalError: WindowsAgent`,
+  hub-owned `suite.py`); reported in REQUESTS item 11. Tuning/held-out cannot run until fixed
+  (offline `tests/mac/` conformance still pass).
+
 - None for the Mac agent itself. `locate()` with its shipped `max_tokens=120` returns `not_found`
   with the served model (empty content, 120 completion tokens); requested in REQUESTS item 8, and
   the probe shims only the budget. Mac takeover is not yet wired in the hub-owned runner (item 9).
