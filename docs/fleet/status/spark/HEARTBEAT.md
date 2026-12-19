@@ -106,3 +106,4 @@
 - 2026-12-19 18:38 — merged main: dota_sim_e2e 12 ticks with captain PASS (5 decisions, 4 model 1.02-1.16 s, 1 captain override, 0 fallbacks, dire towers 9 -> 7).
 - 2026-12-19 18:45 — cycle: item coach run 2: 5 tips, 2 item tips, 2/5 rejected, 5 silent, median 1,001 ms; 10x cycle run 3: 451/451, 19/19 valid, 0 fallbacks, median 1,543 ms.
 - 2026-12-19 18:52 — cycle: 10x cycle run 4: 451/451, 19/19 valid, 0 fallbacks, median 1,575 ms, max 5,020 ms, 3 intents.
+- 2026-12-19 18:56 — second 10-run death review on merged main: 40/40 accepted, pattern 10/10 (80/80 across two sessions).
