@@ -575,3 +575,13 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   com.apple.ScreenContinuity ...` then `Result: FAIL (no iPhone Mirroring window found)`, exit 1.
 - Tests after merging main 5c28ed6: offline **388 passed, 129 skipped, 21 deselected**;
   `tests/mac/ tests/conformance/` **130 passed** on the real Mac.
+
+## MLOOP38 — Mac one-call picture lane end to end on real Calculator (2026-12-19 01:00–01:08 EST)
+
+- `scripts/mac/picture_lane_probe.py --rounds 3`: `MacAgent(observe="image", picture_mode="one_call")`
+  + hub `PicturePlanner` + `locate()` + hardware-level click on a real Calculator window the agent
+  launched itself: **3/3 hits** (display "7" after each tap; All Clear reset through the same lane),
+  median **1964.4 ms** per tap (observe + one locate call + hardware click; rounds 2135 / 1748 /
+  1964 ms; clicks 36,208 / 25,204 / 38,209 px). Uses the documented locate token-budget shim
+  (120 -> 900, REQUESTS item 8).
+- `docs/SETUP_MAC.md` lists the probe; kit compile test covers it.
