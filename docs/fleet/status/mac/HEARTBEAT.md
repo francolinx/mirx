@@ -66,3 +66,4 @@
 - 2026-12-19 04:39 EST — MLOOP78: merged 86e0727; tests 155/428; tuning 4/4, held-out 2/2 twice, chores 10/10.
 - 2026-12-19 04:47 EST — MLOOP79: merged cbfe7e7; marked 155 pass, offline 434 pass + 2 hub test_dota_deaths failures (#22); tuning 4/4, held-out 1/2 (h11 planner clicked Cancel); chores 28/30 x3 (c7 2/3, c10 2/3).
 - 2026-12-19 04:53 EST — MLOOP80: merged 73f7a53; offline 455 pass (Dota tests fixed), marked 155; tuning 4/4, held-out 2/2 median 7.74 s; chores 8/10 (c9, c10).
+- 2026-12-19 04:58 EST — MLOOP81: tests 155/455; tuning 4/4, held-out 2/2; chores 9/10 (c10 fail).

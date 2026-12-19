@@ -1125,3 +1125,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   offline **455 passed, 129 skipped, 22 deselected**; marked **155 passed**. Tuning **4/4** (median
   wall 4.00 s); held-out **2/2** (median wall **7.74 s**, tokens/task 7666); chores **8/10** (c9
   "Confirm not on screen", c10 "no Sam's message, phone...").
+
+## MLOOP81 — cycle green; chores 9/10 (c10 fail) (2026-12-19 04:53–04:58 EST)
+
+- No new main commits. Tests: offline **455 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.28 s); held-out **2/2** (median wall 9.56 s); chores **9/10** (c10 "no phone interface").
