@@ -691,3 +691,12 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   (20 runs, MLOOP22) -> 1395 (20 runs, runner takeover) -> 1313 (20 runs, lazy Calculator reset)
   -> 1251 ms (20 runs, final). The under-1-s desktop target is still not met: the model's first
   token alone is ~0.8–0.9 s.
+
+## MLOOP50 — picture-mode pending reset test; live mode re-check (2026-12-19 01:35–01:42 EST)
+
+- Added `tests/mac/test_mac_picture.py::test_picture_observation_runs_the_pending_calculator_reset`
+  (12 picture tests passed): with a restored display 42, the first one-call picture observation
+  runs Clear + Basic and the Calculator display is 0.
+- `scripts/mac/live_desktop_mac.py` after merging main d17aeba: 3 captured / 3 sent, 2572 tokens,
+  $0.00187121, 0 errors, 3 ledger rows.
+- Tests: offline 394 passed; `tests/mac/ tests/conformance/` 133 passed.
