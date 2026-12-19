@@ -18,3 +18,4 @@
 - 2026-12-19 02:45 — loop 4: held-out 12/12 (9,816 tokens/task, median 5.44 s); p7+p8 pass.
 - 2026-12-19 03:00 — loop 5: fleet rehearsal PASS (5 runners, 13.1 s); figure refreshed; SUBMISSION.md numbers refreshed.
 - 2026-12-19 03:15 — N18: risky-click second locate asks in words; p3 2/3 live after (picture delete stays flaky).
+- 2026-12-19 04:10 — loop 6: tuning 59/59 (all picture tasks pass); RESULTS/README/SUBMISSION/morning report updated.
