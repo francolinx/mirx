@@ -173,7 +173,7 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
         return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}_{port}")
     if kind == "windows":
         from .agents.windows import WindowsAgent
-        return WindowsAgent(real=real)
+        return WindowsAgent(real=real, router=router, observe=observe)
     if kind == "mac":
         from .agents.mac import MacAgent
         return MacAgent(router=router, observe=observe)
@@ -358,13 +358,13 @@ class Runner:
             if self.stop_file and Path(self.stop_file).exists():
                 break
             msg = self.client.next_message(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
-            prep = msg.get("prepare")
-            if prep:
+            task = msg.get("task")
+            if task is None and msg.get("prepare"):
+                # a prepare only runs while no task is waiting: a queued task is never delayed by it
                 try:
-                    self.handle_prepare(prep.get("text") or "")
+                    self.handle_prepare(msg["prepare"].get("text") or "")
                 except Exception:  # noqa: BLE001 - a prepare never breaks the runner
                     pass
-            task = msg.get("task")
             if task:
                 prepared, self._prepared = self._prepared, None
                 try:

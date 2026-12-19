@@ -378,7 +378,9 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             stale = getattr(task.win_check, "path", None)
             if stale is not None and Path(stale).exists():
                 Path(stale).unlink()
-            if agent_cls is not None:
+            if agent_cls is WindowsAgent:
+                agent = WindowsAgent(router=router, observe=task.observe)
+            elif agent_cls is not None:
                 agent = agent_cls()
         router.ledger = led                  # plan/decide rows land in this suite's ledger
         desktop = task.agent if task.agent in ("windows", "mac", "linux") else "windows"

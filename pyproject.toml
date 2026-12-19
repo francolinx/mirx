@@ -17,7 +17,7 @@ browser = ["playwright>=1.40"]
 windows = ["pywinauto>=0.6.8"]
 mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobjc-framework-Cocoa"]
 linux = []  # PyGObject comes from system packages
-frames = ["Pillow"]
+frames = ["Pillow", "mss"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

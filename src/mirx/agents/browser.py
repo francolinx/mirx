@@ -487,6 +487,11 @@ class BrowserAgent:
         self._ref_labels = {}
         self._last_action_at = 0.0
 
+    def frame_hash(self) -> str:
+        """G1: hash of the current page picture (wait until settled)."""
+        import hashlib
+        return hashlib.sha1(self.page.screenshot(type="png")).hexdigest()
+
     def screenshot_b64(self) -> str:
         return base64.b64encode(self.page.screenshot(type="png")).decode()
 

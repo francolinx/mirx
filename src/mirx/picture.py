@@ -23,8 +23,8 @@ import base64
 import re
 from typing import Iterator
 
-from .agents.screenshot import agree, locate, point_px
-from .router import DeadlineMissed, Router
+from .agents.screenshot import agree, half_png, locate, point_px
+from .router import DeadlineMissed, Router, default_deadline
 
 _NAMED = re.compile(
     r"^\s*(?:tap|click|press|open|select|toggle|turn on|turn off|switch on|switch off|enable|disable)\s+"
@@ -79,8 +79,10 @@ class PicturePlanner:
     stepwise = True
 
     def __init__(self, router: Router, task_id: str | None = None, always_ask: bool = False,
-                 deadline_s: float = 6.0):
-        self.router, self.task_id, self.always_ask, self.deadline_s = router, task_id, always_ask, deadline_s
+                 deadline_s: float | None = None):
+        self.router, self.task_id, self.always_ask = router, task_id, always_ask
+        # C1: 6 s for a picture unless MIRX_DEADLINE=0 (deadline_s=None passed explicitly is the default)
+        self.deadline_s = default_deadline(True) if deadline_s is None else deadline_s
         self.timing: dict | None = None
 
     def __call__(self, intent: str, obs: dict) -> Iterator[str]:
@@ -119,16 +121,23 @@ class PicturePlanner:
         already = " ; ".join(history[-12:]) if history else ""
         text = (f"Task: {intent}\n" + (f"Already done: {already}\n" if already else "")
                 + f"The picture is {W}x{H} pixels.")
-        messages = [{"role": "system", "content": PICTURE_SYSTEM},
-                    {"role": "user", "content": [
-                        {"type": "text", "text": text},
-                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{base64.b64encode(png).decode()}"}}]}]
-        try:
-            res = self.router.chat("plan", messages, task_id=self.task_id, label="picture step",
-                                   deadline_s=self.deadline_s, max_tokens=120, reasoning_effort="low")
-        except DeadlineMissed:
-            return ['done "cannot: the picture step timed out"']
-        return self._parse_reply(res.text or "", png, size)
+        for attempt in (0, 1):
+            img = png if attempt == 0 else half_png(png)
+            if img is None:
+                break
+            messages = [{"role": "system", "content": PICTURE_SYSTEM},
+                        {"role": "user", "content": [
+                            {"type": "text", "text": text},
+                            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{base64.b64encode(img).decode()}"}}]}]
+            try:
+                res = self.router.chat("plan", messages, task_id=self.task_id, label="picture step",
+                                       deadline_s=self.deadline_s, max_tokens=120, reasoning_effort="low")
+                return self._parse_reply(res.text or "", png, size)
+            except DeadlineMissed:
+                if attempt == 0 and self.deadline_s is not None:
+                    continue                 # C1: retry once at half size; the late answer is thrown away
+                break
+        return ['done "cannot: the picture step timed out"']
 
     def _parse_reply(self, reply: str, png: bytes, size: tuple[int, int]) -> list[str]:
         W, H = size

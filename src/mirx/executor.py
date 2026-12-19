@@ -39,6 +39,46 @@ def normalise_text(text: str) -> str:
     return t.rstrip(".!? ").strip()
 
 
+def screen_hash(agent) -> str:
+    """G1: a hash of what the screen shows now (a frame when the agent can give one, else its text)."""
+    fh = getattr(agent, "frame_hash", None)
+    if callable(fh):
+        try:
+            return str(fh())
+        except Exception:  # noqa: BLE001 - fall back to the text observation
+            pass
+    obs = agent.observe()
+    return screen_fingerprint({"app": obs.get("app"), "elements": obs.get("elements") or {},
+                               "text": obs.get("text") or ""})
+
+
+def machine_wait(agent, cmd: Command, *, poll: float = 0.1, limit: float = 5.0) -> str:
+    """Part G1: wait checked on the machine with no model call. `wait until text "..."` polls the
+    agent's screen text every 100 ms; `wait until settled` polls a frame hash until it stops changing.
+    Up to 5 s; returns a short note for the ledger."""
+    t0 = time.time()
+    if cmd.target == "until text":
+        want = (cmd.text or "").lower()
+        while time.time() - t0 < limit:
+            try:
+                text = str(agent.observe().get("text") or "").lower()
+            except Exception:  # noqa: BLE001
+                text = ""
+            if want and want in text:
+                return f"wait: text seen after {int((time.time() - t0) * 1000)} ms"
+            time.sleep(poll)
+        return f"wait: text not seen in {limit:.0f} s"
+    # until settled: two equal frame hashes in a row (or the screen unchanged across one poll)
+    prev = screen_hash(agent)
+    while time.time() - t0 < limit:
+        time.sleep(poll)
+        cur = screen_hash(agent)
+        if cur == prev:
+            return f"wait: settled after {int((time.time() - t0) * 1000)} ms"
+        prev = cur
+    return f"wait: screen still changing after {limit:.0f} s"
+
+
 def screen_fingerprint(obs: dict) -> str:
     """B1: a short stable hash of what the screen showed (app, elements, text)."""
     data = json.dumps({"app": obs.get("app"), "elements": obs.get("elements") or {}, "text": obs.get("text") or ""},
@@ -288,6 +328,16 @@ def run_task(
                     done = True
                     stop_round = True
                     break
+            if cmd.verb == "wait" and str(cmd.target or "").startswith("until"):
+                # G1: checked on the machine, no model call
+                note = "dry-run" if dry_run else machine_wait(agent, cmd)
+                row = rec(task_id=task_id, kind="action", command=cmd.raw, gate="allow", note=note)
+                step(row)
+                executed.append(cmd.raw)
+                history.append(cmd.raw)
+                annotated.append(cmd.raw)
+                recorded_steps.append({"line": cmd.raw, "ref": None, "label": ""})
+                continue
             kind = source if source in ("instant", "replay") else "action"
             steps += 1
             if not dry_run:

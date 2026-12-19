@@ -13,6 +13,8 @@
     delete #3
     pay #9
     wait 2
+    wait until text "Saved"                     (poll the machine's screen text, up to 5 s, no model call)
+    wait until settled                          (poll the screen's frame hash until it stops changing, up to 5 s)
     done "summary of what was finished"
 
 `#N` refers to an element in the agent's latest text observation of the screen.
@@ -80,7 +82,15 @@ def parse(line: str) -> Command:
         if len(args) != 2 or not args[1].isdigit() or not (0 < int(args[1]) <= 10000):
             raise ParseError("hold needs a key and milliseconds (1 to 10000): hold ctrl 800")
         return Command(verb, args[0], args[1], raw)
-    if verb in ("click", "send", "delete", "pay", "press", "scroll", "wait"):
+    if verb == "wait":
+        if len(args) == 1 and args[0].lower() != "until":
+            return Command(verb, args[0], None, raw)
+        if len(args) == 2 and args[0].lower() == "until" and args[1].lower() == "settled":
+            return Command(verb, "until settled", None, raw)
+        if len(args) == 3 and args[0].lower() == "until" and args[1].lower() == "text":
+            return Command(verb, "until text", args[2], raw)
+        raise ParseError('wait needs seconds, "until settled" or "until text \"<text>\"')
+    if verb in ("click", "send", "delete", "pay", "press", "scroll"):
         if len(args) != 1:
             raise ParseError(f"{verb} needs exactly one argument")
         return Command(verb, args[0], None, raw)

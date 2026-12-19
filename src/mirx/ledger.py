@@ -16,6 +16,7 @@ FIELDS = (
     "served_model",      # response.model: the model Nexus Auto actually used
     "prompt_tokens", "completion_tokens", "cached_tokens",
     "latency_ms",
+    "ttft_ms",           # time to first token of a streamed call (part C1 deadline measurement)
     "cost_usd",          # None unless a sourced price table is configured; never guessed
     "command",           # the command line or a short label
     "gate",              # "allow" | "confirm" | "block: <rule>" | None

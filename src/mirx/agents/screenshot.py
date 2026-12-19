@@ -157,15 +157,43 @@ def point_px(answer: dict, size: tuple[int, int]) -> tuple[int, int] | None:
             max(0, min(h - 1, int(round(p[1] / 1000.0 * h)))))
 
 
-def _ask(router: Router, png: bytes, target: str, task_id: str | None, deadline_s: float) -> dict:
-    b64 = base64.b64encode(png).decode()
-    messages = [{"role": "system", "content": LOCATE_SYSTEM},
-                {"role": "user", "content": [
-                    {"type": "text", "text": f"Find: {target}"},
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
-    out = router.stream_json(messages, _candidate, task_id=task_id, label="locate", deadline_s=deadline_s,
-                             max_tokens=120, reasoning_effort="low")
-    return out if out is not None else {"not_found": True}
+def half_png(png: bytes) -> bytes | None:
+    """The picture at half size (C1 picture retry), or None when it cannot be made."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        img = Image.open(BytesIO(png))
+        w, h = img.size
+        if w < 16 or h < 16:
+            return None
+        small = img.resize((max(1, w // 2), max(1, h // 2)))
+        buf = BytesIO()
+        small.save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _ask(router: Router, png: bytes, target: str, task_id: str | None, deadline_s: float | None) -> dict:
+    from ..router import DeadlineMissed
+    for attempt in (0, 1):
+        img = png if attempt == 0 else half_png(png)
+        if img is None:
+            break
+        b64 = base64.b64encode(img).decode()
+        messages = [{"role": "system", "content": LOCATE_SYSTEM},
+                    {"role": "user", "content": [
+                        {"type": "text", "text": f"Find: {target}"},
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
+        try:
+            out = router.stream_json(messages, _candidate, task_id=task_id, label="locate", deadline_s=deadline_s,
+                                     max_tokens=120, reasoning_effort="low")
+            return out if out is not None else {"not_found": True}
+        except DeadlineMissed:
+            if attempt == 0 and deadline_s is not None:
+                continue                  # C1: retry once at half size; the late answer is thrown away
+            raise
+    raise DeadlineMissed("locate: no answer")
 
 
 def _map_back(answer: dict, crop: tuple[int, int, int, int], full: tuple[int, int]) -> dict:
@@ -193,7 +221,7 @@ SMALL_TARGET = 25      # 2.5% of the 1000 grid side
 
 
 def locate(router: Router, png: bytes, target: str, *, task_id: str | None = None,
-           deadline_s: float = 6.0, _depth: int = 0) -> dict:
+           deadline_s: float | None = 6.0, _depth: int = 0) -> dict:
     """Part D1: one streamed image call through `auto` says WHERE the named target is, on a 0 to 1000
     grid; returns as soon as the first complete JSON object arrives. Part D3: when the answer is a box
     smaller than 2.5% of the picture's side, crop around it, locate again in the crop and map back.

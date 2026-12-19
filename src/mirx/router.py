@@ -16,6 +16,17 @@ from typing import Any, Iterator
 from .ledger import MODEL_KINDS, Ledger
 
 DEFAULT_BASE_URL = "https://api.fireworks.ai/inference/v1"
+TEXT_DEADLINE_S = 2.5          # part C1: default deadline to the first token for a text call
+PICTURE_DEADLINE_S = 6.0       # part C1: default deadline for a picture call
+
+
+def deadline_enabled() -> bool:
+    """MIRX_DEADLINE=0 turns the C1 deadlines off (used to measure before/after)."""
+    return os.environ.get("MIRX_DEADLINE", "1") != "0"
+
+
+def default_deadline(picture: bool = False) -> float | None:
+    return (PICTURE_DEADLINE_S if picture else TEXT_DEADLINE_S) if deadline_enabled() else None
 MODEL = "auto"
 PRICES_FILE = Path(__file__).resolve().parents[2] / "config" / "prices.toml"
 
@@ -126,12 +137,13 @@ class Router:
                                   timeout=60.0, max_retries=2)
         return self._client
 
-    def _log(self, kind, task_id, label, served, p, c, cached, ms, note=None, timing=None) -> float | None:
+    def _log(self, kind, task_id, label, served, p, c, cached, ms, note=None, timing=None,
+             ttft_ms=None) -> float | None:
         cost = cost_of(self.prices, served, p, c, cached)
         self.ledger.record(
             task_id=task_id, kind=kind, requested_model=MODEL, served_model=served,
             prompt_tokens=p, completion_tokens=c, cached_tokens=cached,
-            latency_ms=ms, cost_usd=cost, command=label, note=note,
+            latency_ms=ms, ttft_ms=ttft_ms, cost_usd=cost, command=label, note=note,
             timing=dict(timing) if timing else None,
         )
         return cost
@@ -146,10 +158,13 @@ class Router:
             raise ValueError(f"kind must be one of {MODEL_KINDS}")
         self.warm()
         t0 = time.perf_counter()
+        client = self.client
         if deadline_s is not None:
             params.setdefault("timeout", deadline_s)
+            if hasattr(client, "with_options"):
+                client = client.with_options(max_retries=0, timeout=deadline_s)
         try:
-            resp = self.client.chat.completions.create(model=MODEL, messages=messages, **params)
+            resp = client.chat.completions.create(model=MODEL, messages=messages, **params)
         except Exception as exc:  # noqa: BLE001
             if deadline_s is not None and _is_timeout(exc):
                 self._last_call_at = time.time()
@@ -162,7 +177,7 @@ class Router:
         p, c, cached = _usage(resp)
         served = getattr(resp, "model", None) or MODEL
         text = resp.choices[0].message.content or ""
-        cost = self._log(kind, task_id, label or kind, served, p, c, cached, ms)
+        cost = self._log(kind, task_id, label or kind, served, p, c, cached, ms, ttft_ms=ms)
         return RouteResult(text, served, p, c, cached, ms, cost)
 
     def chat(self, kind: str, messages: list[dict], **kwargs: Any) -> RouteResult:
@@ -181,17 +196,22 @@ class Router:
         import threading
         self.warm()
         t0 = time.perf_counter()
+        client = self.client
         if deadline_s is not None:
             params.setdefault("timeout", deadline_s)
-        stream = self.client.chat.completions.create(
+            if hasattr(client, "with_options"):
+                client = client.with_options(max_retries=0, timeout=deadline_s)
+        stream = client.chat.completions.create(
             model=MODEL, messages=messages, stream=True,
             stream_options={"include_usage": True}, **params,
         )
         self._last_call_at = time.time()
         it = iter(stream)
-        state = {"buf": "", "served": MODEL, "usage": (0, 0, 0), "missed": False}
+        state = {"buf": "", "served": MODEL, "usage": (0, 0, 0), "missed": False, "first_token_at": None}
 
         def absorb(chunk):
+            if state["first_token_at"] is None:
+                state["first_token_at"] = time.perf_counter()
             state["served"] = getattr(chunk, "model", None) or state["served"]
             if getattr(chunk, "usage", None):
                 state["usage"] = _usage(chunk)
@@ -200,9 +220,10 @@ class Router:
 
         def log():
             self._last_call_at = time.time()
+            ttft = int((state["first_token_at"] - t0) * 1000) if state["first_token_at"] else None
             self._log(kind, task_id, label, state["served"], *state["usage"],
                       int((time.perf_counter() - t0) * 1000),
-                      note="deadline_missed" if state["missed"] else None)
+                      note="deadline_missed" if state["missed"] else None, ttft_ms=ttft)
 
         def drain():
             try:
@@ -256,19 +277,25 @@ class Router:
         """
         t0 = time.perf_counter()
         self.warm()
+        client = self.client
         if deadline_s is not None:
             params.setdefault("timeout", deadline_s)
-        stream = self.client.chat.completions.create(
+            if hasattr(client, "with_options"):
+                client = client.with_options(max_retries=0, timeout=deadline_s)
+        stream = client.chat.completions.create(
             model=MODEL, messages=messages, stream=True,
             stream_options={"include_usage": True}, **params,
         )
         self._last_call_at = time.time()
         buf, served, usage, yielded, missed = "", MODEL, (0, 0, 0), 0, False
+        first_token_at = None
         try:
             for chunk in stream:
                 if deadline_s is not None and time.perf_counter() - t0 > deadline_s:
                     missed = True
                     raise DeadlineMissed(f"{label}: no complete answer within {deadline_s} s")
+                if first_token_at is None:
+                    first_token_at = time.perf_counter()
                 if timing is not None and "t_first_token" not in timing:
                     timing["t_first_token"] = time.time()
                 served = getattr(chunk, "model", None) or served
@@ -305,5 +332,6 @@ class Router:
                     pass
             # Runs even if the caller stops reading at `done`: the call is still logged.
             note = "deadline_missed" if missed else ("empty reply" if yielded == 0 else None)
+            ttft = int((first_token_at - t0) * 1000) if first_token_at else None
             self._log("plan", task_id, label, served, *usage, int((time.perf_counter() - t0) * 1000),
-                      note=note, timing=timing)
+                      note=note, timing=timing, ttft_ms=ttft)
