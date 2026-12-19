@@ -958,3 +958,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   451/451 bot requests answered at once (median 5.7 ms); 19 decisions, **valid 19, fallbacks 0**;
   3 distinct intents (6 changes); decision latency median 1,363 ms, max 4,774 ms; 49,747 tokens,
   $0.023233 (list); 9 watcher alerts with place names.
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18781 --ticks 12 --tick 2.0` (with captain
+  override, live `auto`, 18:37 EST): **DOTA BRIDGE E2E: PASS**; 5 decisions (4 model 1.019-1.164 s,
+  1 captain override `group` at 690 s), 0 fallbacks; dire towers 9 -> 7.
