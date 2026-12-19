@@ -89,7 +89,9 @@ def main() -> int:
 
     # 3. five approved taps on a harmless target each change the picture within 1.5 s (checkpoint 2:
     #    five of five)
-    point = _locate_target(home_png, args.target)
+    located = _locate_target(home_png, args.target)
+    # Retina: the PNG can be larger than the window in points; scale by window width / PNG width.
+    point = (located[0] * frame[2] / located[2], located[1] * frame[3] / located[3]) if located else None
     if point is None:
         report(False, f"five approved taps on a harmless target ({args.target})",
                f"{args.target!r} was not found on the picture; be on the Home Screen or pass --target <app>")
@@ -108,7 +110,8 @@ def main() -> int:
                     session.act(I.Command("press", "home", None, "press home"))
                     time.sleep(0.35)
                     home_now = capture()
-                    pt = _locate_target(home_now, args.target) or point
+                    found = _locate_target(home_now, args.target)
+                    pt = ((found[0] * frame[2] / found[2], found[1] * frame[3] / found[3]) if found else point)
                     before = capture()
                     t0 = time.perf_counter()
                     session.click(pt[0], pt[1])                 # hardware-level click
@@ -226,10 +229,11 @@ def _locate_target(png: bytes, target: str):
                     {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
         ans = router.stream_json(msgs, S._candidate, task_id="iphone_first_contact", label="locate",
                                  deadline_s=8.0, max_tokens=900, reasoning_effort="low")
-        pt = S.point_px(ans or {"not_found": True}, Image.open(BytesIO(png)).size)
+        size = Image.open(BytesIO(png)).size
+        pt = S.point_px(ans or {"not_found": True}, size)
         if pt is None:
             return None
-        return float(pt[0]), float(pt[1])
+        return float(pt[0]), float(pt[1]), float(size[0]), float(size[1])
     except Exception:  # noqa: BLE001
         return None
 

@@ -2,10 +2,10 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP25 (merged main 33dcc3b; real hardware key test; 124 mac+conformance, 340 offline)
+last_commit: MLOOP29 (merged main 1a93b67; kit tests; 124 mac+conformance, 345 offline)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 340 passed, 128 skipped, 21 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_offline: 345 passed, 129 skipped, 21 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
 tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 124 passed (real Mac)
 ready_to_merge: yes
 requests_open: 1 (item 8: locate token budget; 9 and 10 answered in main 33dcc3b)
@@ -123,7 +123,7 @@ requests_open: 1 (item 8: locate token budget; 9 and 10 answered in main 33dcc3b
 A fresh session: read this file, `docs/fleet/OVERNIGHT.md`, `docs/fleet/OVERNIGHT_MAC.md`,
 `AGENTS.md`, `docs/fleet/CONTRACT.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md` after merging
 `origin/main`. `ready_to_merge: yes`. Tests: `.venv/bin/python -m pytest -q tests/mac/
-tests/conformance/` -> 124 passed on the real Mac; `-m "not mac"` -> 340 passed, 128 skipped, 21
+tests/conformance/` -> 124 passed on the real Mac; `-m "not mac"` -> 345 passed, 129 skipped, 21
 deselected. Loop commands: `.venv/bin/python -m mirx.evals.suite --set tuning --only
 t54,t55,t56,t57 --no-write`; `--set heldout --only h11,h12 --no-write`;
 `scripts/mac/first_action_desktop_mac.py --runs 6`; `scripts/mac/live_desktop_mac.py`;

@@ -455,7 +455,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   Calculator starts from 0 in Basic mode every time (macOS restored a Scientific-mode session,
   which made the hub conformance's `ref` match "Button: 10 to the X" for "1"; conformance 8/8 now).
 
-## MLOOP23 — real hardware-click regression test and test-window cleanup (2026-12-19 00:25–00:36 EST)
+## MLOOP23 — real hardware-click regression test and test-window cleanup (2026-12-19 00:20–00:27 EST)
 
 - Added `tests/mac/test_mac_backend_real.py::test_hardware_click_lands_with_hold_on_our_own_window`
   (marked `mac`): 3 hardware clicks on our own window land within 2 px, hold 45–150 ms, unowned and
@@ -470,7 +470,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - Tests: `tests/mac/ tests/conformance/` **123 passed**; offline **306 passed, 81 skipped, 20
   deselected**.
 
-## MLOOP24 — merge main 33dcc3b; runner wires MacTakeoverWatch and one_call (2026-12-19 00:28–00:31 EST)
+## MLOOP24 — merge main 33dcc3b; runner wires MacTakeoverWatch and one_call (2026-12-19 00:27–00:30 EST)
 
 - Merged `origin/main` at 33dcc3b (N09: mic clock, takeover and frame wiring). Hub's `agent_runner.py`
   now starts `MacTakeoverWatch` for `--agent mac` (and stops it on exit) and builds
@@ -483,7 +483,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   Calculator task on mac-mini via replay, never-do blocked, send approval flow, fleet_check exit 0)
   with the runner's Mac takeover watch active.
 
-## MLOOP25 — real hardware-key regression test (2026-12-19 00:32–00:42 EST)
+## MLOOP25 — real hardware-key regression test (2026-12-19 00:30–00:33 EST)
 
 - Added `tests/mac/test_mac_backend_real.py::test_hardware_key_delivers_and_leaves_no_modifier_stuck`
   (marked `mac`): Command-3 and a letter delivered by `hardware_key` to our own window (keycode and
@@ -492,7 +492,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - Tests: `tests/mac/ tests/conformance/` **124 passed**; offline **340 passed, 128 skipped, 21
   deselected** (after merging main 33dcc3b).
 
-## MLOOP27 — Saturday phone kit aligned with checkpoint 2 (2026-12-19 00:45–00:55 EST)
+## MLOOP27 — Saturday phone kit aligned with checkpoint 2 (2026-12-19 00:35–00:37 EST)
 
 - `scripts/mac/iphone_first_contact.py` now checks the checkpoint 2 pass criteria: 5/5 approved taps
   on a harmless target change the picture within 1.5 s, `press home` returns to Home Screen,
@@ -504,7 +504,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   on main: **6/6 succeeded, median ttfa 1472.5 ms, p90 1561 ms**.
 - (Tuning/held-out blocked on hub suite.py fix, REQUESTS item 11.)
 
-## MLOOP28 — E1 end-to-end through the runner (2026-12-19 00:58–01:02 EST)
+## MLOOP28 — E1 end-to-end through the runner (2026-12-19 00:37 EST)
 
 - Added `scripts/mac/takeover_pause_probe.py`: starts its own dispatcher on 127.0.0.1 and a real
   `--agent mac` runner (which now starts `MacTakeoverWatch` from main), submits "Open Calculator and
@@ -512,3 +512,13 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   Result: `{"paused": true, "state": "paused_by_user", "executed": []}` — the task paused before its
   first action and nothing was executed. This is the checkpoint 3 "moving the mouse pauses the task"
   path on the Mac.
+
+## MLOOP29 — kit tests and Retina scaling fix (2026-12-19 00:38–00:44 EST)
+
+- `scripts/mac/iphone_first_contact.py`: locate returns pixel coordinates in the PNG; the tap now
+  scales them to window points (Retina: window width / PNG width) before `session.click`.
+- New offline `tests/mac/test_mac_saturday_kit.py` (3 passed): first-contact refuses without
+  `--allow-iphone-mirror`; join_check.sh delegates to hub `scripts/join_fleet_check.py` and parses;
+  all kit scripts compile and the locate budget shim stays documented.
+- Tests: offline **345 passed, 129 skipped, 21 deselected**; `tests/mac/ tests/conformance/`
+  unchanged at **124 passed** (last run before this change; kit tests are offline).
