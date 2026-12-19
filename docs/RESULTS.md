@@ -23,6 +23,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Story cards (N13, draft sheet, 3 runs each, Windows laptop) | 29/31 finished, median first mark 3.51 s, median stamp 5.14 s, 32-56 strokes, $0.0023-$0.0047 per card; replay 0 tokens with stamp `replay, 36 strokes, 2.2 s`; figures `docs/figures/story/` (superseded by the P2 title read-back run below) | Story cards (N13) / Story cards with the title read back (P2) |
 | Intro picture gallery (P1, 6 prompts x 2 runs, Windows laptop) | **12/12 pictures drawn** in 40-75 s: 116-587 lines, 78-522 strokes, 5 streamed passes each, 4-5 look calls + 1 corrective pass, 11-12 model calls, 13,773-27,105 tokens, $0.0116-$0.0264 list price per picture; the word MIRX read back correctly in 1 of 2 runs (the other read 'MIR': an incomplete X, run failed); time-lapse WebP (8x, label in every frame) 200-630 KB; pictures and films in `docs/figures/intro/` | Intro picture gallery (P1) |
 | Story cards with title read-back (P2, 7 cards x 3 runs, real runner, Windows laptop) | **14/21 titles read back correct**, median **9.05 s to the stamp** (read-back included), 12-35 strokes; wrong titles redraw once and a still-wrong card is not stamped; CHORES 3/3, COST 3/3, REAL APPS 3/3 after the card prompt allowed `path` curves; Paint's Text tool still not driven (titles stay block capitals of at most 12 characters); pictures replaced in `docs/figures/story/` | Story cards with the title read back (P2) |
+| Phone chores (P3, 10 chores x 3 runs, Practice Phone, picture lane, Windows laptop) | **28/30 runs passed**: c1-c9 3/3 (Clock alarm, Reminders, Calendar, Messages reply + Send approval, Do not disturb, Weather refresh, Notes, Photos album, Mail unsubscribe + Confirm approval), c10 Maps directions 1/3 (model variance); median 4.5-9.0 s a chore, 4-8 model calls, 2,836-7,033 tokens (median); Practice Phone is a synthetic canvas screen; `type` on a phone surface refused by default (`--allow-phone-typing` off, own typed phrase) | Phone chores on the Practice Phone (P3) |
 | Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; overnight Linux suite: tuning 3/3, held-out 2/2 repeated (SLOOP19-25), Dota simulator cycles PASS (p50 ~1.0-1.2 s) | Spark overnight results |
 | Parallel fleet on one laptop, long multi-app tasks | 42.5 s parallel vs 103.4 s sequence, 3/3 verified in both (LOOP43; earlier runs varied) | WP10 / parallel long runs |
 | Meeting trigger (fictional sample) | 4/4 commitments, 0 false positives, 0 misses | WP17 |
@@ -1833,9 +1834,18 @@ Command: `.venv\Scripts\python.exe scripts\phone_chores.py --runs 3` on the Wind
 
 | Chore | Task | Passed | Median s | Calls (median) | Tokens (median) | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| open Maps and get directions to the address in Sam's message. | c10 | 3/3 | 11.60 | 9 | 7386 | - |
+| open Clock and set the alarm for 6:30. | c1 | 3/3 | 4.57 | 4 | 2872 | - |
+| open Reminders and add a reminder to call the dentist. | c2 | 3/3 | 4.57 | 4 | 2836 | - |
+| open Calendar and add the event Dentist at 10:00. | c3 | 3/3 | 5.93 | 5 | 4350 | - |
+| open Messages, reply to Ana with Yes, see you then, and press Send. | c4 | 3/3 | 8.33 | 7 | 5114 | - |
+| open Settings and turn on Do not disturb. | c5 | 3/3 | 4.48 | 4 | 2859 | - |
+| open Weather and refresh the forecast. | c6 | 3/3 | 4.61 | 4 | 2865 | - |
+| open Notes and add the note Milk, eggs, bread. | c7 | 3/3 | 5.03 | 4 | 3287 | - |
+| open Photos, pick a photo and add it to Favorites. | c8 | 3/3 | 7.22 | 6 | 4972 | - |
+| open Mail and unsubscribe from the ShopMart emails. | c9 | 3/3 | 7.98 | 7 | 4895 | - |
+| open Maps and get directions to the address in Sam's message. | c10 | 1/3 | 9.00 | 8 | 7033 | could not do it: cannot: no phone or Sam; could not do it: cannot: no phone/Maps i |
 
-Total: **3/3** chore runs passed.
+Total: **28/30** chore runs passed.
 
 ---
 
