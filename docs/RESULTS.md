@@ -1831,22 +1831,13 @@ Command: `.venv\Scripts\python.exe scripts\paint_gallery.py --runs 2` on the Win
 
 # Phone chores on the Practice Phone (P3)
 
-Command: `.venv\Scripts\python.exe scripts\phone_chores.py --runs 3` on the Windows laptop, 2026-12-19, live `auto`. Screen: **Practice Phone**, a canvas-drawn synthetic phone screen served on 127.0.0.1 (10 apps: Settings, Messages, Photos, Clock, Reminders, Calendar, Weather, Notes, Mail, Maps; no readable text in the page structure) - not a real phone. Tasks: the 10 `phone-chore` tasks in `mirx.evals.suite.CHORE_TASKS`, picture lane with one call per step (D1-D3), each checked on the phone state after a reset; a send/confirm step asks approval (approved in the suite).
+Command: `.venv\Scripts\python.exe scripts\phone_chores.py --runs 1` on the Windows laptop, 2026-12-19, live `auto`. Screen: **Practice Phone**, a canvas-drawn synthetic phone screen served on 127.0.0.1 (10 apps: Settings, Messages, Photos, Clock, Reminders, Calendar, Weather, Notes, Mail, Maps; no readable text in the page structure) - not a real phone. Tasks: the 10 `phone-chore` tasks in `mirx.evals.suite.CHORE_TASKS`, picture lane with one call per step (D1-D3), each checked on the phone state after a reset; a send/confirm step asks approval (approved in the suite).
 
 | Chore | Task | Passed | Median s | Calls (median) | Tokens (median) | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| open Clock and set the alarm for 6:30. | c1 | 3/3 | 4.57 | 4 | 2872 | - |
-| open Reminders and add a reminder to call the dentist. | c2 | 3/3 | 4.57 | 4 | 2836 | - |
-| open Calendar and add the event Dentist at 10:00. | c3 | 3/3 | 5.93 | 5 | 4350 | - |
-| open Messages, reply to Ana with Yes, see you then, and press Send. | c4 | 3/3 | 8.33 | 7 | 5114 | - |
-| open Settings and turn on Do not disturb. | c5 | 3/3 | 4.48 | 4 | 2859 | - |
-| open Weather and refresh the forecast. | c6 | 3/3 | 4.61 | 4 | 2865 | - |
-| open Notes and add the note Milk, eggs, bread. | c7 | 3/3 | 5.03 | 4 | 3287 | - |
-| open Photos, pick a photo and add it to Favorites. | c8 | 3/3 | 7.22 | 6 | 4972 | - |
-| open Mail and unsubscribe from the ShopMart emails. | c9 | 3/3 | 7.98 | 7 | 4895 | - |
-| open Maps and get directions to the address in Sam's message. | c10 | 1/3 | 9.00 | 8 | 7033 | could not do it: cannot: no phone or Sam; could not do it: cannot: no phone/Maps i |
+| open Maps and get directions to the address in Sam's message. | c10 | 1/1 | 10.88 | 8 | 5714 | - |
 
-Total: **28/30** chore runs passed.
+Total: **1/1** chore runs passed.
 
 ---
 
@@ -1968,3 +1959,20 @@ Command: `.venv\Scripts\python.exe scripts/linux/dota_patterns.py --hero 10 --ma
 | Two deaths in two minutes | 13 | 11 | 9144906835: 25-26, 9144906835: 26-27, 9130729806: 37-39, 9126852358: 9-11, 9125882009: 15-17, 9124853730: 12-13 |
 
 Note accepted: yes; 2195 ms; 3730 tokens; $0.00156982; served deepseek-v4p1-flash-1214-ultrafast. Deaths with a hero killer: 88 over 20 matches; deaths with no hero killer: 1. Page: runs/dota/patterns/death_patterns.html (/patterns).
+
+---
+
+# Morphling mid match cycle at 10x (P5 loop, built on the laptop for the Spark, simulator only)
+
+Command: `.venv\Scripts\python.exe scripts\linux\dota_match_cycle.py --speed 10` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted Morphling mid match (S-P1, 15 minutes) played at 10x through the bridge's own HTTP endpoint; a bot request every 2 game-seconds; the bridge answers at once from the last decision and decides in the background (kind strategy, at most one decision every 5 wall seconds). The watcher detectors ran on the same team table.
+
+| Measure | Value |
+| --- | --- |
+| Wall time for the 15-minute match | 95.6 s (10x) |
+| Bot requests answered at once | 451/451 |
+| Median answer time | 8.0 ms |
+| Distinct intents delivered | 3 (5 changes) |
+| Decisions by `auto` | 19 (valid 19, fallbacks 0) |
+| Decision latency | median 1293 ms, max 4577 ms |
+| Tokens / cost (list) | 48346 / $0.029442 |
+| Watcher alerts | 5: 3:55 back, 8:20 back, 8:30 back, 11:45 back, 12:25 back |

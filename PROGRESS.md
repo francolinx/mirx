@@ -5,6 +5,18 @@
 
 ## Morning report (hub, Saturday 19 December, written overnight; builders stop 08:00 Eastern)
 
+### Franco's 3:35 AM order (P5): the Dota packages, built on the laptop for the Spark (simulator only)
+
+The Spark was committing only loop cycles after 03:09 (no S-P commit), so per the P5 order the hub built the plain-Python packages here: **S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8**. `NOTES_FOR_SPARK.md` says so; the Spark merges `main` and starts with **S-P2 (Lua team feed), S-P9 (screen recording), S-P10 (Saturday kit)**. Today's simulator is unchanged by default; the Morphling match is a named script (`gsi_sim.morphling_mid_samples`, data in `tests/linux/fixtures/dota/morphling_mid.json`). The team-table shape for S-P2 is written into `docs/DOTA_COACH.md`.
+
+- **S-P1/S-P4:** 15-minute scripted match, five deaths (4:10, 8:30, 12:00, 12:40 sharing one window, 14:20 no enemy near); death windows and facts computed in code, exact expected values in `tests/test_dota_deaths.py` (zone table approximate).
+- **S-P5 death review + `/deaths`:** one `auto` call per window + one pattern call, validator-checked with one retry; **38/40 reviews accepted over 10 runs, pattern 10/10**, median ~2.2-3.7 s a review, $0.0091-$0.0141 a run; page picture `docs/figures/dota_deaths_page.png`.
+- **S-P7 watcher:** five detectors in code; **5 alerts on the fixture, explain accepted 5/5, median 939 ms** (the alert line is in the same second); timers ship OFF (UNVERIFIED).
+- **S-P6 item coach:** OpenDota itemPopularity + matchups + benchmarks + 60 fetched pro Morphling matches (none mid: pooled and labelled), validator (outside-list and owned items rejected, "affordable" never below cost); **22 tips in 15 min (1.47/min), 14% rejected, median 972 ms** from cause to tip.
+- **S-P8 patterns:** counts in code over 20 fetched pro matches (88 hero-killer deaths, 1 no-hero; most deaths after 20 min and caught alone), one validated `auto` note, `/patterns` page. Needs Franco: `DOTA_ACCOUNT_ID` in `.env` and "Expose Public Match Data".
+- **S-P3 recorder:** one line a second with every section + team table; GSI config already at throttle 0.1 s (`--apply` need not be run again); tests pass.
+- Results sections in `docs/RESULTS.md` say "built on the laptop for the Spark, simulator only".
+
 ### Franco's 3 AM orders (P0-P4), done before 04:35
 
 - **P0:** the 3 AM files (`docs/DOTA_DEMO_PLAN.md`, `OVERNIGHT_HUB/MAC/SPARK.md`, notes) were committed and pushed first so the Mac and Spark got their new orders.
@@ -13,7 +25,7 @@
 - **P3 phone chores:** Practice Phone now has 10 apps (Settings, Messages with Reply/Send, Photos with Favorites, Clock alarm presets, Reminders, Calendar, Weather, Notes, Mail with Unsubscribe -> Confirm, Maps directions from a message) and 10 `phone-chore` tasks (c1-c10) in the tuning set; `scripts/phone_chores.py` ran them through the picture lane 3 times each: **28/30 passed** (c1-c9 3/3, c10 Maps 1/3), median 4.5-9.0 s, 4-8 model calls. Policy: clicking Confirm/Unsubscribe/Approve asks approval; `type` on a phone surface is refused by default; `--allow-phone-typing` (off, needs `ALLOW PHONE TYPING` typed at the keyboard) is the only switch; banking/wallet/password/payment apps stay refused. Saved taps are never replayed on a picture screen (no element labels to re-validate). Mac and Spark told in their notes files.
 - **P4:** `docs/DEMO_SCRIPT.md` opens with the 7-shot running order (1 Paint time-lapse silent, 2 voice to first action, 3 real apps, 4 phone chores, 5 Dota Morphling mid 15 min, 6 death review and reel, 7 cost and Nexus chose every model); `config/story_cards.toml` is the matching 7-card DRAFT (OPENING, VOICE, REAL APPS, CHORES, DOTA, DEATHS, COST); `SATURDAY.md` folds in the Dota plan's 8 AM steps and adds **choose the intro picture** and **choose three phone chores**; OpenDota added to `SOURCES.md`; `THIRD_PARTY.md` notes OpenDota, Pillow WebP and tkinter.
 
-**Morning additions to Needs you:** **choose the intro picture** from `docs/figures/intro/` (the mountain lake at sunrise with MIRX passed its read-back in run 1; the films carry the time-lapse label) and **choose three phone chores** from `c1-c10` in `docs/RESULTS.md` ("Phone chores on the Practice Phone (P3)").
+**Morning additions to Needs you:** **`DOTA_ACCOUNT_ID=` in the Spark's `.env` and "Expose Public Match Data" on in Dota** (for his own twenty-match note; until then it ran on 20 fetched professional matches); **the Spark merges `main` and starts with S-P2/S-P9/S-P10** (the hub took S-P1/P3/P4/P5/P6/P7/P8); **choose the intro picture** from `docs/figures/intro/` (the mountain lake at sunrise with MIRX passed its read-back in run 1; the films carry the time-lapse label) and **choose three phone chores** from `c1-c10` in `docs/RESULTS.md` ("Phone chores on the Practice Phone (P3)").
 
 **Everything on the overnight list is built, measured, committed and pushed on `main`.** N00-N13 are done (N12 draw in Paint and N13 story cards included), the Mac and Spark branches are merged, and their requests are answered (mac #8-#14, spark #8-#9; the `suite.py` `UnboundLocalError` regression from N06 is fixed).
 
