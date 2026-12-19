@@ -47,3 +47,4 @@
 - 2026-12-19 05:04 — P5 loop: 10x match cycle 451/451 requests answered (8 ms), 19 decisions valid 19, median 1293 ms, \.029442; notes to Mac (#21/#22) and Spark (P5 taken); c10 Maps passes after /phone reload.
 - 2026-12-19 05:12 — tuning with 10 phone chores: 66/69 (7,404 tokens/task, median 4.33 s; p3, p6, c9 failed on the two-locate check).
 - 2026-12-19 05:14 — loop: held-out 12/12 (sixth time tonight; 9,955 tokens/task, median 5.08 s); merged mac 6f5d87a.
+- 2026-12-19 05:17 — loop: full suite 366 passed / 249 skipped.
