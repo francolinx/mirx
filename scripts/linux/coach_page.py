@@ -18,12 +18,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi import Body, FastAPI
+from fastapi.responses import HTMLResponse, JSONResponse
 
 import sys
 
@@ -34,6 +35,27 @@ from mirx.dota import bridge, coach, gsi  # noqa: E402
 from mirx.env import load_dotenv  # noqa: E402
 from mirx.ledger import Ledger  # noqa: E402
 from mirx.router import Router  # noqa: E402
+
+CAPTAIN_RULES = [
+    (r"\bgroup(?:\s+up)?\b|\bteam\s*fight\b|\bassemble\b", "group"),
+    (r"\bpush(?:\s+(?:mid|middle|lane|the\s+lane|top|bot))?\b", "push_lane"),
+    (r"\bdefend\b|\bdefence\b|\bdefense\b", "defend"),
+    (r"\b(?:go\s+)?roshan\b|\brosh\b|\bobjective\b", "attempt_objective"),
+    (r"\bback(?:\s+off)?\b|\bretreat\b|\bfall\s+back\b", "retreat"),
+    (r"\bfarm(?:ing)?\b", "farm"),
+]
+
+
+def parse_captain(text: str) -> str | None:
+    """Map a spoken or typed captain phrase to one of the six intents with no model call."""
+    norm = re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+    if not norm:
+        return None
+    for pattern, intent in CAPTAIN_RULES:
+        if re.search(pattern, norm):
+            return intent
+    return None
+
 
 PAGE = """<!doctype html>
 <html><head><meta charset="utf-8"><title>Mirx Dota coach</title>
@@ -52,12 +74,28 @@ PAGE = """<!doctype html>
  .botline { font-size: 24px; font-weight: 600; color: #cfe3f2; margin-top: 4px; font-variant-numeric: tabular-nums; }
  .botline.on { color: #7fe0a8; }
  .botline.off { color: #ff9a8a; }
+ .decider { font-size: 34px; font-weight: 800; color: #7fe0a8; margin-top: 4px; }
+ .decider.franco { color: #ffb86b; }
+ .captain { display: flex; gap: 8px; margin-top: 8px; }
+ .captain input { flex: 1; font-size: 22px; padding: 8px 10px; background: #1b232b; color: #f2f5f7;
+                  border: 1px solid #33414d; border-radius: 6px; }
+ .captain button { font-size: 20px; padding: 8px 14px; background: #263542; color: #f2f5f7;
+                   border: 1px solid #3d5263; border-radius: 6px; cursor: pointer; }
+ .captain button.listening { background: #8a3b2e; }
 </style></head>
 <body><div class="wrap">
  <div>
   <div class="label">Latest tip</div><div class="tip" id="tip">-</div>
   <div class="label">Current team intent</div><div class="intent" id="intent">-</div>
   <div class="label">Game clock</div><div class="clock" id="clock">-</div>
+  <div class="label">Deciding</div><div class="decider" id="decider">Nexus</div>
+  <div class="label">Voice captain (say or type: push mid, defend, group up, go Roshan, back, farm)</div>
+  <div class="captain">
+   <button id="mic" type="button">Speak</button>
+   <input id="captainText" placeholder="e.g. group up" autocomplete="off">
+   <button id="captainSend" type="button">Send</button>
+  </div>
+  <div class="small" id="captainMsg"></div>
   <div class="label">Decision speed (last / median)</div><div class="speed" id="speed">-</div>
   <div class="label">Bots</div><div class="botline" id="botline">-</div>
   <div class="label">Game state</div><div class="botline" id="gameline">-</div>
@@ -84,6 +122,14 @@ async function tick(){
     const s = await (await fetch('/status')).json();
     document.getElementById('tip').textContent = s.latest_tip ? s.latest_tip.text : 'waiting for a tip';
     document.getElementById('intent').textContent = s.intent || '-';
+    const dec = document.getElementById('decider');
+    if (s.decider === 'Franco') {
+      dec.textContent = 'Franco (override, ' + Math.ceil(s.override_remaining_s || 0) + ' s left)';
+      dec.className = 'decider franco';
+    } else {
+      dec.textContent = 'Nexus';
+      dec.className = 'decider';
+    }
     document.getElementById('clock').textContent = fmtClock(s.clock);
     document.getElementById('speed').textContent = fmtSec(s.last_latency_s) + ' / ' + fmtSec(s.median_latency_s);
     const b = s.bot || {};
@@ -109,7 +155,41 @@ async function tick(){
       '</td><td>' + (c.latency_ms ?? '-') + '</td></tr>').join('');
   } catch (e) {}
 }
-tick(); setInterval(tick, 1000);
+async function sendCaptain(text){
+  const msg = document.getElementById('captainMsg');
+  if (!text.trim()) return;
+  try {
+    const r = await fetch('/captain', {method:'POST', headers:{'Content-Type':'application/json'},
+                                       body: JSON.stringify({text: text})});
+    const j = await r.json();
+    if (j.ok) { msg.textContent = 'Captain call: ' + j.text + ' -> ' + j.intent + ' (Franco decides for ' + j.seconds + ' s)'; }
+    else { msg.textContent = j.error || 'not understood'; }
+  } catch (e) { msg.textContent = 'captain call failed'; }
+  tick();
+}
+const capInput = document.getElementById('captainText');
+document.getElementById('captainSend').onclick = () => { sendCaptain(capInput.value); capInput.value = ''; };
+capInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { sendCaptain(capInput.value); capInput.value = ''; } });
+const micBtn = document.getElementById('mic');
+let recog = null;
+micBtn.onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const msg = document.getElementById('captainMsg');
+  if (!SR) { msg.textContent = 'microphone not available in this browser; type the command in the box'; return; }
+  if (recog) { recog.stop(); recog = null; micBtn.classList.remove('listening'); micBtn.textContent = 'Speak'; return; }
+  recog = new SR(); recog.lang = 'en-US'; recog.interimResults = true; recog.continuous = false;
+  micBtn.classList.add('listening'); micBtn.textContent = 'Listening...'; msg.textContent = 'listening...';
+  recog.onresult = (ev) => {
+    let text = '';
+    for (let i = 0; i < ev.results.length; i++) text += ev.results[i][0].transcript;
+    msg.textContent = 'heard: ' + text;
+    if (ev.results[ev.results.length - 1].isFinal) sendCaptain(text);
+  };
+  recog.onerror = (ev) => { msg.textContent = 'microphone error: ' + ev.error + '; type the command in the box'; };
+  recog.onend = () => { recog = null; micBtn.classList.remove('listening'); micBtn.textContent = 'Speak'; };
+  try { recog.start(); } catch (e) { msg.textContent = 'microphone could not start; type the command in the box'; }
+};
+tick(); setInterval(tick, 500);
 </script></body></html>"""
 
 
@@ -203,6 +283,9 @@ class CoachService:
                 "calls": list(self.calls),
                 "bot": bot,
                 "game_state": game_state,
+                "decider": bstats.get("decider", "Nexus"),
+                "override_remaining_s": bstats.get("override_remaining_s", 0.0),
+                "override_intent": bstats.get("override_intent"),
             }
 
 
@@ -215,6 +298,26 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
     @app.get("/status")
     def status():
         return service.status()
+
+    @app.post("/captain")
+    def captain(body: dict | None = Body(None)):
+        body = body if isinstance(body, dict) else {}
+        text = str(body.get("text") or "").strip()
+        intent = parse_captain(text)
+        if intent is None:
+            return JSONResponse({"ok": False, "text": text,
+                                 "error": "no intent matched; say push mid, defend, group up, go Roshan, back or farm"},
+                                status_code=400)
+        seconds = body.get("seconds")
+        try:
+            seconds = float(seconds) if seconds is not None else strategist.override_seconds
+        except (TypeError, ValueError):
+            seconds = strategist.override_seconds
+        seconds = max(1.0, min(600.0, seconds))
+        res = strategist.set_override(intent, text=text, seconds=seconds,
+                                      clock=store.current().get("clock"))
+        return {"ok": True, "intent": intent, "text": text, "seconds": seconds,
+                "decider": res.get("decider"), "override_remaining_s": res.get("override_remaining_s")}
 
     @app.get("/", response_class=HTMLResponse)
     def page():
@@ -248,7 +351,9 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     router = Router(led)
     intent_file = os.environ.get("MIRX_DOTA_INTENT_FILE") or (ROOT / "runs" / "dota_intent.json")
     strategist = bridge.Strategist(router, led, min_interval_s=strategy_interval, task_id="dota-bridge",
-                                   intent_file=intent_file)
+                                   intent_file=intent_file,
+                                   override_log=ROOT / "runs" / "dota_overrides.jsonl",
+                                   override_seconds=45.0)
     fleet_url = os.environ.get("FLEET_URL", "").strip()
     fleet_token = os.environ.get("FLEET_TOKEN", "").strip()
     poster = dispatcher_poster(fleet_url, fleet_token) if fleet_url and fleet_token else None

@@ -213,3 +213,29 @@ def test_strategist_writes_latest_intent_file(tmp_path):
     bad.mkdir()
     strat2 = bridge.Strategist(FakeRouter(led, ["farm"]), led, min_interval_s=0.0, intent_file=bad)
     assert strat2.decide({"clock": 10})["intent"] == "farm"
+
+
+def test_captain_override_in_simulated_match_then_nexus_resumes(tmp_path):
+    import time
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    router = FakeRouter(led, ["push_lane", "defend"])
+    store = gsi.StateStore()
+    strat = bridge.Strategist(router, led, min_interval_s=0.0, task_id="dota-bridge")
+    svc = coach_page.CoachService(router, led, store, strat, min_interval_s=0.0, every_n_posts=1)
+    app = coach_page.build_app("gsi-tok", "bot-tok", svc, store, strat)
+    c = TestClient(app)
+    match = dota_sim_e2e.SimMatch()
+    c.post("/gsi?token=gsi-tok", json=match.gsi_post())
+    c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json=match.bot_state())
+    assert strat.wait_idle(5)                                    # Nexus picks push_lane
+    r = c.post("/captain", json={"text": "group up", "seconds": 30}).json()
+    assert r["ok"] and r["intent"] == "group"
+    a = c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json=match.bot_state()).json()
+    assert a["intent"] == "group" and a["source"] == "captain" and a["decider"] == "Franco"
+    assert c.get("/status").json()["decider"] == "Franco"
+    strat.override_until = time.time() - 1
+    c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json=match.bot_state())
+    assert strat.wait_idle(5)
+    st = c.get("/status").json()
+    assert st["decider"] == "Nexus" and st["intent"] == "defend"
+    assert [d["source"] for d in st["decisions"]] == ["model", "captain", "model"]

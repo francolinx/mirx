@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S-N03 (see git log)
+last_commit: S-N04 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 272 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 279 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,12 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S-N04: voice captain override on coach page: microphone button + text box map phrases (push
+  mid, defend, group up, go Roshan, back, farm) with no model call to the six intents, override
+  Nexus 45 s then Nexus resumes, decider + countdown shown, every override logged to
+  `runs/dota_overrides.jsonl`; Playwright + simulator tests; strategy token cap 400 -> 1500
+  (model was hitting the cap and returning empty); full suite 279 passed, 106 skipped.
 
 - S-N03: `scripts/linux/dota_install.py` (`--check` read-only, `--apply`, `--undo` with manifest
   and backups), `scripts/linux/dota_first_contact.py` (4 PASS/FAIL lines + next hint),

@@ -118,7 +118,8 @@ def _get(url: str, headers: dict | None = None, timeout: float = 5.0) -> dict:
 
 def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interval: float,
         ledger: Path, out: Path, gsi_token: str | None = None, bot_token: str | None = None,
-        start_delay: float = 0.0) -> dict:
+        start_delay: float = 0.0, captain_text: str | None = "group up",
+        captain_seconds: float = 4.0, captain_tick: int = 2) -> dict:
     gsi_token = gsi_token or secrets.token_hex(8)
     bot_token = bot_token or secrets.token_hex(8)
     base = f"http://127.0.0.1:{port}"
@@ -147,6 +148,7 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
 
         match = SimMatch()
         exchanges = []
+        captain_resp = None
         for i in range(ticks):
             post = match.gsi_post()
             _post(f"{base}/gsi?token={gsi_token}", post)
@@ -160,10 +162,13 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
                               "towers_alive_dire": state["towers_alive_dire"],
                               "heroes_alive_radiant": state["heroes_alive_radiant"],
                               "intent": intent, "seq": ans.get("seq"), "age_s": ans.get("age_s"),
-                              "source": ans.get("source"), "rtt_s": rtt,
-                              "latency_s": ans.get("last_latency_s")})
+                              "source": ans.get("source"), "decider": ans.get("decider"),
+                              "override_remaining_s": ans.get("override_remaining_s"),
+                              "rtt_s": rtt, "latency_s": ans.get("last_latency_s")})
             if intent in VALID:
                 match.apply(intent)
+            if captain_text and i == captain_tick:
+                captain_resp = _post(f"{base}/captain", {"text": captain_text, "seconds": captain_seconds})
             if i < ticks - 1:
                 time.sleep(start_delay + tick)
 
@@ -176,6 +181,7 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
         strat_rows = [r for r in rows if r.get("kind") == "strategy" and r.get("command") == "team intent"]
         decisions = status.get("decisions") or []
         model_decisions = [d for d in decisions if d.get("source") == "model"]
+        engine_decisions = [d for d in decisions if d.get("source") != "captain"]
         seqs = [e["seq"] for e in exchanges if e.get("seq") is not None]
 
         checks = {
@@ -185,19 +191,31 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
             "seq_present_and_nondecreasing": len(seqs) == len(exchanges) and
                                              all(b >= a for a, b in zip(seqs, seqs[1:])),
             "model_decisions_at_least_2": len(model_decisions) >= 2,
-            "no_fallbacks": stats.get("fallbacks") == 0 and stats.get("calls") == len(decisions),
-            "ledger_strategy_rows_match": len(strat_rows) == len(decisions) and
+            "no_fallbacks": stats.get("fallbacks") == 0 and stats.get("calls") == len(engine_decisions),
+            "ledger_strategy_rows_match": len(strat_rows) == len(model_decisions) and
                                           all(r.get("served_model") for r in strat_rows),
-            "status_intent_matches_last": status.get("intent") == exchanges[-1]["intent"],
+            "status_intent_matches_last": bool(decisions) and
+                                          status.get("intent") == decisions[-1]["intent"],
             "status_clock_matches_last_gsi": status.get("clock") == exchanges[-1]["clock"],
-            "decisions_have_latency": len(model_decisions) == len(decisions) and
-                                      all(d.get("latency_s") is not None for d in decisions),
+            "decisions_have_latency": all(d.get("latency_s") is not None for d in engine_decisions) and
+                                      len(model_decisions) == len(engine_decisions),
             "median_latency_shown": status.get("median_latency_s") is not None,
             "bot_requests_counted": stats.get("requests") == ticks and stats.get("last_request_age_s") is not None,
             "page_has_readouts": all(k in html for k in ("Current team intent", "Game clock", "Decision speed",
                                                           "Strategy decisions", "Bots", "Game state")),
             "page_status_has_no_tokens": gsi_token not in json.dumps(status) and bot_token not in json.dumps(status),
         }
+        if captain_text and captain_tick < ticks - 1:
+            after = [e for e in exchanges if e["tick"] > captain_tick]
+            checks["captain_override_applied"] = bool(
+                captain_resp and captain_resp.get("ok") and captain_resp.get("intent") == "group" and
+                any(e.get("decider") == "Franco" and e["intent"] == "group" for e in after))
+            checks["captain_expires_nexus_resumes"] = bool(
+                after and after[-1].get("decider") == "Nexus" and
+                status.get("decider") == "Nexus" and status.get("override_remaining_s") == 0)
+        else:
+            checks["captain_override_applied"] = True
+            checks["captain_expires_nexus_resumes"] = True
         result = {
             "date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": "spark-23a1",
             "port": port, "strategy_interval_s": strategy_interval, "tick_s": tick, "ticks": ticks,
@@ -211,6 +229,7 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
             "strategy_tokens": sum((r.get("prompt_tokens") or 0) + (r.get("completion_tokens") or 0) for r in strat_rows),
             "strategy_cost_usd": (round(sum(r["cost_usd"] for r in strat_rows), 6)
                                   if strat_rows and all(r.get("cost_usd") is not None for r in strat_rows) else None),
+            "captain": captain_resp,
             "exchanges": exchanges,
             "status_summary": {k: status.get(k) for k in ("clock", "intent", "intent_calls", "last_latency_s",
                                                            "median_latency_s", "strategy_interval_s", "posts",
@@ -245,7 +264,7 @@ def main() -> int:
     for e in res.get("exchanges", []):
         print(f"  t={e['clock']:>4}s towers_dire={e['towers_alive_dire']} "
               f"heroes_r={e['heroes_alive_radiant']} -> {e['intent']} (seq={e.get('seq')}, "
-              f"age={e.get('age_s')} s, answer {e['rtt_s']} s)")
+              f"age={e.get('age_s')} s, answer {e['rtt_s']} s, {e.get('decider')})")
     for d in res.get("decisions", []):
         print(f"  decision seq={d.get('seq')} clock={d.get('clock')} -> {d['intent']} ({d['source']}"
               + (f", {d.get('latency_s')} s, {d.get('served_model')}" if d.get("served_model") else "") + ")")

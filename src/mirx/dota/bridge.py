@@ -39,10 +39,16 @@ SYSTEM = (
 
 class Strategist:
     def __init__(self, router: Router, ledger: Ledger, min_interval_s: float = 10.0, task_id: str = "dota-bridge",
-                 intent_file: str | Path | None = None):
+                 intent_file: str | Path | None = None, override_log: str | Path | None = None,
+                 override_seconds: float = 45.0):
         self.router, self.ledger = router, ledger
         self.min_interval_s, self.task_id = min_interval_s, task_id
         self.intent_file = Path(intent_file) if intent_file else None
+        self.override_log = Path(override_log) if override_log else None
+        self.override_seconds = float(override_seconds)
+        self.override_intent: str | None = None
+        self.override_until: float = 0.0
+        self.override_gen = 0
         self.lock = threading.RLock()
         self.last_call_at: float | None = None
         self.intent = DEFAULT_INTENT
@@ -84,14 +90,72 @@ class Strategist:
         self.decisions = self.decisions[-30:]
         self._write_intent_file(decision)
 
+    # ---- voice captain override ---------------------------------------------------------------
+    def override_active(self, now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        with self.lock:
+            return self.override_intent is not None and now < self.override_until
+
+    def override_remaining(self, now: float | None = None) -> float:
+        now = time.time() if now is None else now
+        with self.lock:
+            if self.override_intent is None or now >= self.override_until:
+                return 0.0
+            return round(max(0.0, self.override_until - now), 1)
+
+    def _clear_expired_override(self, now: float) -> None:
+        if self.override_intent is not None and now >= self.override_until:
+            self.override_intent = None
+            self.override_until = 0.0
+
+    def set_override(self, intent: str, text: str = "", seconds: float | None = None,
+                     clock: int | None = None) -> dict:
+        """A captain call (spoken or typed) overrides Nexus for `seconds` with no model call."""
+        if intent not in INTENTS:
+            raise ValueError(f"unknown intent {intent!r}")
+        seconds = self.override_seconds if seconds is None else float(seconds)
+        now = time.time()
+        with self.lock:
+            self.override_gen += 1
+            self.override_intent = intent
+            self.override_until = now + seconds
+            self.intent = intent
+            self.seq += 1
+            self.decided_at = now
+            if clock is None and isinstance(self.latest_state, dict):
+                clock = self.latest_state.get("clock")
+            decision = {
+                "at": time.strftime("%H:%M:%S"), "clock": clock, "intent": intent,
+                "seq": self.seq, "source": "captain", "latency_s": 0.0,
+                "served_model": None, "tokens": 0, "cost_usd": None, "valid": True,
+            }
+            self._record(decision)
+            self.last_delivered = {"intent": intent, "seq": self.seq, "at": decision["at"],
+                                   "clock": clock, "source": "captain"}
+            entry = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "text": text, "intent": intent,
+                     "seconds": seconds, "clock": clock, "seq": self.seq}
+            if self.override_log is not None:
+                try:
+                    self.override_log.parent.mkdir(parents=True, exist_ok=True)
+                    with self.override_log.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(entry) + "\n")
+                except OSError:
+                    pass
+            self.ledger.record(task_id=self.task_id, kind="instant", command="captain override",
+                               note=f"captain override {intent} for {seconds:g} s")
+            return self._snapshot(now)
+
     def _age(self, now: float | None = None) -> float | None:
         if self.decided_at is None:
             return None
         now = time.time() if now is None else now
         return round(max(0.0, now - self.decided_at), 3)
 
-    def _run_decision(self, state: dict) -> dict:
+    def _run_decision(self, state: dict, gen: int | None = None) -> dict:
         """One real decision: Nexus call or fallback. Never called with self.lock held."""
+        if gen is None:
+            with self.lock:
+                gen = self.override_gen
         clock = state.get("clock") if isinstance(state, dict) else None
         t0 = time.perf_counter()
         latency = 0.0
@@ -101,7 +165,7 @@ class Strategist:
             res = self.router.call("strategy", [
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": json.dumps(state)},
-            ], task_id=self.task_id, label="team intent", max_tokens=400, reasoning_effort="low")
+            ], task_id=self.task_id, label="team intent", max_tokens=1500, reasoning_effort="low")
             latency = time.perf_counter() - t0
             answer = res.text.strip().lower().strip(".!\"' ")
             if answer in INTENTS:
@@ -113,6 +177,8 @@ class Strategist:
             self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
                                note=f"strategy call failed ({type(exc).__name__}); keeping {self.intent}")
         with self.lock:
+            if gen != self.override_gen:
+                return self._snapshot(time.time())      # a captain override arrived; drop the model answer
             self.last_latency_s = round(latency, 3)
             if source == "model":
                 self.latencies.append(self.last_latency_s)
@@ -144,20 +210,31 @@ class Strategist:
         """Synchronous decision (tests, tools, simulator helpers). The HTTP endpoint never calls this."""
         now = time.time()
         with self.lock:
+            self._clear_expired_override(now)
+            if self.override_intent is not None:
+                return {"intent": self.intent, "source": "captain", "calls": self.calls,
+                        "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now),
+                        "decider": "Franco", "override_remaining_s": self.override_remaining(now)}
             if self.last_call_at is not None and now - self.last_call_at < self.min_interval_s:
                 return {"intent": self.intent, "source": "cached", "calls": self.calls,
                         "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now)}
             self.last_call_at = now
             self.calls += 1
-        return self._run_decision(state)
+            gen = self.override_gen
+        return self._run_decision(state, gen)
 
     def _snapshot(self, now: float) -> dict:
+        active = self.override_intent is not None and now < self.override_until
         return {"intent": self.intent, "seq": self.seq, "age_s": self._age(now),
-                "source": "last", "calls": self.calls, "last_latency_s": self.last_latency_s}
+                "source": "captain" if active else "last", "calls": self.calls,
+                "last_latency_s": self.last_latency_s,
+                "decider": "Franco" if active else "Nexus",
+                "override_remaining_s": self.override_remaining(now),
+                "override_intent": self.override_intent if active else None}
 
-    def _worker_run(self, state: dict) -> None:
+    def _worker_run(self, state: dict, gen: int | None = None) -> None:
         try:
-            self._run_decision(state)
+            self._run_decision(state, gen)
         finally:
             with self.lock:
                 if threading.current_thread() is self._worker:
@@ -175,12 +252,15 @@ class Strategist:
             while self.request_times and now - self.request_times[0] > 60.0:
                 self.request_times.popleft()
             self.latest_state = state
+            self._clear_expired_override(now)
+            if self.override_intent is not None:
+                return self._snapshot(now)              # captain call wins; no model call
             due = self.last_call_at is None or now - self.last_call_at >= self.min_interval_s
             busy = self._worker is not None and self._worker.is_alive()
             if due and not busy:
                 self.last_call_at = now
                 self.calls += 1
-                self._worker = threading.Thread(target=self._worker_run, args=(state,),
+                self._worker = threading.Thread(target=self._worker_run, args=(state, self.override_gen),
                                                 daemon=True, name="mirx-strategist")
                 self._worker.start()
             return self._snapshot(now)
@@ -213,6 +293,10 @@ class Strategist:
                 "last_request_age_s": (None if self.last_request_at is None
                                        else round(max(0.0, now - self.last_request_at), 2)),
                 "last_intent_delivered": self.last_delivered,
+                "decider": "Franco" if self.override_intent is not None and now < self.override_until else "Nexus",
+                "override_active": self.override_intent is not None and now < self.override_until,
+                "override_intent": self.override_intent if now < self.override_until else None,
+                "override_remaining_s": self.override_remaining(now),
             }
 
 

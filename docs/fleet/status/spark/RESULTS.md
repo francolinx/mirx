@@ -1,5 +1,20 @@
 # spark results
 
+## Overnight S-N04: voice captain override (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`
+  (2026-12-18 23:53 EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`): **PASS**,
+  all 16 checks true including `captain_override_applied` (POST /captain "group up" -> intent
+  group, decider Franco, no model call) and `captain_expires_nexus_resumes` (decider Nexus after
+  the override expired, model decisions resumed). 3 model decisions (median 0.983 s, last 1.163 s),
+  0 fallbacks, 1,297 tokens, $0.000879; max /intent rtt 0.002 s. Fixed strategy call token cap
+  400 -> 1500 after the model returned empty content at the 400 cap (two fallbacks in a first run).
+- Tests: `tests/linux/test_dota_captain.py` 6 passed (phrase map for all six intents, override
+  blocks model calls and logs phrase/intent/seconds to `runs/dota_overrides.jsonl` + ledger,
+  in-flight model answer dropped, unknown phrase 400, seconds clamped 1..600, Playwright browser
+  test: text box "group up" -> #intent group and #decider "Franco (override, N s left)" -> Nexus
+  after expiry). Full suite 279 passed, 106 skipped.
+
 ## Overnight S-N03: install and first-contact (2026-12-18, spark-23a1)
 
 - `scripts/linux/dota_install.py --check` (read-only, 2026-12-18 23:48 EST): found Dota at
