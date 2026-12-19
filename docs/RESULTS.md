@@ -848,3 +848,21 @@ Command: `.venv\Scripts\python.exe scripts\picture_mode.py` on the Windows lapto
 | p6 | tuning | pass | 6920 | 8.01 | 6 | FAIL | 3298 | 7.73 | 5 |
 | p7 | heldout | pass | 9429 | 10.28 | 8 | FAIL | 2164 | 5.13 | 3 |
 | p8 | heldout | FAIL | 27031 | 50.47 | 19 | FAIL | 3297 | 7.79 | 5 |
+
+---
+
+# Draw a picture in Paint, fast (N12)
+
+Command: `.venv\Scripts\python.exe scripts\draw_paint.py --runs 3` on the Windows laptop, 2026-12-19, live `auto`, Paint launched by the agent (sandbox). One streamed `auto` plan per picture (one call, a line per stroke); the executor carries out each line as it arrives. It is one plan, streamed: not one model decision per stroke. Seconds from the request to the first stroke and to the last stroke; cost is list price from config/prices.toml.
+
+| Prompt | Run | Done | Strokes | First stroke s | Last stroke s | Strokes/s | Tokens | Cost (list) | Served model |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fireworks over a city skyline | 1 | yes | 139 | 5.68 | 11.17 | 12.44 | 6667 | 0.007712 | deepseek-v4p1-flash-1214-ultrafast |
+| fireworks over a city skyline | 2 | yes | 175 | 3.75 | 10.71 | 16.34 | 5529 | 0.006347 | deepseek-v4p1-flash-1214-ultrafast |
+| fireworks over a city skyline | 3 | no | 32 | 1.74 | 3.4 | 9.42 | 0 | 0.0 | glm-5p3-flash |
+| a sailboat at sunset | 1 | yes | 95 | 3.83 | 9.36 | 10.15 | 4651 | 0.005296 | deepseek-v4p1-flash-1214-ultrafast |
+| a sailboat at sunset | 2 | yes | 93 | 3.91 | 8.4 | 11.07 | 4257 | 0.004822 | deepseek-v4p1-flash-1214-ultrafast |
+| a sailboat at sunset | 3 | yes | 165 | 5.72 | 13.85 | 11.92 | 6156 | 0.007101 | deepseek-v4p1-flash-1214-ultrafast |
+| the word MIRX in block letters | 1 | yes | 111 | 5.74 | 9.58 | 11.58 | 6671 | 0.007715 | deepseek-v4p1-flash-1214-ultrafast |
+| the word MIRX in block letters | 2 | yes | 88 | 4.89 | 7.98 | 11.03 | 5551 | 0.006371 | deepseek-v4p1-flash-1214-ultrafast |
+| the word MIRX in block letters | 3 | yes | 91 | 5.73 | 8.94 | 10.18 | 7134 | 0.008313 | deepseek-v4p1-flash-1214-ultrafast |
