@@ -198,3 +198,26 @@ def test_empty_reply_then_missed_retry_ends_cleanly():
     lines = list(p("do it", {"app": "Mail", "elements": {}, "text": ""}))
     assert lines == ['done "cannot: the model did not answer in time"']
     assert len(router.calls) == 2 and router.calls[1]["label"] == "plan (retry)"
+
+def test_a_timeout_while_opening_the_stream_counts_as_a_missed_deadline(tmp_path):
+    from mirx.ledger import Ledger
+    from mirx.router import Router
+
+    class APITimeoutError(Exception):
+        pass
+
+    class Completions:
+        def create(self, **kw):
+            raise APITimeoutError("Request timed out.")
+
+    class Client:
+        chat = SimpleNamespace(completions=Completions())
+
+    r = Router(Ledger(tmp_path / "l.jsonl"))
+    r._client = Client()
+    with pytest.raises(DeadlineMissed):
+        list(r.stream_lines([{"role": "user", "content": "x"}], deadline_s=2.5, label="plan"))
+    with pytest.raises(DeadlineMissed):
+        r.stream_json([{"role": "user", "content": "x"}], lambda b: None, deadline_s=6.0)
+    rows = [json.loads(l) for l in (tmp_path / "l.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert rows and all(row.get("note") == "deadline_missed" for row in rows)
