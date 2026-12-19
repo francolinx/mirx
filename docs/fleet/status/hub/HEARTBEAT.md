@@ -74,3 +74,5 @@
 - 2026-12-19 06:39 — loop: merged mac 01d7253 (MLOOP100). Spark branch has had no commit since SLOOP81 (03:09) and never merged the 3 AM orders; the hub took the P5 packages, so nothing waits on it; flag for Franco.
 - 2026-12-19 06:41 — P1: label auto-fit; 12 films rebuilt (full served model name visible on every frame).
 - 2026-12-19 06:49 — loop: tuning 68/69 at 06:49 (p6 delete); seven chores-era runs 69, 69, 68, 68, 67, 66, 66.
+- 2026-12-19 06:53 — loop: merged mac a9d7b36; full suite 367 passed / 249 skipped; secret scan 0 hits; everything on main and pushed.
+- 2026-12-19 06:54 — read P7/P6 orders; OVERNIGHT_HUB committed; starting P7 (connect the Dota coach to the real game).
