@@ -31,3 +31,4 @@
 - 2026-12-19 02:28 — loop 12: draw re-measured 7/9 finished (64-194 strokes, 11-16/s, first stroke 3.4-6.1 s, last 5.7-13.1 s; zero-stroke plan refused).
 - 2026-12-19 02:32 — N21: merged mac 4755e25 + spark d782d88; answered mac #16 (locate retries an intermittent not_found); full suite 318 passed / 228 skipped; picture lane re-measuring.
 - 2026-12-19 02:36 — loop 13: picture lane 8/8 (5.83 s median, 4,428 tokens/task, \.001805/success; p3 passed) after the locate retry.
+- 2026-12-19 02:42 — N22: tuning 57/59 (t53 missed planner retry -> fixed to end cleanly; p6 delete); merged mac 0cace5c + spark 0e5df96.
