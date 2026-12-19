@@ -42,6 +42,11 @@ Run the task suite live through `auto`:
 
 ## Architecture
 
+The map behind the work (part ids such as B1, D1-D4, F4, G1, I1, C1, E1) is in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); the wider system picture is in
+[`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md); the pattern sources are in [`docs/PATTERNS.md`](docs/PATTERNS.md)
+and [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
+
 ```
                      phone browser (Tailscale / localhost)
                                     |
@@ -76,6 +81,9 @@ Components (all in `src/mirx/`):
 - **Speech**: the browser's recognizer fills the task box; with **Live voice** on, speech streams while Franco talks and only the four early-safe instant phrases (`scroll down/up`, `page down/up`) run before the sentence is final; a correction word (`no`, `wait`, `instead`, `actually`, `cancel`) discards what came before it, so "Click A. No, wait, click B" clicks only B. A local speech-to-text helper is allowed for transcription only; every decision still goes through Nexus `auto`.
 - `dota/` — GSI receiver, live coach with a fact validator, match review from OpenDota data, strategist bridge + Lua stub.
 - `meeting.py` — spoken commitments in a transcript window become drafts in the approval queue.
+- `live_screen.py` — live screens in the cockpit (part I1): the runner sends changed JPEG frames (longest side 720 px, at most 4 a second) only while a cockpit is watching that machine; frames live in the dispatcher's memory and are never stored; when the front window is a forbidden app a blank frame with a label is sent; a tap on the large picture becomes an ordinary `click` task through the gate.
+- `draw.py`, `story.py`, `stamp_window.py` — draw a picture in Paint (part N12) and story cards (part N13): one streamed `auto` plan per picture/card, a parser that refuses anything but `drag x1,y1 x2,y2` on the 0..1000 canvas grid, `click "<colour name>"` and `done` (at most 200 strokes for a picture, 60 for a card), only inside a Paint window the agent launched; the card stamp is a narrow Mirx window under Paint showing the card's own numbers.
+- `mic_clock.py` + `/mic-clock` — the real-microphone clock (part A1): ten fixed commands, last interim change, final result and first action recorded from the browser's own recognition events; the table goes to `runs/mic_clock.json`.
 - `evals/` — 53 tuning tasks (35 base + 18 variants + 6 picture) and 12 held-out tasks (10 base + 2 picture); cost table.
 
 ## Results (all measured; commands, dates and machines in `docs/RESULTS.md`)
@@ -93,6 +101,7 @@ Components (all in `src/mirx/`):
 | **Time to first action from the end of speech, eager start** (`scripts/voice_first_action.py --runs 20 --eager`, scripted recognizer with stated partials, live `auto`) | laptop | **median 319 ms** (p90 527), 20/20, 20/20 prepares used, 0 wasted calls, against 880 ms (p90 962) without eager start — the cockpit sends a stable interim as `prepare`; the runner does read-only planning for it and uses it only if the final text and screen match |
 | Picture steps with one call each (`scripts/picture_mode.py`, Practice Phone, 8 tasks) | laptop, live `auto` | before 5/8 at 12,489 tokens/task, median 9.62 s, $0.012797 per success -> after (one call per step, streamed locate, two-locate check, crop relook) **4/8 at 2,922 tokens/task, median 7.04 s, $0.001953 per success** — much cheaper, still flaky |
 | **Draw a picture in Paint, fast** (`scripts/draw_paint.py --runs 3`, 3 prompts, live `auto`, self-launched Paint) | laptop, Paint | **one streamed `auto` plan per picture** (not one decision per stroke): 8/9 finished; 88-175 strokes at **10-16 strokes a second**, first stroke 3.8-5.7 s after the request, last stroke 8.0-13.9 s; 4,257-7,134 tokens and $0.0048-$0.0083 list price per picture; the one failure stopped cleanly when the model wrote a command the parser refuses (`click 500,150`); pictures in `docs/figures/draw_*.png` |
+| **Story cards** (`scripts/story_measure.py --runs 3`, draft sheet of 10 cards, live `auto`, self-launched Paint) | laptop, Paint | **29/31 cards finished; median first mark 3.51 s, median stamp 5.14 s** (aim: under 8 s), 32-56 strokes each, $0.0023-$0.0047 list price per card; the two failures stopped cleanly (one plan with no strokes, one refused line) and were **not stamped**; a kept card replayed with **0 tokens** and its stamp read `replay, 36 strokes, 2.2 s`; finished cards in `docs/figures/story/` (the failures too) |
 | Time to first action: instant commands and replay (`scripts/first_action.py --fast`) | laptop, Practice Office | **instant 171 ms median** (p90 192, 10 runs) and **replay 194 ms median** (p90 212, 9 runs), 0 model calls, against 950 ms for a planned task; keep-alive after a real 35 s idle was measured separately (5 runs each: 1350 vs 1152 ms medians, p90s overlap, no speed-up claimed) |
 | Picture mode on the Practice Phone (synthetic canvas screen, 8 tasks) | laptop, live `auto` | first measured run **picture 4/8**; re-run after the picture fixes **5/8** (9,496 tokens/task, **$0.010139 list-price per successful task**, median 13.12 s, served `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3-flash`); the Spark's second run 7/8. **Text mode 0/8** (no readable text on the page), about 9,600 tokens/task, cost per success not measured. It costs more and is flaky on small toggles and scrolled lists |
 | Parallel fleet on one laptop, long multi-app tasks | laptop | parallel wall below the sequential sum in every run; latest (LOOP43) **42.5 s in parallel vs 103.4 s in sequence, 3/3 verified in both**; earlier runs varied, all in RESULTS |

@@ -107,6 +107,14 @@ def test_card_planner_refuses_more_than_60_strokes_and_bad_lines():
     assert out[0] == "drag 0,0 10,10" and len(out) == 2 and out[-1].startswith('done "cannot: refused a line')
 
 
+def test_a_card_with_no_strokes_is_not_finished():
+    for lines in (["done"], []):
+        p = CardPlanner(FakeRouter(lines), {"id": "a", "title": "MIRX", "draw": ""}, colours=COLOURS)
+        out = list(p('card a', {}))
+        assert out == ['done "cannot: the plan had no strokes"']
+        assert p.refused and p.parser.strokes == 0
+
+
 def test_kept_card_replays_with_no_model_call():
     router = FakeRouter([])
     kept = ['drag 0,0 500,500', 'click "Red"', 'drag 10,10 20,20', "done"]

@@ -866,3 +866,45 @@ Command: `.venv\Scripts\python.exe scripts\draw_paint.py --runs 3` on the Window
 | the word MIRX in block letters | 1 | yes | 111 | 5.74 | 9.58 | 11.58 | 6671 | 0.007715 | deepseek-v4p1-flash-1214-ultrafast |
 | the word MIRX in block letters | 2 | yes | 88 | 4.89 | 7.98 | 11.03 | 5551 | 0.006371 | deepseek-v4p1-flash-1214-ultrafast |
 | the word MIRX in block letters | 3 | yes | 91 | 5.73 | 8.94 | 10.18 | 7134 | 0.008313 | deepseek-v4p1-flash-1214-ultrafast |
+
+---
+
+# Story cards: Mirx draws the captions of its own demo (N13)
+
+Command: `.venv\Scripts\python.exe scripts\story_measure.py --runs 3` on the Windows laptop, 2026-12-19, live `auto`, Paint launched by the agent and placed in the right third of the screen. One streamed `auto` plan per card (title in block capitals as strokes + diagram, at most 60 strokes); the stamp (`live, N strokes, X s, <served model>`) is a narrow Mirx window directly under Paint. Seconds run from the request (before clearing the canvas) to the first mark and to the stamp. Cost is list price from config/prices.toml. Pictures: docs/figures/story/.
+
+| Card | Run | Done | Strokes | First mark s | Stamp s | Tokens | Cost (list) | Served model | Stamp |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| THE PROBLEM (`problem`) | 1 | yes | 49 | 5.51 | 7.39 | 3941 | 0.004458 | deepseek-v4p1-flash-1214-ultrafast | live, 49 strokes, 7.3 s, deepseek-v4p1-flash-1214-ultrafast |
+| THE PROBLEM (`problem`) | 2 | yes | 51 | 3.31 | 5.18 | 2950 | 0.003269 | deepseek-v4p1-flash-1214-ultrafast | live, 51 strokes, 5.1 s, deepseek-v4p1-flash-1214-ultrafast |
+| THE PROBLEM (`problem`) | 3 | yes | 51 | 3.87 | 5.81 | 3467 | 0.003889 | deepseek-v4p1-flash-1214-ultrafast | live, 51 strokes, 5.8 s, deepseek-v4p1-flash-1214-ultrafast |
+| MIRX (`mirx`) | 1 | yes | 45 | 4.32 | 5.88 | 4142 | 0.004698 | deepseek-v4p1-flash-1214-ultrafast | live, 45 strokes, 5.8 s, deepseek-v4p1-flash-1214-ultrafast |
+| MIRX (`mirx`) | 2 | yes | 51 | 4.11 | 5.88 | 3083 | 0.003427 | deepseek-v4p1-flash-1214-ultrafast | live, 51 strokes, 5.8 s, deepseek-v4p1-flash-1214-ultrafast |
+| MIRX (`mirx`) | 3 | yes | 50 | 3.46 | 5.2 | 2832 | 0.003126 | deepseek-v4p1-flash-1214-ultrafast | live, 50 strokes, 5.1 s, deepseek-v4p1-flash-1214-ultrafast |
+| THE FLEET (`fleet`) | 1 | yes | 56 | 3.51 | 5.73 | 3533 | 0.004 | deepseek-v4p1-flash-1214-ultrafast | live, 56 strokes, 5.7 s, deepseek-v4p1-flash-1214-ultrafast |
+| THE FLEET (`fleet`) | 2 | yes | 56 | 3.69 | 5.63 | 3973 | 0.004528 | deepseek-v4p1-flash-1214-ultrafast | live, 56 strokes, 5.6 s, deepseek-v4p1-flash-1214-ultrafast |
+| THE FLEET (`fleet`) | 3 | yes | 49 | 3.8 | 5.75 | 3673 | 0.004128 | deepseek-v4p1-flash-1214-ultrafast | live, 49 strokes, 5.7 s, deepseek-v4p1-flash-1214-ultrafast |
+| APPROVAL (`approval`) | 1 | yes | 37 | 2.95 | 4.31 | 2371 | 0.00261 | deepseek-v4p1-flash-1214-ultrafast | live, 37 strokes, 4.3 s, deepseek-v4p1-flash-1214-ultrafast |
+| APPROVAL (`approval`) | 2 | yes | 39 | 2.73 | 4.28 | 2263 | 0.002481 | deepseek-v4p1-flash-1214-ultrafast | live, 39 strokes, 4.2 s, deepseek-v4p1-flash-1214-ultrafast |
+| APPROVAL (`approval`) | 3 | yes | 33 | 3.35 | 4.61 | 2698 | 0.002964 | deepseek-v4p1-flash-1214-ultrafast | live, 33 strokes, 4.6 s, deepseek-v4p1-flash-1214-ultrafast |
+| REPLAY (`replay`) | 1 | yes | 39 | 4.24 | 5.78 | 3855 | 0.004395 | deepseek-v4p1-flash-1214-ultrafast | live, 39 strokes, 5.7 s, deepseek-v4p1-flash-1214-ultrafast |
+| REPLAY (`replay`) | 2 | yes | 35 | 3.52 | 4.83 | 3370 | 0.003775 | deepseek-v4p1-flash-1214-ultrafast | live, 35 strokes, 4.8 s, deepseek-v4p1-flash-1214-ultrafast |
+| REPLAY (`replay`) | 3 | no | 0 | None | 4.44 | 4257 | 0.004839 | deepseek-v4p1-flash-1214-ultrafast | not stamped (the plan had no strokes) |
+| PICTURE (`picture`) | 1 | yes | 36 | 2.91 | 4.19 | 2594 | 0.00288 | deepseek-v4p1-flash-1214-ultrafast | live, 36 strokes, 4.1 s, deepseek-v4p1-flash-1214-ultrafast |
+| PICTURE (`picture`) | 2 | yes | 32 | 3.58 | 4.73 | 3438 | 0.003854 | deepseek-v4p1-flash-1214-ultrafast | live, 32 strokes, 4.7 s, deepseek-v4p1-flash-1214-ultrafast |
+| PICTURE (`picture`) | 3 | no | 22 | 4.32 | 5.13 | 4259 | 0.004839 | deepseek-v4p1-flash-1214-ultrafast | not stamped (the model wrote a refused line) |
+| VOICE (`voice`) | 1 | yes | 46 | 3.36 | 5.12 | 3269 | 0.003654 | deepseek-v4p1-flash-1214-ultrafast | live, 46 strokes, 5.1 s, deepseek-v4p1-flash-1214-ultrafast |
+| VOICE (`voice`) | 2 | yes | 42 | 3.56 | 5.23 | 3574 | 0.00402 | deepseek-v4p1-flash-1214-ultrafast | live, 42 strokes, 5.2 s, deepseek-v4p1-flash-1214-ultrafast |
+| VOICE (`voice`) | 3 | yes | 44 | 3.61 | 5.14 | 3305 | 0.003697 | deepseek-v4p1-flash-1214-ultrafast | live, 44 strokes, 5.1 s, deepseek-v4p1-flash-1214-ultrafast |
+| REAL APPS (`realapps`) | 1 | yes | 39 | 2.72 | 4.19 | 2148 | 0.002304 | deepseek-v4p1-flash-1214-ultrafast | live, 39 strokes, 4.1 s, deepseek-v4p1-flash-1214-ultrafast |
+| REAL APPS (`realapps`) | 2 | yes | 39 | 3.85 | 5.39 | 3189 | 0.003553 | deepseek-v4p1-flash-1214-ultrafast | live, 39 strokes, 5.3 s, deepseek-v4p1-flash-1214-ultrafast |
+| REAL APPS (`realapps`) | 3 | yes | 40 | 3.03 | 4.62 | 2643 | 0.002898 | deepseek-v4p1-flash-1214-ultrafast | live, 40 strokes, 4.6 s, deepseek-v4p1-flash-1214-ultrafast |
+| RESULTS (`results`) | 1 | yes | 43 | 3.26 | 4.87 | 3152 | 0.00352 | deepseek-v4p1-flash-1214-ultrafast | live, 43 strokes, 4.8 s, deepseek-v4p1-flash-1214-ultrafast |
+| RESULTS (`results`) | 2 | yes | 43 | 2.8 | 4.39 | 2411 | 0.002631 | deepseek-v4p1-flash-1214-ultrafast | live, 43 strokes, 4.3 s, deepseek-v4p1-flash-1214-ultrafast |
+| RESULTS (`results`) | 3 | yes | 48 | 2.95 | 5.14 | 2660 | 0.002929 | deepseek-v4p1-flash-1214-ultrafast | live, 48 strokes, 5.1 s, deepseek-v4p1-flash-1214-ultrafast |
+| COST (`cost`) | 1 | yes | 45 | 3.97 | 5.88 | 3208 | 0.00358 | deepseek-v4p1-flash-1214-ultrafast | live, 45 strokes, 5.8 s, deepseek-v4p1-flash-1214-ultrafast |
+| COST (`cost`) | 2 | yes | 50 | 3.59 | 5.49 | 3802 | 0.004293 | deepseek-v4p1-flash-1214-ultrafast | live, 50 strokes, 5.4 s, deepseek-v4p1-flash-1214-ultrafast |
+| COST (`cost`) | 3 | yes | 36 | 3.0 | 4.51 | 2270 | 0.002454 | deepseek-v4p1-flash-1214-ultrafast | live, 36 strokes, 4.5 s, deepseek-v4p1-flash-1214-ultrafast |
+| COST (`cost`) | 4 replay | yes | 36 | 0.79 | 2.3 | 0 | 0.0 | none (replay) | replay, 36 strokes, 2.2 s |
+
+Finished cards: 29/31; median first mark 3.51 s, median stamp 5.14 s (aim: under 8 s). Titles are block capitals planned as strokes by Nexus (Paint's Text tool was not driven); the stamp is a narrow Mirx window under Paint.
