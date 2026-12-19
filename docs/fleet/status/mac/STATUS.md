@@ -122,14 +122,28 @@ requests_open: 1 (#21: Practice Phone screen carryover between tasks and c10 fai
    `:Users:dexterthetester:mirx:runs:mac_note_1797610103.txt`,
    `:Users:dexterthetester:mirx:runs:mac_note_1797610172.txt`,
    `:Users:dexterthetester:mirx:runs:probe_note.txt`, `Untitled.txt`, `probe_note9.txt`.
-5. **iPhone Mirroring (Saturday checkpoint)**: `dexterthetester` is not signed in to an Apple
-   Account, so iPhone Mirroring cannot run from this user. Choose: (A) sign `dexterthetester` in to
-   the phone's Apple Account with iCloud syncing off, or (B) run the phone lane from your own macOS
-   user (grant Accessibility + Screen Recording to that user's Python). Then follow
-   `docs/IPHONE_MIRRORING.md` (ten minutes): preflight, `bash scripts/mac/join_check.sh`, open
-   iPhone Mirroring by hand, `.venv/bin/python scripts/mac/iphone_first_contact.py
-   --allow-iphone-mirror`, then the runner with `--allow-iphone-mirror`. Keep the mirrored phone on
-   its Home Screen with nothing sensitive; use a second phone as the cockpit.
+5. **iPhone Mirroring (Saturday checkpoint, about 11:00 AM)**: `dexterthetester` is not signed in
+   to an Apple Account, so iPhone Mirroring cannot run from this user. Choose: (A) sign
+   `dexterthetester` in to the phone's Apple Account with iCloud syncing off, or (B) run the phone
+   lane from your own macOS user (grant Accessibility + Screen Recording to that user's Python).
+   Then follow `docs/IPHONE_MIRRORING.md` (ten minutes), in the user you chose, in this order:
+   1. `.venv/bin/python scripts/mac/mac_preflight.py` — Accessibility and Screen Recording PASS.
+   2. Put `FLEET_URL` and `FLEET_TOKEN` in `.env` by hand (Needs Franco item 3), then
+      `bash scripts/mac/join_check.sh` — last line `PASS`.
+   3. Open iPhone Mirroring by hand; mirrored phone on its Home Screen, nothing sensitive; second
+      phone as the cockpit; Do Not Disturb on; Show Previews -> Never.
+   4. `.venv/bin/python scripts/mac/iphone_first_contact.py --allow-iphone-mirror` (add
+      `--app <name>` to open an app you name instead of Weather; add `--target <app>` to tap a
+      different harmless icon) — type `yes` at the prompt; last line `Result: PASS` (5/5 taps,
+      press home, open app 3/3, one approved swipe, takeover line, Wallet refused).
+   5. `.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL"
+      --allow-iphone-mirror` and type the phrase
+      `I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE`. Only if a chore needs typed
+      text, add `--allow-phone-typing` and type `ALLOW PHONE TYPING` when asked.
+   6. Pick three chores from the menu in `docs/IPHONE_MIRRORING.md` (c1-c10; rehearsed 28/30).
+      Send one from the cockpit phone ("On the phone, open Clock and set the alarm for 6:30.") and
+      approve each action; deny anything you are not sure about.
+   "Pass" at checkpoint 2 is the list in `docs/IPHONE_MIRRORING.md` ("What pass looks like").
 
 ## Resume note
 

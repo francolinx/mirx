@@ -5,8 +5,10 @@ by itself. You open it, you approve the one tap, and every phone action still as
 the cockpit phone. The code is in `src/mirx/agents/mac_iphone.py` (session), `src/mirx/agents/mac_ax.py`
 (hardware-level click and keys), `scripts/mac/iphone_first_contact.py` (this checklist's script) and
 `scripts/mac/join_check.sh` (fleet join check). Proven on our own test windows on 2026-12-19: 20/20
-hardware clicks landed with a 65 ms median hold, and 11/11 hardware keys arrived (Command-1, Command-2,
-Command-3, `Weather`, Return). **Not yet run on a real mirrored phone.**
+hardware clicks landed with a 65 ms median hold, 11/11 hardware keys arrived (Command-1, Command-2,
+Command-3, `Weather`, Return), 20/20 hardware swipes moved the right way by the requested distance
+(median 318 ms), and 47/47 typed keys arrived with identical text. **Not yet run on a real mirrored
+phone.**
 
 ## Before you start: two choices (both yours; pick one)
 
@@ -60,12 +62,28 @@ pops up.
    ```
    Type the phrase exactly when asked: `I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE`.
    A non-interactive run or any other answer is refused and nothing starts.
+   Optional, only if a chore needs typed text: add `--allow-phone-typing` to the same command; it
+   asks its own phrase on top of the phone phrase: `ALLOW PHONE TYPING`.
 6. **Try one small task from the cockpit phone (1 min).** "On the phone, open Weather." Every action
    arrives as an approval on the cockpit phone; deny anything you are not sure about. The phone lane
-   accepts `press home`, `press switcher`, `open "<app name>"` (Spotlight), and `click` on a picture
-   element; `type` is refused on the phone.
+   accepts `press home`, `press switcher`, `press back` (swipe from the left edge), `open "<app
+   name>"` (Spotlight), `click` on a picture element, `scroll up` / `scroll down` and `drag <from>
+   <to>`; `type` is refused unless `--allow-phone-typing` and its phrase were given, and then the
+   exact text is shown for approval before any key.
 7. **Stop (1 min).** Deny any pending approval, press Ctrl+C in the runner terminal, quit iPhone
    Mirroring yourself, lock the phone.
+
+## What pass looks like at checkpoint 2 (the phone)
+
+- `iphone_first_contact.py --allow-iphone-mirror` ends with `Result: PASS`: every line above PASS,
+  including **5/5** taps landing, `press home` returning to the Home Screen, `open "<app>"` **3/3**
+  and the approved swipe moving the list.
+- Moving the mouse while a task runs pauses it: the cockpit shows **You took control** with
+  Continue and Stop, and nothing else is acted (the takeover line in first contact passes).
+- `open "Wallet"` is refused before any key is sent, and banking, wallet, password and payment
+  apps stay refused on every lane.
+- You pick three chores from the menu below; each is run from the cockpit phone, and any send,
+  delete, pay, unsubscribe or confirm step stops and asks on the cockpit phone.
 
 ## What the code enforces (all tested offline or on our own test windows)
 
