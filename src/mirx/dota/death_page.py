@@ -9,7 +9,8 @@ import html
 import json
 from pathlib import Path
 
-from .death_review import clock
+from . import coach as _coach
+from .death_review import clock, display_ability
 from .deaths import _franco
 
 MAP = 200
@@ -95,7 +96,7 @@ def facts_html(f: dict) -> str:
     within = f.get("enemies_within_1200") or {}
     rows = [
         ("Where", f"{f.get('zone')} (x={f.get('x')}, y={f.get('y')}; zone table approximate)"),
-        ("Killer", _short(f.get("killer")) if f.get("killer") != "no enemy hero near" else "no enemy hero near"),
+        ("Killer", _coach.display_hero(f.get("killer")) if f.get("killer") != "no enemy hero near" else "no enemy hero near"),
         ("Enemies within 1200 at 10 / 5 / 0 s", " / ".join(str((within.get(k) or {}).get("count", "-")) for k in ("10", "5", "0"))),
         ("Allies within 1500 at 10 / 0 s", f"{len((f.get('allies_within_1500') or {}).get('10', []))} / "
                                            f"{len((f.get('allies_within_1500') or {}).get('0', []))}"),
@@ -105,11 +106,11 @@ def facts_html(f: dict) -> str:
          " / ".join(f"{int(round(100 * ((f.get('health_mana') or {}).get(k) or {}).get('health_frac', 0)))}%"
                     for k in ("at_60", "at_30", "at_10", "at_5", "at_death"))),
         ("Teleport scroll ready", "yes" if f.get("tp_ready") else "no"),
-        ("Items", ", ".join(_short(i) for i in f.get("items") or [])),
-        ("Gold", str(f.get("gold"))),
+        ("Items", ", ".join(_coach.display_item(i) or "" for i in f.get("items") or [])),
+        ("Gold", str(f.get("gold")) if f.get("gold") is not None else "not available"),
         ("Level", f"{f.get('level')} (enemy mid {f.get('enemy_mid_level')})"),
-        ("Bought in the window", ", ".join(f"{clock(b['t'])} {_short(b['item'])}" for b in (f.get("did") or {}).get("bought", [])) or "nothing"),
-        ("Abilities used", ", ".join(f"{clock(a['t'])} {_short(a['ability'])}" for a in (f.get("did") or {}).get("abilities_used", [])) or "none"),
+        ("Bought in the window", ", ".join(f"{clock(b['t'])} {_coach.display_item(b['item'])}" for b in (f.get("did") or {}).get("bought", [])) or "nothing"),
+        ("Abilities used", ", ".join(f"{clock(a['t'])} {display_ability(a['ability'])}" for a in (f.get("did") or {}).get("abilities_used", [])) or "none"),
     ]
     return "<table class='facts'>" + "".join(
         f"<tr><th>{html.escape(k)}</th><td>{html.escape(v)}</td></tr>" for k, v in rows) + "</table>"

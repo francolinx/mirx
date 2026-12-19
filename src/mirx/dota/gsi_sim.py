@@ -169,13 +169,6 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
             near_spans.setdefault(h, []).append((d["t"] - 15, d["t"] + 4, (d["t"] % 7 * 60 - 180, d["t"] % 5 * 60 - 120)))
         for h, since in (d.get("unseen") or {}).items():
             unseen_spans.setdefault(h, []).append((int(since), d["t"]))
-    # P6 point 5: scripted watcher moments (missing enemy mid, ally with a low enemy in reach)
-    watcher_moments = fx.get("watcher_moments") or {}
-    go_moments = list(watcher_moments.get("go") or [])
-    for m in watcher_moments.get("missing") or []:
-        h = m.get("hero")
-        if h:
-            unseen_spans.setdefault(h, []).append((int(m.get("since", 0)), int(m.get("until", 0))))
     # purchases / items
     changes: dict[int, list[dict]] = {}
     for ch in fx.get("item_changes") or []:
@@ -186,6 +179,9 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
     levels = {int(k): v for k, v in (fx.get("levels") or {}).items()}
     respawn = int(fx.get("respawn_s") or 8)
     bots = fx["bots"]
+    # P6 point 5: one scripted moment each for the "missing" and "go" watcher detectors
+    missing_cfg = fx.get("enemy_mid_missing") or {}
+    go_cfg = fx.get("go_moment") or {}
     gold = float(fx.get("start_gold", 600))
     spent = 0
     kills = deaths_done = 0
@@ -306,13 +302,15 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
                         break
             pid = b["player_id"]
             hp = int((650 + 60 * b_lvl) * (0.6 if b.get("lane") == "mid" and any(int(d["t"]) <= t < int(d["t"]) + 12 for d in deaths) else 1.0))
-            for gm in go_moments:
-                if int(gm.get("from", 0)) <= t <= int(gm.get("to", -1)):
-                    if h == gm.get("ally"):
-                        bx, by = fx_ + 150, fy_ + 60
-                    elif h == gm.get("enemy"):
-                        bx, by = fx_ + 330, fy_ + 130
-                        hp = max(1, int((650 + 60 * b_lvl) * float(gm.get("enemy_hp_frac", 0.3))))
+            if missing_cfg and h == missing_cfg.get("hero") and int(missing_cfg.get("from", -1)) < t <= int(missing_cfg.get("to", -1)):
+                visible, last_seen_s = False, float(t - int(missing_cfg["from"]))
+                last_x, last_y = int(bx), int(by)
+            if go_cfg and t == int(go_cfg.get("t", -1)):
+                if h == go_cfg.get("ally"):
+                    bx, by = fx_ + 200, fy_ - 200
+                if h == go_cfg.get("enemy"):
+                    bx, by = fx_ + 600, fy_ - 200
+                    hp, visible, last_seen_s = int(go_cfg.get("enemy_health", 200)), True, None
             rows.append({
                 "player_id": pid, "team": b["team"], "hero": h, "bot": bool(b.get("bot", True)),
                 "human": False, "alive": hp > 0, "level": b_lvl, "kills": bot_kills.get(pid, 0),

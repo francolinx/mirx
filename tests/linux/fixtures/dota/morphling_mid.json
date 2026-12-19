@@ -381,24 +381,15 @@
    ]
   ]
  },
- "watcher_moments": {
-  "missing": [
-   {
-    "hero": "npc_dota_hero_lina",
-    "since": 100,
-    "until": 116,
-    "note": "enemy mid unseen 15 s, so the watcher says 'Lina missing' from 1:48"
-   }
-  ],
-  "go": [
-   {
-    "from": 150,
-    "to": 165,
-    "ally": "npc_dota_hero_axe",
-    "enemy": "npc_dota_hero_sven",
-    "enemy_hp_frac": 0.3,
-    "note": "Axe next to Morphling with Sven low in reach, so the watcher says 'go, Axe has Sven low'"
-   }
-  ]
+ "enemy_mid_missing": {
+  "hero": "npc_dota_hero_lina",
+  "from": 560,
+  "to": 585
+ },
+ "go_moment": {
+  "t": 620,
+  "ally": "npc_dota_hero_axe",
+  "enemy": "npc_dota_hero_sven",
+  "enemy_health": 200
  }
 }

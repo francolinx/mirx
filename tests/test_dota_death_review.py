@@ -25,12 +25,12 @@ class FakeRouter:
 
 
 GOOD = json.dumps({
-    "what_happened": "Lina traded with Morphling for 40 seconds while he stayed under 30% health in the own side of mid. He died at 4:10 alone in lane.",
+    "what_happened": "You traded with Lina for 40 seconds while you stayed under 30% health on your side of mid. You died at 4:10 alone in lane.",
     "moment": "3:30",
-    "other_choices": ["Walk back to the tower at 3:30 when health was low.",
-                      "Use the bottle instead of trading again.",
+    "other_choices": ["Walk back to the tower at 3:30 when your health was low.",
+                      "Use the Bottle instead of trading again.",
                       "Ask an ally to rotate to mid."],
-    "habit": "Walk back earlier when health stays under 30%.",
+    "habit": "Walk back earlier when your health stays under 30%.",
 })
 BAD = json.dumps({"what_happened": "Invoker ganked mid at 4:10 and killed Morphling.", "moment": "3:30",
                   "other_choices": ["Walk back."], "habit": "Be careful."})
@@ -74,6 +74,24 @@ def test_a_wrong_number_or_time_in_a_review_is_rejected():
     assert not ok and any("Blink" in b for b in bad)
 
 
+def test_review_wording_speaks_to_you_names_places_and_has_no_raw_keys():
+    w = _windows()[0]
+    from mirx.dota.death_review import allowed, display_names
+    strings, numbers = allowed({"window": w["window"], "facts": w["facts"][0]})
+    names = display_names(w["facts"][0])
+    assert names["item_tango"] == "Tango" and names["morphling_waveform"] == "Waveform"
+    for text in ("Morphling died in lane.", "He died in lane.", "Lina was within 1200 of you.",
+                 "You died at x=386 in the river.", "Your tp_ready was false.",
+                 "You bought item_tango.", "You used Morphling Waveform at 3:30.", "Item Tango was better."):
+        r = parse_review(GOOD)
+        r["what_happened"] = text
+        ok, bad = validate_review(r, strings, numbers)
+        assert not ok, text
+    r = parse_review(GOOD)
+    r["other_choices"] = ["Item Tango was a better buy."]
+    assert not validate_review(r, strings, numbers)[0]
+
+
 def test_the_moment_must_be_a_clock_time():
     w = _windows()[0]
     from mirx.dota.death_review import allowed
@@ -96,7 +114,7 @@ def test_pattern_validation_one_to_three_lines():
 
 def test_review_match_reviews_every_window_and_the_pattern():
     windows = _windows()
-    generic = json.dumps({"what_happened": "He died in the window.", "moment": "0:00",
+    generic = json.dumps({"what_happened": "You died in the window.", "moment": "0:00",
                           "other_choices": ["Back off earlier."], "habit": "Watch health."})
     replies = [generic for _ in windows] + ["Deaths repeat on the enemy side."]
     router = FakeRouter(replies)
@@ -120,4 +138,8 @@ def test_deaths_page_renders_cards_map_health_facts_and_review(tmp_path):
     assert "<svg class=\"map\"" in page and "<svg class=\"hp\"" in page
     assert "own side of mid" in page and "no enemy hero near" in page
     assert "What happened." in page and "no review this time" in page and "Invoker" not in page
+    # display names in the facts table, never raw keys; unspent gold is a number
+    assert "Tango" in page and "Waveform" in page
+    assert "Item Tango" not in page and "Morphling Waveform" not in page and "item_tango" not in page
+    assert "<th>Gold</th><td>" in page and "None" not in page
     assert "Pattern across this match" in page and "12:00 and 12:40" in page

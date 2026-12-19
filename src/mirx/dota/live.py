@@ -23,7 +23,7 @@ from . import deaths as deaths_mod
 from . import recorder as rec_mod
 from .death_page import render_deaths_html
 from .death_review import review_window
-from .item_coach import ItemTipTracker, coach_tip, hero_id_by_name, live_facts, sample_summary
+from .item_coach import coach_tip, hero_id_for, live_facts, sample_summary
 from .deaths import NEAR_AT_DEATH
 from .watcher import Watcher, explain_alert
 
@@ -101,10 +101,12 @@ class LiveMatch:
         self._last_clock: int | None = None
         self._last_coach_at = -1e9
         self._summary = None
-        self._item_tracker = ItemTipTracker()
+        self._last_tip: dict | None = None    # {"item", "cost", "fell"}: no repeat until gold falls below cost and comes back
         self._q: "queue.Queue[tuple]" = queue.Queue(maxsize=64)
+        self._rq: "queue.Queue[tuple]" = queue.Queue(maxsize=64)     # death reviews: own worker, never behind tips/explains
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
+        self._review_worker: threading.Thread | None = None
         self.tracebacks: list[str] = []
         self._first_post_saved = False
 
@@ -114,6 +116,9 @@ class LiveMatch:
         if self._worker is None:
             self._worker = threading.Thread(target=self._run, name="dota-live", daemon=True)
             self._worker.start()
+        if self._review_worker is None:
+            self._review_worker = threading.Thread(target=self._run_reviews, name="dota-death-review", daemon=True)
+            self._review_worker.start()
         return self
 
     def stop(self) -> None:
@@ -211,7 +216,7 @@ class LiveMatch:
             path = self.match_dir / "samples.jsonl"
             rec_mod.append_sample(path, rec_mod.sample_from_state(clock, time.time(), post, team_rows))
             if len(team_rows) > 1:
-                for a in self.watcher.on_table(clock, team_rows):
+                for a in self.watcher.on_table(clock, team_rows, self.hero, self.side):
                     self.alerts.insert(0, dict(a, explain=None, explain_ms=None))
                     self.alerts = self.alerts[:10]
                     self._enqueue(("explain", dict(a), team_rows))
@@ -229,7 +234,7 @@ class LiveMatch:
         self._reviewed = {}
         self._prev, self._prev_items, self._prev_cd = None, {}, {}
         self._last_clock = None
-        self._item_tracker = ItemTipTracker()
+        self._last_tip = None
         if self.memory is not None:
             try:
                 self.memory.match_id = None
@@ -313,7 +318,7 @@ class LiveMatch:
 
     def _enqueue(self, job: tuple) -> None:
         try:
-            self._q.put_nowait(job)
+            (self._rq if job[0] == "review" else self._q).put_nowait(job)
         except queue.Full:
             pass
 
@@ -324,12 +329,22 @@ class LiveMatch:
             except queue.Empty:
                 continue
             try:
-                if job[0] == "review":
-                    self._do_review(job[1])
-                elif job[0] == "explain":
+                if job[0] == "explain":
                     self._do_explain(job[1], job[2])
                 elif job[0] == "coach":
                     self._do_coach(job[1], job[2], job[3])
+            except Exception as exc:  # noqa: BLE001 - a worker error never breaks the receiver
+                self.tracebacks.append(f"{job[0]}: {type(exc).__name__}: {exc}")
+
+    def _run_reviews(self) -> None:
+        while not self._stop.is_set():
+            try:
+                job = self._rq.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            try:
+                if job[0] == "review":
+                    self._do_review(job[1])
             except Exception as exc:  # noqa: BLE001 - a worker error never breaks the receiver
                 self.tracebacks.append(f"{job[0]}: {type(exc).__name__}: {exc}")
 
@@ -349,6 +364,12 @@ class LiveMatch:
             facts = w["facts"][0] if len(w["facts"]) == 1 else {"deaths": w["facts"]}
             r = self.reviewer(w["window"], facts)
             self._reviewed[w["window"]["start_s"]] = tuple(w["window"]["deaths"])
+            if not r.get("accepted") and self.led is not None:
+                try:  # P6 point 3: the checker's reason goes to the ledger, never to the page
+                    self.led.record(task_id="dota-live", kind="gate", command="death review",
+                                    note=f"review rejected: {(r.get('bad') or [])[:5]}")
+                except Exception:  # noqa: BLE001
+                    pass
             with self.lock:
                 d0 = w["facts"][0]
                 card = {"n": w["n"], "death_t": w["window"]["deaths"][-1], "deaths": w["window"]["deaths"],
@@ -399,26 +420,36 @@ class LiveMatch:
         p = post.get("player") if isinstance(post.get("player"), dict) else {}
         items = [v.get("name") for v in (post.get("items") or {}).values()
                  if isinstance(v, dict) and v.get("name") and v.get("name") not in ("empty", "item_none")]
-        gold = int(p.get("gold") or 0)
-        cause, cause_item = self._item_tracker.note(clock, gold, items)
-        if cause is None:
-            return                              # P6 point 6: only the next build-order item or its component
         opponent_id = None
         if len(rows) > 1:
             enemy = "dire" if self.side == "radiant" else "radiant"
             em = next((r for r in rows if r.get("team") == enemy and r.get("lane") == "mid"), None)
-            opponent_id = hero_id_by_name(em.get("hero")) if em else None
+            if em is None:
+                em = next((r for r in rows if r.get("team") == enemy and r.get("hero")
+                           and hero_id_for(r.get("hero")) is not None), None)
+            opponent_id = hero_id_for(em.get("hero")) if em else None
+        gold = int(p.get("gold") or 0)
+        no_repeat: list[str] = []
+        with self.lock:
+            last = self._last_tip
+            if last is not None:
+                if last.get("cost") is not None and gold < last["cost"]:
+                    last["fell"] = True
+                if not (last.get("fell") and last.get("cost") is not None and gold >= last["cost"]):
+                    no_repeat = [last["item"]]
+                else:
+                    self._last_tip = None
         facts = live_facts(clock, gold, items, opponent_id=opponent_id,
                            last_hits=p.get("last_hits"),
                            health_frac=round((h.get("health") or 0) / max(1, h.get("max_health") or 1), 3),
-                           summary=self._summary, cause=cause, cause_item=cause_item,
-                           orders=self._item_tracker.orders,
-                           suggested_blocked=self._item_tracker.repeat_blocked(gold, exclude=cause_item))
+                           summary=self._summary, do_not_repeat=no_repeat)
         res = coach_tip(self.router, facts, task_id="dota-live")
         if res.get("accepted"):
             with self.lock:
-                self.item_tip = {"clock": clock, "text": res["tip"], "ms": res["ms"],
-                                 "served": res.get("served")}
+                self.item_tip = {"clock": clock, "text": res["tip"], "item": res.get("item"),
+                                 "ms": res["ms"], "served": res.get("served")}
+                cost = (facts["allowed_items"].get(res.get("item")) or {}).get("cost")
+                self._last_tip = {"item": res.get("item"), "cost": cost, "fell": False}
 
     # ---------- read side ----------
 

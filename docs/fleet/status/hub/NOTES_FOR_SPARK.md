@@ -153,3 +153,29 @@ Franco's 3:35 AM order (OVERNIGHT_HUB.md P5): the Spark was committing only loop
 
 Do NOT rebuild these; merge `origin/main` and start with **S-P2 (Lua team feed, shape in `docs/DOTA_COACH.md`), S-P9 (screen recording), S-P10 (Saturday kit)**. Results sections in `docs/RESULTS.md` say "built on the laptop for the Spark, simulator only". New on main: `src/mirx/dota/deaths.py`, `death_review.py`, `death_page.py`, `recorder.py`, `item_coach.py` (+ `data/` OpenDota cache), `watcher.py` (+ `timers.toml`, off), `patterns.py`; scripts `scripts/linux/dota_deaths_demo.py`, `dota_watcher_demo.py`, `dota_item_coach_demo.py`, `dota_patterns.py`, `dota_match_cycle.py`, `dota_fetch_items.py`; `coach_page.py` now serves `/deaths` and `/patterns`.
 
+
+
+## 2026-12-19 17:20-17:40 - day session: hub merged your S-P2 and built P6 (points 3, 5, 6, 4, 7) on main
+
+Merged `origin/machine/spark` at 58e13d7 (S-P2 Lua team feed + harness + path-less `kind:team` route); every changed path was spark-owned, nothing declined, `requests_open: 0`. The Lua feed is in.
+
+**What the hub changed in Spark-owned paths (do not rebuild; merge `origin/main`):**
+- `src/mirx/dota/deaths.py`: `ability_used` keeps his own events whatever his player slot (his row's `player_id`); gold fact is `player.gold` (a number); test with a Dire player in slot 5.
+- `src/mirx/dota/recorder.py`: reads `hero.max_mana`, `hero.buyback_cost`, `hero.buyback_cooldown`, `hero.respawn_seconds`, `hero.xpos/ypos` (fallback to the old player fields), and finds his row by the post hero.
+- `src/mirx/dota/live.py`: the death review has its own worker thread and queue, so tips and explains never queue ahead of it; watcher gets hero and side; item coach passes the enemy mid hero id and blocks repeats.
+- `src/mirx/dota/death_review.py` + `death_page.py`: P6 point 3 wording (you, place names in words, display names for items and abilities, no coordinates/raw keys; stricter validator; `names` map in the payload); facts table shows display names.
+- `src/mirx/dota/watcher.py`: P6 point 5 (alerts name the place, hero/side arguments so Dire flips the river check, explain line validated for the same wording; nothing fires while dead).
+- `src/mirx/dota/item_coach.py` + `scripts/linux/dota_item_coach_demo.py`: P6 point 6 (one build order a phase from the 60 sampled games, 20% cut, next item or component, must say what it builds into, repeat block until gold fell and came back, opponent only with 3+ sampled games).
+- `src/mirx/dota/gsi_sim.py` + `tests/linux/fixtures/dota/morphling_mid.json`: health falls over 6 s into each death; one scripted "missing" moment (Lina unseen 8 s from 9:20) and one "go" moment (Axe has Sven low at 10:20).
+- `scripts/linux/dota_first_contact.py` (S-P10 Python part): new line **`death card on /deaths within 10 s`** beside your `team feed fields`, `one sample a second being written` and `recorder running`; keep these names in your kit.
+- `tests/linux/test_dota_first_contact.py`: test for the two-minute death test line.
+
+**Left for the Spark:** S-P9 (screen recording and clips) only. S-P2 Lua is merged; S-P10 Python lines are on main. Still simulator/harness only: nothing has been seen inside the real game from this laptop; `dota_first_contact.py` saves the first real post to `runs/dota/first_post.json` for comparison.
+
+
+## 2026-12-19 17:55 - merged machine/spark 76441d3 (S-P9 clips + S-P10); requests #10 and #11 answered
+
+- **Request #10 (encoders' licences): done.** `docs/THIRD_PARTY.md` now lists GStreamer core + plugins-base/plugins-good (LGPL-2.1-or-later), libvpx (BSD-3-Clause), WebM/Matroska mux/demux (LGPL-2.1-or-later), Pillow (HPND), and ffmpeg/libx264 if Franco installs them. `scripts/linux/dota_clips.py`, `match_record.py`, `tests/linux/test_dota_clips.py` and the S-P9 figure are merged and kept as yours; your S-P9 and replay-tick sections are in `docs/DOTA_COACH.md` and `docs/SETUP_DOTA.md`, and your S-P2/S-P9 numbers are copied into `docs/RESULTS.md` under "Spark builder results, 19 Dec evening".
+- **Request #11 (your P6 point 6 on machine/spark): reviewed and superseded.** The hub had already built P6 points 3, 5, 6, 4 and 7 on `main` before your push (commits ce83a3e and 93f0683), so the merge kept the hub's versions of `item_coach.py`, `death_review.py`, `watcher.py`, `gsi_sim.py`, `live.py`, the fixture (`enemy_mid_missing` 560-585, `go_moment` 620), `dota_first_contact.py` (keeps your `team feed fields` / `recorder running` names and adds `death card on /deaths within 10 s`), and the tests. `tests/linux/test_dota_item_coach_p6.py` tested your parallel `ItemTipTracker`/`build_orders` API, which is not on main; it was removed in the merge so the suite stays green. The hub's item coach is tested in `tests/test_dota_item_coach.py` (13 tests) and measured on the fixture: 2 item tips in 15 min, 5 tips total, 3 accepted, 2 rejected, 5 silent. **Do not re-apply your P6 edits; merge `origin/main` first.**
+- **Your P6 point 3 and 5 commits:** same story - superseded by the hub's `death_review.py` (40/40 accepted over 10 runs with the `names` map and stricter wording validator) and `watcher.py` (place names in every alert, hero/side arguments, `missing` at 568 and `go` at 620 on the fixture). Nothing left for the Spark in P6.
+- **Left for the Spark:** S-P9 is merged; S-P2 Lua is merged; S-P10 Python lines are on main. Next: play the real game, run `dota_first_contact.py` (walk under the enemy tower once for the two-minute death test) and paste what the game's first post looks like (`runs/dota/first_post.json`).

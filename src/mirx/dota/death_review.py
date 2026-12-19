@@ -17,15 +17,16 @@ from . import coach as _coach
 from .validator import allowed_from, validate_text
 
 REVIEW_SYSTEM = (
-    "You are a Dota 2 coach reviewing one death of Franco's hero (Morphling, mid lane) from the exact facts "
-    "of the 60 seconds before it, given as JSON. Speak to him as 'you' (never 'Morphling' or 'he'). Use "
-    "display names for items and abilities: Tango, Waveform, Town Portal Scroll - never 'Item Tango', "
-    "'Morphling Waveform', 'Waveformed' or 'Teleport' (say 'your Town Portal Scroll'). "
-    "Do not put raw distances, coordinates or field names in a sentence: say 'next to you', 'in the river', "
-    "'your teleport scroll was ready'; the numbers stay in the facts table. Use ONLY heroes, items, "
-    "abilities, zones, numbers and times that are in the facts. Reply with strict JSON only, no other text: "
+    "You are a Dota 2 coach reviewing one death of the player from the exact facts of the 60 seconds before it, "
+    "given as JSON (the names map in it gives display names for every raw key). Use ONLY heroes, items, "
+    "abilities, zones, numbers and times that are in the facts. Speak to the player as 'you' (never the hero's "
+    "name, never 'he', 'his' or 'him'). Name places in plain words ('in the river', 'on your side of mid', "
+    "'in the side lane', 'in the jungle'), never coordinates, distances or field names: say 'next to you', "
+    "'your teleport scroll was ready'. Never write the word 'within' followed by a number, and never x= or y=. "
+    "Use display names for items and abilities (Tango, Waveform), never raw "
+    "keys or 'Item Tango'. Reply with strict JSON only, no other text: "
     "{\"what_happened\": \"what happened, two sentences at most\", "
-    "\"moment\": \"a clock time written as mm:ss (for example 14:05) inside the window, nothing else\", "
+    "\"moment\": \"the clock time mm:ss in the window when another choice was still open\", "
     "\"other_choices\": [\"one sentence\", \"one sentence\", \"one sentence\"], "
     "\"habit\": \"one line\"}")
 
@@ -41,6 +42,58 @@ ZONES = ("river", "own side of mid", "enemy side of mid", "side lane", "jungle")
 def clock(sec: int | float) -> str:
     s = int(round(sec))
     return f"{s // 60}:{s % 60:02d}"
+
+
+ABILITY_NAMES = {"morphling_waveform": "Waveform", "morphling_adaptive_strike_agi": "Adaptive Strike (Agi)",
+                 "morphling_adaptive_strike_str": "Adaptive Strike (Str)", "morphling_morph": "Morph",
+                 "morphling_attribute_shift": "Attribute Shift"}
+
+RAW_KEY = re.compile(r"\b[a-z][a-z0-9]*_[a-z0-9_]+\b")
+RAW_COORD = re.compile(r"\b[xy]\s*=", re.I)
+RAW_WITHIN = re.compile(r"\bwithin\s+\d+", re.I)
+THIRD_PERSON = re.compile(r"\b(morphling|he|his|him|himself)\b", re.I)
+ITEM_PREFIX = re.compile(r"\b[Ii]tem\s+[A-Z][a-z]")
+
+
+def display_ability(name: str | None) -> str:
+    if not name:
+        return ""
+    if name in ABILITY_NAMES:
+        return ABILITY_NAMES[name]
+    return str(name).replace("npc_dota_hero_", "").replace("morphling_", "").replace("morphling_", "") \
+        .replace("_", " ").title()
+
+
+def display_names(payload) -> dict:
+    """Display names for every raw item, hero and ability key found in the facts."""
+    text = json.dumps(payload, default=str).lower()
+    items, heroes = _coach._tables()
+    out: dict[str, str] = {}
+    for m in re.finditer(r"item_[a-z0-9_]+", text):
+        key = m.group(0)[5:]
+        dname = items.get(key) or key.replace("_", " ").title()
+        out[m.group(0)] = dname
+    for m in re.finditer(r"npc_dota_hero_[a-z_]+", text):
+        key = m.group(0).replace("npc_dota_hero_", "")
+        if key in heroes:
+            out[m.group(0)] = heroes[key]
+    for m in re.finditer(r"morphling_[a-z_]+", text):
+        out[m.group(0)] = display_ability(m.group(0))
+    return out
+
+
+def wording_problems(text: str) -> list[str]:
+    """P6 point 3: the review speaks to 'you', names places in words, and uses no raw keys or coordinates."""
+    bad: list[str] = []
+    if THIRD_PERSON.search(text or ""):
+        bad.append("speak to you: no Morphling, he, his or him")
+    if RAW_KEY.search(text or ""):
+        bad.append("raw key or field name")
+    if RAW_COORD.search(text or "") or RAW_WITHIN.search(text or ""):
+        bad.append("raw coordinate or distance")
+    if ITEM_PREFIX.search(text or ""):
+        bad.append("item display name, not 'Item X'")
+    return bad
 
 
 def _extra_names(payload) -> list[str]:
@@ -103,13 +156,16 @@ def validate_review(review: dict, strings: set[str], numbers: set[float]) -> tup
     """Every part of the review is checked against the facts."""
     bad: list[str] = []
     for key in ("what_happened", "moment", "habit"):
-        ok, b = validate_text(review.get(key) or "", strings, numbers)
+        text = review.get(key) or ""
+        ok, b = validate_text(text, strings, numbers)
         if not ok:
             bad += [f"{key}: {x}" for x in b]
+        bad += [f"{key}: {x}" for x in wording_problems(text)]
     for i, c in enumerate(review.get("other_choices") or []):
         ok, b = validate_text(c, strings, numbers)
         if not ok:
             bad += [f"choice {i + 1}: {x}" for x in b]
+        bad += [f"choice {i + 1}: {x}" for x in wording_problems(c)]
     # the moment must be a clock time inside the window
     m = re.search(r"\b(\d{1,2}):(\d{2})\b", review.get("moment") or "")
     if not m:
@@ -138,7 +194,7 @@ def _call(router, system: str, user: str, label: str, task_id: str | None, max_t
 
 def review_window(router, window: dict, facts: dict, *, task_id: str | None = None) -> dict:
     """One review of one death window (retried once if rejected). Returns the review or None and counts."""
-    payload = {"window": window, "facts": facts}
+    payload = {"window": window, "facts": facts, "names": display_names(facts)}
     strings, numbers = allowed(payload)
     user = json.dumps(payload, default=str)[:7000]
     last = {"accepted": False, "review": None, "bad": [], "attempts": 0, "ms": 0, "tokens": 0, "cost": 0.0,

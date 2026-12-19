@@ -111,21 +111,27 @@ def test_live_checks_include_recorder_and_team_fields():
     assert by_name["team feed fields"]["ok"] is True
     assert "identity (player_id, team, hero): seen" in by_name["team feed fields"]["detail"]
     assert "enemy last seen" in by_name["team feed fields"]["detail"]
-    assert by_name["team feed fields"]["detail"].startswith("rows 1 of 10;")
+    assert by_name["team feed"]["ok"] is True and by_name["team feed"]["detail"] == "rows 1 of 10"
     assert by_name["death card"]["warn"] is True
     no_feed = dict(st, team={"connected": False, "rows": []})
     c2 = {c["name"]: c for c in fc.live_checks(no_feed, samples_growth=5, recorder_lines=None)}
     assert c2["team feed fields"]["warn"] is True and not c2["team feed fields"]["ok"]
     assert c2["recorder running"]["warn"] is True
+    assert by_name["death card on /deaths within 10 s"]["warn"] is True
 
 
-def test_death_card_line_measures_seconds_after_death():
+def test_two_minute_death_test_checks_the_card_on_deaths_within_ten_seconds():
     st = good_status()
-    st.update({"clock": 258, "deaths": [{"death_t": 250, "ms": 2100, "served": "auto"}],
+    st.update({"hero_live": "npc_dota_hero_morphling", "side": "radiant", "match": "m1", "samples": 260,
+               "clock": 258, "deaths": [{"n": 1, "death_t": 250}],
                "team": {"connected": False, "rows": []}})
-    checks = {c["name"]: c for c in fc.live_checks(st, samples_growth=1, recorder_lines=3)}
-    card = checks["death card"]
-    assert card["ok"] is True and "8 s of game clock" in card["detail"] and "4:10" in card["detail"]
-    st["clock"] = 280
-    checks = {c["name"]: c for c in fc.live_checks(st, samples_growth=1, recorder_lines=3)}
-    assert checks["death card"]["ok"] is False
+    page = "<div class='card' id='death-1'><h2>Death 1 - 4:10</h2>"
+    by = {c["name"]: c for c in fc.live_checks(st, samples_growth=5, death_page=page)}
+    chk = by["death card on /deaths within 10 s"]
+    assert chk["ok"] is True and "8.0 s after the death" in chk["detail"]
+    # too late, or no card on the page: FAIL
+    late = dict(st, clock=262)
+    assert {c["name"]: c for c in fc.live_checks(late, samples_growth=5, death_page=page)}[
+        "death card on /deaths within 10 s"]["ok"] is False
+    assert {c["name"]: c for c in fc.live_checks(st, samples_growth=5, death_page="<p>no cards</p>")}[
+        "death card on /deaths within 10 s"]["ok"] is False

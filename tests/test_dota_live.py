@@ -194,6 +194,23 @@ def test_deaths_are_worked_out_from_the_posts_and_the_game_shape_is_read(tmp_pat
     assert s480["player"]["items"]["teleport0"]["name"] == "item_tpscroll"
     assert s510["player"]["items"]["teleport0"]["name"] == "empty"
 
+def test_death_review_has_its_own_worker_never_behind_a_slow_tip(tmp_path):
+    import threading
+    live = LiveMatch(router=None, root=tmp_path)
+    gate, done = threading.Event(), threading.Event()
+    live._do_coach = lambda *a: gate.wait(5)        # a slow tip holding the tips/explains worker
+    live._do_review = lambda times: done.set()
+    live.start()
+    try:
+        live._enqueue(("coach", 0, {}, []))
+        time.sleep(0.05)
+        live._enqueue(("review", [250]))
+        assert done.wait(1.0)                        # the review lands while the tip still runs
+    finally:
+        gate.set()
+        live.stop()
+
+
 def test_first_contact_live_lines_warn_without_feed_and_pass_with_death():
     import dota_first_contact as fc
     live_checks = fc.live_checks

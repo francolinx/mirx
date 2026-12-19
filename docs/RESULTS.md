@@ -1889,13 +1889,17 @@ Command: `.venv\Scripts\python.exe scripts/linux/dota_watcher_demo.py` on the Wi
 
 | Clock | Detector | Alert (code, same second) | Explain accepted | Explain delay ms | Tokens | Cost (list) | Served model | Line |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3:55 | back_low_hp | back | yes | 1448 | 1695 | 0.000688 | deepseek-v4p1-flash-1214-ultrafast | Morphling 277/925 HP near level 5 Lina; retreat and heal. |
-| 8:20 | back_side | back | yes | 870 | 1774 | 0.000754 | deepseek-v4p1-flash-1214-ultrafast | Lina level 8 is near you at 523,223; retreat back now. |
-| 8:30 | back_closing | back | yes | 1174 | 1843 | 0.000843 | deepseek-v4p1-flash-1214-ultrafast | Lina, Sven, Mirana at 566,266 closing in; Morphling dead, stay back. |
-| 11:45 | back_closing | back | yes | 781 | 1628 | 0.000588 | deepseek-v4p1-flash-1214-ultrafast | Lina and Mirana are closing on you at 1221,1221; retreat now. |
-| 12:25 | back_closing | back | yes | 939 | 1857 | 0.000863 | deepseek-v4p1-flash-1214-ultrafast | Lina and Sven at 1453,1273 are near your 1393,1393; back off now. |
+| 3:55 | back_low_hp | back, low health, you are on your side of mid | yes | 1698 | 1941 | 0.000916 | deepseek-v4p1-flash-1214-ultrafast | Lina is level 5 in mid while you are at 277 health; back off on your side of mid. |
+| 8:20 | back_side | back, enemies missing, you are in the river | yes | 897 | 1981 | 0.000938 | deepseek-v4p1-flash-1214-ultrafast | Lina is level 8 mid; Sven and Mirana have been missing 15 seconds, so back out of the river. |
+| 8:28 | back_low_hp | back, low health, you are in the river | yes | 1180 | 1883 | 0.00082 | deepseek-v4p1-flash-1214-ultrafast | You are at 383/1150 health in the river with level 8 Lina close; retreat now. |
+| 9:28 | missing | Lina missing, you are in the river | yes | 1027 | 1881 | 0.000829 | deepseek-v4p1-flash-1214-ultrafast | Lina was last seen mid 8s ago and is missing; you should leave the river. |
+| 10:20 | go | go, Axe has Sven low, you are on the enemy side of mid | yes | 1047 | 2006 | 0.000977 | deepseek-v4p1-flash-1214-ultrafast | Sven is at 200 health on the enemy side of mid—go with Axe and finish Sven. |
+| 11:45 | back_closing | back, they are closing on you on the enemy side of mid | yes | 939 | 1841 | 0.000774 | deepseek-v4p1-flash-1214-ultrafast | Lina and Mirana are closing on you on the enemy side of mid; back off now. |
+| 11:58 | back_low_hp | back, low health, you are on the enemy side of mid | yes | 1010 | 1868 | 0.000806 | deepseek-v4p1-flash-1214-ultrafast | You have 433 health with Lina and Mirana near you on the enemy side of mid; back now. |
+| 12:25 | back_closing | back, they are closing on you on the enemy side of mid | yes | 1114 | 1838 | 0.00077 | deepseek-v4p1-flash-1214-ultrafast | Lina and Sven are on the enemy side of mid; back off to your side now. |
+| 12:38 | back_low_hp | back, low health, you are on the enemy side of mid | yes | 960 | 1900 | 0.000844 | deepseek-v4p1-flash-1214-ultrafast | You have 458 health; Lina and Sven are on the enemy side of mid, so back. |
 
-Alerts fired on the fixture: 5; explain accepted 5/5; median explain delay 939 ms; the alert line itself is in the same second (0 ms: computed in code from the team table). Who is ahead: Dire ahead by 821 gold (kills 0-1); most deaths: Morphling (1) (5:00); Dire ahead by 2765 gold (kills 0-2); most deaths: Morphling (2) (10:00); Dire ahead by 4713 gold (kills 0-4); most deaths: Morphling (4) (14:00).
+Alerts fired on the fixture: 9; explain accepted 9/9; median explain delay 1027 ms; the alert line itself is in the same second (0 ms: computed in code from the team table). Who is ahead: Dire ahead by 821 gold (kills 0-1); most deaths: Morphling (1) (5:00); Dire ahead by 2765 gold (kills 0-2); most deaths: Morphling (2) (10:00); Dire ahead by 4713 gold (kills 0-4); most deaths: Morphling (4) (14:00).
 
 ---
 
@@ -1905,51 +1909,40 @@ Command: `.venv\Scripts\python.exe scripts/linux/dota_deaths_demo.py --runs 10` 
 
 | Run | Windows | Reviews accepted | Rejected | Pattern accepted | Median ms a review | Max ms | Wall s | Tokens | Cost (list) | Served model |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 4 | 4 | 0 | yes | 2382 | 3370 | 12.2 | 21275 | 0.009142 | deepseek-v4p1-flash-1214-ultrafast |
-| 2 | 4 | 4 | 0 | yes | 2129 | 3853 | 11.1 | 22250 | 0.010702 | deepseek-v4p1-flash-1214-ultrafast |
-| 3 | 4 | 4 | 0 | yes | 2445 | 3807 | 12.0 | 20710 | 0.010092 | deepseek-v4p1-flash-1214-ultrafast |
-| 4 | 4 | 4 | 0 | yes | 1900 | 2901 | 10.0 | 18563 | 0.009412 | deepseek-v4p1-flash-1214-ultrafast |
-| 5 | 4 | 4 | 0 | yes | 1977 | 3544 | 10.6 | 19367 | 0.008481 | deepseek-v4p1-flash-1214-ultrafast |
-| 6 | 4 | 4 | 0 | yes | 2006 | 2477 | 9.3 | 17641 | 0.008305 | deepseek-v4p1-flash-1214-ultrafast |
-| 7 | 4 | 4 | 0 | yes | 2056 | 2346 | 9.2 | 17414 | 0.008033 | deepseek-v4p1-flash-1214-ultrafast |
-| 8 | 4 | 4 | 0 | yes | 2109 | 2286 | 9.3 | 16788 | 0.007282 | deepseek-v4p1-flash-1214-ultrafast |
-| 9 | 4 | 3 | 1 | yes | 2925 | 4051 | 12.4 | 24001 | 0.010479 | deepseek-v4p1-flash-1214-ultrafast |
-| 10 | 4 | 3 | 1 | yes | 2119 | 5323 | 12.4 | 22166 | 0.011862 | deepseek-v4p1-flash-1214-ultrafast |
+| 1 | 4 | 4 | 0 | yes | 2387 | 3093 | 10.9 | 19657 | 0.009302 | deepseek-v4p1-flash-1214-ultrafast |
+| 2 | 4 | 4 | 0 | yes | 2229 | 2358 | 10.3 | 19814 | 0.00949 | deepseek-v4p1-flash-1214-ultrafast |
+| 3 | 4 | 4 | 0 | yes | 2228 | 3927 | 11.4 | 22359 | 0.010271 | deepseek-v4p1-flash-1214-ultrafast |
+| 4 | 4 | 4 | 0 | yes | 2141 | 2596 | 10.3 | 19817 | 0.010033 | deepseek-v4p1-flash-1214-ultrafast |
+| 5 | 4 | 4 | 0 | yes | 2066 | 2887 | 9.9 | 19309 | 0.008884 | deepseek-v4p1-flash-1214-ultrafast |
+| 6 | 4 | 4 | 0 | yes | 2652 | 3025 | 11.9 | 21278 | 0.011247 | deepseek-v4p1-flash-1214-ultrafast |
+| 7 | 4 | 4 | 0 | yes | 2453 | 2883 | 10.8 | 20351 | 0.010135 | deepseek-v4p1-flash-1214-ultrafast |
+| 8 | 4 | 4 | 0 | yes | 2074 | 2322 | 9.6 | 19065 | 0.008592 | deepseek-v4p1-flash-1214-ultrafast |
+| 9 | 4 | 4 | 0 | yes | 2161 | 2932 | 10.3 | 19460 | 0.009066 | deepseek-v4p1-flash-1214-ultrafast |
+| 10 | 4 | 4 | 0 | yes | 2032 | 2534 | 9.5 | 18935 | 0.009797 | deepseek-v4p1-flash-1214-ultrafast |
 
-Totals over 10 runs: reviews accepted 38/40, rejected 2; pattern accepted 10/10. Page picture: `docs/figures/dota_deaths_page.png`.
+Totals over 10 runs: reviews accepted 40/40, rejected 0; pattern accepted 10/10. Page picture: `docs/figures/dota_deaths_page.png`.
 
 ---
 
 # Item coach on the scripted match (P5, built on the laptop for the Spark, simulator only)
 
-Command: `.venv\Scripts\python.exe scripts\linux\dota_item_coach_demo.py` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the item coach walked over the 15 minutes of the scripted Morphling mid match (S-P1), one sample a second, at most one tip every 20 s. Causes: an allowed item becomes affordable, health under 35%, enemy mid unseen 8 s, the 5:00 and 10:00 last-hit checkpoints. Each tip is one `auto` call (kind strategy), checked by validate_item_tip (an item outside the phase list and the sampled purchases is rejected, an owned item is never suggested, 'affordable' never fires below the cost). Data: OpenDota itemPopularity (hero 10) and 60 fetched professional Morphling games; none of those had Morphling mid, so the sampled numbers are pooled over all of them and labelled so (lh5 median 18.0, lh10 median 53.0). Cost is list price from config/prices.toml.
+Command: `.venv\Scripts\python.exe scripts\linux\dota_item_coach_demo.py` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the item coach walked over the 15 minutes of the scripted Morphling mid match (S-P1), one sample a second, at most one tip every 20 s. P6 point 6: one build order a phase from the sampled games (items bought in at least 20% of games); an item tip is about the next item on the order he does not own, or one of its components, and says what it builds into. Other causes: health under 35%, enemy mid unseen 8 s, the 5:00 and 10:00 last-hit checkpoints. The fixture's enemy mid (Lina) has no sampled games, so the opponent is left out. Each tip is one `auto` call (kind strategy), checked by validate_item_tip (only the next item or its components, the item named is the cause, repeats blocked unless gold fell below the cost and came back, 'affordable' never fires below the cost). Data: 60 fetched professional Morphling games; none of those had Morphling mid, so the sampled numbers are pooled over all of them and labelled so (lh5 median 18.0, lh10 median 53.0). Cost is list price from config/prices.toml.
+
+| Phase | Build order (games of 60 bought it, share) |
+| --- | --- |
+| start | Iron Branch 58/60 (0.97), Circlet 32/60 (0.53), Tango 31/60 (0.52), Faerie Fire 30/60 (0.50), Magic Wand 25/60 (0.42), Magic Stick 16/60 (0.27) |
+| early_0_10 | Boots of Speed 60/60 (1.00), Band of Elvenskin 60/60 (1.00), Gloves of Haste 60/60 (1.00), Power Treads 59/60 (0.98), Sage's Mask 47/60 (0.78), Morbid Mask 44/60 (0.73), Ring of Basilius 41/60 (0.68), Blades of Attack 33/60 (0.55), Ring of Protection 30/60 (0.50), Tango 28/60 (0.47), Buckler 27/60 (0.45), Magic Wand 22/60 (0.37), Infused Raindrops 18/60 (0.30), Magic Stick 14/60 (0.23), Vladmir's Offering 12/60 (0.20) |
+| mid_10_15 | Blade of Alacrity 54/60 (0.90), Band of Elvenskin 37/60 (0.62), Vladmir's Offering 33/60 (0.55), Yasha 33/60 (0.55), Town Portal Scroll 24/60 (0.40), Buckler 18/60 (0.30), Blades of Attack 17/60 (0.28), Clarity 16/60 (0.27), Ring of Protection 16/60 (0.27), Broadsword 12/60 (0.20) |
 
 | Clock | Cause | Tip accepted | Delay ms | Tokens | Cost (list) | Served model | Tip |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0:00 | affordable: boots | yes | 1608 | 1086 | 0.000512 | deepseek-v4p1-flash-1214-ultrafast | Buy Boots of Speed now—600 gold covers the 500 cost and helps versus Queen of Pain. |
-| 1:00 | affordable: ring_of_health | yes | 814 | 1094 | 0.000509 | deepseek-v4p1-flash-1214-ultrafast | You can afford Ring of Health; buy it for sustain against Queen of Pain. |
-| 1:30 | affordable: blade_of_alacrity | yes | 941 | 1175 | 0.000573 | deepseek-v4p1-flash-1214-ultrafast | Buy Blade of Alacrity now; you can afford it and your last hits trail the median. |
-| 2:00 | affordable: falcon_blade | yes | 1046 | 1301 | 0.00072 | deepseek-v4p1-flash-1214-ultrafast | You can afford Boots of Speed; buy it to help versus Queen of Pain, and focus on last hits. |
-| 3:00 | affordable: blade_of_alacrity | yes | 1293 | 1630 | 0.001115 | deepseek-v4p1-flash-1214-ultrafast | You can afford Blade of Alacrity; buy it to improve last hits against Queen of Pain. |
-| 3:30 | affordable: falcon_blade | yes | 936 | 1035 | 0.000397 | deepseek-v4p1-flash-1214-ultrafast | Low health—grab an affordable Falcon Blade for sustain and damage against Queen of Pain. |
-| 3:50 | low health | yes | 1047 | 1279 | 0.000694 | deepseek-v4p1-flash-1214-ultrafast | Low health: buy Ring of Health (700) or Morbid Mask (900) to sustain vs Queen of Pain. |
-| 5:00 | last-hit checkpoint | yes | 926 | 1113 | 0.000502 | deepseek-v4p1-flash-1214-ultrafast | You're ahead on last hits; buy Power Treads now (affordable). |
-| 6:00 | affordable: vladmir | yes | 938 | 1203 | 0.000603 | deepseek-v4p1-flash-1214-ultrafast | You're ahead on last hits; buy Power Treads now to trade better against Queen of Pain. |
-| 6:25 | affordable: lifesteal | yes | 1000 | 1143 | 0.000566 | deepseek-v4p1-flash-1214-ultrafast | You can afford Morbid Mask now; it helps sustain versus Queen of Pain. |
-| 6:56 | affordable: falcon_blade | yes | 878 | 1125 | 0.000526 | deepseek-v4p1-flash-1214-ultrafast | You can afford Falcon Blade now; consider buying it against Queen of Pain. |
-| 7:30 | affordable: pers | yes | 975 | 1072 | 0.000462 | deepseek-v4p1-flash-1214-ultrafast | You're ahead on last hits at 41; buy Morbid Mask for sustain against Queen of Pain's harass. |
-| 9:15 | affordable: vladmir | yes | 903 | 1109 | 0.0005 | deepseek-v4p1-flash-1214-ultrafast | You can afford Vladmir's Offering now; consider it versus Queen of Pain. |
-| 10:00 | affordable: aghanims_shard | yes | 1005 | 2011 | 0.000908 | deepseek-v4p1-flash-1214-ultrafast | Your 55 last hits beat the 53 median; you can afford Aghanim's Shard. |
-| 10:30 | affordable: force_staff | yes | 863 | 1873 | 0.000736 | deepseek-v4p1-flash-1214-ultrafast | You can afford Force Staff; buy it against Queen of Pain. |
-| 11:00 | affordable: boots_of_elves | yes | 970 | 1755 | 0.000726 | deepseek-v4p1-flash-1214-ultrafast | Buy Band of Elvenskin now; it builds toward Yasha. |
-| 12:06 | affordable: blade_of_alacrity | no | 710 | 1649 | 0.000547 | deepseek-v4p1-flash-1214-ultrafast |  |
-| 12:32 | affordable: falcon_blade | no | 1103 | 2095 | 0.001078 | deepseek-v4p1-flash-1214-ultrafast |  |
-| 12:55 | affordable: point_booster | no | 1045 | 1888 | 0.000824 | deepseek-v4p1-flash-1214-ultrafast |  |
-| 13:16 | affordable: claymore | yes | 1094 | 1916 | 0.000847 | deepseek-v4p1-flash-1214-ultrafast | You can afford Claymore now; grab it while ahead on last hits. |
-| 13:55 | affordable: mithril_hammer | yes | 1757 | 1931 | 0.000848 | deepseek-v4p1-flash-1214-ultrafast | With 1603 gold, buy Mithril Hammer now toward Manta Style vs Queen of Pain. |
-| 14:41 | affordable: yasha | yes | 852 | 1885 | 0.00078 | deepseek-v4p1-flash-1214-ultrafast | Buy Yasha now (2000g); it builds into Manta against Queen of Pain. |
+| 0:00 | next item: boots | yes | 1588 | 1037 | 6.1e-05 | deepseek-v4p1-flash-1214-ultrafast | Buy Boots of Speed next; you can afford it. |
+| 10:00 | next item: blade_of_alacrity | no | 804 | 1084 | 0.000289 | deepseek-v4p1-flash-1214-ultrafast |  |
+| 11:58 | low health | yes | 984 | 971 | 0.00016 | deepseek-v4p1-flash-1214-ultrafast | Buy Blade of Alacrity next; it builds into Yasha, Dragon Lance, or Aghanim's Scepter. |
+| 12:38 | low health | no | 944 | 1160 | 0.000377 | deepseek-v4p1-flash-1214-ultrafast |  |
+| 14:18 | low health | yes | 981 | 1227 | 0.000458 | deepseek-v4p1-flash-1214-ultrafast | Next item: Blade of Alacrity; you can afford it. |
 
-Tips: 22 over 15 minutes (**1.47 tips a minute**); rejected 3/22 (**14% rejection rate**); median 972 ms from the cause second to the tip (max 1757 ms); 67 cause seconds, 45 held back by the 20-second interval.
+Tips: 5 over 15 minutes (**0.33 tips a minute**), of which **2 item tips** (at most 8; the rest are last-hit checkpoints, low-health calls and the missing call); rejected 2/5 (**40% rejection rate**), and 5 silent ('nothing', not counted as a tip); median 981 ms from the cause second to the tip (max 1588 ms); 52 cause seconds, 42 held back by the 20-second interval.
 
 ---
 
@@ -2000,6 +1993,19 @@ Command: `.venv\Scripts\python.exe scripts\linux\dota_live_replay.py` on the Win
 | with feed, 20x, run 1 | 901 | 4 | 4/4 | no | 8.6 | 63.0 | 59.4 | - |
 | with feed, 20x, run 2 | 901 | 4 | 4/4 | no | 8.8 | 136.3 | 62.6 | - |
 | with feed, 20x, run 3 | 901 | 4 | 3/4 | no | 9.1 | 130.7 | 57.7 | - |
-| with feed, real speed, first 5 min | 263 | 1 | 1/1 | no | 9.1 | 31.8 | 266.7 | death 4:10 -> card in 16.7 s |
+| with feed, real speed, first 5 min (07:50 run) | 263 | 1 | 1/1 | no | 9.1 | 31.8 | 266.7 | death 4:10 -> card in 16.7 s (old method: measured from the end of the posting loop) |
+| with feed, real speed, first 5 min (day session, own review worker, run A) | 263 | 1 | 1/1 | no | 3.1 | 58.5 | 266.7 | death 4:10 -> card in **10.5 s** (review 5.3 s, 2 attempts: first answer rejected, retried) |
+| with feed, real speed, first 5 min (day session, own review worker, run B, final prompt) | 263 | 1 | 1/1 | no | 3.0 | 32.9 | 266.7 | death 4:10 -> card in **7.7 s** (review 2.6 s, 1 attempt, accepted) |
 | no /team post, 20x | 901 | 4 | 4/4 | yes | 8.4 | 155.5 | 57.4 | - |
 | mirrored as Dire, with feed, 20x | 901 | 4 | 4/4 | no | 8.8 | 146.3 | 57.6 | zones ['own side of mid', 'river', 'enemy side of mid', 'enemy side of mid'] |
+
+**Day session (19 Dec, own review worker):** `live.py` now gives the death review its own queue and worker thread, so watcher explains and item tips never queue ahead of it. The real-speed measurement was also made honest: the script now polls `/status` every ~0.1 s while the match keeps posting and times the card from the death post itself (the 07:50 16.7 s was measured from the end of the 262-post loop, so it included ~9 s of posting overhead and is not comparable). Two real-speed runs with the own worker: **10.5 s** (review retried once: 5.3 s) and **7.7 s** (review accepted on the first attempt: 2.6 s). Aim under 10: met in the second run; the first run missed by 0.5 s because of the retry. The window still closes 5 game-seconds after the death as P7 specifies, so the floor is 5 s plus the review call.
+
+
+# Spark builder results, 19 Dec evening (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit; copied from docs/fleet/status/spark/RESULTS.md)
+
+Machine: DGX Spark (spark-23a1, Linux ARM64), copied by the hub at merge 76441d3. Simulator/harness only: never run inside the real game.
+
+- **S-P2 Lua team feed** (`~/.local/bin/lua5.1 tests/linux/lua_bridge_harness.lua src/mirx/dota`, Lua 5.1.5): `LUA BRIDGE OK: 197 HTTP requests, 11 chat lines, 2 mode files checked, team feed checked, fuzz seed 12345 x 300 on Lua 5.1`; 30 tests passed (team feed, Lua harness, bridge e2e). Think cost with the feed on 0.0016 ms vs 0.0009 ms off (n=2000 each). Not proven: the real game's return values (first contact prints each field group seen/not seen).
+- **S-P9 desktop recording, death clip and reel** (17:23:32-17:28:06 EST, simulator only): `match_record.py` recorded the Spark desktop with the coach page in Playwright Chromium while the scripted match was posted at 1x for 270 s: `screen.webm` 1280x720 10 fps, wall 274.81 s, 15.56 MB, video 274.9 s; death at 4:10 card review accepted in 2,344 ms (pre-P6 prompt), served `deepseek-v4p1-flash-1214-ultrafast`; `dota_clips.py` wrote `death_1.webm` 65.0 s (death 60.0 s in, captions burned), `title_1` 2 s, `deaths_reel.webm` 67.0 s; `tests/linux/test_dota_clips.py` 8 passed (skipped on the laptop: no GStreamer/display). Limit: WebM/VP8 only on the Spark (no ffmpeg/H.264).
+- **S-P10 kit (Python part on main from the hub):** `dota_first_contact.py` lines for team feed fields seen/not seen, one sample a second, recorder running, the two-minute death test (`death card on /deaths within 10 s`), first post saved.
