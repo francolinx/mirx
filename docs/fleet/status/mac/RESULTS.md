@@ -748,3 +748,26 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
     median wall **11.31 s**, was 15.22 s on the pre-change run of this cycle).
 - Tests: offline **396 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **134 passed** on the real Mac.
+
+## MLOOP54 — save sheet observation 470 -> 50-60 ms; cmd+s, Save click and path typing polled (2026-12-19 02:08–02:25 EST)
+
+- `MacAgent._dump` skips the save sheet's `AXBrowser` subtree (347 of 460 nodes; never shown by
+  `_dialog_clean`); `_sheet_find` also skips browser children (the browser holds no dialog
+  control) and reads attributes lazily. Dialog `observe()` on the real save sheet: **50-60 ms**
+  (first 132 ms) instead of **470 ms**, identical elements (`Textbox: Save As = ...`, `Button:
+  Cancel`, `Button: Save`) and text, `_dialog_real` still True.
+- `press cmd+s` polls for the sheet to appear (up to 1.0 s, then 0.15 s settle) instead of a fixed
+  0.6 s sleep (measured 757-831 ms total on a new TextEdit document); the Save button click polls
+  until the sheet closes (1.5 s cap, 0.08 s settle) instead of a fixed 0.5 s sleep (543-549 ms);
+  `_sheet_navigate` skips browser rows so each Where/name lookup is ~40 ms.
+- Direct `MacAgent` save flow, 3 trials, 2026-12-19 02:22 EST (type note, cmd+s, type
+  `runs/probe_save_N.txt`, click Save): type path **1159-1164 ms** (was 2822 ms at MLOOP52 start),
+  click Save 543-549 ms (was 756 ms), all three files saved with the right text.
+- Stock CLI after the change:
+  - `--set tuning --only t54,t55,t56,t57 --no-write`: **4/4** (t54 **8.08 s**, t55 4.60 s, t56
+    4.40 s, t57 instant; tokens/task 4653; median wall 4.50 s). t54 was 12.6 s at the start of the
+    cycle.
+  - `--set heldout --only h11,h12 --no-write`: **2/2** (h11 14.11 s, h12 8.91 s; tokens/task
+    12836.5; median wall 11.51 s).
+- Tests: offline **396 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **134 passed** on the real Mac.
