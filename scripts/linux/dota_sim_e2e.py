@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import statistics
 import secrets
 import subprocess
 import sys
@@ -182,6 +183,15 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
         decisions = status.get("decisions") or []
         model_decisions = [d for d in decisions if d.get("source") == "model"]
         engine_decisions = [d for d in decisions if d.get("source") != "captain"]
+        lats = sorted(d["latency_s"] for d in engine_decisions if isinstance(d.get("latency_s"), (int, float)))
+
+        def pct(values, q):
+            if not values:
+                return None
+            k = max(0, min(len(values) - 1, int(q * len(values) + 0.999999) - 1))
+            return values[k]
+        p50_lat = round(statistics.median(lats), 3) if lats else None
+        p90_lat = round(pct(lats, 0.90), 3) if lats else None
         seqs = [e["seq"] for e in exchanges if e.get("seq") is not None]
 
         checks = {
@@ -224,7 +234,12 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
             "port": port, "strategy_interval_s": strategy_interval, "tick_s": tick, "ticks": ticks,
             "pass": all(checks.values()), "checks": checks,
             "model_decisions": len(model_decisions),
+            "fallbacks": stats.get("fallbacks", 0),
             "answers_from_last": sum(1 for e in exchanges if e["source"] == "last"),
+            "bot_requests": ticks,
+            "decision_latencies_p50_s": p50_lat,
+            "decision_latencies_p90_s": p90_lat,
+            "latency_samples": len(lats),
             "max_rtt_s": max(e["rtt_s"] for e in exchanges),
             "distinct_intents": sorted({e["intent"] for e in exchanges} | {d["intent"] for d in decisions}),
             "last_latency_s": status.get("last_latency_s"), "median_latency_s": status.get("median_latency_s"),
@@ -259,9 +274,10 @@ def main() -> int:
     parser.add_argument("--tip-interval", type=float, default=20.0)
     parser.add_argument("--ledger", default=str(ROOT / "runs" / "dota_sim_e2e.jsonl"))
     parser.add_argument("--out", default=str(ROOT / "runs" / "dota_sim_e2e.json"))
+    parser.add_argument("--no-captain", action="store_true", help="skip the captain override step")
     args = parser.parse_args()
     res = run(args.port, args.strategy_interval, args.tick, args.ticks, args.tip_interval,
-              Path(args.ledger), Path(args.out))
+              Path(args.ledger), Path(args.out), captain_text=None if args.no_captain else "group up")
     summary = {k: v for k, v in res.items() if k not in ("exchanges", "decisions")}
     print(json.dumps(summary, indent=2))
     for e in res.get("exchanges", []):

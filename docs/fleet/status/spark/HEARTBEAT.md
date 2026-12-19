@@ -8,3 +8,20 @@
 - 2026-12-19 00:01 — S-N06 done: voice-to-keys test window (gedit 'hw' verified); 9 tests; suite 296 passed, 106 skipped. Starting S-N07.
 - 2026-12-19 00:07 — S-N07 done: stronger mode desires (off) + harness + install flag; suite 301 passed, 106 skipped. Starting S-N08.
 - 2026-12-19 00:27 — S-N08 done: l04 10/10, l05 10/10, live frame p90 11.57 s (n=35); suite 300 passed, 106 skipped. Packages complete; starting After-the-list loop.
+- 2026-12-19 00:33 — SLOOP01 (after-list cycle 1): 30-min sim PASS (20 decisions, p50 1.015 s, p90 1.445 s, 0 fallbacks, 60/60 from last); Lua fuzz 3 seeds x500 OK; Linux heldout 2/2. Suite 303 passed, 106 skipped.
+- 2026-12-19 00:49 — SLOOP02: merged main (deadline_s overall, #8 answered; suite 336 passed/134 skipped); sim cycle 2b PASS (20 decisions, p50 1.065 s, p90 1.811 s, 0 fallbacks) after max_tokens 1500->4000; fuzz OK; Linux suite blocked by hub suite.py WindowsAgent bug -> REQUESTS #9.
+- 2026-12-19 00:57 — SLOOP03: merged N09/N10 (353 passed/135 skipped); sim cycle 3 PASS (20 decisions, p50 1.113 s, p90 1.698 s, 0 fallbacks); fuzz 2 seeds x600 OK; Linux suite still blocked (#9).
+- 2026-12-19 01:03 — SLOOP04: sim cycle 4 with captain PASS (20 decisions, p50 1.075 s, p90 1.341 s, 0 fallbacks); fuzz OK; Linux suite blocked (#9).
+- 2026-12-19 01:08 — SLOOP05: sim cycle 5 PASS (20 decisions, p50 1.001 s, p90 1.381 s, 0 fallbacks); fuzz OK; Linux suite still blocked (#9).
+- 2026-12-19 01:14 — SLOOP06: sim cycle 6 PASS (p50 1.185 s, p90 2.137 s, 0 fallbacks); fuzz 2x700 OK; live_desktop PASS (2 frames, 3,723 tok); Linux suite blocked (#9).
+- 2026-12-19 01:20 — SLOOP07: merged N11/N12 (373 passed/135 skipped); sim cycle 7 PASS (p50 1.172 s, p90 1.535 s, 0 fallbacks); fuzz OK; Linux suite blocked (#9).
+- 2026-12-19 01:26 — SLOOP08: sim cycle 8 PASS (p50 1.152 s, p90 1.602 s, 0 fallbacks); fuzz 2x800 OK; Linux suite blocked (#9).
+- 2026-12-19 00:53 — SLOOP09: sim cycle 9 PASS (p50 1.077 s, p90 2.796 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 00:57 — SLOOP10: sim cycle 10 PASS (p50 1.075 s, p90 1.967 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:01 — SLOOP11: sim cycle 11 PASS (p50 1.118 s, p90 1.442 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:03 — SLOOP12: sim cycle 12 PASS (p50 1.095 s, p90 1.916 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:05 — SLOOP13: sim cycle 13 PASS (p50 1.113 s, p90 1.923 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:08 — SLOOP14: sim cycle 14 PASS (p50 1.008 s, p90 1.609 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:10 — SLOOP15: sim cycle 15 PASS (p50 1.129 s, p90 1.508 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:12 — SLOOP16: sim cycle 16 PASS (p50 1.099 s, p90 1.72 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:14 — SLOOP17: sim cycle 17 PASS (p50 1.052 s, p90 1.302 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).

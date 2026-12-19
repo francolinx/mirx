@@ -58,3 +58,12 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    `deadline_s` an overall wall-clock deadline or set `max_retries=0` when `deadline_s` is given,
    so live frames honour it. Meanwhile LinuxAgent passes `deadline_s=6.0` on live frame calls and
    the Spark reports the measured p90 (11,571 ms over 35 calls, 2026-12-19).
+
+9. **URGENT (blocks Linux suite after N08 merge):** `src/mirx/evals/suite.py` `run_task_live` raises
+   `UnboundLocalError: cannot access local variable 'WindowsAgent' where it is not associated with a value`
+   on Linux for every linux task (l01-l05): the new line `if agent_cls is WindowsAgent:` runs on the
+   Linux branch where `WindowsAgent` was never imported (import is only in the `else`). Please compare
+   `agent_cls is not None and getattr(agent_cls, "__name__", "") == "WindowsAgent"` or set
+   `agent_cls = None` after building a WindowsAgent, or import WindowsAgent lazily off Windows.
+   Meanwhile the Spark cannot run its Linux suite (`scripts/linux/run_linux_tasks.py` -> 0/3 with the
+   exception) and continues with the Dota simulator/fuzz loop.

@@ -1,5 +1,60 @@
 # spark results
 
+## After-the-list loop cycles (2026-12-19, spark-23a1)
+
+Every cycle: a 30-minute simulated match (60 ticks, clock 600-2400, real Nexus decisions, command
+`.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18780 --ticks 60 --tick 2.0 --no-captain
+--out runs/dota_sim_cycleN.json --ledger runs/dota_sim_cycleN.jsonl`), Lua harness fuzz with random
+seeds (`lua5.1 tests/linux/lua_bridge_harness.lua src/mirx/dota <seed> 500`), then the held-out
+Linux suite (`scripts/linux/run_linux_tasks.py --set heldout`).
+
+- Cycle 1 (00:31-00:33 EST): sim **PASS** all 17 checks; 20 model decisions, p50 1.015 s, p90
+  1.445 s, 0 fallbacks, 60/60 bot requests answered from the last decision, intents farm/push_lane/
+  retreat, 10,877 tokens, $0.008737, 2,750 memory events. Lua fuzz seeds 4242/9001/777 x 500 steps:
+  **LUA BRIDGE OK** (128-130 requests, 11-12 chat lines each). Held-out Linux suite **2/2** (l04
+  4,514 tok / 8.32 s; l05 11,166 tok / 17.19 s; median 12.76 s).
+- Cycle 2 (00:40-00:49 EST): merged origin/main (20b19d7; hub N05 made deadline_s overall with
+  max_retries=0, answering REQUESTS #8; full suite after merge 336 passed, 134 skipped). Live
+  frames re-measured with hub fix: live_fleet_check PASS, 3 frames, latencies 2,125 / 1,704 /
+  1,766 ms. First 30-min sim with captain override: **FAIL** on 2 fallbacks (both invalid intent
+  '' because completion hit the 1,500 cap) -> raised strategy max_tokens 1500 -> 4000. Rerun
+  (cycle 2b): **PASS** all 17 checks; 20 model decisions, p50 1.065 s, p90 1.811 s, 0 fallbacks,
+  60 bot requests (59 answered from the last decision, 1 during captain override), 12,250 tokens,
+  $0.010223. Lua fuzz seeds 31337/555 x 500: OK. Linux tuning suite blocked by hub suite.py
+  `UnboundLocalError: WindowsAgent` on Linux after the N08 merge (0/3, tokens 0) -> REQUESTS #9
+  filed.
+
+- Cycle 3 (00:53-00:57 EST): merged origin/main (N09/N10; full suite 353 passed, 135 skipped).
+  30-min sim without captain: **PASS** all 17 checks; 20 model decisions, p50 1.113 s, p90 1.698 s,
+  0 fallbacks, 60/60 bot requests answered from the last decision, intents attempt_objective/
+  defend/farm/retreat, 11,351 tokens, $0.009109, 2,750 memory events. Lua fuzz seeds 20261219/
+  1234 x 600: OK. Linux suite still blocked by REQUESTS #9 (hub fix not on main yet).
+
+- Cycle 4 (01:00-01:03 EST): 30-min sim with captain override: **PASS** all 17 checks; 20 model
+  decisions, p50 1.075 s, p90 1.341 s, 0 fallbacks, 60 bot requests (59 from last decision, 1
+  during the captain override), intents all six seen, 11,778 tokens, $0.009689. Lua fuzz seeds
+  8080/999 x 600: OK. Linux suite still blocked (#9, 0/2 with the hub exception).
+
+- Cycle 5 (01:05-01:08 EST): 30-min sim without captain: **PASS** all 17 checks; 20 model
+  decisions, p50 1.001 s, p90 1.381 s, 0 fallbacks, 60/60 bot requests from last decision,
+  intents attempt_objective/farm/group/push_lane/retreat, 10,621 tokens, $0.008171. Lua fuzz
+  seeds 171717/2468 x 600: OK. Linux tuning suite still blocked (#9, 0/3 with the hub exception).
+
+- Cycle 6 (01:11-01:14 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions,
+  p50 1.185 s, p90 2.137 s, 0 fallbacks, 60 bot requests (59 from last decision, 1 captain
+  override), 13,661 tokens, $0.011751. Lua fuzz seeds 5150/6060 x 700: OK. `live_desktop.py`
+  PASS after the hub deadline change: 2 frames, 3,723 tokens. Linux suite still blocked (#9).
+
+- Cycle 7 (01:17-01:20 EST): merged origin/main (N11/N12; full suite 373 passed, 135 skipped).
+  30-min sim without captain: **PASS** all 17 checks; 20 model decisions, p50 1.172 s, p90
+  1.535 s, 0 fallbacks, 60/60 bot requests from last decision, 12,525 tokens, $0.010418. Lua fuzz
+  seeds 7007/8808 x 700: OK. Linux suite still blocked (#9; hub merged only up to S-N08 so far).
+
+- Cycle 8 (01:23-01:26 EST): merged origin/main (N12 measurements). 30-min sim with captain:
+  **PASS** all 17 checks; 20 model decisions, p50 1.152 s, p90 1.602 s, 0 fallbacks, 60 bot
+  requests (59 from last decision, 1 captain override), 13,070 tokens, $0.011212. Lua fuzz seeds
+  8181/9292 x 800: OK. Linux suite still blocked (#9).
+
 ## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
 
 - Code: `linux.py` save/open dialog observation now labels the file-name box
@@ -25,7 +80,7 @@
   Note: Router's OpenAI client has max_retries=2, so deadline_s is per attempt (a 12.5 s frame is
   one 6 s timeout plus a retry); REQUESTS #8 asks the hub to make deadline_s wall-clock or drop
   retries when it is set.
-- Full suite: `.venv/bin/python -m pytest -q tests` -> 300 passed, 106 skipped.
+- Full suite: `.venv/bin/python -m pytest -q tests` -> 303 passed, 106 skipped.
 
 ## Overnight S-N07: stronger mode desire files, shipped off (2026-12-19, spark-23a1)
 
@@ -650,3 +705,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
 - `scripts/linux/live_desktop.py`: **LIVE DESKTOP: PASS**; 2 frames sent, 3,961 tokens, cost/frame
   $0.001381, cost/min $0.041477 (extrapolated).
+- Cycle 9 (00:53 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.077 s, p90 2.796 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 14578 tokens, $0.012862, 2749 memory events. Lua fuzz seeds 9098/71302 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 10 (00:57 EST): merged origin/main; full suite: 393 passed, 135 skipped in 108.80s (0:01:48). 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.075 s, p90 1.967 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 13675 tokens, $0.011801, 2749 memory events. Lua fuzz seeds 10107/79221 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 11 first run FAILED on 1 fallback: the model replied `retreat? wait exact word list: retreat.` (448 tokens) -> added `bridge.parse_intent` accepting a reply only when it names exactly one distinct valid intent token (ambiguous/empty still fallback); 2 tests added; rerun:
+- Cycle 11 (01:01 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.118 s, p90 1.442 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 11198 tokens, $0.008766, 2753 memory events. Lua fuzz seeds 11116/87140 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 12 (01:03 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.095 s, p90 1.916 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 9845 tokens, $0.007207, 2750 memory events. Lua fuzz seeds 12125/95059 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 13 (01:05 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.113 s, p90 1.923 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 13306 tokens, $0.011443, 2749 memory events. Lua fuzz seeds 13134/102978 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 14 (01:08 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.008 s, p90 1.609 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 11936 tokens, $0.009684, 2750 memory events. Lua fuzz seeds 14143/110897 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 15 (01:10 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.129 s, p90 1.508 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 12619 tokens, $0.010404, 2751 memory events. Lua fuzz seeds 15152/118816 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 16 (01:12 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.099 s, p90 1.72 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 13504 tokens, $0.011581, 2748 memory events. Lua fuzz seeds 16161/126735 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- Cycle 17 (01:14 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.052 s, p90 1.302 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 10268 tokens, $0.007664, 2751 memory events. Lua fuzz seeds 17170/134654 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).

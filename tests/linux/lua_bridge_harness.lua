@@ -403,12 +403,14 @@ assert(#logs > 5, "expected console lines for decisions/timeouts")
 
 -- 16. Random callback timing fuzz: never raises, intent stays valid, at most one in flight
 local VALID = { push_lane = true, defend = true, farm = true, group = true, retreat = true, attempt_objective = true }
-math.randomseed(12345)
+local fuzz_seed = tonumber(arg[2] or "") or 12345
+local fuzz_steps = tonumber(arg[3] or "") or 300
+math.randomseed(fuzz_seed)
 local words = { "push_lane", "defend", "farm", "group", "retreat", "attempt_objective", "bogus" }
 local fuzz_now = 500
 local function set_now(t) now = t; DotaTime = function() return t end end
 set_now(fuzz_now)
-for step = 1, 300 do
+for step = 1, fuzz_steps do
     fuzz_now = fuzz_now + math.random() * 2.5
     set_now(fuzz_now)
     local ok = pcall(function()
@@ -485,4 +487,4 @@ eq(roam_desire(), BOT_MODE_DESIRE_NONE, "roam mode off on farm")
 eq(push_desire(), BOT_MODE_DESIRE_NONE, "push mode off on farm")
 
 print = real_print
-real_print("LUA BRIDGE OK: " .. #requests .. " HTTP requests, " .. #chats .. " chat lines, 2 mode files checked on " .. _VERSION)
+real_print("LUA BRIDGE OK: " .. #requests .. " HTTP requests, " .. #chats .. " chat lines, 2 mode files checked, fuzz seed " .. tostring(fuzz_seed) .. " x " .. tostring(fuzz_steps) .. " on " .. _VERSION)
