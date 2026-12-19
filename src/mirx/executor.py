@@ -149,6 +149,11 @@ def run_task(
             saved = None
             rec(task_id=task_id, kind="gate", command="replay",
                 note="replay off for this skill (it sends, deletes or pays); planning instead")
+        if saved is not None and obs.get("picture"):
+            # a picture screen has no element labels to re-validate against: never replay blind taps
+            saved = None
+            rec(task_id=task_id, kind="gate", command="replay",
+                note="replay off on a picture screen (no element labels to re-validate); planning instead")
         if saved is not None:
             expect = store.expectations(intent, app)
             live = obs.get("elements", {})
