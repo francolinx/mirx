@@ -25,10 +25,12 @@
 -- Mirx never starts Dota 2, so this file has NOT been run inside the game.
 
 local BRIDGE_URL = "http://127.0.0.1:8780/intent"
+local TEAM_URL = "http://127.0.0.1:8780/team"
 local BRIDGE_HOST = ":8780"               -- CreateHTTPRequest form: localhost, colon + port
 -- Same value as BOT_TOKEN in .env. Sent in the X-Bot-Token header and in the body.
 local BRIDGE_TOKEN = "mirx-bot"
 local INTERVAL = 5.0                      -- seconds of game clock between strategy calls
+local TEAM_INTERVAL = 1.0                 -- S-P2: seconds of game clock between team feed posts
 local TIMEOUT = 3.0                       -- game seconds before an unanswered request is abandoned
 local CHAT_INTERVAL = 20.0                -- at most one team chat line every 20 s of game clock
 local VALID = { push_lane = true, defend = true, farm = true, group = true, retreat = true, attempt_objective = true }
@@ -41,6 +43,13 @@ local in_flight = false
 local sent_at = 0
 local req_id = 0
 local last_seq = nil
+-- S-P2 team feed: its own request stream (one in flight, same transport as the intent request).
+local team_feed_enabled = true
+local team_in_flight = false
+local team_sent_at = 0
+local team_req_id = 0
+local last_team_call = -1000
+local enemy_memory = {}                   -- player_id -> {x, y, unseen_since}
 
 local function safe(fn, default)
     local ok, value = pcall(fn)
@@ -197,13 +206,13 @@ local function on_response(my_id, result)
     if changed then announce(word) end
 end
 
--- Send one asynchronous POST. Returns true if a request was handed to the game, false otherwise.
-local function send_state(state)
-    local body = build_body(state)
+-- Open one asynchronous request object: CreateRemoteHTTPRequest(url) when present, otherwise
+-- CreateHTTPRequest(":8780") (localhost only, colon + port).
+local function make_request(url)
     local req = nil
     local remote = rawget(_G, "CreateRemoteHTTPRequest")
     if type(remote) == "function" then
-        local ok, r = pcall(remote, BRIDGE_URL)
+        local ok, r = pcall(remote, url)
         if ok and r ~= nil then req = r end
     end
     if req == nil then
@@ -213,6 +222,13 @@ local function send_state(state)
             if ok and r ~= nil then req = r end
         end
     end
+    return req
+end
+
+-- Send one asynchronous POST. Returns true if a request was handed to the game, false otherwise.
+local function send_state(state)
+    local body = build_body(state)
+    local req = make_request(BRIDGE_URL)
     if req == nil then return false end
     req_id = req_id + 1
     local my_id = req_id
@@ -221,6 +237,237 @@ local function send_state(state)
         req:SetHTTPRequestHeaderValue("X-Bot-Token", BRIDGE_TOKEN)
         req:SetHTTPRequestRawPostBody("application/json", body)
         req:Send(function(result) on_response(my_id, result) end)
+    end)
+    return ok
+end
+
+-- S-P2: the team feed. Once a second of game clock, on its own request, a small table with one row
+-- a player: player id, team, hero, bot/human, alive, level, kills, deaths, assists. Allies (and the
+-- human) also carry x, y, health, max_health, net_worth. Visible enemies carry x, y, health,
+-- max_health; unseen enemies carry visible=false, last_seen_s and last_x/last_y. Only the bot API
+-- calls listed in docs/fleet/OVERNIGHT_SPARK.md S-P2 are used, each inside pcall (safe); a missing
+-- getter leaves its field out. GetUnitList is called at most once a second (only from build_team_rows,
+-- which runs at most once per TEAM_INTERVAL).
+
+local function add_str(parts, key, v)
+    if type(v) == "string" and v ~= "" then
+        parts[#parts + 1] = '"' .. key .. '":"' .. json_escape(v) .. '"'
+    end
+end
+
+local function add_bool(parts, key, v)
+    if type(v) == "boolean" then
+        parts[#parts + 1] = '"' .. key .. '":' .. (v and "true" or "false")
+    end
+end
+
+local function add_int(parts, key, v)
+    v = tonumber(v)
+    if v ~= nil then parts[#parts + 1] = '"' .. key .. '":' .. string.format("%d", math.floor(v)) end
+end
+
+local function unit_pos(unit)
+    if unit == nil then return nil, nil end
+    local loc = safe(function() return unit:GetLocation() end, nil)
+    if type(loc) ~= "table" then return nil, nil end
+    local x, y = tonumber(loc.x), tonumber(loc.y)
+    if x == nil or y == nil then return nil, nil end
+    return x, y
+end
+
+local function add_unit_stats(parts, unit, with_net_worth)
+    if unit == nil then return nil, nil, nil end
+    local x, y = unit_pos(unit)
+    add_int(parts, "x", x)
+    add_int(parts, "y", y)
+    add_int(parts, "health", safe(function() return unit:GetHealth() end, nil))
+    add_int(parts, "max_health", safe(function() return unit:GetMaxHealth() end, nil))
+    if with_net_worth then
+        add_int(parts, "net_worth", safe(function() return unit:GetNetWorth() end, nil))
+    end
+    local uname = safe(function() return unit:GetUnitName() end, nil)
+    if type(uname) ~= "string" then uname = nil end
+    return x, y, uname
+end
+
+local function has_key(parts, key)
+    local prefix = '"' .. key .. '":'
+    for _, p in ipairs(parts) do
+        if string.sub(p, 1, #prefix) == prefix then return true end
+    end
+    return false
+end
+
+local function add_common(parts, pid, team_name)
+    add_int(parts, "player_id", pid)
+    parts[#parts + 1] = '"team":"' .. team_name .. '"'
+    local hero = safe(function() return GetSelectedHeroName(pid) end, nil)
+    if type(hero) == "string" and hero ~= "" then add_str(parts, "hero", hero) end
+    local is_bot = safe(function() return IsPlayerBot(pid) end, nil)
+    if type(is_bot) == "boolean" then
+        parts[#parts + 1] = '"bot":' .. (is_bot and "true" or "false")
+        parts[#parts + 1] = '"human":' .. (is_bot and "false" or "true")
+    end
+    add_bool(parts, "alive", safe(function() return IsHeroAlive(pid) end, nil))
+    add_int(parts, "level", safe(function() return GetHeroLevel(pid) end, nil))
+    add_int(parts, "kills", safe(function() return GetHeroKills(pid) end, nil))
+    add_int(parts, "deaths", safe(function() return GetHeroDeaths(pid) end, nil))
+    add_int(parts, "assists", safe(function() return GetHeroAssists(pid) end, nil))
+end
+
+local function last_seen_entry(pid, now, mem)
+    local info = safe(function() return GetHeroLastSeenInfo(pid) end, nil)
+    if type(info) == "table" and info[1] ~= nil then
+        local ent = info[1]
+        local tss = tonumber(safe(function() return ent.time_since_seen end, nil))
+        local loc = safe(function() return ent.location end, nil)
+        if tss ~= nil then
+            local x = type(loc) == "table" and tonumber(loc.x) or nil
+            local y = type(loc) == "table" and tonumber(loc.y) or nil
+            return tss, x, y
+        end
+    end
+    if mem ~= nil and mem.unseen_since ~= nil then
+        return math.max(0, now - mem.unseen_since), mem.x, mem.y
+    end
+    return nil, nil, nil
+end
+
+local function build_team_rows(now)
+    local radiant = rawget(_G, "TEAM_RADIANT") or 2
+    local dire = rawget(_G, "TEAM_DIRE") or 3
+    local bot = safe(function() return GetBot() end, nil)
+    local my_team_id = safe(function() return bot and bot:GetTeam() or GetTeam() end, radiant)
+    local my_id = safe(function() return bot and bot:GetPlayerID() end, nil)
+    local rows = {}
+
+    -- Visible enemy heroes: the one GetUnitList call (at most once a second).
+    local visible_enemies = {}
+    local list_const = rawget(_G, "UNIT_LIST_ENEMY_HEROES")
+    local get_list = rawget(_G, "GetUnitList")
+    if list_const ~= nil and type(get_list) == "function" then
+        local list = safe(function() return get_list(list_const) end, nil)
+        if type(list) == "table" then
+            for _, unit in pairs(list) do
+                if unit ~= nil then
+                    local pid = safe(function() return unit:GetPlayerID() end, nil)
+                    if pid ~= nil then visible_enemies[pid] = unit end
+                end
+            end
+        end
+    end
+
+    -- Ally handles by player id: GetTeamMember(1..#ids), and GetBot() for the bot itself.
+    local ally_handles = {}
+    local ally_ids = safe(function() return GetTeamPlayers(my_team_id) end, nil)
+    if type(ally_ids) == "table" then
+        for i = 1, #ally_ids do
+            local member = safe(function() return GetTeamMember(i) end, nil)
+            if member ~= nil then
+                local pid = safe(function() return member:GetPlayerID() end, nil)
+                if pid ~= nil then ally_handles[pid] = member end
+            end
+        end
+    end
+    if bot ~= nil and my_id ~= nil then ally_handles[my_id] = bot end
+
+    for _, tid in ipairs({ radiant, dire }) do
+        local name = (tid == dire) and "dire" or "radiant"
+        local ids = safe(function() return GetTeamPlayers(tid) end, nil)
+        if type(ids) == "table" then
+            for _, pid in ipairs(ids) do
+                local parts = {}
+                add_common(parts, pid, name)
+                local unit_name = nil
+                if tid == my_team_id then
+                    local _, _, uname = add_unit_stats(parts, ally_handles[pid], true)
+                    unit_name = uname
+                else
+                    local unit = visible_enemies[pid]
+                    local mem = enemy_memory[pid]
+                    if unit ~= nil then
+                        local x, y, uname = add_unit_stats(parts, unit, false)
+                        unit_name = uname
+                        parts[#parts + 1] = '"visible":true'
+                        if mem ~= nil and mem.unseen_since ~= nil then
+                            parts[#parts + 1] = '"last_seen_s":' ..
+                                string.format("%.1f", math.max(0, now - mem.unseen_since))
+                            if mem.x ~= nil then
+                                add_int(parts, "last_x", mem.x)
+                                add_int(parts, "last_y", mem.y)
+                            else
+                                parts[#parts + 1] = '"last_x":null'
+                                parts[#parts + 1] = '"last_y":null'
+                            end
+                        else
+                            parts[#parts + 1] = '"last_seen_s":null'
+                            parts[#parts + 1] = '"last_x":null'
+                            parts[#parts + 1] = '"last_y":null'
+                        end
+                        enemy_memory[pid] = { x = x or (mem and mem.x), y = y or (mem and mem.y),
+                                              unseen_since = nil }
+                    else
+                        parts[#parts + 1] = '"visible":false'
+                        local tss, lx, ly = last_seen_entry(pid, now, mem)
+                        if mem == nil then mem = {} end
+                        if tss ~= nil then
+                            mem.unseen_since = now - tss     -- kept current while unseen
+                            if lx ~= nil then mem.x = lx end
+                            if ly ~= nil then mem.y = ly end
+                        else
+                            mem.unseen_since = nil
+                        end
+                        enemy_memory[pid] = mem
+                        if tss ~= nil then
+                            parts[#parts + 1] = '"last_seen_s":' .. string.format("%.1f", tss)
+                            if lx ~= nil then
+                                add_int(parts, "last_x", lx)
+                                add_int(parts, "last_y", ly)
+                            else
+                                parts[#parts + 1] = '"last_x":null'
+                                parts[#parts + 1] = '"last_y":null'
+                            end
+                        else
+                            parts[#parts + 1] = '"last_seen_s":null'
+                            parts[#parts + 1] = '"last_x":null'
+                            parts[#parts + 1] = '"last_y":null'
+                        end
+                    end
+                end
+                if not has_key(parts, "hero") and unit_name ~= nil and unit_name ~= "" then
+                    add_str(parts, "hero", unit_name)
+                end
+                rows[#rows + 1] = "{" .. table.concat(parts, ",") .. "}"
+            end
+        end
+    end
+    return rows
+end
+
+local function build_team_body(rows, clock)
+    return '{"kind":"team","token":"' .. json_escape(BRIDGE_TOKEN) .. '","clock":' ..
+        string.format("%d", math.floor(clock)) .. ',"rows":[' .. table.concat(rows, ",") .. ']}'
+end
+
+local function on_team_response(my_id, result)
+    if my_id ~= team_req_id then return end
+    team_in_flight = false
+    if type(result) == "table" and result.StatusCode ~= nil and tonumber(result.StatusCode) ~= 200 then
+        console("[Mirx] team feed reply status " .. tostring(result.StatusCode))
+    end
+end
+
+local function send_team(now)
+    local req = make_request(TEAM_URL)
+    if req == nil then return false end
+    local body = build_team_body(build_team_rows(now), now)
+    team_req_id = team_req_id + 1
+    local my_id = team_req_id
+    local ok = pcall(function()
+        req:SetHTTPRequestHeaderValue("Content-Type", "application/json")
+        req:SetHTTPRequestHeaderValue("X-Bot-Token", BRIDGE_TOKEN)
+        req:SetHTTPRequestRawPostBody("application/json", body)
+        req:Send(function(result) on_team_response(my_id, result) end)
     end)
     return ok
 end
@@ -240,7 +487,27 @@ function M.Think()
             sent_at = now
         end
     end
+    -- S-P2 team feed: its own request, once a second of game clock, one in flight, 3 s timeout.
+    if team_feed_enabled then
+        if team_in_flight and now - team_sent_at >= TIMEOUT then
+            team_in_flight = false
+            team_req_id = team_req_id + 1
+            console("[Mirx] team feed timed out, resending")
+        end
+        if not team_in_flight and now - last_team_call >= TEAM_INTERVAL then
+            last_team_call = now
+            if send_team(now) then
+                team_in_flight = true
+                team_sent_at = now
+            end
+        end
+    end
     return last_intent
+end
+
+-- Switch the team feed off or on (tests and debugging); it is on by default.
+function M.SetTeamFeed(enabled)
+    team_feed_enabled = enabled and true or false
 end
 
 -- Current intent without asking the bridge (for other bot code that wants to read it).

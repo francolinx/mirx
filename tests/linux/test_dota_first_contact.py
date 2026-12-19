@@ -74,3 +74,45 @@ def test_stale_intent_fails_delivery_check():
 
 def test_fetch_status_returns_none_when_nothing_is_listening():
     assert fc.fetch_status("http://127.0.0.1:9", timeout=0.2) is None
+
+
+def test_team_field_groups_seen_and_not_seen():
+    rows = [
+        {"player_id": 0, "team": "radiant", "hero": "npc_dota_hero_morphling", "bot": False, "human": True,
+         "alive": True, "level": 4, "kills": 0, "deaths": 1, "assists": 0, "x": 1, "y": 2, "health": 300,
+         "max_health": 700, "net_worth": 1800},
+        {"player_id": 7, "team": "dire", "hero": "npc_dota_hero_axe", "bot": True, "human": False,
+         "alive": True, "level": 4, "kills": 0, "deaths": 0, "assists": 0, "x": 9, "y": 8, "health": 400,
+         "max_health": 800, "visible": True, "last_seen_s": None, "last_x": None, "last_y": None},
+        {"player_id": 8, "team": "dire", "hero": "npc_dota_hero_lina", "bot": True, "human": False,
+         "alive": True, "level": 4, "kills": 0, "deaths": 0, "assists": 0, "visible": False,
+         "last_seen_s": 12.0, "last_x": -50, "last_y": 60},
+    ]
+    g = fc.team_field_groups(rows, "radiant")
+    assert all(g.values()), g
+    # without the last-seen fields the group is reported not seen, never raises
+    rows[2].pop("last_seen_s")
+    g2 = fc.team_field_groups(rows, "radiant")
+    assert g2["enemy last seen (last_seen_s, last_x, last_y)"] is False
+    assert g2["identity (player_id, team, hero)"] is True
+    assert fc.team_field_groups([], "radiant")["identity (player_id, team, hero)"] is False
+
+
+def test_live_checks_include_recorder_and_team_fields():
+    st = good_status()
+    st.update({"hero_live": "npc_dota_hero_morphling", "side": "radiant", "match": "m1", "samples": 12,
+               "deaths": [], "team": {"connected": True, "rows": [
+                   {"player_id": 0, "team": "radiant", "hero": "npc_dota_hero_morphling", "bot": False,
+                    "human": True, "alive": True, "level": 4, "kills": 0, "deaths": 0, "assists": 0,
+                    "x": 1, "y": 2, "health": 300, "max_health": 700, "net_worth": 1800}]}})
+    checks = fc.live_checks(st, samples_growth=5, first_post_saved=True, recorder_lines=12)
+    by_name = {c["name"]: c for c in checks}
+    assert by_name["recorder running"]["ok"] is True
+    assert by_name["team feed fields"]["ok"] is True
+    assert "identity (player_id, team, hero): seen" in by_name["team feed fields"]["detail"]
+    assert "enemy last seen" in by_name["team feed fields"]["detail"]
+    assert by_name["death card (two-minute death test)"]["warn"] is True
+    no_feed = dict(st, team={"connected": False, "rows": []})
+    c2 = {c["name"]: c for c in fc.live_checks(no_feed, samples_growth=5, recorder_lines=None)}
+    assert c2["team feed fields"]["warn"] is True and not c2["team feed fields"]["ok"]
+    assert c2["recorder running"]["warn"] is True

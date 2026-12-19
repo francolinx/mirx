@@ -80,12 +80,50 @@ def evaluate(status: dict | None) -> list[dict]:
     return checks
 
 
-def live_checks(status: dict | None, samples_growth: int | None = None, first_post_saved: bool = False) -> list[dict]:
-    """P7 point 9: the live-match lines (PASS, FAIL or WARN)."""
+def team_field_groups(rows: list[dict], side: str | None = None) -> dict[str, bool]:
+    """S-P2: which groups of team-feed fields the bots' Lua actually fills in (seen or not seen)."""
+    rows = [r for r in (rows or []) if isinstance(r, dict)]
+    my_side = side if side in ("radiant", "dire") else "radiant"
+    enemy_side = "dire" if my_side == "radiant" else "radiant"
+    allies = [r for r in rows if r.get("team") == my_side]
+    humans = [r for r in rows if r.get("human") is True]
+    visible_enemies = [r for r in rows if r.get("team") == enemy_side and r.get("visible") is True]
+    unseen_enemies = [r for r in rows if r.get("team") == enemy_side and r.get("visible") is False]
+
+    def every(group, keys):
+        return bool(group) and any(all(r.get(k) is not None for k in keys) for r in group)
+
+    return {
+        "identity (player_id, team, hero)": every(rows, ("player_id", "team", "hero")),
+        "status (bot/human, alive, level, kda)": every(
+            rows, ("alive", "level", "kills", "deaths", "assists")) and any("human" in r for r in rows),
+        "human row": every(humans, ("player_id", "hero")),
+        "ally stats (x, y, health, max_health, net_worth)": every(
+            allies, ("x", "y", "health", "max_health", "net_worth")),
+        "enemy vision (x, y, health, max_health)": every(
+            visible_enemies, ("player_id", "x", "y", "health", "max_health")),
+        "enemy last seen (last_seen_s, last_x, last_y)": every(
+            unseen_enemies, ("last_seen_s", "last_x", "last_y")),
+    }
+
+
+def live_checks(status: dict | None, samples_growth: int | None = None, first_post_saved: bool = False,
+                recorder_lines: int | None = None) -> list[dict]:
+    """P7 point 9 + S-P10: the live-match lines (PASS, FAIL or WARN)."""
     if not isinstance(status, dict):
         return []
     team = status.get("team") or {}
     deaths = status.get("deaths") or []
+    rows = team.get("rows") or []
+    groups = team_field_groups(rows, status.get("side"))
+    if team.get("connected"):
+        feed_detail = f"rows {len(rows)} of 10; " + ", ".join(
+            f"{name}: {'seen' if ok else 'not seen'}" for name, ok in groups.items())
+        feed_ok = bool(groups["identity (player_id, team, hero)"]) and bool(
+            groups["status (bot/human, alive, level, kda)"])
+    else:
+        feed_detail = "WARN: bot feed not connected, the coach runs on your own hero only"
+        feed_ok = False
     out = [
         {"name": "his hero and side", "ok": bool(status.get("hero_live")) and bool(status.get("side")),
          "warn": False,
@@ -95,11 +133,14 @@ def live_checks(status: dict | None, samples_growth: int | None = None, first_po
          "ok": samples_growth is not None and samples_growth > 0, "warn": False,
          "detail": (f"{status.get('match')}: {status.get('samples', 0)} line(s), +{samples_growth} in 5 s"
                     if samples_growth is not None else "no match yet")},
-        {"name": "team feed",
-         "ok": bool(team.get("connected")), "warn": not bool(team.get("connected")),
-         "detail": (f"rows {len(team.get('rows') or [])} of 10" if team.get("connected")
-                    else "WARN: bot feed not connected, the coach runs on your own hero only")},
-        {"name": "death card",
+        {"name": "recorder running",
+         "ok": recorder_lines is not None and recorder_lines > 0, "warn": recorder_lines is None,
+         "detail": (f"runs/dota/{status.get('match')}/samples.jsonl: {recorder_lines} line(s)"
+                    if recorder_lines is not None else "no samples.jsonl yet for this match")},
+        {"name": "team feed fields",
+         "ok": feed_ok, "warn": not bool(team.get("connected")),
+         "detail": feed_detail},
+        {"name": "death card (two-minute death test)",
          "ok": bool(deaths), "warn": not bool(deaths),
          "detail": (f"shown: newest death at {int(deaths[0].get('death_t', 0)) // 60}:{int(deaths[0].get('death_t', 0)) % 60:02d}"
                     if deaths else "armed, no death yet")},
@@ -145,7 +186,16 @@ def main() -> int:
         growth = (s1 - s0) if s1 is not None else None
     else:
         growth = None
-    checks += live_checks(status, growth, (ROOT / "runs" / "dota" / "first_post.json").exists())
+    recorder_lines = None
+    if status is not None and status.get("match"):
+        sample_file = ROOT / "runs" / "dota" / str(status["match"]) / "samples.jsonl"
+        if sample_file.exists():
+            try:
+                recorder_lines = sum(1 for _ in sample_file.open(encoding="utf-8"))
+            except OSError:
+                recorder_lines = None
+    checks += live_checks(status, growth, (ROOT / "runs" / "dota" / "first_post.json").exists(),
+                          recorder_lines)
     print(format_report(checks))
     return 0 if all(c["ok"] or c.get("warn") for c in checks) else 1
 

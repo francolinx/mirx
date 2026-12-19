@@ -2,8 +2,8 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP21 (see git log)
-stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
+last_commit: see git log (merged origin/main b2ba832 at 17:11 EST; S-P2 next)
+stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 396 passed, 135 skipped (after N13 merge) on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
@@ -13,6 +13,19 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S-P2 (Lua team feed, 2026-12-19 17:40 EST, spark-23a1, harness/simulator only): `strategy_bridge.lua`
+  sends the ten-row team table once a second of game clock on its own async request
+  (`CreateRemoteHTTPRequest("http://127.0.0.1:8780/team")`, else `CreateHTTPRequest(":8780")` path-less
+  with `kind:"team"`), one in flight, 3 s timeout, token in header and body; allies/human carry
+  x/y/health/max_health/net_worth, visible enemies x/y/health/max_health, unseen enemies
+  visible=false + last_seen_s/last_x/last_y (kept when they come back into sight); only the S-P2
+  bot API calls, each in pcall; `GetUnitList(UNIT_LIST_ENEMY_HEROES)` once a second. Python side:
+  path-less `kind:"team"` dispatch added to `bridge.create_app`/`coach_page.py` (POST /team already
+  on main from P7). `dota_first_contact.py` prints team feed field groups seen/not seen and a
+  recorder-running line. Harness on Lua 5.1: missing getters, nil handle, human hero, never-seen
+  enemy, late/lost callbacks, no transport, fuzz; Think timing 0.0016 ms feed on vs 0.0009 ms off
+  (n=2000 each). Tests: 30 passed in the dota/lua/team-feed set; new tests/linux/test_dota_team_feed.py.
 
 - S-N08: Linux lane reliability: save/open dialog field + dialog buttons + gedit document and
   non-text controls unmistakable in the observation (with FILE DIALOG hint, ctrl+a hint); live
@@ -337,8 +350,9 @@ Other items:
 
 ## Resume note
 
-All overnight packages S-N01..S-N08 are done; the After-the-list loop is running (SLOOP01..N,
-30-minute simulated match with real Nexus decisions + Lua fuzz + Linux suite each cycle, results in
-RESULTS.md, heartbeat every cycle). Stop time 08:00 Eastern; last hour goes to the Saturday kit
-(SETUP_DOTA.md checklist, dota_install.py, dota_start.py, dota_first_contact.py, Needs Franco
-above). Never start Steam or Dota; never drive the game.
+Resumed 2026-12-19 17:11 EST after the 08:00 overnight stop (system clock). Merged origin/main
+(b2ba832). The hub took S-P1/S-P3/S-P4/S-P5/S-P6/S-P7/S-P8 on main; Spark-owned leftovers are
+S-P2 (Lua team feed - DONE 17:40), S-P9 (screen recording + clips/reel), S-P10 (Saturday kit +
+docs), plus P6 points 3/5/6/7 wording/watcher/item-coach/first-contact where time allows before
+the 20:00 feature freeze (after that: fixes, measurements, docs only). Never start Steam or Dota;
+never drive the game. Results in RESULTS.md, heartbeat in HEARTBEAT.md.
