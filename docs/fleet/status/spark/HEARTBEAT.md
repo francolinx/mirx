@@ -114,3 +114,4 @@
 - 2026-12-19 18:45 — cycle: 10x cycle run 6: 451/451, 18/18 valid, 0 fallbacks, median 1,535 ms, 2 intents.
 - 2026-12-19 18:48 — cycle: item coach run 4 (2 item tips, 4/6 rejected, 4 silent, 975 ms); watcher 9/9 1,022 ms; Lua fuzz x2 OK; 10x run 7: 451/451, 19/19 valid, 0 fallbacks, median 1,310 ms, 4 intents.
 - 2026-12-19 18:49 — third 10-run death review on merged main: 40/40 accepted, pattern 10/10 (120/120 across three sessions).
+- 2026-12-19 18:52 — item coach fix on main code: affordable check skips builds-into parent mentions + prompt only uses afford for can_afford items/only names allowed items; rejection rate 30-67% -> 0% and 20% over two runs (2 item tips each, 5-6 silent, median 926-1,292 ms); new test file 1 test, test_dota_item_coach 13 passed.

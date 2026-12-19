@@ -992,3 +992,13 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Third 10-run death review on merged main (18:49 EST, `dota_deaths_demo.py --runs 10 --no-write`,
   live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (three sessions on merged
   main: 120/120 accepted).
+- Item coach on merged main, rejection-rate fix (18:52 EST): rejections on the fixture were all
+  "affordable below cost" where the tip named the next item or component correctly but also named
+  its build target (e.g. "You can afford Blade of Alacrity; it builds into Yasha" with gold 1146 and
+  Yasha costing 2000); the validator's affordable check now skips a parent named only as builds_into,
+  and the prompt says to use afford only for can_afford items and never to name items outside
+  allowed_items/builds_into. Two runs after the fix: run A 4 tips kept, **0/4 rejected**, 6 silent,
+  2 item tips, median 926 ms (max 1,135 ms); run B 5 tips kept, **1/5 rejected (20%)**, 5 silent,
+  2 item tips, median 1,292 ms (max 1,830 ms). Before the fix: 9-10 tips, 3/10-5/9 rejected
+  (30-67%), 0-1 silent, 2 item tips, median 900-1,064 ms. New test
+  `tests/linux/test_dota_item_coach_afford.py` (2 checks); tests/test_dota_item_coach.py 13 passed.
