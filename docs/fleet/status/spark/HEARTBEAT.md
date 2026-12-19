@@ -104,3 +104,4 @@
 - 2026-12-19 18:31 — merged-main measurements on Spark: live replay all cases pass (4/4 each, /gsi median 2.8 ms, real-speed death 4:10 -> card 7.5 s); 10x cycle 451/451, 18/18 valid, 0 fallbacks, median 1,387 ms; watcher 9/9 explains accepted median 956 ms no coordinates; item coach 2 item tips, 3/10 rejected, median 1,064 ms; death review 10 runs 40/40 accepted, pattern 10/10; dota_start --sim PASS.
 - 2026-12-19 18:35 — merged main: Lua fuzz 3 seeds OK; 10x cycle run 2: 451/451 answered (5.7 ms), 19/19 valid, 0 fallbacks, median 1,363 ms, max 4,774 ms, 3 intents.
 - 2026-12-19 18:38 — merged main: dota_sim_e2e 12 ticks with captain PASS (5 decisions, 4 model 1.02-1.16 s, 1 captain override, 0 fallbacks, dire towers 9 -> 7).
+- 2026-12-19 18:45 — cycle: item coach run 2: 5 tips, 2 item tips, 2/5 rejected, 5 silent, median 1,001 ms; 10x cycle run 3: 451/451, 19/19 valid, 0 fallbacks, median 1,543 ms.
