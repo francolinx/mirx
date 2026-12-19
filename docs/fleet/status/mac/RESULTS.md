@@ -1151,3 +1151,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at 0fb73fc (hub P5 Dota cycle). Tests: offline **468 passed**; marked **155
   passed**. Tuning **4/4** (median wall 4.42 s); held-out **2/2** (median wall 7.68 s, tokens/task
   9150.5); chores **9/10** (c9 "Confirm not on screen").
+
+## MLOOP84 — merge c5de834; cycle green; chores 9/10 (2026-12-19 05:16–05:21 EST)
+
+- Merged `origin/main` at c5de834 (hub loop heartbeat, held-out 12/12). Tests: offline **468
+  passed**; marked **155 passed**. Tuning **4/4** (median wall 3.87 s); held-out **2/2** (median
+  wall 10.32 s); chores **9/10** (c10 "no Maps app or control").
