@@ -670,3 +670,12 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   restored display 42.
 - Tests after merge: offline **394 passed, 129 skipped, 22 deselected**; `tests/mac/
   tests/conformance/` **133 passed** on the real Mac.
+
+## MLOOP48 — stock CLI tuning/held-out x3 with hub fixes (2026-12-19 01:25–01:35 EST)
+
+- `.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57 --no-write` x3 (live
+  `auto`, 2026-12-19 01:25–01:35 EST): **4/4, 4/4, 4/4**; tokens/task 6044.5 / 5344.5 / 4550.5;
+  median wall 4.38 / 4.45 / 4.63 s. t54 alone x3: 13.04 / 12.59 / 12.74 s (was 16–23 s before the
+  hub's save-done line; repeat cmd+s no longer appears).
+- `--set heldout --only h11,h12 --no-write` x3: **2/2, 2/2, 2/2** (h11 3/3, h12 3/3); tokens/task
+  9090 / 12836 / 10405; median wall 13.22 / 14.84 / 13.91 s.
