@@ -19,3 +19,4 @@
 - 2026-12-19 01:50 — loop 5: fleet rehearsal PASS (5 runners, 13.1 s); figure refreshed; SUBMISSION.md numbers refreshed.
 - 2026-12-19 01:51 — N18: risky-click second locate asks in words; p3 2/3 live after (picture delete stays flaky).
 - 2026-12-19 01:58 — loop 6: tuning 59/59 (all picture tasks pass); RESULTS/README/SUBMISSION/morning report updated.
+- 2026-12-19 02:05 — N18: Paint drag test hardened (fresh blank canvas file in runs/); tests/test_windows_frames.py 3 passed.
