@@ -32,7 +32,9 @@ def sample_from_state(clock: int | float | None, wall: float | None, post: dict 
     post = post if isinstance(post, dict) else {}
     hero = post.get("hero") or {}
     player = post.get("player") or {}
-    me = next((r for r in (team_table or []) if r.get("hero") == HERO or r.get("player_id") == 0), {})
+    hero_name = hero.get("name") or HERO
+    me = next((r for r in (team_table or []) if r.get("hero") == hero_name
+               or r.get("player_id") == player.get("player_slot", 0)), {})
     abilities = []
     for slot, a in (post.get("abilities") or {}).items():
         if isinstance(a, dict):
@@ -49,17 +51,19 @@ def sample_from_state(clock: int | float | None, wall: float | None, post: dict 
     return {
         "game_clock_s": int(clock) if clock is not None else None,
         "wall_clock_s": round(wall if wall is not None else time.time(), 3),
-        "x": me.get("x"), "y": me.get("y"),
+        "x": me.get("x") if me.get("x") is not None else hero.get("xpos"),
+        "y": me.get("y") if me.get("y") is not None else hero.get("ypos"),
         "health": hero.get("health"), "max_health": hero.get("max_health"),
-        "mana": hero.get("mana"), "mana_max": hero.get("mana_max"),
+        "mana": hero.get("mana"), "mana_max": hero.get("max_mana", hero.get("mana_max")),
         "level": hero.get("level", me.get("level")),
         "gold": gold,
         "gold_reliable": player.get("gold_reliable", gold),
         "gold_unreliable": player.get("gold_unreliable", gold),
         "last_hits": player.get("last_hits"), "denies": player.get("denies"),
         "alive": hero.get("alive", me.get("alive")),
-        "respawn_seconds": player.get("respawn_seconds", 0),
-        "buyback_cost": player.get("buyback_cost"), "buyback_cooldown": player.get("buyback_cooldown", 0),
+        "respawn_seconds": hero.get("respawn_seconds", player.get("respawn_seconds", 0)),
+        "buyback_cost": hero.get("buyback_cost", player.get("buyback_cost")),
+        "buyback_cooldown": hero.get("buyback_cooldown", player.get("buyback_cooldown", 0)),
         "abilities": abilities, "items": items,
         "team": _team_table_for(team_table),
     }

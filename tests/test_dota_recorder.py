@@ -39,6 +39,18 @@ def test_a_teleport_scroll_slot_is_marked_and_a_missing_field_never_raises(tmp_p
     assert json.loads((tmp_path / "x.jsonl").read_text(encoding="utf-8").splitlines()[0])["game_clock_s"] == 10
 
 
+def test_the_game_shape_reads_max_mana_and_buyback_from_hero():
+    post = {"hero": {"name": "npc_dota_hero_morphling", "health": 500, "max_health": 900, "mana": 210,
+                     "max_mana": 400, "level": 6, "alive": True, "xpos": 100, "ypos": -200,
+                     "respawn_seconds": 12, "buyback_cost": 350, "buyback_cooldown": 40},
+            "player": {"player_slot": 5, "team_name": "dire", "gold": 777},
+            "items": {}, "abilities": {}}
+    row = sample_from_state(300, 1300.0, post, None)
+    assert row["mana_max"] == 400 and row["buyback_cost"] == 350 and row["buyback_cooldown"] == 40
+    assert row["respawn_seconds"] == 12 and row["x"] == 100 and row["y"] == -200
+    assert row["gold"] == 777 and row["mana"] == 210
+
+
 def test_a_forty_minute_match_stays_under_twenty_megabytes(tmp_path):
     samples = morphling_mid_samples()
     out = tmp_path / "long.jsonl"

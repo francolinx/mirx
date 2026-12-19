@@ -83,6 +83,56 @@ def test_death_d_no_enemy_hero_near():
     assert f["enemies_within_1200"]["0"] == {"count": 0, "heroes": []}
 
 
+def _mirror_dire_slot5(samples):
+    """The scripted match as a Dire player in slot 5: sides swapped, coordinates negated, his events
+    carry his own player_id (5), and an enemy's ability_used event is mixed in."""
+    out = []
+    for s in samples:
+        rows = []
+        for r in s["team"]:
+            r2 = dict(r)
+            r2["team"] = "dire" if r["team"] == "radiant" else "radiant"
+            r2["x"], r2["y"] = -r["x"], -r["y"]
+            if r.get("last_x") is not None:
+                r2["last_x"], r2["last_y"] = -r["last_x"], -r["last_y"]
+            if r.get("player_id") == 0:
+                r2["player_id"] = 5
+            rows.append(r2)
+        post = json.loads(json.dumps(s["player"]))
+        post["hero"]["xpos"], post["hero"]["ypos"] = -post["hero"]["xpos"], -post["hero"]["ypos"]
+        post["player"]["team_name"] = "dire"
+        post["player"]["player_slot"] = 5
+        events = []
+        for e in s["events"]:
+            e2 = dict(e)
+            if e2.get("player_id") == 0:
+                e2["player_id"] = 5
+            events.append(e2)
+        if s["clock"] == 240:
+            events.append({"type": "ability_used", "player_id": 3, "ability": "lina_laguna_blade", "t": 240})
+        out.append({"clock": s["clock"], "player": post, "team": rows, "events": events})
+    return out
+
+
+def test_dire_player_in_slot_5_keeps_his_events_gold_and_mana():
+    samples = _mirror_dire_slot5(morphling_mid_samples())
+    deaths = compute_deaths(samples, hero="npc_dota_hero_morphling", side="dire")
+    assert [w["window"]["deaths"] for w in deaths] == [[250], [510], [720, 760], [860]]
+    f = deaths[0]["facts"][0]
+    # gold comes from player.gold (a number, never empty)
+    assert isinstance(f["gold"], int) and f["gold"] > 0
+    # his ability_used events are kept whatever his slot; the enemy's is not
+    used = [a["ability"] for a in f["did"]["abilities_used"]]
+    assert used and used[-1] == "morphling_adaptive_strike_agi"
+    assert "lina_laguna_blade" not in used
+    assert f["side"] == "dire" and f["hero"] == "npc_dota_hero_morphling"
+    assert f["killer"] == "npc_dota_hero_lina"
+    # his own side of the map stays his own side when the sides are swapped
+    assert f["zone"] == "own side of mid"
+    assert zone_name(1200, 1200, side="dire") == "own side of mid"
+    assert zone_name(-1200, -1200, side="dire") == "enemy side of mid"
+
+
 def test_deaths_are_written_as_json_files(tmp_path):
     paths = write_deaths(morphling_mid_samples(), tmp_path, match_id="morphling-mid-sim")
     assert [p.name for p in paths] == ["1.json", "2.json", "3.json", "4.json"]
