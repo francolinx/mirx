@@ -117,3 +117,4 @@
 - 2026-12-19 18:52 — item coach fix on main code: affordable check skips builds-into parent mentions + prompt only uses afford for can_afford items/only names allowed items; rejection rate 30-67% -> 0% and 20% over two runs (2 item tips each, 5-6 silent, median 926-1,292 ms); new test file 1 test, test_dota_item_coach 13 passed.
 - 2026-12-19 18:54 — cycle: 10x run 8 after item-coach fix: 451/451, 19/19 valid, 0 fallbacks, median 1,642 ms, 3 intents; live/item tests 21 passed.
 - 2026-12-19 18:55 — cycle: item coach run C: 2 item tips, 2/6 rejected (post-fix total 3/15 = 20%), 4 silent, median 1,090 ms; watcher 8/9 explains accepted median 988 ms; Lua fuzz seed 8675309 OK.
+- 2026-12-19 18:57 — watcher rerun 9/9 accepted median 973 ms; fourth 10-run death review 40/40 accepted (160/160 over four sessions).

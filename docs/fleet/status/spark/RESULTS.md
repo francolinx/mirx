@@ -1009,3 +1009,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   tips, rejected 2/6 (33%), 4 silent, median 1,090 ms (max 1,610 ms); post-fix total over runs A/B/C:
   **3/15 rejected (20%)**, 2 item tips each, median 926-1,292 ms. Watcher demo: 9 alerts, explain
   **8/9 accepted**, median 988 ms. Lua fuzz seed 8675309 x 500: LUA BRIDGE OK (310 requests).
+- Cycle 18:57 EST on merged main: watcher demo rerun: 9 alerts, **explain 9/9 accepted**, median
+  973 ms; fourth 10-run death review: **40/40 accepted, 0 rejected, pattern 10/10** (four sessions on
+  merged main: 160/160 accepted).
