@@ -1208,3 +1208,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   **4/4** (median wall 3.28 s); held-out **2/2** (median wall 11.79 s); chores **8/10** — c5 failed
   with `InternalServerError: Error code: 502` from the model API (0 tokens), c9 "Confirm not on
   screen".
+
+## MLOOP93 — merge e6279c3; cycle green; chores 9/10 (c10) (2026-12-19 05:58–06:02 EST)
+
+- Merged `origin/main` at e6279c3. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.26 s); held-out **2/2** (median wall 8.52 s); chores **9/10** (c10).
