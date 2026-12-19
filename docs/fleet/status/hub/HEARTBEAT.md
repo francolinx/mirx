@@ -85,3 +85,4 @@
 - 2026-12-19 07:49 — final: held-out 12/12 at 06:58 (ninth tonight); full suite 373 passed / 249 skipped; stop time 08:00 reached. Everything on main and pushed.
 - 2026-12-19 07:50 — stop time 08:00 reached. Final: full suite 373 passed / 249 skipped; held-out 12/12 nine times tonight; everything on main and pushed.
 - 2026-12-19 07:51 - fresh session at the stop window: Nexus on/auto, tree clean, HEAD = origin/main 0469e46, Mac merged (MLOOP116), Spark still SLOOP81; P6 points 2-8 not started (no safe time before 08:00); stop time 08:00.
+- 2026-12-19 07:51 - P6 point 3 (part): death facts gold now a number (1449/1931/983/1153/1851 on the fixture); tests/test_dota_deaths.py 8 passed.
