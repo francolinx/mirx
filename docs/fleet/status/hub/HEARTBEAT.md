@@ -86,3 +86,4 @@
 - 2026-12-19 07:50 — stop time 08:00 reached. Final: full suite 373 passed / 249 skipped; held-out 12/12 nine times tonight; everything on main and pushed.
 - 2026-12-19 07:51 - fresh session at the stop window: Nexus on/auto, tree clean, HEAD = origin/main 0469e46, Mac merged (MLOOP116), Spark still SLOOP81; P6 points 2-8 not started (no safe time before 08:00); stop time 08:00.
 - 2026-12-19 07:51 - P6 point 3 (part): death facts gold now a number (1449/1931/983/1153/1851 on the fixture); tests/test_dota_deaths.py 8 passed.
+- 2026-12-19 07:52 - P6: (3 part) gold in death facts, (4) health falls over 6 s into each scripted death, (5 part) watcher silent while dead; dota deaths+watcher+live tests green (24).
