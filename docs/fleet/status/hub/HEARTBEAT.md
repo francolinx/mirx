@@ -15,3 +15,4 @@
 - 2026-12-19 02:05 — N13 follow-up: end-to-end card test through the real runner PASS (next card 50 strokes + stamp; keep + replay 0 tokens stamp 'replay, 11 strokes, 1.2 s'; clear card); refused/stopped cards not stamped; story_window.ps1 fixed + adoption; WITH_FRANCO updated.
 - 2026-12-19 02:20 — loop 3: live screen end-to-end PASS with real browser runner (720x523 frames in cockpit mini+large); scripts/live_screen_check.py + figure cockpit_live_real_390.png.
 - 2026-12-19 02:35 — N17: merged mac 21eda8b + spark 5fd6d9d (status/docs only); full suite 314 passed / 228 skipped (no failures); held-out running.
+- 2026-12-19 02:45 — loop 4: held-out 12/12 (9,816 tokens/task, median 5.44 s); p7+p8 pass.
