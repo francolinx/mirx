@@ -282,15 +282,46 @@ function firstActionMs(tid, ledger) {
   }
   return (tSubmit && tAction) ? Math.round((tAction - tSubmit) * 1000) : null;
 }
+function taskState(t) {
+  try {
+    const r = typeof t.result === "string" ? JSON.parse(t.result || "{}") : (t.result || {});
+    return (r && r.state) || (r && r.result && r.result.state) || "";
+  } catch (e) { return ""; }
+}
 function renderTasks(ts, ledger) {
   const box = document.getElementById("tasks");
   if (!ts.length) { box.innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
   box.innerHTML = ts.slice(0, 8).map(t => {
     const ms = firstActionMs(t.id, ledger);
     const fa = ms == null ? "" : `<span class="model" title="measured: first action minus the dispatcher accepting the task">first action ${(ms / 1000).toFixed(2)} s</span>`;
+    if (taskState(t) === "paused_by_user") {
+      return `
+      <div class="card approval takeover" data-tid="${esc(t.id)}">
+        <div class="model">You took control</div>
+        <div class="cmd">${esc(t.intent)}</div>
+        <div class="btns">
+          <button class="ok" data-act="continue" data-id="${esc(t.id)}">Continue</button>
+          <button class="bad" data-act="stop" data-id="${esc(t.id)}">Stop</button>
+        </div>
+      </div>`;
+    }
     return `
     <div class="taskrow"><span>${esc(t.intent)} ${fa}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`;
   }).join("");
+  box.querySelectorAll(".takeover button").forEach(b => b.onclick = async () => {
+    const t = ts.find(x => x.id === b.dataset.id);
+    if (!t) return;
+    try {
+      if (b.dataset.act === "continue") {
+        await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: t.machine, intent: t.intent})});
+        toast("Continuing");
+      } else {
+        await api(`/api/tasks/${b.dataset.id}/stop`, {method: "POST"});
+        toast("Stopped");
+      }
+      poll();
+    } catch (e) { toast("Failed: " + e.message); }
+  });
 }
 
 function renderDetail(state) {
@@ -400,7 +431,24 @@ function voiceEarlySafe(text) {
   const norm = voiceCorrected(text).toLowerCase().replace(/[.!?]+$/, "").trim();
   return VOICE_EARLY_SAFE.includes(norm) ? norm : null;
 }
-window.MirxVoice = {corrected: voiceCorrected, earlySafe: voiceEarlySafe, earlySafeList: VOICE_EARLY_SAFE.slice()};
+// Part B1 (eager start): an interim transcript that has not changed for 300 ms, has at least three
+// words and is not an early-safe phrase is sent as a `prepare` for the chosen machine. The runner may
+// observe and ask the planner for the first command; NOTHING is executed for a prepare, and the
+// final sentence uses that work only if its normalised text and the screen both match.
+const PREPARE_DELAY_MS = 300;
+function voiceNormalise(text) {
+  return String(text || "").toLowerCase().replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").trim();
+}
+function voiceWordCount(text) { return (String(text || "").trim().match(/\S+/g) || []).length; }
+async function sendPrepare(text) {
+  if (!selected) return false;
+  try {
+    await api("/api/prepare", {method: "POST", body: JSON.stringify({machine: selected, text})});
+    return true;
+  } catch (e) { return false; }
+}
+window.MirxVoice = {corrected: voiceCorrected, earlySafe: voiceEarlySafe, earlySafeList: VOICE_EARLY_SAFE.slice(),
+  normalise: voiceNormalise, prepareDelayMs: PREPARE_DELAY_MS};
 
 // Speech input: the browser's built-in recognizer fills the task box; you still review and tap Run.
 // Live voice is a switch, off by default: when on, the final corrected transcript is sent at once and
@@ -414,14 +462,16 @@ window.MirxVoice = {corrected: voiceCorrected, earlySafe: voiceEarlySafe, earlyS
   mic.hidden = false;
   liveWrap.hidden = false;
   live.checked = false;                       // off by default on every load
-  let rec = null, lastEarlySent = null;
-  const stop = () => { mic.setAttribute("aria-pressed", "false"); mic.classList.remove("on"); rec = null; };
+  let rec = null, lastEarlySent = null, prepareTimer = null, prepareText = null;
+  const cancelPrepare = () => { clearTimeout(prepareTimer); prepareTimer = null; prepareText = null; };
+  const stop = () => { mic.setAttribute("aria-pressed", "false"); mic.classList.remove("on"); rec = null; cancelPrepare(); };
   mic.onclick = () => {
     if (rec) { rec.stop(); return; }
     rec = new SR();
     rec.lang = navigator.language || "en-US";
     rec.interimResults = true;
     lastEarlySent = null;
+    cancelPrepare();
     rec.onresult = (e) => {
       const results = Array.from(e.results);
       const transcript = results.map(r => r[0].transcript).join(" ").trim();
@@ -430,9 +480,26 @@ window.MirxVoice = {corrected: voiceCorrected, earlySafe: voiceEarlySafe, earlyS
       const lastIsFinal = results.length > 0 && results[results.length - 1].isFinal;
       if (!lastIsFinal) {
         const early = voiceEarlySafe(transcript);
-        if (early && early !== lastEarlySent) { lastEarlySent = early; sendIntent(early, true); }
+        if (early) {
+          cancelPrepare();
+          if (early !== lastEarlySent) { lastEarlySent = early; sendIntent(early, true); }
+          return;
+        }
+        const norm = voiceNormalise(voiceCorrected(transcript));
+        if (norm !== prepareText) {
+          prepareText = norm;
+          clearTimeout(prepareTimer);
+          prepareTimer = null;
+          if (voiceWordCount(norm) >= 3) {
+            prepareTimer = setTimeout(() => {
+              prepareTimer = null;
+              if (prepareText === norm) sendPrepare(norm);
+            }, PREPARE_DELAY_MS);
+          }
+        }
         return;
       }
+      cancelPrepare();
       const finalText = voiceCorrected(transcript);
       if (finalText && finalText.toLowerCase() !== lastEarlySent) { input.value = finalText; sendIntent(finalText); }
       stop();

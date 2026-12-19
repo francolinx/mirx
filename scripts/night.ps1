@@ -8,6 +8,8 @@
 #      it says so and falls back to one ordinary session, which does not restart by itself.
 #   2. Starts the builder on its overnight orders and starts it again whenever it exits,
 #      until 8 AM local time or until the file runs\STOP exists.
+#   While it runs it asks Windows to stay awake with the screen on. Closing the window ends that.
+#   It cannot stop the sleep that closing the lid causes: leave the lid open.
 # Stop it: press Ctrl+C in this window, or create the file runs\STOP from another one.
 
 param([string]$Role = "hub")
@@ -22,6 +24,16 @@ function Say([string]$message) {
     $line = "[night $Role] " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss") + "  " + $message
     Write-Host $line
     Add-Content -Path $log -Value $line -Encoding ascii
+}
+
+# Ask Windows to stay awake with the screen on for as long as this window runs.
+# 2147483651 = ES_CONTINUOUS + ES_SYSTEM_REQUIRED + ES_DISPLAY_REQUIRED.
+try {
+    Add-Type -Namespace Mirx -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);' -ErrorAction Stop
+    [void][Mirx.Power]::SetThreadExecutionState([uint32]2147483651)
+    Say "stay-awake request set (system and screen)"
+} catch {
+    Say "could not set the stay-awake request; the laptop may sleep if its own settings allow it"
 }
 
 if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {

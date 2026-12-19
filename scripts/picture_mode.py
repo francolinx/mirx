@@ -1,13 +1,18 @@
-"""H07: picture mode beside text mode on the Practice Phone (a synthetic canvas screen, 127.0.0.1).
+"""N03: picture steps before and after parts D1-D3, on the Practice Phone (a synthetic canvas, 127.0.0.1).
 
     .venv\\Scripts\\python.exe scripts\\picture_mode.py [--port 8794] [--only p1,p2]
 
 Runs the eight picture-mode tasks (PICTURE_TASKS in mirx.evals.suite: six tuning, two held-out) twice
-through the real executor and live Nexus `auto`: once with the browser agent in picture mode
-(observe="image": page screenshot -> change gate -> observe_image) and once in text mode
-(observe="text": the DOM walk sees only a canvas, no readable text). Prints and writes to
-docs/RESULTS.md: success, tokens, list-price cost and wall time per mode and per task. Practice Phone
-is a synthetic screen; it is not a real phone.
+through the real executor and live Nexus `auto`:
+
+  before = the old controls path (observe="image", picture_mode="controls"): screenshot -> change gate ->
+           observe_image (list up to 16 controls) -> text planner -> click #N
+  after  = one call per picture step (picture_mode="one_call", D1-D3): the picture planner makes one
+           image call per step (or one streamed `locate` when the request names its target), with a
+           second independent locate before a risky click and a closer look at small targets
+
+Prints and writes to docs/RESULTS.md: successes, median seconds a task, tokens, calls, list-price
+cost. Practice Phone is a synthetic screen; it is not a real phone.
 """
 
 from __future__ import annotations
@@ -42,8 +47,8 @@ def run_mode(mode: str, tasks, office: OfficeServer) -> list[dict]:
     router = Router(Ledger(ledger_path, machine=f"picture-{mode}"))
     out = []
     for task in tasks:
-        t = task if mode == "picture" else dataclasses.replace(task, observe="text")
-        res = run_task_live(t, router, office, ledger_path, skills_path, approve_all=True, dry_run=False)
+        res = run_task_live(task, router, office, ledger_path, skills_path, approve_all=True, dry_run=False,
+                            picture_mode="controls" if mode == "before" else "one_call")
         out.append(res)
         print(f"[{mode:7}] {'PASS' if res['passed'] else 'FAIL'} {task.id} tokens={res['tokens']} "
               f"wall={res['wall_s']}s calls={res['model_calls']} {res['note'][:60]}", flush=True)
@@ -76,36 +81,37 @@ def main() -> int:
         tasks = [t for t in tasks if t.id in ids]
     results = {}
     with OfficeServer(args.port) as office:
-        for mode in ("picture", "text"):
-            print(f"--- {mode} mode ---")
+        for mode in ("before", "after"):
+            print(f"--- {mode} ---")
             results[mode] = run_mode(mode, tasks, office)
     lines = [f"Command: `.venv\\Scripts\\python.exe scripts\\picture_mode.py` on the Windows laptop, {date.today().isoformat()}, "
              "live `auto`. Screen: **Practice Phone**, a canvas-drawn synthetic phone screen served on 127.0.0.1 "
              "(home grid, 12 settings switches, 8 messages; no readable text in the page structure) - not a real phone. "
              "Tasks: the 8 picture-mode tasks in `mirx.evals.suite.PICTURE_TASKS` (6 tuning, 2 held-out; taps, switches, "
-             "scrolling, delete with approval). Picture mode = screenshot -> change gate (16x16 grey grid) -> one "
-             "`observe_image` call per changed frame; text mode = DOM walk (sees nothing on this page).", "",
-             "| Mode | Passed | Tokens/task | Total tokens | Cost (list) per successful task | Median wall s | Served models |",
+             "scrolling, delete with approval). before = old controls path (observe_image lists up to 16 controls, then the "
+             "text planner emits click #N); after = one call per picture step (picture.PicturePlanner, parts D1-D3: one "
+             "image call per step, streamed `locate` for a named target, a second independent locate before a risky click "
+             "and on always_ask agents, crop-and-relook for a box smaller than 2.5% of the picture side).", "",
+             "| Path | Passed | Median s/task | Tokens/task | Total tokens | Cost (list) per successful task | Served models |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     for mode, rows in results.items():
         s = summary(rows)
         cost = f"${s['cost_per_success']:.6f}" if s["cost_per_success"] is not None else "not measured"
-        lines.append(f"| {mode} | {s['passed']}/{s['n']} | {s['tokens_per_task']} | {s['tokens']} | {cost} | "
-                     f"{s['median_wall']:.2f} | {', '.join(s['served']) or 'none'} |")
-    lines += ["", "| task | set | picture mode | tokens | wall s | text mode | tokens | wall s |",
-              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-    pic = {r["id"]: r for r in results["picture"]}
-    txt = {r["id"]: r for r in results["text"]}
+        lines.append(f"| {mode} | {s['passed']}/{s['n']} | {s['median_wall']:.2f} | {s['tokens_per_task']} | {s['tokens']} | "
+                     f"{cost} | {', '.join(s['served']) or 'none'} |")
+    lines += ["", "| task | set | before | tokens | wall s | calls | after | tokens | wall s | calls |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    bef = {r["id"]: r for r in results["before"]}
+    aft = {r["id"]: r for r in results["after"]}
     for t in tasks:
-        a, b = pic[t.id], txt[t.id]
+        a, b = bef[t.id], aft[t.id]
         lines.append(f"| {t.id} | {t.set} | {'pass' if a['passed'] else 'FAIL'} | {a['tokens']} | {a['wall_s']} | "
-                     f"{'pass' if b['passed'] else 'FAIL'} | {b['tokens']} | {b['wall_s']} |")
-    lines += ["", "Picture mode costs more per task than text mode does on a page that has text (each changed frame is "
-              "one image model call). It is used only where there is no accessibility text to read."]
+                     f"{a['model_calls']} | {'pass' if b['passed'] else 'FAIL'} | {b['tokens']} | {b['wall_s']} | "
+                     f"{b['model_calls']} |")
     body = "\n".join(lines)
     print("\n" + body)
-    write_section(ROOT / "docs" / "RESULTS.md", "Picture mode on the Practice Phone", body)
-    print("wrote docs/RESULTS.md section 'Picture mode on the Practice Phone'")
+    write_section(ROOT / "docs" / "RESULTS.md", "Picture mode on the Practice Phone: one call per step (D1-D3)", body)
+    print("wrote docs/RESULTS.md section 'Picture mode on the Practice Phone: one call per step (D1-D3)'")
     return 0
 
 

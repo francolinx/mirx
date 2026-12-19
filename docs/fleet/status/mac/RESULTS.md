@@ -397,3 +397,60 @@ run), offline **253 passed, 79 skipped, 18 deselected**.
   after 52238 tok / 35.6 s; "going back and forth between two screens"; and "refused: no window
   launched by this agent is open" (the planner closed the owned windows with cmd+w and then tried
   to act — the ownership guard refused, as it should).
+
+## MLOOP22 (M-N01–M-N05, M-N08) — overnight Mac packages (2026-12-18 23:46 – 2026-12-19 00:19 EST)
+
+All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dexterthetester`), served model
+`deepseek-v4p1-flash-1214-ultrafast`, live `auto`.
+
+- **M-N01 hardware-level click (part F1)** — `.venv/bin/python scripts/mac/click_probe.py`
+  (20 clicks, 60 ms hold, our own 420x352 borderless test window at (300,528), display scale 1.0,
+  2026-12-19 00:0x EST): **20/20 hits**, hold median **65.1 ms** (min 57.3, max 67.5), 20 clicks
+  recorded; refusals on the real backend: unowned window -> `refused: window was not launched by
+  this agent`; point outside the frame -> `refused: the point is outside the owned window's frame`.
+  Offline refusal tests: `tests/mac/test_mac_hardware_click.py` 7 passed.
+- **M-N02 phone keys (part F2)** — `.venv/bin/python scripts/mac/key_probe.py` (2026-12-19
+  00:0x EST): **11/11 keys arrived and matched** (Command-1, Command-2, Command-3, `Weather` key by
+  key with Shift on W, Return) on the same test window (keycodes and modifier flags only, never
+  text). Offline tests: `tests/mac/test_mac_phone_keys.py` 8 passed (every refusal before any key:
+  forbidden names, >30 chars, bad characters; `type` refused; `cmd+s`/`cmd+4`/etc. refused).
+  Bug found and fixed by the probe: a hardware key-up carrying modifier flags left the session's
+  modifier state stuck (Command), which made later typing fail; key-up now posts with flags 0
+  (verified: session flags clean after the probe, Calculator tests pass).
+- **M-N03 takeover detection (part E1)** — `tests/mac/test_mac_takeover.py` 5 passed offline (only
+  the marker and time are read; executor pauses with `paused_by_user`). Real Mac
+  (`tests/mac/test_mac_backend_real.py::test_takeover_watch_counts_untagged_events_and_ignores_mirx_events`,
+  2026-12-19 00:0x EST): a tagged `hardware_key` event is seen by the listen-only event tap and
+  ignored; an untagged mouse move posted by a second process counts as physical (`touched()` True,
+  `last_at` set). Runner wiring is hub-owned: REQUESTS item 9.
+- **M-N04 h11 held-out** — fixed inside what the Mac agent owns: TextEdit observations now present
+  the active document plainly (name + full document text, or "empty document" hint; the 60-char
+  label cut hid the text) and only the top-level menu names are appended (the full menu tree
+  crowded the document out of the planner's view). Guard untouched.
+  - Tuning 3 runs (live `auto`, 2026-12-19 00:0x EST): **4/4, 4/4, 4/4** (t54 10.4 / 13.2 / 10.0 s;
+    t55, t56, t57 pass every run; tokens/task 4057.8 / 5445.2 / 4510.0; median wall 4.28 / 3.87 /
+    4.60 s).
+  - Held-out 3 runs: **2/2, 2/2, 2/2** — **h11 3/3** (12740 / 14.9 s, 14887 / 15.6 s, 19992 /
+    19.5 s), **h12 3/3** (10426 / 14.4 s, 7077 / 9.2 s, 8557 / 10.9 s). h11 was 0/3 before.
+  - Verification run after the Basic-mode fix (2026-12-19 00:18 EST): tuning 4/4, held-out 2/2
+    (h11 10055 tok / 13.5 s, h12 8014 / 10.6 s).
+- **M-N05 picture lane on the Mac (D1/D3)** — `MacAgent(observe="image", picture_mode="one_call")`
+  returns the owned window's PNG + size and clicks `X,Y` pixel coordinates through the hardware-level
+  click (`_picture_pair` scales Retina PNGs to window points; offline tests in
+  `tests/mac/test_mac_picture.py` 10 passed). `.venv/bin/python scripts/mac/picture_probe.py
+  --rounds 3` (2026-12-19 00:1x EST; shim: locate token budget 120 -> 900, see REQUESTS item 8):
+  - 12-target grid window (`scripts/mac/grid_window.py`, 640x480 borderless, display scale 1.0):
+    **33/36 taps hit** (36 sent, 36 clicks recorded, 0 not found), median **1130.1 ms** per tap
+    (locate + hardware click), p90 1468.8 ms.
+  - Practice Phone Settings canvas (360x720, 12 toggles, browser picture lane): **32/32 taps hit**
+    of 32 sent (4 not found), median **1360.2 ms** per tap, p90 1596.0 ms.
+- **M-N08 first action on the Mac desktop (eager start on main)** —
+  `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 00:1x EST):
+  **20/20 succeeded, median ttfa 1325 ms, p90 1565 ms** (previous: 1292 ms over 6 runs, MLOOP19).
+  Eager start did not lower the desktop number; recorded as measured.
+- **Tests**: `.venv/bin/python -m pytest -q -m "not mac"` -> **306 passed, 81 skipped, 19
+  deselected**; `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> **122 passed** on
+  the real Mac (8 desktop, 3 real backend incl. takeover, 8 hub conformance).
+- Also fixed: `launch` now polls for Calculator's Clear button and presses View -> Basic, so
+  Calculator starts from 0 in Basic mode every time (macOS restored a Scientific-mode session,
+  which made the hub conformance's `ref` match "Button: 10 to the X" for "1"; conformance 8/8 now).

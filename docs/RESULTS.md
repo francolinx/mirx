@@ -806,3 +806,45 @@ Machine: **Mac Mini M4** (macOS 27.3, arm64, sandbox user treated as `fleet`), 2
 | Live mode probe on a real Calculator window | `MacAgent(router=..., observe="image")` + `start_live` | 1 frame streamed: 2,123 tokens, $0.00215508, 0 errors |
 
 These are results on the Mac's sandbox desktop (TextEdit, Calculator) and Practice Office; the real-app suite is run only by Franco.
+
+---
+
+# Time to first action from the end of speech (voice, eager start B1)
+
+Command: `.venv\Scripts\python.exe scripts\voice_first_action.py --runs 20 --eager` on the Windows laptop, 2026-12-19, live `auto`. Scripted speech recognizer in the cockpit (Live voice on; the real microphone is Franco's to try); with eager start (part B1): interim partials at -1.50 s and the full sentence as an interim at -1.20 s, final at 0 (the prepare timer fires at -0.90 s). Each run: the final transcript of `In the Sheet, enter N in cell C3.` arrives in the cockpit (t_end_of_speech, recorded in the page) and the cockpit sends the task at once; t_first_action comes from the dispatcher ledger. Time = t_first_action - t_end_of_speech.
+
+| Success | Runs | Median ms | p90 ms | Prepares used | Calls wasted (discarded) | Target |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20/20 | 20 measured | 319 | 527 | 20/20 | 0 | under 1000 ms |
+
+---
+
+# Time to first action from the end of speech (voice, no eager start)
+
+Command: `.venv\Scripts\python.exe scripts\voice_first_action.py --runs 20` on the Windows laptop, 2026-12-19, live `auto`. Scripted speech recognizer in the cockpit (Live voice on; the real microphone is Franco's to try); without eager start (final transcript only, no partials). Each run: the final transcript of `In the Sheet, enter N in cell C3.` arrives in the cockpit (t_end_of_speech, recorded in the page) and the cockpit sends the task at once; t_first_action comes from the dispatcher ledger. Time = t_first_action - t_end_of_speech.
+
+| Success | Runs | Median ms | p90 ms | Prepares used | Calls wasted (discarded) | Target |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20/20 | 20 measured | 880 | 962 | 0/20 | 0 | under 1000 ms |
+
+---
+
+# Picture mode on the Practice Phone: one call per step (D1-D3)
+
+Command: `.venv\Scripts\python.exe scripts\picture_mode.py` on the Windows laptop, 2026-12-19, live `auto`. Screen: **Practice Phone**, a canvas-drawn synthetic phone screen served on 127.0.0.1 (home grid, 12 settings switches, 8 messages; no readable text in the page structure) - not a real phone. Tasks: the 8 picture-mode tasks in `mirx.evals.suite.PICTURE_TASKS` (6 tuning, 2 held-out; taps, switches, scrolling, delete with approval). before = old controls path (observe_image lists up to 16 controls, then the text planner emits click #N); after = one call per picture step (picture.PicturePlanner, parts D1-D3: one image call per step, streamed `locate` for a named target, a second independent locate before a risky click and on always_ask agents, crop-and-relook for a box smaller than 2.5% of the picture side).
+
+| Path | Passed | Median s/task | Tokens/task | Total tokens | Cost (list) per successful task | Served models |
+| --- | --- | --- | --- | --- | --- | --- |
+| before | 5/8 | 9.62 | 12489.2 | 99914 | $0.012797 | deepseek-v4p1-flash-1214-ultrafast |
+| after | 4/8 | 7.04 | 2922.2 | 23378 | $0.001953 | deepseek-v4p1-flash-1214-ultrafast |
+
+| task | set | before | tokens | wall s | calls | after | tokens | wall s | calls |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| p1 | tuning | pass | 13976 | 12.45 | 9 | pass | 2654 | 6.23 | 4 |
+| p2 | tuning | pass | 5640 | 6.43 | 6 | pass | 2709 | 6.36 | 4 |
+| p3 | tuning | pass | 21551 | 32.81 | 17 | FAIL | 2672 | 5.78 | 4 |
+| p4 | tuning | FAIL | 8596 | 8.96 | 9 | pass | 3291 | 8.19 | 5 |
+| p5 | tuning | FAIL | 6771 | 8.95 | 8 | pass | 3293 | 7.97 | 5 |
+| p6 | tuning | pass | 6920 | 8.01 | 6 | FAIL | 3298 | 7.73 | 5 |
+| p7 | heldout | pass | 9429 | 10.28 | 8 | FAIL | 2164 | 5.13 | 3 |
+| p8 | heldout | FAIL | 27031 | 50.47 | 19 | FAIL | 3297 | 7.79 | 5 |

@@ -3,6 +3,9 @@
 - Session (Night, hub): started 2026-12-18 23:38 EST; **stop time Saturday 19 December 2026, 08:00 Eastern**.
 - Nexus check (`nexus claude status`, 23:38): Claude Code connection **on**, provider Fireworks, model **auto**.
 
+**Resume note (Night, 2026-12-18 23:54, hub):** overnight orders `docs/fleet/OVERNIGHT.md` + `OVERNIGHT_HUB.md`; stop time 08:00 Eastern.
+Pushed on `main`: N00 pack landed (19beecb), N01 interfaces (b73dcbb), merged machine/spark S64-S68 (d065317), N02+N03 eager start + one call per picture step (db546a9, pushed 26a6949), N04 takeover (committed), N05 deadlines + N06 Windows frames/drag/hold (in tree, commit next). Tests green on targeted runs; full suite ran 204 passed/151 skipped at N00 (rerun after each merge/at least every ~45 min). In flight: `scripts/voice_first_action.py --runs 20 --eager` then plain (logs runs/n02_eager.log, runs/n02_plain.log) for N02 measurement; then run `scripts/picture_mode.py` for N03 before/after. Next packages: N07 waits (G1), N08 live screens (I1), N09 real-mic clock (A1), N10 Saturday kits, N11 go-public prep, then the "After the list" loop. Machine branches: fetch and merge at the start of each package; answer REQUESTS.md in NOTES_FOR_MAC/SPARK.
+
 **Resume note (Day 3, 19:30, hub):** everything is on `main` and pushed to `https://github.com/francolinx/mirx`
 (`machine/mac` and `machine/spark` merged as they pushed; both machines still had loops running at the stop time — fetch and
 merge their branches at the start of the next session, answering `REQUESTS.md` in `docs/fleet/status/hub/NOTES_FOR_*.md`).

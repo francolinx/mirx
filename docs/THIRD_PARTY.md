@@ -43,7 +43,7 @@ If any of these is used, it runs as a separate, declared helper. It never makes 
 | Deixis-0.8B (https://huggingface.co/eschatialabs/Deixis-0.8B) | Apache-2.0 | Says where a named target is on a picture | Its benchmark is CC BY 4.0 |
 | Dexter-1 client and server (https://github.com/Steelman-Labs/dexter) | Apache-2.0 | Moves the pointer in a closed loop from a step given in words | The server needs an NVIDIA card |
 | Cua Driver (https://github.com/trycua/cua) | MIT | Fallback hands for taps in iPhone Mirroring | Do not install its perception extension: AGPL-3.0 |
-| `dxcam` and `mss` (Python packages) | Confirm before adding | Screen capture on Windows | - |
+| `dxcam` and `mss` (Python packages) | `dxcam` not added; `mss` MIT (10.2.0) | Screen capture on Windows | **`mss` 10.2.0 added** to the `frames` extra on 19 December 2026 after reading the installed package's metadata (`importlib.metadata`: `License: MIT License`, `License :: OSI Approved :: MIT License`). Used only in `src/mirx/agents/windows_capture.py` (part D4) to capture one owned window's screen rectangle; no code copied. `dxcam` is not installed or used. |
 
 ## Not usable
 

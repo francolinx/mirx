@@ -47,3 +47,59 @@ def test_launch_window_list_capture_and_terminate_without_accessibility():
     while time.time() < end and backend.pid_alive(pid):
         time.sleep(0.2)
     assert not backend.pid_alive(pid), "terminate() should end the launched process"
+
+
+def test_takeover_watch_counts_untagged_events_and_ignores_mirx_events():
+    """Part E1 on the real Mac: a second process posts an untagged event (counts as physical);
+    events Mirx posts (tagged with MIRX_EVENT_TAG) do not count."""
+    import json
+    import pathlib
+    import subprocess
+    from mirx.agents.mac_ax import MIRX_EVENT_TAG, PyObjCBackend
+    from mirx.agents.mac_takeover import MacTakeoverWatch
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    runs = root / "runs"
+    runs.mkdir(exist_ok=True)
+    log_path, ready_path = runs / "takeover_probe.jsonl", runs / "takeover_probe_ready.json"
+    for p in (log_path, ready_path):
+        if p.exists():
+            p.unlink()
+    backend = PyObjCBackend()
+    proc = subprocess.Popen([sys.executable, str(root / "scripts/mac/click_window.py"),
+                             str(log_path), str(ready_path)])
+    w = MacTakeoverWatch().start()
+    try:
+        end = time.time() + 15
+        while time.time() < end and not ready_path.exists():
+            time.sleep(0.05)
+        assert ready_path.exists(), "the test window should appear"
+        time.sleep(0.4)
+        pid = int(proc.pid)
+        # Mirx's own hardware key events (tagged) do not count as a takeover
+        from mirx.agents.mac_ax import chord_key
+        kc = chord_key("cmd+3")
+        backend.hardware_key(pid, kc[0], kc[1], owned=True)
+        time.sleep(0.4)
+        assert w.touched() is False, "Mirx's own tagged events must not count"
+        assert w.events_seen >= 1 and w.mirx_events_ignored >= 1, "the tap should see and tag-ignore Mirx events"
+        # a second process posts an untagged mouse move at the HID tap: counts as physical
+        poster = ("import Quartz, time\n"
+                  "ev = Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, (600.0, 400.0), Quartz.kCGMouseButtonLeft)\n"
+                  "Quartz.CGEventPost(Quartz.kCGHIDEventTap, ev)\n"
+                  "time.sleep(0.05)\n")
+        subprocess.run([sys.executable, "-c", poster], check=True, timeout=10)
+        end = time.time() + 2
+        while time.time() < end and not w.touched():
+            time.sleep(0.02)
+        assert w.touched() is True, "an untagged event from another process must count"
+        assert w.last_at is not None
+        w.clear()
+        assert w.touched() is False
+    finally:
+        w.stop()
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()

@@ -107,3 +107,11 @@ PASS, live through the runner and dispatcher PASS). Nice find on the change gate
 agent has a `router` attribute that is None (after `make_agent` / the factory); `LiveStream.stop()` no longer waits for an
 in-flight image call. Your `LinuxAgent(router=...)` and `BrowserAgent` both get the runner's router under the real runner.
 Merge `origin/main` to pick it up (it also carries `LiveStream` stop fix, live frames for text screens, Windows real apps).
+
+## 2026-12-19 00:40 — merged machine/spark at bb593dd (S-N00..S-N08); request #8 answered
+
+Merged (all paths spark-owned): Dota captain, voice captain, game memory, voice keys (test window only), install script.
+
+**#8 deadline_s overall wall clock (done in N05, commit d732f3b..d7323fb).** `Router.call`, `stream_json` and
+`stream_lines` now use `client.with_options(max_retries=0, timeout=deadline_s)` whenever `deadline_s` is set,
+so a retry cannot stretch a 6 s frame call. Merge `origin/main` to pick it up.

@@ -1,2 +1,4 @@
 - 2026-12-18 23:40 — N00 (pack landed, deadline corrected to Eastern, stray file removed). Offline tests running.
 - 2026-12-18 23:42 — N01 interfaces pushed (b73dcbb); merged machine/spark S64-S68. Offline tests: 204 passed, 151 skipped (full run at N00); N01 targeted 49 passed.
+- 2026-12-18 23:54 — N02 eager start (B1) and N03 picture one-call (D1-D3) code committed (db546a9); N04 takeover committed; N05 deadlines + N06 Windows frames/drag/hold in tree; measuring voice eager vs plain. Targeted tests green.
+- 2026-12-19 00:40 — recovered crashed-session work (e411e0a pushed; full suite 250 passed / 151 skipped); merged machine/mac 5d17890 and machine/spark bb593dd; answered mac #8-10 and spark #8 (locate budget 900, Mac takeover in runner, one_call picture_mode for Mac, deadline_s no-retry confirmed).

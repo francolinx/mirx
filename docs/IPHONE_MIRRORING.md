@@ -1,93 +1,91 @@
-# iPhone Mirroring on the Mac: exact steps for Franco (prepared, not run)
+# iPhone Mirroring on the Mac: ten-minute checklist for Franco
 
-The mirrored phone is a video stream with **no accessibility tree**, so Mirx reads it as **pictures
-only**: one image turn per changed frame, through Nexus `auto` (`mirx.agents.screenshot.observe_image`).
-No agent opens iPhone Mirroring, pairs a phone or acts on a phone by itself. You do that yourself, in
-your own account, at the keyboard. The code path is in `src/mirx/agents/mac_iphone.py`; its offline
-tests (fake window list) are in `tests/mac/test_mac_iphone.py`. **It has not been run on a real
-mirrored phone.**
+Saturday 19 December 2026. Nothing in Mirx opens iPhone Mirroring, pairs a phone or acts on a phone
+by itself. You open it, you approve the one tap, and every phone action still asks for approval on
+the cockpit phone. The code is in `src/mirx/agents/mac_iphone.py` (session), `src/mirx/agents/mac_ax.py`
+(hardware-level click and keys), `scripts/mac/iphone_first_contact.py` (this checklist's script) and
+`scripts/mac/join_check.sh` (fleet join check). Proven on our own test windows on 2026-12-19: 20/20
+hardware clicks landed with a 65 ms median hold, and 11/11 hardware keys arrived (Command-1, Command-2,
+Command-3, `Weather`, Return). **Not yet run on a real mirrored phone.**
 
-## What the code enforces (all tested offline)
+## Before you start: two choices (both yours; pick one)
 
-- The mirrored window counts as owned **only** when the runner was started with
-  `--allow-iphone-mirror` **and** a person typed the exact confirmation phrase at the keyboard in that
-  session (`confirm_iphone_mirror`), **and** the window's process has bundle id
-  `com.apple.ScreenContinuity`. A window that merely looks like it is refused.
-- **Picture observation only**: `type`, `press`, `open` and `goto` are refused in this mode; only
-  `click #N` on coordinates inside the owned window (posted to its process), `scroll`, `wait`, `done`.
-  A `frames.ChangeGate` drops unchanged frames before any model call (at most one image turn per
-  changed frame); `reset()` clears it for a new task.
-- **Every action asks for approval on the cockpit phone** (`always_ask = True`); `send`, `delete`, `pay`
-  always wait for approval as on every machine.
-- **Replay is off** (`replay = False`): saved skills are never replayed on the phone.
-- **Banking, wallet, password and payment apps are refused by label** (bank, wallet, password, passcode,
-  keychain, 1Password, PayPal, Venmo, Zelle, Cash App, payment, credit card, Apple Pay, Coinbase, ...):
-  they are hidden from the observation and a click on one is refused.
-- `close()` never quits iPhone Mirroring; it only forgets the window.
+iPhone Mirroring needs the Mac user who is signed in at the desktop to be signed in to the **same
+Apple Account as the phone**, with the phone nearby and locked. The sandbox user `dexterthetester`
+is **not** signed in to an Apple Account, so iPhone Mirroring cannot work from this user as it is.
 
-The runner flag `--allow-iphone-mirror` is hub-owned (`agent_runner.py`); it is requested in
-`docs/fleet/status/mac/REQUESTS.md` item 1. Until the hub wires it, do not try to drive the phone.
+- **Choice A — sign this user in.** Sign `dexterthetester` in to your Apple Account in System
+  Settings → Apple Account, with **iCloud syncing off** (turn off iCloud Drive, Photos, Mail, etc. so
+  none of your data syncs into the sandbox user). Then iPhone Mirroring appears in this user's apps.
+- **Choice B — run the phone lane from your own user.** In your own macOS account, open the repo
+  folder and run the same commands with that account's Python virtual environment
+  (`.venv/bin/python ...`, see `docs/SETUP_MAC.md` §1). Your user is already signed in to iCloud and
+  your phone; Accessibility and Screen Recording must be granted to that Python there too.
 
-## Before you start: make the phone safe
+Either way, keep the mirrored phone safe: use a **second phone as the cockpit** (the one that
+approves approvals), put the mirrored phone on its Home Screen showing **nothing sensitive**, turn
+on Do Not Disturb, and set Settings → Notifications → Show Previews → Never so no message or code
+pops up.
 
-1. Use a **second phone as the cockpit** (the one that approves approvals) — not the mirrored one.
-2. The mirrored phone must show **nothing sensitive**:
-   - lock screen / home screen only, or an empty demo page; **no banking, wallet, password, mail,
-     messages or photos app open**;
-   - turn on Do Not Disturb on the mirrored phone, and turn off notification previews on the lock
-     screen (Settings → Notifications → Show Previews → Never), so no message or code can pop up;
-   - nothing on screen that you would not show on a projector.
-3. The Mac needs **Accessibility** and **Screen Recording** granted to the project Python (see
-   `docs/SETUP_MAC.md` §2). Screen Recording is required to capture the mirrored window's picture;
-   without it the observation is empty and nothing is clicked.
-4. macOS: System Settings → Privacy & Security → Screen & System Audio Recording → the project Python
-   is ON.
-5. Pair iPhone Mirroring once by hand (iPhone Mirroring app, signed in with your own Apple ID, phone
-   unlocked nearby). Keep the phone awake on the same Wi-Fi/Bluetooth.
+## The ten minutes
 
-## Start (only after the hub wires the flag)
-
-1. In the terminal, in the repository, with `.env` holding `FLEET_URL` and `FLEET_TOKEN`:
-
+1. **Permissions (1 min).** In the user you chose, run:
+   ```bash
+   .venv/bin/python scripts/mac/mac_preflight.py
+   ```
+   Accessibility and Screen Recording must both say PASS for that Python.
+2. **Join check (1 min).** With `FLEET_URL` and `FLEET_TOKEN` in `.env` (never print the token):
+   ```bash
+   bash scripts/mac/join_check.sh
+   ```
+   It prints PASS or FAIL for `FLEET_URL`, `FLEET_TOKEN`, runner registration and one dry-run round
+   trip (task queued, pulled, result posted). It removes its temporary machine when done.
+3. **Open iPhone Mirroring by hand (1 min).** Unlock the phone, keep it nearby and locked, open the
+   iPhone Mirroring app and wait for the mirrored Home Screen.
+4. **First contact (3 min).** With the mirrored phone on its Home Screen:
+   ```bash
+   .venv/bin/python scripts/mac/iphone_first_contact.py --allow-iphone-mirror
+   ```
+   It prints one PASS or FAIL line each for: the window exists with bundle id
+   `com.apple.ScreenContinuity`; its frame and scale read; one approved tap on a harmless target
+   (`Clock`, or `--target <app>`) changes the picture within 1.5 s; `press home` returns to the Home
+   Screen; `open "Weather"` opens it; `open "Wallet"` is refused before any key is sent. Type `yes`
+   at the approval prompt to approve the one tap.
+5. **Start the phone lane (2 min).** In the same user, with the mirrored window visible:
    ```bash
    .venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL" --allow-iphone-mirror
    ```
+   Type the phrase exactly when asked: `I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE`.
+   A non-interactive run or any other answer is refused and nothing starts.
+6. **Try one small task from the cockpit phone (1 min).** "On the phone, open Weather." Every action
+   arrives as an approval on the cockpit phone; deny anything you are not sure about. The phone lane
+   accepts `press home`, `press switcher`, `open "<app name>"` (Spotlight), and `click` on a picture
+   element; `type` is refused on the phone.
+7. **Stop (1 min).** Deny any pending approval, press Ctrl+C in the runner terminal, quit iPhone
+   Mirroring yourself, lock the phone.
 
-   The runner prints the warning and asks for the exact phrase:
-   `I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE`. Type it exactly and press Return.
-   A non-interactive run (no TTY) or any other answer is refused and nothing starts.
-2. Open **iPhone Mirroring** by hand and leave its window visible. The agent finds it by the bundle id
-   `com.apple.ScreenContinuity`; it never launches or quits it.
-3. From the cockpit phone, send a task. Each action arrives as an approval on the cockpit phone; deny
-   anything you are not sure about.
+## What the code enforces (all tested offline or on our own test windows)
 
-## Five sample tasks to try (small, visible, reversible)
+- The mirrored window counts as owned **only** when the runner has `--allow-iphone-mirror`, a person
+  typed the exact phrase at the keyboard, and the window's process has bundle id
+  `com.apple.ScreenContinuity`.
+- **Clicks and keys are posted at the hardware level** (`kCGHIDEventTap`, 60 ms click hold, release
+  built after the hold) because iPhone Mirroring ignores events posted to its process. Every event
+  Mirx posts carries a marker so takeover detection ignores it. Before any event the owned app must
+  be the front app and the point inside the owned window's frame, otherwise it is refused.
+- **Phone keys:** `press home` (Command-1), `press switcher` (Command-2), `press cmd+3` (Spotlight)
+  and `open "<name>"` (Command-3, the name key by key, Return). `open` refuses before any key is sent
+  a name matching banking/wallet/password/payment words, a name longer than 30 characters, or any
+  character other than letters, digits, spaces, `&`, `.` or `-`. The chord table is the hub's
+  `guards.chord_allowed(keys, "iphone")`. `type` stays refused on the phone.
+- **Picture observation only**, one image turn per changed frame (`frames.ChangeGate`).
+- **Every action asks for approval on the cockpit phone** (`always_ask = True`); `replay = False`.
+- **Banking, wallet, password and payment apps are refused by label** and hidden from the picture.
+- `close()` never quits iPhone Mirroring; it only forgets the window.
 
-1. **Open Settings** — "On the phone, open Settings." (one tap; approve once)
-2. **Turn on Bluetooth** — "On the phone, open Settings and turn on Bluetooth."
-3. **Open Messages** — "On the phone, open Messages and read the top conversation title." (no send)
-4. **Scroll the Settings list** — "On the phone, open Settings, scroll down, and tell me what is at the
-   bottom of the list."
-5. **Open Photos** — "On the phone, open Photos and stop on the first screen." (do not delete anything)
+## What is not measured yet
 
-Avoid anything that sends, deletes, pays, signs in, or opens a banking/wallet/password app; those are
-blocked or need your approval each time.
-
-## How to stop at once
-
-1. On the cockpit phone: **deny** the pending approval (nothing runs without it).
-2. On the Mac terminal running the runner: press **Ctrl+C**. The runner stops pulling tasks and calls
-   `close()`, which forgets the mirroring window and does not touch the phone.
-3. Quit **iPhone Mirroring** yourself (Cmd+Q in its window) and lock the phone.
-4. If you started the runner with `--stop-file`, create that file to make it exit cleanly at the next
-   poll instead of Ctrl+C.
-
-## Costs and limits
-
-- Each observation is an image turn: roughly 270 prompt tokens plus 200–400 completion tokens per
-  frame in the earlier synthetic test; a real phone screen may cost more. Change-gated frames
-  (`mirx.agents.frames.ChangeGate`) are used so an unchanged screen sends nothing.
-- Not measured: real phone screen reading, real coordinates on a Retina capture (the code scales PNG
-  pixels to window points using the PNG size), and real clicks through iPhone Mirroring.
+- Real clicks and keys on a real mirrored phone (the hardware path is proven only on our own
+  windows), real phone screen reading, and real coordinates on a Retina capture.
 - If the phone screen is read unreliably, stop and use the Practice Phone (`/phone` on the Practice
   Office) as the demo target instead.

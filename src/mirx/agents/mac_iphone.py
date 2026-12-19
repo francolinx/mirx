@@ -26,6 +26,7 @@ import struct
 
 from ..commands import Command
 from .frames import ChangeGate
+from .guards import chord_allowed
 
 IPHONE_BUNDLE_ID = "com.apple.ScreenContinuity"
 PHRASE = "I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE"
@@ -42,6 +43,27 @@ def phone_app_forbidden(label: str) -> bool:
     """True for an element label that names a banking, wallet, password or payment app."""
     low = (label or "").lower()
     return any(word in low for word in FORBIDDEN_PHONE_WORDS)
+
+
+_APP_NAME = re.compile(r"^[A-Za-z0-9 &.\-]+$")
+MAX_APP_NAME = 30
+PHONE_PRESS = {"home": "cmd+1", "switcher": "cmd+2", "spotlight": "cmd+3"}
+
+
+def phone_open_refusal(name: str) -> str | None:
+    """Why `open "<name>"` on the phone must be refused before any key is sent, or None.
+    Refuses banking/wallet/password/payment app names, names longer than 30 characters, and any
+    character other than letters, digits, spaces, &, . or -."""
+    name = name or ""
+    if not name.strip():
+        return "empty app name"
+    if phone_app_forbidden(name):
+        return f"{name!r} is a banking, wallet, password or payment app"
+    if len(name) > MAX_APP_NAME:
+        return f"app name longer than {MAX_APP_NAME} characters"
+    if not _APP_NAME.match(name):
+        return "app name has characters other than letters, digits, spaces, &, . or -"
+    return None
 
 
 def confirm_iphone_mirror(input_fn=None, print_fn=print, is_tty=None) -> bool:
@@ -176,7 +198,63 @@ class IPhoneMirrorSession:
             raise RuntimeError("refused: no owned iPhone Mirroring window")
         if not (0 <= x <= w["w"] and 0 <= y <= w["h"]):
             raise RuntimeError("refused: the point is outside the iPhone Mirroring window")
-        self.backend.post_click(int(w["pid"]), w["x"] + x, w["y"] + y)
+        pid = int(w["pid"])
+        hw = getattr(self.backend, "hardware_click", None)
+        if hw is not None:
+            # Part F1: iPhone Mirroring ignores clicks posted to its process; post at the HID tap
+            # after confirming the mirrored window is frontmost and the point is inside its frame.
+            hw(pid, w["x"] + x, w["y"] + y, frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+        else:
+            self.backend.post_click(pid, w["x"] + x, w["y"] + y)
+
+    def _owned_target(self) -> dict:
+        if not self.owned:
+            self.discover()
+        w = self.owned.get(self.last_window if self.last_window in self.owned else next(iter(self.owned), None))
+        if w is None:
+            raise RuntimeError("refused: no owned iPhone Mirroring window")
+        return w
+
+    def _send_key(self, keycode: int, flags: int = 0) -> None:
+        w = self._owned_target()
+        pid = int(w["pid"])
+        hw = getattr(self.backend, "hardware_key", None)
+        if hw is not None:
+            hw(pid, keycode, flags, owned=True)
+        else:
+            self.backend.post_key(pid, keycode, flags)
+
+    def _press(self, keys: str) -> None:
+        """`press home` (Command-1), `press switcher` (Command-2), or an allowed phone chord."""
+        from .mac_ax import chord_key
+        keys = (keys or "").strip().lower()
+        keys = PHONE_PRESS.get(keys, keys)
+        if not chord_allowed(keys, "iphone"):
+            raise RuntimeError(f"refused: {keys!r} is not allowed on the phone (home, switcher or cmd+3)")
+        kc = chord_key(keys)
+        if kc is None:
+            raise RuntimeError(f"refused: unsupported phone key {keys!r}")
+        self._send_key(kc[0], kc[1])
+
+    def _open_app(self, name: str) -> None:
+        """Spotlight (Command-3), the app name typed key by key, Return. Refused before any key
+        is sent for forbidden, too-long or malformed names."""
+        from .mac_ax import text_key
+        reason = phone_open_refusal(name)
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        if not chord_allowed("cmd+3", "iphone") or not chord_allowed("return", "iphone"):
+            raise RuntimeError("refused: phone chords are not allowed")
+        keys = []
+        for ch in name:
+            tk = text_key(ch)
+            if tk is None:
+                raise RuntimeError(f"refused: cannot type {ch!r} on the phone")
+            keys.append(tk)
+        self._press("cmd+3")
+        for kc, flags in keys:
+            self._send_key(kc, flags)
+        self._press("return")
 
     def act(self, cmd: Command) -> None:
         v = cmd.verb
@@ -191,6 +269,14 @@ class IPhoneMirrorSession:
             x, y = self._point(label)
             self.click(x, y)
             return
+        if v == "press":
+            self._press(cmd.target or "")
+            return
+        if v == "open":
+            self._open_app(cmd.target or "")
+            return
+        if v == "type":
+            raise RuntimeError("refused: type is not allowed on the phone; use open \"<app name>\"")
         raise RuntimeError(f"refused: iPhone Mirroring is picture-only; {v!r} is not available")
 
     def reset(self) -> None:

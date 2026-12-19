@@ -68,7 +68,7 @@ def observe_image(router: Router, png_bytes: bytes, *, task_id: str | None = Non
     return parse_screen(res.text)
 
 
-# ---------- D1: one pointing call ----------
+# ---------- D1: one pointing call (streamed), D2: two locates agree, D3: closer look ----------
 
 LOCATE_SYSTEM = (
     "You find one named target on a screenshot. Reply with ONE small JSON object and nothing else, "
@@ -85,20 +85,8 @@ def _grid_int(v) -> int | None:
     return max(0, min(1000, int(round(v))))
 
 
-def parse_locate(text: str) -> dict:
-    """Read the first complete JSON object in a reply and return exactly one of the four shapes.
-    Anything unreadable or out of shape is {"not_found": True}."""
-    dec = json.JSONDecoder()
-    data = None
-    for i, ch in enumerate(text or ""):
-        if ch == "{":
-            try:
-                data, _ = dec.raw_decode(text[i:])
-                break
-            except Exception:  # noqa: BLE001 - keep looking for a complete object
-                continue
-    if not isinstance(data, dict):
-        return {"not_found": True}
+def _shape(data: dict) -> dict:
+    """Validate one decoded object into exactly one of the four answer shapes."""
     if data.get("not_found"):
         return {"not_found": True}
     box = data.get("box")
@@ -123,19 +111,166 @@ def parse_locate(text: str) -> dict:
     return {"not_found": True}
 
 
+def _candidate(buf: str):
+    """None while no complete JSON object has arrived; its shape once one has."""
+    dec = json.JSONDecoder()
+    i = 0
+    while True:
+        i = buf.find("{", i)
+        if i < 0:
+            return None
+        try:
+            data, _ = dec.raw_decode(buf[i:])
+        except Exception:  # noqa: BLE001 - incomplete object: wait for more chunks
+            i += 1
+            continue
+        return _shape(data) if isinstance(data, dict) else {"not_found": True}
+
+
+def parse_locate(text: str) -> dict:
+    """Read the first complete JSON object in a reply and return exactly one of the four shapes.
+    Anything unreadable or out of shape is {"not_found": True}."""
+    out = _candidate(text or "")
+    return out if out is not None else {"not_found": True}
+
+
+def point_of(answer: dict) -> tuple[float, float] | None:
+    """One representative point on the 0..1000 grid (box centre, drag start, or the point)."""
+    if not answer or answer.get("not_found"):
+        return None
+    if "box" in answer:
+        b = answer["box"]
+        return ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0)
+    if "start" in answer:
+        return (answer["start"]["x"], answer["start"]["y"])
+    if "x" in answer:
+        return (answer["x"], answer["y"])
+    return None
+
+
+def point_px(answer: dict, size: tuple[int, int]) -> tuple[int, int] | None:
+    p = point_of(answer)
+    if p is None:
+        return None
+    w, h = size
+    return (max(0, min(w - 1, int(round(p[0] / 1000.0 * w)))),
+            max(0, min(h - 1, int(round(p[1] / 1000.0 * h)))))
+
+
+def half_png(png: bytes) -> bytes | None:
+    """The picture at half size (C1 picture retry), or None when it cannot be made."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        img = Image.open(BytesIO(png))
+        w, h = img.size
+        if w < 16 or h < 16:
+            return None
+        small = img.resize((max(1, w // 2), max(1, h // 2)))
+        buf = BytesIO()
+        small.save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _ask(router: Router, png: bytes, target: str, task_id: str | None, deadline_s: float | None) -> dict:
+    from ..router import DeadlineMissed
+    for attempt in (0, 1):
+        img = png if attempt == 0 else half_png(png)
+        if img is None:
+            break
+        b64 = base64.b64encode(img).decode()
+        messages = [{"role": "system", "content": LOCATE_SYSTEM},
+                    {"role": "user", "content": [
+                        {"type": "text", "text": f"Find: {target}"},
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
+        try:
+            out = router.stream_json(messages, _candidate, task_id=task_id, label="locate", deadline_s=deadline_s,
+                                     max_tokens=120, reasoning_effort="low")
+            return out if out is not None else {"not_found": True}
+        except DeadlineMissed:
+            if attempt == 0 and deadline_s is not None:
+                continue                  # C1: retry once at half size; the late answer is thrown away
+            raise
+    raise DeadlineMissed("locate: no answer")
+
+
+def _map_back(answer: dict, crop: tuple[int, int, int, int], full: tuple[int, int]) -> dict:
+    cx0, cy0, cw, ch = crop
+    W, H = full
+
+    def mx(v):
+        return max(0, min(1000, int(round((cx0 + v / 1000.0 * cw) / W * 1000))))
+
+    def my(v):
+        return max(0, min(1000, int(round((cy0 + v / 1000.0 * ch) / H * 1000))))
+
+    if answer.get("not_found"):
+        return {"not_found": True}
+    if "box" in answer:
+        b = answer["box"]
+        return {"box": [mx(b[0]), my(b[1]), mx(b[2]), my(b[3])]}
+    if "start" in answer:
+        return {"start": {"x": mx(answer["start"]["x"]), "y": my(answer["start"]["y"])},
+                "end": {"x": mx(answer["end"]["x"]), "y": my(answer["end"]["y"])}}
+    return {"x": mx(answer["x"]), "y": my(answer["y"])}
+
+
+SMALL_TARGET = 25      # 2.5% of the 1000 grid side
+
+
 def locate(router: Router, png: bytes, target: str, *, task_id: str | None = None,
-           deadline_s: float = 6.0) -> dict:
-    """Part D1: one image call through `auto` says WHERE the named target is, on a 0 to 1000 grid.
+           deadline_s: float | None = 6.0, _depth: int = 0) -> dict:
+    """Part D1: one streamed image call through `auto` says WHERE the named target is, on a 0 to 1000
+    grid; returns as soon as the first complete JSON object arrives. Part D3: when the answer is a box
+    smaller than 2.5% of the picture's side, crop around it, locate again in the crop and map back.
     Returns exactly one of {"x","y"}, {"box"}, {"start","end"} or {"not_found": True}."""
     from ..router import DeadlineMissed
-    b64 = base64.b64encode(png).decode()
-    messages = [{"role": "system", "content": LOCATE_SYSTEM},
-                {"role": "user", "content": [
-                    {"type": "text", "text": f"Find: {target}"},
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
     try:
-        res = router.chat("decide", messages, task_id=task_id, label="locate", deadline_s=deadline_s,
-                          max_tokens=120, reasoning_effort="low")
+        out = _ask(router, png, target, task_id, deadline_s)
     except DeadlineMissed:
         return {"not_found": True}
-    return parse_locate(res.text)
+    box = out.get("box")
+    if _depth == 0 and box and ((box[2] - box[0]) < SMALL_TARGET or (box[3] - box[1]) < SMALL_TARGET):
+        try:
+            from io import BytesIO
+            from PIL import Image
+            img = Image.open(BytesIO(png))
+            W, H = img.size
+            px1, py1 = box[0] / 1000.0 * W, box[1] / 1000.0 * H
+            px2, py2 = box[2] / 1000.0 * W, box[3] / 1000.0 * H
+            pad = max(24.0, 0.75 * max(px2 - px1, py2 - py1))
+            x0, y0 = max(0, int(px1 - pad)), max(0, int(py1 - pad))
+            x1, y1 = min(W, int(px2 + pad) + 1), min(H, int(py2 + pad) + 1)
+            if x1 - x0 >= 8 and y1 - y0 >= 8:
+                crop = img.crop((x0, y0, x1, y1))
+                buf = BytesIO()
+                crop.save(buf, format="PNG")
+                again = locate(router, buf.getvalue(), target, task_id=task_id, deadline_s=deadline_s,
+                               _depth=1)
+                return _map_back(again, (x0, y0, x1 - x0, y1 - y0), (W, H))
+        except Exception:  # noqa: BLE001 - no crop possible: keep the first answer
+            pass
+    return out
+
+
+def agree(first: dict, second: dict, tolerance: float = 30.0) -> dict:
+    """Part D2: two independent locates agree only if both found a point within 3% of the grid."""
+    a, b = point_of(first), point_of(second)
+    if a is None or b is None:
+        return {"not_found": True}
+    if abs(a[0] - b[0]) > tolerance or abs(a[1] - b[1]) > tolerance:
+        return {"not_found": True}
+    return second
+
+
+def locate_checked(router: Router, png: bytes, target: str, *, risky: bool = False,
+                   task_id: str | None = None, deadline_s: float = 6.0) -> dict:
+    """Part D1 + D2: one locate; before a risky click (or on an `always_ask` agent) a second,
+    independent locate; if the two disagree by more than 3% of the grid, treat it as not found."""
+    first = locate(router, png, target, task_id=task_id, deadline_s=deadline_s)
+    if not risky:
+        return first
+    second = locate(router, png, target, task_id=task_id, deadline_s=deadline_s)
+    return agree(first, second)

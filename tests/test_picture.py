@@ -75,7 +75,7 @@ def test_picture_mode_reads_the_canvas_and_clicks_by_coordinates(office):
     # a single canvas is captured as the picture, so the model's coordinates are canvas pixels
     url, state = office
     router = ScriptedImageRouter([HOME, SETTINGS, AFTER])
-    agent = BrowserAgent(base_url=url, observe="image", router=router)
+    agent = BrowserAgent(base_url=url, observe="image", router=router, picture_mode="controls")
     try:
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
@@ -100,7 +100,7 @@ def test_picture_mode_reads_the_canvas_and_clicks_by_coordinates(office):
 
 def test_picture_mode_refuses_coordinates_outside_the_page(office):
     url, _ = office
-    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([OUTSIDE]))
+    agent = BrowserAgent(base_url=url, observe="image", picture_mode="controls", router=ScriptedImageRouter([OUTSIDE]))
     try:
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
@@ -125,7 +125,7 @@ def test_text_mode_sees_nothing_readable_on_the_phone_page(office):
 
 def test_picture_mode_open_taps_a_matching_element_label(office):
     url, state = office
-    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([HOME, SETTINGS]))
+    agent = BrowserAgent(base_url=url, observe="image", picture_mode="controls", router=ScriptedImageRouter([HOME, SETTINGS]))
     try:
         agent.act(parse('open "Phone"'))             # Practice Office app name: navigates as usual
         obs = agent.observe()
@@ -143,7 +143,7 @@ def test_picture_mode_open_or_type_cannot_tap_a_delete_control(office):
     url, state = office
     danger = ('{"app": "Messages", "controls": [{"label": "Button: Delete (Zoe)", "x": 110, "y": 170}, '
               '{"label": "Button: Send", "x": 250, "y": 170}], "text": "Messages"}')
-    agent = BrowserAgent(base_url=url, observe="image", router=ScriptedImageRouter([danger]))
+    agent = BrowserAgent(base_url=url, observe="image", picture_mode="controls", router=ScriptedImageRouter([danger]))
     try:
         agent.act(parse('open "Phone"'))
         obs = agent.observe()
@@ -164,7 +164,7 @@ def test_picture_mode_open_or_type_cannot_tap_a_delete_control(office):
 def test_live_mode_streams_frames_during_a_task(office):
     url, state = office
     router = ScriptedImageRouter([HOME, SETTINGS, SETTINGS])
-    agent = BrowserAgent(base_url=url, observe="image", router=router)
+    agent = BrowserAgent(base_url=url, observe="image", router=router, picture_mode="controls")
     try:
         agent.act(parse('open "Phone"'))
         live = agent.start_live(task_id="t-live")
@@ -229,7 +229,7 @@ class SwitchRouter:
 def test_live_mode_observation_is_fresh_after_scroll(office):
     url, state = office
     router = SwitchRouter()
-    agent = BrowserAgent(base_url=url, observe="image", router=router)
+    agent = BrowserAgent(base_url=url, observe="image", router=router, picture_mode="controls")
     try:
         agent.act(parse('open "Phone"'))
         live = agent.start_live(task_id="t-scroll")

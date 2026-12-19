@@ -61,6 +61,10 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=10)
     ap.add_argument("--port", type=int, default=8820)
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--eager", action="store_true",
+                    help="part B1: the scripted recogniser also emits interim partials on a stated timeline "
+                         "(partial 1 at -1.50 s, the full sentence as an interim at -1.20 s, final at 0)")
+    ap.add_argument("--section", default=None)
     args = ap.parse_args()
     load_dotenv()
     token = fleet_token()
@@ -107,6 +111,13 @@ def main() -> int:
                 http("POST", office + "/api/reset", headers=CHECKER)
                 intent = f"In the Sheet, enter {i + 3} in cell C3."
                 page.click("#micBtn")
+                if args.eager:
+                    # stated timeline: partial 1 ("In the", two words: no prepare) at -1.50 s, the full sentence as
+                    # an interim at -1.20 s, final at 0 (the prepare timer fires 300 ms after it, at -0.90 s)
+                    page.evaluate("__emit([{t: 'In the', final: false}])")
+                    page.wait_for_timeout(300)
+                    page.evaluate("t => __emit([{t: t, final: false}])", intent)
+                    page.wait_for_timeout(1200)
                 page.evaluate("t => __emit([{t: t, final: true}])", intent)
                 t_speech = page.evaluate("window.__emitTime") / 1000.0
                 tid = None
@@ -132,12 +143,19 @@ def main() -> int:
                     tm = r.get("timing") or {}
                     if tm.get("t_first_action"):
                         t_action = tm["t_first_action"]
+                notes = [r.get("note") for r in led]
+                used = "prepared_used" in notes
+                discarded = "prepared_discarded" in notes
                 state = http("GET", office + "/api/state", headers=CHECKER)
                 ok = bool(status == "done" and state["sheet"]["cells"].get("C3") == str(i + 3))
                 ms = (t_action - t_speech) * 1000 if t_action else None
-                records.append({"intent": intent, "status": status, "ok": ok, "ms": ms})
-                print(f"  {i + 1}/{args.runs} {status:7} ok={ok} end-of-speech -> first action = "
-                      f"{ms:.0f} ms" if ms is not None else f"  {i + 1}/{args.runs} no first action")
+                records.append({"intent": intent, "status": status, "ok": ok, "ms": ms,
+                                "used": used, "discarded": discarded})
+                if ms is not None:
+                    print(f"  {i + 1}/{args.runs} {status:7} ok={ok} end-of-speech -> first action = {ms:.0f} ms", flush=True)
+                else:
+                    print(f"  {i + 1}/{args.runs} {status:7} ok={ok} no first action (prepared used={used} discarded={discarded})",
+                          flush=True)
                 time.sleep(0.4)
             page.wait_for_timeout(800)
             shown = page.inner_text("#tasks") if page.query_selector("#tasks") else ""
@@ -146,18 +164,29 @@ def main() -> int:
         good = [r["ms"] for r in records if r["ok"] and r["ms"] is not None]
         med = statistics.median(good) if good else None
         p90 = sorted(good)[min(len(good) - 1, int(round(0.9 * (len(good) - 1))))] if good else None
+        used_n = sum(1 for r in records if r["used"])
+        wasted_n = sum(1 for r in records if r["discarded"])
+        cond = ("with eager start (part B1): interim partials at -1.50 s and the full sentence as an interim at -1.20 s, "
+                "final at 0 (the prepare timer fires at -0.90 s)"
+                if args.eager else "without eager start (final transcript only, no partials)")
+        section = args.section or ("Time to first action from the end of speech (voice, "
+                                   + ("eager start B1)" if args.eager else "no eager start)"))
         body = "\n".join([
-                f"Command: `.venv\\Scripts\\python.exe scripts\\voice_first_action.py --runs {args.runs}` on the Windows laptop, "
+                f"Command: `.venv\\Scripts\\python.exe scripts\\voice_first_action.py --runs {args.runs}"
+                + (" --eager" if args.eager else "") + f"` on the Windows laptop, "
                 f"{date.today().isoformat()}, live `auto`. Scripted speech recognizer in the cockpit (Live voice on; the real "
-                f"microphone is Franco's to try). Each run: the final transcript of `In the Sheet, enter N in cell C3.` arrives in "
-                f"the cockpit (t_end_of_speech, recorded in the page) and the cockpit sends the task at once; t_first_action comes "
-                f"from the dispatcher ledger. Time = t_first_action - t_end_of_speech.", "",
-                "| Success | Runs | Median ms | p90 ms | Target |", "| --- | --- | --- | --- | --- |",
-                f"| {sum(r['ok'] for r in records)}/{len(records)} | {len(good)} measured | {med:.0f} | {p90:.0f} | under 1000 ms |"])
+                f"microphone is Franco's to try); {cond}. Each run: the final transcript of `In the Sheet, enter N in cell C3.` "
+                f"arrives in the cockpit (t_end_of_speech, recorded in the page) and the cockpit sends the task at once; "
+                f"t_first_action comes from the dispatcher ledger. Time = t_first_action - t_end_of_speech.", "",
+                "| Success | Runs | Median ms | p90 ms | Prepares used | Calls wasted (discarded) | Target |",
+                "| --- | --- | --- | --- | --- | --- | --- |",
+                f"| {sum(r['ok'] for r in records)}/{len(records)} | {len(good)} measured | "
+                + (f"{med:.0f} | {p90:.0f} | " if good else "not measured | not measured | ")
+                + f"{used_n}/{len(records)} | {wasted_n} | under 1000 ms |"])
         print("\n" + body)
         if not args.no_write:
-            write_section(ROOT / "docs" / "RESULTS.md", "Time to first action from the end of speech (voice)", body)
-            print("wrote docs/RESULTS.md section 'Time to first action from the end of speech (voice)'")
+            write_section(ROOT / "docs" / "RESULTS.md", section, body)
+            print(f"wrote docs/RESULTS.md section {section!r}")
         return 0 if all(r["ok"] for r in records) else 1
     finally:
         stop_file.write_text("stop", encoding="ascii")

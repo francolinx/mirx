@@ -242,7 +242,7 @@ class MacAgent:
     _sleep = staticmethod(time.sleep)          # tests replace it to run without real waits
 
     def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, backend=None, router=None,
-                 observe: str = "text", live_enabled: bool = True):
+                 observe: str = "text", live_enabled: bool = True, picture_mode: str = "controls"):
         if backend is None:                      # an injected backend (offline tests) needs no macOS
             if not _is_macos():
                 raise RuntimeError("MacAgent runs only on macOS with PyObjC installed")
@@ -253,8 +253,11 @@ class MacAgent:
                 raise RuntimeError("MacAgent needs PyObjC (ApplicationServices, Quartz, AppKit)") from exc
         if observe not in ("text", "image"):
             raise ValueError("observe must be 'text' or 'image'")
+        if picture_mode not in ("controls", "one_call"):
+            raise ValueError("picture_mode must be 'controls' or 'one_call'")
         self.backend = backend
         self.observe_mode = observe              # "image": picture mode / live stream (no AX text)
+        self.picture_mode = picture_mode         # "one_call": hub PicturePlanner + locate() (D1-D3)
         self.router = router                     # needed for picture mode and live mode
         self.live_enabled = live_enabled
         self._live = None                        # frames.LiveStream while a task runs
@@ -264,6 +267,7 @@ class MacAgent:
         self._ref_labels: dict[str, str] = {}    # picture-mode refs -> "Role: label at (x, y)"
         self._picture_png: bytes | None = None
         self._picture_wid: int | None = None
+        self._picture_size: tuple[int, int] = (0, 0)
         self.allowed_apps = set(allowed_apps)
         self.owned: dict[int, str] = {}          # window id -> app name, windows we launched
         self.allowed_pids: set[int] = set()
@@ -348,6 +352,7 @@ class MacAgent:
         self._sleep(0.05)
         if name == "Calculator":
             self._clear_calculator(self._win_els[wids[-1]])   # macOS restores the last display
+            self._basic_calculator(pid)                        # and the last keypad mode (View -> Basic)
         return self._active
 
     def _clear_calculator(self, win_el) -> None:
@@ -368,8 +373,43 @@ class MacAgent:
                     return found
             return None
 
+        # The window's AX tree can appear a moment after the CGWindowID does: poll briefly.
+        end = time.time() + 0.8
         button = find(win_el)
+        while button is None and time.time() < end:
+            self._sleep(0.02)
+            button = find(win_el)
         if button is not None and backend.perform(button, "AXPress"):
+            self._sleep(0.05)
+
+    def _basic_calculator(self, pid: int) -> None:
+        """Put the owned Calculator back in Basic mode (View -> Basic) so its keypad is the same on
+        every launch: macOS restores the last mode (Scientific/Programmer) from the previous session."""
+        backend = self.backend
+        try:
+            menu = backend.attr(backend.app_element(pid), "AXMenuBar")
+        except Exception:
+            menu = None
+
+        def find(el, depth: int = 0):
+            if el is None or depth > 5:
+                return None
+            if str(backend.attr(el, "AXRole") or "") == "AXMenuItem" and \
+                    str(backend.attr(el, "AXTitle") or "") == "Basic":
+                return el
+            for child in backend.attr(el, "AXChildren") or []:
+                found = find(child, depth + 1)
+                if found is not None:
+                    return found
+            return None
+
+        end = time.time() + 0.5
+        item = find(menu)
+        while item is None and time.time() < end:
+            self._sleep(0.02)
+            item = find(menu)
+        if item is not None:
+            backend.perform(item, "AXPress")
             self._sleep(0.05)
 
     @staticmethod
@@ -534,6 +574,44 @@ class MacAgent:
                               "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
             self._live = None
 
+    def _observe_picture_one_call(self) -> dict:
+        """One-call picture step (D1): the owned window's PNG and its pixel size. No model call
+        here; the hub's PicturePlanner makes the one call per step (locate() for a named target)."""
+        wid = self._picture_window()
+        if wid is None:
+            return {"app": "Desktop", "picture": True, "elements": {}, "text": "", "size": [0, 0], "png": None}
+        png = self.backend.capture_window(wid)
+        size = _png_size(png) if png else None
+        if not png or not size or size[0] <= 0:
+            return {"app": self.owned.get(wid, "Mac"), "picture": True, "elements": {}, "text": "",
+                    "size": [0, 0], "png": None}
+        self._picture_png, self._picture_wid, self._picture_size = png, wid, size
+        return {"app": self.owned.get(wid, "Mac"), "picture": True, "elements": {}, "text": "",
+                "size": [size[0], size[1]], "png": png}
+
+    _PAIR = re.compile(r"^\s*(-?\d+)\s*,\s*(-?\d+)\s*$")
+
+    def _picture_pair(self, text: str) -> tuple[int, float, float]:
+        """Picture pixel coordinates "x,y" (0 <= x < W, 0 <= y < H) -> owned window and window-relative
+        point in points (Retina: scale by window width / PNG width)."""
+        m = self._PAIR.match(text or "")
+        if not m:
+            raise RuntimeError(f"refused: {text!r} is not a picture coordinate pair x,y")
+        px, py = int(m.group(1)), int(m.group(2))
+        W, H = self._picture_size
+        if not W or not H or self._picture_wid is None or not self.is_allowed(self._picture_wid):
+            raise RuntimeError("refused: no picture of an owned window yet")
+        if not (0 <= px < W and 0 <= py < H):
+            raise RuntimeError(f"refused: coordinates ({px},{py}) are outside the picture; pick a control from the current picture")
+        wid = self._picture_wid
+        win_el = self._win_els.get(wid)
+        frame = self.backend.frame(win_el) if win_el is not None else None
+        if frame is None or frame[2] <= 0 or frame[3] <= 0:
+            raise RuntimeError("refused: cannot read the owned window's frame")
+        scale_x = frame[2] / float(W)
+        scale_y = frame[3] / float(H)
+        return wid, px * scale_x, py * scale_y
+
     def _observe_image(self) -> dict:
         """Picture mode: a PNG of the owned window -> change gate -> at most one observe_image call
         (through the router, `auto`). In live mode the newest streamed observation taken after the
@@ -594,6 +672,27 @@ class MacAgent:
                 scale = frame[2] / float(size[0])
         return wid, px * scale, py * scale
 
+    def _act_picture_one_call(self, cmd: Command) -> None:
+        """One-call picture commands (D1-D3): `click X,Y` (and send/delete) use pixel coordinates in
+        the last picture, converted to the owned window and clicked with the hardware-level click."""
+        v = cmd.verb
+        if v == "wait":
+            self._sleep(float(cmd.target or 1))
+            return
+        if v in ("done", "scroll"):
+            return
+        if v == "open":
+            self.launch(cmd.target or "", cmd.text or None)
+            self._last_action_at = time.time()
+            return
+        if v in ("click", "send", "delete", "pay"):
+            wid, x, y = self._picture_pair(cmd.target or "")
+            self.click_at(wid, x, y)          # hardware click: front app + frame + hold checked
+            self._last_action_at = time.time()
+            self._sleep(0.25)
+            return
+        raise RuntimeError(f"refused: picture mode only supports click X,Y (and send/delete); {v!r} is not available")
+
     def _act_picture(self, cmd: Command) -> None:
         v = cmd.verb
         if v == "wait":
@@ -624,6 +723,8 @@ class MacAgent:
 
     def observe(self) -> dict:
         if self.observe_mode == "image":
+            if self.picture_mode == "one_call":
+                return self._observe_picture_one_call()
             return self._observe_image()
         backend = self.backend
         prev_sheet = self._sheet_el
@@ -693,7 +794,10 @@ class MacAgent:
             if menu is not None:
                 mt = self._dump(menu, 0, 4, 80)
                 if mt is not None:
-                    tree["children"] = list(tree.get("children") or []) + list(mt.get("children") or [])
+                    # Only the top-level menus (names, no submenus): the full menu tree (~100 items)
+                    # crowds the document elements and the text out of the planner's view.
+                    tops = [dict(node, children=[]) for node in list(mt.get("children") or [])[:12]]
+                    tree["children"] = list(tree.get("children") or []) + tops
         tree["app"] = app
         refs = {}
         obs = tree_to_elements(tree, max_elements=120, refs=refs)
@@ -701,6 +805,19 @@ class MacAgent:
             role = obs["elements"][ref].split(":", 1)[0]
             self._refs[ref] = (wid, el, role)
             self._ref_frames[ref] = backend.frame(el)
+        if app == "TextEdit":
+            # Present the active document plainly: its name, and its full text (the element label
+            # cuts the textbox value at 60 chars) or that it is an empty new document.
+            title = _clean((obs["text"] or "").splitlines()[0]) if obs["text"] else ""
+            content = ""
+            for ref, el in refs.items():
+                if obs["elements"].get(ref, "").startswith("Textbox"):
+                    content = _clean(_scalar(backend.attr(el, "AXValue")) or "")
+                    break
+            if content:
+                obs["text"] = f"{title or 'Untitled'}\nDocument text: {content[:1500]}"
+            else:
+                obs["text"] = f"{title or 'Untitled'}\n(empty document: type the note into the Textbox, then press cmd+s)"
         if app == "Calculator":
             # Real Calculator names its keys by word ("Add", "Equals"); show the symbol too.
             for ref, label in list(obs["elements"].items()):
@@ -746,7 +863,10 @@ class MacAgent:
 
     def act(self, cmd: Command) -> None:
         if self.observe_mode == "image":
-            self._act_picture(cmd)
+            if self.picture_mode == "one_call":
+                self._act_picture_one_call(cmd)
+            else:
+                self._act_picture(cmd)
             return
         v = cmd.verb
         if v == "open":
@@ -863,7 +983,12 @@ class MacAgent:
         if pid is None:
             raise RuntimeError("refused: the owned window has no process behind it")
         backend.activate(pid)
-        backend.post_click(pid, wx + px, wy + py)
+        hw = getattr(backend, "hardware_click", None)
+        if hw is not None:
+            # Hardware-level click (part F1): confirms front app and frame, holds, releases.
+            hw(pid, wx + px, wy + py, frame=frame, owned=self.is_allowed(window_id))
+        else:
+            backend.post_click(pid, wx + px, wy + py)
 
     def _set_text(self, el, pid: int, text: str) -> None:
         """Set a text field's value directly (literal text), else post unicode events to the process."""

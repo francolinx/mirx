@@ -35,6 +35,50 @@ _SHIFTED = {"+": "=", "*": "8", "(": "9", ")": "0", "%": "5", "_": "-", ":": ";"
             "@": "2", "#": "3", "$": "4", "^": "6", "&": "7"}
 
 
+# Every event Mirx posts carries this tag in kCGEventSourceUserData so takeover detection can
+# ignore our own synthetic input (the tag is a marker only; it never encodes a key or a location).
+MIRX_EVENT_TAG = 0x4D495258          # "MIRX"
+SOURCE_USER_DATA_FIELD = 42          # kCGEventSourceUserData
+DEFAULT_HOLD_MS = 60
+
+
+def front_refusal(*, owned: bool, pid: int, front_pid: int | None) -> str | None:
+    """Why a hardware-level event must be refused, or None. Hardware events land wherever the
+    front app is, so only an owned window whose app is the front app may receive them."""
+    if not owned:
+        return "window was not launched by this agent"
+    if front_pid is None or int(front_pid) != int(pid):
+        return "the owned app is not the front app"
+    return None
+
+
+def hardware_click_refusal(*, owned: bool, pid: int, front_pid: int | None, x: float, y: float,
+                           frame: tuple[float, float, float, float] | None) -> str | None:
+    """Why a hardware-level click must be refused, or None when it may be posted.
+    A hardware click lands wherever the front app is, so it is allowed only on a window this
+    agent owns, whose app is the front app, with the point inside that window's frame."""
+    reason = front_refusal(owned=owned, pid=pid, front_pid=front_pid)
+    if reason is not None:
+        return reason
+    if frame is None or frame[2] <= 0 or frame[3] <= 0:
+        return "cannot read the owned window's frame"
+    wx, wy, ww, wh = frame
+    if not (wx <= float(x) <= wx + ww and wy <= float(y) <= wy + wh):
+        return "the point is outside the owned window's frame"
+    return None
+
+
+def text_key(ch: str) -> tuple[int, int] | None:
+    """(keycode, Quartz flags) for one character of an app name typed into Spotlight, or None.
+    Only characters the phone open guard allows reach this (letters, digits, space, & . -)."""
+    if ch == " ":
+        return KEYCODES["space"], 0
+    if len(ch) == 1 and ch.isalpha() and ch.isupper():
+        k = KEYCODES.get(ch.lower())
+        return (k, _MOD_FLAGS["shift"]) if k is not None else None
+    return chord_key(ch)
+
+
 def chord_key(keys: str) -> tuple[int, int] | None:
     """(keycode, Quartz flags) for a key or chord, or None if any part is unknown.
     Callers must check `guards.chord_allowed(keys, "mac")` first."""
@@ -106,6 +150,14 @@ class PyObjCBackend:
             return str(app.bundleIdentifier() or "") if app is not None else ""
         except Exception:
             return ""
+
+    def front_pid(self) -> int | None:
+        """The process id of the frontmost application (NSWorkspace), or None if unreadable."""
+        try:
+            app = self.AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
+            return int(app.processIdentifier()) if app is not None else None
+        except Exception:
+            return None
 
     def activate(self, pid: int) -> None:
         try:
@@ -287,6 +339,16 @@ class PyObjCBackend:
             return None
 
     # ---------- events (posted to the owned process only) ----------
+    def _tag(self, ev) -> None:
+        """Mark an event Mirx posts so takeover detection can ignore it."""
+        if ev is None:
+            return
+        try:
+            field = getattr(self.Q, "kCGEventSourceUserData", SOURCE_USER_DATA_FIELD)
+            self.Q.CGEventSetIntegerValueField(ev, field, MIRX_EVENT_TAG)
+        except Exception:
+            pass
+
     def post_key(self, pid: int, keycode: int, flags: int = 0) -> None:
         for down in (True, False):
             ev = self.Q.CGEventCreateKeyboardEvent(None, int(keycode), down)
@@ -294,6 +356,7 @@ class PyObjCBackend:
                 return
             if flags:
                 self.Q.CGEventSetFlags(ev, int(flags))
+            self._tag(ev)
             self.Q.CGEventPostToPid(int(pid), ev)
             time.sleep(0.02)
 
@@ -305,6 +368,7 @@ class PyObjCBackend:
                 ev = self.Q.CGEventCreateKeyboardEvent(None, 0, down)
                 if ev is not None:
                     self.Q.CGEventKeyboardSetUnicodeString(ev, len(chunk), chunk)
+                    self._tag(ev)
                     self.Q.CGEventPostToPid(int(pid), ev)
             time.sleep(0.01)
 
@@ -312,5 +376,75 @@ class PyObjCBackend:
         for kind in (self.Q.kCGEventLeftMouseDown, self.Q.kCGEventLeftMouseUp):
             ev = self.Q.CGEventCreateMouseEvent(None, kind, (float(x), float(y)), self.Q.kCGMouseButtonLeft)
             if ev is not None:
+                self._tag(ev)
                 self.Q.CGEventPostToPid(int(pid), ev)
             time.sleep(0.03)
+
+    def hardware_click(self, pid: int, x: float, y: float, *, frame=None, owned: bool = True,
+                       hold_ms: int = DEFAULT_HOLD_MS) -> None:
+        """Part F1: a real hardware-level left click at global screen point (x, y).
+
+        iPhone Mirroring ignores clicks posted to its process, so this posts at kCGHIDEventTap:
+        activate the owned app, confirm it is the front app and the point is inside the owned
+        window's frame (otherwise refuse), move, press, hold, build the release after the hold so
+        its timestamp shows the hold, release. Every event carries MIRX_EVENT_TAG."""
+        reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason is None and self.front_pid() != int(pid):
+            self.activate(pid)
+            end = time.time() + 0.6
+            while time.time() < end and self.front_pid() != int(pid):
+                time.sleep(0.01)
+            reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        Q = self.Q
+        tap = Q.kCGHIDEventTap
+        button = Q.kCGMouseButtonLeft
+
+        def make(kind):
+            ev = Q.CGEventCreateMouseEvent(None, kind, (float(x), float(y)), button)
+            self._tag(ev)
+            return ev
+
+        move = make(Q.kCGEventMouseMoved)
+        if move is not None:
+            Q.CGEventPost(tap, move)
+        time.sleep(0.01)
+        down = make(Q.kCGEventLeftMouseDown)
+        if down is None:
+            raise RuntimeError("refused: could not build the mouse-down event")
+        Q.CGEventPost(tap, down)
+        time.sleep(max(0.0, hold_ms / 1000.0))
+        up = make(Q.kCGEventLeftMouseUp)        # built after the hold: its timestamp is now
+        if up is not None:
+            Q.CGEventPost(tap, up)
+
+    def hardware_key(self, pid: int, keycode: int, flags: int = 0, *, owned: bool = True,
+                     hold_ms: int = 30) -> None:
+        """Part F2: a hardware-level key press (down, short hold, up) at kCGHIDEventTap, only when
+        the owned app is the front app. Used by the phone lane (iPhone Mirroring ignores events
+        posted to its process). Every event carries MIRX_EVENT_TAG."""
+        reason = front_refusal(owned=owned, pid=pid, front_pid=self.front_pid())
+        if reason is None and self.front_pid() != int(pid):
+            self.activate(pid)
+            end = time.time() + 0.6
+            while time.time() < end and self.front_pid() != int(pid):
+                time.sleep(0.01)
+            reason = front_refusal(owned=owned, pid=pid, front_pid=self.front_pid())
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        Q = self.Q
+        tap = Q.kCGHIDEventTap
+        for down in (True, False):
+            ev = Q.CGEventCreateKeyboardEvent(None, int(keycode), down)
+            if ev is None:
+                continue
+            # Key-down carries the modifiers; key-up clears them (a key-up with modifiers set can
+            # leave the session's modifier state stuck, breaking later typing).
+            Q.CGEventSetFlags(ev, int(flags) if down else 0)
+            self._tag(ev)
+            Q.CGEventPost(tap, ev)
+            if down:
+                time.sleep(max(0.0, hold_ms / 1000.0))
+            else:
+                time.sleep(0.01)
