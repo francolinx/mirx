@@ -3,6 +3,20 @@
 - Session (Day 3, hub): started 2026-12-18 06:30 EST; **stop time Friday 18 December 2026, 8:00 PM Eastern**.
 - Nexus check (`nexus claude status`, 06:30): Claude Code connection **on**, provider Fireworks, model **auto**.
 
+**Resume note (Day 3, 19:30, hub):** everything is on `main` and pushed to `https://github.com/francolinx/mirx`
+(`machine/mac` and `machine/spark` merged as they pushed; both machines still had loops running at the stop time — fetch and
+merge their branches at the start of the next session, answering `REQUESTS.md` in `docs/fleet/status/hub/NOTES_FOR_*.md`).
+Laptop state: **204 passed, 151 skipped** (mac/linux-only tests skip on Windows), demo check PASS on 8865, clean-install PASS
+from a fresh clone earlier. Key numbers: tuning 58/59 on the last two full runs (all 53 text tasks pass; picture p1-p6 flake on
+the scroll tasks), held-out 12/12 on the last run (11/12 or 12/12 across runs; text 10/10 throughout), voice end-of-speech to
+first action 869-973 ms median (scripted recognizer; real microphone is Franco's), instant 171 ms / replay 194 ms, picture
+mode 5/8 vs 0/8 text on the synthetic Practice Phone (7/8 on the Spark), Mac desktop first-action 1,292 ms median (6/6),
+Spark held-out Linux pair 2/2 repeated. Open technical items: picture scroll+delete (p8) and p4/p5 flake under live mode;
+the Windows agent has no live-frame capture (its screens use UIA text); the Mac desktop first action is ~1.3 s (above the
+1 s voice target, which was met on the browser path). The hub loop committed HLOOP01-HLOOP71; the next session should resume
+the loop (merge cycle first, then held-out every third cycle, rubric every fifth) and read `docs/fleet/WITH_FRANCO.md` for
+what is left for Franco.
+
 ## Summary for Franco
 
 **End of Day 3 (hub, Fri 18 Dec, 06:30-20:00):** Mirx is published on `main` at `https://github.com/francolinx/mirx`; the hub
@@ -121,6 +135,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP71 | No new machine commits. | Final verification before the 20:00 stop: **204 passed, 151 skipped**; `demo.ps1 -NoBrowser -Port 8865` -> `demo_check.py` PASS (3 machines; Sheet, Calendar, Notepad save) -> `stop.ps1`; resume note written at the top of this file. | - |
 | HLOOP70 | No new machine commits (in sync with origin). | None. | - |
 | HLOOP69 | Merged machine/spark ffd28d4 (S62-S63: merge HLOOP67, full suite 248 passed / 107 skipped on Linux; held-out Linux pair 2/2, median 12.7 s). | None. | - |
 | HLOOP68 | No new machine commits. | RESULTS summary rows for tuning and held-out refreshed to the latest (live-mode era) runs. | - |
