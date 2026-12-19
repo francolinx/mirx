@@ -1226,3 +1226,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   1305 / 1245.5 / 1313.5 / 1277.5 (14/20, API timeouts) / 1244.5 / **1255.5 ms**.
 - `docs/IPHONE_MIRRORING.md` chore menu updated with the combined rehearsal totals (c1-c6, c8 7/7;
   c7 6/7; c9 6/7; c10 2/7, 2/3 since the home-grid change; hub measured 28/30 as well).
+
+## MLOOP96 — merge e5623bd; cycle green; chores 10/10 (2026-12-19 06:10–06:15 EST)
+
+- Merged `origin/main` at e5623bd. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.80 s); held-out **2/2** (median wall 22.0 s, tokens/task 23148 — slow
+  model turns); chores **10/10**.
