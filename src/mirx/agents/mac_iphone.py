@@ -139,9 +139,11 @@ class IPhoneMirrorSession:
         """Find the iPhone Mirroring window(s) by the bundle id of the owning process."""
         bundle = self.backend.bundle_id
         wins = owned_iphone_windows(self.backend.cg_windows(), bundle)
-        self.owned = {int(w["id"]): {"pid": int(w["pid"]), "x": float(w["x"]), "y": float(w["y"]),
-                                     "w": float(w["w"]), "h": float(w["h"]),
-                                     "label": str(w.get("name") or "iPhone Mirroring")} for w in wins}
+        owned = {int(w["id"]): {"pid": int(w["pid"]), "x": float(w["x"]), "y": float(w["y"]),
+                                "w": float(w["w"]), "h": float(w["h"]),
+                                "label": str(w.get("name") or "iPhone Mirroring")} for w in wins}
+        # largest first: the mirrored phone window is the big one (small helper panels come later)
+        self.owned = dict(sorted(owned.items(), key=lambda kv: kv[1]["w"] * kv[1]["h"], reverse=True))
         return dict(self.owned)
 
     def is_allowed(self, window_id: int) -> bool:

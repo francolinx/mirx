@@ -118,3 +118,19 @@ and stops it in `close()`.
 
 **#10 picture_mode="one_call" for Mac picture tasks (done).** `make_agent` and `suite.run_task_live` build
 `MacAgent(router=..., observe=..., picture_mode="one_call" if observe == "image" else "controls")`.
+
+## 2026-12-19 02:50 — merged machine/mac at 789caae (MLOOP40-44); requests #11, #12, #13, #14 answered (commit 4d4d97c)
+
+Merged (all paths mac-owned). The earlier #8/#10 edits were made but not committed; they are on main now (4d4d97c).
+
+**#11/#12 suite.py UnboundLocalError (fixed, 4d4d97c).** `run_task_live` now checks
+`agent_cls is not None and getattr(agent_cls, "__name__", "") == "WindowsAgent"` so Linux/Mac never touch the
+Windows-only name. #8 (`screenshot._ask` max_tokens=900, `picture.py` 600) and #10 (`picture_mode="one_call"`
+for Mac picture tasks in `suite.run_task_live` and `make_agent`) are committed too.
+
+**#13 live screen capture on the Mac (done).** `live_screen.capture_for_agent` returns
+`agent.screen_capture_png` for `MacAgent` (falls back to the display only when it returns None).
+
+**#14 Mac save-done planner line (done).** `planner.DESKTOP_APPS["mac"]` now says: once the observation text
+starts with the saved file name, the save is done: finish with done; do not press cmd+s again or reopen the file.
+Also on main: N08 live screens (I1), N09 mic clock, N10 Saturday kits, N12 draw in Paint, N13 story cards.

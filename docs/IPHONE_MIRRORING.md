@@ -36,7 +36,7 @@ pops up.
    Accessibility and Screen Recording must both say PASS for that Python.
 2. **Join check (1 min).** With `FLEET_URL` and `FLEET_TOKEN` in `.env` (never print the token):
    ```bash
-   bash scripts/mac/join_check.sh
+   bash scripts/mac/join_check.sh        # runs the hub's scripts/join_fleet_check.py
    ```
    It prints PASS or FAIL for `FLEET_URL`, `FLEET_TOKEN`, runner registration and one dry-run round
    trip (task queued, pulled, result posted). It removes its temporary machine when done.
@@ -47,10 +47,12 @@ pops up.
    .venv/bin/python scripts/mac/iphone_first_contact.py --allow-iphone-mirror
    ```
    It prints one PASS or FAIL line each for: the window exists with bundle id
-   `com.apple.ScreenContinuity`; its frame and scale read; one approved tap on a harmless target
-   (`Clock`, or `--target <app>`) changes the picture within 1.5 s; `press home` returns to the Home
-   Screen; `open "Weather"` opens it; `open "Wallet"` is refused before any key is sent. Type `yes`
-   at the approval prompt to approve the one tap.
+   `com.apple.ScreenContinuity`; its frame and scale read; **five of five** approved taps on a
+   harmless target (`Clock`, or `--target <app>`) each change the picture within 1.5 s; `press
+   home` returns to the Home Screen; `open "Weather"` opens it **three times of three**; the
+   takeover watch ignores Mirx's tagged events and notices untagged input (a running task would
+   pause with `paused_by_user`); `open "Wallet"` is refused before any key is sent. Type `yes` at
+   the approval prompt to approve the taps and opens.
 5. **Start the phone lane (2 min).** In the same user, with the mirrored window visible:
    ```bash
    .venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL" --allow-iphone-mirror

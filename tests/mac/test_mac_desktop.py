@@ -205,3 +205,18 @@ def test_textedit_cmd_n_opens_an_owned_second_window():
         assert any("second doc" in l for l in obs["elements"].values())
     finally:
         agent.close()
+
+
+def test_calculator_launch_resets_to_basic_keypad():
+    """macOS Calculator restores the last keypad mode; launch presses View -> Basic so the keypad
+    is the same every time (the hub conformance matches 'Button: 1' exactly on the Basic keypad)."""
+    agent = MacAgent()
+    try:
+        agent.act(parse('open "Calculator"'))
+        obs = wait_obs(agent, lambda o: any("button: =" in l.lower() for l in o["elements"].values()))
+        labels = [l.lower() for l in obs["elements"].values()]
+        assert any(l == "button: 1" for l in labels)
+        assert not any("10 to the x" in l for l in labels)
+        assert "Display is 0" in obs["text"]
+    finally:
+        agent.close()

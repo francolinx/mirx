@@ -119,3 +119,38 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     without it, so `PicturePlanner` is not selected for Mac picture tasks. Pass
     `picture_mode="one_call"` when `task.observe == "image"` (or add a task field). Meanwhile the
     probe drives `MacAgent(picture_mode="one_call")` directly and it is tested offline.
+
+11. **URGENT (regression on main 1a93b67, hub-owned `src/mirx/evals/suite.py` `run_task_live`).**
+    `if agent_cls is WindowsAgent:` was added in the non-Windows branch, but `WindowsAgent` is only
+    imported in the `else` branch, so every Mac task now fails instantly with
+    `UnboundLocalError: cannot access local variable 'WindowsAgent' where it is not associated with a
+    value` (tuning 0/4, held-out 0/2, 0 tokens; 2026-12-19 00:36 EST). Fix: compare the class name
+    (`getattr(agent_cls, "__name__", "") == "WindowsAgent"`) or import WindowsAgent at module top.
+    Meanwhile Mac tuning/held-out cannot run; the Mac agent itself is unchanged (tests/mac +
+    conformance 124 passed before this merge).
+
+12. **Status check for #8, #10 and #11 against main 143f7e2 (2026-12-19 00:53 EST).**
+    NOTES_FOR_MAC (00:40) says #8 (`screenshot._ask` max_tokens=900) and #10 (`suite.run_task_live`
+    builds `MacAgent(..., picture_mode="one_call" if observe == "image" else "controls")`) are done,
+    but at main 143f7e2 `src/mirx/agents/screenshot.py:190` still has `max_tokens=120` and
+    `src/mirx/evals/suite.py:368` still builds `MacAgent(router=router, observe=task.observe)` with no
+    picture_mode — and the `if agent_cls is WindowsAgent:` line added in d7323fb is still there
+    (UnboundLocalError for every Mac task, item 11). It looks like those edits were not committed to
+    main. Please commit them; Mac tuning/held-out stay blocked until then.
+
+13. **Live screen frames on the Mac (part I1, hub-owned `src/mirx/live_screen.py` `capture_for_agent`).**
+    For `MacAgent` it currently falls through to `screen_png()` (the whole display, which can show
+    other windows). `MacAgent.screen_capture_png()` now returns the PNG of the owned window only
+    (same capture as live mode; safe from the sender thread). Suggest in `capture_for_agent`:
+    `if cls == "MacAgent" and hasattr(agent, "screen_capture_png"): return agent.screen_capture_png`
+    (fall back to `screen_png` when it returns None). Offline test in `tests/mac/test_mac_picture.py`.
+
+14. **Mac planner line: say the save is done when the observation title shows the file name
+    (hub-owned `src/mirx/planner.py` `DESKTOP_APPS["mac"]`).** After a successful save the Mac
+    observation `text:` starts with the saved file name and the document text (e.g.
+    `probe_saved.txt\nDocument text: Mirx note 42`; verified real 2026-12-19 01:05 EST), but in
+    some t54 runs the planner still presses cmd+s three more times (repeat gate) before finishing,
+    making t54 12–23 s. The Windows line already says "Once the window title shows the file name,
+    the save is done: finish with done; do not reopen the file to check it." Adding the same
+    sentence (with "the observation text starts with the saved file name") to the mac line should
+    cut t54 wall time. Mac side already presents the saved name and full document text.

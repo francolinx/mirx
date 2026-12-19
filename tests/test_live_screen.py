@@ -186,3 +186,18 @@ def test_dispatcher_client_posts_frames_and_sees_watching(tmp_path):
         assert c.watching(mid) is True
     finally:
         srv.should_exit = True
+
+def test_mac_agent_live_capture_uses_its_owned_window_capture():
+    from mirx.live_screen import capture_for_agent
+
+    class MacAgent:                       # same class name the hub checks
+        def __init__(self):
+            self.calls = 0
+
+        def screen_capture_png(self):
+            self.calls += 1
+            return b"owned-window-png"
+
+    a = MacAgent()
+    cap = capture_for_agent(a)
+    assert cap() == b"owned-window-png" and a.calls == 1

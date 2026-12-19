@@ -389,11 +389,11 @@ class PyObjCBackend:
         window's frame (otherwise refuse), move, press, hold, build the release after the hold so
         its timestamp shows the hold, release. Every event carries MIRX_EVENT_TAG."""
         reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
-        if reason is None and self.front_pid() != int(pid):
-            self.activate(pid)
-            end = time.time() + 0.6
+        if reason == "the owned app is not the front app":
+            end = time.time() + 1.5
             while time.time() < end and self.front_pid() != int(pid):
-                time.sleep(0.01)
+                self.activate(pid)
+                time.sleep(0.05)
             reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
@@ -425,11 +425,11 @@ class PyObjCBackend:
         the owned app is the front app. Used by the phone lane (iPhone Mirroring ignores events
         posted to its process). Every event carries MIRX_EVENT_TAG."""
         reason = front_refusal(owned=owned, pid=pid, front_pid=self.front_pid())
-        if reason is None and self.front_pid() != int(pid):
-            self.activate(pid)
-            end = time.time() + 0.6
+        if reason == "the owned app is not the front app":
+            end = time.time() + 1.5
             while time.time() < end and self.front_pid() != int(pid):
-                time.sleep(0.01)
+                self.activate(pid)
+                time.sleep(0.05)
             reason = front_refusal(owned=owned, pid=pid, front_pid=self.front_pid())
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")

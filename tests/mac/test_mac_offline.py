@@ -797,3 +797,33 @@ def test_real_save_sheet_picks_the_name_field_not_a_browser_cell():
     assert obs["elements"] == {"#1": "Textbox: Save As = Untitled.txt",
                                "#2": "Button: Cancel", "#3": "Button: Save"}
     assert M._tree_find(tree, identifier="where popup") is not None     # real panel detected
+
+
+def test_textedit_observation_shows_the_full_document_text_and_empty_hint():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    obs = agent.observe()
+    assert "(empty document" in obs["text"]
+    doc = ref(obs, "Textbox:")
+    long_text = "Delivery day: Tuesday. " + "This note is longer than sixty characters so the label cut cannot hide it."
+    agent.act(parse(f'type {doc} "{long_text}"'))
+    obs = agent.observe()
+    assert obs["text"].startswith("Untitled")
+    assert "Document text: " + long_text in obs["text"]
+    assert "Document text" in obs["text"] and len(long_text) > 60
+    agent.close()
+
+
+def test_only_top_level_menu_names_are_added_to_the_observation():
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    pid = next(iter(agent.allowed_pids))
+    backend.apps[pid].menu_bar = FakeEl("AXMenuBar", children=[
+        FakeEl("AXMenuBarItem", title="File", children=[
+            FakeEl("AXMenuItem", title="Save", enabled=False),
+            FakeEl("AXMenuItem", title="Close", enabled=False)])])
+    obs = agent.observe()
+    labels = list(obs["elements"].values())
+    assert "MenuItem: File" in labels
+    assert "MenuItem: Save" not in labels and "MenuItem: Close" not in labels
+    agent.close()

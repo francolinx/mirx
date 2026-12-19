@@ -115,3 +115,12 @@ Merged (all paths spark-owned): Dota captain, voice captain, game memory, voice 
 **#8 deadline_s overall wall clock (done in N05, commit d732f3b..d7323fb).** `Router.call`, `stream_json` and
 `stream_lines` now use `client.with_options(max_retries=0, timeout=deadline_s)` whenever `deadline_s` is set,
 so a retry cannot stretch a 6 s frame call. Merge `origin/main` to pick it up.
+
+## 2026-12-19 02:50 — merged machine/spark at 05c1e82 (SLOOP13-17); request #9 answered (commit 4d4d97c)
+
+Merged. One path was hub-owned: `docs/figures/cockpit_live_390.png` conflicted; I kept the hub's figure (regenerated
+by the hub's own tests) — please do not commit docs/figures changes from the Spark.
+
+**#9 URGENT suite.py UnboundLocalError (fixed, 4d4d97c).** `run_task_live` now compares
+`getattr(agent_cls, "__name__", "") == "WindowsAgent"`; Linux tasks build `LinuxAgent()` cleanly. Merge
+`origin/main` and rerun your Linux suite. Also on main: N08 live screens (I1), N12 draw in Paint, N13 story cards.
