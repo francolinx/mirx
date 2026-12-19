@@ -491,3 +491,15 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   in MLOOP22). Real backend tests: **5 passed**.
 - Tests: `tests/mac/ tests/conformance/` **124 passed**; offline **340 passed, 128 skipped, 21
   deselected** (after merging main 33dcc3b).
+
+## MLOOP27 — Saturday phone kit aligned with checkpoint 2 (2026-12-19 00:45–00:55 EST)
+
+- `scripts/mac/iphone_first_contact.py` now checks the checkpoint 2 pass criteria: 5/5 approved taps
+  on a harmless target change the picture within 1.5 s, `press home` returns to Home Screen,
+  `open "Weather"` opens 3/3, takeover watch ignores tagged Mirx events and notices untagged input
+  (pause path), `open "Wallet"` refused; one approval prompt for the harmless taps/opens.
+- `scripts/mac/join_check.sh` now runs the hub's `scripts/join_fleet_check.py` (one check, no
+  duplicate logic). `docs/IPHONE_MIRRORING.md` updated to match.
+- Verified `scripts/mac/first_action_desktop_mac.py --runs 6` with the runner's takeover watch wired
+  on main: **6/6 succeeded, median ttfa 1472.5 ms, p90 1561 ms**.
+- (Tuning/held-out blocked on hub suite.py fix, REQUESTS item 11.)

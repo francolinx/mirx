@@ -87,35 +87,47 @@ def main() -> int:
         print("Result: FAIL")
         return 1
 
-    # 3. one approved tap on a harmless target changes the picture within 1.5 s
+    # 3. five approved taps on a harmless target each change the picture within 1.5 s (checkpoint 2:
+    #    five of five)
     point = _locate_target(home_png, args.target)
     if point is None:
-        report(False, f"approved tap on a harmless target ({args.target})",
+        report(False, f"five approved taps on a harmless target ({args.target})",
                f"{args.target!r} was not found on the picture; be on the Home Screen or pass --target <app>")
     else:
         try:
-            answer = input(f"Approve ONE tap on {args.target!r} at the mirrored window point "
-                           f"({point[0]:.0f}, {point[1]:.0f})? Type yes: ").strip().lower()
+            answer = input(f"Approve FIVE taps on {args.target!r} (plus three opens of Weather) on the "
+                           f"mirrored phone? Type yes: ").strip().lower()
         except (EOFError, KeyboardInterrupt):
             answer = ""
         if answer != "yes":
-            report(False, "approved tap on a harmless target", "not approved")
+            report(False, "five approved taps on a harmless target", "not approved")
         else:
-            before = capture()
-            t0 = time.perf_counter()
-            try:
-                session.click(point[0], point[1])           # hardware-level click
-                ok = False
-                while time.perf_counter() - t0 < 1.5:
-                    time.sleep(0.05)
-                    after = capture()
-                    if after is not None and changed(before, after):
-                        ok = True
-                        break
-                report(ok, "approved tap changes the picture within 1.5 s",
-                       f"{(time.perf_counter() - t0) * 1000:.0f} ms" if ok else "no change within 1.5 s")
-            except RuntimeError as exc:
-                report(False, "approved tap changes the picture within 1.5 s", str(exc))
+            hits, times, last_err = 0, [], ""
+            for _ in range(5):
+                try:
+                    session.act(I.Command("press", "home", None, "press home"))
+                    time.sleep(0.35)
+                    home_now = capture()
+                    pt = _locate_target(home_now, args.target) or point
+                    before = capture()
+                    t0 = time.perf_counter()
+                    session.click(pt[0], pt[1])                 # hardware-level click
+                    changed_ok = False
+                    while time.perf_counter() - t0 < 1.5:
+                        time.sleep(0.05)
+                        after = capture()
+                        if after is not None and changed(before, after):
+                            changed_ok = True
+                            break
+                    if changed_ok:
+                        hits += 1
+                        times.append((time.perf_counter() - t0) * 1000)
+                except RuntimeError as exc:
+                    last_err = str(exc)
+            detail = f"{hits}/5 landed" + (f", median {sorted(times)[len(times) // 2]:.0f} ms" if times else "")
+            if last_err:
+                detail += f"; last error: {last_err}"
+            report(hits == 5, "five approved taps on a harmless target change the picture within 1.5 s", detail)
 
     # 4. press home returns to the Home Screen (picture matches the Home Screen capture from the start)
     try:
@@ -128,21 +140,47 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         report(False, "press home returns to the Home Screen", f"{type(exc).__name__}: {exc}")
 
-    # 5. open "Weather" opens it
+    # 5. open "Weather" opens it three times of three
+    weather_hits, weather_err = 0, ""
     try:
-        before = capture()
-        session.act(I.Command("open", "Weather", None, 'open "Weather"'))
-        ok = False
-        end = time.time() + 3.0
-        while time.time() < end:
-            time.sleep(0.1)
-            after = capture()
-            if after is not None and before is not None and changed(before, after):
-                ok = True
-                break
-        report(ok, 'open "Weather" opens it', "picture changed" if ok else "no change within 3 s")
+        for _ in range(3):
+            session.act(I.Command("press", "home", None, "press home"))
+            time.sleep(0.35)
+            before = capture()
+            session.act(I.Command("open", "Weather", None, 'open "Weather"'))
+            end = time.time() + 3.0
+            while time.time() < end:
+                time.sleep(0.1)
+                after = capture()
+                if after is not None and before is not None and changed(before, after):
+                    weather_hits += 1
+                    break
     except Exception as exc:  # noqa: BLE001
-        report(False, 'open "Weather" opens it', f"{type(exc).__name__}: {exc}")
+        weather_err = f"{type(exc).__name__}: {exc}"
+    report(weather_hits == 3, 'open "Weather" opens it three times of three',
+           f"{weather_hits}/3" + (f"; {weather_err}" if weather_err else ""))
+
+    # 5b. takeover watch (part E1): a tagged Mirx event is ignored, an untagged event is noticed
+    try:
+        from mirx.agents.mac_takeover import MacTakeoverWatch
+        import Quartz as Q
+        watch = MacTakeoverWatch().start()
+        try:
+            backend.hardware_key(int(w["pid"]), 20, 0x100000, owned=True)   # tagged Command-3 (Mirx)
+            time.sleep(0.3)
+            ignored = not watch.touched()
+            ev = Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, (float(w["x"]) + 10, float(w["y"]) + 10),
+                                           Q.kCGMouseButtonLeft)
+            Q.CGEventPost(Q.kCGHIDEventTap, ev)                             # untagged, like a real mouse move
+            end = time.time() + 1.5
+            while time.time() < end and not watch.touched():
+                time.sleep(0.02)
+            report(ignored and watch.touched(), "takeover watch ignores Mirx events and notices untagged input",
+                   "a running task would pause (paused_by_user)")
+        finally:
+            watch.stop()
+    except Exception as exc:  # noqa: BLE001
+        report(False, "takeover watch ignores Mirx events and notices untagged input", f"{type(exc).__name__}: {exc}")
 
     # 6. open "Wallet" is refused before any key is sent
     try:

@@ -8,3 +8,4 @@
 - 2026-12-19 00:31 EST — MLOOP24: merged main 33dcc3b (runner now wires MacTakeoverWatch + one_call); offline 340 passed, mac+conformance 123 passed, fleet_of_one ALL PASS.
 - 2026-12-19 00:42 EST — MLOOP25: real hardware-key test (5 real backend tests); mac+conformance 124 passed, offline 340 passed.
 - 2026-12-19 00:38 EST — BLOCKER: main 1a93b67 breaks suite.run_task_live on Mac (UnboundLocalError WindowsAgent, hub suite.py); REQUESTS item 11 filed. Tuning/held-out blocked; continuing other loop work.
+- 2026-12-19 00:55 EST — MLOOP27: phone first-contact script matches checkpoint 2 (5/5 taps, 3/3 Weather, takeover check); join_check.sh delegates to hub join_fleet_check.py; first-action 6/6 median 1472.5 ms with runner takeover.
