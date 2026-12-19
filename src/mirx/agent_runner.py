@@ -296,8 +296,8 @@ class Runner:
         planner = card_ctx["planner"]
         strokes = planner.parser.strokes if getattr(planner, "parser", None) is not None else 0
         paused = bool(out and out.get("state") == "paused_by_user")
-        if paused or (strokes == 0 and not (out and out.get("success"))):
-            return                       # stopped or nothing drawn: the card is not finished
+        if paused or strokes == 0:
+            return                       # stopped or nothing drawn: the card is not finished, no stamp
         served = ""
         try:
             from .ledger import read as read_ledger

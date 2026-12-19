@@ -98,7 +98,8 @@ Everything on this laptop; no other machines needed.
    the canvas and the stamp. By voice: "next card", "card mirx", "clear card". The cards are the
    entries of `config/story_cards.toml` (a DRAFT made from this script; edit it freely — the words in
    the final video are Franco's). `scripts\story_plan.py <narration file>` can make a new draft with
-   one `auto` call.
+   one `auto` call; shorten any title longer than 12 characters to BLOCK CAPITALS of at most 12 so it
+   can be drawn as strokes.
 4. A card is an ordinary task for the laptop's agent: it waits its turn in the queue and never runs
    beside another task on the same machine (both need the one pointer). Stop or moving the mouse
    during a card ends it within one stroke; a stopped card is not stamped.

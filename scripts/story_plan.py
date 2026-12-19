@@ -29,7 +29,8 @@ SYSTEM = (
 
 
 def parse_cards(text: str) -> list[dict]:
-    m = re.search(r"\{.*\}", text or "", re.S)
+    text = re.sub(r"```(?:json)?", "", text or "")
+    m = re.search(r"\{.*\}", text, re.S)
     data = json.loads(m.group(0) if m else text)
     cards = data.get("cards") if isinstance(data, dict) else data
     out = []
@@ -58,7 +59,10 @@ def main() -> int:
     router = Router(Ledger(ROOT / "runs" / "story_plan.jsonl", machine="story-plan"))
     res = router.call("decide", [{"role": "system", "content": SYSTEM},
                                  {"role": "user", "content": text}],
-                      label="story cards", max_tokens=1500, reasoning_effort="low")
+                      label="story cards", max_tokens=4000, reasoning_effort="low")
+    if not (res.text or "").strip():
+        print(f"auto returned an empty reply (completion tokens {res.completion_tokens}); try again")
+        return 1
     cards = parse_cards(res.text)
     if not cards:
         print("auto returned no usable cards")
