@@ -32,3 +32,4 @@
 - 2026-12-19 01:40 EST — MLOOP49: fleet_of_one ALL PASS; first-action 20 runs 19/20 median 1251 ms p90 1439 ms (1 model API timeout). Under-1-s desktop target not met (model ~0.8-0.9 s to first token).
 - 2026-12-19 01:42 EST — MLOOP50: picture-mode pending reset test added (12 picture tests); live desktop re-check 3/3 frames, 0 errors.
 - 2026-12-19 01:40 EST — MLOOP51: join_check.sh PASS path verified against local dispatcher (PASS, exit 0).
+- 2026-12-19 01:40 EST — MLOOP51 final state for handoff: all packages done, requests 0 open, tests 133/394 green, stock evals green x3, probes measured. Night launcher restarts a fresh session; resume from STATUS Resume note.
