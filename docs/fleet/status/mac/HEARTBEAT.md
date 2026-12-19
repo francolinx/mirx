@@ -39,4 +39,4 @@
 - 2026-12-19 02:45 EST — MLOOP55: merged e840869 (#15 takeover clear answered); tests 134/397; tuning 4/4, held-out 2/2 median 9.70 s; live 3/3 frames; picture grid 36/36, phone 11/33 (locate not_found intermittent -> request #16).
 - 2026-12-19 02:35 EST — MLOOP56: picture_probe --surface phone re-run 35/35 hits, 1 not_found, median 1317.9 ms (MLOOP55's 24 not_found was intermittent locate answers); added --surface flag.
 - 2026-12-19 02:45 EST — MLOOP57: merged aca250f; first-action 20/20 median 1245.5 ms p90 1427 ms; TextEdit type 312 -> 15-44 ms (poll AXValue); skip_role test added; tuning 4/4, held-out 2/2; tests 135/399 green.
-- 2026-12-19 03:05 EST — MLOOP58: cmd+n polls for new window (667 -> 207-215 ms); tuning 4/4, held-out 2/2 median wall 8.46 s (h11 8.41 s, h12 8.51 s); tests 135/399 green.
+- 2026-12-19 02:41 EST — MLOOP58: cmd+n polls for new window (667 -> 207-215 ms); tuning 4/4, held-out 2/2 median wall 8.46 s (h11 8.41 s, h12 8.51 s); tests 135/399 green.
