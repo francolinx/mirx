@@ -1072,3 +1072,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - No new main commits. Tests: offline **428 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 4.41 s); held-out **2/2** (median wall 8.43 s; tokens/task 9556); chores **9/10** (c10 fail).
+
+## MLOOP74 — cycle green; chores 7/10 (2026-12-19 04:15–04:20 EST)
+
+- No new main commits. Tests: offline **428 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.67 s); held-out **2/2** (median wall 13.13 s); chores **7/10** (c7, c9 "Unsubscribe not on
+  screen", c10 failed — picture-lane planner variance on the Practice Phone).
