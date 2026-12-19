@@ -18,3 +18,4 @@
 - 2026-12-19 01:00 EST — MLOOP36: join_check.sh clean FAIL without env; merged main 5c28ed6; requests 11-13 still open.
 - 2026-12-19 01:05 EST — MLOOP37: offline 388 passed, mac+conformance 130 passed; first-contact no-window path FAILs cleanly (expected today).
 - 2026-12-19 01:08 EST — MLOOP38: Mac one-call picture lane end-to-end on real Calculator 3/3 hits, median 1964 ms/tap (scripts/mac/picture_lane_probe.py).
+- 2026-12-19 01:04 EST — MLOOP39: iPhone session + first-contact pick the largest mirroring window (test added, 13 iphone tests pass).

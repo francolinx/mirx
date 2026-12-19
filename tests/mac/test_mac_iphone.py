@@ -201,3 +201,17 @@ def test_close_never_quits_the_mirroring_app():
     s.observe()
     s.close()
     assert backend.terminated == [] and s.owned == {} and s.last_observation is None
+
+
+def test_discover_prefers_the_largest_mirroring_window():
+    wins = [
+        {"id": 601, "pid": 777, "owner": "iPhone Mirroring", "name": "panel", "layer": 0,
+         "x": 10.0, "y": 10.0, "w": 120.0, "h": 80.0},
+        {"id": 602, "pid": 777, "owner": "iPhone Mirroring", "name": "iPhone Mirroring", "layer": 0,
+         "x": 100.0, "y": 100.0, "w": 300.0, "h": 620.0},
+    ]
+    s, _, _ = session(backend=MirrorBackend(windows=wins))
+    owned = s.discover()
+    assert list(owned)[0] == 602
+    assert s.observe() is not None and s.last_window == 602
+    s.close()

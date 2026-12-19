@@ -585,3 +585,9 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   1964 ms; clicks 36,208 / 25,204 / 38,209 px). Uses the documented locate token-budget shim
   (120 -> 900, REQUESTS item 8).
 - `docs/SETUP_MAC.md` lists the probe; kit compile test covers it.
+
+## MLOOP39 — iPhone session picks the largest mirroring window (2026-12-19 01:01–01:04 EST)
+
+- `IPhoneMirrorSession.discover()` now orders owned windows largest first and `iphone_first_contact.py`
+  picks the largest layer-0 ScreenContinuity window (small helper panels can appear in the CG list).
+  Offline test in `tests/mac/test_mac_iphone.py` (13 passed).

@@ -59,7 +59,7 @@ def main() -> int:
     if not ok_window:
         print("Result: FAIL (no iPhone Mirroring window found)")
         return 1
-    w = wins[0]
+    w = max(wins, key=lambda x: float(x["w"]) * float(x["h"]))
     wid = int(w["id"])
     frame = (float(w["x"]), float(w["y"]), float(w["w"]), float(w["h"]))
     report(frame[2] > 0 and frame[3] > 0, "window frame and scale readable",
