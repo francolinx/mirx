@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP61 (merged main 0b2130f; #17 answered, requests 0 open; tests 135 mac+conformance, 401 offline; tuning 4/4; held-out 2/2 twice, median wall 9.01 s / 7.85 s)
+last_commit: MLOOP65 (merged main 34019e3; type-poll test; tests 136 mac+conformance, 402 offline; tuning 4/4, held-out 2/2; requests 0 open)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 401 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 135 passed (real Mac)
+tests_offline: 402 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 136 passed (real Mac)
 ready_to_merge: yes
 requests_open: 0 (#1-#17 answered on main)
 

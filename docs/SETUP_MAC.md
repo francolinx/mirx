@@ -72,8 +72,8 @@ permission reads, which `.env` names are present/empty/missing, and the Nexus Co
 ## 5. Tests on this machine (tested)
 
 ```bash
-.venv/bin/python -m pytest -q -m "not mac"              # 345 passed, 129 skipped, 21 deselected
-.venv/bin/python -m pytest -q tests/mac/ tests/conformance/   # 124 passed on the real Mac
+.venv/bin/python -m pytest -q -m "not mac"              # 401 passed, 129 skipped, 22 deselected (2026-12-19 02:57 EST)
+.venv/bin/python -m pytest -q tests/mac/ tests/conformance/   # 135 passed on the real Mac (2026-12-19 02:57 EST)
 ```
 
 `-m "not mac"` runs the offline tests, including the Mac agent's guards and actions against a fake
@@ -150,7 +150,8 @@ bash scripts/mac/join_check.sh
 - `key_probe.py` records keycodes and modifier flags only (never text) in `runs/key_probe.jsonl`.
 - `picture_probe.py` launches `scripts/mac/grid_window.py` (12 labelled targets) and uses the
   Practice Phone canvas on `127.0.0.1`; results in `runs/picture_probe.json`. Uses the stock
-  `screenshot.locate` (token budget 900 on main since 4d4d97c). Numbers are in
+  `screenshot.locate` (token budget 900 on main since 4d4d97c; not_found retry on main since
+  eb9ee3f). `--surface grid|phone` runs one surface only. Numbers are in
   `docs/fleet/status/mac/RESULTS.md`.
 - Takeover detection (part E1): `src/mirx/agents/mac_takeover.py` (`MacTakeoverWatch`, same surface
   as `guards.TakeoverWatch`) uses a listen-only Quartz event tap and reads only the event marker
