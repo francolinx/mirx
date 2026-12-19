@@ -9,7 +9,7 @@
 
 | Package | What it does now | Measured tonight (live `auto`, Windows laptop, sandbox) |
 | --- | --- | --- |
-| N02 eager start (B1) | cockpit sends a stable interim as `prepare`; runner plans read-only; used only if final text + screen match | **end of speech -> first action 319 ms median (p90 527), 20/20**, 20/20 prepares used, 0 wasted, vs 880 ms without; scripted recognizer |
+| N02 eager start (B1) | cockpit sends a stable interim as `prepare`; runner plans read-only; used only if final text + screen match | **end of speech -> first action 337 ms median (p90 503) on the 02:14 re-run (319 ms earlier), 20/20**, 20/20 prepares used, 0 wasted, vs 880 ms without; scripted recognizer |
 | N03 one call per picture step (D1-D3) | streamed locate, two-locate check, crop relook | **8/8** on the Practice Phone, median **5.62 s**, $0.001529 per success (before 6/8, 11.75 s, $0.010103); p3 delete still flaky in tuning |
 | N04 takeover (E1) | physical mouse/keyboard pauses the task (`paused_by_user`, Continue/Stop) | tests + live Notepad test pass (one flake in a full run, passed on rerun) |
 | N05-N07 deadlines, Windows frames, drag/hold, waits | 2.5 s / 6 s deadlines with retries; mss window frames; `drag`/`hold`; machine waits | in tuning/held-out; Paint drag test passes |
