@@ -163,11 +163,14 @@ def test_retina_png_coordinates_are_scaled_to_window_points():
 
 
 def test_type_and_other_verbs_are_refused_in_picture_only_mode():
+    # M-N02: press home/switcher and open "<allowed app>" are the phone's only keys (tested in
+    # test_mac_phone_keys.py); type and any other chord stay refused.
     s, backend, _ = session()
     s.observe()
-    for line in ('type #1 "hello"', 'press cmd+s', 'open "TextEdit"'):
+    for line in ('type #1 "hello"', 'press cmd+s', 'press a', 'goto http://x'):
         with pytest.raises(RuntimeError, match="refused"):
             s.act(parse(line))
+    assert backend.events == [] or all(e[0] != "key" for e in backend.events)
     s.act(parse("wait 0"))
     s.act(parse('done "ok"'))
     s.act(parse("scroll down"))

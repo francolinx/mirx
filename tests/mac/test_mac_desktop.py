@@ -114,6 +114,16 @@ def test_textedit_save_outside_runs_is_refused(tmp_path):
         agent.close()
 
 
+def calc_ref(obs, name):
+    """Exact Calculator button match: "Button: 1" (not "Button: 10 to the X"), "Button: + (Add)"."""
+    want = f"button: {name}".lower()
+    for r, label in obs["elements"].items():
+        low = label.lower()
+        if low == want or low.startswith(want + " ("):
+            return r
+    raise AssertionError(f"no Calculator button {name!r}")
+
+
 def test_calculator_computes_a_sum():
     agent = MacAgent()
     try:
@@ -121,8 +131,10 @@ def test_calculator_computes_a_sum():
         obs = wait_obs(agent, lambda o: any("button: 1" in l.lower() for l in o["elements"].values()))
         assert obs["app"] == "Calculator"
         for name in ("1", "7", "+", "2", "5", "="):
-            obs = wait_obs(agent, lambda o, n=name: any(n.lower() in l.lower() for l in o["elements"].values()))
-            agent.act(parse(f"click {ref(obs, f'Button: {name}')}"))
+            obs = wait_obs(agent, lambda o, n=name: any(
+                l.lower() == f"button: {n}".lower() or l.lower().startswith(f"button: {n} (".lower())
+                for l in o["elements"].values()))
+            agent.act(parse(f"click {calc_ref(obs, name)}"))
         assert "Display is 42" in wait_obs(agent, lambda o: "Display is 42" in o["text"])["text"]
     finally:
         agent.close()

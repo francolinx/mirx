@@ -93,3 +93,29 @@ through the real runner (24 live frame calls in 6 tasks, $0.025759).
 Item 7 was answered on main (PICTURE prompt now allows `open "<allowed app>"` on a desktop picture
 screen) and merged. Probe after the change is in RESULTS.md (MLOOP16): live capture/change gate
 work; the picture planner still does not solve the Calculator task (clicks + a refused `press`).
+
+## Overnight requests (2026-12-19 00:15 EST)
+
+8. **`screenshot._ask` token budget for locate() (hub-owned `src/mirx/agents/screenshot.py`).**
+   With the served model (`deepseek-v4p1-flash-1214-ultrafast`) `locate()` returns `not_found` for
+   most targets: the call hits `max_tokens=120` on reasoning with empty content
+   (`completion_tokens=120`, text `""`). The same prompt with `max_tokens=400` answered
+   `{"box": [32, 54, 218, 260]}` in 213 completion tokens; with 900, 12/12 phone targets resolved.
+   Suggest `max_tokens=600`–`900` in `_ask` (and `PicturePlanner`'s one-call budget if affected).
+   Meanwhile `scripts/mac/picture_probe.py` shims only the budget (120 -> 900) and calls locate()
+   unchanged; `MacAgent(picture_mode="one_call")` is ready for PicturePlanner.
+
+9. **Wire the Mac takeover watch in `agent_runner.py` (hub-owned).** `Runner` sets
+   `self.takeover = None`; for `--agent mac` (and ideally `--allow-iphone-mirror`), set
+   `from mirx.agents.mac_takeover import MacTakeoverWatch; self.takeover = MacTakeoverWatch().start()`
+   and call `self.takeover.stop()` on exit. `MacTakeoverWatch` has the same `start/stop/touched/clear`
+   surface as `guards.TakeoverWatch` and was proven on the real Mac (tagged Mirx events ignored, an
+   untagged event from another process counted; `executor.run_task(..., takeover=watch)` pauses with
+   `paused_by_user`). No new permission needed (listen-only session event tap, Accessibility only).
+
+10. **`suite.run_task_live` / runner: pass `picture_mode="one_call"` for Mac picture tasks
+    (hub-owned `suite.py`, `agent_runner.py`).** `MacAgent` now accepts `picture_mode` like
+    `BrowserAgent`; `suite.run_task_live` builds `MacAgent(router=router, observe=task.observe)`
+    without it, so `PicturePlanner` is not selected for Mac picture tasks. Pass
+    `picture_mode="one_call"` when `task.observe == "image"` (or add a task field). Meanwhile the
+    probe drives `MacAgent(picture_mode="one_call")` directly and it is tested offline.
