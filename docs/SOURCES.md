@@ -99,3 +99,9 @@ Licences are from each checkout or model card. "Part" is the ID in `docs/ARCHITE
 ## Not verified
 
 Star counts, latency figures and benchmark claims in these projects are their authors' own. Licences marked "reported" came from third-party pages. Nemotron 3.5 Decision 8B was not independently checked. Holo-3.1 and OmniParser were read from their listing only. None of the components added on 18 December has been installed or run on any of our machines; `docs/ECOSYSTEM.md` section 4 lists what is unverified. If a link is dead, note it in `PROGRESS.md` and move on.
+
+## OpenDota (19 December 2026)
+
+| Source | Link | Used for |
+| --- | --- | --- |
+| OpenDota API | https://api.opendota.com/api (docs: https://docs.opendota.com/) | Public match JSON (`samples/match_9149377385.json`, refetched and stripped by `scripts/fetch_match.py`), hero and item name tables. Public data only; no code copied. |

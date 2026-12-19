@@ -16,6 +16,22 @@ and `scripts\fleet_check.py` before recording; reset the Practice Office if need
 
 ---
 
+## Tonight's running order (Franco's 3 AM orders, P4; still yours to edit)
+
+| # | Shot | What is on screen | Honest label |
+| --- | --- | --- | --- |
+| 1 | **Paint time-lapse, silent** | `docs/figures/intro/<picture>.webp`: Mirx painting the picture chosen from the gallery, in Paint, silent. The film is a **time-lapse at 8x and says so on every frame** (with the real drawing time, strokes and served model); every other shot in the video is real speed | "Time-lapse 8x - drawn by Mirx in N s - N strokes - <model>" is drawn into every frame; the voice-over says it is a time-lapse |
+| 2 | **Voice to first action** | Live voice on; say a task; the task row shows **first action ~0.9 s** (voice, end of speech to first action: 337 ms median with eager start, scripted recognizer; planned task 909 ms median from the dispatcher accepting the task) | Scripted recognizer in tests; the real microphone is yours |
+| 3 | **Real apps on Windows** | Runner with `--real`, typed `I AM AT THE KEYBOARD`; a task in Word/Excel/Outlook with the REAL APPS badge; approvals always asked | Runs only with you at the keyboard |
+| 4 | **Phone chores** | Practice Phone: three chores you pick (the `phone-chore` tasks, picture lane) | The Practice Phone is a synthetic canvas screen, not a real phone |
+| 5 | **Dota: Morphling mid, the first 15 minutes** | Local lobby, Valve bot interface, Local Dev Script on both teams; coach tips with the fact validator and the watcher (`docs/DOTA_DEMO_PLAN.md`) | "Local lobby, Valve bot interface"; local/private lobbies only, started by you |
+| 6 | **Death review and the reel** | The death card and `/deaths`; clips come from our own recording until you decide about replay key-sending | Simulated/saved data where marked in RESULTS |
+| 7 | **What it cost, and that Nexus chose every model** | The cost meter and `docs/RESULTS.md`: tokens, list price from `config/prices.toml`, served model on every step | List price x measured tokens; one model id `auto` chose every served model |
+
+`config/story_cards.toml` follows this order (DRAFT). The longer shot lists below (A. the fleet, B. the one-laptop fallback) remain as the detailed scripts for shots 2, 3 and 7.
+
+---
+
 ## A. The fleet version (about 3 minutes)
 
 ### Before recording

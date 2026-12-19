@@ -1,42 +1,18 @@
 # DRAFT - made from docs/DEMO_SCRIPT.md for Franco to edit; the words in the final video are Franco's.
+# Order follows tonight's running order (P4): time-lapse, voice, real apps, phone chores, Dota, deaths, cost.
 # Each [[card]]: id, title (at most 40 characters; this build draws titles in BLOCK CAPITALS of at most
 # 12 characters as strokes planned by Nexus), and draw (one line saying what the diagram shows; may be empty).
 # Order is the order `next card` walks. At most 10 cards.
 
 [[card]]
-id = "problem"
-title = "THE PROBLEM"
-draw = "an hourglass with sand running out"
-
-[[card]]
-id = "mirx"
-title = "MIRX"
-draw = "one phone with three arrows to three computers"
-
-[[card]]
-id = "fleet"
-title = "THE FLEET"
-draw = "three computers side by side with arrows from one phone above them"
-
-[[card]]
-id = "approval"
-title = "APPROVAL"
-draw = "a phone with a big check mark on its screen"
-
-[[card]]
-id = "replay"
-title = "REPLAY"
-draw = "a circular arrow around a lightning bolt"
-
-[[card]]
-id = "picture"
-title = "PICTURE"
-draw = "a phone screen made of small squares"
+id = "opening"
+title = "OPENING"
+draw = "a mountain lake at sunrise with a paint brush above it"
 
 [[card]]
 id = "voice"
 title = "VOICE"
-draw = "a microphone with sound waves either side"
+draw = "a microphone with sound waves either side and a stopwatch"
 
 [[card]]
 id = "realapps"
@@ -44,9 +20,19 @@ title = "REAL APPS"
 draw = "a laptop with a check mark beside it"
 
 [[card]]
-id = "results"
-title = "RESULTS"
-draw = "a rising bar chart"
+id = "chores"
+title = "CHORES"
+draw = "a phone with a checklist of three ticks"
+
+[[card]]
+id = "dota"
+title = "DOTA"
+draw = "a game map with one hero in the middle lane and a speech bubble"
+
+[[card]]
+id = "deaths"
+title = "DEATHS"
+draw = "a timeline with a marked death and a magnifying glass"
 
 [[card]]
 id = "cost"
