@@ -1005,3 +1005,7 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Cycle 18:54 EST on merged main (after the item-coach affordable-check fix): 10x match cycle run 8:
   451/451 answered (median 5.9 ms), 19 decisions (valid 19, fallbacks 0), 3 distinct intents (7
   changes), decision latency median 1,642 ms / max 3,441 ms, 48,820 tokens, $0.020726 (list).
+- Cycle 18:55 EST on merged main: item coach demo run C (after the fix): 6 tips (0.40/min), 2 item
+  tips, rejected 2/6 (33%), 4 silent, median 1,090 ms (max 1,610 ms); post-fix total over runs A/B/C:
+  **3/15 rejected (20%)**, 2 item tips each, median 926-1,292 ms. Watcher demo: 9 alerts, explain
+  **8/9 accepted**, median 988 ms. Lua fuzz seed 8675309 x 500: LUA BRIDGE OK (310 requests).
