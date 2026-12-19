@@ -13,7 +13,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Area | Latest measured result | Section |
 | --- | --- | --- |
 | Tuning suite, live `auto` (69 tasks: 53 text + 6 picture + 10 phone chores, Windows laptop) | **66/69 at 05:11** (7,404 tokens/task, median 4.33 s; the failures: picture delete p3 and p6, Mail unsubscribe c9 - the two independent locates disagreed); before the phone chores were added (59 tasks): six runs on 19 Dec with **59/59 three times** (01:57, 02:53, 03:04), 58/59 at 01:25, 57/59 twice; 53/53 at LOOP31, 43, 45, 49 earlier | Task suite: tuning |
-| Held-out suite, never tuned on (Windows laptop) | **12/12 six times on 19 Dec** (latest 05:17: 9,955 tokens/task, median 5.08 s; 02:58: 9,384 tokens/task, 5.40 s; 02:46: 7,773 tokens/task, 4.37 s; 02:06; 01:49; 01:27); picture p7 and p8 pass every time; 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
+| Held-out suite, never tuned on (Windows laptop) | **12/12 six times on 19 Dec** (latest 05:13: 9,955 tokens/task, median 5.08 s; 02:58: 9,384 tokens/task, 5.40 s; 02:46: 7,773 tokens/task, 4.37 s; 02:06; 01:49; 01:27); picture p7 and p8 pass every time; 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
 | Skill replay and cost (53 tasks, Windows laptop) | 3,636 -> 647 tokens/task (-83%); $0.000542 -> $0.000125 list price per successful task; 52/53 planner-only -> 53/53 with replay | WP11 / WP12 / LOOP55 |
 | Live mode (changed frames stream to Nexus during tasks, newest only) | laptop: Practice Phone p1 in live mode PASS with 3 live frames (5,021 tokens, $0.004841); five-runner rehearsal browser tasks 2 live frames each; Spark S37/S38: 2 frames, $0.002239 desktop / 3,693 tokens $0.003652 through runner+dispatcher; Mac probe 1 frame 2,123 tokens $0.002155 | Picture mode on the Practice Phone / Spark results / Mac results |
 | Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 337 ms (p90 503) on the re-run at 02:14, 20/20, 20/20 prepares used, 0 wasted calls; earlier 319 ms (p90 527)** vs 880 ms (p90 962) without eager start; before eager start: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
@@ -1974,15 +1974,17 @@ Note accepted: yes; 2195 ms; 3730 tokens; $0.00156982; served deepseek-v4p1-flas
 
 # Morphling mid match cycle at 10x (P5 loop, built on the laptop for the Spark, simulator only)
 
-Command: `.venv\Scripts\python.exe scripts\linux\dota_match_cycle.py --speed 10` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted Morphling mid match (S-P1, 15 minutes) played at 10x through the bridge's own HTTP endpoint; a bot request every 2 game-seconds; the bridge answers at once from the last decision and decides in the background (kind strategy, at most one decision every 5 wall seconds). The watcher detectors ran on the same team table.
+Two runs on 19 Dec: with a 3 s wall decision interval (table below: 30 decisions, 29 valid, 1 fallback, median 1526 ms, 78,520 tokens, $0.049205) and earlier with a 5 s interval (19 decisions, valid 19, fallbacks 0, median 1293 ms, max 4577 ms, 48,346 tokens, $0.029442; 451/451 requests answered in 8 ms median).
+
+Command: `.venv\Scripts\python.exe scripts\linux\dota_match_cycle.py --speed 10` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted Morphling mid match (S-P1, 15 minutes) played at 10x through the bridge's own HTTP endpoint; a bot request every 2 game-seconds; the bridge answers at once from the last decision and decides in the background (kind strategy, at most one decision every 3 wall seconds). The watcher detectors ran on the same team table.
 
 | Measure | Value |
 | --- | --- |
-| Wall time for the 15-minute match | 95.6 s (10x) |
+| Wall time for the 15-minute match | 98.9 s (10x) |
 | Bot requests answered at once | 451/451 |
 | Median answer time | 8.0 ms |
-| Distinct intents delivered | 3 (5 changes) |
-| Decisions by `auto` | 19 (valid 19, fallbacks 0) |
-| Decision latency | median 1293 ms, max 4577 ms |
-| Tokens / cost (list) | 48346 / $0.029442 |
+| Distinct intents delivered | 2 (3 changes) |
+| Decisions by `auto` | 30 (valid 29, fallbacks 1) |
+| Decision latency | median 1526 ms, max 4687 ms |
+| Tokens / cost (list) | 78520 / $0.049205 |
 | Watcher alerts | 5: 3:55 back, 8:20 back, 8:30 back, 11:45 back, 12:25 back |
