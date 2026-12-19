@@ -165,7 +165,7 @@ class Strategist:
             res = self.router.call("strategy", [
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": json.dumps(state)},
-            ], task_id=self.task_id, label="team intent", max_tokens=1500, reasoning_effort="low")
+            ], task_id=self.task_id, label="team intent", max_tokens=4000, reasoning_effort="low")
             latency = time.perf_counter() - t0
             answer = res.text.strip().lower().strip(".!\"' ")
             if answer in INTENTS:

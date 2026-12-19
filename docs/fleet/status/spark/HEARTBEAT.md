@@ -9,3 +9,4 @@
 - 2026-12-19 00:07 — S-N07 done: stronger mode desires (off) + harness + install flag; suite 301 passed, 106 skipped. Starting S-N08.
 - 2026-12-19 00:27 — S-N08 done: l04 10/10, l05 10/10, live frame p90 11.57 s (n=35); suite 300 passed, 106 skipped. Packages complete; starting After-the-list loop.
 - 2026-12-19 00:33 — SLOOP01 (after-list cycle 1): 30-min sim PASS (20 decisions, p50 1.015 s, p90 1.445 s, 0 fallbacks, 60/60 from last); Lua fuzz 3 seeds x500 OK; Linux heldout 2/2. Suite 303 passed, 106 skipped.
+- 2026-12-19 00:49 — SLOOP02: merged main (deadline_s overall, #8 answered; suite 336 passed/134 skipped); sim cycle 2b PASS (20 decisions, p50 1.065 s, p90 1.811 s, 0 fallbacks) after max_tokens 1500->4000; fuzz OK; Linux suite blocked by hub suite.py WindowsAgent bug -> REQUESTS #9.

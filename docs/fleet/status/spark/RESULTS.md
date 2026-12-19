@@ -13,6 +13,16 @@ Linux suite (`scripts/linux/run_linux_tasks.py --set heldout`).
   retreat, 10,877 tokens, $0.008737, 2,750 memory events. Lua fuzz seeds 4242/9001/777 x 500 steps:
   **LUA BRIDGE OK** (128-130 requests, 11-12 chat lines each). Held-out Linux suite **2/2** (l04
   4,514 tok / 8.32 s; l05 11,166 tok / 17.19 s; median 12.76 s).
+- Cycle 2 (00:40-00:49 EST): merged origin/main (20b19d7; hub N05 made deadline_s overall with
+  max_retries=0, answering REQUESTS #8; full suite after merge 336 passed, 134 skipped). Live
+  frames re-measured with hub fix: live_fleet_check PASS, 3 frames, latencies 2,125 / 1,704 /
+  1,766 ms. First 30-min sim with captain override: **FAIL** on 2 fallbacks (both invalid intent
+  '' because completion hit the 1,500 cap) -> raised strategy max_tokens 1500 -> 4000. Rerun
+  (cycle 2b): **PASS** all 17 checks; 20 model decisions, p50 1.065 s, p90 1.811 s, 0 fallbacks,
+  60 bot requests (59 answered from the last decision, 1 during captain override), 12,250 tokens,
+  $0.010223. Lua fuzz seeds 31337/555 x 500: OK. Linux tuning suite blocked by hub suite.py
+  `UnboundLocalError: WindowsAgent` on Linux after the N08 merge (0/3, tokens 0) -> REQUESTS #9
+  filed.
 
 ## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
 
