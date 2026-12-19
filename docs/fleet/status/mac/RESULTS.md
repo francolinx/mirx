@@ -1218,3 +1218,11 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 3.54 s); held-out **2/2** (median wall 9.97 s); chores **10/10**.
+
+## MLOOP95 — first-action 20/20 median 1255.5 ms p90 1429 ms; chore menu numbers refreshed (2026-12-19 06:07–06:16 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (live `auto`, Calculator +
+  TextEdit tasks): **20/20 succeeded, median ttfa 1255.5 ms, p90 1429 ms**. 20-run history: 1251 /
+  1305 / 1245.5 / 1313.5 / 1277.5 (14/20, API timeouts) / 1244.5 / **1255.5 ms**.
+- `docs/IPHONE_MIRRORING.md` chore menu updated with the combined rehearsal totals (c1-c6, c8 7/7;
+  c7 6/7; c9 6/7; c10 2/7, 2/3 since the home-grid change; hub measured 28/30 as well).

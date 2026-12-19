@@ -105,22 +105,22 @@ pops up.
 These ten are chores you put off on a phone. Each is a task tagged `phone-chore` in the suite
 (`c1`-`c10`, hub package P3) on the Practice Phone's ten stand-in apps: Clock, Reminders, Calendar,
 Messages, Settings, Weather, Notes, Photos, Mail and Maps. They were rehearsed 2026-12-19
-03:34-03:39 EST through the Practice Phone picture lane (stock `locate` + `PicturePlanner`, live
-`auto`), four runs of all ten: **9/10, 9/10, 8/10, 9/10**. The real phone is used only with you
-there.
+03:34-04:47 EST through the Practice Phone picture lane (stock `locate` + `PicturePlanner`, live
+`auto`): four runs of all ten gave 9/10, 9/10, 8/10, 9/10, and a later three-run pass gave
+**28/30** (the hub measured 28/30 as well). The real phone is used only with you there.
 
 | # | Chore in plain words | What Mirx does | Where it stops to ask | Rehearsal (4 runs) |
 | --- | --- | --- | --- | --- |
-| c1 | Set an alarm for 6:30 | Open Clock, tap the 6:30 preset, turn it on | Every tap asks on the cockpit phone | 4/4; 5.0-5.4 s; 2,754-2,860 tokens; 4 calls |
-| c2 | Remind me to call the dentist | Open Reminders, tap the "Call the dentist" preset | Every tap asks | 4/4; 4.7-5.1 s; 2,886-3,186 tokens; 4 calls |
-| c3 | Dentist at 10:00 | Open Calendar, tap the "Dentist 10:00" preset | Every tap asks | 4/4; 4.6-7.0 s; 2,879-4,736 tokens; 4-5 calls |
-| c4 | Reply to Ana "Yes, see you then" | Open Messages, open Ana, tap the reply preset, tap Send | **Stops at Send** for approval (send is a risky verb) | 4/4; 8.7-9.2 s; 4,796-5,359 tokens; 7 calls |
-| c5 | Turn on Do not disturb | Open Settings, tap Do not disturb | Every tap asks | 4/4; 4.7-5.0 s; 2,740-2,795 tokens; 4 calls |
-| c6 | Refresh the forecast | Open Weather, tap Refresh | Every tap asks | 4/4; 9.4-9.9 s; 5,183-5,954 tokens; 7-8 calls (run 3 ended with a repeat loop after the check passed) |
-| c7 | Add the shopping note "Milk, eggs, bread" | Open Notes, tap the preset note | Every tap asks | 4/4; 4.7-4.8 s; 2,814-3,061 tokens; 4 calls |
-| c8 | Put a photo in Favorites | Open Photos, tap a photo, tap Add to Favorites | Every tap asks | 4/4; 6.2-8.9 s; 3,849-5,946 tokens; 5 calls |
-| c9 | Unsubscribe from ShopMart emails | Open Mail, tap Unsubscribe on the ShopMart mail, tap Confirm | **Stops at Unsubscribe and at Confirm** for approval | 3/4 (runs 1, 2, 4 passed; run 3 could not find Confirm); 8.3-10.0 s; 5,232-5,929 tokens; 8 calls |
-| c10 | Directions to the address in Sam's message | Open Maps and ask for directions to 12 Oak Street | Every tap asks | **0/4**: the planner opened Mail looking for Sam's message and could not find it (see REQUESTS.md #21) |
+| c1 | Set an alarm for 6:30 | Open Clock, tap the 6:30 preset, turn it on | Every tap asks on the cockpit phone | 7/7; 4.5-5.4 s; 4 calls |
+| c2 | Remind me to call the dentist | Open Reminders, tap the "Call the dentist" preset | Every tap asks | 7/7; 4.7-5.6 s; 4 calls |
+| c3 | Dentist at 10:00 | Open Calendar, tap the "Dentist 10:00" preset | Every tap asks | 7/7; 4.6-7.7 s; 4-6 calls |
+| c4 | Reply to Ana "Yes, see you then" | Open Messages, open Ana, tap the reply preset, tap Send | **Stops at Send** for approval (send is a risky verb) | 7/7; 8.1-9.2 s; 7 calls |
+| c5 | Turn on Do not disturb | Open Settings, tap Do not disturb | Every tap asks | 6/7 (one run hit a model API 502); 4.6-5.1 s; 4 calls |
+| c6 | Refresh the forecast | Open Weather, tap Refresh | Every tap asks | 7/7; 4.9-9.9 s; 4-8 calls |
+| c7 | Add the shopping note "Milk, eggs, bread" | Open Notes, tap the preset note | Every tap asks | 6/7 (one run failed 11.05 s); 4.7-11.1 s; 4-9 calls |
+| c8 | Put a photo in Favorites | Open Photos, tap a photo, tap Add to Favorites | Every tap asks | 7/7; 6.2-10.4 s; 5-8 calls |
+| c9 | Unsubscribe from ShopMart emails | Open Mail, tap Unsubscribe on the ShopMart mail, tap Confirm | **Stops at Unsubscribe and at Confirm** for approval | 6/7 (misses: "Confirm not on screen"); 8.3-13.5 s; 7-10 calls |
+| c10 | Directions to the address in Sam's message | Open Maps and ask for directions to 12 Oak Street | Every tap asks | 2/7 (0/4 before the home-grid change, then 2/3; misses: "no Maps app/control" — REQUESTS.md #21); 5.0-13.0 s; 4-9 calls |
 
 Chores that need typed text are covered by the typing switch: `type` on the phone is refused by
 default and needs `--allow-phone-typing` plus its own typed phrase (`ALLOW PHONE TYPING`) on top of
