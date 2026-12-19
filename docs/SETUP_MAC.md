@@ -149,9 +149,9 @@ bash scripts/mac/join_check.sh
   point outside the frame).
 - `key_probe.py` records keycodes and modifier flags only (never text) in `runs/key_probe.jsonl`.
 - `picture_probe.py` launches `scripts/mac/grid_window.py` (12 labelled targets) and uses the
-  Practice Phone canvas on `127.0.0.1`; results in `runs/picture_probe.json`. It shims only the
-  locate token budget (120 -> 900) because the served model exhausts 120 on reasoning; hub request
-  filed. Numbers are in `docs/fleet/status/mac/RESULTS.md`.
+  Practice Phone canvas on `127.0.0.1`; results in `runs/picture_probe.json`. Uses the stock
+  `screenshot.locate` (token budget 900 on main since 4d4d97c). Numbers are in
+  `docs/fleet/status/mac/RESULTS.md`.
 - Takeover detection (part E1): `src/mirx/agents/mac_takeover.py` (`MacTakeoverWatch`, same surface
   as `guards.TakeoverWatch`) uses a listen-only Quartz event tap and reads only the event marker
   and the time. Wired in the runner by the hub request in `REQUESTS.md`; proven with

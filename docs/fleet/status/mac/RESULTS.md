@@ -629,3 +629,74 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
 
 - Tests: offline **390 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **132 passed** on the real Mac (9 real desktop tests, 5 real backend tests, 4 kit tests).
+
+## MLOOP45 — Calculator reset deferred to next observation; first-action 1313 ms (2026-12-19 01:12–01:22 EST)
+
+- `MacAgent.launch("Calculator")` no longer clears + switches to Basic before returning: it sets a
+  pending reset that the next `observe()` performs (same Clear + View -> Basic). `act(open
+  "Calculator")` 613 -> 441 ms (probe 2026-12-19 01:14 EST); the next observation takes 254 ms and
+  shows `Display is 0`. Real desktop + conformance: 17 passed.
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 01:15–01:22 EST):
+  **19/20 succeeded, median ttfa 1313 ms, p90 1486 ms** (Calculator median 1327.5 ms, TextEdit
+  1227 ms; the one failure was a hub planner deadline: `DeadlineMissed: plan (retry): no complete
+  answer within 2.5 s`, not the Mac agent). Previous 20-run point: 1395 ms (20/20).
+
+## MLOOP46 — merge main 62a6bf9; pending Calculator reset cleared on reset/close (2026-12-19 01:17–01:20 EST)
+
+- Merged `origin/main` at 62a6bf9 (N13 story-card measurements, hub only). Requests 11–14 still open.
+- `MacAgent.reset()` / `close()` clear the pending Calculator Clear+Basic flag. Offline mac tests
+  62 passed.
+
+## MLOOP47 — hub fixes on main 414e0ef; stock eval CLI and stock locate measured (2026-12-19 01:18–01:35 EST)
+
+- Merged `origin/main` at 414e0ef (N14, commit 4d4d97c): requests #11/#12 (suite WindowsAgent
+  UnboundLocalError fixed; `screenshot._ask` max_tokens=900; suite passes `picture_mode="one_call"`
+  for Mac image tasks), #13 (`live_screen.capture_for_agent` uses `MacAgent.screen_capture_png`),
+  #14 (Mac planner save-done line). Requests open: 0.
+- Stock CLI (no workaround): `.venv/bin/python -m mirx.evals.suite --set tuning --only
+  t54,t55,t56,t57 --no-write` -> **4/4** (t54 20.3 s, t55 4.8 s, t56 3.8 s, t57 instant; tokens/task
+  6847.2; median wall 4.3 s); `--set heldout --only h11,h12 --no-write` -> **2/2** (h11 14.2 s,
+  h12 11.4 s; tokens/task 7780; median wall 12.8 s).
+- Removed the locate token-budget shim from `picture_probe.py` and `picture_lane_probe.py`; both
+  now use the stock `screenshot.locate`. Re-measured:
+  - `scripts/mac/picture_probe.py --rounds 3`: 12-target grid **36/36 hits**, median **1181.2 ms**
+    per tap, p90 1344.4 ms; Practice Phone Settings **33/33 hits** of 33 sent (3 not found),
+    median **1324.7 ms**, p90 1525.3 ms.
+  - `scripts/mac/picture_lane_probe.py --rounds 3` (MacAgent one_call + PicturePlanner + locate +
+    hardware click on real Calculator): **3/3 hits**, median **2330.0 ms** (round 0 4470.7 ms
+    included a half-size retry; rounds 1667.8 / 2330.0 ms).
+- Fixed: the deferred Calculator Clear+Basic reset now also runs in the picture observations
+  (`_observe_picture_one_call`, `_observe_image`); without it a picture task started with the
+  restored display 42.
+- Tests after merge: offline **394 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **133 passed** on the real Mac.
+
+## MLOOP48 — stock CLI tuning/held-out x3 with hub fixes (2026-12-19 01:25–01:35 EST)
+
+- `.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57 --no-write` x3 (live
+  `auto`, 2026-12-19 01:25–01:35 EST): **4/4, 4/4, 4/4**; tokens/task 6044.5 / 5344.5 / 4550.5;
+  median wall 4.38 / 4.45 / 4.63 s. t54 alone x3: 13.04 / 12.59 / 12.74 s (was 16–23 s before the
+  hub's save-done line; repeat cmd+s no longer appears).
+- `--set heldout --only h11,h12 --no-write` x3: **2/2, 2/2, 2/2** (h11 3/3, h12 3/3); tokens/task
+  9090 / 12836 / 10405; median wall 13.22 / 14.84 / 13.91 s.
+
+## MLOOP49 — fleet-of-one re-run; final first-action table (2026-12-19 01:28–01:40 EST)
+
+- `scripts/mac/fleet_of_one.py` after merging main 414e0ef: **ALL PASS** (instant task, desktop
+  Calculator task, never-do blocked, send approval flow, fleet_check exit 0).
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 01:28–01:40 EST):
+  **19/20 succeeded, median ttfa 1251 ms, p90 1439 ms** (Calculator median 1292 ms, TextEdit
+  1147.5 ms; the one failure was `APITimeoutError: Request timed out` from the model API at
+  1534 ms, not the Mac agent). Progression: 2112 ms (MLOOP09) -> 1488 -> 1292 (MLOOP19) -> 1325
+  (20 runs, MLOOP22) -> 1395 (20 runs, runner takeover) -> 1313 (20 runs, lazy Calculator reset)
+  -> 1251 ms (20 runs, final). The under-1-s desktop target is still not met: the model's first
+  token alone is ~0.8–0.9 s.
+
+## MLOOP50 — picture-mode pending reset test; live mode re-check (2026-12-19 01:35–01:42 EST)
+
+- Added `tests/mac/test_mac_picture.py::test_picture_observation_runs_the_pending_calculator_reset`
+  (12 picture tests passed): with a restored display 42, the first one-call picture observation
+  runs Clear + Basic and the Calculator display is 0.
+- `scripts/mac/live_desktop_mac.py` after merging main d17aeba: 3 captured / 3 sent, 2572 tokens,
+  $0.00187121, 0 errors, 3 ledger rows.
+- Tests: offline 394 passed; `tests/mac/ tests/conformance/` 133 passed.

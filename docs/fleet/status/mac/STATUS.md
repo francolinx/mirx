@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP43 (merged main 5c28ed6; picture lane probe 3/3, first-contact fake-phone flow test; 132 mac+conformance, 390 offline)
+last_commit: MLOOP49 (hub fixed #11-#14; stock CLI tuning 4/4 x3, held-out 2/2 x3; stock locate grid 36/36, phone 33/33, lane 3/3; first-action 19/20 median 1251 ms; 133 mac+conformance, 394 offline)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 390 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 132 passed (real Mac)
+tests_offline: 394 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 133 passed (real Mac)
 ready_to_merge: yes
-requests_open: 4 (items 11 suite WindowsAgent bug, 12 #8/#10 not on main, 13 Mac live-screen capture, 14 Mac planner saved-state line; item 8 open pending hub commit)
+requests_open: 0 (items 1-14 answered on main; #11-#14 in 414e0ef)
 
 # Mac builder status
 
@@ -75,13 +75,9 @@ requests_open: 4 (items 11 suite WindowsAgent bug, 12 #8/#10 not on main, 13 Mac
 
 ## Blockers
 
-- **Main 1a93b67 broke `suite.run_task_live` for Mac tasks** (`UnboundLocalError: WindowsAgent`,
-  hub-owned `suite.py`); reported in REQUESTS item 11. Tuning/held-out cannot run until fixed
-  (offline `tests/mac/` conformance still pass).
 
-- None for the Mac agent itself. `locate()` with its shipped `max_tokens=120` returns `not_found`
-  with the served model (empty content, 120 completion tokens); requested in REQUESTS item 8, and
-  the probe shims only the budget. Mac takeover is not yet wired in the hub-owned runner (item 9).
+- None for the Mac agent itself. All requests answered on main 414e0ef; stock locate budget is
+  900 (one probe round once hit the 900 cap and retried at half size successfully).
 
 ## Needs Franco
 
@@ -123,7 +119,7 @@ requests_open: 4 (items 11 suite WindowsAgent bug, 12 #8/#10 not on main, 13 Mac
 A fresh session: read this file, `docs/fleet/OVERNIGHT.md`, `docs/fleet/OVERNIGHT_MAC.md`,
 `AGENTS.md`, `docs/fleet/CONTRACT.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md` after merging
 `origin/main`. `ready_to_merge: yes`. Tests: `.venv/bin/python -m pytest -q tests/mac/
-tests/conformance/` -> 132 passed on the real Mac; `-m "not mac"` -> 390 passed, 129 skipped, 22
+tests/conformance/` -> 133 passed on the real Mac; `-m "not mac"` -> 394 passed, 129 skipped, 22
 deselected. Loop commands: `.venv/bin/python -m mirx.evals.suite --set tuning --only
 t54,t55,t56,t57 --no-write`; `--set heldout --only h11,h12 --no-write`;
 `scripts/mac/first_action_desktop_mac.py --runs 6`; `scripts/mac/live_desktop_mac.py`;
