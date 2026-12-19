@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import re
 import sys
 import pathlib
 import subprocess
@@ -341,12 +342,55 @@ class WindowsAgent:
         left, top = self._picture_rect[0], self._picture_rect[1]
         return left + x, top + y
 
+    _PHYSICAL_SCREEN: tuple[int, int] | None = None
+
+    @classmethod
+    def _physical_screen(cls) -> tuple[int, int]:
+        """Physical screen size (this process is DPI-unaware: GetSystemMetrics is scaled, UIA and mouse_event are not)."""
+        if cls._PHYSICAL_SCREEN is None:
+            size = None
+            try:
+                from ctypes import wintypes
+
+                class _DM(ctypes.Structure):
+                    _fields_ = [("dmDeviceName", wintypes.WCHAR * 32), ("dmSpecVersion", wintypes.WORD),
+                                ("dmDriverVersion", wintypes.WORD), ("dmSize", wintypes.WORD),
+                                ("dmDriverExtra", wintypes.WORD), ("dmFields", wintypes.DWORD),
+                                ("dmPositionX", wintypes.LONG), ("dmPositionY", wintypes.LONG),
+                                ("dmDisplayOrientation", wintypes.DWORD), ("dmDisplayFixedOutput", wintypes.DWORD),
+                                ("dmColor", wintypes.SHORT), ("dmDuplex", wintypes.SHORT),
+                                ("dmYResolution", wintypes.SHORT), ("dmTTOption", wintypes.SHORT),
+                                ("dmCollate", wintypes.SHORT), ("dmFormName", wintypes.WCHAR * 32),
+                                ("dmLogPixels", wintypes.WORD), ("dmBitsPerPel", wintypes.DWORD),
+                                ("dmPelsWidth", wintypes.DWORD), ("dmPelsHeight", wintypes.DWORD),
+                                ("dmDisplayFlags", wintypes.DWORD), ("dmDisplayFrequency", wintypes.DWORD),
+                                ("dmICMMethod", wintypes.DWORD), ("dmICMIntent", wintypes.DWORD),
+                                ("dmMediaType", wintypes.DWORD), ("dmDitherType", wintypes.DWORD),
+                                ("dmReserved1", wintypes.DWORD), ("dmReserved2", wintypes.DWORD),
+                                ("dmPanningWidth", wintypes.DWORD), ("dmPanningHeight", wintypes.DWORD)]
+                dm = _DM()
+                dm.dmSize = ctypes.sizeof(_DM)
+                if _user32.EnumDisplaySettingsW(None, -1, ctypes.byref(dm)) and dm.dmPelsWidth and dm.dmPelsHeight:
+                    size = (int(dm.dmPelsWidth), int(dm.dmPelsHeight))
+            except Exception:  # noqa: BLE001 - fall back to GetSystemMetrics
+                size = None
+            if size is None:
+                size = (int(_user32.GetSystemMetrics(0)), int(_user32.GetSystemMetrics(1)))
+            cls._PHYSICAL_SCREEN = size
+        return cls._PHYSICAL_SCREEN
+
+    def _abs_move(self, x: int, y: int) -> None:
+        """Move the cursor with an absolute mouse input event (physical screen pixels)."""
+        sw, sh = self._physical_screen()
+        _user32.mouse_event(0x0001 | 0x8000, int(x * 65535 / max(1, sw - 1)), int(y * 65535 / max(1, sh - 1)), 0, 0)
+
     def _click_at(self, x: int, y: int) -> None:
         """A quick left click at screen coordinates (pywinauto's mouse helpers take ~150 ms per call)."""
         if _user32 is not None:
-            _user32.SetCursorPos(int(x), int(y))
+            self._abs_move(int(x), int(y))
+            time.sleep(0.03)
             _user32.mouse_event(0x0002, 0, 0, 0, 0)       # LEFTDOWN
-            time.sleep(0.02)
+            time.sleep(0.05)
             _user32.mouse_event(0x0004, 0, 0, 0, 0)       # LEFTUP
             return
         from pywinauto import mouse
@@ -408,7 +452,7 @@ class WindowsAgent:
             return None
         if fg not in self.owned or self.owned.get(fg) != "paint":
             return None
-        canvas, colours, swatches, brush = None, [], {}, None
+        canvas, colours, swatches, brush, fill_pt, size_pt = None, [], {}, None, None, None
         try:
             for c in self._wrapper(fg).descendants():
                 try:
@@ -426,6 +470,12 @@ class WindowsAgent:
                     elif name.lower() == "brushes" and ct in ("Button", "RadioButton", "SplitButton"):
                         r = c.rectangle()
                         brush = ((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+                    elif name.lower() == "fill" and ct == "Button":
+                        r = c.rectangle()
+                        fill_pt = ((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+                    elif ct == "Slider" and name.lower() == "size":
+                        r = c.rectangle()
+                        size_pt = ((r.left + r.right) // 2, (r.top + r.bottom) // 2)
                 except Exception:  # noqa: BLE001 - skip an unreadable control
                     continue
         except Exception:  # noqa: BLE001
@@ -433,7 +483,10 @@ class WindowsAgent:
         if canvas is None:
             return None
         self._draw_swatches = swatches           # colour name -> screen point (no UIA call per colour click)
+        self._draw_colours = list(dict.fromkeys(colours))
         self._draw_brush = brush                 # the Brushes tool button (switched back to after a clear)
+        self._draw_fill = fill_pt                # the Fill (bucket) tool button
+        self._draw_size = size_pt                # the brush Size slider
         return {"hwnd": fg, "canvas": canvas, "colours": list(dict.fromkeys(colours))}
 
     def _draw_point(self, token: str) -> tuple[int, int]:
@@ -475,6 +528,53 @@ class WindowsAgent:
             self._click_at(*brush)
             time.sleep(0.1)
 
+    def capture_canvas_png(self) -> bytes | None:
+        """PNG of just the Paint canvas (the window capture cropped to the canvas rectangle), for the
+        look after each pass and the word read-back."""
+        if self.draw_canvas is None:
+            return None
+        from .windows_capture import grab_window_png, window_rect
+        hwnd = self._draw_hwnd or self._active_hwnd()
+        rect = window_rect(hwnd)
+        png = grab_window_png(hwnd)
+        if not rect or not png:
+            return None
+        from io import BytesIO
+        from PIL import Image
+        left, top, w, h = self.draw_canvas
+        img = Image.open(BytesIO(png))
+        x0, y0 = max(0, left - rect[0]), max(0, top - rect[1])
+        x1, y1 = min(img.width, x0 + w), min(img.height, y0 + h)
+        if x1 - x0 < 8 or y1 - y0 < 8:
+            return None
+        out = BytesIO()
+        img.crop((x0, y0, x1, y1)).save(out, format="PNG")
+        return out.getvalue()
+
+    def _mouse_path(self, pts: list[tuple[int, int]]) -> None:
+        """One continuous stroke through `pts` (screen pixels): press, move along every segment, release."""
+        if _user32 is None:
+            from pywinauto import mouse
+            mouse.press(button="left", coords=pts[0])
+            for p in pts[1:]:
+                mouse.move(coords=p)
+            mouse.release(button="left", coords=pts[-1])
+            return
+        self._abs_move(int(pts[0][0]), int(pts[0][1]))
+        time.sleep(0.03)
+        _user32.mouse_event(0x0002, 0, 0, 0, 0)
+        try:
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+                dist = max(abs(x2 - x1), abs(y2 - y1))
+                steps = max(2, min(60, dist // 6))
+                for i in range(1, steps + 1):
+                    self._abs_move(int(x1 + (x2 - x1) * i / steps), int(y1 + (y2 - y1) * i / steps))
+                    time.sleep(0.008)
+        finally:
+            self._abs_move(int(pts[-1][0]), int(pts[-1][1]))
+            time.sleep(0.02)
+            _user32.mouse_event(0x0004, 0, 0, 0, 0)
+
     def _draw_act(self, cmd: Command) -> None:
         v = cmd.verb
         if v == "done":
@@ -488,6 +588,36 @@ class WindowsAgent:
             if _user32 is not None and int(_user32.GetForegroundWindow()) != hwnd:
                 self._wrapper(hwnd).set_focus()      # only when focus was lost: no UIA call per stroke
             self._mouse_drag(x1, y1, x2, y2, steps=6, pause=0.004)
+            return
+        if v == "path":
+            pts = [self._draw_point(f"{a},{b}") for a, b in re.findall(r"(\d+),(\d+)", cmd.target or "")]
+            if not 3 <= len(pts) <= 12:
+                raise RuntimeError("refused: path needs 3 to 12 points")
+            if _user32 is not None and int(_user32.GetForegroundWindow()) != hwnd:
+                self._wrapper(hwnd).set_focus()
+            self._mouse_path(pts)
+            return
+        if v == "fill":
+            if not getattr(self, "_draw_fill", None):
+                raise RuntimeError("refused: the Fill tool is not available")
+            x, y = self._draw_point(cmd.target or "")
+            self._click_at(*self._draw_fill)         # bucket tool
+            time.sleep(0.04)
+            self._click_at(x, y)
+            time.sleep(0.08)
+            if getattr(self, "_draw_brush", None):
+                self._click_at(*self._draw_brush)    # back to the brush
+                time.sleep(0.04)
+            return
+        if v == "size":
+            n = int(cmd.target or "0")
+            if n not in (1, 2, 3, 4) or not getattr(self, "_draw_size", None):
+                raise RuntimeError(f"refused: brush size {cmd.target!r} is not 1 to 4")
+            from pywinauto.keyboard import send_keys
+            self._click_at(*self._draw_size)
+            time.sleep(0.05)
+            send_keys("{HOME}" + "{RIGHT}" * (4 - n), pause=0.03)   # HOME = thickest (4), each RIGHT thinner
+            time.sleep(0.05)
             return
         if v == "click":
             name = (cmd.target or "").strip().lower()
@@ -626,9 +756,11 @@ class WindowsAgent:
 
     def act(self, cmd: Command) -> None:
         v = cmd.verb
-        if self.draw_canvas is not None and v in ("drag", "click", "done"):
+        if self.draw_canvas is not None and v in ("drag", "click", "done", "path", "fill", "size"):
             self._draw_act(cmd)
             return
+        if v in ("path", "fill", "size"):
+            raise RuntimeError(f"refused: {v!r} works only while drawing in a Paint window")
         if v == "open":
             self.launch(cmd.target or "")
             return
