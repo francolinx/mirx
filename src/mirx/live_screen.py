@@ -231,19 +231,22 @@ def capture_for_agent(agent) -> object | None:
         return screen_png
     if cls == "WindowsAgent":
         def cap():
+            # only a window this agent launched: never the whole desktop (other people's windows)
             try:
                 from .agents.windows_capture import window_rect
                 owned = list(getattr(agent, "owned", {}) or {})
-                if owned:
-                    rect = window_rect(owned[0])
+                for hwnd in owned:
+                    if not agent.is_allowed(hwnd):
+                        continue
+                    rect = window_rect(hwnd)
                     if rect:
                         import mss
                         import mss.tools
                         with mss.mss() as sct:
                             shot = sct.grab({"left": rect[0], "top": rect[1], "width": rect[2], "height": rect[3]})
                             return mss.tools.to_png(shot.rgb, shot.size)
-            except Exception:  # noqa: BLE001 - fall back to the screen
+            except Exception:  # noqa: BLE001 - no capture: no frame
                 pass
-            return screen_png()
+            return None
         return cap
     return screen_png

@@ -20,3 +20,5 @@
 - 2026-12-19 01:51 — N18: risky-click second locate asks in words; p3 2/3 live after (picture delete stays flaky).
 - 2026-12-19 01:58 — loop 6: tuning 59/59 (all picture tasks pass); RESULTS/README/SUBMISSION/morning report updated.
 - 2026-12-19 02:05 — N18: Paint drag test hardened (fresh blank canvas file in runs/); tests/test_windows_frames.py 3 passed.
+- 2026-12-19 02:15 — loop 7: draw prompt clarified (four numbers per drag; click = colour name only); 3/3 trial pictures finished; figures kept from the measured run.
+- 2026-12-19 02:25 — loop 8: Windows live screen = owned window only (no whole-desktop capture); cockpit tests 15 passed, figures refreshed.
