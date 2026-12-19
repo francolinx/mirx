@@ -551,6 +551,11 @@ class Runner:
                     pass
             if task:
                 prepared, self._prepared = self._prepared, None
+                if self.takeover is not None:
+                    try:
+                        self.takeover.clear()     # a pause is per task: the next task (e.g. Continue) starts clean
+                    except Exception:  # noqa: BLE001
+                        pass
                 try:
                     self.run_one(task, prepared=prepared)
                 except Exception as exc:  # noqa: BLE001 - report and keep the machine alive
