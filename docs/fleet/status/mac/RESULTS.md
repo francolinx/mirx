@@ -1190,3 +1190,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - `scripts/mac/swipe_probe.py`: **20/20 swipes**, median **318.3 ms** (p90 320.8), distance 154.8
   points vs 154.9 requested; refusals all refused. `scripts/mac/type_probe.py`: **47/47 keys,
   text identical**, 2.99 s.
+
+## MLOOP90 — merge 3013da3; all green; chores 10/10 (2026-12-19 05:44–05:49 EST)
+
+- Merged `origin/main` at 3013da3. Tests: offline **468 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.17 s); held-out **2/2** (median wall 10.95 s); chores **10/10**.
