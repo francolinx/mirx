@@ -851,3 +851,19 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   relative path, refused by the guard as required; h12 8.42 s), **2/2** (h11 12.90 s, h12 8.30 s;
   median wall 10.60 s). Both misses were planner slips, not Mac agent errors; written up as
   REQUESTS.md #17.
+
+## MLOOP60 — probes re-run at current commit (2026-12-19 02:46–02:49 EST)
+
+All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`:
+- `scripts/mac/click_probe.py` (20 hardware clicks, 60 ms hold, own test window): **20/20 received,
+  median hold 64.9 ms** (min 60.5, max 65.2), display scale 1.0, both refusals still refused.
+- `scripts/mac/key_probe.py`: **11/11 keys matched** (Command-1, Command-2, Command-3, `Weather`,
+  Return).
+- `scripts/mac/takeover_pause_probe.py` (runner + dispatcher + untagged second-process mouse move):
+  **paused true, state `paused_by_user`, executed []**.
+- `scripts/mac/fleet_of_one.py`: **ALL PASS** (dispatcher /api/state, mock runner, dry-run instant
+  task, removal, fleet_check exit 0).
+- `scripts/mac/picture_probe.py --rounds 3` with the hub's new locate not_found retry: 12-target
+  grid **34/36 hits** (36 sent, 0 not_found; median 1192.3 ms, p90 1322.0); Practice Phone Settings
+  **35/36 hits** (36 sent, 0 not_found; median 1251.6 ms, p90 1520.1). The two grid misses were
+  clicks that did not toggle their target, not locate failures.
