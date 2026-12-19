@@ -260,3 +260,13 @@ All requests 1-17 are answered on main as of 0b2130f.
       button (the address is a preset, not something to read from Messages).
     - c9 passed 3/4; the misses were "Confirm not on screen" / cannot find ShopMart after the list
       scrolled. Meanwhile the Mac reports the numbers as they are.
+
+22. **Two hub tests fail on macOS (hub-owned `tests/test_dota_deaths.py`, main cbfe7e7; seen
+    2026-12-19 04:46 EST).** `.venv/bin/python -m pytest -q -m "not mac"` -> **2 failed, 434
+    passed, 129 skipped, 22 deselected**:
+    - `test_zone_table_is_approximate_and_plain`: `assert zone_name(-5200, -4200) == "side lane"`
+      fails, `zone_name` returns `'own side of mid'`.
+    - `test_death_a_solo_low_hp_against_the_enemy_mid`: fails at its `zone`/facts assertion.
+    Both look like a platform-neutral bug in the zone table or the scripted facts (nothing
+    Mac-specific), so they will fail on the laptop too unless something differs there. Not edited
+    here (hub-owned); all other 434 offline tests and 155 `tests/mac/ tests/conformance/` pass.

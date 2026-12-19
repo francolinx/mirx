@@ -64,3 +64,4 @@
 - 2026-12-19 04:30 EST — MLOOP76: merged fac0bee; tests 155/428; tuning 4/4, held-out 2/2; chores 8/10 (c4, c10 fail).
 - 2026-12-19 04:34 EST — MLOOP77: first-action 14/20 (6 model API timeouts/connection errors), median 1277.5 ms p90 1492 ms on successes; Resume note refreshed.
 - 2026-12-19 04:39 EST — MLOOP78: merged 86e0727; tests 155/428; tuning 4/4, held-out 2/2 twice, chores 10/10.
+- 2026-12-19 04:47 EST — MLOOP79: merged cbfe7e7; marked 155 pass, offline 434 pass + 2 hub test_dota_deaths failures (#22); tuning 4/4, held-out 1/2 (h11 planner clicked Cancel); chores 28/30 x3 (c7 2/3, c10 2/3).

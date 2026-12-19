@@ -1105,3 +1105,16 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at 86e0727 (hub phone chores 28/30 measured; P2 title read-back). Tests:
   offline **428 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.62 s); held-out
   **2/2** twice (median wall 9.68 s and 13.55 s); chores **10/10** (all ten passed in one run).
+
+## MLOOP79 — merge cbfe7e7; chores 28/30 x3; hub Dota test fails on Mac; h11 planner slip (2026-12-19 04:39–04:47 EST)
+
+- Merged `origin/main` at cbfe7e7 (hub P5 Dota death tests). Tests: `tests/mac/
+  tests/conformance/` **155 passed**; offline `-m "not mac"` **434 passed, 2 failed** — both
+  failures are the hub's new `tests/test_dota_deaths.py` (`zone_name(-5200, -4200)` returns
+  `'own side of mid'` not `'side lane'`; the solo low-hp death test). Written up as REQUESTS #22.
+- Tuning **4/4** (median wall 4.27 s). Held-out **1/2**: h11 failed after the planner clicked #2
+  (Cancel) on the save sheet and then reopened the file ("going back and forth between two
+  screens"); h12 passed (median wall 21.21 s, tokens/task 24476.5).
+- `scripts/phone_chores.py --runs 3`: **28/30** — c1-c6, c8, c9 3/3; c7 2/3 (run 2 failed 11.05 s);
+  c10 2/3 (run 3 "cannot: Sam's message and phone Maps not visible"). c10 improved from 0/3 to
+  2/3 after the hub's home-grid change.
