@@ -34,3 +34,4 @@
 - 2026-12-19 01:40 EST — MLOOP51: join_check.sh PASS path verified against local dispatcher (PASS, exit 0).
 - 2026-12-19 01:40 EST — MLOOP51 final state for handoff: all packages done, requests 0 open, tests 133/394 green, stock evals green x3, probes measured. Night launcher restarts a fresh session; resume from STATUS Resume note.
 - 2026-12-19 01:58 EST — MLOOP52: launch trims (mac_ax pid poll 0.02 s, no post-window sleep) -> overhead -40/-50 ms; first-action 20/20 median 1305 ms p90 1620 ms; fixed offline test posting a real mouse event; request #15 (runner takeover clear); tests 134/395 green.
+- 2026-12-19 02:20 EST — MLOOP53: save-sheet path typing 2822 -> 1569-1813 ms; tuning 4/4, held-out 2/2 (median wall 15.22 -> 11.31 s); tests 134/396 green.
