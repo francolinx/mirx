@@ -1903,15 +1903,67 @@ Command: `.venv\Scripts\python.exe scripts/linux/dota_deaths_demo.py --runs 10` 
 
 | Run | Windows | Reviews accepted | Rejected | Pattern accepted | Median ms a review | Max ms | Wall s | Tokens | Cost (list) | Served model |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 4 | 3 | 1 | yes | 3732 | 5079 | 16.1 | 26655 | 0.014087 | deepseek-v4p1-flash-1214-ultrafast |
-| 2 | 4 | 3 | 1 | yes | 2787 | 5377 | 13.9 | 25022 | 0.012049 | deepseek-v4p1-flash-1214-ultrafast |
-| 3 | 4 | 3 | 1 | yes | 3125 | 4337 | 13.2 | 24127 | 0.010631 | deepseek-v4p1-flash-1214-ultrafast |
-| 4 | 4 | 3 | 1 | yes | 2226 | 3856 | 11.3 | 19869 | 0.009083 | deepseek-v4p1-flash-1214-ultrafast |
-| 5 | 4 | 3 | 1 | yes | 2779 | 4290 | 12.8 | 24380 | 0.011773 | deepseek-v4p1-flash-1214-ultrafast |
-| 6 | 4 | 3 | 1 | yes | 2579 | 3242 | 11.5 | 20288 | 0.01048 | deepseek-v4p1-flash-1214-ultrafast |
-| 7 | 4 | 3 | 1 | yes | 2174 | 3780 | 11.0 | 19933 | 0.00916 | deepseek-v4p1-flash-1214-ultrafast |
-| 8 | 4 | 4 | 0 | yes | 2167 | 3623 | 11.0 | 19465 | 0.009447 | deepseek-v4p1-flash-1214-ultrafast |
-| 9 | 4 | 4 | 0 | yes | 1874 | 4602 | 11.2 | 19934 | 0.009161 | deepseek-v4p1-flash-1214-ultrafast |
-| 10 | 4 | 3 | 1 | yes | 2829 | 5094 | 13.6 | 25109 | 0.011809 | deepseek-v4p1-flash-1214-ultrafast |
+| 1 | 4 | 4 | 0 | yes | 2382 | 3370 | 12.2 | 21275 | 0.009142 | deepseek-v4p1-flash-1214-ultrafast |
+| 2 | 4 | 4 | 0 | yes | 2129 | 3853 | 11.1 | 22250 | 0.010702 | deepseek-v4p1-flash-1214-ultrafast |
+| 3 | 4 | 4 | 0 | yes | 2445 | 3807 | 12.0 | 20710 | 0.010092 | deepseek-v4p1-flash-1214-ultrafast |
+| 4 | 4 | 4 | 0 | yes | 1900 | 2901 | 10.0 | 18563 | 0.009412 | deepseek-v4p1-flash-1214-ultrafast |
+| 5 | 4 | 4 | 0 | yes | 1977 | 3544 | 10.6 | 19367 | 0.008481 | deepseek-v4p1-flash-1214-ultrafast |
+| 6 | 4 | 4 | 0 | yes | 2006 | 2477 | 9.3 | 17641 | 0.008305 | deepseek-v4p1-flash-1214-ultrafast |
+| 7 | 4 | 4 | 0 | yes | 2056 | 2346 | 9.2 | 17414 | 0.008033 | deepseek-v4p1-flash-1214-ultrafast |
+| 8 | 4 | 4 | 0 | yes | 2109 | 2286 | 9.3 | 16788 | 0.007282 | deepseek-v4p1-flash-1214-ultrafast |
+| 9 | 4 | 3 | 1 | yes | 2925 | 4051 | 12.4 | 24001 | 0.010479 | deepseek-v4p1-flash-1214-ultrafast |
+| 10 | 4 | 3 | 1 | yes | 2119 | 5323 | 12.4 | 22166 | 0.011862 | deepseek-v4p1-flash-1214-ultrafast |
 
-Totals over 10 runs: reviews accepted 32/40, rejected 8; pattern accepted 10/10. Page picture: `docs/figures/dota_deaths_page.png`.
+Totals over 10 runs: reviews accepted 38/40, rejected 2; pattern accepted 10/10. Page picture: `docs/figures/dota_deaths_page.png`.
+
+---
+
+# Item coach on the scripted match (P5, built on the laptop for the Spark, simulator only)
+
+Command: `.venv\Scripts\python.exe scripts\linux\dota_item_coach_demo.py` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the item coach walked over the 15 minutes of the scripted Morphling mid match (S-P1), one sample a second, at most one tip every 20 s. Causes: an allowed item becomes affordable, health under 35%, enemy mid unseen 8 s, the 5:00 and 10:00 last-hit checkpoints. Each tip is one `auto` call (kind strategy), checked by validate_item_tip (an item outside the phase list and the sampled purchases is rejected, an owned item is never suggested, 'affordable' never fires below the cost). Data: OpenDota itemPopularity (hero 10) and 60 fetched professional Morphling games; none of those had Morphling mid, so the sampled numbers are pooled over all of them and labelled so (lh5 median 18.0, lh10 median 53.0). Cost is list price from config/prices.toml.
+
+| Clock | Cause | Tip accepted | Delay ms | Tokens | Cost (list) | Served model | Tip |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0:00 | affordable: boots | yes | 1608 | 1086 | 0.000512 | deepseek-v4p1-flash-1214-ultrafast | Buy Boots of Speed now—600 gold covers the 500 cost and helps versus Queen of Pain. |
+| 1:00 | affordable: ring_of_health | yes | 814 | 1094 | 0.000509 | deepseek-v4p1-flash-1214-ultrafast | You can afford Ring of Health; buy it for sustain against Queen of Pain. |
+| 1:30 | affordable: blade_of_alacrity | yes | 941 | 1175 | 0.000573 | deepseek-v4p1-flash-1214-ultrafast | Buy Blade of Alacrity now; you can afford it and your last hits trail the median. |
+| 2:00 | affordable: falcon_blade | yes | 1046 | 1301 | 0.00072 | deepseek-v4p1-flash-1214-ultrafast | You can afford Boots of Speed; buy it to help versus Queen of Pain, and focus on last hits. |
+| 3:00 | affordable: blade_of_alacrity | yes | 1293 | 1630 | 0.001115 | deepseek-v4p1-flash-1214-ultrafast | You can afford Blade of Alacrity; buy it to improve last hits against Queen of Pain. |
+| 3:30 | affordable: falcon_blade | yes | 936 | 1035 | 0.000397 | deepseek-v4p1-flash-1214-ultrafast | Low health—grab an affordable Falcon Blade for sustain and damage against Queen of Pain. |
+| 3:50 | low health | yes | 1047 | 1279 | 0.000694 | deepseek-v4p1-flash-1214-ultrafast | Low health: buy Ring of Health (700) or Morbid Mask (900) to sustain vs Queen of Pain. |
+| 5:00 | last-hit checkpoint | yes | 926 | 1113 | 0.000502 | deepseek-v4p1-flash-1214-ultrafast | You're ahead on last hits; buy Power Treads now (affordable). |
+| 6:00 | affordable: vladmir | yes | 938 | 1203 | 0.000603 | deepseek-v4p1-flash-1214-ultrafast | You're ahead on last hits; buy Power Treads now to trade better against Queen of Pain. |
+| 6:25 | affordable: lifesteal | yes | 1000 | 1143 | 0.000566 | deepseek-v4p1-flash-1214-ultrafast | You can afford Morbid Mask now; it helps sustain versus Queen of Pain. |
+| 6:56 | affordable: falcon_blade | yes | 878 | 1125 | 0.000526 | deepseek-v4p1-flash-1214-ultrafast | You can afford Falcon Blade now; consider buying it against Queen of Pain. |
+| 7:30 | affordable: pers | yes | 975 | 1072 | 0.000462 | deepseek-v4p1-flash-1214-ultrafast | You're ahead on last hits at 41; buy Morbid Mask for sustain against Queen of Pain's harass. |
+| 9:15 | affordable: vladmir | yes | 903 | 1109 | 0.0005 | deepseek-v4p1-flash-1214-ultrafast | You can afford Vladmir's Offering now; consider it versus Queen of Pain. |
+| 10:00 | affordable: aghanims_shard | yes | 1005 | 2011 | 0.000908 | deepseek-v4p1-flash-1214-ultrafast | Your 55 last hits beat the 53 median; you can afford Aghanim's Shard. |
+| 10:30 | affordable: force_staff | yes | 863 | 1873 | 0.000736 | deepseek-v4p1-flash-1214-ultrafast | You can afford Force Staff; buy it against Queen of Pain. |
+| 11:00 | affordable: boots_of_elves | yes | 970 | 1755 | 0.000726 | deepseek-v4p1-flash-1214-ultrafast | Buy Band of Elvenskin now; it builds toward Yasha. |
+| 12:06 | affordable: blade_of_alacrity | no | 710 | 1649 | 0.000547 | deepseek-v4p1-flash-1214-ultrafast |  |
+| 12:32 | affordable: falcon_blade | no | 1103 | 2095 | 0.001078 | deepseek-v4p1-flash-1214-ultrafast |  |
+| 12:55 | affordable: point_booster | no | 1045 | 1888 | 0.000824 | deepseek-v4p1-flash-1214-ultrafast |  |
+| 13:16 | affordable: claymore | yes | 1094 | 1916 | 0.000847 | deepseek-v4p1-flash-1214-ultrafast | You can afford Claymore now; grab it while ahead on last hits. |
+| 13:55 | affordable: mithril_hammer | yes | 1757 | 1931 | 0.000848 | deepseek-v4p1-flash-1214-ultrafast | With 1603 gold, buy Mithril Hammer now toward Manta Style vs Queen of Pain. |
+| 14:41 | affordable: yasha | yes | 852 | 1885 | 0.00078 | deepseek-v4p1-flash-1214-ultrafast | Buy Yasha now (2000g); it builds into Manta against Queen of Pain. |
+
+Tips: 22 over 15 minutes (**1.47 tips a minute**); rejected 3/22 (**14% rejection rate**); median 972 ms from the cause second to the tip (max 1757 ms); 67 cause seconds, 45 held back by the 20-second interval.
+
+---
+
+# Twenty matches, one note (P5, built on the laptop for the Spark, simulator only)
+
+Command: `.venv\Scripts\python.exe scripts/linux/dota_patterns.py --hero 10 --matches 20` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**; subject: fetched professional matches with Morphling (subject: the Morphling player in each, names removed). Counts are made in code from public OpenDota match data, each with the matches and times behind it; one `auto` call writes the coach's note from the counts and validator.py checks every hero, number, match id and minute in it. Public data has no positions second by second and local-lobby games are not expected to be in it. Needs Franco: DOTA_ACCOUNT_ID in .env (never printed) and Expose Public Match Data switched on.
+
+| Measure | Count | Games | Evidence (match: minute) |
+| --- | --- | --- | --- |
+| Deaths in 0-10 min | 8 | 6 | 9126852358: 9, 9119213817: 2, 9090044969: 0, 9090044969: 4, 9090044969: 8, 9077199093: 7 |
+| Deaths in 10-20 min | 30 | 16 | 9148395799: 12, 9144906835: 13, 9130729806: 14, 9130729806: 16, 9130729806: 19, 9126852358: 11 |
+| Deaths after 20 min | 50 | 16 | 9148395799: 43, 9148395799: 48, 9148395799: 51, 9144906835: 21, 9144906835: 23, 9144906835: 25 |
+| Deaths in a fight | 37 | 17 | 9148395799: 12, 9148395799: 51, 9144906835: 23, 9144906835: 25, 9130729806: 19, 9130729806: 37 |
+| Caught alone | 51 | 17 | 9148395799: 43, 9148395799: 48, 9144906835: 13, 9144906835: 21, 9144906835: 26, 9144906835: 27 |
+| Behind in levels | 24 | 13 | 9144906835: 13, 9126852358: 9, 9126852358: 11, 9125882009: 11, 9125882009: 15, 9125882009: 17 |
+| Within 30 s of buying | 29 | 13 | 9144906835: 13, 9144906835: 21, 9144906835: 25, 9130729806: 19, 9130729806: 28, 9130729806: 34 |
+| Two deaths in two minutes | 13 | 11 | 9144906835: 25-26, 9144906835: 26-27, 9130729806: 37-39, 9126852358: 9-11, 9125882009: 15-17, 9124853730: 12-13 |
+
+Note accepted: yes; 2195 ms; 3730 tokens; $0.00156982; served deepseek-v4p1-flash-1214-ultrafast. Deaths with a hero killer: 88 over 20 matches; deaths with no hero killer: 1. Page: runs/dota/patterns/death_patterns.html (/patterns).
