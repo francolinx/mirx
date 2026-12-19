@@ -1002,3 +1002,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   2 item tips, median 1,292 ms (max 1,830 ms). Before the fix: 9-10 tips, 3/10-5/9 rejected
   (30-67%), 0-1 silent, 2 item tips, median 900-1,064 ms. New test
   `tests/linux/test_dota_item_coach_afford.py` (2 checks); tests/test_dota_item_coach.py 13 passed.
+- Cycle 18:54 EST on merged main (after the item-coach affordable-check fix): 10x match cycle run 8:
+  451/451 answered (median 5.9 ms), 19 decisions (valid 19, fallbacks 0), 3 distinct intents (7
+  changes), decision latency median 1,642 ms / max 3,441 ms, 48,820 tokens, $0.020726 (list).

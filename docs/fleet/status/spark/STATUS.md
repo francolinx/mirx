@@ -385,7 +385,12 @@ twice: H16 (1c1cbe1) and d2ea290 (hub H17-H19: own death-review worker queue; hu
 - Merge conflict: only src/mirx/dota/watcher.py; kept main's EXPLAIN_SYSTEM + wording_problems
   and our coordinate-free payload (DECISIONS).
 - Full offline suite 483 passed / 166 skipped on the merged tree (18:16 EST).
-- Open: live replay rerun on the merged tree in progress (runs/live_replay_merged.log). Steam is
+- Merged-main measurements on the Spark are in RESULTS.md: live replay 4/4 reviews every case, /gsi
+  median 2.8 ms, real-speed death 4:10 -> card 7.5 s; 10x cycles 451/451 answered, 18-19/19 valid,
+  0 fallbacks, median 1,310-1,642 ms; watcher 9/9 explains accepted (922-1,022 ms); item coach 2 item
+  tips, rejection 30-67% -> 0-20% after the affordable-check fix (c9134ef); death review 10 runs
+  40/40 accepted x3 sessions (120/120); dota_start --sim and 12/30-tick sim e2e PASS; Lua fuzz OK.
+- Open: none for the Spark before the 20:00 feature freeze. Steam is
   open on the desktop (Steam Settings active, Franco's session) so gedit-launching Linux desktop
   tests are paused; last held-out run 2/2 twice at 17:52-17:56.
 - Hub note: nothing left for the Spark in P6; next is the real game: `dota_install.py --apply`,
