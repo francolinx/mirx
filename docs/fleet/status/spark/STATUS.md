@@ -5,8 +5,8 @@ branch: machine/spark
 last_commit: see git log (merged origin/main b2ba832 at 17:11 EST; S-P2 next)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 396 passed, 135 skipped (after N13 merge) on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
-tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
+tests_offline: 473 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 17:31 EST, after merging main H16; Lua harness runs on Lua 5.1)
+tests_marked: dota/lua/clips/first-contact/team-feed set 51 passed after H16 merge; tests/linux/test_dota_clips.py 8 passed
 ready_to_merge: yes
 requests_open: 0
 
