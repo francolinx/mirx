@@ -144,3 +144,13 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     (same capture as live mode; safe from the sender thread). Suggest in `capture_for_agent`:
     `if cls == "MacAgent" and hasattr(agent, "screen_capture_png"): return agent.screen_capture_png`
     (fall back to `screen_png` when it returns None). Offline test in `tests/mac/test_mac_picture.py`.
+
+14. **Mac planner line: say the save is done when the observation title shows the file name
+    (hub-owned `src/mirx/planner.py` `DESKTOP_APPS["mac"]`).** After a successful save the Mac
+    observation `text:` starts with the saved file name and the document text (e.g.
+    `probe_saved.txt\nDocument text: Mirx note 42`; verified real 2026-12-19 01:05 EST), but in
+    some t54 runs the planner still presses cmd+s three more times (repeat gate) before finishing,
+    making t54 12–23 s. The Windows line already says "Once the window title shows the file name,
+    the save is done: finish with done; do not reopen the file to check it." Adding the same
+    sentence (with "the observation text starts with the saved file name") to the mac line should
+    cut t54 wall time. Mac side already presents the saved name and full document text.
