@@ -103,3 +103,37 @@ def test_allow_phone_typing_needs_a_person_and_its_own_phrase():
     assert confirm_phone_typing(input_fn=lambda _: "ALLOW PHONE TYPING", is_tty=True, print_fn=lambda *_: None) is True
     assert confirm_phone_typing(input_fn=lambda _: "yes", is_tty=True, print_fn=lambda *_: None) is False
     assert confirm_phone_typing(input_fn=lambda _: "I AM AT THE KEYBOARD", is_tty=True, print_fn=lambda *_: None) is False
+
+def test_picture_screens_never_replay_saved_taps(tmp_path):
+    from mirx.replay import SkillStore
+    from mirx.policy import Policy
+    from mirx.executor import run_task
+    from mirx import ledger as ledger_mod
+
+    class PicAgent:
+        observe_mode = "image"
+
+        def __init__(self):
+            self.acted = []
+
+        def observe(self):
+            return {"app": "Practice Phone", "picture": True, "elements": {}, "text": "", "size": [360, 720],
+                    "png": b"x"}
+
+        def act(self, cmd):
+            self.acted.append(cmd.raw)
+
+    store = SkillStore(tmp_path / "skills.json")
+    store.save("tap Settings", ["click 10,20", "done"], "Practice Phone", expect={},
+               steps=[{"line": "click 10,20", "ref": None, "label": ""}, {"line": "done", "ref": None, "label": ""}])
+    agent = PicAgent()
+    planner_calls = []
+
+    def planner(intent, obs):
+        planner_calls.append(intent)
+        yield 'done "planned"'
+
+    out = run_task("tap Settings", agent, planner, Policy(), ledger_mod.Ledger(tmp_path / "l.jsonl"),
+                   store=store, dry_run=False, task_id="t1")
+    assert planner_calls == ["tap Settings"]          # the planner ran; the saved taps were not replayed blind
+    assert "click 10,20" not in agent.acted and out["source"] == "planner"
