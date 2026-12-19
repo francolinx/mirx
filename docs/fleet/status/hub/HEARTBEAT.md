@@ -84,3 +84,4 @@
 - 2026-12-19 07:44 — final: merged mac 9354c55 (final verification all green); hub stop at 08:00. Everything is on main and pushed: N00-N13, P0-P5, P7, the loop cycles.
 - 2026-12-19 07:49 — final: held-out 12/12 at 06:58 (ninth tonight); full suite 373 passed / 249 skipped; stop time 08:00 reached. Everything on main and pushed.
 - 2026-12-19 07:50 — stop time 08:00 reached. Final: full suite 373 passed / 249 skipped; held-out 12/12 nine times tonight; everything on main and pushed.
+- 2026-12-19 07:51 - fresh session at the stop window: Nexus on/auto, tree clean, HEAD = origin/main 0469e46, Mac merged (MLOOP116), Spark still SLOOP81; P6 points 2-8 not started (no safe time before 08:00); stop time 08:00.
