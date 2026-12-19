@@ -24,3 +24,4 @@
 - 2026-12-19 01:12 EST — MLOOP41: picture probe re-measured: grid 34/36 median 1172 ms; phone 32/32 median 1322 ms. screen_capture_png real thread check OK.
 - 2026-12-19 01:10 EST — MLOOP42: real Calculator Basic-mode test added (9 desktop tests).
 - 2026-12-19 01:14 EST — MLOOP43: first-contact full flow tested offline on fake phone window (5 taps, 3 Weather, takeover, Wallet refused) -> PASS; kit tests 4.
+- 2026-12-19 01:13 EST — MLOOP44: offline 390 passed, mac+conformance 132 passed. Waiting on hub merge for requests 11-14 (suite bug blocks stock eval CLI).

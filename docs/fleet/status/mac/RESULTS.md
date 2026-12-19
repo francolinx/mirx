@@ -624,3 +624,8 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   whole `iphone_first_contact.py` flow on a fake ScreenContinuity window (5 hardware taps, press
   home, 3 Weather opens, takeover check, Wallet refused) -> every line PASS, exit 0; the fake
   backend recorded exactly 5 taps and the Command-3/name/Return keys. Kit tests: 4 passed.
+
+## MLOOP44 — test counts after kit additions (2026-12-19 01:10–01:13 EST)
+
+- Tests: offline **390 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **132 passed** on the real Mac (9 real desktop tests, 5 real backend tests, 4 kit tests).
