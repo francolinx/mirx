@@ -24,8 +24,9 @@ DRAW_SYSTEM = (
     "  click \"<colour name>\"  pick a colour from the toolbar; one of: {colours}\n"
     "  done                  finish the picture\n"
     "Rules: at most {max_strokes} strokes. Paint the background first (big strokes, fill the canvas), then the main "
-    "shapes, details last. Short straight strokes make curves and shapes. No prose, no explanations, no other "
-    "commands. The picture is the only output.")
+    "shapes, details last. Short straight strokes make curves and shapes. Every drag line has exactly four numbers "
+    "(x1,y1 x2,y2). click takes ONLY a colour name from the list above, never coordinates. No prose, no "
+    "explanations, no other commands. The picture is the only output.")
 
 _DRAG = re.compile(r"^drag\s+(\d{1,4}),(\d{1,4})\s+(\d{1,4}),(\d{1,4})$")
 _CLICK = re.compile(r'^click\s+"?([A-Za-z][A-Za-z \-]{0,29}?)"?$')
