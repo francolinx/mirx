@@ -38,3 +38,4 @@
 - 2026-12-19 02:53 — loop 15: tuning 59/59 (8,445 tokens/task, median 4.93 s; all six picture tasks pass).
 - 2026-12-19 02:56 — N23: full suite 319 passed / 229 skipped.
 - 2026-12-19 02:57 — N24: merged mac 4c451ab + spark 69cd5e4 (status/results only); no open machine requests.
+- 2026-12-19 02:59 — loop 16: held-out 12/12 (9,384 tokens/task, median 5.40 s).
