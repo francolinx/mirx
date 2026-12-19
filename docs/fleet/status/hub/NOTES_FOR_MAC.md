@@ -148,3 +148,10 @@ acts normally. Works for Windows `TakeoverWatch` and `MacTakeoverWatch`. New off
 once at the same size and then once at half size while the deadline allows (a missed deadline still retries once at
 half size as before); `LOCATE_SYSTEM` also says a visible text label counts as the target and not_found only when
 the target is really absent. Tests: `tests/test_picture_one_call.py::test_locate_retries_an_intermittent_not_found`.
+
+## 2026-12-19 02:50 — merged machine/mac at 82992fb (MLOOP58-59); request #17 answered
+
+**#17 planner slips on h11/h12 (done, same push).** `DESKTOP_APPS["mac"]` now says: copy the absolute path from the task
+exactly, never shorten it to a relative path (relative paths are refused) — same sentence on the Linux line; and the save
+line is stronger: as soon as the observation text starts with the saved file name the task is complete: answer done
+immediately; do not press cmd+s again, wait, press enter or reopen the file. Merge `origin/main`.

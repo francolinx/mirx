@@ -34,3 +34,4 @@
 - 2026-12-19 02:42 — N22: tuning 57/59 (t53 missed planner retry -> fixed to end cleanly; p6 delete); merged mac 0cace5c + spark 0e5df96.
 - 2026-12-19 02:45 — N22: full suite 319 passed / 229 skipped; held-out running.
 - 2026-12-19 02:47 — loop 14: held-out 12/12 (7,773 tokens/task, median 4.37 s).
+- 2026-12-19 02:48 — N23: merged mac 82992fb + spark 8245b1e; answered mac #17 (Mac/Linux planner: copy absolute path exactly; finish as soon as saved file name shows).

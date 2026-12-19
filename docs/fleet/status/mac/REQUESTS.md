@@ -182,3 +182,22 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     or half size) when the parsed answer is `{"not_found": true}` and the deadline allows, and/or
     a one-line reminder in `LOCATE_SYSTEM` that visible text labels count as the target. Meanwhile
     the Mac probe reports the misses as they are.
+    **Answered on main f77c3f2 / merged eb9ee3f (2026-12-19 02:35 EST): `_ask` retries a not_found
+    once at the same size and once at half size while the deadline allows; `LOCATE_SYSTEM`
+    reminder added; test added.**
+
+17. **Two planner slips on the Mac held-out tasks (hub-owned `src/mirx/planner.py`; observed
+    2026-12-19 02:43–02:45 EST, main eb9ee3f, Mac agent unchanged).** In three held-out runs
+    (`--set heldout --only h11,h12 --no-write`) the results were 1/2, 1/2, 2/2; the Mac agent did
+    what it was told each time and both misses were the planner:
+    - h12 run 1: the note was saved correctly (`runs/mac_task_2.txt` holds `Second note`) but after
+      `click #3` the planner pressed `cmd+s` four more times, waited, pressed `enter`, and never
+      said done (27 model calls, 30,794 tokens, 24.7 s); the observation right after the save
+      starts with `mac_task_2.txt\nDocument text: Second note` (verified 3/3 on the real panel).
+      The save-done line in `DESKTOP_APPS["mac"]` may need stronger wording or a shorter
+      observation.
+    - h11 run 2: the planner used the relative path `fixtures/mac_vendor_note.txt` in
+      `open "TextEdit" "..."` (0 tokens spent, 1.3 s); the Mac agent refused it as the guard
+      requires (absolute path inside runs/ only). Suggest the planner prompt say to copy the
+      absolute path from the task exactly, never shorten it.
+    Meanwhile the Mac keeps the guard as it is and re-runs the set each loop.
