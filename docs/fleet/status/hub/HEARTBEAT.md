@@ -42,3 +42,4 @@
 - 2026-12-19 03:05 — loop 17: tuning 59/59 at 03:04 (8,548 tokens/task, median 4.64 s); 59/59 three of six runs tonight.
 - 2026-12-19 03:07 — P0: Franco's 3 AM orders committed and pushed as they are (DOTA_DEMO_PLAN.md, OVERNIGHT_HUB/MAC/SPARK.md, notes to Mac and Spark). Starting P1.
 - 2026-12-19 03:32 — P0 pushed (3 AM orders); P1 layered painter (size/fill/path; shape left out) + gallery + time-lapse script + read-back; P2 card title read-back; P3 phone chores (10 apps, 10 tasks, --allow-phone-typing) code + tests; P4 docs/sheet/SOURCES/THIRD_PARTY; gallery re-run in progress.
+- 2026-12-19 04:20 — P1 gallery 12/12 drawn (40-75 s, films with label every frame); P3 chores 30/30 across 3 runs after layout/Maps fixes (c1-c9 3/3 in the 04:00 run, c10 3/3 at 04:02; full re-run next); P2 title read-back: CHORES 3/3, COST 3/3 after path-for-curves prompt, full 7-card run in progress.
