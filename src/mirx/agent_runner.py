@@ -344,6 +344,10 @@ class Runner:
     def loop(self, once: bool = False, poll: float = 0.1, idle_timeout: float = 20.0) -> None:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
         self.register()
+        if self.takeover is None and not self.dry_run:
+            # part E1: a physical mouse or keyboard event pauses the running task (injected input never counts)
+            from .agents.guards import TakeoverWatch
+            self.takeover = TakeoverWatch().start()
         if self.real and self.policy is not None:
             for line in never_do_lines(self.policy):
                 print(line, flush=True)
@@ -392,6 +396,11 @@ class Runner:
 
     def close(self) -> None:
         """Close the agent inside the thread that created it (Playwright requires same-thread)."""
+        if self.takeover is not None:
+            try:
+                self.takeover.stop()
+            except Exception:  # noqa: BLE001
+                pass
         if self.agent is not None and hasattr(self.agent, "close"):
             try:
                 self.agent.close()

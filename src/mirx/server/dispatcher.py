@@ -253,6 +253,16 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         conn.commit()
         return {"accepted": len(rows)}
 
+    @app.post("/api/tasks/{tid}/stop")
+    @locked
+    def stop_task(tid: str, request: Request, x_fleet_token: str | None = Header(None)):
+        """The cockpit's Stop on a paused task ("You took control"): mark it stopped."""
+        auth(x_fleet_token, request.query_params.get("token"))
+        conn.execute("UPDATE tasks SET status='stopped', updated=? WHERE id=? AND status IN ('running','blocked','queued')",
+                     (now(), tid))
+        conn.commit()
+        return {"ok": True}
+
     @app.get("/api/tasks")
     @locked
     def tasks(request: Request, x_fleet_token: str | None = Header(None), limit: int = 50):

@@ -282,15 +282,46 @@ function firstActionMs(tid, ledger) {
   }
   return (tSubmit && tAction) ? Math.round((tAction - tSubmit) * 1000) : null;
 }
+function taskState(t) {
+  try {
+    const r = typeof t.result === "string" ? JSON.parse(t.result || "{}") : (t.result || {});
+    return (r && r.state) || (r && r.result && r.result.state) || "";
+  } catch (e) { return ""; }
+}
 function renderTasks(ts, ledger) {
   const box = document.getElementById("tasks");
   if (!ts.length) { box.innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
   box.innerHTML = ts.slice(0, 8).map(t => {
     const ms = firstActionMs(t.id, ledger);
     const fa = ms == null ? "" : `<span class="model" title="measured: first action minus the dispatcher accepting the task">first action ${(ms / 1000).toFixed(2)} s</span>`;
+    if (taskState(t) === "paused_by_user") {
+      return `
+      <div class="card approval takeover" data-tid="${esc(t.id)}">
+        <div class="model">You took control</div>
+        <div class="cmd">${esc(t.intent)}</div>
+        <div class="btns">
+          <button class="ok" data-act="continue" data-id="${esc(t.id)}">Continue</button>
+          <button class="bad" data-act="stop" data-id="${esc(t.id)}">Stop</button>
+        </div>
+      </div>`;
+    }
     return `
     <div class="taskrow"><span>${esc(t.intent)} ${fa}</span><span class="st-${esc(t.status)}">${esc(t.status)}</span></div>`;
   }).join("");
+  box.querySelectorAll(".takeover button").forEach(b => b.onclick = async () => {
+    const t = ts.find(x => x.id === b.dataset.id);
+    if (!t) return;
+    try {
+      if (b.dataset.act === "continue") {
+        await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: t.machine, intent: t.intent})});
+        toast("Continuing");
+      } else {
+        await api(`/api/tasks/${b.dataset.id}/stop`, {method: "POST"});
+        toast("Stopped");
+      }
+      poll();
+    } catch (e) { toast("Failed: " + e.message); }
+  });
 }
 
 function renderDetail(state) {
