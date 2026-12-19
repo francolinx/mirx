@@ -5,6 +5,18 @@
 
 ## Morning report (hub, Saturday 19 December, written overnight; builders stop 08:00 Eastern)
 
+### Franco's 3:35 AM order (P5): the Dota packages, built on the laptop for the Spark (simulator only)
+
+The Spark was committing only loop cycles after 03:09 (no S-P commit), so per the P5 order the hub built the plain-Python packages here: **S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8**. `NOTES_FOR_SPARK.md` says so; the Spark merges `main` and starts with **S-P2 (Lua team feed), S-P9 (screen recording), S-P10 (Saturday kit)**. Today's simulator is unchanged by default; the Morphling match is a named script (`gsi_sim.morphling_mid_samples`, data in `tests/linux/fixtures/dota/morphling_mid.json`). The team-table shape for S-P2 is written into `docs/DOTA_COACH.md`.
+
+- **S-P1/S-P4:** 15-minute scripted match, five deaths (4:10, 8:30, 12:00, 12:40 sharing one window, 14:20 no enemy near); death windows and facts computed in code, exact expected values in `tests/test_dota_deaths.py` (zone table approximate).
+- **S-P5 death review + `/deaths`:** one `auto` call per window + one pattern call, validator-checked with one retry; **38/40 reviews accepted over 10 runs, pattern 10/10**, median ~2.2-3.7 s a review, $0.0091-$0.0141 a run; page picture `docs/figures/dota_deaths_page.png`.
+- **S-P7 watcher:** five detectors in code; **5 alerts on the fixture, explain accepted 5/5, median 939 ms** (the alert line is in the same second); timers ship OFF (UNVERIFIED).
+- **S-P6 item coach:** OpenDota itemPopularity + matchups + benchmarks + 60 fetched pro Morphling matches (none mid: pooled and labelled), validator (outside-list and owned items rejected, "affordable" never below cost); **22 tips in 15 min (1.47/min), 14% rejected, median 972 ms** from cause to tip.
+- **S-P8 patterns:** counts in code over 20 fetched pro matches (88 hero-killer deaths, 1 no-hero; most deaths after 20 min and caught alone), one validated `auto` note, `/patterns` page. Needs Franco: `DOTA_ACCOUNT_ID` in `.env` and "Expose Public Match Data".
+- **S-P3 recorder:** one line a second with every section + team table; GSI config already at throttle 0.1 s (`--apply` need not be run again); tests pass.
+- Results sections in `docs/RESULTS.md` say "built on the laptop for the Spark, simulator only".
+
 ### Franco's 3 AM orders (P0-P4), done before 04:35
 
 - **P0:** the 3 AM files (`docs/DOTA_DEMO_PLAN.md`, `OVERNIGHT_HUB/MAC/SPARK.md`, notes) were committed and pushed first so the Mac and Spark got their new orders.
