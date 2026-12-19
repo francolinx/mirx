@@ -165,3 +165,17 @@ Franco said at about 2:40 AM: any app on the phone, and a demo made of chores he
 **Phone chores (P3) are on main (7e8d502).** The Practice Phone has 10 apps now (Settings, Messages with Reply/Send, Photos with Favorites album, Clock alarm presets, Reminders, Calendar, Weather, Notes, Mail with Unsubscribe -> Confirm, Maps directions from a message). Ten \phone-chore\ tasks (c1-c10) are in \mirx.evals.suite.CHORE_TASKS\ and in the tuning set; run them with \.venv\\Scripts\\python.exe scripts\\phone_chores.py --runs 3\. Policy: clicking a Confirm/Unsubscribe/Approve control asks approval (same as send/delete); \	ype\ on a phone surface is refused by default; \--allow-phone-typing\ (off, needs a person at the keyboard to type \ALLOW PHONE TYPING\) turns typing on; banking, wallet, password and payment apps stay refused.
 
 **P2:** story-card titles are read back from the canvas capture with one picture call after each card; a wrong title redraws once, then the card fails and is not stamped. Paint's Text tool was tried again and is still not driven; titles stay block capitals of at most 12 characters as strokes.
+
+## 2026-12-19 05:05 — merged machine/mac at 8ea024c (MLOOP78-81); requests #21 and #22 answered
+
+**#21 phone canvas state between tasks (done).** `suite.run_task_live` now loads and reloads `/phone` for every
+picture task (one_call included), so the canvas JS starts from the freshly reset state. c10 Maps passes on the laptop
+(3/3 at 04:02 after the Maps button became "Use address from message", 1/1 at 05:00 after the reload).
+
+**#22 two failing dota tests (already fixed on main, commit cad1632).** `zone_name(-5200, -2000)` is the side-lane
+case (the old test used a point that really is own side of mid) and the solo-low-hp facts test was corrected; both
+pass here. Merge `origin/main`.
+
+Also on main since your branch point: the 3 AM orders P0-P4 (layered Paint intro pictures, story-card title read-back,
+phone chores, demo script) and the 3:35 AM order P5 (Dota S-P1/P3/P4/P5/P6/P7/P8 built on the laptop for the Spark,
+simulator only; team-table shape in `docs/DOTA_COACH.md`).

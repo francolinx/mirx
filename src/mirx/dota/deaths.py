@@ -1,0 +1,261 @@
+"""S-P4 (P5): death windows and facts. Everything here is computed in code from the per-second
+samples and the team table; the model computes nothing. The zone table is APPROXIMATE until real
+map coordinates have been seen in the game (docs/DOTA_COACH.md).
+
+A death window runs from 60 seconds before a death of Franco's hero to 5 seconds after it; deaths
+less than 60 seconds apart share one window. Facts are written to runs/dota/<match>/deaths/<n>.json.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+HERO = "npc_dota_hero_morphling"
+NEAR_AT_DEATH = 1200
+NEAR_ALLIES = 1500
+ZONES_APPROXIMATE = True
+
+
+def zone_name(x: int | float, y: int | float, side: str = "radiant") -> str:
+    """A plain zone name from map coordinates (APPROXIMATE: the mid lane runs along the diagonal x = y).
+    For a Dire player the coordinates are mirrored, so the zones flip."""
+    x, y = float(x), float(y)
+    if str(side).lower() == "dire":
+        x, y = -x, -y
+    if abs(x) < 700 and abs(y) < 700:
+        return "river"
+    if abs(x - y) <= 2400:
+        return "own side of mid" if (x + y) < 0 else "enemy side of mid"
+    if abs(x) > 3000 or abs(y) > 3000:
+        return "side lane"
+    return "jungle"
+
+
+def _dist(a: tuple, b: tuple) -> float:
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+
+def _franco(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
+    """His row: the hero named by the game on the side named by the game (fixture default: Morphling, radiant)."""
+    for r in sample.get("team") or []:
+        if r.get("hero") == hero and str(r.get("team", "")).lower() == str(side).lower():
+            return r
+    return next((r for r in sample.get("team") or [] if r.get("hero") == hero),
+                next((r for r in sample.get("team") or [] if r.get("player_id") == 0), {}))
+
+
+def _hero_short(hero: str) -> str:
+    return str(hero).replace("npc_dota_hero_", "")
+
+
+EMPTY_ITEMS = ("", "empty", "item_none", "none")
+TP_ITEMS = ("item_tpscroll", "item_town_portal_scroll")
+
+
+def _items(player_post: dict) -> list[str]:
+    """Every item he holds (carried, backpack, teleport), both spellings of an empty slot skipped."""
+    out = []
+    for slot, v in (player_post.get("items") or {}).items():
+        name = (v or {}).get("name")
+        if name and name not in EMPTY_ITEMS and not str(slot).startswith(("neutral", "slot_neutral")):
+            out.append(name)
+    return out
+
+
+def _tp_ready(player_post: dict) -> bool:
+    """Teleport scroll ready: teleport0 (or slot6) holds item_tpscroll (or item_town_portal_scroll), cooldown 0."""
+    for slot, v in (player_post.get("items") or {}).items():
+        if str(slot).startswith(("teleport", "slot6")) and isinstance(v, dict):
+            if v.get("name") in TP_ITEMS and int(v.get("cooldown") or 0) == 0:
+                return True
+    return False
+
+
+def _abilities(player_post: dict) -> list[dict]:
+    out = []
+    for slot, a in (player_post.get("abilities") or {}).items():
+        if isinstance(a, dict):
+            out.append({"name": a.get("name"), "level": a.get("level"), "cooldown": a.get("cooldown", 0),
+                        "ready": bool(a.get("can_cast", a.get("cooldown", 0) == 0))})
+    return out
+
+
+def death_times(samples: list[dict]) -> list[int]:
+    out = []
+    for s in samples:
+        for e in s.get("events") or []:
+            if e.get("type") == "death":
+                out.append(int(s["clock"]))
+    return sorted(set(out))
+
+
+def windows_for(times: list[int]) -> list[dict]:
+    """Windows: 60 s before each death to 5 s after; deaths less than 60 s apart share one window."""
+    wins: list[dict] = []
+    for t in sorted(times):
+        if wins and t - wins[-1]["deaths"][-1] < 60:
+            wins[-1]["deaths"].append(t)
+            wins[-1]["end_s"] = t + 5
+        else:
+            wins.append({"start_s": t - 60, "deaths": [t], "end_s": t + 5})
+    return wins
+
+
+def _at(samples: list[dict], t: int) -> dict | None:
+    return next((s for s in samples if int(s["clock"]) == t), None)
+
+
+def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, side: str = "radiant") -> dict:
+    me_t = _at(samples, t)
+    me = _franco(me_t, hero, side)
+    enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
+    has_feed = len(me_t.get("team") or []) > 1
+    pos = (me["x"], me["y"])
+
+    def hm(tt: int) -> dict | None:
+        s = _at(samples, tt)
+        if s is None:
+            return None
+        f = _franco(s, hero, side)
+        h = s["player"].get("hero") or {}
+        return {"t": tt, "health": f.get("health"), "max_health": f.get("max_health"),
+                "health_frac": round((f.get("health") or 0) / max(1, f.get("max_health") or 1), 3),
+                "mana": h.get("mana")}
+
+    # the second health began the fall it never recovered from: earliest second in the window from
+    # which health stayed at or under 50% until the death
+    fall_s = t
+    for s in samples:
+        tt = int(s["clock"])
+        if win["start_s"] <= tt <= t:
+            f = _franco(s, hero, side)
+            if (f.get("health") or 0) <= 0.5 * max(1, f.get("max_health") or 1):
+                fall_s = tt
+                break
+    # enemies through the window
+    enemies = {}
+    for s in samples:
+        tt = int(s["clock"])
+        if not (win["start_s"] <= tt <= win["end_s"]):
+            continue
+        for r in s["team"]:
+            if r["team"] == enemy_side:
+                e = enemies.setdefault(_hero_short(r["hero"]), {"hero": r["hero"], "distances": [],
+                                                                "last_seen": None})
+                if r.get("visible"):
+                    e["distances"].append({"t": tt, "distance": int(_dist((r["x"], r["y"]), pos))})
+                    e["last_seen"] = {"t": tt, "x": r["x"], "y": r["y"]}
+    at_death = []
+    for r in me_t["team"]:
+        if r["team"] != enemy_side:
+            continue
+        d = _dist((r["x"], r["y"]), pos)
+        at_death.append({"hero": r["hero"], "short": _hero_short(r["hero"]), "distance": int(d),
+                         "visible": bool(r.get("visible")), "health": r.get("health"),
+                         "last_seen_s": r.get("last_seen_s"),
+                         "last_seen_x": r.get("last_x"), "last_seen_y": r.get("last_y")})
+    within = {}
+    for back in (10, 5, 0):
+        s = _at(samples, t - back)
+        if s is None:
+            continue
+        f = _franco(s, hero, side)
+        p = (f["x"], f["y"])
+        near = [r["hero"] for r in s["team"] if r["team"] == enemy_side and r.get("visible")
+                and _dist((r["x"], r["y"]), p) <= NEAR_AT_DEATH]
+        within[str(back)] = {"count": len(near), "heroes": near}
+    unseen = []
+    for r in me_t["team"]:
+        if r["team"] == enemy_side and r.get("visible") and r.get("last_seen_s") is not None:
+            unseen.append({"hero": r["hero"], "seconds": r["last_seen_s"],
+                           "last_seen_x": r.get("last_x"), "last_seen_y": r.get("last_y")})
+    allies = {}
+    for back in (10, 0):
+        s = _at(samples, t - back)
+        if s is None:
+            continue
+        f = _franco(s, hero, side)
+        p = (f["x"], f["y"])
+        allies[str(back)] = [r["hero"] for r in s["team"] if r["team"] == side and r is not f and r.get("hero") != hero
+                             and _dist((r["x"], r["y"]), p) <= NEAR_ALLIES]
+    # killer: enemies within 1200 at the death whose kills went up at that second
+    before = _at(samples, t - 1)
+    kills_before = {r["hero"]: r.get("kills", 0) for r in before["team"]} if before else {}
+    killer = None
+    for r in me_t["team"]:
+        if r["team"] == enemy_side and r.get("kills", 0) > kills_before.get(r["hero"], 0) \
+                and _dist((r["x"], r["y"]), pos) <= NEAR_AT_DEATH:
+            killer = r["hero"]
+            break
+    enemy_mid = next((r for r in me_t["team"] if r["team"] == enemy_side and r.get("lane") == "mid"), None)
+    s10 = _at(samples, t - 10)
+    bought, used = [], []
+    for s in samples:
+        tt = int(s["clock"])
+        if not (win["start_s"] <= tt <= t):
+            continue
+        for e in s.get("events") or []:
+            if e.get("type") == "purchase":
+                bought.append({"t": tt, "item": e["item"]})
+            elif e.get("type") == "ability_used" and e.get("player_id") == 0:
+                used.append({"t": tt, "ability": e["ability"]})
+    start = _at(samples, win["start_s"])
+    lvl_start = _franco(start, hero, side)["level"] if start else me["level"]
+    items_now = _items(me_t["player"])
+    return {
+        "death_t": t,
+        "zone": zone_name(*pos, side=side),
+        "hero": hero, "side": side,
+        "zone_table_approximate": ZONES_APPROXIMATE,
+        "x": pos[0], "y": pos[1],
+        "health_mana": {"at_60": hm(t - 60), "at_30": hm(t - 30), "at_10": hm(t - 10), "at_5": hm(t - 5),
+                        "at_death": hm(t)},
+        "fall_started_t": fall_s,
+        "fall_started_in": round(t - fall_s, 1),
+        "enemies": {k: {"hero": v["hero"],
+                        "min_distance": min((d["distance"] for d in v["distances"]), default=None),
+                        "max_distance": max((d["distance"] for d in v["distances"]), default=None),
+                        "last_seen": v["last_seen"]} for k, v in enemies.items()},
+        "enemies_at_death": at_death,
+        "enemies_within_1200": within,
+        "unseen_before_arrival": unseen,
+        "allies_within_1500": allies,
+        "items": items_now,
+        "gold": (me_t["player"].get("player") or {}).get("gold"),
+        "tp_ready": _tp_ready(me_t["player"]),
+        "abilities_at_10": _abilities(s10["player"]) if s10 else [],
+        "abilities_at_death": _abilities(me_t["player"]),
+        "level": me["level"],
+        "enemy_mid": enemy_mid["hero"] if enemy_mid else None,
+        "enemy_mid_level": enemy_mid["level"] if enemy_mid else None,
+        "did": {"bought": bought, "abilities_used": used, "levels_gained": me["level"] - lvl_start},
+        "killer": killer or "no enemy hero near",
+        "no_enemy_near": killer is None,
+        "enemy_positions": None if has_feed else "not available (bot feed not connected)",
+    }
+
+
+def compute_deaths(samples: list[dict], hero: str = HERO, side: str = "radiant") -> list[dict]:
+    """All death windows and their facts, in order."""
+    wins = windows_for(death_times(samples))
+    out = []
+    for i, win in enumerate(wins, 1):
+        facts = [_facts_for_death(samples, win, t, hero, side) for t in win["deaths"]]
+        out.append({"n": i, "window": {"start_s": win["start_s"], "end_s": win["end_s"],
+                                       "deaths": win["deaths"]}, "facts": facts})
+    return out
+
+
+def write_deaths(samples: list[dict], out_dir: str | Path, match_id: str | None = None) -> list[Path]:
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for w in compute_deaths(samples):
+        payload = dict(w)
+        if match_id:
+            payload["match_id"] = match_id
+        p = out / f"{w['n']}.json"
+        p.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+        paths.append(p)
+    return paths

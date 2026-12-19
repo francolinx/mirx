@@ -81,8 +81,39 @@ def allowed_from(data, extra_names: list[str] | None = None) -> tuple[set[str], 
     return strings, numbers
 
 
+_KNOWN: set[str] | None = None
+
+
+def known_dota_names() -> set[str]:
+    """Every hero and item name (lower case, plus display names) and Morphling ability words from samples/."""
+    global _KNOWN
+    if _KNOWN is None:
+        names: set[str] = set()
+        try:
+            from pathlib import Path
+            samples = Path(__file__).resolve().parents[3] / "samples"
+            for fname, strip in (("heroes.json", "npc_dota_hero_"), ("items.json", "item_")):
+                p = samples / fname
+                if p.exists():
+                    import json
+                    data = json.loads(p.read_text(encoding="utf-8"))
+                    rows = data if isinstance(data, list) else [dict(v or {}, _key=k) for k, v in data.items()]
+                    for r in rows:
+                        for key in ("name", "_key", "dname", "localized_name"):
+                            v = str(r.get(key) or "").lower()
+                            if v:
+                                names.add(v)
+                                names.add(v.replace(strip, ""))
+        except Exception:  # noqa: BLE001 - no tables: known names stay empty
+            pass
+        _KNOWN = names
+    return _KNOWN
+
+
 def _name_allowed(token: str, strings: set[str]) -> bool:
     t = token.lower().strip(".,;:!?()'\"")
+    if t.endswith("'s"):
+        t = t[:-2]
     if not t or t in COMMON or t.isdigit():
         return True
     if t in strings:
@@ -103,8 +134,13 @@ def validate_text(text: str, strings: set[str], numbers: set[float]) -> tuple[bo
         if not any(ch.isupper() for ch in word):
             continue
         before = text[:m.start()].rstrip()
-        sentence_start = (not before) or before[-1] in ".!?\n:"
-        if sentence_start and word.lower() in COMMON:
+        sentence_start = (not before) or before[-1] in ".!?\n:-*\u2022" or bool(re.search(r"(?:^|\s)\d+[.)]$", before))
+        if sentence_start:
+            lw = word.lower().rstrip("'s")
+            # an ordinary word that starts a sentence is fine; a known hero or item name not in the
+            # facts is still rejected wherever it stands
+            if lw in known_dota_names() and not _name_allowed(word, strings):
+                bad.append(word)
             continue
         if not _name_allowed(word, strings):
             bad.append(word)
@@ -117,6 +153,9 @@ def validate_text(text: str, strings: set[str], numbers: set[float]) -> tuple[bo
     for m in re.finditer(r"\b\d+(?:\.\d+)?\b", stripped):
         val = float(m.group(0))
         if val in numbers:
+            continue
+        # a percentage of a fraction that is in the facts ("35%" for 0.35)
+        if stripped[m.end():m.end() + 1] == "%" and any(abs(val / 100.0 - n) <= 0.005 for n in numbers):
             continue
         # small ordinal/list numbers and percentages of allowed values are tolerated only if exact
         if not any(abs(val - n) <= 1e-9 or (n != 0 and abs(val - n) / abs(n) < 1e-6) for n in numbers):

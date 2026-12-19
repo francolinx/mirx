@@ -46,7 +46,7 @@ In the order to do it. Each item has the exact command or click path. Nothing he
    `--agent browser --name mac-browser`). iPhone Mirroring run as in `docs/IPHONE_MIRRORING.md` (`--allow-iphone-mirror`).
    The mac builder's probes left seven small test files in the Mac's `~/Documents` (listed in its STATUS.md) — delete them.
    Optional: `.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL" --real` for real apps.
-10. Spark: `docs/SETUP_SPARK.md` and `docs/SETUP_DOTA.md` (Dota 2 local/private lobby started by you only).
+10. Spark: `docs/SETUP_SPARK.md` and `docs/SETUP_DOTA.md` (Dota 2 local/private lobby started by you only). For the Morphling mid demo (P5, built on the laptop for the Spark): put `DOTA_ACCOUNT_ID=` followed by your profile number in the Spark's `.env` (never printed) and turn on "Expose Public Match Data" in Dota's settings; follow the 8 AM steps in `docs/DOTA_DEMO_PLAN.md` section 6 (also folded into `docs/fleet/SATURDAY.md`). The Spark merges `main` and starts with S-P2 (Lua team feed, shape in `docs/DOTA_COACH.md`), S-P9 (screen recording) and S-P10 (its Saturday kit) — S-P1/P3/P4/P5/P6/P7/P8 are on `main`. **Choose the intro picture** from `docs/figures/intro/` and **three phone chores** from the `phone-chore` tasks (P3).
 11. Desktop PC: run `powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` in a fresh clone
     (it creates the environment, installs, tests, starts a demo on a spare port, checks and stops it, PASS/FAIL
     per step). Put `FLEET_TOKEN` and `FIREWORKS_API_KEY` in `.env` first.

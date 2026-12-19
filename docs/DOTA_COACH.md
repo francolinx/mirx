@@ -50,3 +50,38 @@ Franco built an earlier Dota 2 coaching agent (Morphling Coach, and before it Re
 - Strategist: share of valid intents, latency per call, tokens per minute of game.
 - Coach: rejection rate, tips per minute, tokens per tip.
 - Review: rejection rate, whether each of the three mistakes points at a real timeline row.
+
+## P5 (3:35 AM order): the Morphling mid match, death review, watcher, item coach, patterns (built on the laptop for the Spark, simulator only)
+
+The Spark was still committing only loop cycles after 03:09 (no commit named S-P), so the hub built the plain-Python packages on the laptop: **S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8**. The Spark keeps **S-P2 (the Lua team feed), S-P9 (screen recording on its desktop) and S-P10 (its Saturday kit)**. Everything below is proven on the simulator / public data only; no Steam or Dota was opened.
+
+**The team table (S-P2 shape, fixed here so the Lua side can match it).** Once a second the Lua bridge sends a small JSON table to the bridge (`POST /team`, or the path-less form with a `kind` field), and the bridge keeps the latest one and serves it on `GET /team`:
+
+```json
+[{"player_id": 0, "team": "radiant", "hero": "npc_dota_hero_morphling", "bot": false, "human": true,
+  "alive": true, "level": 3, "kills": 0, "deaths": 0, "assists": 0, "x": -729, "y": -729,
+  "health": 277, "max_health": 925, "net_worth": 1500, "visible": true,
+  "last_seen_s": null, "last_x": null, "last_y": null}]
+```
+
+- one row a player (ten rows; Franco's own row has `player_id` 0, `human` true). `team` is `radiant` or `dire`.
+- allies (and Franco): `x`, `y`, `health`, `max_health`, `net_worth` always. enemies: `x`, `y`, `health`, `max_health` while `visible` is true; when not visible `visible` is false, `last_seen_s` is the seconds since they were last seen and `last_x`/`last_y` is where. When an enemy comes back into sight, `last_seen_s` still says how long it was unseen (the watcher reads that to say "unseen for 25 s before arriving").
+- `lane` (optional, e.g. `"mid"`): the hub's simulator includes it; the watcher falls back to the enemy nearest the mid-lane diagonal when the feed has no `lane`.
+- Only the calls listed in `docs/fleet/OVERNIGHT_SPARK.md` S-P2 (each inside `safe`); a missing getter leaves its field out.
+
+**What now exists (all in `src/mirx/dota/`):**
+- `gsi_sim.py: morphling_mid_samples()` + `tests/linux/fixtures/dota/morphling_mid.json` (S-P1): the scripted 15-minute match as data, five deaths at 4:10, 8:30, 12:00, 12:40 (shared window) and 14:20.
+- `recorder.py` (S-P3): one line a second to `runs/dota/<match>/samples.jsonl` with every section and the team table; a missing field never raises; the GSI config already asks every section at throttle 0.1 s (`--apply` need not be run again).
+- `deaths.py` (S-P4): death windows and facts computed in code (zone table approximate, marked so); `tests/test_dota_deaths.py` carries the exact expected values.
+- `death_review.py` + `death_page.py` (S-P5): one `auto` call per window + one pattern call, validator-checked, one retry; `/deaths` page with mini map, health line, facts, review and clip slot (`scripts/linux/dota_deaths_demo.py`).
+- `item_coach.py` + `src/mirx/dota/data/` (S-P6): OpenDota itemPopularity, matchups, benchmarks and 60 fetched professional Morphling matches (none mid: pooled and labelled); tips validated (item outside the lists rejected, owned item never suggested, "affordable" never below cost) (`scripts/linux/dota_item_coach_demo.py`).
+- `watcher.py` + `timers.toml` (S-P7): five detectors in code (missing, back, go, back, who is ahead) with a validated `auto` explain line; timers ship OFF (UNVERIFIED) (`scripts/linux/dota_watcher_demo.py`).
+- `patterns.py` + `scripts/linux/dota_patterns.py` (S-P8): counts in code over the 20 fetched matches, one `auto` note, `death_patterns.md` and `/patterns` on the coach page. Needs Franco: `DOTA_ACCOUNT_ID` in `.env` (never printed) and "Expose Public Match Data" on.
+- If the team feed turns out not to work in the real game, the fallback is reading the minimap picture: the agents already read pictures (`screenshot.locate`, `PicturePlanner`), it would need a capture of the minimap corner at 1 Hz, a trained/pointed detector for hero icons, and the same watcher detectors fed from those positions — not built tonight because the game cannot be opened.
+
+## What works with the bot feed and what works without it (P7, 07:15 Saturday)
+
+- **With the team feed (`POST /team` once a second from the Lua side, S-P2):** the full coach: deaths with enemy positions, who was near and who was unseen before arriving, the killers, the watcher detectors (enemy mid missing, back, go, who is ahead) with a validated `auto` explain line, the item coach with the enemy mid named when the samples hold at least 3 games against that hero, and the scoreboard on the coach page.
+- **Without the feed (first real game today may have none):** the same /gsi-only path works: samples.jsonl one line a second, death windows and facts from his own hero (health, mana, gold, items, abilities, teleport scroll ready, the zone), the death review, the death card on /status and /deaths, and the low-health "back" alert. The facts carry the line `enemy positions: not available (bot feed not connected)`; no enemy hero is named and the detectors that need other heroes stay silent.
+- `dota_start.py` runs `scripts/linux/coach_page.py`, which now starts the live match object (`live.py`): `/status` carries `deaths` (newest first, with the review or "no review this time", ms and served model), `alerts`, `item_tip` and `team`; `/deaths` serves the live match's page once a death is reviewed (a page rendered from the scripted match carries the banner `SIMULATED MATCH`); `/patterns` serves the death-pattern note. `/gsi`, `/team` and `/intent` answer at once whatever the model is doing.
+- Still simulator only: the scripted Morphling match, the death-review measurement and the 10x cycle. On the Spark: merge `main` before starting `dota_start.py`; S-P2's Lua side and S-P9's recording are still the Spark's.

@@ -396,9 +396,11 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             office.reset()
             agent = BrowserAgent(base_url=office.url, observe=task.observe, router=router,
                                  **({"picture_mode": picture_mode} if picture_mode else {}))
-            if task.observe == "image" and agent.picture_mode == "controls":
-                # picture mode is for screens with no accessibility text: start on the Practice Phone
+            if task.observe == "image":
+                # picture mode is for screens with no accessibility text: start on a freshly loaded
+                # Practice Phone (mac request #21: the canvas kept its old JS state after /api/reset)
                 agent.page.goto(office.url + "/phone", wait_until="domcontentloaded")
+                agent.page.reload(wait_until="domcontentloaded")
                 agent._ref_labels = {}
                 if agent._picture is not None:
                     agent._picture.reset()

@@ -40,7 +40,19 @@ def main() -> int:
             h = self.frame().size.height
             state["down"] = {"x": round(float(loc.x), 2), "y": round(float(h - loc.y), 2),
                              "t_down": float(event.timestamp())}
+            state["drag_last"] = None
+            state["drag_points"] = 0
             state["last"] = time.monotonic()
+
+        def mouseDragged_(self, event):
+            d = state.get("down")
+            state["last"] = time.monotonic()
+            if d is None:
+                return
+            loc = event.locationInWindow()
+            h = self.frame().size.height
+            state["drag_last"] = {"x": round(float(loc.x), 2), "y": round(float(h - loc.y), 2)}
+            state["drag_points"] = state.get("drag_points", 0) + 1
 
         def mouseUp_(self, event):
             d = state.get("down")
@@ -48,9 +60,18 @@ def main() -> int:
             if d is None:
                 return
             state["down"] = None
-            row = {"kind": "click", "x": d["x"], "y": d["y"], "t_down": d["t_down"],
-                   "t_up": float(event.timestamp()),
-                   "hold_ms": round((float(event.timestamp()) - d["t_down"]) * 1000.0, 2)}
+            last = state.get("drag_last")
+            points = state.get("drag_points", 0)
+            if last is not None and points > 0:
+                # M-P1: a drag/swipe (mouseDown, dragged steps, mouseUp): start, end, distance, time
+                row = {"kind": "drag", "x1": d["x"], "y1": d["y"], "x2": last["x"], "y2": last["y"],
+                       "dx": round(last["x"] - d["x"], 2), "dy": round(last["y"] - d["y"], 2),
+                       "points": points, "t_down": d["t_down"], "t_up": float(event.timestamp()),
+                       "duration_ms": round((float(event.timestamp()) - d["t_down"]) * 1000.0, 2)}
+            else:
+                row = {"kind": "click", "x": d["x"], "y": d["y"], "t_down": d["t_down"],
+                       "t_up": float(event.timestamp()),
+                       "hold_ms": round((float(event.timestamp()) - d["t_down"]) * 1000.0, 2)}
             _log(row)
 
         def keyDown_(self, event):

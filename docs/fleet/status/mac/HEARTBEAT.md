@@ -47,3 +47,60 @@
 - 2026-12-19 02:59 EST — MLOOP63: merged b69e3c7; tests 135/401; tuning 4/4; held-out 2/2 median wall 9.21 s.
 - 2026-12-19 03:00 EST — MLOOP64: docs/SETUP_MAC.md test counts refreshed (401 offline / 135 real) and picture_probe --surface + locate retry noted.
 - 2026-12-19 03:04 EST — MLOOP65: merged 34019e3; added type-poll offline test; tests 136/402; tuning 4/4, held-out 2/2.
+- 2026-12-19 03:10 EST — MLOOP66: first-action 20/20 median 1313.5 ms p90 1604 ms (model first token median 995 ms; overhead calc 393.5 / te 284.0 ms); tests 136, tuning 4/4, held-out 2/2; DECISIONS updated.
+- 2026-12-19 03:13 EST — MLOOP67: merged 8e53870 (Franco's 3 AM orders: M-P1..M-P3 before the loop); tests 136/402, tuning 4/4, held-out 2/2. Starting M-P1.
+- 2026-12-19 03:19 EST — M-P1 done: phone scroll up/down, drag <from> <to>, press back (left-edge swipe) via hardware_drag; 9 refusal tests; swipe probe 20/20 median 317.4 ms; Practice Phone scroll-and-tap 10/10 median 4.21 s; tests 145/411; request #18.
+- 2026-12-19 03:31 EST — M-P2 done: phone typing behind --allow-phone-typing + own phrase; 10 refusal tests (200 chars, plain chars, one-call screen check yes/unsure/etc refused, send/delete/pay approval); type_probe 47/47 keys text identical; request #19 for runner flag.
+- 2026-12-19 03:32 EST — M-P3 done: ten phone-chore tasks pc1-pc10 in tasks_mac.py (3 runs: 10/10, 10/10, 9/10; pc1-6/9/10 3/3, pc7 3/3 checks, pc8 2/3); IPHONE_MIRRORING.md chore menu + typing/move docs; first_contact --app + approved swipe check; tests 156/422; request #20.
+- 2026-12-19 03:39 EST — M-P3b: merged 7e8d502 (hub P3 chores c1-c10); removed stopgap pc tasks; aligned allow_phone_typing attr + ALLOW PHONE TYPING phrase; c1-c10 x4: 9/10, 9/10, 8/10, 9/10 (c10 0/4 -> request #21); chore menu updated.
+- 2026-12-19 03:48 EST — MLOOP68: merged d277e27; tests 155/427; tuning 4/4, held-out 2/2; phone_chores.py --runs 3: 27/30 (c1-c9 3/3, c10 0/3 hub task/planner -> #18/#21).
+- 2026-12-19 03:51 EST — MLOOP69: Calculator type polls display (825 -> 502-526 ms); tests 155, tuning 4/4, held-out 2/2.
+- 2026-12-19 03:56 EST — MLOOP70: merged c277eb0; tests 155/427; tuning 4/4, held-out 2/2; chores 9/10 (c10 fail).
+- 2026-12-19 04:01 EST — MLOOP71: merged de85616; tests 155/428; tuning 4/4, held-out 2/2; chores 9/10 (c10 fail).
+- 2026-12-19 04:06 EST — MLOOP72: merged 2128f9c; tests 155/428; tuning 4/4, held-out 2/2; chores 9/10 (c10 pass, c9 fail); live 3/3.
+- 2026-12-19 04:15 EST — MLOOP73: tests 155/428; tuning 4/4, held-out 2/2; chores 9/10 (c10 fail).
+- 2026-12-19 04:20 EST — MLOOP74: tests 155/428; tuning 4/4, held-out 2/2; chores 7/10 (c7, c9, c10 fail).
+- 2026-12-19 04:25 EST — MLOOP75: tests 155/428; tuning 4/4, held-out 2/2; chores 9/10 (c9 fail).
+- 2026-12-19 04:30 EST — MLOOP76: merged fac0bee; tests 155/428; tuning 4/4, held-out 2/2; chores 8/10 (c4, c10 fail).
+- 2026-12-19 04:34 EST — MLOOP77: first-action 14/20 (6 model API timeouts/connection errors), median 1277.5 ms p90 1492 ms on successes; Resume note refreshed.
+- 2026-12-19 04:39 EST — MLOOP78: merged 86e0727; tests 155/428; tuning 4/4, held-out 2/2 twice, chores 10/10.
+- 2026-12-19 04:47 EST — MLOOP79: merged cbfe7e7; marked 155 pass, offline 434 pass + 2 hub test_dota_deaths failures (#22); tuning 4/4, held-out 1/2 (h11 planner clicked Cancel); chores 28/30 x3 (c7 2/3, c10 2/3).
+- 2026-12-19 04:53 EST — MLOOP80: merged 73f7a53; offline 455 pass (Dota tests fixed), marked 155; tuning 4/4, held-out 2/2 median 7.74 s; chores 8/10 (c9, c10).
+- 2026-12-19 04:58 EST — MLOOP81: tests 155/455; tuning 4/4, held-out 2/2; chores 9/10 (c10 fail).
+- 2026-12-19 05:11 EST — MLOOP82: merged 0a97a3b; offline 468, marked 155; tuning 3/4 (t54 one-off window refusal) then 4/4; held-out 2/2; chores 9/10; probes: grid 36/36 1170.5 ms, phone 34/36 1222.5 ms (Settings-open retry added), lane 3/3 1642.3 ms.
+- 2026-12-19 05:16 EST — MLOOP83: merged 0fb73fc; offline 468, marked 155; tuning 4/4, held-out 2/2 median 7.68 s; chores 9/10 (c9).
+- 2026-12-19 05:21 EST — MLOOP84: merged c5de834; offline 468, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c10).
+- 2026-12-19 05:24 EST — MLOOP85: first-action 20/20 median 1244.5 ms p90 1525 ms (first token median 863 ms).
+- 2026-12-19 05:28 EST — MLOOP86: merged e7f45d7; offline 468, marked 155; tuning 4/4, held-out 2/2; chores 10/10.
+- 2026-12-19 05:34 EST — MLOOP87: merged 010ff00; offline 468, marked 155; tuning 4/4, held-out 1/2 (h11 planner loop), chores 10/10.
+- 2026-12-19 05:39 EST — MLOOP88: merged 714b9f9; offline 468, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 05:44 EST — MLOOP89: merged ace7a7b; offline 468, marked 155; tuning 4/4, held-out 2/2, chores 10/10; swipe 20/20 318.3 ms; type 47/47 keys.
+- 2026-12-19 05:49 EST — MLOOP90: merged 3013da3; offline 468, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 05:53 EST — MLOOP91: merged 632ba87; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 05:53 EST — MLOOP91: merged 632ba87; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 05:58 EST — MLOOP92: merged a3ca3b7; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 8/10 (c5 API 502, c9).
+- 2026-12-19 06:02 EST — MLOOP93: merged e6279c3; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 9/10 (c10).
+- 2026-12-19 06:07 EST — MLOOP94: offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 06:16 EST — MLOOP95: first-action 20/20 median 1255.5 ms p90 1429 ms; chore menu rehearsal totals refreshed.
+- 2026-12-19 06:15 EST — MLOOP96: merged e5623bd; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 06:20 EST — MLOOP97: offline 469, marked 155; tuning 4/4, held-out 2/2, chores 9/10 (c10).
+- 2026-12-19 06:24 EST — MLOOP98: merged 2b9cc8e; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 9/10 (c9).
+- 2026-12-19 06:31 EST — MLOOP99: merged 1e908c7; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 8/10 (c8 timeout, c9).
+- 2026-12-19 06:36 EST — MLOOP100: offline 469, marked 155; tuning 4/4, held-out 2/2 median 7.79 s; chores 9/10 (c10 timeout).
+- 2026-12-19 06:41 EST — MLOOP101: merged e5b80a4; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 06:46 EST — MLOOP102: merged e166ed1; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 06:55 EST — MLOOP103: kit polish: IPHONE_MIRRORING.md what-pass list + typing/swipe steps; Needs Franco item 5 six exact steps; preflight PASS, first_contact refuses without flag (exit 2), join_check syntax ok.
+- 2026-12-19 06:51 EST — MLOOP104: merged fe21e2d; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c4).
+- 2026-12-19 06:56 EST — MLOOP105: merged ee6b597; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 07:01 EST — MLOOP106: merged 1dc8d34 (P6/P7 hub-only, no new Mac orders); #21/#22 answered; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c8 timeout).
+- 2026-12-19 07:05 EST — MLOOP107: merged d3faf84; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c8 timeout).
+- 2026-12-19 07:10 EST — MLOOP108: offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c8).
+- 2026-12-19 07:16 EST — MLOOP109: offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c4).
+- 2026-12-19 07:21 EST — MLOOP110: merged 28b72a9; offline 475, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c10).
+- 2026-12-19 07:25 EST — MLOOP111: offline 475, marked 155; tuning 4/4, held-out 2/2; chores 10/10.
+- 2026-12-19 07:30 EST — MLOOP112: merged d624d4e; offline 475, marked 155; tuning 4/4, held-out 2/2; chores 10/10.
+- 2026-12-19 07:35 EST — MLOOP113: merged 946203a; offline 475, marked 155; tuning 4/4, held-out 1/2 (h11 planner loop); chores 8/10 (c8, c9).
+- 2026-12-19 07:40 EST — MLOOP114: merged 7951fe6; final verification all green: offline 475, marked 155, tuning 4/4, held-out 2/2, chores 10/10. Final state written.
+- 2026-12-19 07:45 EST — MLOOP115: offline 475, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 07:49 EST — MLOOP116: merged 2b53f41 (hub final merge); offline 475, marked 155; tuning 4/4, held-out 2/2; chores 7/10 (c4, c9, c10).
+- 2026-12-19 07:53 EST — MLOOP117: final verification offline 475, marked 155, tuning 4/4, held-out 2/2. Session stopping at 08:00.

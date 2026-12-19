@@ -1,0 +1,7 @@
+# Rune and other timers for the Dota watcher (S-P7).
+# UNVERIFIED for the current patch: the detector stays OFF (enabled = false) until Franco confirms
+# the times in the real game on Saturday. Set enabled = true only after that.
+[timers]
+enabled = false
+status = "UNVERIFIED for the current patch"
+# Example (not confirmed, not used while enabled = false): every_s = { "rune" = 120 }

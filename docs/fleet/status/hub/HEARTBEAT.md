@@ -43,3 +43,50 @@
 - 2026-12-19 03:07 — P0: Franco's 3 AM orders committed and pushed as they are (DOTA_DEMO_PLAN.md, OVERNIGHT_HUB/MAC/SPARK.md, notes to Mac and Spark). Starting P1.
 - 2026-12-19 03:32 — P0 pushed (3 AM orders); P1 layered painter (size/fill/path; shape left out) + gallery + time-lapse script + read-back; P2 card title read-back; P3 phone chores (10 apps, 10 tasks, --allow-phone-typing) code + tests; P4 docs/sheet/SOURCES/THIRD_PARTY; gallery re-run in progress.
 - 2026-12-19 04:20 — P1 gallery 12/12 drawn (40-75 s, films with label every frame); P3 chores 30/30 across 3 runs after layout/Maps fixes (c1-c9 3/3 in the 04:00 run, c10 3/3 at 04:02; full re-run next); P2 title read-back: CHORES 3/3, COST 3/3 after path-for-curves prompt, full 7-card run in progress.
+- 2026-12-19 04:59 — P5 done: S-P1/P3/P4/P5/P6/P7/P8 built on the laptop for the Spark (simulator only); death review 38/40 accepted, watcher explain 5/5 median 939 ms, item coach 22 tips/15 min 14% rejected, patterns note over 20 pro matches; full suite 364 passed/230 skipped (2 conformance flakes passed on rerun); NOTES_FOR_SPARK updated.
+- 2026-12-19 05:04 — P5 loop: 10x match cycle 451/451 requests answered (8 ms), 19 decisions valid 19, median 1293 ms, \.029442; notes to Mac (#21/#22) and Spark (P5 taken); c10 Maps passes after /phone reload.
+- 2026-12-19 05:12 — tuning with 10 phone chores: 66/69 (7,404 tokens/task, median 4.33 s; p3, p6, c9 failed on the two-locate check).
+- 2026-12-19 05:14 — loop: held-out 12/12 (sixth time tonight; 9,955 tokens/task, median 5.08 s); merged mac 6f5d87a.
+- 2026-12-19 05:17 — loop: full suite 366 passed / 249 skipped.
+- 2026-12-19 05:19 — P5 loop: 10x match cycle at 3 s interval: 451/451 answered (8 ms), 30 decisions (29 valid, 1 fallback), median 1526 ms, \.049205.
+- 2026-12-19 05:20 — loop: merged mac 59e33f3 (status/results only).
+- 2026-12-19 05:25 — loop: picture lane 7/8 (p6 delete failed; 3,362 tokens/task, median 4.59 s, \.001770/success); three runs tonight 8/8, 8/8, 7/8.
+- 2026-12-19 05:34 — loop: tuning 69/69 at 05:34 (all 6 picture tasks and all 10 phone chores pass; 7,201 tokens/task, median 4.31 s); merged mac 682c886.
+- 2026-12-19 05:37 — loop: full tests run.
+- 2026-12-19 05:37 — loop: full suite green after mac merge; figures refreshed.
+- 2026-12-19 05:40 — loop: held-out 12/12 (seventh time; 9,940 tokens/task, median 5.14 s); merged mac 7e28c6b (chores 10/10 on the Mac).
+- 2026-12-19 05:42 — loop: demo rehearsal re-run PASS (Sheet plan 5.2 s, Notepad save 12.7 s, email approved, 1Password blocked 0 tokens, replay 0 tokens 1.05 s).
+- 2026-12-19 05:42 — loop: merged mac 429ff16 (status/results only); tuning suite running.
+- 2026-12-19 05:51 — loop: tuning 66/69 at 05:49 (two stream-open API timeouts now DeadlineMissed; rerun of t09/t30/c4 3/3); held-out 12/12 seventh time; router.py fix + test pushed.
+- 2026-12-19 05:54 — loop: full suite 367 passed / 249 skipped; merged mac c5df463 (chores 10/10).
+- 2026-12-19 06:04 — loop: tuning 67/69 at 06:03 (t06, t53); chores-era runs 69, 67, 66, 66 of 69.
+- 2026-12-19 06:06 — loop: held-out 11/12 at 06:06 (p8 delete on scrolled list; text 10/10); seven 12/12 and one 11/12 tonight.
+- 2026-12-19 06:06 — loop: merged mac 4ba06f5 (status/results only).
+- 2026-12-19 06:09 — loop: full suite 367 passed / 249 skipped; secret scan 0 hits.
+- 2026-12-19 06:18 — loop: tuning 69/69 at 06:18 (7,818 tokens/task, median 4.31 s); chores-era runs 69, 69, 67, 66, 66.
+- 2026-12-19 06:21 — loop: held-out 11/12 at 06:21 (p8 delete on scrolled list; held-out, not tuned on; seven 12/12 and two 11/12 tonight).
+- 2026-12-19 06:23 — P5 loop: 10x match cycle at 4 s interval: 451/451 answered (7.7 ms), 23 decisions valid 23, median 1464 ms, \.037211; merged mac 4803a72.
+- 2026-12-19 06:24 — P5: WITH_FRANCO updated with the Morphling demo needs; all packages P0-P5 pushed; final loop cycles until 08:00.
+- 2026-12-19 06:33 — loop: tuning 68/69 at 06:33 (p6 delete); chores-era runs 69, 69, 68, 67, 66, 66 of 69.
+- 2026-12-19 06:36 — loop: merged mac b88970e (status/results only); final full test run green.
+- 2026-12-19 06:36 — loop: merged mac b88970e; full suite 367 passed / 249 skipped (figures refreshed).
+- 2026-12-19 06:39 — loop: held-out 12/12 at 06:38 (8,823 tokens/task, median 5.15 s); eight 12/12 and two 11/12 tonight.
+- 2026-12-19 06:39 — loop: merged mac 01d7253 (MLOOP100). Spark branch has had no commit since SLOOP81 (03:09) and never merged the 3 AM orders; the hub took the P5 packages, so nothing waits on it; flag for Franco.
+- 2026-12-19 06:41 — P1: label auto-fit; 12 films rebuilt (full served model name visible on every frame).
+- 2026-12-19 06:49 — loop: tuning 68/69 at 06:49 (p6 delete); seven chores-era runs 69, 69, 68, 68, 67, 66, 66.
+- 2026-12-19 06:53 — loop: merged mac a9d7b36; full suite 367 passed / 249 skipped; secret scan 0 hits; everything on main and pushed.
+- 2026-12-19 06:54 — read P7/P6 orders; OVERNIGHT_HUB committed; starting P7 (connect the Dota coach to the real game).
+- 2026-12-19 07:26 — P7 done and pushed (live Dota coach: game field names, live.py, /team routes, death cards, no-feed mode, Dire mirror, first contact, proof table); P6 not started; full suite 373 passed / 249 skipped; secret scan 0 hits; final state in the morning report.
+- 2026-12-19 07:28 — P6 point 1: fetched data slimmed 26.7 MB -> 2.94 MB (folder 2.99 MB), tests pass; history note in the morning report.
+- 2026-12-19 07:30 — loop: merged mac e024986 (MLOOP104-111); P6 point 1 done, rest of P6 not started (recorded).
+- 2026-12-19 07:33 — loop: merged mac fb3e064 (MLOOP112); final heartbeat before the 08:00 stop. Everything on main and pushed.
+- 2026-12-19 07:43 — loop: tuning 68/69 at 07:42 (p6 delete); eight chores-era runs 69, 69, 68, 68, 68, 67, 66, 66. Stop time 08:00: everything on main and pushed.
+- 2026-12-19 07:44 — final: merged mac 9354c55 (final verification all green); hub stop at 08:00. Everything is on main and pushed: N00-N13, P0-P5, P7, the loop cycles.
+- 2026-12-19 07:49 — final: held-out 12/12 at 06:58 (ninth tonight); full suite 373 passed / 249 skipped; stop time 08:00 reached. Everything on main and pushed.
+- 2026-12-19 07:50 — stop time 08:00 reached. Final: full suite 373 passed / 249 skipped; held-out 12/12 nine times tonight; everything on main and pushed.
+- 2026-12-19 07:51 - fresh session at the stop window: Nexus on/auto, tree clean, HEAD = origin/main 0469e46, Mac merged (MLOOP116), Spark still SLOOP81; P6 points 2-8 not started (no safe time before 08:00); stop time 08:00.
+- 2026-12-19 07:51 - P6 point 3 (part): death facts gold now a number (1449/1931/983/1153/1851 on the fixture); tests/test_dota_deaths.py 8 passed.
+- 2026-12-19 07:52 - P6: (3 part) gold in death facts, (4) health falls over 6 s into each scripted death, (5 part) watcher silent while dead; dota deaths+watcher+live tests green (24).
+- 2026-12-19 07:53 - final at the 08:00 stop: P6 partial points landed (gold, health fall, dead-silent watcher); all 61 Dota tests pass; main pushed to 6a2db4b.
+- 2026-12-19 07:57 — fresh session: Nexus on/auto; merged mac MLOOP115-117 (status/results only); main pushed at the 08:00 stop; P6 partial (gold, health fall, dead-silent watcher) on main.
+- 2026-12-19 07:58 — final: full offline suite 374 passed / 249 skipped; tree clean; main at d9f076f pushed; stop time 08:00 reached.

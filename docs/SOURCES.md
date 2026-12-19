@@ -105,3 +105,7 @@ Star counts, latency figures and benchmark claims in these projects are their au
 | Source | Link | Used for |
 | --- | --- | --- |
 | OpenDota API | https://api.opendota.com/api (docs: https://docs.opendota.com/) | Public match JSON (`samples/match_9149377385.json`, refetched and stripped by `scripts/fetch_match.py`), hero and item name tables. Public data only; no code copied. |
+
+## dota-gsi (added 19 December 2026, P7)
+
+- **dota-gsi crate 0.5.0** (Rust; read for the game's own GSI field names and test payloads only, no code copied): https://docs.rs/crate/dota-gsi/0.5.0/source/src/components/items.rs and `heroes.rs` beside it. Used for: `hero` holds `xpos`, `ypos`, `respawn_seconds`, `buyback_cost`, `buyback_cooldown`, `max_mana`; `items` has `slot0`..`slot8`, `stash0`..`stash5`, `teleport0`, `neutral0`; an empty slot is `empty`; the teleport scroll is `item_tpscroll`; `player.team_name`. Not yet seen from the real game on the Spark.

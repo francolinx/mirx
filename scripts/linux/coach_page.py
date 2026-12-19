@@ -23,7 +23,7 @@ import threading
 import time
 from pathlib import Path
 
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 import sys
@@ -293,15 +293,89 @@ class CoachService:
             }
 
 
+DEATH_BLOCK = """
+ <div class="label">Latest death</div><div id="deathCard" class="small">no death yet</div>
+ <div class="label">Watcher</div><div id="alerts" class="small">-</div>
+ <div class="label">Item tip</div><div id="itemTip" class="small">-</div>
+ <div class="label">Scoreboard</div><table><thead><tr><th>hero</th><th>team</th><th>level</th><th>k/d/a</th><th>net worth</th></tr></thead><tbody id="scoreboard"></tbody></table>
+<script>
+(function(){
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  function clk(s){ s=Math.floor(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+  async function pollDeaths(){
+    try {
+      const s = await (await fetch("/status")).json();
+      const d = (s.deaths||[])[0]; const el = document.getElementById("deathCard");
+      if (d && d.review) {
+        const rv = d.review;
+        el.innerHTML = "<b>Death at " + clk(d.death_t) + " in the " + esc(d.zone||"") + "</b><br>" + esc(rv.what_happened) +
+          "<br><b>The moment:</b> " + esc(rv.moment) + "<br><b>Other choices:</b> " + (rv.other_choices||[]).map(esc).join("; ") +
+          "<br><b>The habit:</b> " + esc(rv.habit) + "<br><span style='opacity:.6'>" + (d.served||"") + " " + (d.ms||0) + " ms</span>";
+      } else if (d) { el.textContent = "Death at " + clk(d.death_t) + ": no review this time"; }
+      document.getElementById("alerts").innerHTML = (s.alerts||[]).map(a => clk(a.t) + " " + esc(a.text) +
+        (a.explain ? " - " + esc(a.explain) : "")).join("<br>") || "-";
+      document.getElementById("itemTip").textContent = s.item_tip ? (s.item_tip.text + " (" + (s.item_tip.served||"") + ")") : "-";
+      const rows = (s.team && s.team.rows) || [];
+      document.getElementById("scoreboard").innerHTML = rows.map(r => "<tr><td>" + esc(r.hero) + "</td><td>" + esc(r.team) +
+        "</td><td>" + esc(r.level) + "</td><td>" + esc(r.kills) + "/" + esc(r.deaths) + "/" + esc(r.assists) + "</td><td>" + esc(r.net_worth) + "</td></tr>").join("");
+    } catch (e) {}
+  }
+  setInterval(pollDeaths, 1000); pollDeaths();
+})();
+</script>
+"""
+
+
 def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.StateStore,
               strategist: bridge.Strategist) -> FastAPI:
+    import hmac
+    from fastapi import Header, HTTPException, Request
+    from mirx.dota.live import clean_team_row
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(gsi.create_app(gsi_token, store).router)
     app.include_router(bridge.create_app(bot_token, strategist).router)
 
+    def bot_ok(tok: str | None) -> None:
+        if not hmac.compare_digest((tok or "").encode(), bot_token.encode()):
+            raise HTTPException(403, "bad bot token")
+
+    @app.post("/team")
+    async def post_team(request: Request, x_bot_token: str | None = Header(None)):
+        """P7 point 7: the Python half of S-P2. Body {"clock": <game clock>, "rows": [...]}."""
+        bot_ok(x_bot_token)
+        raw = await request.body()
+        if len(raw) > 16384:
+            raise HTTPException(413, "team table too large")
+        try:
+            body = json.loads(raw.decode("utf-8") or "{}")
+        except Exception:  # noqa: BLE001
+            raise HTTPException(400, "body must be JSON")
+        rows = body.get("rows") if isinstance(body, dict) else None
+        if not isinstance(rows, list) or len(rows) > 10:
+            raise HTTPException(400, "rows must be a list of at most 10 rows")
+        clean = [clean_team_row(r) for r in rows if isinstance(r, dict)]
+        live = getattr(store, "live", None)
+        if live is not None:
+            return live.on_team({"clock": body.get("clock"), "rows": clean})
+        return {"ok": True, "rows": len(clean)}
+
+    @app.get("/team")
+    def get_team(x_bot_token: str | None = Header(None)):
+        bot_ok(x_bot_token)
+        live = getattr(store, "live", None)
+        return live.team_status() if live is not None else {"rows": [], "age_s": None, "connected": False}
+
     @app.get("/status")
     def status():
-        return service.status()
+        st = service.status()
+        live = getattr(store, "live", None)
+        if live is not None:
+            ls = live.status()
+            ts = live.team_status()
+            st.update({"match": ls["match"], "hero_live": ls["hero"], "side": ls["side"],
+                       "samples": ls["samples"], "deaths": ls["deaths"],
+                       "alerts": ls["alerts"], "item_tip": ls["item_tip"], "team": ts})
+        return st
 
     @app.post("/captain")
     def captain(body: dict | None = Body(None)):
@@ -325,7 +399,34 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
 
     @app.get("/", response_class=HTMLResponse)
     def page():
-        return PAGE
+        return PAGE.replace("</body>", DEATH_BLOCK + "</body>") if "</body>" in PAGE else PAGE + DEATH_BLOCK
+
+    @app.get("/deaths", response_class=HTMLResponse)
+    def deaths_page():
+        """S-P5: the death cards of the newest match that has deaths (written by dota_deaths_demo.py)."""
+        from mirx.dota import death_page as _dp
+        live = getattr(store, "live", None)
+        live_page = live.deaths_html_path() if live is not None else None
+        if live_page is not None:
+            return HTMLResponse(live_page.read_text(encoding="utf-8"))      # his own match first
+        root = Path(__file__).resolve().parents[2] / "runs" / "dota"
+        pages = sorted(root.glob("*/deaths.html"), key=lambda p: p.stat().st_mtime, reverse=True) if root.exists() else []
+        if pages:
+            return HTMLResponse(pages[0].read_text(encoding="utf-8"))
+        return HTMLResponse(f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title>"
+                            f"<style>{_dp.STYLE}</style></head><body><main><h1>Deaths</h1><p>No death review yet: "
+                            f"run scripts/linux/dota_deaths_demo.py on the fixture, or play a match with the coach page.</p>"
+                            f"</main></body></html>")
+
+    @app.get("/patterns", response_class=HTMLResponse)
+    def patterns_page():
+        """S-P8: the death-pattern note over the fetched matches (written by dota_patterns.py)."""
+        p = Path(__file__).resolve().parents[2] / "runs" / "dota" / "patterns" / "death_patterns.html"
+        if p.exists():
+            return HTMLResponse(p.read_text(encoding="utf-8"))
+        return HTMLResponse("<!doctype html><html><head><meta charset='utf-8'><title>Mirx - patterns</title></head>"
+                            "<body style='background:#0b1120;color:#e2e8f0;font-family:system-ui'><h1>Patterns</h1>"
+                            "<p>No note yet: run scripts/linux/dota_patterns.py --hero 10 --matches 20.</p></body></html>")
 
     return app
 
@@ -351,9 +452,12 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     gsi_token = os.environ.get("GSI_TOKEN", "mirx-gsi")
     bot_token = os.environ.get("BOT_TOKEN", "mirx-bot")
     mem = memory.GameMemory(root=ROOT / "runs" / "dota")
-    store = gsi.StateStore(memory=mem)
     led = Ledger(ledger or (ROOT / "runs" / "dota_coach_page.jsonl"), machine="coach-page")
     router = Router(led)
+    from mirx.dota.live import LiveMatch
+    live = LiveMatch(router, led, root=ROOT / "runs" / "dota", memory=mem).start()   # P7
+    store = gsi.StateStore(memory=mem, on_post=live.on_post)
+    store.live = live
     intent_file = os.environ.get("MIRX_DOTA_INTENT_FILE") or (ROOT / "runs" / "dota_intent.json")
     strategist = bridge.Strategist(router, led, min_interval_s=strategy_interval, task_id="dota-bridge",
                                    intent_file=intent_file,

@@ -905,3 +905,482 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   **136 passed** on the real Mac.
 - Stock CLI tuning **4/4** (median wall 4.48 s; tokens/task 5643); held-out **2/2** (h12 10.68 s;
   median wall 9.69 s; tokens/task 9457).
+
+## MLOOP66 — first-action 20 runs 20/20 median 1313.5 ms p90 1604 ms; cycle green (2026-12-19 03:04–03:10 EST)
+
+- `origin/main` already merged (f1db910 includes 34019e3); no new hub commits.
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 03:05–03:09
+  EST, live `auto`, Calculator + TextEdit tasks): **20/20 succeeded, median ttfa 1313.5 ms, p90
+  1604 ms**; model first token median 995 ms (699-1461); action overhead (`t_first_action -
+  t_first_token`) Calculator median 393.5 ms, TextEdit 284.0 ms. The end-to-end median moves with
+  the model's first-token time (1251 / 1305 / 1245.5 / **1313.5 ms** across the 20-run tables).
+- Tests: `tests/mac/ tests/conformance/` **136 passed**. Stock CLI tuning **4/4** (median wall
+  4.94 s; tokens/task 5854.8); held-out **2/2** (h12 9.84 s; median wall 9.63 s; tokens/task
+  10403.5).
+- DECISIONS.md updated with the MLOOP52-65 choices (launch trims, save-sheet skip/polling,
+  cmd+n/type polling, faked offline event test, no direct NSWorkspace launch).
+
+## MLOOP67 — merge 8e53870 (Franco's 3 AM orders: M-P1..M-P3); cycle green (2026-12-19 03:11–03:13 EST)
+
+- Merged `origin/main` at 8e53870 (P0: Franco's 3 AM orders — OVERNIGHT_MAC.md adds M-P1 to M-P3
+  before the loop). Tests: offline **402 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **136 passed**. Tuning **4/4** (median wall 4.67 s); held-out **2/2** (median
+  wall 10.16 s).
+
+## M-P1 — moving around any app on the phone (2026-12-19 03:13–03:19 EST)
+
+- `src/mirx/agents/mac_ax.py`: `hardware_drag(pid, x1, y1, x2, y2, ...)` posts tagged events at
+  `kCGHIDEventTap` (move, press, 60 ms hold, 12 dragged steps at 12 ms, hold, release built after
+  the hold); `hardware_drag_refusal` refuses unless the window is owned, the owned app is the front
+  app (activate + retry like the click) and BOTH endpoints are inside the frame.
+- `src/mirx/agents/mac_iphone.py` (`IPhoneMirrorSession`): `scroll down` swipes the finger up
+  (shows lower items), `scroll up` the reverse (middle of the window, 28%-72% of its height);
+  `drag <from> <to>` takes `#N` refs of the last picture or `x,y` picture pixels (scaled like a
+  tap) and refuses points outside the owned window or a missing element; `press back` swipes from
+  the left edge (2% of width to 60% at mid-height). All go through the executor's approval
+  (`always_ask = True`), and the backend confirms owned + front app before posting.
+- Refusal tests first: `tests/mac/test_mac_phone_move.py` **9 passed** (refusal table for both
+  endpoints, not owned, not front, outside window, unknown direction, missing hardware drag,
+  back-swipe geometry, scroll directions).
+- Proof without the phone: `scripts/mac/swipe_probe.py` (own test window, `click_window.py` now
+  also records drags) — **20/20 swipes moved the right way by the requested distance**, median
+  **317.4 ms** (p90 321.3), median distance 154.8 points vs 154.9 requested, scale 1.0, refusals
+  unowned / start outside / end outside all refused (2026-12-19 03:17 EST).
+- Picture lane on the Practice Phone: `scripts/mac/phone_scroll_tap_probe.py --runs 10` (stock
+  `locate` + `scroll down` + tap on the off-screen Settings rows Battery saver / Auto-rotate, state
+  checked on the Practice Phone API): **10/10 successes, median 4.21 s, max 5.08 s** (2026-12-19
+  03:18 EST).
+- Tests: offline **411 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **145 passed** on the real Mac. Request #18 opened for the hub's planner prompt words (drag /
+  press back).
+
+## M-P2 — typing on the phone, built and switched off (2026-12-19 03:19–03:31 EST)
+
+- `src/mirx/agents/mac_iphone.py`: `type` stays refused on the phone by default. `typing_enabled`
+  is True only with `allow_phone_typing=True` AND `typing_confirmed=True` (its own typed phrase
+  `TYPING_PHRASE = "I APPROVE TYPING ON THE PHONE WITH MY OWN WORDS"` via `confirm_phone_typing()`,
+  which needs a TTY). With the switch on, `_type_text` checks before a single key: target is an
+  element of the current picture; text passes `phone_typing_refusal` (not empty, <= 200 chars,
+  only letters, digits, spaces and ordinary punctuation `.,!?'"-:;/&%+=()`); every character has a
+  key (`mac_ax.text_key`); and `screen_sensitive_check` makes ONE picture call through `auto`
+  (`{"sensitive": "no"|"yes"|"unsure"}`) and refuses unless the answer is a clear `no` (yes,
+  unsure, unparseable, error, no router or no picture all refuse). The approval card shows the
+  exact command text (`type #N "<text>"`) because every phone action is `always_ask`.
+  `send`, `delete` and `pay` are unchanged confirm verbs and stop for approval.
+- Refusal tests first: `tests/mac/test_mac_phone_typing.py` **10 passed** (switch off by default
+  and each half alone, phrase needs TTY + exact text, 200-char limit, character table, target ref,
+  screen check yes/unsure/unparseable/empty/error/no router/no picture each refused with exactly
+  one picture call when a router exists, key order for `Hi!`, not-front refusal, send/delete/pay
+  denied at the executor send no event).
+- Proof on our own test window: `scripts/mac/type_probe.py` (`click_window.py` records keycode,
+  flags and characters) typed `Hello, world! Is it 5:30pm? Yes - ok (40% off).` with the same
+  `text_key` + `hardware_key` path: **47/47 keys matched, text identical**, 3.0 s (2026-12-19
+  03:29 EST).
+- REQUESTS.md #19: hub to add the `--allow-phone-typing` runner flag (and its phrase prompt) and
+  the PICTURE prompt line for `type` when it is on.
+
+## M-P3 — the chore menu (2026-12-19 03:23–03:32 EST)
+
+- `src/mirx/evals/tasks_mac.py`: ten phone chores `pc1-pc10` (tagged `phone-chore`,
+  `agent="browser"`, `observe="image"`, set `tuning`, checks on Practice Phone state) written
+  against the Practice Phone pages that exist today (Settings list, two rows below the fold;
+  Messages list with two deletes that stop for approval). `TASKS = DESKTOP_TASKS +
+  PHONE_CHORE_TASKS`; new offline test `test_tasks_mac_has_ten_phone_chores_with_checks`.
+- Rehearsed through the stock picture lane (`.venv/bin/python -m mirx.evals.suite --set tuning
+  --only pc1,...,pc10 --no-write`, live `auto`, 2026-12-19 03:25–03:28 EST), three runs:
+  - run 1: **10/10**, 4,371–6,577 tokens/task, 4.77–7.23 s (median 5.79 s)
+  - run 2: **10/10**, 2,670–6,577 tokens/task, 4.61–11.48 s (median 5.81 s); pc7's delete was
+    approved and the message gone, then the planner ended blocked "cannot: Sam's message is not
+    visible" (check passed)
+  - run 3: **9/10**; pc8 failed (planner said done without deleting); pc7 passed its check after
+    an approved delete and then hit "repeated command loop" (13 calls, 18.21 s)
+  - Per chore: pc1-pc6, pc9, pc10 3/3 (4.6–6.5 s, 4-5 model calls); pc7 3/3 checks passed
+    (7.23 / 11.48 / 18.21 s); pc8 2/3 (6.00 / 7.94 / 8.22 s).
+- `docs/IPHONE_MIRRORING.md`: chore menu table (plain words, what Mirx does, where it stops to
+  ask, rehearsal result), M-P1 moving-around and M-P2 typing switch sections, and the updated
+  first-contact checks (`--app <name>`, one approved swipe).
+- `scripts/mac/iphone_first_contact.py`: `--app` (default Weather), check 5a one approved swipe
+  (`scroll down`) must change the picture within 1.5 s; kit test updated (fake backend records the
+  drag) and passing.
+- Tests: offline **422 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **156 passed** on the real Mac. Request #20 opened (chores in tasks_mac until hub P3 lands).
+  (After merging 7e8d502 and removing the stopgap chores: offline **427 passed**, marked **155 passed**.)
+
+## M-P3b — hub P3 chores on main: c1-c10 rehearsed four runs; typing attribute aligned (2026-12-19 03:32–03:39 EST)
+
+- Merged `origin/main` at 7e8d502 (P3: ten Practice Phone apps/actions, ten `phone-chore` tasks
+  `c1-c10` in `suite.py`, `--allow-phone-typing` + `ALLOW PHONE TYPING` phrase in the hub's
+  `agent_runner.py`, phone-surface typing block in `executor.py`). Removed the Mac's stopgap
+  `pc1-pc10` from `tasks_mac.py` (reverted to the desktop tasks; request #20 answered).
+- `IPhoneMirrorSession` now matches the hub's interface: `allow_phone_typing` attribute (set by
+  the runner after its phrase is confirmed; the executor checks the same name) and `typing_enabled`
+  as a read-only property; `TYPING_PHRASE = "ALLOW PHONE TYPING"` matches the runner's phrase.
+  `tests/mac/test_mac_phone_typing.py` still 10 passed.
+- Hub chores through the stock picture lane (`.venv/bin/python -m mirx.evals.suite --set tuning
+  --only c1,...,c10 --no-write`, live `auto`, 2026-12-19 03:34–03:39 EST), four runs:
+  **9/10, 9/10, 8/10, 9/10**. Per chore: c1-c8 4/4 (4.6–9.9 s; 4–8 model calls; c4 stops at Send,
+  approved); c9 3/4 (8.3–10.0 s; 8 calls; stops at Unsubscribe and Confirm); **c10 0/4** (planner
+  opened Mail instead of Maps; in runs 1-2 the phone canvas still showed c9's Mail screen at task
+  start). Written up as REQUESTS.md #21.
+- `docs/IPHONE_MIRRORING.md` chore menu replaced with the hub's ten chores (plain words, what
+  Mirx does, where it stops to ask, rehearsal numbers).
+
+## MLOOP68 — merge d277e27; tests, tuning, held-out and chores via hub script (2026-12-19 03:41–03:48 EST)
+
+- Merged `origin/main` at d277e27 (P1/P2/P3 README and notes; `scripts/phone_chores.py`). Tests:
+  offline **427 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/` **155 passed**.
+- Stock CLI tuning **4/4** (t54 8 s class, t55/t56 ~4 s, t57 instant; tokens/task 4199.5; median
+  wall 3.73 s); held-out **2/2** (h12 8.24 s; tokens/task 8976; median wall 8.61 s).
+- `.venv/bin/python scripts/phone_chores.py --runs 3` (hub script, Practice Phone picture lane,
+  2026-12-19 03:43–03:46 EST): **27/30** (c1-c9 3/3 each; **c10 0/3** — "cannot: Sam's message with
+  an address is not visible" / "no phone or Sam"; the hub script's own table is in its output and
+  docs/RESULTS.md was left untouched here). The c10 failure is the hub's task/planner prompt
+  (REQUESTS #18 and #21): the planner opens Mail instead of Maps and the PICTURE prompt still has
+  no `press back` / `drag` words.
+
+## MLOOP69 — Calculator type polls the display (825 -> 502-526 ms) (2026-12-19 03:48–03:51 EST)
+
+- `MacAgent.act(type ...)` on Calculator now reads the display before the keys and polls for it
+  to change (0.25 s cap, 0.03 s settle) instead of sleeping 0.35 s. Direct measure (3 trials,
+  2026-12-19 03:49 EST): **526 / 502 / 507 ms** for `17+25=` (was 825 ms), display 42 each time.
+- Tests: `tests/mac/ tests/conformance/` **155 passed**. Stock CLI tuning **4/4** (t56 3.16 s,
+  t55 4.47 s, t54 8.18 s; tokens/task 4757.2; median wall 3.81 s); held-out **2/2** (median wall
+  10.38 s; tokens/task 11885).
+
+## MLOOP70 — merge c277eb0; cycle green; chores 9/10 (2026-12-19 03:51–03:56 EST)
+
+- Merged `origin/main` at c277eb0 (P1 intro gallery). Tests: offline **427 passed, 129 skipped, 22
+  deselected**; `tests/mac/ tests/conformance/` **155 passed**. Tuning **4/4** (median wall 3.92 s;
+  tokens/task 4964.5); held-out **2/2** (median wall 10.71 s; tokens/task 12092).
+- `scripts/phone_chores.py --runs 1`: **9/10** (c1-c9 passed; c10 FAIL 13.53 s, 10 calls — hub
+  task/planner, REQUESTS #21).
+
+## MLOOP71 — merge de85616; cycle green; chores 9/10 (2026-12-19 03:56–04:01 EST)
+
+- Merged `origin/main` at de85616 (picture-screen replay off; Practice Phone home grid fits all 10
+  apps). Tests: offline **428 passed, 129 skipped, 22 deselected**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.08 s); held-out **2/2** (median wall 11.71 s); chores **9/10** (c10 fail).
+
+## MLOOP72 — merge 2128f9c; chores 9/10 (c10 passed, c9 failed); live 3/3 (2026-12-19 04:01–04:06 EST)
+
+- Merged `origin/main` at 2128f9c (Practice Phone home grid rows at 124 px). Tests: offline **428
+  passed**; marked **155 passed**. Tuning **4/4** (median wall 4.45 s); held-out **2/2** (median wall
+  12.41 s). Chores: **9/10** — c10 passed this run; c9 failed ("no ShopMart emails or phone"). Live
+  desktop: 3 frames, 0 errors, 3 ledger rows.
+
+## MLOOP73 — cycle green; chores 9/10 (2026-12-19 04:10–04:15 EST)
+
+- No new main commits. Tests: offline **428 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.41 s); held-out **2/2** (median wall 8.43 s; tokens/task 9556); chores **9/10** (c10 fail).
+
+## MLOOP74 — cycle green; chores 7/10 (2026-12-19 04:15–04:20 EST)
+
+- No new main commits. Tests: offline **428 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.67 s); held-out **2/2** (median wall 13.13 s); chores **7/10** (c7, c9 "Unsubscribe not on
+  screen", c10 failed — picture-lane planner variance on the Practice Phone).
+
+## MLOOP75 — cycle green; chores 9/10 (c9 fail) (2026-12-19 04:20–04:25 EST)
+
+- No new main commits. Tests: offline **428 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.08 s); held-out **2/2** (median wall 10.39 s); chores **9/10** (c9 "Unsubscribe not on
+  screen").
+
+## MLOOP76 — merge fac0bee; cycle green; chores 8/10 (2026-12-19 04:25–04:30 EST)
+
+- Merged `origin/main` at fac0bee (P2 card prompt; hub heartbeats). Tests: offline **428 passed**;
+  marked **155 passed**. Tuning **4/4** (median wall 4.32 s); held-out **2/2** (median wall 15.45 s;
+  tokens/task 17321); chores **8/10** (c4 "Send not on screen", c10 fail).
+
+## MLOOP77 — first-action 20 runs: 14/20 (6 model API timeouts), median 1277.5 ms on the 14 (2026-12-19 04:30–04:34 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (live `auto`, Calculator +
+  TextEdit tasks): **14/20 succeeded, median ttfa 1277.5 ms, p90 1492 ms** on the successes; the
+  six failures were `runner error: APITimeoutError: Request timed out.` (5) and `APIConnectionError:
+  Connection error.` (1) from the model API, not the Mac agent (the first action had not run).
+  Model first token median 920 ms (795-1190). Earlier 20-run tables: 1251 / 1305 / 1245.5 / 1313.5 ms.
+- STATUS.md Resume note refreshed with the current loop commands and state.
+
+## MLOOP78 — merge 86e0727; cycle green; held-out 2/2 twice; chores 10/10 (2026-12-19 04:34–04:39 EST)
+
+- Merged `origin/main` at 86e0727 (hub phone chores 28/30 measured; P2 title read-back). Tests:
+  offline **428 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.62 s); held-out
+  **2/2** twice (median wall 9.68 s and 13.55 s); chores **10/10** (all ten passed in one run).
+
+## MLOOP79 — merge cbfe7e7; chores 28/30 x3; hub Dota test fails on Mac; h11 planner slip (2026-12-19 04:39–04:47 EST)
+
+- Merged `origin/main` at cbfe7e7 (hub P5 Dota death tests). Tests: `tests/mac/
+  tests/conformance/` **155 passed**; offline `-m "not mac"` **434 passed, 2 failed** — both
+  failures are the hub's new `tests/test_dota_deaths.py` (`zone_name(-5200, -4200)` returns
+  `'own side of mid'` not `'side lane'`; the solo low-hp death test). Written up as REQUESTS #22.
+- Tuning **4/4** (median wall 4.27 s). Held-out **1/2**: h11 failed after the planner clicked #2
+  (Cancel) on the save sheet and then reopened the file ("going back and forth between two
+  screens"); h12 passed (median wall 21.21 s, tokens/task 24476.5).
+- `scripts/phone_chores.py --runs 3`: **28/30** — c1-c6, c8, c9 3/3; c7 2/3 (run 2 failed 11.05 s);
+  c10 2/3 (run 3 "cannot: Sam's message and phone Maps not visible"). c10 improved from 0/3 to
+  2/3 after the hub's home-grid change.
+
+## MLOOP80 — merge 73f7a53; offline 455 pass; held-out median wall 7.74 s; chores 8/10 (2026-12-19 04:48–04:53 EST)
+
+- Merged `origin/main` at 73f7a53 (hub P5 Dota data; the Dota death tests pass again). Tests:
+  offline **455 passed, 129 skipped, 22 deselected**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.00 s); held-out **2/2** (median wall **7.74 s**, tokens/task 7666); chores **8/10** (c9
+  "Confirm not on screen", c10 "no Sam's message, phone...").
+
+## MLOOP81 — cycle green; chores 9/10 (c10 fail) (2026-12-19 04:53–04:58 EST)
+
+- No new main commits. Tests: offline **455 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.28 s); held-out **2/2** (median wall 9.56 s); chores **9/10** (c10 "no phone interface").
+
+## MLOOP82 — merge 0a97a3b; offline 468; probes refreshed; probe Settings-open retry (2026-12-19 04:58–05:11 EST)
+
+- Merged `origin/main` at 0a97a3b (P5 Dota patterns). Tests: offline **468 passed, 129 skipped,
+  22 deselected**; marked **155 passed**.
+- Tuning run 1: **3/4** — t54 failed `action failed: refused: no window launched by this agent is
+  open` right after `open "TextEdit"` (a one-off; re-run **4/4**, t54 7.34 s, median wall 3.58 s).
+  Held-out **2/2** (median wall 12.30 s). Chores **9/10** (c10 fail).
+- Practice Phone probes after the hub's new 10-app home grid: `picture_probe.py --rounds 3` phone
+  surface first returned 0 taps / 36 not_found because `locate("Settings")` misplaced the icon
+  (answered pixel (39,198), left of the label) and the tap hit Photos; both mac probes now retry
+  the Settings open up to 3 times until `/api/page/phone` reports `screen == "settings"`. Re-run:
+  12-target grid **36/36 hits, median 1170.5 ms** (p90 1299.8); Practice Phone Settings **34/36
+  hits, 0 not_found, median 1222.5 ms** (p90 1528.2); `picture_lane_probe.py --rounds 3` **3/3,
+  median 1642.3 ms**.
+
+## MLOOP83 — merge 0fb73fc; cycle green; held-out median wall 7.68 s; chores 9/10 (2026-12-19 05:11–05:16 EST)
+
+- Merged `origin/main` at 0fb73fc (hub P5 Dota cycle). Tests: offline **468 passed**; marked **155
+  passed**. Tuning **4/4** (median wall 4.42 s); held-out **2/2** (median wall 7.68 s, tokens/task
+  9150.5); chores **9/10** (c9 "Confirm not on screen").
+
+## MLOOP84 — merge c5de834; cycle green; chores 9/10 (2026-12-19 05:16–05:21 EST)
+
+- Merged `origin/main` at c5de834 (hub loop heartbeat, held-out 12/12). Tests: offline **468
+  passed**; marked **155 passed**. Tuning **4/4** (median wall 3.87 s); held-out **2/2** (median
+  wall 10.32 s); chores **9/10** (c10 "no Maps app or control").
+
+## MLOOP85 — first-action 20/20 median 1244.5 ms p90 1525 ms (2026-12-19 05:21–05:24 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (live `auto`, Calculator +
+  TextEdit tasks): **20/20 succeeded, median ttfa 1244.5 ms, p90 1525 ms**; model first token
+  median 863 ms (719-1612). 20-run table history: 1251 / 1305 / 1245.5 / 1313.5 / 1277.5 (14/20,
+  API timeouts) / **1244.5 ms**. Under-1-s target still not met (model first token alone ~0.8-0.9 s).
+
+## MLOOP86 — merge e7f45d7; cycle green; chores 10/10 (2026-12-19 05:24–05:28 EST)
+
+- Merged `origin/main` at e7f45d7 (hub loop). Tests: offline **468 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 4.29 s); held-out **2/2** (median wall 8.82 s); chores **10/10**.
+
+## MLOOP87 — merge 010ff00; tuning 4/4, held-out 1/2 (h11 planner loop), chores 10/10 (2026-12-19 05:28–05:34 EST)
+
+- Merged `origin/main` at 010ff00 (hub loop). Tests: offline **468 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 4.16 s); held-out **1/2**: h11 failed — the planner repeated
+  `press cmd+n` and `open "TextEdit" "<fixture>"` (blocked "going back and forth between two
+  screens"), a planner loop, not a Mac agent error; h12 passed. Chores **10/10**.
+
+## MLOOP88 — merge 714b9f9; all green; chores 10/10 (2026-12-19 05:34–05:39 EST)
+
+- Merged `origin/main` at 714b9f9 (hub loop: tuning 69/69 at 05:34). Tests: offline **468 passed**;
+  marked **155 passed**. Tuning **4/4** (median wall 4.36 s); held-out **2/2** (median wall 8.44 s);
+  chores **10/10**.
+
+## MLOOP89 — merge ace7a7b; all green; chores 10/10; swipe/type probes refreshed (2026-12-19 05:39–05:44 EST)
+
+- Merged `origin/main` at ace7a7b. Tests: offline **468 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.52 s); held-out **2/2** (median wall 10.84 s); chores **10/10**.
+- `scripts/mac/swipe_probe.py`: **20/20 swipes**, median **318.3 ms** (p90 320.8), distance 154.8
+  points vs 154.9 requested; refusals all refused. `scripts/mac/type_probe.py`: **47/47 keys,
+  text identical**, 2.99 s.
+
+## MLOOP90 — merge 3013da3; all green; chores 10/10 (2026-12-19 05:44–05:49 EST)
+
+- Merged `origin/main` at 3013da3. Tests: offline **468 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.17 s); held-out **2/2** (median wall 10.95 s); chores **10/10**.
+
+## MLOOP91 — merge 632ba87; all green; chores 10/10 (2026-12-19 05:49–05:53 EST)
+
+- Merged `origin/main` at 632ba87 (hub router: stream-open timeout is a DeadlineMissed). Tests:
+  offline **469 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.79 s); held-out
+  **2/2** (median wall 9.80 s); chores **10/10**.
+
+## MLOOP92 — merge a3ca3b7; cycle green; chores 8/10 (c5 API 502, c9) (2026-12-19 05:53–05:58 EST)
+
+- Merged `origin/main` at a3ca3b7. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.28 s); held-out **2/2** (median wall 11.79 s); chores **8/10** — c5 failed
+  with `InternalServerError: Error code: 502` from the model API (0 tokens), c9 "Confirm not on
+  screen".
+
+## MLOOP93 — merge e6279c3; cycle green; chores 9/10 (c10) (2026-12-19 05:58–06:02 EST)
+
+- Merged `origin/main` at e6279c3. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.26 s); held-out **2/2** (median wall 8.52 s); chores **9/10** (c10).
+
+## MLOOP94 — cycle green; chores 10/10 (2026-12-19 06:02–06:07 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.54 s); held-out **2/2** (median wall 9.97 s); chores **10/10**.
+
+## MLOOP95 — first-action 20/20 median 1255.5 ms p90 1429 ms; chore menu numbers refreshed (2026-12-19 06:07–06:16 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (live `auto`, Calculator +
+  TextEdit tasks): **20/20 succeeded, median ttfa 1255.5 ms, p90 1429 ms**. 20-run history: 1251 /
+  1305 / 1245.5 / 1313.5 / 1277.5 (14/20, API timeouts) / 1244.5 / **1255.5 ms**.
+- `docs/IPHONE_MIRRORING.md` chore menu updated with the combined rehearsal totals (c1-c6, c8 7/7;
+  c7 6/7; c9 6/7; c10 2/7, 2/3 since the home-grid change; hub measured 28/30 as well).
+
+## MLOOP96 — merge e5623bd; cycle green; chores 10/10 (2026-12-19 06:10–06:15 EST)
+
+- Merged `origin/main` at e5623bd. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.80 s); held-out **2/2** (median wall 22.0 s, tokens/task 23148 — slow
+  model turns); chores **10/10**.
+
+## MLOOP97 — cycle green; chores 9/10 (c10) (2026-12-19 06:15–06:20 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.61 s); held-out **2/2** (median wall 8.84 s); chores **9/10** (c10 "Maps is not visible").
+
+## MLOOP98 — merge 2b9cc8e; cycle green; chores 9/10 (c9) (2026-12-19 06:20–06:24 EST)
+
+- OVERNIGHT_MAC.md unchanged since the 3:10 AM orders (last edit 2e08e5d). Merged `origin/main` at
+  2b9cc8e (hub loop). Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.71 s); held-out **2/2** (median wall 10.11 s); chores **9/10** (c9 "Unsubscribe not on
+  screen").
+
+## MLOOP99 — merge 1e908c7; cycle green; chores 8/10 (c8 timeout, c9) (2026-12-19 06:27–06:31 EST)
+
+- Merged `origin/main` at 1e908c7. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.09 s); held-out **2/2** (median wall 13.97 s); chores **8/10** (c8 "the
+  picture step timed out", c9 "Unsubscribe not on screen").
+
+## MLOOP100 — cycle green; held-out median wall 7.79 s; chores 9/10 (c10 timeout) (2026-12-19 06:31–06:36 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.37 s); held-out **2/2** (median wall 7.79 s); chores **9/10** (c10 picture step timed out).
+
+## MLOOP101 — merge e5b80a4; all green; chores 10/10 (2026-12-19 06:36–06:41 EST)
+
+- Merged `origin/main` at e5b80a4 (hub loop). Tests: offline **469 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 3.64 s); held-out **2/2** (median wall 10.43 s); chores **10/10**.
+
+## MLOOP102 — merge e166ed1; all green; chores 10/10 (2026-12-19 06:41–06:46 EST)
+
+- Merged `origin/main` at e166ed1. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.77 s); held-out **2/2** (median wall 11.24 s); chores **10/10**.
+
+## MLOOP103 — last-hour kit polish: checklist, what pass looks like, Needs Franco exact (2026-12-19 06:46–06:55 EST)
+
+- `docs/IPHONE_MIRRORING.md`: proof line now includes the swipe (20/20, 318 ms) and typing (47/47
+  keys); step 5 adds the optional `--allow-phone-typing` + `ALLOW PHONE TYPING`; step 6 lists
+  `press back`, `scroll up/down`, `drag`; new "What pass looks like at checkpoint 2 (the phone)"
+  list (first contact Result: PASS with 5/5 taps, press home, open app 3/3, one approved swipe;
+  takeover pause; Wallet and forbidden apps refused; three chores from the menu with send/delete/
+  pay/unsubscribe/confirm stopping for approval).
+- `docs/fleet/status/mac/STATUS.md` Needs Franco item 5 rewritten as six exact numbered steps with
+  the exact commands (`mac_preflight.py`, `join_check.sh`, `iphone_first_contact.py
+  --allow-iphone-mirror` with `--app`/`--target`, the runner with `--allow-iphone-mirror` and the
+  optional `--allow-phone-typing`, the phrases, and one example chore sentence).
+- Verified on the Mac: `scripts/mac/mac_preflight.py` exits 0 (Accessibility PASS, Screen
+  Recording PASS, FIREWORKS_API_KEY and NEXUS_BASE_URL present, FLEET_TOKEN empty, FLEET_URL
+  missing, Nexus Connection on / Model auto); `iphone_first_contact.py` without its flag prints
+  `refused: pass --allow-iphone-mirror ...` and exits 2; `bash -n scripts/mac/join_check.sh` ok.
+
+## MLOOP104 — merge fe21e2d; cycle green; chores 9/10 (c4) (2026-12-19 06:46–06:51 EST)
+
+- Merged `origin/main` at fe21e2d (hub morning report final state, P1 time-lapse label). Tests:
+  offline **469 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.77 s); held-out
+  **2/2** (median wall 17.77 s); chores **9/10** (c4 "Send not on screen").
+
+## MLOOP105 — merge ee6b597; all green; chores 10/10 (2026-12-19 06:51–06:56 EST)
+
+- Merged `origin/main` at ee6b597 (hub loop). Tests: offline **469 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 4.52 s); held-out **2/2** (median wall 15.25 s); chores **10/10**.
+
+## MLOOP106 — merge 1dc8d34; notes #21/#22 answered; cycle green; chores 9/10 (2026-12-19 06:56–07:01 EST)
+
+- Merged `origin/main` at 1dc8d34 (hub P6/P7 orders — Dota, hub-only; OVERNIGHT_MAC.md unchanged
+  since the 3:10 AM block). NOTES_FOR_MAC: #21 answered (suite reloads `/phone` per picture task;
+  c10 passes on the laptop) and #22 answered (Dota tests fixed). Tests: offline **469 passed**;
+  marked **155 passed**. Tuning **4/4** (median wall 3.56 s); held-out **2/2** (median wall 8.83 s);
+  chores **9/10** (c8 picture step timed out).
+
+## MLOOP107 — merge d3faf84; cycle green; chores 9/10 (c8 timeout) (2026-12-19 07:01–07:05 EST)
+
+- Merged `origin/main` at d3faf84 (hub P7). Tests: offline **469 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 4.08 s); held-out **2/2** (median wall 10.25 s); chores **9/10** (c8
+  picture step timed out).
+
+## MLOOP108 — cycle green; chores 9/10 (c8) (2026-12-19 07:05–07:10 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.31 s); held-out **2/2** (median wall 9.96 s); chores **9/10** (c8 failed 3.78 s, 3 calls).
+
+## MLOOP109 — cycle green; chores 9/10 (c4) (2026-12-19 07:10–07:16 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.79 s); held-out **2/2** (median wall 14.11 s); chores **9/10** (c4 "Send not on screen").
+
+## MLOOP110 — merge 28b72a9; offline 475; cycle green; chores 9/10 (c10) (2026-12-19 07:16–07:21 EST)
+
+- Merged `origin/main` at 28b72a9 (hub P7 Dota live). Tests: offline **475 passed, 129 skipped, 22
+  deselected**; marked **155 passed**. Tuning **4/4** (median wall 3.75 s); held-out **2/2** (median
+  wall 10.58 s); chores **9/10** (c10 "Maps app is not visible").
+
+## MLOOP111 — cycle green; chores 10/10 (2026-12-19 07:21–07:25 EST)
+
+- No new main commits. Tests: offline **475 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.23 s); held-out **2/2** (median wall 9.26 s); chores **10/10**.
+
+## MLOOP112 — merge d624d4e; all green; chores 10/10 (2026-12-19 07:25–07:30 EST)
+
+- Merged `origin/main` at d624d4e (hub P7 point 8). Tests: offline **475 passed**; marked **155
+  passed**. Tuning **4/4** (median wall 3.98 s); held-out **2/2** (median wall 7.94 s); chores
+  **10/10**.
+
+## MLOOP113 — merge 946203a; held-out 1/2 (h11 planner loop); chores 8/10 (2026-12-19 07:30–07:35 EST)
+
+- Merged `origin/main` at 946203a (hub P6). Tests: offline **475 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 3.92 s); held-out **1/2** — h11 planner loop (`press cmd+n` + reopen
+  the fixture, blocked "going back and forth between two screens"), h12 passed. Chores **8/10**
+  (c8 "no usable command from the picture", c9 "Confirm not on screen").
+
+## MLOOP114 — merge 7951fe6; final verification: all green (2026-12-19 07:35–07:40 EST)
+
+- Merged `origin/main` at 7951fe6 (hub final heartbeat). Tests: offline **475 passed, 129 skipped,
+  22 deselected**; marked **155 passed**. Tuning **4/4** (median wall 4.32 s); held-out **2/2**
+  (median wall 11.72 s); chores **10/10**.
+
+## Final state at the 08:00 stop (2026-12-19)
+
+- Branch `machine/mac` at this commit, pushed. Requests 1-22 all answered on main (0 open).
+- Overnight packages done: M-N01-M-N08, M-P1 (phone scroll/drag/back, hardware_drag), M-P2 (phone
+  typing built and switched off, `--allow-phone-typing` + `ALLOW PHONE TYPING`), M-P3 (chore menu
+  in `docs/IPHONE_MIRRORING.md`, first-contact `--app` + approved swipe, hub chores c1-c10
+  rehearsed 28/30), plus loop cycles MLOOP52-MLOOP114 (launch/save/observe/cmd+n/type/Calculator
+  trims; first-action 20-run tables 1244.5-1313.5 ms median, best 20/20 1244.5 ms; probes
+  refreshed: clicks 20/20 hold 64.9 ms, keys 11/11, swipes 20/20 318 ms, typing 47/47, grid
+  36/36 1170.5 ms, Practice Phone 34/36 1222.5 ms, lane 3/3 1642.3 ms).
+- Last verified numbers: offline 475 passed / 129 skipped / 22 deselected; `tests/mac/
+  tests/conformance/` 155 passed; tuning 4/4; held-out 2/2; chores 10/10; live desktop 3 frames,
+  0 errors.
+- Saturday checkpoint 2 kit ready: `docs/IPHONE_MIRRORING.md` (ten-minute checklist, two sign-in
+  choices, what pass looks like, chore menu c1-c10), `scripts/mac/iphone_first_contact.py`
+  (`--allow-iphone-mirror`, `--app`, `--target`; refuses without the flag, exit 2),
+  `scripts/mac/join_check.sh`, `scripts/mac/mac_preflight.py` (exits 0; FLEET_TOKEN empty,
+  FLEET_URL missing -> Needs Franco items 3-5).
+
+## MLOOP115 — cycle green; chores 10/10 (2026-12-19 07:40–07:45 EST)
+
+- No new main commits. Tests: offline **475 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.78 s); held-out **2/2** (median wall 10.34 s); chores **10/10**.
+
+## MLOOP116 — merge 2b53f41 (hub final merge); tuning 4/4, held-out 2/2, chores 7/10 (2026-12-19 07:45–07:49 EST)
+
+- Merged `origin/main` at 2b53f41 (hub final merge and heartbeat at the 08:00 stop). Tests: offline
+  **475 passed**; marked **155 passed**. Tuning **4/4** (median wall 4.25 s); held-out **2/2**
+  (median wall 9.82 s); chores **7/10** (c4 "Send not on screen", c9 "Unsubscribe (ShopMart) not on
+  screen", c10 "Maps is not available").
+
+## MLOOP117 — final short verification: all green (2026-12-19 07:49–07:53 EST)
+
+- No new main commits. Tests: offline **475 passed, 129 skipped, 22 deselected**; marked **155
+  passed**. Tuning **4/4** (median wall 4.05 s); held-out **2/2** (median wall 12.48 s). Stopping
+  at the 08:00 stop time; branch `machine/mac` pushed and ready to merge.

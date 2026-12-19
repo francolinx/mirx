@@ -6,7 +6,9 @@ It prints one PASS or FAIL line for each check:
   2. its frame and scale can be read
   3. one approved tap on a harmless target changes the picture within 1.5 s
   4. press home (Command-1) returns to the Home Screen
-  5. open "Weather" opens it
+  5. open "<app>" (default Weather, or --app <name>) opens it three times of three
+  5a. one approved swipe (scroll down) moves the list on that app's screen
+  5b. the takeover watch ignores Mirx's tagged events and notices an untagged mouse move
   6. open "Wallet" is refused (before any key is sent)
 
 Start with the mirrored phone on its Home Screen showing nothing sensitive. Nothing is sent,
@@ -30,6 +32,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", default="Clock",
                     help="a harmless app icon on the Home Screen to tap (default: Clock)")
+    ap.add_argument("--app", default="Weather",
+                    help='an app Franco names to open with open "<name>" (default: Weather)')
     ap.add_argument("--allow-iphone-mirror", action="store_true",
                     help="required flag, same as the runner: confirms you mean to touch the mirrored phone")
     args = ap.parse_args()
@@ -97,8 +101,8 @@ def main() -> int:
                f"{args.target!r} was not found on the picture; be on the Home Screen or pass --target <app>")
     else:
         try:
-            answer = input(f"Approve FIVE taps on {args.target!r} (plus three opens of Weather) on the "
-                           f"mirrored phone? Type yes: ").strip().lower()
+            answer = input(f"Approve FIVE taps on {args.target!r}, three opens of {args.app!r} and one swipe on "
+                           f"the mirrored phone? Type yes: ").strip().lower()
         except (EOFError, KeyboardInterrupt):
             answer = ""
         if answer != "yes":
@@ -143,25 +147,45 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         report(False, "press home returns to the Home Screen", f"{type(exc).__name__}: {exc}")
 
-    # 5. open "Weather" opens it three times of three
-    weather_hits, weather_err = 0, ""
+    # 5. open "<app>" opens it three times of three (app: Weather, or the name Franco passes)
+    app_name = args.app
+    app_hits, app_err = 0, ""
     try:
         for _ in range(3):
             session.act(I.Command("press", "home", None, "press home"))
             time.sleep(0.35)
             before = capture()
-            session.act(I.Command("open", "Weather", None, 'open "Weather"'))
+            session.act(I.Command("open", app_name, None, f'open "{app_name}"'))
             end = time.time() + 3.0
             while time.time() < end:
                 time.sleep(0.1)
                 after = capture()
                 if after is not None and before is not None and changed(before, after):
-                    weather_hits += 1
+                    app_hits += 1
                     break
     except Exception as exc:  # noqa: BLE001
-        weather_err = f"{type(exc).__name__}: {exc}"
-    report(weather_hits == 3, 'open "Weather" opens it three times of three',
-           f"{weather_hits}/3" + (f"; {weather_err}" if weather_err else ""))
+        app_err = f"{type(exc).__name__}: {exc}"
+    report(app_hits == 3, f'open "{app_name}" opens it three times of three',
+           f"{app_hits}/3" + (f"; {app_err}" if app_err else ""))
+
+    # 5a. one approved swipe (scroll down, the hardware drag from the lower to the upper middle of
+    #     the window) moves the list on that app's screen
+    try:
+        before = capture()
+        t0 = time.perf_counter()
+        session.act(I.Command("scroll", "down", None, "scroll down"))
+        moved = False
+        while time.perf_counter() - t0 < 1.5:
+            time.sleep(0.05)
+            after = capture()
+            if after is not None and before is not None and changed(before, after):
+                moved = True
+                break
+        report(moved, f"one approved swipe moves the list on {app_name}",
+               f"picture changed in {round((time.perf_counter() - t0) * 1000)} ms" if moved
+               else "picture did not change within 1.5 s")
+    except Exception as exc:  # noqa: BLE001
+        report(False, f"one approved swipe moves the list on {app_name}", f"{type(exc).__name__}: {exc}")
 
     # 5b. takeover watch (part E1): a tagged Mirx event is ignored, an untagged event is noticed
     try:
