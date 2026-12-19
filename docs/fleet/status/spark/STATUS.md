@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: SLOOP02 (see git log)
+last_commit: SLOOP21 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 373 passed, 135 skipped (after N12 merge) on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 396 passed, 135 skipped (after N13 merge) on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
-requests_open: 1
+requests_open: 0
 
 # Spark builder status
 
@@ -232,7 +232,7 @@ requests_open: 1
 
 ## Blockers
 
-- REQUESTS #9: hub `evals/suite.py` `run_task_live` raises UnboundLocalError for `WindowsAgent` on Linux after the N08 merge, so the Linux suite cannot run until the hub fixes it (Dota sim/fuzz continue). Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
+- None. REQUESTS #9 was fixed by the hub (4d4d97c, merged N13); Linux suite runs again (cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2). Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
 
 ## Loop cycles
 
@@ -300,20 +300,45 @@ requests_open: 1
 
 ## Needs Franco
 
+Saturday Checkpoint 1 (Dota against bots, about 8:30 AM Eastern). Do these in order:
+
+1. Stop the night launcher: in its terminal press Ctrl+C (the session stops; all builders stop at 08:00).
+2. Steam: Library -> Dota 2 -> right-click -> Properties -> General -> Launch Options -> add
+   `-gamestateintegration` (no quotes), close the dialog.
+3. In a terminal: `cd ~/mirx`, then
+   `.venv/bin/python scripts/linux/dota_install.py --check` (read-only; should show bots_example
+   present, bots/ and the GSI cfg "not there yet"), then
+   `.venv/bin/python scripts/linux/dota_install.py --apply` (writes the bots, the two Mirx Lua
+   files with your BOT_TOKEN, and the GSI cfg with your GSI_TOKEN; prints every path).
+4. `.venv/bin/python scripts/linux/dota_start.py` and open `http://127.0.0.1:8780/` in a browser
+   beside the game (leave the terminal running).
+5. In Dota 2: Play -> Custom Lobby -> Create -> Edit: Server Location "Local Host", tick "Fill
+   empty slots with bots", Radiant bot script "Local Dev Script", Dire bot script "Local Dev
+   Script", Difficulty any except None -> start the game.
+6. In a second terminal: `cd ~/mirx && .venv/bin/python scripts/linux/dota_first_contact.py`.
+   Four PASS lines = pass; on a FAIL paste that line and any Dota console line starting with
+   `[Mirx]` to the Spark builder.
+Pass: page shows Game state posts arriving and Bots connected; team chat shows `Mirx: <intent>`
+changing at least twice in five minutes; typing "group up" in the page's voice captain box shows
+Franco override on the page and changes team chat within seconds; at least one coach tip is true
+of the game on screen. `dota_install.py --undo` removes the installed files if needed.
+Franco's call at the screen: whether the bots visibly respond to each intent (if not, the optional
+stronger layer is `dota_install.py --apply --stronger-desires`), and whether voice-to-keys may be
+pointed at a local bot match (`docs/SETUP_DOTA.md` section 6b; two-line code change, his decision).
+
+Other items:
 - (optional) `sudo apt install python3-pyatspi` so a fresh venv does not need the deb copy; not required.
-- Join the real fleet from this Spark: in `.env` set `FLEET_URL=<the hub's Tailscale Serve https URL>`
-  and a non-empty `FLEET_TOKEN=<the same token the hub uses>` (the token is currently empty in `.env`),
-  then run:
-  `.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url "$FLEET_URL"`
-  (and for the browser runner: `--agent browser --name spark-browser --url "$FLEET_URL" --office-url http://127.0.0.1:8770`).
-- Dota with the game open: follow `docs/SETUP_DOTA.md` sections 2-4 (GSI cfg in the game's
-  `gamestate_integration` folder, Lua stub in the bot script, local lobby with bots).
+- Join the real fleet from this Spark (Checkpoint 3): in `.env` set
+  `FLEET_URL=https://<the hub laptop's Tailscale Serve name>` (no port) and
+  `FLEET_TOKEN=<the same token the hub uses>` by hand, then run
+  `.venv/bin/python scripts/join_fleet_check.py` (last line must be PASS); the night orders'
+  runners are `.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url "$FLEET_URL"`
+  and `--agent browser --name spark-browser --url "$FLEET_URL" --office-url http://127.0.0.1:8770`.
 
 ## Resume note
 
-OVERNIGHT (Fri 18 Dec 23:45 -> Sat 19 Dec 08:00 Eastern). Reading order: docs/fleet/OVERNIGHT.md,
-OVERNIGHT_SPARK.md. Packages in order: S-N01 async Lua bridge + background decisions, S-N02 visible
-proof in game (chat/console + coach page bot/game-state lines), S-N03 dota_install.py + SETUP_DOTA
-checklist + dota_first_contact.py, S-N04 voice captain, S-N05 game memory H1, S-N06 voice-to-keys on
-test window, S-N07 stronger desires (off), S-N08 Linux lane reliability, then the After-the-list loop.
-Heartbeat in docs/fleet/status/spark/HEARTBEAT.md every <=30 min. Never start Steam or Dota.
+All overnight packages S-N01..S-N08 are done; the After-the-list loop is running (SLOOP01..N,
+30-minute simulated match with real Nexus decisions + Lua fuzz + Linux suite each cycle, results in
+RESULTS.md, heartbeat every cycle). Stop time 08:00 Eastern; last hour goes to the Saturday kit
+(SETUP_DOTA.md checklist, dota_install.py, dota_start.py, dota_first_contact.py, Needs Franco
+above). Never start Steam or Dota; never drive the game.
