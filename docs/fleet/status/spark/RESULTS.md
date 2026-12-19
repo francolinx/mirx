@@ -1,5 +1,11 @@
 # spark results
 
+> Note (2026-12-19 18:16): the P6 point 3, 5 and 6 sections below were measured on the Spark's
+> own P6 implementation. The hub built P6 points 3/4/5/6/7 on `main` in parallel (ce83a3e, H17-H19)
+> and the merge kept the hub's code; those sections are kept as the Spark's independent measurements
+> (same targets met: 40/40 reviews accepted, 7 item calls <= 8, no coordinates in watcher lines).
+> Spark measurements of the merged `main` code follow after the merge.
+
 ## P7 live replay after P6 changes (2026-12-19 18:01-18:11 EST, spark-23a1, simulator only)
 
 Command: `.venv/bin/python scripts/linux/dota_live_replay.py --no-write` (live `auto` for reviews;

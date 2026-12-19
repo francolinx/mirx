@@ -87,3 +87,5 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
     that expected `enemy_mid` for Queen of Pain (no sampled games) was updated to the new rule (39
     omitted, Earth Spirit 107 included) - please review/keep on main. Measured table is in
     `docs/fleet/status/spark/RESULTS.md` (P6 point 6: 7 item calls, 4/12 rejected, median 853 ms).
+
+(#11 answered by hub 032d920: reviewed and superseded - hub's P6 point 6 on main kept; tests/linux/test_dota_item_coach_p6.py removed in the merge; do not re-apply.)
