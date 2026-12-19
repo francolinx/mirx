@@ -32,7 +32,7 @@ def test_probe_scripts_compile_and_document_their_shims():
         r = subprocess.run([sys.executable, "-m", "py_compile", str(path)], capture_output=True, text=True)
         assert r.returncode == 0, (name, r.stderr)
     probe = (ROOT / "scripts/mac/picture_probe.py").read_text(encoding="utf-8")
-    assert "max_tokens=900" in probe and "120" in probe      # the documented locate token-budget shim
+    assert "_patch_locate_budget" not in probe              # stock locate() is used (budget 900 on main)
 
 
 def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):

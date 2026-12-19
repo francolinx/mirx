@@ -25,3 +25,9 @@
 - 2026-12-19 01:10 EST — MLOOP42: real Calculator Basic-mode test added (9 desktop tests).
 - 2026-12-19 01:14 EST — MLOOP43: first-contact full flow tested offline on fake phone window (5 taps, 3 Weather, takeover, Wallet refused) -> PASS; kit tests 4.
 - 2026-12-19 01:13 EST — MLOOP44: offline 390 passed, mac+conformance 132 passed. Waiting on hub merge for requests 11-14 (suite bug blocks stock eval CLI).
+- 2026-12-19 01:22 EST — MLOOP45: lazy Calculator reset; first-action 20 runs 19/20 median 1313 ms p90 1486 ms (1 hub plan DeadlineMissed). Desktop+conformance 17 passed.
+- 2026-12-19 01:20 EST — MLOOP46: merged main 62a6bf9; pending calc reset cleared on reset/close. Hub suite/screenshot fixes still not on main.
+- 2026-12-19 01:35 EST — MLOOP47: hub fixes merged (414e0ef); requests 0 open. Stock CLI tuning 4/4, held-out 2/2. Stock locate: grid 36/36 1181 ms, phone 33/33 1325 ms, Mac picture lane 3/3 2330 ms. Tests 133 mac+conformance, 394 offline.
+- 2026-12-19 01:35 EST — MLOOP48: stock CLI x3: tuning 4/4 x3 (t54 12.6-13.0 s), held-out 2/2 x3 (h11 3/3, h12 3/3). All requests answered.
+- 2026-12-19 01:40 EST — MLOOP49: fleet_of_one ALL PASS; first-action 20 runs 19/20 median 1251 ms p90 1439 ms (1 model API timeout). Under-1-s desktop target not met (model ~0.8-0.9 s to first token).
+- 2026-12-19 01:42 EST — MLOOP50: picture-mode pending reset test added (12 picture tests); live desktop re-check 3/3 frames, 0 errors.

@@ -224,3 +224,29 @@ def test_screen_capture_png_returns_the_owned_window_only():
     wid = next(iter(agent.owned))
     assert set(backend.captures) == {wid}                  # only the window this agent launched
     agent.close()
+
+
+def test_picture_observation_runs_the_pending_calculator_reset():
+    """A picture task must not start with macOS Calculator's restored display (42): the deferred
+    Clear + Basic reset runs on the first picture observation too."""
+    backend = FakeBackend()
+    build = backend.builders["com.apple.calculator"]
+
+    def restored(pid):
+        app = build(pid)
+        app.display.attrs["AXValue"] = "42"
+        return app
+
+    backend.builders["com.apple.calculator"] = restored
+    agent = M.MacAgent(backend=backend, router=FakeImageRouter(), observe="image", picture_mode="one_call")
+    agent._sleep = lambda _s: None
+    try:
+        agent.act(parse('open "Calculator"'))
+        obs = agent.observe()
+        assert obs["png"].startswith(b"\x89PNG")
+        wid = next(iter(agent.owned))
+        tree = agent._dump(agent._win_els[wid])
+        from mirx.agents.mac import _calculator_display
+        assert _calculator_display(tree) == "0"
+    finally:
+        agent.close()
