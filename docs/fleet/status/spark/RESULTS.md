@@ -507,3 +507,13 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 
 - `pytest tests/conformance/test_conformance.py -m linux`: 8 passed (20.79 s).
 - `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
+
+## S62: merge HLOOP67 (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (e7a98d1, HLOOP67; hub merged machine/spark 43b8232). NOTES unchanged.
+- Full suite: 248 passed, 107 skipped.
+
+## S63: held-out Linux tasks (2026-12-18, spark-23a1)
+
+- `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
+  **2/2 passed**; tokens/task 7,460; median wall 12.7 s (l04 4,454 / 10.09 s; l05 10,466 / 15.3 s).
