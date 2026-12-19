@@ -1118,3 +1118,10 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - `scripts/phone_chores.py --runs 3`: **28/30** — c1-c6, c8, c9 3/3; c7 2/3 (run 2 failed 11.05 s);
   c10 2/3 (run 3 "cannot: Sam's message and phone Maps not visible"). c10 improved from 0/3 to
   2/3 after the hub's home-grid change.
+
+## MLOOP80 — merge 73f7a53; offline 455 pass; held-out median wall 7.74 s; chores 8/10 (2026-12-19 04:48–04:53 EST)
+
+- Merged `origin/main` at 73f7a53 (hub P5 Dota data; the Dota death tests pass again). Tests:
+  offline **455 passed, 129 skipped, 22 deselected**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.00 s); held-out **2/2** (median wall **7.74 s**, tokens/task 7666); chores **8/10** (c9
+  "Confirm not on screen", c10 "no Sam's message, phone...").
