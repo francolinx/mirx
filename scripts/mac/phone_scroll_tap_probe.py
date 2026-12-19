@@ -69,14 +69,21 @@ def main() -> int:
             try:
                 agent.page.goto(url + "/phone", wait_until="domcontentloaded")
                 time.sleep(0.35)
-                obs = agent.observe()
-                ans = locate(router, obs["png"], "Settings")
-                pt = point_px(ans, tuple(obs["size"]))
-                if pt is None:
-                    detail = "Settings not found"
-                else:
+                opened = False
+                for _try in range(3):
+                    obs = agent.observe()
+                    ans = locate(router, obs["png"], "Settings")
+                    pt = point_px(ans, tuple(obs["size"]))
+                    if pt is None:
+                        continue
                     agent.act(parse(f"click {pt[0]},{pt[1]}"))
                     time.sleep(0.4)
+                    if state().get("screen") == "settings":
+                        opened = True
+                        break
+                if not opened:
+                    detail = "Settings did not open"
+                else:
                     agent.page.mouse.move(640, 360)
                     agent.act(parse("scroll down"))          # the page's wheel handler scrolls the list
                     time.sleep(0.3)

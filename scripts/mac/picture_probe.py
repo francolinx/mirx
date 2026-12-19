@@ -134,13 +134,23 @@ def phone_surface(router, rounds: int) -> dict:
     try:
         agent.page.goto(url + "/phone", wait_until="domcontentloaded")
         time.sleep(0.5)
-        obs = agent.observe()
-        ans = locate(router, obs["png"], "Settings")
-        pt = point_px(ans, tuple(obs["size"]))
-        if pt is None:
-            return {"error": "Settings not found on the Practice Phone home screen"}
-        agent.act(parse(f"click {pt[0]},{pt[1]}"))
-        time.sleep(0.6)
+        # Open Settings from the home grid; locate can misplace the icon, so retry until the
+        # Practice Phone reports the settings screen (the planner's own "if a tap did not change
+        # the screen, pick it again" rule).
+        opened = False
+        for _try in range(3):
+            obs = agent.observe()
+            ans = locate(router, obs["png"], "Settings")
+            pt = point_px(ans, tuple(obs["size"]))
+            if pt is None:
+                continue
+            agent.act(parse(f"click {pt[0]},{pt[1]}"))
+            time.sleep(0.6)
+            if state().get("screen") == "settings":
+                opened = True
+                break
+        if not opened:
+            return {"error": "Settings did not open on the Practice Phone home screen"}
         st = state()
         keys = list(st["settings"].keys())
         taps = 0
