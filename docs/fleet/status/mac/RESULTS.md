@@ -1157,3 +1157,10 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at c5de834 (hub loop heartbeat, held-out 12/12). Tests: offline **468
   passed**; marked **155 passed**. Tuning **4/4** (median wall 3.87 s); held-out **2/2** (median
   wall 10.32 s); chores **9/10** (c10 "no Maps app or control").
+
+## MLOOP85 — first-action 20/20 median 1244.5 ms p90 1525 ms (2026-12-19 05:21–05:24 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (live `auto`, Calculator +
+  TextEdit tasks): **20/20 succeeded, median ttfa 1244.5 ms, p90 1525 ms**; model first token
+  median 863 ms (719-1612). 20-run table history: 1251 / 1305 / 1245.5 / 1313.5 / 1277.5 (14/20,
+  API timeouts) / **1244.5 ms**. Under-1-s target still not met (model first token alone ~0.8-0.9 s).
