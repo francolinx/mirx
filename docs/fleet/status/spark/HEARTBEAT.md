@@ -28,3 +28,4 @@
 - 2026-12-19 01:16 — SLOOP18: sim cycle 18 PASS (p50 1.091 s, p90 1.48 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
 - 2026-12-19 01:22 — SLOOP19: sim cycle 19 PASS (p50 1.097 s, p90 1.4 s, 0 fallbacks); fuzz OK; Linux heldout suite: linux heldout: 2/2 passed; tokens/task 7564.5; median wall 14.71s; cost $0.003018; served ['deepseek-v4p1-flash-1214-ultrafast'].
 - 2026-12-19 01:27 — SLOOP20: sim cycle 20 PASS (p50 1.135 s, p90 1.484 s, 0 fallbacks); fuzz OK; Linux tuning suite: linux tuning: 3/3 passed; tokens/task 2783.3; median wall 5.71s; cost $0.001532; served ['deepseek-v4p1-flash-1214-ultrafast'].
+- 2026-12-19 01:29 — SLOOP21: sim cycle 21 PASS (p50 1.097 s, p90 1.793 s, 0 fallbacks); fuzz OK; Linux heldout suite: linux heldout: 2/2 passed; tokens/task 9371.5; median wall 15.75s; cost $0.003407; served ['deepseek-v4p1-flash-1214-ultrafast'].
