@@ -161,7 +161,11 @@ class PicturePlanner:
                 if risky:
                     if not label:
                         return ['done "cannot: the control is not on screen"']
-                    second = locate(self.router, png, label, task_id=self.task_id, deadline_s=self.deadline_s)
+                    # "Delete (Bank)" names the item in the prompt's convention; the second independent
+                    # look asks for that control in words ("the Delete control for Bank")
+                    want = re.sub(r"^\s*(delete|remove|trash|erase|send|submit)\s*\(([^)]+)\)\s*$",
+                                  lambda m: f"the {m.group(1)} control for {m.group(2)}", label, flags=re.I)
+                    second = locate(self.router, png, want, task_id=self.task_id, deadline_s=self.deadline_s)
                     agreed = agree({"x": int(round(x / W * 1000)), "y": int(round(y / H * 1000))}, second)
                     pt = point_px(agreed, size)
                     if pt is None:

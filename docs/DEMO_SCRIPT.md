@@ -92,7 +92,10 @@ Everything on this laptop; no other machines needed.
    (the one `demo.ps1` starts, named `laptop-win`).
 2. Open the card window in the right third of the screen:
    `powershell -ExecutionPolicy Bypass -File scripts\story_window.ps1`
-   (a Paint window on a blank 1000x720 canvas in `runs\story\canvas.png`). Keep Paint in front.
+   (a Paint window on a blank 1000x720 canvas in `runs\story\canvas.png`; the script records that
+   window in `runs\story\window.json` and the runner's agent adopts exactly that Paint window). Keep
+   Paint in front. If you skip this step, the first card opens the agent's own Paint window on the
+   same blank canvas instead. A card that is stopped, refused or draws nothing is **not** stamped.
 3. Open the cockpit on the phone (or the laptop) and scroll to **Story cards**. Tap **Next card** to
    walk the cue sheet in order, a card's title to draw that card (`card <id>`), **Clear card** to wipe
    the canvas and the stamp. By voice: "next card", "card mirx", "clear card". The cards are the
