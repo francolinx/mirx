@@ -1293,3 +1293,11 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - Merged `origin/main` at ee6b597 (hub loop). Tests: offline **469 passed**; marked **155 passed**.
   Tuning **4/4** (median wall 4.52 s); held-out **2/2** (median wall 15.25 s); chores **10/10**.
+
+## MLOOP106 — merge 1dc8d34; notes #21/#22 answered; cycle green; chores 9/10 (2026-12-19 06:56–07:01 EST)
+
+- Merged `origin/main` at 1dc8d34 (hub P6/P7 orders — Dota, hub-only; OVERNIGHT_MAC.md unchanged
+  since the 3:10 AM block). NOTES_FOR_MAC: #21 answered (suite reloads `/phone` per picture task;
+  c10 passes on the laptop) and #22 answered (Dota tests fixed). Tests: offline **469 passed**;
+  marked **155 passed**. Tuning **4/4** (median wall 3.56 s); held-out **2/2** (median wall 8.83 s);
+  chores **9/10** (c8 picture step timed out).
