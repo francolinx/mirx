@@ -905,3 +905,17 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   **136 passed** on the real Mac.
 - Stock CLI tuning **4/4** (median wall 4.48 s; tokens/task 5643); held-out **2/2** (h12 10.68 s;
   median wall 9.69 s; tokens/task 9457).
+
+## MLOOP66 — first-action 20 runs 20/20 median 1313.5 ms p90 1604 ms; cycle green (2026-12-19 03:04–03:10 EST)
+
+- `origin/main` already merged (f1db910 includes 34019e3); no new hub commits.
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 03:05–03:09
+  EST, live `auto`, Calculator + TextEdit tasks): **20/20 succeeded, median ttfa 1313.5 ms, p90
+  1604 ms**; model first token median 995 ms (699-1461); action overhead (`t_first_action -
+  t_first_token`) Calculator median 393.5 ms, TextEdit 284.0 ms. The end-to-end median moves with
+  the model's first-token time (1251 / 1305 / 1245.5 / **1313.5 ms** across the 20-run tables).
+- Tests: `tests/mac/ tests/conformance/` **136 passed**. Stock CLI tuning **4/4** (median wall
+  4.94 s; tokens/task 5854.8); held-out **2/2** (h12 9.84 s; median wall 9.63 s; tokens/task
+  10403.5).
+- DECISIONS.md updated with the MLOOP52-65 choices (launch trims, save-sheet skip/polling,
+  cmd+n/type polling, faked offline event test, no direct NSWorkspace launch).

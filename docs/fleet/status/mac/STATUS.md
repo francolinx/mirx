@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP65 (merged main 34019e3; type-poll test; tests 136 mac+conformance, 402 offline; tuning 4/4, held-out 2/2; requests 0 open)
+last_commit: MLOOP66 (first-action 20/20 median 1313.5 ms p90 1604 ms; tests 136 mac+conformance, 402 offline; tuning 4/4, held-out 2/2; requests 0 open)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 402 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)

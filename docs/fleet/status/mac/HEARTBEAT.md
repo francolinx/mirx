@@ -47,3 +47,4 @@
 - 2026-12-19 02:59 EST — MLOOP63: merged b69e3c7; tests 135/401; tuning 4/4; held-out 2/2 median wall 9.21 s.
 - 2026-12-19 03:00 EST — MLOOP64: docs/SETUP_MAC.md test counts refreshed (401 offline / 135 real) and picture_probe --surface + locate retry noted.
 - 2026-12-19 03:04 EST — MLOOP65: merged 34019e3; added type-poll offline test; tests 136/402; tuning 4/4, held-out 2/2.
+- 2026-12-19 03:10 EST — MLOOP66: first-action 20/20 median 1313.5 ms p90 1604 ms (model first token median 995 ms; overhead calc 393.5 / te 284.0 ms); tests 136, tuning 4/4, held-out 2/2; DECISIONS updated.
