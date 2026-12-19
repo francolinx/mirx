@@ -19,17 +19,22 @@ from typing import Any
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 
 
+EMPTY_ITEMS = ("", "empty", "item_none", "none")
+
+
 def _items_from(raw: Any) -> list[str]:
+    """Carried items (slot0..slot8, stash, teleport0, neutral0); `empty` and `item_none` both mean none."""
     if isinstance(raw, dict):
         out = []
         for k, v in sorted(raw.items()):
-            if str(k).startswith("slot") and isinstance(v, dict):
+            key = str(k)
+            if (key.startswith(("slot", "stash", "teleport", "neutral"))) and isinstance(v, dict):
                 name = v.get("name")
-                if name and name != "item_none":
+                if name and name not in EMPTY_ITEMS:
                     out.append(name)
         return out
     if isinstance(raw, list):
-        return [str(x) for x in raw if x and str(x) != "item_none"]
+        return [str(x) for x in raw if x and str(x) not in EMPTY_ITEMS]
     return []
 
 
@@ -134,6 +139,11 @@ def extract(post: dict) -> dict:
         "health": h.get("health"),
         "max_health": h.get("max_health"),
         "mana": h.get("mana"),
+        "max_mana": h.get("max_mana", h.get("mana_max")),
+        "xpos": h.get("xpos"), "ypos": h.get("ypos"),
+        "respawn_seconds": h.get("respawn_seconds", p.get("respawn_seconds")),
+        "buyback_cost": h.get("buyback_cost", p.get("buyback_cost")),
+        "buyback_cooldown": h.get("buyback_cooldown", p.get("buyback_cooldown")),
         "gold": p.get("gold") if p.get("gold") is not None else own.get("gold"),
         "kills": p.get("kills") if p.get("kills") is not None else own.get("kills"),
         "deaths": p.get("deaths") if p.get("deaths") is not None else own.get("deaths"),
@@ -158,16 +168,23 @@ def extract(post: dict) -> dict:
 class StateStore:
     """Rolling state built from successive GSI posts; optionally feeds GameMemory."""
 
-    def __init__(self, memory=None):
+    HISTORY_KEEP = 600          # about a minute of posts at ten a second; `posts` counts them all
+
+    def __init__(self, memory=None, on_post=None):
         self.lock = threading.RLock()
         self.state: dict = {}
         self.history: list[dict] = []
+        self.posts = 0
+        self.latest_post: dict | None = None
         self.last_post_at: float | None = None
         self.memory = memory
+        self.on_post = on_post          # called with the whole post (P7: the live match)
 
     def update(self, post: dict) -> dict:
         facts = extract(post)
         with self.lock:
+            self.latest_post = post if isinstance(post, dict) else None
+            self.posts += 1
             prev = dict(self.state)
             merged = dict(prev)
             for k, v in facts.items():
@@ -182,12 +199,19 @@ class StateStore:
             self.state = merged
             self.last_post_at = time.time()
             self.history.append(merged)
+            if len(self.history) > self.HISTORY_KEEP:
+                del self.history[: len(self.history) - self.HISTORY_KEEP]
             if self.memory is not None:
                 try:
                     self.memory.on_state(merged)
                 except Exception:  # noqa: BLE001 - memory must never break the receiver
                     pass
-            return merged
+        if self.on_post is not None and isinstance(post, dict):
+            try:
+                self.on_post(post)
+            except Exception:  # noqa: BLE001 - the live match must never break the receiver
+                pass
+        return merged
 
     def current(self) -> dict:
         with self.lock:
@@ -220,7 +244,7 @@ def create_app(token: str, store: StateStore | None = None) -> FastAPI:
     @app.get("/state")
     def get_state(token_q: str | None = Query(None, alias="token"), x_gsi_token: str | None = Header(None)):
         check(token_q, x_gsi_token)
-        return {"state": store.current(), "age_s": store.age(), "posts": len(store.history)}
+        return {"state": store.current(), "age_s": store.age(), "posts": store.posts}
 
     return app
 

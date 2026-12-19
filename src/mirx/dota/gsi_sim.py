@@ -305,18 +305,28 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
             cd = max(0, 12 - (t - max([int(c["t"]) for c in used], default=t - 99))) if used else 0
             abilities_state[f"ability{i}"] = {"name": ab, "level": max(1, lvl // 2), "cooldown": cd,
                                               "can_cast": alive and cd == 0}
-        items_slots = {f"slot{i}": {"name": n} for i, n in enumerate(held)}
-        items_slots["slot_neutral"] = {"name": "item_none"}
+        # P7 point 1: the game's own shape: slot0..slot8 (six carried, three backpack), teleport0, neutral0;
+        # an empty slot is named `empty`; position, respawn and buyback are in `hero`; player.team_name
+        carried = [n for n in held if n != "item_town_portal_scroll"]
+        tps = "item_tpscroll" if "item_town_portal_scroll" in held else "empty"
+        items_slots = {f"slot{i}": {"name": carried[i] if i < len(carried) else "empty", "purchaser": 0,
+                                    "can_cast": True, "cooldown": 0, "passive": False, "charges": 1}
+                       for i in range(9)}
+        items_slots["teleport0"] = {"name": tps, "purchaser": 0, "can_cast": tps != "empty", "cooldown": 0,
+                                    "passive": False, "charges": 1 if tps != "empty" else 0}
+        items_slots["neutral0"] = {"name": "empty", "purchaser": 0, "can_cast": False, "cooldown": 0,
+                                   "passive": False, "charges": 0}
         player = {
             "map": {"clock_time": t, "game_state": "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", "matchid": fx["match_id"]},
             "hero": {"name": hero, "level": lvl, "alive": alive, "health": health, "max_health": max_hp,
-                     "mana": 300 if alive else 0, "mana_max": 400},
-            "player": {"player_slot": 0, "gold": int(gold), "kills": kills, "deaths": deaths_done, "assists": 0,
+                     "mana": 300 if alive else 0, "max_mana": 400, "xpos": fx_, "ypos": fy_,
+                     "respawn_seconds": respawn_s, "buyback_cost": 200 + 50 * lvl, "buyback_cooldown": 0},
+            "player": {"player_slot": 0, "team_name": "radiant", "gold": int(gold),
+                       "gold_reliable": int(gold * 0.6), "gold_unreliable": int(gold * 0.4),
+                       "kills": kills, "deaths": deaths_done, "assists": 0,
                        "last_hits": last_hits.get(t, last_hits.get(t - t % 30, 0)),
                        "denies": max(0, t // 150), "gpm": round(gold / max(t / 60, 1)),
-                       "xpm": round(float(fx.get("xp_per_s", 5.0)) * t / max(t / 60, 1)),
-                       "respawn_seconds": respawn_s,
-                       "buyback_cost": 200 + 50 * lvl, "buyback_cooldown": 0},
+                       "xpm": round(float(fx.get("xp_per_s", 5.0)) * t / max(t / 60, 1))},
             "items": items_slots, "abilities": abilities_state, "events": events,
         }
         out.append({"clock": t, "wall_offset": round(t / 10.0, 3), "player": player, "team": rows, "events": events})

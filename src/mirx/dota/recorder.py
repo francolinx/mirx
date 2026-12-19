@@ -18,8 +18,8 @@ import time
 from pathlib import Path
 
 HERO = "npc_dota_hero_morphling"
-TELEPORT_SLOTS = ("slot6", "slot7", "slot8", "slot9")
-NEUTRAL_SLOTS = ("slot_neutral", "neutral")
+TELEPORT_SLOTS = ("teleport0", "slot6", "slot7", "slot8", "slot9")
+NEUTRAL_SLOTS = ("neutral0", "slot_neutral", "neutral")
 
 
 def _team_table_for(team_table: list[dict] | None) -> list[dict]:

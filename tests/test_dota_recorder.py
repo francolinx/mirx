@@ -21,8 +21,8 @@ def test_one_line_a_second_with_every_section_and_the_team_table(tmp_path):
                 "abilities", "items", "team"):
         assert key in row, key
     assert len(row["team"]) == 10
-    assert any(it["teleport"] for it in row["items"]) is False          # the teleport slot is named
-    assert any(it["slot"] == "slot_neutral" and it["neutral"] for it in row["items"])
+    assert any(it["slot"] == "teleport0" and it["teleport"] for it in row["items"])   # the teleport slot is named (empty at 30 s)
+    assert any(it["slot"] == "neutral0" and it["neutral"] for it in row["items"])
     assert any(a["name"] == "morphling_waveform" and "cooldown" in a and "can_cast" in a for a in row["abilities"])
 
 
