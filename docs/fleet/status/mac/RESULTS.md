@@ -629,3 +629,14 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
 
 - Tests: offline **390 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **132 passed** on the real Mac (9 real desktop tests, 5 real backend tests, 4 kit tests).
+
+## MLOOP45 — Calculator reset deferred to next observation; first-action 1313 ms (2026-12-19 01:12–01:22 EST)
+
+- `MacAgent.launch("Calculator")` no longer clears + switches to Basic before returning: it sets a
+  pending reset that the next `observe()` performs (same Clear + View -> Basic). `act(open
+  "Calculator")` 613 -> 441 ms (probe 2026-12-19 01:14 EST); the next observation takes 254 ms and
+  shows `Display is 0`. Real desktop + conformance: 17 passed.
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 01:15–01:22 EST):
+  **19/20 succeeded, median ttfa 1313 ms, p90 1486 ms** (Calculator median 1327.5 ms, TextEdit
+  1227 ms; the one failure was a hub planner deadline: `DeadlineMissed: plan (retry): no complete
+  answer within 2.5 s`, not the Mac agent). Previous 20-run point: 1395 ms (20/20).

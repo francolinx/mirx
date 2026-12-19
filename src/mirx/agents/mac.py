@@ -284,6 +284,7 @@ class MacAgent:
         self._sheet_el = None                    # the live AXSheet we are looking at
         self._dialog_real = False                # macOS save panel (Where popup + browser)
         self._dialog_dir: pathlib.Path | None = None   # folder the panel was navigated to
+        self._pending_calc_reset: int | None = None    # Calculator pid whose Clear + Basic is due
 
     # ---------- launch and ownership ----------
 
@@ -351,8 +352,9 @@ class MacAgent:
         self._active = wids[-1]
         self._sleep(0.05)
         if name == "Calculator":
-            self._clear_calculator(self._win_els[wids[-1]])   # macOS restores the last display
-            self._basic_calculator(pid)                        # and the last keypad mode (View -> Basic)
+            # macOS restores the last display and keypad mode. Reset them lazily on the next
+            # observation so `open "Calculator"` (the first action) returns at once.
+            self._pending_calc_reset = pid
         return self._active
 
     def _clear_calculator(self, win_el) -> None:
@@ -794,6 +796,10 @@ class MacAgent:
         win_el = self._win_els.get(wid)
         if win_el is None:
             raise RuntimeError("refused: cannot read this window")
+        if app == "Calculator" and self._pending_calc_reset == pid:
+            self._pending_calc_reset = None
+            self._clear_calculator(win_el)                     # macOS restores the last display
+            self._basic_calculator(pid)                        # and the last keypad mode (View -> Basic)
         tree = self._dump(win_el, 0, 10, 120)
         if tree is None:
             raise RuntimeError("refused: cannot read this window")
