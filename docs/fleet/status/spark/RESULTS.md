@@ -24,6 +24,12 @@ Linux suite (`scripts/linux/run_linux_tasks.py --set heldout`).
   `UnboundLocalError: WindowsAgent` on Linux after the N08 merge (0/3, tokens 0) -> REQUESTS #9
   filed.
 
+- Cycle 3 (00:53-00:57 EST): merged origin/main (N09/N10; full suite 353 passed, 135 skipped).
+  30-min sim without captain: **PASS** all 17 checks; 20 model decisions, p50 1.113 s, p90 1.698 s,
+  0 fallbacks, 60/60 bot requests answered from the last decision, intents attempt_objective/
+  defend/farm/retreat, 11,351 tokens, $0.009109, 2,750 memory events. Lua fuzz seeds 20261219/
+  1234 x 600: OK. Linux suite still blocked by REQUESTS #9 (hub fix not on main yet).
+
 ## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
 
 - Code: `linux.py` save/open dialog observation now labels the file-name box
