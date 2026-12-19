@@ -218,3 +218,19 @@ All requests 1-17 are answered on main as of 0b2130f.
     the left edge to go back in an app; `scroll down` shows lower items in a list." Meanwhile the
     Mac agent accepts the verbs whenever the planner emits them; the Practice Phone scroll-and-tap
     probe drives them directly (10/10).
+
+19. **Runner flag and prompt words for phone typing (hub-owned `src/mirx/agent_runner.py`,
+    `src/mirx/planner.py` `PICTURE`, `src/mirx/picture.py` `PICTURE_SYSTEM`; M-P2, 2026-12-19
+    03:30 EST).** The phone session now takes `allow_phone_typing=False, typing_confirmed=False`
+    and exposes `IPhoneMirrorSession.typing_enabled`; `mac_iphone.confirm_phone_typing()` asks its
+    own typed phrase (`TYPING_PHRASE`) at a TTY. Please add `--allow-phone-typing` (default off)
+    to `agent_runner`: when set together with `--allow-iphone-mirror`, after the phone phrase is
+    confirmed also ask `confirm_phone_typing()`, and pass `allow_phone_typing=True,
+    typing_confirmed=True` to `IPhoneMirrorSession(...)` in `make_agent`. When typing is enabled,
+    the PICTURE prompt line "Never emit goto or type on this screen" should allow
+    `type #N "<text>"` on the phone (text <= 200 plain characters; it shows the exact text and
+    waits for approval). The policy file needs no change: `type` is not blocked and the session's
+    own checks refuse secrets/sensitive screens before any key; `send`/`delete`/`pay` stay confirm
+    verbs and `always_ask` asks for every phone action. Meanwhile `type` on the phone is refused
+    unless the session is built with both flags (local table only; tested in
+    `tests/mac/test_mac_phone_typing.py`, 10 tests) and the runner flag is not wired yet.

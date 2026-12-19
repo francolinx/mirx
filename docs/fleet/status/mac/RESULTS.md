@@ -953,3 +953,28 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Tests: offline **411 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **145 passed** on the real Mac. Request #18 opened for the hub's planner prompt words (drag /
   press back).
+
+## M-P2 — typing on the phone, built and switched off (2026-12-19 03:19–03:31 EST)
+
+- `src/mirx/agents/mac_iphone.py`: `type` stays refused on the phone by default. `typing_enabled`
+  is True only with `allow_phone_typing=True` AND `typing_confirmed=True` (its own typed phrase
+  `TYPING_PHRASE = "I APPROVE TYPING ON THE PHONE WITH MY OWN WORDS"` via `confirm_phone_typing()`,
+  which needs a TTY). With the switch on, `_type_text` checks before a single key: target is an
+  element of the current picture; text passes `phone_typing_refusal` (not empty, <= 200 chars,
+  only letters, digits, spaces and ordinary punctuation `.,!?'"-:;/&%+=()`); every character has a
+  key (`mac_ax.text_key`); and `screen_sensitive_check` makes ONE picture call through `auto`
+  (`{"sensitive": "no"|"yes"|"unsure"}`) and refuses unless the answer is a clear `no` (yes,
+  unsure, unparseable, error, no router or no picture all refuse). The approval card shows the
+  exact command text (`type #N "<text>"`) because every phone action is `always_ask`.
+  `send`, `delete` and `pay` are unchanged confirm verbs and stop for approval.
+- Refusal tests first: `tests/mac/test_mac_phone_typing.py` **10 passed** (switch off by default
+  and each half alone, phrase needs TTY + exact text, 200-char limit, character table, target ref,
+  screen check yes/unsure/unparseable/empty/error/no router/no picture each refused with exactly
+  one picture call when a router exists, key order for `Hi!`, not-front refusal, send/delete/pay
+  denied at the executor send no event).
+- Proof on our own test window: `scripts/mac/type_probe.py` (`click_window.py` records keycode,
+  flags and characters) typed `Hello, world! Is it 5:30pm? Yes - ok (40% off).` with the same
+  `text_key` + `hardware_key` path: **47/47 keys matched, text identical**, 3.0 s (2026-12-19
+  03:29 EST).
+- REQUESTS.md #19: hub to add the `--allow-phone-typing` runner flag (and its phrase prompt) and
+  the PICTURE prompt line for `type` when it is on.

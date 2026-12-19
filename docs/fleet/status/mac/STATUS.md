@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: M-P1 (phone scroll/drag/back via hardware_drag; 9 refusal tests; swipe probe 20/20 median 317.4 ms; Practice Phone scroll-and-tap 10/10 median 4.21 s; tests 145 mac+conformance, 411 offline; request #18 open)
+last_commit: M-P2 (phone typing behind --allow-phone-typing + own phrase; 10 refusal tests incl. one-call screen check; type_probe 47/47 keys; tests 155 mac+conformance, 421 offline; requests #18, #19 open)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 411 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 145 passed (real Mac)
+tests_offline: 421 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 155 passed (real Mac)
 ready_to_merge: yes
-requests_open: 1 (#18: planner prompt words for phone drag/back; #1-#17 answered)
+requests_open: 2 (#18: planner prompt words for phone drag/back; #19: --allow-phone-typing runner flag + prompt; #1-#17 answered)
 
 # Mac builder status
 
