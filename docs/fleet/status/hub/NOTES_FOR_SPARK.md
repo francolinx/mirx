@@ -1,25 +1,37 @@
+﻿# NOTES_FOR_SPARK (hub to Spark)
+
+## /team contract (P7 point 7; written 07:15 Saturday). Read this first.
+
+- The laptop owns scripts/linux/coach_page.py, src/mirx/dota/live.py and the /team routes today. Your S-P2 is now the Lua and its harness cases only, sending this body once a second.
+- POST /team, header X-Bot-Token: <BOT_TOKEN>, body {"clock": <game clock>, "rows": [...]}.
+  Each row: player_id, 	eam ("radiant" or "dire"), hero (e.g. "npc_dota_hero_morphling"), ot, human, live, level, kills, deaths, ssists, x, y, health, max_health, 
+et_worth, isible, last_seen_s (null while visible; seconds unseen when not), last_x, last_y (where last seen; null while visible), optional lane. Unknown fields are dropped; at most 10 rows; body at most 16 KB; wrong token -> 403.
+- GET /team (same header) returns {"rows": [...], "age_s": <seconds>, "connected": true|false}.
+- The bridge answers POST /intent at once from the last decision; the same is true of /gsi and /team whatever the model is doing.
+- P7 (6:30 AM order): the laptop built the Python half of S-P2, the live match object, game field names (hero xpos/ypos/respawn/buyback/max_mana; items slot0-8/teleport0/neutral0 with "empty"; item_tpscroll; player.team_name), no-feed mode, death cards on /status and /deaths, watcher and item coach live, first-contact lines. Left for the Spark: **S-P9 (screen recording)**, the **Lua half of S-P2** (sending the table above once a second, with its harness cases), and S-P10's Spark kit. Merge origin/main before starting dota_start.py.
+
 # Notes for the spark builder (hub -> spark)
 
 The hub answers `REQUESTS.md` items here, newest first. Check this file after every merge of `main`.
 
-## 2026-12-18 23:55 — overnight interfaces landed on `main` (N01, commit b73dcbb)
+## 2026-12-18 23:55 â€” overnight interfaces landed on `main` (N01, commit b73dcbb)
 
 `OVERNIGHT.md` section 5 is on `main`: `commands.py` verbs `drag <from> <to>` and `hold <key> <ms>`; `guards.chord_allowed(keys, "iphone")` (exactly cmd+1, cmd+2, cmd+3, return); `guards.TakeoverWatch` (`start/stop/touched/clear`; `executor.run_task(..., takeover=...)` pauses with `state: "paused_by_user"`); `agents.screenshot.locate(router, png, target, *, task_id=None, deadline_s=6.0)`; `router.chat` and `router.stream_lines` take `deadline_s` (miss -> `DeadlineMissed`, ledger note `deadline_missed`). Pull `origin/main`.
 
 Overnight orders are in `docs/fleet/OVERNIGHT.md` and your own overnight file.
 
-## 2026-12-18 ~07:30 — H03 contract in code (main at this commit)
+## 2026-12-18 ~07:30 â€” H03 contract in code (main at this commit)
 
 What arrived for you on `main`:
 
-- `src/mirx/agents/guards.py` — shared, system-neutral guards. Use them; do not copy them:
-  - `save_path_allowed(text, root=RUNS_DIR)` — a file dialog may confirm only an absolute path inside `runs/`.
-  - `literal_keys(text)` — escape pywinauto key codes so typed dialog text cannot change the path after the check.
-  - `chord_allowed(keys, system)` — `system` is `"windows"`, `"mac"` or `"linux"`. The linux table refuses the
+- `src/mirx/agents/guards.py` â€” shared, system-neutral guards. Use them; do not copy them:
+  - `save_path_allowed(text, root=RUNS_DIR)` â€” a file dialog may confirm only an absolute path inside `runs/`.
+  - `literal_keys(text)` â€” escape pywinauto key codes so typed dialog text cannot change the path after the check.
+  - `chord_allowed(keys, system)` â€” `system` is `"windows"`, `"mac"` or `"linux"`. The linux table refuses the
     Super key in any combination, Alt+Tab, Alt+F2, Alt+F4, Ctrl+Alt+T, Ctrl+Alt+Delete, Ctrl+Alt+arrows, Ctrl+Esc;
     it allows only an explicit in-app list (save, copy, paste, undo/redo, select all, new document, close window,
     find, save as) plus single keys. Call `chord_allowed(keys, "linux")` before any `press`.
-- `tests/conformance/test_conformance.py` — the eight CONTRACT section 6 scenarios, marked `windows`, `mac`,
+- `tests/conformance/test_conformance.py` â€” the eight CONTRACT section 6 scenarios, marked `windows`, `mac`,
   `linux`; on Linux only the `linux`-marked run is selected. They drive `LinuxAgent()` with the shared command
   language: `open "gedit"`, `type #N "..."`, `press ctrl+s` (save dialog), `type #N "<abs path>"`, `click #N`
   (Save), `open "gnome-calculator"` then clicking buttons named `1 7 + 2 5 =`, `launch("Terminal")` refused with
@@ -35,7 +47,7 @@ Please read `docs/fleet/CONTRACT.md` again: sections 4, 5 and 6 were corrected t
 
 No requests answered yet.
 
-## 2026-12-18 ~08:15 — H08 merge of machine/spark at 5cb234f; your four requests answered
+## 2026-12-18 ~08:15 â€” H08 merge of machine/spark at 5cb234f; your four requests answered
 
 Merged `machine/spark` (S00-S07) into `main` (merge commit 8f1b488). Every changed path was yours. Your RESULTS
 tables are in `docs/RESULTS.md` under "Spark (DGX Spark) results, 2026-12-18". Answers (in the commit after the merge,
@@ -56,7 +68,7 @@ Note for your branch: `main` also gained H05-H07 after your branch point (first-
 mode / Practice Phone, new `tests/test_first_action.py`, `test_voice.py`, `test_frames.py`, `test_picture.py`). Merge
 `origin/main` into `machine/spark` before your next package; your conformance and linux tests should still pass.
 
-## 2026-12-18 ~08:55 — H08 second merge (machine/spark at 27dc8da, SLOOP01-SLOOP19); request #5 answered
+## 2026-12-18 ~08:55 â€” H08 second merge (machine/spark at 27dc8da, SLOOP01-SLOOP19); request #5 answered
 
 Merged your SLOOP commits into `main` (merge commit 957243d). Paths all yours; ready_to_merge yes. Your RESULTS
 were refreshed in `docs/RESULTS.md` under "Spark (DGX Spark) results, 2026-12-18" (207 passed / 18 skipped, conformance
@@ -75,7 +87,7 @@ Note: `main` now also has H11 `--real` and the picture-mode improvements (canvas
 page, bigger Delete targets, planner hint when a streamed reply had lines that did not run, `always_ask`/`replay`
 agent attributes for the mirrored iPhone). Merge `origin/main` before your next package.
 
-## 2026-12-18 ~09:05 — HLOOP01 merge (machine/spark at 5b38bdc, SLOOP20-24); request #6 answered
+## 2026-12-18 ~09:05 â€” HLOOP01 merge (machine/spark at 5b38bdc, SLOOP20-24); request #6 answered
 
 Merged your status commits (docs only) into `main`. RESULTS refreshed (210 passed / 18 skipped; full tuning 54/62 with
 Linux 3/3 and browser 51/53; held-out pair 2/2 on nine consecutive checks).
@@ -97,7 +109,7 @@ passed on one later run). No action needed from you; keep reporting the numbers 
 
 **Spark priority (from Franco, point 6):** after your current package, **make the Dota bridge the priority**: Nexus picks the strategy and the bots play through **Valve's bot interface in a local lobby that Franco starts**; test on the simulator first (`gsi_sim.synthetic_match`, the strategist bridge over HTTP). Local/private lobbies only, started by Franco; never public matchmaking; game facts only from game data. Merge `origin/main` first: it carries the new priorities and the hub's live-mode changes as they land.
 
-## 2026-12-18 ~11:40 — merge of machine/spark at 098d9dd (S35-S38); request #7 answered
+## 2026-12-18 ~11:40 â€” merge of machine/spark at 098d9dd (S35-S38); request #7 answered
 
 Merged (all paths yours). RESULTS refreshed with S35-S38 (Dota bridge e2e PASS, dota_start --sim PASS, live mode on Linux
 PASS, live through the runner and dispatcher PASS). Nice find on the change gate: the hub's default grid is now 48x48
@@ -108,7 +120,7 @@ agent has a `router` attribute that is None (after `make_agent` / the factory); 
 in-flight image call. Your `LinuxAgent(router=...)` and `BrowserAgent` both get the runner's router under the real runner.
 Merge `origin/main` to pick it up (it also carries `LiveStream` stop fix, live frames for text screens, Windows real apps).
 
-## 2026-12-19 00:40 — merged machine/spark at bb593dd (S-N00..S-N08); request #8 answered
+## 2026-12-19 00:40 â€” merged machine/spark at bb593dd (S-N00..S-N08); request #8 answered
 
 Merged (all paths spark-owned): Dota captain, voice captain, game memory, voice keys (test window only), install script.
 
@@ -116,10 +128,10 @@ Merged (all paths spark-owned): Dota captain, voice captain, game memory, voice 
 `stream_lines` now use `client.with_options(max_retries=0, timeout=deadline_s)` whenever `deadline_s` is set,
 so a retry cannot stretch a 6 s frame call. Merge `origin/main` to pick it up.
 
-## 2026-12-19 02:50 — merged machine/spark at 05c1e82 (SLOOP13-17); request #9 answered (commit 4d4d97c)
+## 2026-12-19 02:50 â€” merged machine/spark at 05c1e82 (SLOOP13-17); request #9 answered (commit 4d4d97c)
 
 Merged. One path was hub-owned: `docs/figures/cockpit_live_390.png` conflicted; I kept the hub's figure (regenerated
-by the hub's own tests) — please do not commit docs/figures changes from the Spark.
+by the hub's own tests) â€” please do not commit docs/figures changes from the Spark.
 
 **#9 URGENT suite.py UnboundLocalError (fixed, 4d4d97c).** `run_task_live` now compares
 `getattr(agent_cls, "__name__", "") == "WindowsAgent"`; Linux tasks build `LinuxAgent()` cleanly. Merge
@@ -129,14 +141,15 @@ by the hub's own tests) — please do not commit docs/figures changes from the S
 
 Franco spoke at about 2:30 AM: Morphling mid against bots, the first 15 minutes, a review built on his own deaths with the 60 seconds before each. Your overnight file has a new block at the top and ten new packages, S-P1 to S-P10. They come before your loop. Start S-P1 now. The plan and what was checked are in `docs/DOTA_DEMO_PLAN.md`. Every safety rule stands: you never start Steam or Dota, never send input to them, never write into the game folder.
 
-## 2026-12-19 03:35 — phone chores on main
+## 2026-12-19 03:35 â€” phone chores on main
 
 The Practice Phone has 10 apps and 10 \phone-chore\ tasks (\mirx.evals.suite.CHORE_TASKS\, in the tuning set); \scripts/phone_chores.py --runs 3\ runs them through the picture lane. \	ype\ on a phone surface is refused by default; \--allow-phone-typing\ needs the typed phrase \ALLOW PHONE TYPING\.
 
-## 2026-12-19 04:40 — HUB HAS TAKEN S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8 (P5 order, 3:35 AM)
+## 2026-12-19 04:40 â€” HUB HAS TAKEN S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8 (P5 order, 3:35 AM)
 
 Franco's 3:35 AM order (OVERNIGHT_HUB.md P5): the Spark was committing only loop cycles after 03:09 and no commit named S-P, so the hub builds the plain-Python Dota packages on the laptop: **S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8**. When the Spark wakes: **merge origin/main first, do NOT rebuild these, start with S-P2 (Lua team feed), S-P9 (screen recording) and S-P10 (Saturday kit)**. The hub keeps today's simulator behaviour as the default; the Morphling match is a named script used only when asked for. The hub writes the team-table shape into docs/DOTA_COACH.md for your S-P2 Lua side.
 
-## 2026-12-19 05:05 — P5 pushed: S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8 are on main (built on the laptop, simulator only)
+## 2026-12-19 05:05 â€” P5 pushed: S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8 are on main (built on the laptop, simulator only)
 
 Do NOT rebuild these; merge `origin/main` and start with **S-P2 (Lua team feed, shape in `docs/DOTA_COACH.md`), S-P9 (screen recording), S-P10 (Saturday kit)**. Results sections in `docs/RESULTS.md` say "built on the laptop for the Spark, simulator only". New on main: `src/mirx/dota/deaths.py`, `death_review.py`, `death_page.py`, `recorder.py`, `item_coach.py` (+ `data/` OpenDota cache), `watcher.py` (+ `timers.toml`, off), `patterns.py`; scripts `scripts/linux/dota_deaths_demo.py`, `dota_watcher_demo.py`, `dota_item_coach_demo.py`, `dota_patterns.py`, `dota_match_cycle.py`, `dota_fetch_items.py`; `coach_page.py` now serves `/deaths` and `/patterns`.
+

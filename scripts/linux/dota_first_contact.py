@@ -80,10 +80,47 @@ def evaluate(status: dict | None) -> list[dict]:
     return checks
 
 
+def live_checks(status: dict | None, samples_growth: int | None = None, first_post_saved: bool = False) -> list[dict]:
+    """P7 point 9: the live-match lines (PASS, FAIL or WARN)."""
+    if not isinstance(status, dict):
+        return []
+    team = status.get("team") or {}
+    deaths = status.get("deaths") or []
+    out = [
+        {"name": "his hero and side", "ok": bool(status.get("hero_live")) and bool(status.get("side")),
+         "warn": False,
+         "detail": (f"{status.get('hero_live')} on {status.get('side')}" if status.get("hero_live")
+                    else "no game post seen yet")},
+        {"name": "one sample a second being written",
+         "ok": samples_growth is not None and samples_growth > 0, "warn": False,
+         "detail": (f"{status.get('match')}: {status.get('samples', 0)} line(s), +{samples_growth} in 5 s"
+                    if samples_growth is not None else "no match yet")},
+        {"name": "team feed",
+         "ok": bool(team.get("connected")), "warn": not bool(team.get("connected")),
+         "detail": (f"rows {len(team.get('rows') or [])} of 10" if team.get("connected")
+                    else "WARN: bot feed not connected, the coach runs on your own hero only")},
+        {"name": "death card",
+         "ok": bool(deaths), "warn": not bool(deaths),
+         "detail": (f"shown: newest death at {int(deaths[0].get('death_t', 0)) // 60}:{int(deaths[0].get('death_t', 0)) % 60:02d}"
+                    if deaths else "armed, no death yet")},
+        {"name": "first post saved for the next builder", "ok": first_post_saved, "warn": not first_post_saved,
+         "detail": "runs/dota/first_post.json" if first_post_saved else "not saved yet"},
+    ]
+    return out
+
+
+def _samples_now(url: str) -> int | None:
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/status", timeout=5) as r:
+            return int(json.loads(r.read().decode()).get("samples") or 0)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def format_report(checks: list[dict]) -> str:
     lines = []
     for c in checks:
-        tag = "PASS" if c["ok"] else "FAIL"
+        tag = "WARN" if c.get("warn") and not c["ok"] else ("PASS" if c["ok"] else "FAIL")
         lines.append(f"{tag}  {c['name']} — {c['detail']}")
     failed = [c for c in checks if not c["ok"]]
     if not failed:
@@ -98,9 +135,19 @@ def main() -> int:
     parser.add_argument("--url", default="http://127.0.0.1:8780")
     parser.add_argument("--timeout", type=float, default=5.0)
     args = parser.parse_args()
-    checks = evaluate(fetch_status(args.url, args.timeout))
+    status = fetch_status(args.url, args.timeout)
+    checks = evaluate(status)
+    s0 = _samples_now(args.url)
+    if status is not None and s0 is not None and status.get("match"):
+        import time as _time
+        _time.sleep(5)
+        s1 = _samples_now(args.url)
+        growth = (s1 - s0) if s1 is not None else None
+    else:
+        growth = None
+    checks += live_checks(status, growth, (ROOT / "runs" / "dota" / "first_post.json").exists())
     print(format_report(checks))
-    return 0 if all(c["ok"] for c in checks) else 1
+    return 0 if all(c["ok"] or c.get("warn") for c in checks) else 1
 
 
 if __name__ == "__main__":

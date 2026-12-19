@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "linux"))
+sys.path.insert(0, str(ROOT / "tests" / "linux"))
 
 from mirx.dota import bridge, gsi, memory  # noqa: E402
 from mirx.dota.gsi_sim import morphling_mid_samples  # noqa: E402
@@ -191,3 +192,20 @@ def test_deaths_are_worked_out_from_the_posts_and_the_game_shape_is_read(tmp_pat
         s510 = next(s for s in live.samples if s["clock"] == 510)
     assert s480["player"]["items"]["teleport0"]["name"] == "item_tpscroll"
     assert s510["player"]["items"]["teleport0"]["name"] == "empty"
+
+def test_first_contact_live_lines_warn_without_feed_and_pass_with_death():
+    import dota_first_contact as fc
+    live_checks = fc.live_checks
+    st = {"hero_live": "npc_dota_hero_morphling", "side": "radiant", "match": "m1", "samples": 120,
+          "team": {"connected": False, "rows": []}, "deaths": []}
+    checks = live_checks(st, samples_growth=5, first_post_saved=True)
+    by = {c["name"]: c for c in checks}
+    assert by["his hero and side"]["ok"] and "radiant" in by["his hero and side"]["detail"]
+    assert by["one sample a second being written"]["ok"]
+    assert by["team feed"]["warn"] and "bot feed not connected" in by["team feed"]["detail"]
+    assert by["death card"]["warn"] and "armed" in by["death card"]["detail"]
+    st2 = dict(st, team={"connected": True, "rows": [{}] * 10}, deaths=[{"death_t": 250}])
+    by2 = {c["name"]: c for c in live_checks(st2, samples_growth=5, first_post_saved=False)}
+    assert by2["team feed"]["ok"] and by2["team feed"]["detail"] == "rows 10 of 10"
+    assert by2["death card"]["ok"] and "4:10" in by2["death card"]["detail"]
+    assert by2["first post saved for the next builder"]["warn"]

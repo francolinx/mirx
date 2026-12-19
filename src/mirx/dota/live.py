@@ -105,6 +105,7 @@ class LiveMatch:
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
         self.tracebacks: list[str] = []
+        self._first_post_saved = False
 
     # ---------- feeds ----------
 
@@ -143,7 +144,29 @@ class LiveMatch:
         except Exception as exc:  # noqa: BLE001 - the receiver must never break
             self.tracebacks.append(f"on_post: {type(exc).__name__}: {exc}")
 
+    def _save_first_post(self, post: dict) -> None:
+        """P7 point 9: keep the first post seen (personal fields and any auth section removed) in
+        runs/dota/first_post.json so the next builder can compare the game's shape with ours."""
+        if self._first_post_saved:
+            return
+        self._first_post_saved = True
+        try:
+            import copy
+            clean = copy.deepcopy(post)
+            clean.pop("auth", None)
+            pl = clean.get("player")
+            if isinstance(pl, dict):
+                for key in list(pl.keys()):
+                    if str(key).lower() in ("name", "steamid", "accountid", "steam_id", "account_id"):
+                        pl.pop(key, None)
+            out = self.root / "first_post.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(clean, indent=1), encoding="utf-8")
+        except Exception:  # noqa: BLE001
+            pass
+
     def _on_post(self, post: dict) -> None:
+        self._save_first_post(post)
         m = post.get("map") if isinstance(post.get("map"), dict) else {}
         h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
         p = post.get("player") if isinstance(post.get("player"), dict) else {}
