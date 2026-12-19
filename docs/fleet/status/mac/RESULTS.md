@@ -611,3 +611,9 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   - Practice Phone Settings canvas (12 toggles): **32/32 hits** of 32 sent (4 not found), median
     **1322.2 ms**, p90 1617.0 ms (first run: 32/32, 1360.2 ms).
 - `MacAgent.screen_capture_png()` verified from another thread on real Calculator: 34162-byte PNG.
+
+## MLOOP42 — real Calculator Basic-mode regression test (2026-12-19 01:07–01:10 EST)
+
+- Added `tests/mac/test_mac_desktop.py::test_calculator_launch_resets_to_basic_keypad` (marked
+  `mac`): after launch the observation has an exact `Button: 1`, no `10 to the X` (Scientific) and
+  `Display is 0`; passed on the real Mac. Desktop tests: 9 real tests.

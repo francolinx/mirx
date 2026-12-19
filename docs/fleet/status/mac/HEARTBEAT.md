@@ -22,3 +22,4 @@
 - 2026-12-19 01:08 EST — REQUESTS 14: ask hub to add the Windows "saved when title shows file name, finish with done" sentence to the Mac planner line (t54 repeats cmd+s; verified observation after save shows probe_saved.txt + full text).
 - 2026-12-19 01:07 EST — MLOOP40: offline 389 passed, mac+conformance 131 passed; requests 11-14 open (suite bug still blocks stock eval CLI).
 - 2026-12-19 01:12 EST — MLOOP41: picture probe re-measured: grid 34/36 median 1172 ms; phone 32/32 median 1322 ms. screen_capture_png real thread check OK.
+- 2026-12-19 01:10 EST — MLOOP42: real Calculator Basic-mode test added (9 desktop tests).
