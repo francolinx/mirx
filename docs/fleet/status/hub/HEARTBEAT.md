@@ -77,3 +77,4 @@
 - 2026-12-19 06:53 — loop: merged mac a9d7b36; full suite 367 passed / 249 skipped; secret scan 0 hits; everything on main and pushed.
 - 2026-12-19 06:54 — read P7/P6 orders; OVERNIGHT_HUB committed; starting P7 (connect the Dota coach to the real game).
 - 2026-12-19 07:26 — P7 done and pushed (live Dota coach: game field names, live.py, /team routes, death cards, no-feed mode, Dire mirror, first contact, proof table); P6 not started; full suite 373 passed / 249 skipped; secret scan 0 hits; final state in the morning report.
+- 2026-12-19 07:28 — P6 point 1: fetched data slimmed 26.7 MB -> 2.94 MB (folder 2.99 MB), tests pass; history note in the morning report.
