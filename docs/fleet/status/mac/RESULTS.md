@@ -558,3 +558,12 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   **h12 3/3** (10867 / 13.8 s, 7705 / 11.7 s, 16020 / 21.0 s).
 - These numbers are marked as run with the one-line workaround; rerun with the stock CLI after the
   hub commits its fix.
+
+## MLOOP36 — join_check wrapper fails cleanly; merge main 5c28ed6 (2026-12-19 00:56–01:00 EST)
+
+- `scripts/mac/join_check.sh` now checks `FLEET_URL` and `FLEET_TOKEN` presence first and prints
+  PASS/FAIL lines without a traceback (hub `join_fleet_check.py` raises when the token is missing),
+  then runs the hub script. On this machine today: `FAIL: FLEET_URL is not set`, `FAIL:
+  FLEET_TOKEN is not set`, `Result: FAIL` (expected; Needs Franco item 3).
+- Merged `origin/main` at 5c28ed6 (N13 story cards, hub only). Requests 11 (suite WindowsAgent),
+  12 (#8/#10 not on main) and 13 (Mac live-screen capture) still open at this merge.
