@@ -602,3 +602,12 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   tests/conformance/` **131 passed** on the real Mac.
 - Open requests: 11 (suite WindowsAgent UnboundLocalError), 12 (#8/#10 claimed done but not on
   main), 13 (Mac live-screen capture uses owned window), 14 (Mac planner saved-state line).
+
+## MLOOP41 — picture probe re-measured after merges (2026-12-19 01:05–01:12 EST)
+
+- `.venv/bin/python scripts/mac/picture_probe.py --rounds 3` (locate budget shim 120 -> 900):
+  - 12-target grid window: **34/36 hits** (36 sent, 36 recorded, 0 not found), median **1172.3 ms**
+    per tap, p90 1395.0 ms (first run at 00:1x: 33/36, 1130.1 ms).
+  - Practice Phone Settings canvas (12 toggles): **32/32 hits** of 32 sent (4 not found), median
+    **1322.2 ms**, p90 1617.0 ms (first run: 32/32, 1360.2 ms).
+- `MacAgent.screen_capture_png()` verified from another thread on real Calculator: 34162-byte PNG.
