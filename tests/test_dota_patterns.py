@@ -32,7 +32,7 @@ def test_deaths_in_a_match_carry_minute_killer_fight_purchase_levels():
     assert no_hero == 0 and [d["minute"] for d in deaths] == [5, 12, 13, 15]
     assert deaths[0]["killer"] == "Queen of Pain" and deaths[3]["killer"] == "Earthshaker"
     assert deaths[0]["in_teamfight"] is False and deaths[1]["in_teamfight"] is True
-    assert deaths[0]["seconds_since_purchase"] == 30 and deaths[1]["seconds_since_purchase"] is None
+    assert deaths[0]["seconds_since_purchase"] == 30 and deaths[1]["seconds_since_purchase"] == 420
     assert deaths[0]["my_level"] == 6 and deaths[0]["enemy_mid_level"] == 1
     assert deaths[1]["my_level"] > deaths[0]["my_level"]
     assert deaths[0]["gold"] == 0 and deaths[0]["last_hits"] == 0
@@ -51,7 +51,7 @@ def test_counts_carry_the_evidence_and_flag_what_public_data_lacks():
     assert c["by_phase"]["0_10_min"]["n"] == 2 and c["by_phase"]["10_20_min"]["n"] == 6
     assert c["in_a_fight"]["n"] == 2 and c["caught_alone"]["n"] == 6
     assert c["within_30s_of_buying"]["n"] == 2
-    assert c["two_deaths_in_two_minutes"]["n"] == 2 and c["two_deaths_in_two_minutes"]["games"] == 2  # 12 and 13 min
+    assert c["two_deaths_in_two_minutes"]["n"] == 4 and c["two_deaths_in_two_minutes"]["games"] == 2  # 12-13 and 13-15 min
     assert c["by_phase"]["0_10_min"]["evidence"][0] == {"match": 1, "minute": 5, "t": 330}
     assert "positions second by second" in c["not_available"]
 
