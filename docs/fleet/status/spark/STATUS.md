@@ -32,6 +32,14 @@ Saturday checkpoints (in this order):
 
 ## Done
 
+- P6 point 3 (death review wording, 2026-12-19 17:50 EST, spark-23a1, simulator only): first 10-run
+  measurement 36/40 accepted (rejections: "Teleport"/"Waveformed" wording, moment without mm:ss);
+  REVIEW_SYSTEM prompt now names Town Portal Scroll/Waveform and requires moment as mm:ss (validator
+  unchanged); rerun **40/40 accepted, 0 rejected**, pattern 10/10, per-run median 1.9-3.0 s a review.
+  P6 point 5 verified on the fixture: missing at 1:48, go at 2:30, nothing while dead, no coordinates
+  in alert lines. P6 point 7 docs (DOTA_COACH.md, SETUP_DOTA.md) updated with what exists vs
+  simulator only.
+
 - P6 point 6 (item coach, 2026-12-19 17:38 EST, spark-23a1, simulator only): one build order a phase
   from the 60 sampled games (share >= 20%, components folded into the finished item; orders in
   RESULTS.md); tips only about the next build-order item or a component, naming the cause item and

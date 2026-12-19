@@ -1,5 +1,32 @@
 # spark results
 
+## P6 point 3: death review wording, 10-run measurement (2026-12-19, spark-23a1, simulator only)
+
+Command: `.venv/bin/python scripts/linux/dota_deaths_demo.py --runs 10 --no-write` (2026-12-19
+17:47-17:50 EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`). Simulator only: the
+scripted Morphling mid fixture (4 windows from 5 deaths, 12:00 and 12:40 shared), 1 `auto` call per
+window + 1 pattern call per run, validator-checked with one retry.
+
+- **First pass (before the prompt fix): 36/40 accepted, 4 rejected** (90%). Rejection reasons from a
+  5-run debug pass: `moment: no clock time` (2), `habit: Teleport` / `choice: Teleport` (2),
+  `choice: Waveformed` (1) - the model wrote "Teleport" instead of the display name "Town Portal
+  Scroll", "Waveformed" for Waveform, and a moment without mm:ss.
+- **Prompt fix** (`death_review.py` REVIEW_SYSTEM): names the display names to use (Town Portal
+  Scroll, Waveform; never "Teleported"/"Waveformed"/"Teleport") and requires the moment to be a clock
+  time written as mm:ss inside the window. Validator unchanged.
+- **After the fix: 40/40 reviews accepted, 0 rejected; pattern 10/10.** Per-run median 1.9-3.0 s a
+  review (run medians 2,959 / 2,637 / 2,321 / 1,939 / 2,019 / 2,586 / 2,487 / 1,897 / 2,312 / 2,090
+  ms); 16,822-24,660 tokens per run; $0.00666-$0.01270 per run (list price). Target (>= 38/40) met.
+
+## P6 point 5: watcher on the fixture (2026-12-19, spark-23a1, simulator only)
+
+Watcher walk over the 15-minute fixture (`morphling_mid_samples`, one table a second): 9 alerts, no
+coordinates in any line: `Lina missing` at 1:48 (t=108, scripted unseen 100-116 s), `go, Axe has
+Sven low` at 2:30 (t=150, scripted Axe + low Sven 150-165 s), `back` at 235/508/718/758
+(back_low_hp), 500 (back_side), 705/745 (back_closing). Nothing fires while he is dead
+(`tests/test_dota_watcher.py::test_nothing_fires_while_he_is_dead`); each detector at most once in
+30 s; tests 10 passed.
+
 ## P6 point 6: item coach build order and next-item tips (2026-12-19, spark-23a1, simulator only)
 
 Command: `.venv/bin/python scripts/linux/dota_item_coach_demo.py --no-write` (2026-12-19 17:36-17:37

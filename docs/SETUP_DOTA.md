@@ -122,7 +122,17 @@ PASS  service up — coach page answered on /status
 PASS  game state arriving — posts 42, last 0.4 s ago
 PASS  bots asking — 18 requests, last 1.2 s ago, 17 req/min
 PASS  intent delivered in the last 10 seconds — farm (seq 3, model) 2.1 s ago
+PASS  hero and side — npc_dota_hero_morphling on radiant (from the game)
+PASS  one sample a second being written — samples.jsonl grew by 5 lines in 5 s
+WARN  team feed — bot feed not connected, the coach runs on your own hero only   (or: PASS team feed — rows 10 of 10)
+PASS  recorder — running, screen.webm (or WARN: recorder not running)
+PASS  death card — armed; after your first death: shown in N s (want <= 10)
+PASS  first post saved — runs/dota/first_post.json (personal fields and auth removed)
 ```
+
+Then the two-minute death test: walk under the enemy tower once on purpose. The death card must
+appear on `http://127.0.0.1:8780/deaths` (and on the page's newest card) within 10 seconds of the
+death; rerun `dota_first_contact.py` to see the seconds it took.
 
 Within ten seconds of the horn the coach page shows three things: **Game state** posts arriving,
 **Bots** connected with requests/min and the last intent delivered, and the **Current team intent**.
@@ -219,7 +229,8 @@ and cost.
 - **Connected to a real game:** `dota_start.py` starts `scripts/linux/coach_page.py`, which starts the live match object (`src/mirx/dota/live.py`). Every post to `/gsi` and every table to `/team` feeds it. It reads the game's own field names (`hero.xpos/ypos/respawn_seconds/buyback_cost/max_mana`; `items` slot0-8, teleport0, neutral0 with `empty`; `item_tpscroll`; `player.team_name`), records one sample a second to `runs/dota/<match>/samples.jsonl`, works out deaths, purchases and ability uses from the posts, and 5 game-seconds after a death reviews the window with `auto` and writes the card to `/status` and the `/deaths` page (no `SIMULATED MATCH` banner on your own match).
 - **With no bot feed** the team table is your own row from the post only; the facts say `enemy positions: not available (bot feed not connected)`, no enemy hero is named and the watcher detectors that need other heroes stay silent. Everything else (samples, windows, facts, review, card, low-health back alert) works.
 - `dota_first_contact.py` prints PASS/FAIL/WARN for: service up, game state arriving, bots asking, intent delivered, his hero and side as read from the game, one sample a second being written, the team feed (rows N of 10 or WARN), the death card (armed / shown), the first post saved to `runs/dota/first_post.json`. Then the two-minute death test: walk under the enemy tower once; your death card must be on `/deaths` within 10 seconds of the death.
-- Still simulator only: the scripted Morphling match, the death-review measurement and the 10x cycle. On the Spark: merge `main` before starting `dota_start.py`; the Lua half of S-P2 (the team feed in `strategy_bridge.lua`, sent to `POST /team` or `/` with `kind: "team"`) is in the repo now, proven in the Lua harness only (never inside the game).
+- **Item coach (P6 point 6):** one build order a phase from the 60 sampled professional games (>= 20% of games, components folded into the finished item), a tip only about the next item or its component (naming the cause item and what it builds into), repeat rule and opponent threshold (>= 3 sampled games). Live, it runs through the same tracker every 20 s from your gold and items.
+- Still simulator only: the scripted Morphling match, the death-review measurement (10 runs, 40/40 accepted, median 2.0-3.0 s a review), the watcher moments, the item-coach measurement (7 item calls in 15 min, 4/12 rejected, median 853 ms) and the 10x cycle. On the Spark: merge `main` before starting `dota_start.py`; the Lua half of S-P2 (the team feed in `strategy_bridge.lua`, sent to `POST /team` or `/` with `kind: "team"`) is in the repo now, proven in the Lua harness only (never inside the game).
 
 ## Recording the death clips (S-P9)
 

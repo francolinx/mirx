@@ -93,3 +93,4 @@
 - 2026-12-19 17:29 — S-P9 recording + clips proof DONE on the simulator (clip 65.0 s, death 60.0 s in, captions burned, reel 67.0 s); S-P10 first-contact lines + replay tick prep; P6 point 5 watcher moments on fixture; P6 point 3 prompt wording; clip tests 8 passed.
 - 2026-12-19 17:32 — merged origin/main H16 (live Dota shape fixes); full offline suite 473 passed, 166 skipped (MIRX_LUA=lua5.1); dota set 51 passed; branch machine/spark pushed through ad8f96f + merge.
 - 2026-12-19 17:38 — P6 point 6 item coach DONE (build order a phase, next-item/component tips with cause check, repeat rule, opponent >=3 games, live.py tracker); fixture 7 item calls, 4/12 rejected, 2 silent, median 853 ms; 15 tests passed.
+- 2026-12-19 17:52 — P6 point 3 death review: prompt fix for display names (Town Portal Scroll, Waveform) and mm:ss moment; 10 runs 40/40 accepted (was 36/40); P6 point 5 fixture watcher verified (missing 108, go 150); P6 point 7 docs updated.
