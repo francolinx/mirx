@@ -123,6 +123,11 @@ def main() -> int:
     finally:
         runner._stop = True
         th.join(timeout=10)
+        try:
+            if getattr(runner, "deck", None) is not None:
+                runner.deck.kill_stamp()          # the stamp window child must not outlive the run
+        except Exception:  # noqa: BLE001
+            pass
         srv.should_exit = True
         for w in _enum_visible():
             if w["class"] == "MSPaintApp" and (w["title"] or "").lower().startswith("canvas"):
