@@ -404,23 +404,26 @@ class LinuxAgent:
         return None
 
     def _focus_owned(self, pid: int) -> bool:
-        """Make our own launched window the active one, then confirm it is."""
+        """Make our own launched window the active one, then confirm it is. Another app holding
+        focus (e.g. a fullscreen game or settings window) can delay the window manager granting
+        focus, so grabFocus is retried a few times within a bounded wait."""
         if self._active_pid() == pid:
             return True
         app = self._find_app(pid)
         if app is None:
             return False
-        for w in self._top_windows(app):
-            try:
-                if self._showing(w):
-                    w.queryComponent().grabFocus()
-                    break
-            except Exception:
-                continue
-        for _ in range(15):
-            if self._active_pid() == pid:
-                return True
-            time.sleep(0.1)
+        for _attempt in range(4):
+            for w in self._top_windows(app):
+                try:
+                    if self._showing(w):
+                        w.queryComponent().grabFocus()
+                        break
+                except Exception:
+                    continue
+            for _ in range(10):
+                if self._active_pid() == pid:
+                    return True
+                time.sleep(0.1)
         return False
 
     # ---------- launch and ownership ----------
