@@ -341,6 +341,18 @@ def run_task(
                 continue
             kind = source if source in ("instant", "replay") else "action"
             steps += 1
+            phone_surface = (getattr(agent, "phone_surface", False)
+                             or getattr(agent, "observe_mode", "text") == "image")
+            if cmd.verb == "type" and phone_surface and not getattr(agent, "allow_phone_typing", False):
+                # P3: typing on a phone surface is refused by default; --allow-phone-typing (with its typed
+                # phrase) is the only way to turn it on
+                row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="block: phone typing",
+                          note="typing on a phone surface is refused (start the runner with --allow-phone-typing "
+                               "and type its phrase to allow it)")
+                step(row)
+                blocked = "typing on a phone surface is refused (--allow-phone-typing is off)"
+                stop_round = True
+                break
             if not dry_run:
                 if takeover is not None and takeover.touched():
                     # a person touched the mouse or keyboard: pause before this action (part E1)

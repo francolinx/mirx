@@ -62,8 +62,8 @@ class Policy:
         if cmd.verb == "click" and element_label:
             if re.search(r"(?i)\b(pay|purchase|buy|checkout|transfer money)\b", element_label):
                 return Verdict("block", "clicking a pay-like control")
-            if re.search(r"(?i)\b(send|delete|remove|submit|trash|erase)\b", element_label):
-                return Verdict("confirm", "'click' on a send/delete control needs approval on the phone")
+            if re.search(r"(?i)\b(send|delete|remove|submit|trash|erase|confirm|unsubscribe|approve)\b", element_label):
+                return Verdict("confirm", "'click' on a send/delete/confirm control needs approval on the phone")
 
         apps = [a.lower() for a in self.forbidden_apps]
         if cmd.verb == "open" and (cmd.target or "").lower() in apps:
