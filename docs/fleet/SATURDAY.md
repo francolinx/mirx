@@ -49,12 +49,13 @@ If taps do not land: the builder has the hold time and the activation step to ad
 
 ## Checkpoint 3. Real apps, the fleet and the real microphone (laptop, then all three)
 
-1. Franco turns on Tailscale Serve for the dispatcher and puts `FLEET_URL` and `FLEET_TOKEN` on the Mac and the Spark by hand. Each machine runs its join check.
-2. Real-microphone clock: ten commands spoken into the phone cockpit. The number that matters is the median from the end of his speech to the first action.
-3. Real apps on the laptop with `--real` and the typed phrase, on the sample workbook first.
-4. The takeover test: he moves the mouse during a task on each machine.
+1. **Join the fleet.** On the laptop: `scripts\demo.ps1` (dispatcher on 127.0.0.1:8765), then `tailscale serve --bg 8765`. Put `FLEET_URL=https://<laptop>.<tailnet>.ts.net` (no port) and the same `FLEET_TOKEN` into the Mac's and the Spark's `.env` by hand. On each of the Mac and the Spark run
+   `.venv/bin/python scripts/join_fleet_check.py` -> the last line must be `PASS` (it checks dispatcher reachable, token accepted, runner registered, one dry-run task round trip). On the laptop the same command with `FLEET_URL=http://127.0.0.1:8765` in `.env` works too.
+2. **Real-microphone clock.** In Chrome on the laptop open `http://127.0.0.1:8765/mic-clock?token=<FLEET_TOKEN>` (or on the phone through the same Tailscale host), pick a machine and speak the ten fixed commands. The page shows, per command, the last interim change to final result and final result to first action; at the end it writes `runs/mic_clock.json` and prints the median. The number that matters is the median from the end of his speech to the first action.
+3. **Real apps on the laptop** with `--real` and the typed phrase, on the sample workbook first. Prove the chain against fakes first: `.venv\Scripts\python.exe scripts\real_demo_rehearsal.py` -> `REAL-DEMO REHEARSAL PASS (fakes only; no real app was launched)` (messy workbook in `runs\real_demo\messy_sales.csv`, clean/total/chart, mail send held for approval, report, "Open 1Password." refused). Then start the runner as in `docs/REAL_APPS.md` step 2, type `I AM AT THE KEYBOARD`, and ask: "In the workbook `runs\real_demo\messy_sales.csv`, clean the rows, total by category and chart it, then draft a mail with the totals and send it, then write a short report." The send must stop at the approval card on the phone.
+4. **The takeover test:** he moves the mouse during a task on each machine; the cockpit shows "You took control" with Continue and Stop within 200 ms and nothing else is acted.
 
-Pass: three machines listed in the cockpit over Tailscale; one sentence runs a task on each; the real-microphone median is written down, whatever it is; the workbook chain finishes with the mail held for approval; each machine pauses when he touches it.
+Pass: `join_fleet_check.py` prints `PASS` on all three machines and the cockpit lists three machines over Tailscale; one sentence runs a task on each; the real-microphone median is written down in `runs/mic_clock.json`, whatever it is; `real_demo_rehearsal.py` passes and the real workbook chain finishes with the mail held for approval; each machine pauses when he touches it.
 
 ## Checkpoint 4. First full run-through
 

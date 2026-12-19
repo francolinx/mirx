@@ -4,3 +4,4 @@
 - 2026-12-19 00:40 — recovered crashed-session work (e411e0a pushed; full suite 250 passed / 151 skipped); merged machine/mac 5d17890 and machine/spark bb593dd; answered mac #8-10 and spark #8 (locate budget 900, Mac takeover in runner, one_call picture_mode for Mac, deadline_s no-retry confirmed).
 - 2026-12-19 01:10 — N08 live screens (I1): live_screen.py, dispatcher frame endpoints (memory only), runner frame sender, cockpit small+large pictures, tap -> click task; tests/test_live_screen.py 9 passed; figure cockpit_live_390.png.
 - 2026-12-19 00:45 — N09 real-microphone clock (A1): /mic-clock page + mic_clock.py + /api/mic_clock; tests/test_mic_clock.py 6 passed.
+- 2026-12-19 01:05 — N10 Saturday kits: join_fleet_check.py, real_demo_rehearsal.py (fakes only PASS), SATURDAY.md checkpoint 3 exact; tests 3 passed.
