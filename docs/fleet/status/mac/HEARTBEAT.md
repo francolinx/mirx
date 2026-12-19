@@ -71,3 +71,5 @@
 - 2026-12-19 05:16 EST — MLOOP83: merged 0fb73fc; offline 468, marked 155; tuning 4/4, held-out 2/2 median 7.68 s; chores 9/10 (c9).
 - 2026-12-19 05:21 EST — MLOOP84: merged c5de834; offline 468, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c10).
 - 2026-12-19 05:24 EST — MLOOP85: first-action 20/20 median 1244.5 ms p90 1525 ms (first token median 863 ms).
+- 2026-12-19 05:28 EST — MLOOP86: merged e7f45d7; offline 468, marked 155; tuning 4/4, held-out 2/2; chores 10/10.
+- 2026-12-19 05:34 EST — MLOOP87: merged 010ff00; offline 468, marked 155; tuning 4/4, held-out 1/2 (h11 planner loop), chores 10/10.
