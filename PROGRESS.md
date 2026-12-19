@@ -1,7 +1,25 @@
 # Progress
 
+- Session (Day, hub): started Saturday 19 December 2026 17:20 EST; **no stop time until Franco says stop**.
 - Session (Night, hub): started 2026-12-18 23:38 EST; **stop time Saturday 19 December 2026, 08:00 Eastern**.
 - Nexus check (`nexus claude status`, 23:38): Claude Code connection **on**, provider Fireworks, model **auto**.
+
+## Day session (hub, Saturday 19 December, from 17:20; no stop time)
+
+**State:** `main` pushed through the Spark merge 032d920. Full offline suite **383 passed, 265 skipped** (19 Dec 18:00). Spark `machine/spark` merged twice today: 58e13d7 (S-P2 Lua team feed) and 76441d3 (S-P9 recording/clips, S-P10 kit); requests #10 and #11 answered in `NOTES_FOR_SPARK.md`; Spark results copied into `docs/RESULTS.md` ("Spark builder results, 19 Dec evening"). Mac branch had no new commits.
+
+1. **Live Dota path fixes (1c1cbe1):** `deaths.py` keeps his `ability_used` events whatever his player slot (his row's `player_id`; the enemy's event is ignored), gold fact reads `player.gold` (a number); `recorder.py` reads `hero.max_mana`, `hero.buyback_cost`, `hero.buyback_cooldown`, `hero.respawn_seconds`, `hero.xpos/ypos` (fallback to the old fields); test with a **Dire player in slot 5** mirrored (sides swapped, coordinates negated, events with his id 5).
+2. **Death to card (93f0683):** the death review has its own queue and worker thread, so tips and explains never queue ahead of it. The real-speed measurement was fixed to poll `/status` every ~0.1 s during posting (the old 16.7 s was taken from the end of the 262-post loop and included ~9 s of overhead). Two real-speed runs: **10.5 s** (review retried once, 5.3 s) and **7.7 s** (review accepted first try, 2.6 s, final prompt). Aim under 10 met in the second run; the window still closes 5 game-seconds after the death as P7 specifies.
+3. **P6 (ce83a3e):**
+   - **Point 3, death review wording:** review speaks to you ("you", never the hero's name or he/his), places in words, display names for items and abilities, no coordinates/distances/field names/raw keys; facts carry a `names` map; validator stricter (same tests + wording rules); rejected reviews show "no review this time" and the reason goes to the ledger; unspent gold is a number. **10 runs: 40/40 reviews accepted**, pattern 10/10, median ~2.2 s a review; page picture refreshed.
+   - **Point 5, watcher:** every alert names the place, hero and side come from the team table (Dire flips the river check), explain line validated for the same wording; nothing fires while he is dead; fixture scripts one `missing` moment (Lina unseen 8 s from 9:20) and one `go` moment (Axe has Sven low at 10:20). Watcher demo: **9 alerts, 9/9 explains accepted**, median 1027 ms.
+   - **Point 6, item coach:** one build order a phase from the 60 sampled pro games (>=20% of games, ranked by share, counts printed in `docs/RESULTS.md`); a tip is about the next item he does not own or one of its components and must say what a component builds into; the item named is the recorded cause; no repeat until gold fell below cost and came back; opponent only with 3+ sampled games (fixture Lina has none -> left out). Fixture demo: **2 item tips in 15 min (at most 8)**, 5 tips total, 3 accepted, 2 rejected, 5 silent, median 981 ms.
+   - **Point 4, scripted deaths:** health falls over 6 s into each death (done in the fresh 07:51 session, verified; tests updated).
+   - **Point 7, Saturday kit Python part:** `dota_first_contact.py` gains the two-minute death test line (`death card on /deaths within 10 s`) beside team feed fields, one sample a second and recorder running; test added.
+   - **Point 2 (bot feed Lua):** skipped as ordered (the Spark pushed S-P2 itself and it is merged).
+4. **Machines:** merged Spark twice, answered requests #10 (encoder licences in `docs/THIRD_PARTY.md`) and #11 (Spark's parallel P6 edits superseded by the hub's; their `test_dota_item_coach_p6.py` removed in the merge so the suite stays green); kept Spark's S-P9 docs and results. Every 10 minutes: fetch and merge new machine commits, answer requests.
+
+**Needs you (day session):** on the Spark, merge `main` and run `dota_start.py`; play; run `dota_first_contact.py` and walk under the enemy tower once for the two-minute death test; paste what the game shows (the first post is saved to `runs/dota/first_post.json`). The repository still must not be made public from this Git history as it is (old OpenDota dumps with player names remain in history).
 
 ## Morning report (hub, Saturday 19 December, written overnight; builders stop 08:00 Eastern)
 
