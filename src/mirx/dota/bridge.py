@@ -317,7 +317,7 @@ class Strategist:
             }
 
 
-def create_app(token: str, strategist: Strategist) -> FastAPI:
+def create_app(token: str, strategist: Strategist, team_sink=None) -> FastAPI:
     if not token:
         raise RuntimeError("bridge token must not be empty")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -334,6 +334,10 @@ def create_app(token: str, strategist: Strategist) -> FastAPI:
         body = body if isinstance(body, dict) else {}
         tok = x_bot_token if x_bot_token is not None else body.get("token")
         check(tok)
+        # S-P2 path-less form: CreateHTTPRequest(":8780") cannot carry a path, so the team table
+        # arrives on "/" with {"kind": "team", ...}.
+        if body.get("kind") == "team" and team_sink is not None:
+            return team_sink(body)
         return strategist.request_intent(body)
 
     @app.get("/stats")

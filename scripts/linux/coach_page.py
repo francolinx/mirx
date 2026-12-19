@@ -332,8 +332,22 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
     from fastapi import Header, HTTPException, Request
     from mirx.dota.live import clean_team_row
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    def accept_team(body: dict) -> dict:
+        """Validate and store a team table body (shared by POST /team and the path-less form)."""
+        rows = body.get("rows") if isinstance(body, dict) else None
+        if not isinstance(rows, list) or len(rows) > 10:
+            raise HTTPException(400, "rows must be a list of at most 10 rows")
+        if len(json.dumps(body)) > 16384:
+            raise HTTPException(413, "team table too large")
+        clean = [clean_team_row(r) for r in rows if isinstance(r, dict)]
+        live = getattr(store, "live", None)
+        if live is not None:
+            return live.on_team({"clock": body.get("clock"), "rows": clean})
+        return {"ok": True, "rows": len(clean)}
+
     app.include_router(gsi.create_app(gsi_token, store).router)
-    app.include_router(bridge.create_app(bot_token, strategist).router)
+    app.include_router(bridge.create_app(bot_token, strategist, team_sink=accept_team).router)
 
     def bot_ok(tok: str | None) -> None:
         if not hmac.compare_digest((tok or "").encode(), bot_token.encode()):
@@ -350,14 +364,7 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
             body = json.loads(raw.decode("utf-8") or "{}")
         except Exception:  # noqa: BLE001
             raise HTTPException(400, "body must be JSON")
-        rows = body.get("rows") if isinstance(body, dict) else None
-        if not isinstance(rows, list) or len(rows) > 10:
-            raise HTTPException(400, "rows must be a list of at most 10 rows")
-        clean = [clean_team_row(r) for r in rows if isinstance(r, dict)]
-        live = getattr(store, "live", None)
-        if live is not None:
-            return live.on_team({"clock": body.get("clock"), "rows": clean})
-        return {"ok": True, "rows": len(clean)}
+        return accept_team(body)
 
     @app.get("/team")
     def get_team(x_bot_token: str | None = Header(None)):

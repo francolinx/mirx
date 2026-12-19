@@ -56,11 +56,57 @@ GetRoshanKillTime = function() return 0 end
 GetHeroKills = function(id) return id % 4 end
 GetHeroLevel = function(id) return 1 + (id % 5) end
 local moves = {}
+local enemy_units = {}                    -- visible enemy pid -> unit
+local last_seen = {}                      -- pid -> { location = {x,y}, time_since_seen = s }
+-- S-P2 team feed stubs: hero units with the bot API getters listed in OVERNIGHT_SPARK.md.
+local HERO_BY_ID = { [2] = "npc_dota_hero_void_spirit", [3] = "npc_dota_hero_axe",
+                     [4] = "npc_dota_hero_lina", [5] = "npc_dota_hero_sven",
+                     [6] = "npc_dota_hero_morphling", [7] = "npc_dota_hero_drow_ranger",
+                     [8] = "npc_dota_hero_earthshaker", [9] = "npc_dota_hero_juggernaut",
+                     [10] = "npc_dota_hero_mirana", [11] = "npc_dota_hero_nevermore" }
+local function make_hero_unit(pid, opts)
+    opts = opts or {}
+    local x = opts.x or (pid * 100)
+    local y = opts.y or (pid * 50)
+    local hp = opts.hp or 500
+    return {
+        GetPlayerID = function() return pid end,
+        GetUnitName = function() return opts.name or HERO_BY_ID[pid] or "npc_dota_hero_axe" end,
+        GetLocation = function() return { x = x, y = y, z = 0, who = opts.who } end,
+        GetHealth = function() return hp end,
+        GetMaxHealth = function() return opts.max_hp or 900 end,
+        GetLevel = function() return opts.level or 3 end,
+        GetNetWorth = function() return opts.net_worth or 1500 end,
+        IsAlive = function() return opts.alive ~= false end,
+    }
+end
 GetTeamMember = function(n)
-    return { IsAlive = function() return n <= 4 end, GetPlayerID = function() return 1 + n end,
-             GetLocation = function() return { x = 10 * n, y = 20 * n, who = "ally" } end }
+    return make_hero_unit(1 + n, { x = 10 * n, y = 20 * n, who = "ally", alive = (n <= 4),
+                                   hp = 100 * n, max_hp = 700, level = 2, net_worth = 1200 })
 end
 GetLocationAlongLane = function(lane, front) return { lane = lane, front = front, who = "lane" } end
+-- pid 3 is the human on Radiant: IsPlayerBot false, GetSelectedHeroName empty (unit name fallback)
+IsPlayerBot = function(pid) return pid ~= 3 end
+GetSelectedHeroName = function(pid) if pid == 3 then return "" end return HERO_BY_ID[pid] or "" end
+GetHeroDeaths = function(pid) return pid % 3 end
+GetHeroAssists = function(pid) return pid % 2 end
+GetUnitList = function(kind)
+    local out = {}
+    if kind == UNIT_LIST_ENEMY_HEROES then
+        for _, u in pairs(enemy_units) do out[#out + 1] = u end
+    end
+    return out
+end
+UNIT_LIST_ENEMY_HEROES = 64
+GetHeroLastSeenInfo = function(pid)
+    local e = last_seen[pid]
+    if e then
+        local tss = e.time_since_seen
+        if e.since ~= nil then tss = now - e.since end
+        return { { location = e.location, time_since_seen = tss } }
+    end
+    return {}
+end
 BOT_MODE_DESIRE_NONE = 0
 BOT_MODE_DESIRE_ABSOLUTE = 1
 GetNearbyHeroes = function(self, radius, enemies, mode) return {} end
@@ -73,6 +119,12 @@ GetBot = function()
             chats[#chats + 1] = { msg = msg, all = all, at = now, bot = bot_id }
         end,
         GetUnitName = function() return "npc_dota_hero_void_spirit" end,
+        GetLocation = function() return { x = 10, y = 20, z = 0 } end,
+        GetHealth = function() return 100 end,
+        GetMaxHealth = function() return 700 end,
+        GetLevel = function() return 2 end,
+        GetNetWorth = function() return 1200 end,
+        IsAlive = function() return true end,
         GetNearbyHeroes = function(self, radius, enemies, mode) return GetNearbyHeroes(self, radius, enemies, mode) end,
         Action_MoveToLocation = function(self, loc) moves[#moves + 1] = loc end,
     }
@@ -141,6 +193,7 @@ end
 
 dofile(dir .. "/team_desires.lua")
 local Mirx = require(GetScriptDirectory() .. "/strategy_bridge")
+Mirx.SetTeamFeed(false)                   -- old sections 1-17 test the intent stream only
 
 local function eq(a, b, what)
     if a ~= b then error(string.format("%s: got %s, want %s", what, tostring(a), tostring(b))) end
@@ -406,6 +459,10 @@ local VALID = { push_lane = true, defend = true, farm = true, group = true, retr
 local fuzz_seed = tonumber(arg[2] or "") or 12345
 local fuzz_steps = tonumber(arg[3] or "") or 300
 math.randomseed(fuzz_seed)
+Mirx.SetTeamFeed(true)                    -- fuzz both request streams (intent and team feed)
+enemy_units = { [7] = make_hero_unit(7, { x = 100, y = 200 }), [8] = make_hero_unit(8) }
+last_seen = { [9] = { location = { x = 10, y = 20 }, time_since_seen = 5 },
+              [10] = { location = { x = 30, y = 40 }, time_since_seen = 12 } }
 local words = { "push_lane", "defend", "farm", "group", "retreat", "attempt_objective", "bogus" }
 local fuzz_now = 500
 local function set_now(t) now = t; DotaTime = function() return t end end
@@ -440,6 +497,8 @@ clear_pending()
 assert(#requests > 20, "fuzz: expected many requests")
 
 -- 17. Optional stronger mode desire files (ships off): read Mirx.Current(), strong when matching.
+Mirx.SetTeamFeed(false)                   -- intent-only section
+clear_pending()
 _G._savedEnv = _G
 dofile(dir .. "/modes/mode_mirx_roam.lua")
 local roam_desire, roam_think = GetDesire, Think
@@ -486,5 +545,154 @@ fire_oldest(table_result("farm", 10002))
 eq(roam_desire(), BOT_MODE_DESIRE_NONE, "roam mode off on farm")
 eq(push_desire(), BOT_MODE_DESIRE_NONE, "push mode off on farm")
 
+-- 18. S-P2 team feed: once a second, own request, shape, edge cases
+Mirx.SetTeamFeed(true)
+team, bot_id = 2, 2
+mode_remote, mode_local, send_mode = "function", "function", "ok"
+clear_pending()
+enemy_units = { [7] = make_hero_unit(7, { x = 700, y = -300, hp = 400, max_hp = 800 }),
+                [8] = make_hero_unit(8, { x = 800, y = -200, hp = 500, max_hp = 850 }) }
+last_seen = { [9] = { location = { x = -100, y = 200 }, since = 200000 - 7.5 },
+              [10] = { location = { x = -200, y = 300 }, since = 200000 - 12 } }
+local unit_list_calls = 0
+local real_get_unit_list = GetUnitList
+GetUnitList = function(kind) unit_list_calls = unit_list_calls + 1 return real_get_unit_list(kind) end
+local function team_requests()
+    local out = {}
+    for _, r in ipairs(requests) do
+        if r.url == "http://127.0.0.1:8780/team" or (r.body and string.find(r.body, '"kind":"team"', 1, true)) then
+            out[#out + 1] = r
+        end
+    end
+    return out
+end
+local function fire_all_team()
+    local keep = {}
+    for _, r in ipairs(pending) do
+        if r.body and string.find(r.body, '"kind":"team"', 1, true) then
+            if r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+        else keep[#keep + 1] = r end
+    end
+    pending = keep
+end
+
+local n_team0 = #team_requests()
+now = 200000
+UpdateFarmLaneDesires()
+local tr = team_requests()
+eq(#tr, n_team0 + 1, "one team request sent")
+local r = tr[#tr]
+eq(r.url, "http://127.0.0.1:8780/team", "team url")
+eq(r.headers["X-Bot-Token"], "mirx-bot", "team token header")
+has(r.body, '"kind":"team"', "team body kind")
+has(r.body, '"token":"mirx-bot"', "team token in body")
+has(r.body, '"clock":200000', "team clock")
+local _, row_count = string.gsub(r.body, '{"player_id":', "")
+eq(row_count, 10, "ten rows in the team table")
+has(r.body, '"player_id":2,"team":"radiant","hero":"npc_dota_hero_void_spirit","bot":true,"human":false,"alive":true,"level":3,"kills":2,"deaths":2,"assists":0,"x":10,"y":20,"health":100,"max_health":700,"net_worth":1200', "ally row with coords, health and net worth")
+has(r.body, '"player_id":3,"team":"radiant","bot":false,"human":true', "human row")
+has(r.body, '"player_id":3,"team":"radiant","bot":false,"human":true,"alive":true,"level":4,"kills":3,"deaths":0,"assists":1,"x":20,"y":40,"health":200,"max_health":700,"net_worth":1200,"hero":"npc_dota_hero_axe"', "human hero falls back to the unit name")
+has(r.body, '"player_id":7,"team":"dire","hero":"npc_dota_hero_drow_ranger","bot":true,"human":false,"alive":true,"level":3,"kills":3,"deaths":1,"assists":1,"x":700,"y":-300,"health":400,"max_health":800,"visible":true,"last_seen_s":null,"last_x":null,"last_y":null', "visible enemy row")
+has(r.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"visible":false,"last_seen_s":7.5,"last_x":-100,"last_y":200', "unseen enemy row")
+has(r.body, '"player_id":11,"team":"dire","hero":"npc_dota_hero_nevermore","bot":true,"human":false,"alive":false,"level":2,"kills":3,"deaths":2,"assists":1,"visible":false,"last_seen_s":null,"last_x":null,"last_y":null', "never-seen enemy row has nulls")
+
+-- one team request in flight; nothing else while it waits
+local n_team_before = #team_requests()
+now = 200000.5
+UpdateFarmLaneDesires()
+eq(#team_requests(), n_team_before, "one team request in flight")
+-- callback fires, one second passes: next team request goes out; one GetUnitList per table
+fire_all_team()
+now = 200001.1
+UpdateFarmLaneDesires()
+eq(#team_requests(), n_team_before + 1, "team request after one second")
+eq(unit_list_calls, 2, "one GetUnitList call per team table")
+-- enemy 9 comes back into sight: last_seen_s still says how long it was unseen
+enemy_units[9] = make_hero_unit(9, { x = -90, y = 210, hp = 300, max_hp = 700 })
+fire_all_team()
+now = 200002.2
+UpdateFarmLaneDesires()
+local r2 = team_requests()[#team_requests()]
+has(r2.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"x":-90,"y":210,"health":300,"max_health":700,"visible":true,"last_seen_s":9.7,"last_x":-100,"last_y":200', "returning enemy keeps the unseen time")
+
+-- getter missing: fields left out, never raises
+local saved_team = { GetHeroDeaths, GetHeroAssists, GetHeroLastSeenInfo, GetSelectedHeroName,
+                     GetUnitList, IsPlayerBot, GetTeamMember }
+GetHeroDeaths, GetHeroAssists, GetHeroLastSeenInfo, GetSelectedHeroName,
+    GetUnitList, IsPlayerBot, GetTeamMember = nil, nil, nil, nil, nil, nil, nil
+fire_all_team()
+now = 200010
+assert(pcall(UpdateFarmLaneDesires), "team feed raises without optional getters")
+local r3 = team_requests()[#team_requests()]
+has(r3.body, '"player_id":2,"team":"radiant"', "row still sent without getters")
+has(r3.body, '"visible":false', "enemy still listed without GetUnitList")
+local row3 = r3.body:match('{"player_id":3,[^}]*}')
+assert(row3 ~= nil, "human row present without getters")
+if string.find(row3, '"deaths":', 1, true) then error("deaths should be omitted when the getter is missing") end
+if string.find(row3, '"net_worth":', 1, true) then error("net_worth should be omitted without a handle") end
+GetHeroDeaths, GetHeroAssists, GetHeroLastSeenInfo, GetSelectedHeroName,
+    GetUnitList, IsPlayerBot, GetTeamMember =
+    saved_team[1], saved_team[2], saved_team[3], saved_team[4], saved_team[5], saved_team[6], saved_team[7]
+
+-- nil handle: ally row still present without coordinates
+local saved_gtm = GetTeamMember
+GetTeamMember = function() return nil end
+fire_all_team()
+now = 200020
+assert(pcall(UpdateFarmLaneDesires), "nil ally handle never raises")
+local r4 = team_requests()[#team_requests()]
+has(r4.body, '"player_id":3,"team":"radiant","bot":false,"human":true,"alive":true,"level":4,"kills":3,"deaths":0,"assists":1}', "ally row with nil handle omits coords and hero")
+GetTeamMember = saved_gtm
+
+-- callback never comes: abandoned after 3 s of game clock, a new one goes out; late callback ignored
+fire_all_team()
+now = 200030
+local n_t = #team_requests()
+UpdateFarmLaneDesires()
+eq(#team_requests(), n_t + 1, "team request at 200030")
+local lost = pending[#pending]
+now = 200032.5
+UpdateFarmLaneDesires()
+eq(#team_requests(), n_t + 1, "still waiting under 3 s")
+now = 200033.5
+UpdateFarmLaneDesires()
+eq(#team_requests(), n_t + 2, "team request after the 3 s timeout")
+assert(pcall(lost.cb, { StatusCode = 500, Body = "nope" }), "late team callback never raises")
+eq(Mirx.Current(), "farm", "intent kept across team feed trouble")
+
+-- neither transport exists: never raises, bots keep playing
+fire_all_team()
+mode_remote, mode_local = "nil", "nil"
+now = 200040
+local n_t2 = #team_requests()
+assert(pcall(UpdateFarmLaneDesires), "no transport never raises with the team feed")
+eq(#team_requests(), n_t2, "no request without a transport")
+mode_remote, mode_local = "function", "function"
+GetUnitList = real_get_unit_list
+
+-- 19. Timing: one Think with the team feed on vs off (stub getters, callback each step)
+team, bot_id = 2, 2
+enemy_units = { [7] = make_hero_unit(7), [8] = make_hero_unit(8) }
+last_seen = { [9] = { location = { x = 1, y = 2 }, time_since_seen = 5 } }
+clear_pending()
+local function bench_think(feed_on, steps)
+    Mirx.SetTeamFeed(feed_on)
+    clear_pending()
+    local t0 = os.clock()
+    local base = 50000
+    for i = 1, steps do
+        now = base + i * 1.01
+        UpdateFarmLaneDesires()
+        fire_all({ StatusCode = 200, Body = '{"intent":"farm","seq":' .. i .. ',"age_s":0.1}' })
+    end
+    local dt = os.clock() - t0
+    Mirx.SetTeamFeed(true)
+    return dt * 1000 / steps
+end
+local ms_on = bench_think(true, 2000)
+local ms_off = bench_think(false, 2000)
+
 print = real_print
-real_print("LUA BRIDGE OK: " .. #requests .. " HTTP requests, " .. #chats .. " chat lines, 2 mode files checked, fuzz seed " .. tostring(fuzz_seed) .. " x " .. tostring(fuzz_steps) .. " on " .. _VERSION)
+real_print(string.format("TEAM FEED TIMING: Think feed_on=%.4f ms feed_off=%.4f ms (n=2000 each, %s)",
+                         ms_on, ms_off, _VERSION))
+real_print("LUA BRIDGE OK: " .. #requests .. " HTTP requests, " .. #chats .. " chat lines, 2 mode files checked, team feed checked, fuzz seed " .. tostring(fuzz_seed) .. " x " .. tostring(fuzz_steps) .. " on " .. _VERSION)
