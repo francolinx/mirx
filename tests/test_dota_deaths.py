@@ -35,7 +35,7 @@ def test_zone_table_is_approximate_and_plain():
     assert zone_name(0, 0) == "river"
     assert zone_name(-1200, -1200) == "own side of mid"
     assert zone_name(1200, 1200) == "enemy side of mid"
-    assert zone_name(-5200, -4200) == "side lane"
+    assert zone_name(-5200, -2000) == "side lane"
 
 
 def test_death_a_solo_low_hp_against_the_enemy_mid():
@@ -49,7 +49,7 @@ def test_death_a_solo_low_hp_against_the_enemy_mid():
     assert f["health_mana"]["at_30"]["health_frac"] <= 0.35
     assert f["tp_ready"] is False
     assert f["level"] == 3 and f["enemy_mid_level"] == 5
-    assert [a["name"] for a in f["did"]["abilities_used"]][-1] == "morphling_adaptive_strike_agi"
+    assert [a["ability"] for a in f["did"]["abilities_used"]][-1] == "morphling_adaptive_strike_agi"
 
 
 def test_death_b_gank_three_enemies_two_unseen_no_tp():
