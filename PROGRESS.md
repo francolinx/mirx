@@ -135,6 +135,7 @@ dialog text, OS-level chords) - re-read agents/windows.py before changing it. Me
 | --- | --- | --- | --- |
 | HLOOP01 | Merged machine/spark 5b38bdc (status docs; 210 passed, tuning 54/62, held-out pair 2/2 nine times). Answered spark #6 (picture p4/p5 are hub-owned and known flaky). machine/mac still ready_to_merge: no (Accessibility). | `scripts/demo_check.py` waits for machines by the `online` field (not `status != offline`). | Offline tests 160 passed, 38 skipped. |
 | HLOOP07 | No new machine commits. | Picture mode: image prompt now asks for controls fully visible in THIS image and coordinates inside the image bounds; Practice Phone Delete hit area widened around the drawn button (220..352 x y-4..y+92) because the model reports scrolled-list buttons ~15-30 px too high. | p4 1/2, p8 1/2 live (p8's pass took 19 calls / 35 s); still flaky. tests/test_picture, test_practice, test_frames pass. |
+| HLOOP72 | No new machine commits (in sync with origin). | None. | - |
 | HLOOP71 | No new machine commits. | Final verification before the 20:00 stop: **204 passed, 151 skipped**; `demo.ps1 -NoBrowser -Port 8865` -> `demo_check.py` PASS (3 machines; Sheet, Calendar, Notepad save) -> `stop.ps1`; resume note written at the top of this file. | - |
 | HLOOP70 | No new machine commits (in sync with origin). | None. | - |
 | HLOOP69 | Merged machine/spark ffd28d4 (S62-S63: merge HLOOP67, full suite 248 passed / 107 skipped on Linux; held-out Linux pair 2/2, median 12.7 s). | None. | - |
