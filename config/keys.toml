@@ -1,0 +1,20 @@
+# Voice-to-keys word lists (part F3).
+# Each spoken command word presses its key once (a tap holds 30 ms) straight from the partial
+# transcript, with no model call. Keys go only to a test window this script launched itself and
+# refused whenever the focused window is not that window.
+# Dota 2 is deliberately NOT listed here and is refused by name in linux_keys.py.
+# Allowing it for a local bot match is Franco's decision; see docs/SETUP_DOTA.md.
+
+[apps.gedit]
+up = "up"
+down = "down"
+left = "left"
+right = "right"
+backspace = "backspace"
+enter = "enter"
+space = "space"
+hello = "h"
+world = "w"
+a = "a"
+b = "b"
+c = "c"

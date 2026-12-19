@@ -1,5 +1,17 @@
 # spark results
 
+## Overnight S-N06: voice to keys, test window only (2026-12-19, spark-23a1)
+
+- Real test window (X11, gedit launched by `VoiceKeys`): `scripts/linux/voice_keys.py --demo`
+  (2026-12-18 23:58 EST) launched gedit pid 2085270, focused pid matched, pressed 4 keys
+  (hello=h, world=w, up=up, hello=h) with 30 ms taps, 0 refusals; a separate run read gedit's
+  AT-SPI text as `hw` after feeding partials "hello" then "hello world".
+- Tests: `tests/linux/test_voice_keys.py` 8 offline passed (config lists gedit only and no dota;
+  dota refused even if in config; unsafe keys ignored; cumulative partial presses each word once
+  with 30 ms taps; utterance reset/replacement/repeats; refusal when focused window is not ours
+  or exe changed; 10 idle minutes off with activity reset; close) + 1 marked linux test (real
+  gedit receives hw and closes) passed. Full suite 296 passed, 106 skipped.
+
 ## Overnight S-N05: game memory (2026-12-18, spark-23a1)
 
 - Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`

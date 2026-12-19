@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S-N05 (see git log)
+last_commit: S-N06 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 287 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 296 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,12 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S-N06: voice to keys F3 on a test window only: `src/mirx/agents/linux_keys.py`,
+  `scripts/linux/voice_keys.py`, `config/keys.toml` (gedit word list; Dota refused by name);
+  30 ms taps, partial transcript each word once, 10 idle min auto-off, refuses when focused
+  window is not our launched test window; real gedit received "hw"; 9 tests; suite 296 passed,
+  106 skipped.
 
 - S-N05: game memory H1: `dota/memory.py` (both GSI shapes, events.jsonl per match, validator-
   checked Q&A for inventory/item time/deaths), receiver tolerates missing fields, simulator emits

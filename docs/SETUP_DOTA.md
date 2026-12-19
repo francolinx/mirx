@@ -176,6 +176,11 @@ up", "go Roshan", "back" or "farm": it maps with no model call to one of the six
 overrides Nexus for 45 seconds, then Nexus takes over again. The page shows who is deciding
 (you or Nexus) and the seconds left, and every override is logged to `runs/dota_overrides.jsonl`.
 
+## 6b. Voice to keys (test window only, not Dota)
+
+`scripts/linux/voice_keys.py` presses one key per spoken command word on a test window it launches itself (gedit, `config/keys.toml`), holding each tap 30 ms, switching off after 10 idle minutes, and refusing whenever the focused window is not its own; Dota is refused by name and is not in the list.
+To allow it for a local bot match Franco would change two lines in `src/mirx/agents/linux_keys.py` (drop `dota` from `FORBIDDEN_APP_WORDS`, add `dota` to `TEST_WINDOW_APPS`), add a `[apps.dota]` word list to `config/keys.toml`, and run `voice_keys.py --app dota`; that is his decision at the screen, not the builder's.
+
 ## 7. After the match: review
 
 With the match id from OpenDota (a finished public match you played or watched):
