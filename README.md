@@ -92,7 +92,7 @@ Components (all in `src/mirx/`):
 | --- | --- | --- |
 | Nexus Auto smoke test (WP01) | laptop, live `auto` | text and streamed calls OK; **image turns read correctly 5 of 5** (served `deepseek-v4p1-flash-1214-ultrafast`) |
 | Tuning suite, live `auto` (59 tasks: 53 text + 6 picture tasks) | laptop | 20/35 (57%) baseline -> 53/53 text tasks at LOOP31/43/45/49 -> **59/59 (100%) on 19 Dec 01:57** (8,405 tokens/task, median 4.58 s, $0.003939 per success; picture p1-p6 all pass); earlier the same night 58/59 |
-| Held-out suite, never tuned on | laptop | 4/10 (40%) baseline -> **10/10 (100%)** on nineteen consecutive runs (LOOP15 to LOOP77); with the two new picture tasks the 12-task held-out set scored 11/12 (picture p7 failed) |
+| Held-out suite, never tuned on | laptop | 4/10 (40%) baseline -> **10/10 (100%)** on nineteen consecutive runs (LOOP15 to LOOP77); with the two new picture tasks the 12-task held-out set scored **12/12 on 19 Dec 02:06** (7,501 tokens/task, median 4.80 s) and 12/12 at 01:49 and 01:27 |
 | Skill replay (LOOP55, 53 tasks) | laptop | planner only 52/53 at 3,636 tokens/task, 3.82 s median -> with replay **53/53 at 647 tokens/task (-83%), 1.16 s median**, 34 tasks at zero tokens |
 | Mirx's own dollar cost (list price, every call priced) | laptop | **$0.000542 -> $0.000125 per successful task** (LOOP55); held-out $0.001001 per successful task at 10/10 (LOOP45). List prices from `config/prices.toml` (source https://fireworks.ai/pricing), served ids mapped to the nearest listed model |
 | Skydive price-equivalent based on time (not Mirx's cost) | laptop | the user's $4.60 per Skydive-hour applied to Mirx's measured wall time: $0.0050 -> $0.0015 per successful task; a comparison of time, not a bill |

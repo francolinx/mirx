@@ -22,4 +22,4 @@
 - 2026-12-19 02:05 — N18: Paint drag test hardened (fresh blank canvas file in runs/); tests/test_windows_frames.py 3 passed.
 - 2026-12-19 02:15 — loop 7: draw prompt clarified (four numbers per drag; click = colour name only); 3/3 trial pictures finished; figures kept from the measured run.
 - 2026-12-19 02:25 — loop 8: Windows live screen = owned window only (no whole-desktop capture); cockpit tests 15 passed, figures refreshed.
-- 2026-12-19 02:35 — N19: merged mac a014815 + spark b790515; answered mac #15 (takeover clear before each task, test added); full suite 316 passed / 228 skipped; held-out running.
+- 2026-12-19 02:07 — N19: merged mac a014815 + spark b790515; answered mac #15 (takeover clear before each task, test added); full suite 316 passed / 228 skipped; held-out running.

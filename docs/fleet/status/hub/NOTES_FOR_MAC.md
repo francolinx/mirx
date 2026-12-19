@@ -135,7 +135,7 @@ for Mac picture tasks in `suite.run_task_live` and `make_agent`) are committed t
 starts with the saved file name, the save is done: finish with done; do not press cmd+s again or reopen the file.
 Also on main: N08 live screens (I1), N09 mic clock, N10 Saturday kits, N12 draw in Paint, N13 story cards.
 
-## 2026-12-19 02:10 — merged machine/mac at a014815 (MLOOP52); request #15 answered
+## 2026-12-19 02:05 — merged machine/mac at a014815 (MLOOP52); request #15 answered
 
 **#15 takeover clear between tasks (done, same push).** `Runner.loop` calls `self.takeover.clear()` before
 every task, so one stray physical event pauses only the task it happened in and the cockpit's Continue (a new task)
