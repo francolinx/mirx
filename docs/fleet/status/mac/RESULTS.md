@@ -919,3 +919,10 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   10403.5).
 - DECISIONS.md updated with the MLOOP52-65 choices (launch trims, save-sheet skip/polling,
   cmd+n/type polling, faked offline event test, no direct NSWorkspace launch).
+
+## MLOOP67 — merge 8e53870 (Franco's 3 AM orders: M-P1..M-P3); cycle green (2026-12-19 03:11–03:13 EST)
+
+- Merged `origin/main` at 8e53870 (P0: Franco's 3 AM orders — OVERNIGHT_MAC.md adds M-P1 to M-P3
+  before the loop). Tests: offline **402 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **136 passed**. Tuning **4/4** (median wall 4.67 s); held-out **2/2** (median
+  wall 10.16 s).
