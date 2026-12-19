@@ -49,35 +49,56 @@ def test_launch_window_list_capture_and_terminate_without_accessibility():
     assert not backend.pid_alive(pid), "terminate() should end the launched process"
 
 
-def test_takeover_watch_counts_untagged_events_and_ignores_mirx_events():
-    """Part E1 on the real Mac: a second process posts an untagged event (counts as physical);
-    events Mirx posts (tagged with MIRX_EVENT_TAG) do not count."""
+@pytest.fixture(scope="module")
+def probe_window():
+    """One recording test window (scripts/mac/click_window.py) for the whole module: killing one
+    Python GUI process and launching another in the same test run can leave macOS's front-app
+    state pointing at the dead process, so both real event tests share one window."""
     import json
     import pathlib
     import subprocess
-    from mirx.agents.mac_ax import MIRX_EVENT_TAG, PyObjCBackend
-    from mirx.agents.mac_takeover import MacTakeoverWatch
+    from mirx.agents.mac_ax import PyObjCBackend
 
     root = pathlib.Path(__file__).resolve().parents[2]
     runs = root / "runs"
     runs.mkdir(exist_ok=True)
-    log_path, ready_path = runs / "takeover_probe.jsonl", runs / "takeover_probe_ready.json"
+    log_path, ready_path = runs / "backend_real_probe.jsonl", runs / "backend_real_probe_ready.json"
     for p in (log_path, ready_path):
         if p.exists():
             p.unlink()
     backend = PyObjCBackend()
     proc = subprocess.Popen([sys.executable, str(root / "scripts/mac/click_window.py"),
                              str(log_path), str(ready_path)])
-    w = MacTakeoverWatch().start()
     try:
         end = time.time() + 15
         while time.time() < end and not ready_path.exists():
             time.sleep(0.05)
         assert ready_path.exists(), "the test window should appear"
-        time.sleep(0.4)
+        time.sleep(0.5)
+        ready = json.loads(ready_path.read_text())
+        rf = ready["frame_top_left"]
+        wins = [w for w in backend.cg_windows(int(proc.pid)) if w["layer"] == 0
+                and abs(w["x"] - rf[0]) <= 2 and abs(w["y"] - rf[1]) <= 2]
+        assert wins, "the test window should be in the CG window list"
+        frame = (wins[0]["x"], wins[0]["y"], wins[0]["w"], wins[0]["h"])
+        yield {"proc": proc, "backend": backend, "log": log_path, "frame": frame}
+    finally:
+        proc.kill()
+        proc.wait(timeout=5)
+
+
+def test_takeover_watch_counts_untagged_events_and_ignores_mirx_events(probe_window):
+    """Part E1 on the real Mac: a second process posts an untagged event (counts as physical);
+    events Mirx posts (tagged with MIRX_EVENT_TAG) do not count."""
+    import subprocess
+    from mirx.agents.mac_ax import chord_key
+    from mirx.agents.mac_takeover import MacTakeoverWatch
+
+    backend, proc = probe_window["backend"], probe_window["proc"]
+    w = MacTakeoverWatch().start()
+    try:
         pid = int(proc.pid)
         # Mirx's own hardware key events (tagged) do not count as a takeover
-        from mirx.agents.mac_ax import chord_key
         kc = chord_key("cmd+3")
         backend.hardware_key(pid, kc[0], kc[1], owned=True)
         time.sleep(0.4)
@@ -98,8 +119,27 @@ def test_takeover_watch_counts_untagged_events_and_ignores_mirx_events():
         assert w.touched() is False
     finally:
         w.stop()
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+
+
+def test_hardware_click_lands_with_hold_on_our_own_window(probe_window):
+    """Part F1 on the real Mac: hardware_click on our own test window lands at the right point,
+    honours the hold, and is refused for an unowned window or a point outside the frame."""
+    import json
+
+    backend, proc, log_path = probe_window["backend"], probe_window["proc"], probe_window["log"]
+    frame = probe_window["frame"]
+    log_path.write_text("")
+    with pytest.raises(RuntimeError, match="refused"):
+        backend.hardware_click(int(proc.pid), frame[0] + 10, frame[1] + 10, frame=frame, owned=False)
+    with pytest.raises(RuntimeError, match="refused"):
+        backend.hardware_click(int(proc.pid), frame[0] + frame[2] + 20, frame[1] + 10, frame=frame, owned=True)
+    targets = [(60.0, 60.0), (frame[2] - 60.0, frame[3] - 60.0), (frame[2] / 2, frame[3] / 2)]
+    for x, y in targets:
+        backend.hardware_click(int(proc.pid), frame[0] + x, frame[1] + y, frame=frame, owned=True, hold_ms=60)
+        time.sleep(0.1)
+    time.sleep(0.4)
+    rows = [json.loads(l) for l in log_path.read_text().splitlines() if l.strip()]
+    assert len(rows) == len(targets)
+    for row, (x, y) in zip(rows, targets):
+        assert abs(row["x"] - x) <= 2.0 and abs(row["y"] - y) <= 2.0
+        assert 45.0 <= row["hold_ms"] <= 150.0, row["hold_ms"]

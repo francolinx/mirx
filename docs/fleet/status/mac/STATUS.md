@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP22 (overnight M-N01..M-N08; h11 fixed; 122 mac+conformance, 306 offline)
+last_commit: MLOOP23 (real hardware-click test, test-window cleanup; 123 mac+conformance, 306 offline)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 306 passed, 81 skipped, 19 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 122 passed (real Mac)
+tests_offline: 306 passed, 81 skipped, 20 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 123 passed (real Mac)
 ready_to_merge: yes
 requests_open: 3 (overnight items 8, 9, 10)
 
@@ -25,6 +25,10 @@ requests_open: 3 (overnight items 8, 9, 10)
   navigation; Calculator Clear; live/picture mode on the Mac; desktop first-action 1292 ms;
   real AX samples + save-panel picker fix; tuning 12/12 and held-out h12 3/3, h11 0/3. Full detail
   in git log and RESULTS.md.
+
+- **MLOOP23** (2026-12-19 00:25–00:36 EST): real hardware-click test in `test_mac_backend_real.py`
+  (4 real backend tests now), shared test window fixture, test window exits reliably, activation
+  retry in hardware_click/key; probes re-run green; 123 mac+conformance, 306 offline.
 
 - **MLOOP22 — overnight packages** (2026-12-18 23:46 – 2026-12-19 00:20 EST):
   - **M-N01 hardware-level click (F1)**: `mac_ax.PyObjCBackend.hardware_click` (activate, front-app
@@ -115,7 +119,7 @@ requests_open: 3 (overnight items 8, 9, 10)
 A fresh session: read this file, `docs/fleet/OVERNIGHT.md`, `docs/fleet/OVERNIGHT_MAC.md`,
 `AGENTS.md`, `docs/fleet/CONTRACT.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md` after merging
 `origin/main`. `ready_to_merge: yes`. Tests: `.venv/bin/python -m pytest -q tests/mac/
-tests/conformance/` -> 122 passed on the real Mac; `-m "not mac"` -> 306 passed, 81 skipped, 19
+tests/conformance/` -> 123 passed on the real Mac; `-m "not mac"` -> 306 passed, 81 skipped, 20
 deselected. Loop commands: `.venv/bin/python -m mirx.evals.suite --set tuning --only
 t54,t55,t56,t57 --no-write`; `--set heldout --only h11,h12 --no-write`;
 `scripts/mac/first_action_desktop_mac.py --runs 6`; `scripts/mac/live_desktop_mac.py`;

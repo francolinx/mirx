@@ -454,3 +454,18 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - Also fixed: `launch` now polls for Calculator's Clear button and presses View -> Basic, so
   Calculator starts from 0 in Basic mode every time (macOS restored a Scientific-mode session,
   which made the hub conformance's `ref` match "Button: 10 to the X" for "1"; conformance 8/8 now).
+
+## MLOOP23 — real hardware-click regression test and test-window cleanup (2026-12-19 00:25–00:36 EST)
+
+- Added `tests/mac/test_mac_backend_real.py::test_hardware_click_lands_with_hold_on_our_own_window`
+  (marked `mac`): 3 hardware clicks on our own window land within 2 px, hold 45–150 ms, unowned and
+  outside-frame refused on the real backend. Both real event tests share one module-scoped test
+  window because killing one Python GUI process and launching another in the same run can leave
+  macOS's front-app state pointing at the dead process.
+- Test window `scripts/mac/click_window.py`: exits on its idle timer (verified 2.0 s) and on
+  SIGTERM with `os._exit(0)` so it can never outlive its test; activates with `app.activate()`.
+- `hardware_click`/`hardware_key` retry activation for up to 1.5 s when the owned app is not front.
+- Re-ran probes after the changes: `click_probe.py` **20/20 hits, median hold 65.1 ms** (60.7–66.3);
+  `key_probe.py` **11/11 keys matched**; no test window left running.
+- Tests: `tests/mac/ tests/conformance/` **123 passed**; offline **306 passed, 81 skipped, 20
+  deselected**.

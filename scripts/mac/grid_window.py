@@ -81,6 +81,8 @@ def main() -> int:
         AppKit.NSMakeRect(200, 150, W, H), AppKit.NSWindowStyleMaskBorderless, AppKit.NSBackingStoreBuffered, False)
     win.setContentView_(View.alloc().initWithFrame_(AppKit.NSMakeRect(0, 0, W, H)))
     win.makeKeyAndOrderFront_(None)
+    if hasattr(app, "activate"):
+        app.activate()
     app.activateIgnoringOtherApps_(True)
     app.finishLaunching()
 
@@ -99,10 +101,10 @@ def main() -> int:
 
     def check_idle():
         if time.monotonic() - state["last"] > idle:
-            app.terminate_(None)
+            os._exit(0)
         return True
     NSTimer.scheduledTimerWithTimeInterval_repeats_block_(0.5, True, lambda _t: check_idle())
-    signal.signal(signal.SIGTERM, lambda *_: app.terminate_(None))
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     app.run()
     return 0
 

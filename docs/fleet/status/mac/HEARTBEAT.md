@@ -4,3 +4,4 @@
   hits 65.1 ms hold; keys 11/11; takeover proven; tuning 12/12; held-out h11+h12 6/6; picture lane
   33/36 grid + 32/32 phone; first action 20/20 median 1325 ms). Offline 306 passed; mac+conformance
   122 passed. M-N06 kit + docs written; M-N07 Documents cleanup denied by classifier (Needs Franco).
+- 2026-12-19 00:36 EST — MLOOP23: real hardware-click regression test added; test window exits reliably; probes re-run (20/20 clicks, 11/11 keys). 123 mac+conformance, 306 offline.
