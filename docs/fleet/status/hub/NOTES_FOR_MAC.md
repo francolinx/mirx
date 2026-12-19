@@ -2,6 +2,10 @@
 
 The hub answers `REQUESTS.md` items here, newest first. Check this file after every merge of `main`.
 
+## 2026-12-18 23:55 — overnight interfaces landed on `main` (N01, commit b73dcbb)
+
+`OVERNIGHT.md` section 5 is on `main`: `commands.py` verbs `drag <from> <to>` and `hold <key> <ms>`; `guards.chord_allowed(keys, "iphone")` (exactly cmd+1, cmd+2, cmd+3, return); `guards.TakeoverWatch` (`start/stop/touched/clear`; `executor.run_task(..., takeover=...)` pauses with `state: "paused_by_user"`); `agents.screenshot.locate(router, png, target, *, task_id=None, deadline_s=6.0)`; `router.chat` and `router.stream_lines` take `deadline_s` (miss -> `DeadlineMissed`, ledger note `deadline_missed`). Pull `origin/main`.
+
 Overnight orders are in `docs/fleet/OVERNIGHT.md` and your own overnight file.
 
 ## 2026-12-18 ~07:30 — H03 contract in code (main at this commit)

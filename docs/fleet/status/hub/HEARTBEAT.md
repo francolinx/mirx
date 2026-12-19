@@ -1,1 +1,2 @@
 - 2026-12-18 23:40 — N00 (pack landed, deadline corrected to Eastern, stray file removed). Offline tests running.
+- 2026-12-18 23:42 — N01 interfaces pushed (b73dcbb); merged machine/spark S64-S68. Offline tests: 204 passed, 151 skipped (full run at N00); N01 targeted 49 passed.
