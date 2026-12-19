@@ -33,3 +33,69 @@ def test_probe_scripts_compile_and_document_their_shims():
         assert r.returncode == 0, (name, r.stderr)
     probe = (ROOT / "scripts/mac/picture_probe.py").read_text(encoding="utf-8")
     assert "max_tokens=900" in probe and "120" in probe      # the documented locate token-budget shim
+
+
+def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
+    """The first-contact script's whole flow on a fake mirrored window: 5 taps, press home,
+    3 Weather opens, takeover check, Wallet refused -> all PASS and exit 0."""
+    import importlib.util
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tests" / "mac"))
+    from fake_ax import tiny_png
+
+    from mirx.agents import mac_ax as AX
+    from mirx.agents import mac_iphone as I
+
+    WHITE, BLACK = tiny_png((255, 255, 255)), tiny_png((0, 0, 0))
+
+    class FakePhoneBackend:
+        def __init__(self):
+            self.state = "home"
+            self.keys = []
+            self.clicks = []
+            self.pending = 0
+
+        def cg_windows(self, pid=None):
+            return [{"id": 501, "pid": 777, "owner": "iPhone Mirroring", "name": "iPhone Mirroring",
+                     "layer": 0, "x": 100.0, "y": 200.0, "w": 200.0, "h": 400.0}]
+
+        def bundle_id(self, pid):
+            return I.IPHONE_BUNDLE_ID if pid == 777 else ""
+
+        def capture_window(self, wid):
+            return WHITE if self.state == "home" else BLACK
+
+        def front_pid(self):
+            return 777
+
+        def activate(self, pid):
+            pass
+
+        def hardware_click(self, pid, x, y, **kw):
+            self.clicks.append((pid, x, y))
+            self.state = "clock"
+
+        def hardware_key(self, pid, keycode, flags=0, **kw):
+            self.keys.append((keycode, flags))
+            if keycode == AX.KEYCODES["1"]:
+                self.state = "home"
+            elif keycode == AX.KEYCODES["3"]:
+                self.pending = 0
+            elif keycode == AX.KEYCODES["return"] and self.pending >= 7:
+                self.state = "weather"
+            elif keycode not in (AX.KEYCODES["2"],):
+                self.pending += 1
+
+    backend = FakePhoneBackend()
+    monkeypatch.setattr(AX, "PyObjCBackend", lambda: backend)
+    spec = importlib.util.spec_from_file_location("iphone_first_contact",
+                                                  ROOT / "scripts/mac/iphone_first_contact.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "_locate_target", lambda png, target: (100.0, 200.0, 200.0, 400.0))
+    monkeypatch.setattr("builtins.input", lambda _prompt="": "yes")
+    monkeypatch.setattr(sys, "argv", ["iphone_first_contact.py", "--allow-iphone-mirror"])
+    assert mod.main() == 0
+    assert len(backend.clicks) == 5                      # five taps
+    assert any(k[0] == AX.KEYCODES["3"] for k in backend.keys)

@@ -617,3 +617,10 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
 - Added `tests/mac/test_mac_desktop.py::test_calculator_launch_resets_to_basic_keypad` (marked
   `mac`): after launch the observation has an exact `Button: 1`, no `10 to the X` (Scientific) and
   `Display is 0`; passed on the real Mac. Desktop tests: 9 real tests.
+
+## MLOOP43 — first-contact script flow tested on a fake mirrored window (2026-12-19 01:09–01:14 EST)
+
+- `tests/mac/test_mac_saturday_kit.py::test_first_contact_flow_with_a_fake_phone_window`: runs the
+  whole `iphone_first_contact.py` flow on a fake ScreenContinuity window (5 hardware taps, press
+  home, 3 Weather opens, takeover check, Wallet refused) -> every line PASS, exit 0; the fake
+  backend recorded exactly 5 taps and the Command-3/name/Return keys. Kit tests: 4 passed.
