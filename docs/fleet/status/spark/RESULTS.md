@@ -517,3 +517,29 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 
 - `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write` (live `auto`):
   **2/2 passed**; tokens/task 7,460; median wall 12.7 s (l04 4,454 / 10.09 s; l05 10,466 / 15.3 s).
+
+## S64: merge HLOOP74 (hub loop ended) (2026-12-18, spark-23a1)
+
+- Merged `origin/main` (f5df336, HLOOP74; hub loop ended at its stop time; hub merged machine/spark
+  ffd28d4). NOTES_FOR_SPARK unchanged.
+- Full suite: 248 passed, 107 skipped.
+
+## S65: SETUP_DOTA review pass (2026-12-18, spark-23a1)
+
+- Doc-only: added the `game_now()` clock fallback line and corrected the harness count to 12 HTTP calls.
+
+## S66: held-out Linux tasks (2026-12-18, spark-23a1)
+
+- Main unchanged since HLOOP74. `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write`
+  (live `auto`): **2/2 passed**; tokens/task 10,072; median wall 17.81 s (l04 4,739 / 10.29 s; l05 15,405 / 25.33 s).
+
+## S67: live mode through runner and dispatcher (2026-12-18, spark-23a1)
+
+- `scripts/linux/live_fleet_check.py`: **LIVE FLEET CHECK: PASS**; two-step Calculator task 11.88 s,
+  3 frames captured/sent, 7,397 tokens, cost $0.007754, 0 errors.
+
+## S68: Dota one-command sim and Linux live desktop (2026-12-18, spark-23a1)
+
+- `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
+- `scripts/linux/live_desktop.py`: **LIVE DESKTOP: PASS**; 2 frames sent, 3,961 tokens, cost/frame
+  $0.001381, cost/min $0.041477 (extrapolated).
