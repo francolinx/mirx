@@ -748,3 +748,54 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
     median wall **11.31 s**, was 15.22 s on the pre-change run of this cycle).
 - Tests: offline **396 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **134 passed** on the real Mac.
+
+## MLOOP54 — save sheet observation 470 -> 50-60 ms; cmd+s, Save click and path typing polled (2026-12-19 02:08–02:25 EST)
+
+- `MacAgent._dump` skips the save sheet's `AXBrowser` subtree (347 of 460 nodes; never shown by
+  `_dialog_clean`); `_sheet_find` also skips browser children (the browser holds no dialog
+  control) and reads attributes lazily. Dialog `observe()` on the real save sheet: **50-60 ms**
+  (first 132 ms) instead of **470 ms**, identical elements (`Textbox: Save As = ...`, `Button:
+  Cancel`, `Button: Save`) and text, `_dialog_real` still True.
+- `press cmd+s` polls for the sheet to appear (up to 1.0 s, then 0.15 s settle) instead of a fixed
+  0.6 s sleep (measured 757-831 ms total on a new TextEdit document); the Save button click polls
+  until the sheet closes (1.5 s cap, 0.08 s settle) instead of a fixed 0.5 s sleep (543-549 ms);
+  `_sheet_navigate` skips browser rows so each Where/name lookup is ~40 ms.
+- Direct `MacAgent` save flow, 3 trials, 2026-12-19 02:22 EST (type note, cmd+s, type
+  `runs/probe_save_N.txt`, click Save): type path **1159-1164 ms** (was 2822 ms at MLOOP52 start),
+  click Save 543-549 ms (was 756 ms), all three files saved with the right text.
+- Stock CLI after the change:
+  - `--set tuning --only t54,t55,t56,t57 --no-write`: **4/4** (t54 **8.08 s**, t55 4.60 s, t56
+    4.40 s, t57 instant; tokens/task 4653; median wall 4.50 s). t54 was 12.6 s at the start of the
+    cycle.
+  - `--set heldout --only h11,h12 --no-write`: **2/2** (h11 14.11 s, h12 8.91 s; tokens/task
+    12836.5; median wall 11.51 s).
+- Tests: offline **396 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **134 passed** on the real Mac.
+
+## MLOOP55 — merge e840869 (#15 answered), verification run and picture probe (2026-12-19 02:16–02:45 EST)
+
+- Merged `origin/main` at e840869 (N19): request #15 answered — `Runner.loop` calls
+  `self.takeover.clear()` before each task, so a stray physical event pauses only the task it
+  happened in and the cockpit's Continue works. Requests open: 0 (new #16 below).
+- Tests after merge: offline **397 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **134 passed** on the real Mac.
+- Stock CLI: `--set tuning --only t54,t55,t56,t57 --no-write` -> **4/4** (t54 10.00 s, t55 3.82 s,
+  t56 3.57 s, t57 instant; tokens/task 4618.8; median wall 3.69 s). `--set heldout --only h11,h12
+  --no-write` -> **2/2** (h11 10.27 s, h12 9.12 s; tokens/task 10733; median wall **9.70 s**).
+- `scripts/mac/live_desktop_mac.py` after the merge: 3 captured / 3 sent, 2708 tokens, $0.00209556,
+  0 errors, 3 ledger rows.
+- `scripts/mac/picture_probe.py --rounds 3`: 12-target grid **36/36 hits, median 1193.4 ms**
+  (p90 1406.1). Practice Phone Settings: **11 hits of 12 taps sent, 24 not_found** (median
+  1394.9 ms, p90 1554.9) — a regression from MLOOP47's 33/33 (3 not_found) with the same stock
+  `locate` and no Mac change; direct checks show the model answer is intermittent (`not_found` for
+  visible rows). Written up as REQUESTS.md #16 for the hub's `screenshot._ask`.
+
+## MLOOP56 — picture probe phone surface re-run: 35/35 hits (2026-12-19 02:25–02:35 EST)
+
+- `scripts/mac/picture_probe.py` gained `--surface both|grid|phone` (default both; unchanged
+  behavior) so one surface can be re-measured on its own.
+- `.venv/bin/python scripts/mac/picture_probe.py --surface phone --rounds 3` (stock `locate`, live
+  `auto`, 2026-12-19 02:30 EST): **35 hits of 35 taps sent, 1 not_found** (36 targets), median
+  **1317.9 ms**, p90 1521.9 ms. So the MLOOP55 run's 24 not_found was an intermittent stretch of
+  model `{"not_found": true}` answers, not a probe or agent bug; #16 (a retry on not_found in
+  `screenshot._ask`) would still remove that variance.

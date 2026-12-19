@@ -207,3 +207,13 @@ def test_risky_second_locate_asks_for_the_control_in_words():
     assert lines == ["delete 150,300"]
     asked = router.locate_calls[0]["messages"][1]["content"][0]["text"]
     assert asked == "Find: the Delete control for Bank"
+
+def test_locate_retries_an_intermittent_not_found():
+    from mirx.agents.screenshot import locate
+    router = FakeRouter(locate_answers=['{"not_found": true}', '{"x": 400, "y": 250}'])
+    assert locate(router, PNG, "Bluetooth") == {"x": 400, "y": 250}
+    assert len(router.locate_calls) == 2
+    # truly absent: after the retries it is still a clean not_found
+    absent = FakeRouter(locate_answers=[])
+    assert locate(absent, PNG, "Ghost") == {"not_found": True}
+    assert len(absent.locate_calls) >= 1

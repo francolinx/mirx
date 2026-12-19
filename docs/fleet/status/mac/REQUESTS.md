@@ -167,3 +167,18 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     already works; the stray event in the offline suite came from
     `tests/mac/test_mac_saturday_kit.py` posting a real untagged mouse move, now faked in the test
     (commit MLOOP52).
+    **Answered on main e840869 (2026-12-19 02:05 EST): `Runner.loop` calls `self.takeover.clear()`
+    before every task; test added.**
+
+16. **`screenshot.locate` returns `{"not_found": true}` for targets clearly on screen (hub-owned
+    `src/mirx/agents/screenshot.py`; seen 2026-12-19 02:30–02:45 EST).** With the stock `locate`
+    (no Mac-side change since MLOOP47), `scripts/mac/picture_probe.py --rounds 3` went from 33/33
+    hits (3 not_found) at MLOOP47 to **11 hits of 12 taps, 24 not_found** on the Practice Phone
+    Settings surface now; the 12-target grid is still 36/36 (median 1193 ms). A direct check on the
+    same 360x720 Settings screenshot found 10 of 12 (the 2 misses were the below-the-fold rows, so
+    genuinely absent), and single calls returned `{"not_found": true}` for `Bluetooth` one time and
+    `{"x": 95, "y": 138}` for `Wi-Fi` another — the model answer is intermittent. One ledger row
+    hit `completion_tokens=900` (max_tokens) with no JSON. Suggest in `_ask`: retry once (same size
+    or half size) when the parsed answer is `{"not_found": true}` and the deadline allows, and/or
+    a one-line reminder in `LOCATE_SYSTEM` that visible text labels count as the target. Meanwhile
+    the Mac probe reports the misses as they are.
