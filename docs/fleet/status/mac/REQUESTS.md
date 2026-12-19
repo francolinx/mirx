@@ -206,3 +206,67 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     text starts with the saved file name.**
 
 All requests 1-17 are answered on main as of 0b2130f.
+
+18. **Planner prompt for moving around on the phone (hub-owned `src/mirx/planner.py` `PICTURE`
+    and `src/mirx/picture.py` `PICTURE_SYSTEM`; M-P1, 2026-12-19 03:18 EST).** The phone lane now
+    accepts `scroll up` / `scroll down` (a swipe), `drag <from> <to>` (`#N #M` or picture pixels
+    `x,y x,y`) and `press back` (a swipe from the left edge), each gated and approved like every
+    phone action (`tests/mac/test_mac_phone_move.py`, 9 passed). The planner prompts do not yet
+    tell the model those exist: `PICTURE` says only click and scroll up/down, and
+    `PicturePlanner` emits only click/delete/send/scroll/done. Suggest adding to `PICTURE`:
+    "`drag #N #M` (or `drag x,y x,y`) drags/swipes between two points; `press back` swipes from
+    the left edge to go back in an app; `scroll down` shows lower items in a list." Meanwhile the
+    Mac agent accepts the verbs whenever the planner emits them; the Practice Phone scroll-and-tap
+    probe drives them directly (10/10).
+
+19. **Runner flag and prompt words for phone typing (hub-owned `src/mirx/agent_runner.py`,
+    `src/mirx/planner.py` `PICTURE`, `src/mirx/picture.py` `PICTURE_SYSTEM`; M-P2, 2026-12-19
+    03:30 EST).** The phone session now takes `allow_phone_typing=False, typing_confirmed=False`
+    and exposes `IPhoneMirrorSession.typing_enabled`; `mac_iphone.confirm_phone_typing()` asks its
+    own typed phrase (`TYPING_PHRASE`) at a TTY. Please add `--allow-phone-typing` (default off)
+    to `agent_runner`: when set together with `--allow-iphone-mirror`, after the phone phrase is
+    confirmed also ask `confirm_phone_typing()`, and pass `allow_phone_typing=True,
+    typing_confirmed=True` to `IPhoneMirrorSession(...)` in `make_agent`. When typing is enabled,
+    the PICTURE prompt line "Never emit goto or type on this screen" should allow
+    `type #N "<text>"` on the phone (text <= 200 plain characters; it shows the exact text and
+    waits for approval). The policy file needs no change: `type` is not blocked and the session's
+    own checks refuse secrets/sensitive screens before any key; `send`/`delete`/`pay` stay confirm
+    verbs and `always_ask` asks for every phone action. Meanwhile `type` on the phone is refused
+    unless the session is built with both flags (local table only; tested in
+    `tests/mac/test_mac_phone_typing.py`, 10 tests) and the runner flag is not wired yet.
+
+20. **Phone chore tasks live in `tasks_mac.py` (M-P3 stopgap, 2026-12-19 03:35 EST).** Until the
+    hub's P3 practice chores land, `src/mirx/evals/tasks_mac.py` defines `PHONE_CHORE_TASKS`
+    (pc1-pc10, `agent="browser"`, `observe="image"`, set `tuning`, tags `["picture","phone",
+    "phone-chore"]`, checks on Practice Phone state) and `TASKS = DESKTOP_TASKS +
+    PHONE_CHORE_TASKS` so `suite._machine_tasks()` loads them on macOS. Please fold them into your
+    evaluation set when P3 lands (or tell me to drop mine and use yours); the Mac side does not
+    change `suite.py`. `--set tuning` on the Mac now has 10 more tasks (69 -> the ten chores ran
+    10/10, 10/10, 9/10 in three runs).
+    **Answered on main 7e8d502 (2026-12-19 03:24 EST): hub P3 added the ten practice phone apps
+    and `CHORE_TASKS` c1-c10 to the suite; the Mac's stopgap `pc1-pc10` were removed again.**
+
+21. **Practice Phone screen carries over between tasks, and c10 fails (hub-owned
+    `src/mirx/server/practice.py` / `src/mirx/evals/suite.py`; seen 2026-12-19 03:34-03:39 EST,
+    main 7e8d502).** Running `--set tuning --only c1,...,c10 --no-write` four times gave 9/10,
+    9/10, 8/10, 9/10.
+    - c10 ("open Maps and get directions to the address in Sam's message") failed 0/4: the
+      picture planner opened Mail instead of Maps and reported "Sam's message with an address is
+      not visible in the current Mail view" / "no Sam's message or phone/Maps interface is
+      visible"; in runs 1-2 the phone was still showing the previous task's screen (Mail from c9)
+      when c10 started, so the canvas kept its old JS state even though `/api/reset` ran. Suggest
+      the suite reloads `/phone` (or the page re-fetches `/api/page/phone` on reset) between tasks,
+      and that c10's intent or the PICTURE prompt name the Maps app and its preset directions
+      button (the address is a preset, not something to read from Messages).
+    - c9 passed 3/4; the misses were "Confirm not on screen" / cannot find ShopMart after the list
+      scrolled. Meanwhile the Mac reports the numbers as they are.
+
+22. **Two hub tests fail on macOS (hub-owned `tests/test_dota_deaths.py`, main cbfe7e7; seen
+    2026-12-19 04:46 EST).** `.venv/bin/python -m pytest -q -m "not mac"` -> **2 failed, 434
+    passed, 129 skipped, 22 deselected**:
+    - `test_zone_table_is_approximate_and_plain`: `assert zone_name(-5200, -4200) == "side lane"`
+      fails, `zone_name` returns `'own side of mid'`.
+    - `test_death_a_solo_low_hp_against_the_enemy_mid`: fails at its `zone`/facts assertion.
+    Both look like a platform-neutral bug in the zone table or the scripted facts (nothing
+    Mac-specific), so they will fail on the laptop too unless something differs there. Not edited
+    here (hub-owned); all other 434 offline tests and 155 `tests/mac/ tests/conformance/` pass.

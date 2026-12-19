@@ -40,6 +40,8 @@ _SHIFTED = {"+": "=", "*": "8", "(": "9", ")": "0", "%": "5", "_": "-", ":": ";"
 MIRX_EVENT_TAG = 0x4D495258          # "MIRX"
 SOURCE_USER_DATA_FIELD = 42          # kCGEventSourceUserData
 DEFAULT_HOLD_MS = 60
+DEFAULT_DRAG_STEPS = 12
+DEFAULT_DRAG_STEP_MS = 12
 
 
 def front_refusal(*, owned: bool, pid: int, front_pid: int | None) -> str | None:
@@ -66,6 +68,17 @@ def hardware_click_refusal(*, owned: bool, pid: int, front_pid: int | None, x: f
     if not (wx <= float(x) <= wx + ww and wy <= float(y) <= wy + wh):
         return "the point is outside the owned window's frame"
     return None
+
+
+def hardware_drag_refusal(*, owned: bool, pid: int, front_pid: int | None, x1: float, y1: float,
+                          x2: float, y2: float,
+                          frame: tuple[float, float, float, float] | None) -> str | None:
+    """Why a hardware-level drag/swipe must be refused, or None. Both endpoints must be inside the
+    owned window's frame, on an owned window whose app is the front app."""
+    reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=front_pid, x=x1, y=y1, frame=frame)
+    if reason is not None:
+        return reason
+    return hardware_click_refusal(owned=owned, pid=pid, front_pid=front_pid, x=x2, y=y2, frame=frame)
 
 
 def text_key(ch: str) -> tuple[int, int] | None:
@@ -416,6 +429,56 @@ class PyObjCBackend:
         Q.CGEventPost(tap, down)
         time.sleep(max(0.0, hold_ms / 1000.0))
         up = make(Q.kCGEventLeftMouseUp)        # built after the hold: its timestamp is now
+        if up is not None:
+            Q.CGEventPost(tap, up)
+
+    def hardware_drag(self, pid: int, x1: float, y1: float, x2: float, y2: float, *, frame=None,
+                      owned: bool = True, hold_ms: int = DEFAULT_HOLD_MS,
+                      steps: int = DEFAULT_DRAG_STEPS, step_ms: int = DEFAULT_DRAG_STEP_MS) -> None:
+        """M-P1: a hardware-level drag/swipe from (x1, y1) to (x2, y2) at kCGHIDEventTap.
+
+        Same refusal table as hardware_click, checked for BOTH endpoints: owned window, the owned
+        app is the front app (activate and retry briefly like the click), both points inside the
+        frame. Posts move, press, hold, dragged steps, a short hold at the end, release; every
+        event carries MIRX_EVENT_TAG."""
+        reason = hardware_drag_refusal(owned=owned, pid=pid, front_pid=self.front_pid(),
+                                       x1=x1, y1=y1, x2=x2, y2=y2, frame=frame)
+        if reason == "the owned app is not the front app":
+            end = time.time() + 1.5
+            while time.time() < end and self.front_pid() != int(pid):
+                self.activate(pid)
+                time.sleep(0.05)
+            reason = hardware_drag_refusal(owned=owned, pid=pid, front_pid=self.front_pid(),
+                                           x1=x1, y1=y1, x2=x2, y2=y2, frame=frame)
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        Q = self.Q
+        tap = Q.kCGHIDEventTap
+        button = Q.kCGMouseButtonLeft
+
+        def make(kind, x, y):
+            ev = Q.CGEventCreateMouseEvent(None, kind, (float(x), float(y)), button)
+            self._tag(ev)
+            return ev
+
+        move = make(Q.kCGEventMouseMoved, x1, y1)
+        if move is not None:
+            Q.CGEventPost(tap, move)
+        time.sleep(0.01)
+        down = make(Q.kCGEventLeftMouseDown, x1, y1)
+        if down is None:
+            raise RuntimeError("refused: could not build the mouse-down event")
+        Q.CGEventPost(tap, down)
+        time.sleep(max(0.0, hold_ms / 1000.0))
+        n = max(1, int(steps))
+        for i in range(1, n + 1):
+            ev = make(Q.kCGEventLeftMouseDragged, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
+            if ev is not None:
+                Q.CGEventPost(tap, ev)
+            if step_ms:
+                time.sleep(step_ms / 1000.0)
+        time.sleep(max(0.0, hold_ms / 1000.0))
+        up = make(Q.kCGEventLeftMouseUp, x2, y2)        # built after the hold: its timestamp is now
         if up is not None:
             Q.CGEventPost(tap, up)
 

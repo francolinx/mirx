@@ -47,13 +47,14 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
     from mirx.agents import mac_ax as AX
     from mirx.agents import mac_iphone as I
 
-    WHITE, BLACK = tiny_png((255, 255, 255)), tiny_png((0, 0, 0))
+    WHITE, BLACK, GREY = tiny_png((255, 255, 255)), tiny_png((0, 0, 0)), tiny_png((128, 128, 128))
 
     class FakePhoneBackend:
         def __init__(self):
             self.state = "home"
             self.keys = []
             self.clicks = []
+            self.drags = []
             self.pending = 0
 
         def cg_windows(self, pid=None):
@@ -64,7 +65,7 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
             return I.IPHONE_BUNDLE_ID if pid == 777 else ""
 
         def capture_window(self, wid):
-            return WHITE if self.state == "home" else BLACK
+            return {"home": WHITE, "weather": BLACK, "scrolled": GREY}.get(self.state, BLACK)
 
         def front_pid(self):
             return 777
@@ -75,6 +76,10 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
         def hardware_click(self, pid, x, y, **kw):
             self.clicks.append((pid, x, y))
             self.state = "clock"
+
+        def hardware_drag(self, pid, x1, y1, x2, y2, **kw):
+            self.drags.append((pid, x1, y1, x2, y2))
+            self.state = "scrolled"                  # the swipe moved the list: the picture changes
 
         def hardware_key(self, pid, keycode, flags=0, **kw):
             self.keys.append((keycode, flags))
@@ -132,4 +137,5 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["iphone_first_contact.py", "--allow-iphone-mirror"])
     assert mod.main() == 0
     assert len(backend.clicks) == 5                      # five taps
+    assert len(backend.drags) == 1                       # one approved swipe (scroll down)
     assert any(k[0] == AX.KEYCODES["3"] for k in backend.keys)
