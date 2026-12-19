@@ -232,6 +232,7 @@ class Runner:
         self._stop = False
         self.takeover = None                    # E1: TakeoverWatch when wired in (see loop)
         self._screen = None                      # I1: LiveScreenSender while a cockpit watches this machine
+        self.deck = None                         # N13: story-card cue sheet, kept plans and the stamp window
         self._early_obs: dict | None = None      # observation captured while idle (level 3+)
         self._early_obs_at: float | None = None
         self._prepared: dict | None = None       # B1: read-only work done during speech
@@ -260,7 +261,7 @@ class Runner:
         norm = normalise_text(text)
         if not norm or self.agent is None or self.router is None or self.policy is None:
             return
-        if grammar.instant(norm) is not None or grammar.draw_request(norm):
+        if grammar.instant(norm) is not None or grammar.draw_request(norm) or grammar.story_request(norm):
             return
         try:
             obs = self.agent.observe()
@@ -286,6 +287,36 @@ class Runner:
         if first:
             self._prepared = {"text": norm, "fingerprint": screen_fingerprint(obs), "first": first,
                               "time": time.time()}
+
+    def _stamp_card(self, card_ctx: dict, tid: str, out: dict | None, pending: list[dict]) -> None:
+        """N13: every finished card carries its own true numbers (live or replay, strokes, seconds,
+        served model) in a narrow Mirx window directly under Paint. The stamp cannot be switched off."""
+        from .story import stamp_line
+        t_last = time.time()
+        planner = card_ctx["planner"]
+        strokes = planner.parser.strokes if getattr(planner, "parser", None) is not None else 0
+        paused = bool(out and out.get("state") == "paused_by_user")
+        if paused or (strokes == 0 and not (out and out.get("success"))):
+            return                       # stopped or nothing drawn: the card is not finished
+        served = ""
+        try:
+            from .ledger import read as read_ledger
+            plan_rows = [r for r in read_ledger(self.ledger_path)
+                         if r.get("task_id") == tid and r.get("kind") == "plan"]
+            served = (plan_rows[-1].get("served_model") or "") if plan_rows else ""
+        except Exception:  # noqa: BLE001 - the served model is part of the stamp when it is known
+            pass
+        text = stamp_line(not card_ctx["replay"], strokes, t_last - card_ctx["t_req"], served)
+        try:
+            from .agents.windows_capture import window_rect
+            rect = window_rect(card_ctx["setup"]["hwnd"]) or (0, 0, 420, 300)
+        except Exception:  # noqa: BLE001
+            rect = (0, 0, 420, 300)
+        card_ctx["deck"].stamp(text, rect[0], rect[1] + rect[3] + 2, min(rect[2], 420))
+        card_ctx["deck"].save_last_plan(card_ctx["card"]["id"], planner.plan)
+        card_ctx["deck"].set_last(card_ctx["card"]["id"])
+        pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": "stamp",
+                        "gate": "allow", "note": text})
 
     def run_one(self, task: dict, prepared: dict | None = None) -> dict:
         tid = task["id"]
@@ -326,15 +357,21 @@ class Runner:
 
         intent = task["intent"]
         drawing = False
+        card_ctx = None
         what = grammar.draw_request(intent)
-        if what and self.kind == "windows" and hasattr(self.agent, "draw_setup"):
-            # N12: `draw "<what>"` routes to the one-plan picture planner when the owned front app is Paint
+        story = grammar.story_request(intent)
+        if (what or story) and self.kind == "windows" and hasattr(self.agent, "draw_setup"):
+            # N12/N13: `draw "<what>"` and story-card intents route to the one-plan planner when the
+            # owned front app is Paint
             try:
                 setup = self.agent.draw_setup()
             except Exception:  # noqa: BLE001 - no Paint in front: fall through to the ordinary planner
                 setup = None
             if setup:
-                drawing = True
+                if what:
+                    drawing = True
+                else:
+                    card_ctx = {"story": story, "setup": setup, "planner": None, "card": None, "replay": False}
         early_obs, early_at = (self._early_obs, self._early_obs_at) if fa_level() >= 3 else (None, None)
         self._early_obs = None             # one task only: never reuse an old observation
         if early_obs is None and not drawing and hasattr(self.agent, "reset"):
@@ -342,7 +379,56 @@ class Runner:
         led = Ledger(self.ledger_path, machine=self.name, on_row=on_step)
         self.router.ledger = led           # planner and decider rows stream back too
         desktop = self.kind if self.kind in ("windows", "mac", "linux") else "windows"
-        if drawing:
+        if card_ctx is not None:
+            from .story import (CardDeck, CardPlanner, FixedPlanner, SheetError, card_by_id, next_card,
+                                stroke_title)
+            if self.deck is None:
+                self.deck = CardDeck(self.runs)
+            deck = card_ctx["deck"] = self.deck
+            action, cid = card_ctx["story"]
+            setup = card_ctx["setup"]
+            self.agent.draw_canvas = setup["canvas"]
+            self.agent._draw_hwnd = setup["hwnd"]
+            drawing = True
+            if action == "clear":
+                deck.kill_stamp()
+                planner = FixedPlanner(['done "card cleared"'])
+            elif action == "keep":
+                ok = deck.keep(cid)
+                planner = FixedPlanner([f'done "kept card {cid}"' if ok else
+                                        f'done "cannot: nothing drawn for card {cid} to keep"'])
+            else:
+                card, err = None, None
+                try:
+                    cards = deck.cards()
+                    if action == "next":
+                        card = next_card(cards, deck.last_id())
+                        if card is None:
+                            err = "no more cards in the cue sheet" if cards else "no cue sheet at config/story_cards.toml"
+                    else:
+                        card = card_by_id(cards, cid)
+                        if card is None:
+                            err = f"no card {cid} in the cue sheet"
+                    if card is not None:
+                        stroke_title(card)          # refuses a title that cannot be drawn in block capitals
+                except SheetError as exc:
+                    err = str(exc)
+                if err:
+                    planner = FixedPlanner([f'done "cannot: {re.sub(chr(34), chr(39), err)}"'])
+                else:
+                    kept = deck.kept_plan(card["id"]) if action == "card" else None
+                    deck.kill_stamp()
+                    planner = CardPlanner(self.router, card, canvas_size=setup["canvas"][2:],
+                                          colours=setup["colours"], task_id=tid,
+                                          replay_lines=kept, stop_check=lambda: self.client.task_stopped(tid))
+                    card_ctx.update({"card": card, "replay": kept is not None, "t_req": time.time()})
+                    try:
+                        self.agent.clear_canvas()       # one card: clear the canvas first
+                    except Exception as exc:  # noqa: BLE001 - never draw on an unclear canvas
+                        planner = FixedPlanner([f'done "cannot: could not clear the canvas ({type(exc).__name__})"'])
+                        card_ctx["card"] = None
+            card_ctx["planner"] = planner
+        elif drawing:
             from .draw import DrawPlanner
             self.agent.draw_canvas = setup["canvas"]
             self.agent._draw_hwnd = setup["hwnd"]
@@ -366,6 +452,7 @@ class Runner:
             pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": intent,
                             "gate": "allow", "note": "live picture tap"})
         live = None if drawing else (self.agent.start_live(task_id=tid) if hasattr(self.agent, "start_live") else None)
+        out = None
         try:
             out = run_task(intent, self.agent, planner, self.policy, led, store=None if drawing else self.store,
                            approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
@@ -375,6 +462,8 @@ class Runner:
                            replay_filter=replay_allowed_in_real if self.real else None,
                            takeover=self.takeover, prepared=prepared)
         finally:
+            if card_ctx is not None and card_ctx.get("card") is not None and card_ctx.get("planner") is not None:
+                self._stamp_card(card_ctx, tid, out, pending)
             if drawing:
                 self.agent.draw_canvas = None
                 self.agent._draw_hwnd = None
