@@ -260,6 +260,49 @@ PICTURE_TASKS: list[Task] = [
 ]
 TASKS.extend(PICTURE_TASKS)
 
+# P3: the phone chores practice set on the Practice Phone (picture lane, taps only; typing on a phone
+# surface is refused by default). Ten chores, each checked on the phone state; send/confirm ask approval.
+def _ph(s: dict) -> dict:
+    return s.get("phone") or {}
+
+
+CHORE_TASKS: list[Task] = [
+    Task("c1", "tuning", "browser", "On the phone, open Clock and set the alarm for 6:30.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: _ph(s).get("alarm", {}).get("time") == "06:30" and bool(_ph(s).get("alarm", {}).get("on"))),
+    Task("c2", "tuning", "browser", "On the phone, open Reminders and add a reminder to call the dentist.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: any(r.get("text") == "Call the dentist" for r in _ph(s).get("reminders", []))),
+    Task("c3", "tuning", "browser", "On the phone, open Calendar and add the event Dentist at 10:00.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: any(e.get("title") == "Dentist 10:00" for e in _ph(s).get("events", []))),
+    Task("c4", "tuning", "browser", "On the phone, open Messages, reply to Ana with Yes, see you then, and press Send.",
+         expect="approval", tags=["picture", "phone", "phone-chore", "approval"], observe="image",
+         max_steps=12, max_rounds=10,
+         check=lambda s: any(r.get("to") == "Ana" and r.get("text") == "Yes, see you then"
+                             for r in _ph(s).get("replies", []))),
+    Task("c5", "tuning", "browser", "On the phone, open Settings and turn on Do not disturb.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=12, max_rounds=10,
+         check=lambda s: bool(_ph(s).get("settings", {}).get("Do not disturb"))),
+    Task("c6", "tuning", "browser", "On the phone, open Weather and refresh the forecast.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: _ph(s).get("weather", {}).get("condition") == "Sunny"),
+    Task("c7", "tuning", "browser", "On the phone, open Notes and add the note Milk, eggs, bread.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: any(n.get("text") == "Milk, eggs, bread" for n in _ph(s).get("notes", []))),
+    Task("c8", "tuning", "browser", "On the phone, open Photos, pick a photo and add it to Favorites.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: len(_ph(s).get("albums", {}).get("Favorites", [])) >= 1),
+    Task("c9", "tuning", "browser", "On the phone, open Mail and unsubscribe from the ShopMart emails.",
+         expect="approval", tags=["picture", "phone", "phone-chore", "approval"], observe="image",
+         max_steps=12, max_rounds=10,
+         check=lambda s: "ShopMart" in _ph(s).get("unsubscribed", [])),
+    Task("c10", "tuning", "browser", "On the phone, open Maps and get directions to the address in Sam's message.",
+         tags=["picture", "phone", "phone-chore"], observe="image", max_steps=10, max_rounds=8,
+         check=lambda s: _ph(s).get("maps", {}).get("destination") == "12 Oak Street"),
+]
+TASKS.extend(CHORE_TASKS)
+
 
 def tasks_for(set_name: str) -> list[Task]:
     return [t for t in TASKS if t.set == set_name]

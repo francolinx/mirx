@@ -37,6 +37,27 @@ ROOT = Path(__file__).resolve().parents[2]
 REAL_PHRASE = "I AM AT THE KEYBOARD"
 
 
+PHONE_TYPING_PHRASE = "ALLOW PHONE TYPING"
+
+
+def confirm_phone_typing(input_fn=None, print_fn=print, is_tty=None) -> bool:
+    """P3: --allow-phone-typing is off by default (typing on a phone surface is refused). Turning it on
+    needs a person at the keyboard to type the exact phrase; an unattended run cannot."""
+    import sys
+    is_tty = sys.stdin.isatty() if is_tty is None else is_tty
+    if not is_tty:
+        print_fn("refused: --allow-phone-typing needs a person at the keyboard (no interactive console here).")
+        return False
+    input_fn = input_fn or input
+    print_fn("PHONE TYPING: Mirx may now type on a phone surface. Sending, paying and deleting still ask for approval; "
+             "banking, wallet, password and payment apps stay refused.")
+    try:
+        typed = input_fn(f"Type exactly '{PHONE_TYPING_PHRASE}' to continue: ")
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return typed.strip() == PHONE_TYPING_PHRASE
+
+
 def confirm_real(input_fn=None, print_fn=print, is_tty=None) -> bool:
     """Real-apps mode (--real) may only be turned on by a person at the keyboard: a TTY is required and
     the exact confirmation phrase must be typed. An unattended run (no console, stdin at EOF) cannot."""
@@ -213,9 +234,10 @@ class Runner:
     def __init__(self, client: DispatcherClient, agent_kind: str, name: str, dry_run: bool = True,
                  router: Router | None = None, runs_dir: Path | None = None, approval_timeout: float = 300.0,
                  agent_factory=None, office_url: str = "http://127.0.0.1:8770", stop_file: str | None = None,
-                 real: bool = False, observe: str = "text"):
+                 real: bool = False, observe: str = "text", allow_phone_typing: bool = False):
         self.client, self.kind, self.name = client, agent_kind, name
         self.real = real
+        self.allow_phone_typing = allow_phone_typing     # P3: off by default; set only by --allow-phone-typing + phrase
         self.observe = observe                           # mac: "text" or "image" (live/picture mode)
         self.dry_run = False if real else dry_run        # real mode never runs dry: it acts, with approvals
         self.agent_factory = agent_factory      # built inside the runner's own thread (Playwright needs it)
@@ -252,6 +274,8 @@ class Runner:
                                           router=self.router, observe=self.observe))
             if hasattr(self.agent, "router") and getattr(self.agent, "router", None) is None:
                 self.agent.router = self.router      # live mode (and picture mode) observe through the runner's router
+        if self.agent is not None:
+            self.agent.allow_phone_typing = bool(self.allow_phone_typing)
 
     def handle_prepare(self, text: str) -> None:
         """Part B1 (eager start): on a stable interim sentence, do the read-only work now. Instant
@@ -291,13 +315,57 @@ class Runner:
     def _stamp_card(self, card_ctx: dict, tid: str, out: dict | None, pending: list[dict]) -> None:
         """N13: every finished card carries its own true numbers (live or replay, strokes, seconds,
         served model) in a narrow Mirx window directly under Paint. The stamp cannot be switched off."""
-        from .story import stamp_line
-        t_last = time.time()
+        from .story import CardPlanner, stamp_line, stroke_title
+        from .paint_art import read_words, words_match
         planner = card_ctx["planner"]
         strokes = planner.parser.strokes if getattr(planner, "parser", None) is not None else 0
         paused = bool(out and out.get("state") == "paused_by_user")
         if paused or strokes == 0 or not (out and out.get("success")):
             return                       # stopped, refused or nothing drawn: not a finished card, no stamp
+        deck = card_ctx["deck"]
+        card = card_ctx["card"]
+        title = stroke_title(card)
+
+        def readback() -> str:
+            png = self.agent.capture_canvas_png() if hasattr(self.agent, "capture_canvas_png") else None
+            return read_words(self.router, png, tid) if png else ""
+
+        # P2: read the title back from the capture; on a mismatch redraw once; still wrong -> no stamp, card fails
+        read = readback()
+        if not words_match(title, read):
+            try:
+                self.agent.clear_canvas()
+            except Exception:  # noqa: BLE001
+                pass
+            planner2 = CardPlanner(self.router, card, canvas_size=card_ctx["setup"]["canvas"][2:],
+                                   colours=card_ctx["setup"]["colours"], task_id=tid,
+                                   replay_lines=planner.replay_lines,
+                                   stop_check=lambda: self.client.task_stopped(tid))
+            if planner.replay_lines is None:
+                card_ctx["replay"] = False
+            led2 = Ledger(self.ledger_path, machine=self.name)
+            self.router.ledger = led2
+            try:
+                out2 = run_task(f'card {card["id"]}', self.agent, planner2, self.policy, led2, dry_run=False,
+                                task_id=tid, max_steps=120, max_rounds=1, takeover=self.takeover)
+            finally:
+                self.router.ledger = Ledger(self.ledger_path, machine=self.name)
+            planner = card_ctx["planner"] = planner2
+            strokes = planner.parser.strokes
+            if out2.get("state") == "paused_by_user" or strokes == 0:
+                return
+            read = readback()
+            if not words_match(title, read):
+                if out is not None:
+                    out["success"] = False
+                    out["state"] = "blocked"
+                    out["blocked"] = f"title read back wrong: expected {title!r}, read {read!r}"
+                pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": "title read-back",
+                                "gate": "block", "note": f"expected {title!r}, read {read!r}; card not stamped"})
+                return
+        pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": "title read-back",
+                        "gate": "allow", "note": f"read {read!r}"})
+        t_last = time.time()             # the seconds include the read-back (and a redraw if one happened)
         served = ""
         try:
             from .ledger import read as read_ledger
@@ -622,9 +690,15 @@ def main() -> None:
     parser.add_argument("--real", action="store_true",
                         help="act on real apps, not the sandbox: needs a person at the keyboard to type the confirmation phrase; "
                              "approvals are always asked and replay is off for anything that sends, deletes or pays")
+    parser.add_argument("--allow-phone-typing", action="store_true",
+                        help="allow `type` on a phone surface (off by default); needs a person at the keyboard to type "
+                             "ALLOW PHONE TYPING; sending, paying and deleting still ask, forbidden apps stay refused")
     args = parser.parse_args()
     if args.real and not confirm_real():
         print("Real mode was not confirmed; nothing was started.", flush=True)
+        raise SystemExit(2)
+    if args.allow_phone_typing and not confirm_phone_typing():
+        print("Phone typing was not confirmed; nothing was started.", flush=True)
         raise SystemExit(2)
     holder: dict = {}
     factory = None
@@ -645,7 +719,7 @@ def main() -> None:
     client = DispatcherClient(args.url, fleet_token())
     runner = Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
                     office_url=args.office_url, stop_file=args.stop_file, real=args.real, observe=args.observe,
-                    agent_factory=factory,
+                    allow_phone_typing=args.allow_phone_typing, agent_factory=factory,
                     **({"runs_dir": Path(args.runs_dir)} if args.runs_dir else {}))
     holder["runner"] = runner
     runner.loop(once=args.once)
