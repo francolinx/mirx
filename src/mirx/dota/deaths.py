@@ -45,6 +45,15 @@ def _franco(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
                 next((r for r in sample.get("team") or [] if r.get("player_id") == 0), {}))
 
 
+def _own_player_id(sample: dict, hero: str = HERO, side: str = "radiant"):
+    """His player slot as the game reports it: his row's player_id, else the post's player_slot."""
+    row = _franco(sample, hero, side)
+    if row.get("player_id") is not None:
+        return row.get("player_id")
+    post = sample.get("player") or {}
+    return ((post.get("player") or {}).get("player_slot") if isinstance(post.get("player"), dict) else 0)
+
+
 def _hero_short(hero: str) -> str:
     return str(hero).replace("npc_dota_hero_", "")
 
@@ -195,10 +204,11 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         tt = int(s["clock"])
         if not (win["start_s"] <= tt <= t):
             continue
+        own_id = _own_player_id(s, hero, side)
         for e in s.get("events") or []:
             if e.get("type") == "purchase":
                 bought.append({"t": tt, "item": e["item"]})
-            elif e.get("type") == "ability_used" and e.get("player_id") == 0:
+            elif e.get("type") == "ability_used" and e.get("player_id") in (own_id, None):
                 used.append({"t": tt, "ability": e["ability"]})
     start = _at(samples, win["start_s"])
     lvl_start = _franco(start, hero, side)["level"] if start else me["level"]

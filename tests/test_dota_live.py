@@ -99,7 +99,8 @@ def _mirror(samples):
         post["hero"]["xpos"], post["hero"]["ypos"] = -post["hero"]["xpos"], -post["hero"]["ypos"]
         post["player"]["team_name"] = "dire"
         post["player"]["player_slot"] = 7
-        out.append({"clock": s["clock"], "player": post, "team": rows, "events": s["events"]})
+        events = [dict(e, player_id=7) if e.get("player_id") == 0 else dict(e) for e in s["events"]]
+        out.append({"clock": s["clock"], "player": post, "team": rows, "events": events})
     return out
 
 
