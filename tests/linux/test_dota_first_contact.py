@@ -1,0 +1,76 @@
+"""Offline tests for scripts/linux/dota_first_contact.py (pure evaluation, no game, no network)."""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "linux"))
+
+import dota_first_contact as fc  # noqa: E402
+
+
+def good_status():
+    return {
+        "age_s": 1.0,
+        "game_state": {"posts": 42, "age_s": 0.4},
+        "bot": {"connected": True, "requests": 18, "requests_per_minute": 17,
+                "last_request_age_s": 1.2,
+                "last_intent_delivered": {"intent": "farm", "seq": 3, "source": "model"},
+                "last_intent_age_s": 2.1},
+    }
+
+
+def test_all_four_pass_when_the_bridge_is_live():
+    checks = fc.evaluate(good_status())
+    assert [c["name"] for c in checks] == ["service up", "game state arriving", "bots asking",
+                                           "intent delivered in the last 10 seconds"]
+    assert all(c["ok"] for c in checks)
+    report = fc.format_report(checks)
+    assert sum(1 for line in report.splitlines() if line.startswith("PASS ")) == 4
+    assert "FAIL" not in report
+    assert "All four checks PASS" in report
+
+
+def test_service_down_fails_all_four_with_the_start_hint():
+    checks = fc.evaluate(None)
+    assert not any(c["ok"] for c in checks)
+    report = fc.format_report(checks)
+    assert report.count("FAIL") == 4
+    assert "Next thing to try: run .venv/bin/python scripts/linux/dota_start.py" in report
+
+
+def test_no_game_state_post_points_at_the_launch_option():
+    st = good_status()
+    st["game_state"] = {"posts": 0, "age_s": None}
+    checks = fc.evaluate(st)
+    assert checks[0]["ok"] and not checks[1]["ok"] and checks[2]["ok"] and checks[3]["ok"]
+    report = fc.format_report(checks)
+    assert "FAIL  game state arriving" in report
+    assert "Next thing to try: add -gamestateintegration" in report
+
+
+def test_bots_not_asking_points_at_local_dev_script_and_console():
+    st = good_status()
+    st["bot"]["connected"] = False
+    st["bot"]["last_request_age_s"] = None
+    checks = fc.evaluate(st)
+    assert not checks[2]["ok"]
+    assert "Local Dev Script" in checks[2]["next"] and "[Mirx]" in checks[2]["next"]
+
+
+def test_stale_intent_fails_delivery_check():
+    st = good_status()
+    st["bot"]["last_intent_age_s"] = 45.0
+    checks = fc.evaluate(st)
+    assert not checks[3]["ok"]
+    assert "Strategy decisions" in checks[3]["next"]
+    st2 = good_status()
+    st2["bot"]["last_intent_delivered"] = None
+    checks2 = fc.evaluate(st2)
+    assert not checks2[3]["ok"] and "no decision delivered" in checks2[3]["detail"]
+
+
+def test_fetch_status_returns_none_when_nothing_is_listening():
+    assert fc.fetch_status("http://127.0.0.1:9", timeout=0.2) is None

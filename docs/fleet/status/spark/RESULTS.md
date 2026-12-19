@@ -1,5 +1,17 @@
 # spark results
 
+## Overnight S-N03: install and first-contact (2026-12-18, spark-23a1)
+
+- `scripts/linux/dota_install.py --check` (read-only, 2026-12-18 23:48 EST): found Dota at
+  `/home/darkstar/snap/steam/common/.local/share/Steam/steamapps/common/dota 2 beta/game/dota`,
+  bots_example present (8 files), bots/ and the GSI cfg not created yet, no token printed.
+- Tests: `tests/linux/test_dota_install.py` (6 passed) against a temporary fake game tree:
+  check read-only, apply/undo with created bots dir, apply/undo preserving a pre-existing bots
+  folder and restoring overwritten files, refusal on missing example bots/game, CLI check.
+  `tests/linux/test_dota_first_contact.py` (6 passed): 4 PASS lines on a live status, hints per
+  failure. Full suite 272 passed, 106 skipped.
+- `--apply` was NOT run on the real game folder (Franco runs it).
+
 ## Overnight S-N01 / S-N02: async Dota bridge (2026-12-18/19, spark-23a1)
 
 - Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`

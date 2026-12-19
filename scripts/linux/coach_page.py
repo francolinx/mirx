@@ -186,6 +186,7 @@ class CoachService:
             "requests": bstats.get("requests", 0),
             "requests_per_minute": bstats.get("requests_per_minute", 0),
             "last_intent_delivered": bstats.get("last_intent_delivered"),
+            "last_intent_age_s": bstats.get("age_s"),
         }
         game_state = {"posts": len(self.store.history), "age_s": self.store.age()}
         with self._lock:

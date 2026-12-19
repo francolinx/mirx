@@ -2,28 +2,32 @@
 
 These are the steps for Franco on the DGX Spark (Linux, user `darkstar`). Nothing here joins public
 matchmaking or plays against people. Mirx never starts Steam or Dota 2; you do, in a **local lobby
-with bots**.
+with bots**. Steps marked **[you]** are the ones only you can do with the game open.
 
-What was tested on 2026-12-18 without the game: the whole loop on the simulator
-(`scripts/linux/dota_sim_e2e.py`, `dota_start.py --sim`), the one-command service, the coach page
-in Playwright, and the **exact install paths** below by listing the installed game files
-(`dota_start.py --check`). What was **not** tested: the Lua files running inside the game and the
-game posting GSI to the receiver, because Mirx never starts Dota. Steps marked **[you]** are the
-ones only you can do with the game open.
+What was tested on 2026-12-18/19 without the game: the whole loop on the simulator
+(`scripts/linux/dota_start.py --sim`, `scripts/linux/dota_sim_e2e.py`), the Lua files in a harness
+with the game's asynchronous request objects on Lua 5.1.5 (`tests/linux/lua_bridge_harness.lua`),
+`dota_install.py --check/--apply/--undo` on a temporary fake game tree, the coach page in
+Playwright, and the install paths below (`dota_start.py --check`). What was **not** tested: the
+Lua files running inside the game and the game posting GSI to the receiver, because Mirx never
+starts Dota.
 
 ## What runs where
 
 | Piece | Address / location | Started by |
 | --- | --- | --- |
-| Receiver + strategist bridge + coach page (one process) | `http://127.0.0.1:8780` | command 1 below |
+| Receiver + strategist bridge + coach page (one process) | `http://127.0.0.1:8780` | step 3 |
 | Coach page (big text to read beside the game) | `http://127.0.0.1:8780/` | open in your browser |
 | GSI receiver the game posts to | `POST http://127.0.0.1:8780/gsi?token=<GSI_TOKEN>` | the game |
-| Bot bridge the bot script asks | `POST http://127.0.0.1:8780/intent`, header `X-Bot-Token` | the bot script |
-| Game State Integration config | `.../dota 2 beta/game/dota/cfg/gamestate_integration/gamestate_integration_mirx.cfg` | you (step 2) |
-| Bot scripts | `.../dota 2 beta/game/dota/scripts/vscripts/bots/` | you (step 3) |
-| Match review (after the match) | writes `runs/dota/match_review_<id>.md` | command 3 below |
+| Bot bridge the bot script asks | `POST http://127.0.0.1:8780/intent` (also `/`), header `X-Bot-Token` or body token | the bot script |
+| Game State Integration config | `.../dota 2 beta/game/dota/cfg/gamestate_integration/gamestate_integration_mirx.cfg` | `dota_install.py --apply` |
+| Bot scripts | `.../dota 2 beta/game/dota/scripts/vscripts/bots/` | `dota_install.py --apply` |
+| First-contact check | `scripts/linux/dota_first_contact.py` | step 5 |
+| Match review (after the match) | writes `runs/dota/match_review_<id>.md` | section 7 |
 
-## 0. Tokens in `.env` (once)
+## Checklist
+
+### 0. Tokens in `.env` (once)
 
 Edit `.env` in the repo root yourself (never paste tokens into a chat, never commit `.env`):
 
@@ -32,172 +36,147 @@ GSI_TOKEN=<a long random string you invent>
 BOT_TOKEN=<another long random string you invent>
 ```
 
-If they are absent the services fall back to the local defaults `mirx-gsi` / `mirx-bot`, which is
-fine on a loopback-only demo but not for anything shared. Mirx never prints a token: every command
-below shows `<GSI_TOKEN>` / `<BOT_TOKEN>` as placeholders.
+If they are absent the services fall back to the loopback defaults `mirx-gsi` / `mirx-bot`.
+Mirx never prints a token: `dota_install.py --apply` writes the real values from `.env` straight
+into the installed files, and every command below shows placeholders only.
 
-## 1. One command that starts everything
+### 1. Steam launch option **[you]**
+
+In Steam: **Library → Dota 2 → right-click → Properties → General → Launch Options**, enter:
+
+```
+-gamestateintegration
+```
+
+Without it the game does not post Game State Integration data at all.
+
+### 2. Install the Mirx files **[you]**
 
 ```
 cd ~/mirx
-.venv/bin/python scripts/linux/dota_start.py
+.venv/bin/python scripts/linux/dota_install.py --check     # read-only: shows paths, changes nothing
+.venv/bin/python scripts/linux/dota_install.py --apply     # copies example bots + Mirx Lua + GSI config
 ```
 
-That one process hosts the GSI receiver, the strategist bridge, the coach-tip poller and the page
-on `127.0.0.1:8780`, and logs every model call to `runs/dota_coach_page.jsonl`. Leave it running
-and open `http://127.0.0.1:8780/` beside the game.
+`--apply` copies Valve's example bots into `.../game/dota/scripts/vscripts/bots/`, writes Mirx's
+`strategy_bridge.lua` (with your `BOT_TOKEN` patched in) and `team_desires.lua` beside them, writes
+`.../game/dota/cfg/gamestate_integration/gamestate_integration_mirx.cfg` with your `GSI_TOKEN`,
+and prints every path it wrote. It also writes `runs/dota_install_manifest.json` in the repo.
+`.venv/bin/python scripts/linux/dota_install.py --undo` removes what `--apply` created (and
+restores any file it replaced).
 
-- Nexus `auto` picks one team intent **every 5 seconds** (`--strategy-interval 5`; change with the
-  flag). Between calls the bridge answers `cached` with the previous intent, so the bot script can
-  ask as often as it likes. Coach tips are at most one every 20 s (`--interval 20`).
-- Without the game, `.venv/bin/python scripts/linux/dota_start.py --sim` plays the whole loop on
-  the simulator (real Nexus calls, simulated bot, simulated GSI posts) and prints PASS/FAIL.
-- `.venv/bin/python scripts/linux/dota_start.py --check` is read-only and prints the exact folders
-  on this machine, what exists, and the copy commands.
-- `.venv/bin/python scripts/linux/dota_start.py --print-config` prints the GSI config text below.
-
-## 2. Game State Integration config file **[you]**
-
-On this Spark Dota 2 is installed through **snap Steam**. `--check` found (2026-12-18):
+On this Spark the game is installed through snap Steam; `--check` finds:
 
 ```
 Steam library:      /home/darkstar/snap/steam/common/.local/share/Steam
-Dota folder:        /home/darkstar/snap/steam/common/.local/share/Steam/steamapps/common/dota 2 beta/game/dota
-GSI cfg folder:     .../game/dota/cfg/gamestate_integration          (does not exist yet; the cfg folder does)
-Bot scripts folder: .../game/dota/scripts/vscripts/bots               (does not exist yet)
-Valve example bots: .../game/dota/scripts/vscripts/bots_example       (present, 8 files)
+Dota folder:        .../steamapps/common/dota 2 beta/game/dota
+GSI cfg folder:     .../game/dota/cfg/gamestate_integration
+Bot scripts folder: .../game/dota/scripts/vscripts/bots
+Valve example bots: .../game/dota/scripts/vscripts/bots_example
 ```
 
-1. Create the folder and the file (exact commands for this Spark):
+If your Dota 2 lives elsewhere, pass `--dota-dir "<that library>/steamapps/common/dota 2 beta/game/dota"`.
 
-   ```
-   D="$HOME/snap/steam/common/.local/share/Steam/steamapps/common/dota 2 beta/game/dota"
-   mkdir -p "$D/cfg/gamestate_integration"
-   ```
+### 3. Start the bridge and open the coach page
 
-   Create `$D/cfg/gamestate_integration/gamestate_integration_mirx.cfg` with the text from
-   `--print-config`, replacing `<GSI_TOKEN>` with the `GSI_TOKEN` value from `.env`:
+```
+.venv/bin/python scripts/linux/dota_start.py
+```
 
-   ```
-   "Mirx Coach"
-   {
-       "uri"       "http://127.0.0.1:8780/gsi?token=<GSI_TOKEN>"
-       "timeout"   "5.0"
-       "buffer"    "0.1"
-       "throttle"  "0.1"
-       "heartbeat" "10.0"
-       "data"
-       {
-           "provider"  "1"
-           "map"       "1"
-           "player"    "1"
-           "hero"      "1"
-           "items"     "1"
-           "abilities" "1"
-           "events"    "1"
-       }
-   }
-   ```
+One process hosts the GSI receiver, the strategist bridge, the coach-tip poller and the page on
+`127.0.0.1:8780`, and logs every model call to `runs/dota_coach_page.jsonl`. Leave it running and
+open `http://127.0.0.1:8780/` in a browser window beside the game.
 
-   If your Dota 2 lives in another Steam library, point the same steps at
-   `<that library>/steamapps/common/dota 2 beta/game/dota`. Valve's Developer Wiki page "Dota 2
-   Game State Integration" answered HTTP 403 from this machine on 2026-12-18; the path above comes
-   from the installed game, not from the wiki. `--check` confirms whether the folder and file exist.
+- Nexus `auto` picks one team intent every 5 seconds (`--strategy-interval 5`) in the background;
+  `/intent` answers at once from the last decision with `seq` and `age_s`.
+- Coach tips are at most one every 20 s (`--interval 20`).
+- Without the game, `.venv/bin/python scripts/linux/dota_start.py --sim` plays the whole loop on
+  the simulator (real Nexus calls, simulated bot, simulated GSI posts) and prints PASS/FAIL.
 
-2. Start Dota 2 normally **[you]**. In the main menu the page should show posts arriving (`posts`
-   on `/status` and in the meta line under the clock). If no posts arrive: check `--check` shows the
-   cfg file as present, check the `uri` line has the real `GSI_TOKEN` and port 8780, and check the
-   coach page is running on 8780 (`curl http://127.0.0.1:8780/status`). The snap-packaged Steam runs
-   Dota in the same network namespace as the desktop, so `127.0.0.1:8780` is reachable from the game;
-   this was not tested with the game open (Mirx never starts Dota).
+### 4. Start a local lobby with bots **[you]**
 
-## 3. Bot scripts **[you]**
+In Dota 2: **Play → Custom Lobby → Create**, then **Edit**:
 
-Valve's bot interface reads Lua bot scripts from the game folder. On this Spark the game ships its
-examples in `.../game/dota/scripts/vscripts/bots_example/` (`team_desires.lua`,
-`mode_defend_ally_generic.lua`, `hero_selection.lua`, ...); the game does not have a `bots/` folder
-yet.
+- **Server Location:** `Local Host`
+- **Fill empty slots with bots:** ticked
+- **Radiant bot script:** `Local Dev Script`
+- **Dire bot script:** `Local Dev Script`
+- **Difficulty:** any except `None`
 
-1. Copy the examples into the custom `bots/` folder and put Mirx's two files there:
+Then start the game. The words **"Local lobby"** / the custom lobby screen stay visible, so the
+recording clearly shows this is bot-only. Keep `http://127.0.0.1:8780/` open beside the game.
 
-   ```
-   D="$HOME/snap/steam/common/.local/share/Steam/steamapps/common/dota 2 beta/game/dota"
-   cp -r "$D/scripts/vscripts/bots_example" "$D/scripts/vscripts/bots"
-   cp ~/mirx/src/mirx/dota/strategy_bridge.lua ~/mirx/src/mirx/dota/team_desires.lua "$D/scripts/vscripts/bots/"
-   ```
+### 5. First contact check **[you]**
 
-   `team_desires.lua` replaces the example file of the same name. It keeps Valve's five desire
-   functions and their return shapes (`UpdatePushLaneDesires`, `UpdateDefendLaneDesires`,
-   `UpdateFarmLaneDesires`, `UpdateRoamDesire`, `UpdateRoshanDesire`) and raises the one the
-   strategist picked:
+With the game running, in a second terminal:
 
-   | Mirx intent | Bot behaviour in `team_desires.lua` |
-   | --- | --- |
-   | `push_lane` | push-lane desires 1.0 on all three lanes |
-   | `defend` | defend-lane desires 1.0 |
-   | `farm` | farm-lane desires 1.0 |
-   | `group` | roam desire 1.0 |
-   | `retreat` | push/roam/Roshan 0.0, farm 0.8, defend 0.5 (the bot script's own retreat logic takes over) |
-   | `attempt_objective` | Roshan desire 1.0 |
+```
+cd ~/mirx
+.venv/bin/python scripts/linux/dota_first_contact.py
+```
 
-2. `strategy_bridge.lua` posts a compact state to `http://127.0.0.1:8780/intent` every 5 s of game
-   time and reads one intent back; unknown, invalid or late answers keep the previous intent
-   (`farm` at start). Its getters are guarded with `pcall` and follow the Valve bot API used by the
-   examples (`GetBot()`, `GetTeam()`, `GetTeamMember()`, `GetGameTime()`).
-   - **Token:** the file has `local BRIDGE_TOKEN = "mirx-bot"`. If you changed `BOT_TOKEN` in
-     `.env`, paste the same value there (the file is in your game folder, outside the repo).
-   - **HTTP helper:** Valve's example bot scripts ship no HTTP function. `strategy_bridge.lua`'s
-     `transport()` uses a global `HTTPRequest(url, "POST", body, headers)` if your bot script
-     provides one.
-   - **File fallback:** if `HTTPRequest` is missing or returns nil, `strategy_bridge.lua` reads
-     `INTENT_FILE` (near the top of the file, default `/home/darkstar/mirx/runs/dota_intent.json`)
-     with `io.open`. The coach page (`dota_start.py`) rewrites that file atomically on every
-     strategy decision with `{"intent", "clock", "at", "source"}`; override the path with
-     `MIRX_DOTA_INTENT_FILE` for the coach page and `INTENT_FILE` in the Lua if the repo lives
-     elsewhere. If the game's Lua has no `io` or cannot read the file, the bots keep the previous
-     intent (`farm` at start). Whether the game process may read that path is untested; check the
-     coach page: a decision changing there is not proof the bot saw it, so watch the bots.
-   - Adapt the marked `[ADAPT]` functions (`build_state`, `transport`) to your bot script's own
-     getters and HTTP helper if it has them.
-   - **Clock:** the posted state clock and the 5 s rate limit use `GetGameTime()`, else the bot's
-     own `GetBot():GetGameTime()`, else `os.time()`.
-   - Offline checks on 2026-12-18: the harness `tests/linux/lua_bridge_harness.lua` ran both files
-     on Lua 5.4 and on Lua 5.1.5 (the game's Lua version; built from source in a scratch folder on
-     this Spark) with the Valve API functions stubbed and a fake `HTTPRequest` (12 HTTP calls checked:
-     state JSON, every intent's desires, cached answers, unknown answer, nil/error HTTP, missing
-     getters, the intent-file fallback, a missing file, a sandbox without `io` and the bot-clock
-     rate limit). They have **not** been run inside the game (Mirx never starts Dota 2).
+It prints one PASS or FAIL line each, and the next thing to try after a FAIL:
 
-3. The scripted bots keep doing movement, last-hitting and spells; the model only chooses one team
-   intent every few seconds. The Lua files are never executed by Mirx.
+```
+PASS  service up — coach page answered on /status
+PASS  game state arriving — posts 42, last 0.4 s ago
+PASS  bots asking — 18 requests, last 1.2 s ago, 17 req/min
+PASS  intent delivered in the last 10 seconds — farm (seq 3, model) 2.1 s ago
+```
 
-## 4. Start a local lobby with bots **[you]**
+Within ten seconds of the horn the coach page shows three things: **Game state** posts arriving,
+**Bots** connected with requests/min and the last intent delivered, and the **Current team intent**.
+In team chat the first bot says `Mirx: <intent>` when the intent changes (at most once every 20 s),
+and the Dota console shows lines starting with `[Mirx]` for every decision.
 
-In Dota 2: **Play → Local Lobby** (or a bot match in a private lobby), add bots, start. Before you
-record, make sure the words **"Local lobby, Valve bot interface"** are on screen — the lobby screen
-and the in-game top bar show the lobby type; keep that visible in the recording so the demo is
-clearly bot-only.
+## Symptoms
 
-Open `http://127.0.0.1:8780/` in a browser window next to the game. It shows, in large type:
+| What you see | Likely cause | What to do |
+| --- | --- | --- |
+| No game-state posts (page Game state stays "posts 0", `dota_first_contact.py` FAILs line 2) | Steam launch option missing, or the GSI config file is absent / has the wrong token | Add `-gamestateintegration` to Dota 2's Steam launch options; run `dota_install.py --check` to confirm the cfg file is present; rerun `dota_install.py --apply` if the token changed; restart Dota 2 |
+| Bots never ask (page Bots "not connected", FAIL line 3) | Bot script not loaded (lobby bot script not "Local Dev Script" or `bots/` folder incomplete) | In lobby Edit set both teams to `Local Dev Script`; run `dota_install.py --check`; in the Dota console look for lines starting with `[Mirx]` and paste them to the Spark builder |
+| Bots ask but nothing changes on the map (Bots connected, intent changes, game looks the same) | Team desires not reaching Valve's default bots | Next step is the stronger mode-desire files (S-N07, shipped off until Saturday shows whether they are needed); tell the Spark builder |
+| Bots ask but no `[Mirx]` console line appears | Reply not accepted (token mismatch, or the request object returned non-200) | Rerun `dota_install.py --apply` so the bot token matches `.env`; check the page's Strategy decisions table |
 
-- the latest coach tip (text only, no voice),
-- **the current team intent** (what the bots are playing),
-- **the game clock**,
-- **how fast each decision came back**: last and median latency in seconds, and a "Strategy
-  decisions" table with one row per call (clock, strategy, source, came back in seconds, served
-  model),
-- the model calls table: served model, tokens, cost and milliseconds per call.
+## What the bot script does
 
-Checked in Playwright on 2026-12-18 against the running service with the simulator (screenshot
-`runs/coach_page_decisions.png`, `/status` in `runs/coach_page_status.json`): intent `retreat`,
-clock 13:30, "Decision speed 0.90 s / 0.91 s", 4 strategy decisions at 0.90-1.20 s each.
+- `strategy_bridge.lua` uses the request object Valve's bot script machine actually has:
+  `CreateRemoteHTTPRequest("http://127.0.0.1:8780/intent")` when present, otherwise
+  `CreateHTTPRequest(":8780")`. It sets the `X-Bot-Token` header and the raw JSON body (which also
+  carries the token), sends asynchronously and never blocks the game thread.
+- One request is in flight at a time. If no callback arrives after 3 seconds of game time the
+  request is abandoned and the next one may go out; a late callback is ignored. A reply with a
+  status other than 200, a broken body, an unknown intent or a `seq` not newer than the last one is
+  ignored, and the bots keep their previous intent (`farm` at start).
+- The state comes from real Valve bot API names only (`DotaTime`, `GameTime`, `RealTime`,
+  `GetTeamPlayers`, `IsHeroAlive`, `GetHeroLevel`, `GetHeroKills`, `GetTower`, `GetBarracks`,
+  `GetLaneFrontAmount`, `GetRoshanKillTime`), each inside `pcall`.
+- `team_desires.lua` replaces the example file of the same name and maps each intent:
 
-Tips come from `mirx.dota.coach.LiveCoach` on key events (death, gold swing ≥ 500, item completed)
-or every N posts, at most one every 20 seconds with `--interval 20`. Every tip is checked against
-the facts in code; a tip that names a hero, item or number not in the facts is dropped and counted
-in the ledger (see `runs/dota_spark.json` for the measured rejection rate).
+| Mirx intent | Bot behaviour in `team_desires.lua` |
+| --- | --- |
+| `push_lane` | push-lane desires 1.0 on all three lanes |
+| `defend` | defend-lane desires 1.0 |
+| `farm` | farm-lane desires 1.0 |
+| `group` | roam desire 1.0 |
+| `retreat` | push/roam/Roshan 0.0, farm 0.8, defend 0.1 |
+| `attempt_objective` | Roshan desire 1.0 |
 
-## 5. After the match: review (command 3)
+- Offline checks on 2026-12-18/19: `tests/linux/lua_bridge_harness.lua` ran both files on Lua
+  5.1.5 (the game's Lua version) with fake asynchronous request objects whose callbacks fire on a
+  later tick: callback never comes, late callback, non-200, broken body, plain-string body,
+  neither request function, `CreateRemoteHTTPRequest` nil/throws, missing getters, clock
+  fallbacks, team chat rate limit, and a 300-step random callback-timing fuzz. They have **not**
+  been run inside the game.
+
+## 6. Voice captain on the coach page
+
+The coach page has a microphone button and a text box. Say or type "push mid", "defend", "group
+up", "go Roshan", "back" or "farm": it maps with no model call to one of the six intents and
+overrides Nexus for 45 seconds, then Nexus takes over again. The page shows who is deciding
+(you or Nexus) and the seconds left, and every override is logged to `runs/dota_overrides.jsonl`.
+
+## 7. After the match: review
 
 With the match id from OpenDota (a finished public match you played or watched):
 
@@ -205,7 +184,9 @@ With the match id from OpenDota (a finished public match you played or watched):
 .venv/bin/python -m mirx.dota.review --match samples/match_9149377385.json --out runs/dota/match_review_9149377385.md
 ```
 
-The review is checked by the same fact validator; a rejected review is not shown.
+The review is checked by the same fact validator; a rejected review is not shown. Game memory
+(`runs/dota/<match>/events.jsonl`) records items gained/lost, kills, deaths, gold and experience
+each minute, ability levels and buybacks for both one-player and ten-player (spectator) GSI posts.
 
 ## Rules
 

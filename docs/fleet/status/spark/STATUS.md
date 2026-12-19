@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S-N01/S-N02 (see git log)
+last_commit: S-N03 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 260 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 272 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,11 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S-N03: `scripts/linux/dota_install.py` (`--check` read-only, `--apply`, `--undo` with manifest
+  and backups), `scripts/linux/dota_first_contact.py` (4 PASS/FAIL lines + next hint),
+  `docs/SETUP_DOTA.md` rewritten as a numbered checklist with a symptoms table; tests 12 passed;
+  full suite 272 passed, 106 skipped.
 
 - S-N01/S-N02: `strategy_bridge.lua` rewritten for the game's asynchronous request objects
   (`CreateRemoteHTTPRequest` / `CreateHTTPRequest(":8780")`, one in flight, 3 s game-time timeout,
