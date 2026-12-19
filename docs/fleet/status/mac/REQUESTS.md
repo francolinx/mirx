@@ -137,3 +137,10 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     picture_mode — and the `if agent_cls is WindowsAgent:` line added in d7323fb is still there
     (UnboundLocalError for every Mac task, item 11). It looks like those edits were not committed to
     main. Please commit them; Mac tuning/held-out stay blocked until then.
+
+13. **Live screen frames on the Mac (part I1, hub-owned `src/mirx/live_screen.py` `capture_for_agent`).**
+    For `MacAgent` it currently falls through to `screen_png()` (the whole display, which can show
+    other windows). `MacAgent.screen_capture_png()` now returns the PNG of the owned window only
+    (same capture as live mode; safe from the sender thread). Suggest in `capture_for_agent`:
+    `if cls == "MacAgent" and hasattr(agent, "screen_capture_png"): return agent.screen_capture_png`
+    (fall back to `screen_png` when it returns None). Offline test in `tests/mac/test_mac_picture.py`.
