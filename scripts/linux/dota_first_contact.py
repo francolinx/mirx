@@ -108,7 +108,7 @@ def team_field_groups(rows: list[dict], side: str | None = None) -> dict[str, bo
 
 
 def live_checks(status: dict | None, samples_growth: int | None = None, first_post_saved: bool = False,
-                recorder_lines: int | None = None) -> list[dict]:
+                recorder_lines: int | None = None, death_page: str | None = None) -> list[dict]:
     """P7 point 9 + S-P10: the live-match lines (PASS, FAIL or WARN)."""
     if not isinstance(status, dict):
         return []
@@ -148,10 +148,39 @@ def live_checks(status: dict | None, samples_growth: int | None = None, first_po
          "ok": bool(deaths), "warn": not bool(deaths),
          "detail": (f"shown: newest death at {int(deaths[0].get('death_t', 0)) // 60}:{int(deaths[0].get('death_t', 0)) % 60:02d}"
                     if deaths else "armed, no death yet")},
+        _death_page_check(status, deaths, death_page),
         {"name": "first post saved for the next builder", "ok": first_post_saved, "warn": not first_post_saved,
          "detail": "runs/dota/first_post.json" if first_post_saved else "not saved yet"},
     ]
     return out
+
+
+def _death_page_check(status: dict, deaths: list, death_page: str | None) -> dict:
+    """P6 point 7 / S-P10: the two-minute death test - his death card on /deaths within 10 seconds."""
+    name = "death card on /deaths within 10 s"
+    if not deaths:
+        return {"name": name, "ok": False, "warn": True, "detail": "armed, no death yet"}
+    card = deaths[0]
+    dt = int(card.get("death_t", 0))
+    clock = status.get("clock")
+    secs = None if not isinstance(clock, (int, float)) else round(float(clock) - dt, 1)
+    shown = death_page is not None and (f"death-{card.get('n')}" in death_page or f"Death {card.get('n')} " in death_page)
+    ok = shown and secs is not None and 0 <= secs <= 10
+    if shown and secs is not None:
+        detail = f"card for the death at {dt // 60}:{dt % 60:02d} on /deaths, {secs} s after the death"
+    elif shown:
+        detail = f"card for the death at {dt // 60}:{dt % 60:02d} on /deaths"
+    else:
+        detail = f"death at {dt // 60}:{dt % 60:02d} but no card on /deaths yet"
+    return {"name": name, "ok": ok, "warn": False, "detail": detail}
+
+
+def _death_page_html(url: str) -> str | None:
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/deaths", timeout=5) as r:
+            return r.read().decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _samples_now(url: str) -> int | None:
@@ -198,8 +227,9 @@ def main() -> int:
                 recorder_lines = sum(1 for _ in sample_file.open(encoding="utf-8"))
             except OSError:
                 recorder_lines = None
+    death_page = _death_page_html(args.url) if status is not None and status.get("deaths") else None
     checks += live_checks(status, growth, (ROOT / "runs" / "dota" / "first_post.json").exists(),
-                          recorder_lines)
+                          recorder_lines, death_page)
     print(format_report(checks))
     return 0 if all(c["ok"] or c.get("warn") for c in checks) else 1
 

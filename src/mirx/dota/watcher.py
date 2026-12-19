@@ -53,9 +53,19 @@ def load_timers(path: str | Path | None = None) -> dict:
         return {"enabled": False}
 
 
-def on_enemy_side_of_river(x: float, y: float) -> bool:
-    """Approximate (same table as deaths.zone_name): the mid lane runs along x = y, the river at 0."""
+def on_enemy_side_of_river(x: float, y: float, side: str = "radiant") -> bool:
+    """Approximate (same table as deaths.zone_name): the mid lane runs along x = y, the river at 0.
+    For a Dire player the map is mirrored, so the answer flips."""
+    if str(side).lower() == "dire":
+        x, y = -x, -y
     return (x + y) > 0 and abs(x - y) <= 2400
+
+
+def place_phrase(zone: str) -> str:
+    """P6 point 5: name the place in words, never coordinates."""
+    return {"river": "in the river", "side lane": "in the side lane", "jungle": "in the jungle",
+            "own side of mid": "on your side of mid", "enemy side of mid": "on the enemy side of mid"}.get(
+        zone, "on the map")
 
 
 class Watcher:
@@ -74,16 +84,22 @@ class Watcher:
         self.last_fired[key] = clock
         return True
 
-    def on_table(self, clock: float, rows: list[dict]) -> list[dict]:
+    def on_table(self, clock: float, rows: list[dict], hero: str = HERO, side: str = "radiant") -> list[dict]:
+        from .deaths import zone_name
         alerts: list[dict] = []
-        me = next((r for r in rows if r.get("hero") == HERO or r.get("player_id") == 0), None)
+        side = str(side).lower()
+        enemy_side = "dire" if side == "radiant" else "radiant"
+        me = next((r for r in rows if r.get("hero") == hero and str(r.get("team", side)).lower() == side), None)
+        if me is None:
+            me = next((r for r in rows if r.get("hero") == hero or r.get("player_id") == 0), None)
         if me is None:
             return alerts
         if not me.get("alive", True):
             return alerts                     # P6 point 5: nothing fires while he is dead
         pos = (me["x"], me["y"])
-        enemies = [r for r in rows if r.get("team") == "dire"]
-        allies = [r for r in rows if r.get("team") == "radiant" and r is not me]
+        place = place_phrase(zone_name(pos[0], pos[1], side=side))
+        enemies = [r for r in rows if r.get("team") == enemy_side]
+        allies = [r for r in rows if r.get("team") == side and r is not me]
         # 1. the enemy mid unseen for 8 seconds
         enemy_mid = next((r for r in enemies if r.get("lane") == "mid"), None)
         if enemy_mid is None and enemies and not any("lane" in r for r in enemies):
@@ -92,7 +108,8 @@ class Watcher:
         if enemy_mid is not None and not enemy_mid.get("visible", True):
             unseen_s = float(enemy_mid.get("last_seen_s") or 0.0)
             if unseen_s >= MISSING_S and self._ready("missing", clock):
-                alerts.append({"t": clock, "code": "missing", "text": f"{short(enemy_mid['hero'])} missing"})
+                alerts.append({"t": clock, "code": "missing", "place": place,
+                               "text": f"{short(enemy_mid['hero'])} missing, you are {place}"})
         # 2a. two or more enemies closing on him (distance falling over 3 s, inside 2,500)
         closing = []
         for r in enemies:
@@ -104,13 +121,15 @@ class Watcher:
             if len(h) > CLOSING_WINDOW_S and d <= CLOSING_RANGE and h[0][1] - d >= CLOSING_DROP:
                 closing.append(r["hero"])
         if len(closing) >= 2 and self._ready("back_closing", clock):
-            alerts.append({"t": clock, "code": "back_closing", "text": "back"})
+            alerts.append({"t": clock, "code": "back_closing", "place": place,
+                           "text": f"back, they are closing on you {place}"})
         # 2b. side-lane enemies unseen for 15 s while he stands on the enemy side of the river
-        if on_enemy_side_of_river(pos[0], pos[1]):
+        if on_enemy_side_of_river(pos[0], pos[1], side=side):
             unseen_side = [r for r in enemies if r.get("lane") not in (None, "mid", "")
                            and not r.get("visible", True) and float(r.get("last_seen_s") or 0.0) >= SIDE_UNSEEN_S]
             if unseen_side and self._ready("back_side", clock):
-                alerts.append({"t": clock, "code": "back_side", "text": "back"})
+                alerts.append({"t": clock, "code": "back_side", "place": place,
+                               "text": f"back, enemies missing, you are {place}"})
         # 3. an ally within 1,800 units has an enemy under 40% health in reach
         for a in allies:
             if not a.get("alive", True) or _dist((a["x"], a["y"]), pos) > ALLY_WITH:
@@ -122,14 +141,15 @@ class Watcher:
                 if hp_frac < LOW_ALLY_HP and _dist((a["x"], a["y"]), (e["x"], e["y"])) <= REACH:
                     key = f"go_{a['hero']}_{e['hero']}"
                     if self._ready(key, clock):
-                        alerts.append({"t": clock, "code": "go",
-                                       "text": f"go, {short(a['hero'])} has {short(e['hero'])} low"})
+                        alerts.append({"t": clock, "code": "go", "place": place,
+                                       "text": f"go, {short(a['hero'])} has {short(e['hero'])} low, you are {place}"})
         # 4. he is under 35% health with an enemy visible within 1,500 and no ally within 1,500
         if me.get("alive", True) and (me.get("health") or 0) < LOW_OWN_HP * max(1, me.get("max_health") or 1):
             enemy_near = any(e.get("visible", True) and _dist((e["x"], e["y"]), pos) <= ALLY_NEAR for e in enemies)
             ally_near = any(a.get("alive", True) and _dist((a["x"], a["y"]), pos) <= ALLY_NEAR for a in allies)
             if enemy_near and not ally_near and self._ready("back_low_hp", clock):
-                alerts.append({"t": clock, "code": "back_low_hp", "text": "back"})
+                alerts.append({"t": clock, "code": "back_low_hp", "place": place,
+                               "text": f"back, low health, you are {place}"})
         # rune / timer detector: off until the times are confirmed in the game
         if self.timers.get("enabled"):
             for name, seconds in (self.timers.get("every_s") or {}).items():
@@ -157,8 +177,9 @@ class Watcher:
 
 EXPLAIN_SYSTEM = (
     "You are a Dota 2 watcher. The alert line is already shown to the player. Add ONE short line (max 20 words) "
-    "saying why and what to do, using ONLY the heroes, items, numbers and times in the facts JSON. Plain text, "
-    "no quotes.")
+    "saying why and what to do, using ONLY the heroes, items, numbers and times in the facts JSON. Speak to the "
+    "player as 'you' (never the hero's name, never 'he', 'his' or 'him'). Name the place in words from the facts "
+    "('place' or the zone names), never coordinates, distances or field names. Plain text, no quotes.")
 
 
 def explain_alert(router, alert: dict, rows: list[dict], *, task_id: str | None = None) -> dict:
@@ -166,6 +187,7 @@ def explain_alert(router, alert: dict, rows: list[dict], *, task_id: str | None 
     If it is rejected (or the call fails) the alert stands alone. Returns accepted, line, ms, tokens, cost."""
     import json
     import time
+    from .death_review import wording_problems
     from .validator import allowed_from, validate_text
     payload = {"alert": alert, "team": rows}
     strings, numbers = allowed_from(payload, extra_names=["Morphling", "Lina", "Sven", "Mirana", "Axe", "Lion",
@@ -187,6 +209,8 @@ def explain_alert(router, alert: dict, rows: list[dict], *, task_id: str | None 
     text = " ".join((res.text or "").split())
     if text:
         ok, bad = validate_text(text, strings, numbers)
+        bad = bad + wording_problems(text)
+        ok = ok and not wording_problems(text)
         if ok:
             out["accepted"] = True
             out["line"] = text

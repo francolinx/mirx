@@ -380,5 +380,16 @@
     4200
    ]
   ]
+ },
+ "enemy_mid_missing": {
+  "hero": "npc_dota_hero_lina",
+  "from": 560,
+  "to": 585
+ },
+ "go_moment": {
+  "t": 620,
+  "ally": "npc_dota_hero_axe",
+  "enemy": "npc_dota_hero_sven",
+  "enemy_health": 200
  }
 }

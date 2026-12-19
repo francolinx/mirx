@@ -33,15 +33,18 @@ EXTRA_ITEMS = {"town_portal_scroll": {"id": 999, "dname": "Town Portal Scroll", 
                "dragon_lance": {"dname": "Dragon Lance", "cost": 2000}}
 MIN_OPPONENT_GAMES = 3
 TIP_INTERVAL_S = 20.0
+MIN_BUILD_SHARE = 0.20
+PHASE_WINDOWS = {"start": (-10 ** 6, 1), "early_0_10": (1, 600), "mid_10_15": (600, 901)}
 
 SYSTEM = (
     "You are a Dota 2 item coach for Morphling in the middle lane in the first 15 minutes of a match. "
-    "Use ONLY the facts in the JSON: the phase, the allowed items (with cost), the items already owned, "
-    "his gold, whether he can afford the next item, his last hits against the sampled medians, and the "
-    "enemy mid facts (a hero row and N sampled games). Reply with ONE short tip (max 22 words), plain "
-    "text. You may name only an item from allowed_items that is not in owned. Say he can afford an item "
-    "only if it is listed in can_afford. Silence is better than a repeat: if nothing useful is in the "
-    "facts, reply: nothing")
+    "Use ONLY the facts in the JSON. The facts give one build order for the phase (items ranked by the "
+    "share of sampled games that bought them in that phase), the next item on it that he does not own, "
+    "and its components (allowed_items). Suggest ONLY the next item or one of its components; when it is "
+    "a component (role: component), say what it builds into (builds_into). Never suggest any other item and never repeat "
+    "an item listed in do_not_repeat. Being affordable is not a reason by itself. Reply with ONE short "
+    "tip (max 22 words), plain text. Say he can afford an item only if it is listed in can_afford. If "
+    "allowed_items is empty, reply: nothing")
 
 
 def _load(name: str, default):
@@ -178,28 +181,117 @@ def sample_summary() -> dict:
             "min_opponent_games": MIN_OPPONENT_GAMES}
 
 
+def build_order(phase: str, games: list[dict] | None = None) -> list[dict]:
+    """P6 point 6: one build order a phase from the sampled games: items ranked by the share of games
+    that bought them in that phase, leaving out anything under 20% of games."""
+    games = games if games is not None else sampled_games()[0]
+    a, b = PHASE_WINDOWS.get(phase, PHASE_WINDOWS["early_0_10"])
+    n = len(games)
+    counts: dict[str, int] = {}
+    for g in games:
+        for item in {p["item"] for p in g["purchases"] if p["item"] and a <= p["t"] < b}:
+            counts[item] = counts.get(item, 0) + 1
+    table = item_table()
+    out = []
+    for key, c in sorted(counts.items(), key=lambda r: (-r[1], r[0])):
+        share = c / n if n else 0.0
+        if share < MIN_BUILD_SHARE:
+            continue
+        out.append({"key": key, "name": table.get(key, {}).get("dname", key),
+                    "cost": table.get(key, {}).get("cost"), "games": c, "share": round(share, 2)})
+    return out
+
+
+_PARENTS: dict[str, list[str]] | None = None
+_COMPONENTS: dict[str, list[str]] | None = None
+
+
+def _item_graph() -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """From samples/items.json: item key -> component keys, and component key -> parent item keys."""
+    global _PARENTS, _COMPONENTS
+    if _PARENTS is None:
+        try:
+            items = json.loads((SAMPLES / "items.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            items = {}
+        comps: dict[str, list[str]] = {}
+        parents: dict[str, list[str]] = {}
+        for key, v in items.items():
+            if not isinstance(v, dict):
+                continue
+            cs = [str(c).replace("item_", "", 1) for c in (v.get("components") or []) if c]
+            comps[key] = cs
+            for c in cs:
+                parents.setdefault(c, [])
+                if key not in parents[c]:
+                    parents[c].append(key)
+        _PARENTS, _COMPONENTS = parents, comps
+    return _PARENTS, _COMPONENTS
+
+
+def builds_into(key: str) -> list[str]:
+    parents, _ = _item_graph()
+    table = item_table()
+    return [table.get(p, {}).get("dname", p) for p in parents.get(key, [])]
+
+
+def hero_id_for(hero_name: str | None) -> int | None:
+    """Hero id from samples/heroes.json by game name (npc_dota_hero_lina), short name or display name."""
+    if not hero_name:
+        return None
+    want = str(hero_name).lower()
+    want = want.replace("npc_dota_hero_", "")
+    try:
+        heroes = json.loads((SAMPLES / "heroes.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+    for h in heroes:
+        name = str(h.get("name") or "").lower().replace("npc_dota_hero_", "")
+        if want in (name, str(h.get("localized_name") or "").lower()):
+            return int(h["id"])
+    return None
+
+
+_ALIASES = {"town_portal_scroll": "tpscroll"}
+
+
+def _norm_item(name: str) -> str:
+    k = str(name or "").replace("item_", "", 1)
+    return _ALIASES.get(k, k)
+
+
 def live_facts(clock: float, gold: int, owned: list[str], opponent_id: int | None = None,
                last_hits: int | None = None, health_frac: float | None = None,
-               summary: dict | None = None) -> dict:
-    """Facts handed to `auto`: phase list + sampled purchases, owned, gold, can_afford, medians, opponent."""
+               summary: dict | None = None, do_not_repeat: list[str] | None = None) -> dict:
+    """Facts handed to `auto`: the phase build order with counts, the next item he does not own and
+    its components (allowed_items), owned, gold, can_afford, medians, and the opponent only when
+    the facts hold a reason from at least 3 sampled games against that hero."""
     table = item_table()
     phase = phase_for(clock)
     summary = summary if summary is not None else sample_summary()
-    lists = phase_lists()
+    order = build_order(phase)
+    owned_keys = [_norm_item(o) for o in owned if o and o not in ("item_none", "empty", "none")]
+    owned_keys = sorted(set(owned_keys))
+    owned_set = set(owned_keys)
+    next_item = next((it for it in order if it["key"] not in owned_set), None)
     allowed: dict[str, dict] = {}
-    for k, count in lists.get(phase, []):
-        allowed[k] = {"name": table.get(k, {}).get("dname", k), "cost": table.get(k, {}).get("cost"),
-                      "professional_games": count}
-    for k, count in summary["pooled"]["purchases"]:
-        allowed.setdefault(k, {"name": table.get(k, {}).get("dname", k), "cost": table.get(k, {}).get("cost"),
-                               "sampled_games": count})
-    owned_keys = [o.replace("item_", "") for o in owned if o and o != "item_none"]
-    for k in owned_keys:
-        allowed.pop(k, None)
+    if next_item is not None:
+        key = next_item["key"]
+        allowed[key] = {"name": next_item["name"], "cost": next_item["cost"], "role": "next item",
+                        "builds_into": builds_into(key), "games": next_item["games"],
+                        "share": next_item["share"]}
+        _, comps = _item_graph()
+        for c in comps.get(key, []):
+            if c in owned_set or c in allowed:
+                continue
+            allowed[c] = {"name": table.get(c, {}).get("dname", c), "cost": table.get(c, {}).get("cost"),
+                          "role": "component", "builds_into": [next_item["name"]]}
     can_afford = [k for k, v in allowed.items() if v.get("cost") is not None and gold >= v["cost"]]
     facts = {
         "clock_s": int(clock), "phase": phase, "gold": int(gold), "owned": owned_keys,
+        "build_order": order, "next_item": next_item["key"] if next_item else None,
         "allowed_items": allowed, "can_afford": can_afford,
+        "do_not_repeat": [_norm_item(x) for x in (do_not_repeat or [])],
         "last_hits": last_hits,
         "lh5_median": summary["pooled"]["lh5_median"], "lh10_median": summary["pooled"]["lh10_median"],
         "level10_median": summary["pooled"]["level10_median"],
@@ -210,15 +302,15 @@ def live_facts(clock: float, gold: int, owned: list[str], opponent_id: int | Non
         "label": f"reasoning over hero facts and N={summary['pooled']['n']} sampled games, not a statistics table",
     }
     if opponent_id is not None:
+        g = summary["by_enemy_mid"].get(int(opponent_id))
         row = hero_rows().get(int(opponent_id))
-        if row:
+        if g and g.get("n", 0) >= MIN_OPPONENT_GAMES and row:
             facts["enemy_mid"] = {"hero": row.get("localized_name"), "primary_attr": row.get("primary_attr"),
                                   "attack_type": row.get("attack_type"), "roles": row.get("roles"),
                                   "base_str": row.get("base_str"), "base_agi": row.get("base_agi"),
                                   "base_int": row.get("base_int")}
-            g = summary["by_enemy_mid"].get(int(opponent_id))
-            facts["enemy_mid_sampled_games"] = ({"N": g["n"], "lh5_median": g["lh5_median"],
-                                                 "lh10_median": g["lh10_median"]} if g else None)
+            facts["enemy_mid_sampled_games"] = {"N": g["n"], "lh5_median": g["lh5_median"],
+                                                "lh10_median": g["lh10_median"]}
     return facts
 
 
@@ -234,8 +326,9 @@ def _mentioned(text: str, table: dict[str, dict]) -> list[str]:
 
 
 def validate_item_tip(text: str, facts: dict) -> tuple[bool, list[str]]:
-    """An item outside the allowed list is rejected; an owned item is never suggested; 'affordable' never
-    fires below the cost."""
+    """P6 point 6: a tip must be about the next item on the build order or one of its components and
+    say what a component builds into; anything else, an owned item, a repeat and an 'affordable'
+    claim below cost are rejected."""
     t = (text or "").strip()
     if not t or t.lower() == "nothing":
         return False, ["nothing said"]
@@ -243,14 +336,35 @@ def validate_item_tip(text: str, facts: dict) -> tuple[bool, list[str]]:
     allowed = facts.get("allowed_items") or {}
     owned = set(facts.get("owned") or [])
     gold = int(facts.get("gold") or 0)
+    no_repeat = set(facts.get("do_not_repeat") or [])
     bad = []
     hits = _mentioned(t, table)
+    low = t.lower()
+
+    def _name(k: str) -> str:
+        return str((allowed.get(k) or table.get(k) or {}).get("name") or table.get(k, {}).get("dname") or k).lower()
+
+    def _is_parent_mention(k: str) -> bool:
+        """k is only named as the 'builds into' parent of another allowed item the tip names."""
+        return any(_name(k) in [str(x).lower() for x in (allowed.get(s) or {}).get("builds_into") or []]
+                   for s in hits if s != k and s in allowed)
+
     for k in hits:
+        if _is_parent_mention(k):
+            continue                     # "builds into Yasha": the parent is not the suggestion
         if k in owned:
             bad.append(f"owned item suggested: {k}")
         elif k not in allowed:
-            bad.append(f"item not in the allowed lists: {k}")
-    low = t.lower()
+            bad.append(f"not the next item on the build order: {k}")
+        elif k in no_repeat:
+            bad.append(f"repeat: {k} was just suggested")
+        else:
+            into = (allowed.get(k) or {}).get("builds_into") or []
+            if (allowed.get(k) or {}).get("role") == "component" and into \
+                    and not any(str(name).lower() in low for name in into):
+                bad.append(f"says what it builds into: {k} -> {' / '.join(into)}")
+    if not any(k in allowed and not _is_parent_mention(k) for k in hits):
+        bad.append("no next item or component named")
     if re.search(r"\b(afford|affordable|can buy|enough gold|buy it now|can get it now)\b", low):
         for k in hits:
             cost = (allowed.get(k) or table.get(k, {})).get("cost")
@@ -266,7 +380,8 @@ def coach_tip(router, facts: dict, *, task_id: str | None = None) -> dict:
     """One `auto` call (kind strategy) -> validated tip, or rejected (dropped, counted)."""
     import time
     t0 = time.perf_counter()
-    out = {"accepted": False, "tip": None, "bad": [], "ms": 0, "tokens": 0, "cost": 0.0, "served": ""}
+    out = {"accepted": False, "tip": None, "item": None, "silent": False, "bad": [], "ms": 0, "tokens": 0,
+           "cost": 0.0, "served": ""}
     try:
         res = router.call("strategy", [{"role": "system", "content": SYSTEM},
                                        {"role": "user", "content": json.dumps(facts, default=str)[:6000]}],
@@ -280,9 +395,14 @@ def coach_tip(router, facts: dict, *, task_id: str | None = None) -> dict:
     out["cost"] = res.cost_usd or 0.0
     out["served"] = res.served_model or ""
     text = " ".join((res.text or "").split())
+    if text.strip().strip(".").lower() == "nothing":
+        out["silent"], out["bad"] = True, ["nothing said"]      # the coach chose silence: not a rejection
+        return out
     ok, bad = validate_item_tip(text, facts)
     if ok:
-        out["accepted"], out["tip"] = True, text
+        allowed = facts.get("allowed_items") or {}
+        named = [k for k in _mentioned(text, item_table()) if k in allowed]
+        out["accepted"], out["tip"], out["item"] = True, text, named[0] if named else None
     else:
         out["bad"] = bad
     return out
