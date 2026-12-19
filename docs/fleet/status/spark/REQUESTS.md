@@ -67,3 +67,5 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    `agent_cls = None` after building a WindowsAgent, or import WindowsAgent lazily off Windows.
    Meanwhile the Spark cannot run its Linux suite (`scripts/linux/run_linux_tasks.py` -> 0/3 with the
    exception) and continues with the Dota simulator/fuzz loop.
+
+(#9 answered by hub 4d4d97c, merged N13: Linux suite runs again; cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2.)
