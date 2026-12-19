@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S64 (see git log)
+last_commit: S65 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,9 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S65: SETUP_DOTA updated for the clock fallback and the 12-call Lua harness count (doc-only review
+  pass over the real-game steps; paths and commands still match `--check`).
 
 - S64: merged HLOOP74 (main f5df336; hub loop reached its stop time and ended with main pushed; hub
   merged machine/spark ffd28d4; no new Spark requests). Full suite 248 passed, 107 skipped. Spark loop

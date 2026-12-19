@@ -523,3 +523,7 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Merged `origin/main` (f5df336, HLOOP74; hub loop ended at its stop time; hub merged machine/spark
   ffd28d4). NOTES_FOR_SPARK unchanged.
 - Full suite: 248 passed, 107 skipped.
+
+## S65: SETUP_DOTA review pass (2026-12-18, spark-23a1)
+
+- Doc-only: added the `game_now()` clock fallback line and corrected the harness count to 12 HTTP calls.
