@@ -1182,3 +1182,11 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at 714b9f9 (hub loop: tuning 69/69 at 05:34). Tests: offline **468 passed**;
   marked **155 passed**. Tuning **4/4** (median wall 4.36 s); held-out **2/2** (median wall 8.44 s);
   chores **10/10**.
+
+## MLOOP89 — merge ace7a7b; all green; chores 10/10; swipe/type probes refreshed (2026-12-19 05:39–05:44 EST)
+
+- Merged `origin/main` at ace7a7b. Tests: offline **468 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.52 s); held-out **2/2** (median wall 10.84 s); chores **10/10**.
+- `scripts/mac/swipe_probe.py`: **20/20 swipes**, median **318.3 ms** (p90 320.8), distance 154.8
+  points vs 154.9 requested; refusals all refused. `scripts/mac/type_probe.py`: **47/47 keys,
+  text identical**, 2.99 s.
