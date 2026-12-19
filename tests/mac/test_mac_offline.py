@@ -360,6 +360,37 @@ def test_save_sheet_exposes_name_field_and_decision_buttons():
     agent.close()
 
 
+def test_typing_polls_until_the_field_holds_the_text():
+    """`type` waits for the field's AXValue to show the text (poll, 0.5 s cap) instead of a fixed
+    sleep: a field that accepts the value but shows it a couple of reads later still works."""
+    agent, backend = new_agent()
+    agent.act(parse('open "TextEdit"'))
+    obs = agent.observe()
+    field = ref(obs, "Textbox:")
+    ta = backend.apps[5001].text_area
+    reads = {"n": 0, "value": ""}
+
+    def delayed_set_value(el, value):
+        el.attrs["AXValue"] = ""                  # accepted, but not visible for two reads
+        reads["n"], reads["value"] = 2, value
+        return True
+
+    real_attr = backend.attr
+
+    def attr(el, name):
+        if el is ta and name == "AXValue" and reads["n"] > 0:
+            reads["n"] -= 1
+            if reads["n"] == 0:
+                ta.attrs["AXValue"] = reads["value"]
+        return real_attr(el, name)
+
+    backend.set_value = delayed_set_value
+    backend.attr = attr
+    agent.act(parse(f'type {field} "late text"'))
+    assert reads["n"] == 0 and ta.attrs["AXValue"] == "late text"
+    agent.close()
+
+
 def test_save_sheet_observation_skips_the_file_browser_subtree():
     """The real panel's AXBrowser holds 340+ file rows and no dialog control: _dump and
     _sheet_find never descend into it, so the observation shows only the sheet's own controls."""

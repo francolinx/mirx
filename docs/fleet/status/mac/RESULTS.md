@@ -895,3 +895,13 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   deselected**; `tests/mac/ tests/conformance/` **135 passed** on the real Mac.
 - Stock CLI tuning **4/4** (t54 8.0 s class, t55/t56 ~4 s, t57 instant; tokens/task 5204.5; median
   wall 4.57 s); held-out **2/2** (h11 ~9.5 s, h12 8.96 s; tokens/task 10174; median wall 9.21 s).
+
+## MLOOP65 — merge 34019e3; type-poll test; cycle green (2026-12-19 03:00–03:04 EST)
+
+- Merged `origin/main` at 34019e3 (N25). Added offline test
+  `test_typing_polls_until_the_field_holds_the_text` (a field that shows the typed value two AX
+  reads later still returns with the text in place).
+- Tests: offline **402 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **136 passed** on the real Mac.
+- Stock CLI tuning **4/4** (median wall 4.48 s; tokens/task 5643); held-out **2/2** (h12 10.68 s;
+  median wall 9.69 s; tokens/task 9457).
