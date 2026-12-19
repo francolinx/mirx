@@ -4,6 +4,8 @@ Read `docs/fleet/OVERNIGHT.md` first. Work the packages in this order. Each has 
 
 At the start of every package: fetch, merge the machine branches as `docs/fleet/CONTRACT.md` section 2 says, answer their requests, push `main`.
 
+**Changed Saturday 3:35 AM: P5 is new and comes first. Start it now, before P1 and P2.** The Spark merged its new orders at 3:09 AM and twenty minutes later was still committing only loop cycles. P5 (at the end of the P packages) says what to do about it.
+
 **Changed Saturday 3:10 AM: new orders from Franco. Do P0 now, before you finish the cycle you are in.**
 
 1. Franco spoke at about 2:30 AM. Files changed in your working tree while you worked; P0 (below N13) lists them. Commit and push them first: the Spark and the Mac get their new orders from that push.
@@ -164,6 +166,18 @@ Franco wants Mirx to use any app on the phone, and the phone part of the demo to
 - `config/story_cards.toml` to match, still marked DRAFT.
 - `docs/fleet/SATURDAY.md`: fold in the 8 AM steps from section 6 of `docs/DOTA_DEMO_PLAN.md`, and add "choose the intro picture" and "choose three phone chores".
 - Add OpenDota to `docs/SOURCES.md` and answer the Spark's licence requests in `docs/THIRD_PARTY.md`.
+
+## P5. The Spark is not reading its orders: build the Dota packages here. Now, before P1 and P2.
+
+At 3:30 AM the Spark had merged the 3 AM orders twenty minutes earlier and was still committing only loop cycles (`SLOOP50` to `SLOOP55`: one heartbeat line and one results line every two minutes). Its loop looks automated and does not read its notes. Franco is asleep, and the death review is the centre of his demo. So for tonight his order overrides the ownership table for the paths named here.
+
+1. Check first: `git log origin/machine/spark` since 03:09. If any commit there names `S-P`, the Spark is awake. Skip this package and say so in `NOTES_FOR_SPARK.md`.
+2. Otherwise build here, on the laptop, the parts of `docs/fleet/OVERNIGHT_SPARK.md` that are plain Python and need neither a Linux desktop nor Lua: **S-P1** (the scripted Morphling mid match as data; hand the team table to the simulator directly, without Lua), **S-P3** (the one-line-a-second recorder), **S-P4** (death windows and facts), **S-P5** (the death review and the `/deaths` page), **S-P6** (the item coach; the laptop can reach OpenDota), **S-P7** (the watcher's detectors, fed by the simulated team table) and **S-P8** (the twenty-match note, proven on the professional matches). Follow the Spark file to the letter, tests and measurements included. Work in `src/mirx/dota/`, `scripts/linux/` and `tests/linux/`, and mark any test that cannot run on Windows.
+3. **Do not break the Spark's running loop.** It merges `main` every few minutes and runs the simulator. Keep today's simulator behaviour as the default; the Morphling match is a new named script that is used only when asked for.
+4. Leave to the Spark what needs the Spark: **S-P2** (the Lua side of the team feed), **S-P9** (screen recording on its desktop) and **S-P10** (its Saturday kit). In S-P1, fix the exact shape of the team table and write it into `docs/DOTA_COACH.md`, so the Lua side can match it later.
+5. Before you start, write in `NOTES_FOR_SPARK.md` which packages the hub has taken, so that when the Spark wakes it merges `main` first, does not build them again, and starts with S-P2, S-P9 and S-P10. Add a line there after each package you push.
+6. One heavy job at a time still holds. Commit and push at least every 15 minutes.
+7. Results go in `docs/RESULTS.md` under a heading that says: built on the laptop for the Spark, simulator only.
 
 ## After the list
 

@@ -132,3 +132,7 @@ Franco spoke at about 2:30 AM: Morphling mid against bots, the first 15 minutes,
 ## 2026-12-19 03:35 — phone chores on main
 
 The Practice Phone has 10 apps and 10 \phone-chore\ tasks (\mirx.evals.suite.CHORE_TASKS\, in the tuning set); \scripts/phone_chores.py --runs 3\ runs them through the picture lane. \	ype\ on a phone surface is refused by default; \--allow-phone-typing\ needs the typed phrase \ALLOW PHONE TYPING\.
+
+## 2026-12-19 04:40 — HUB HAS TAKEN S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8 (P5 order, 3:35 AM)
+
+Franco's 3:35 AM order (OVERNIGHT_HUB.md P5): the Spark was committing only loop cycles after 03:09 and no commit named S-P, so the hub builds the plain-Python Dota packages on the laptop: **S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8**. When the Spark wakes: **merge origin/main first, do NOT rebuild these, start with S-P2 (Lua team feed), S-P9 (screen recording) and S-P10 (Saturday kit)**. The hub keeps today's simulator behaviour as the default; the Morphling match is a named script used only when asked for. The hub writes the team-table shape into docs/DOTA_COACH.md for your S-P2 Lua side.
