@@ -2,10 +2,10 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP52 (launch trims -40/-50 ms overhead; first-action 20/20 median 1305 ms p90 1620 ms; fixed offline test posting real mouse event; request #15 open: runner takeover clear; 134 mac+conformance, 395 offline)
+last_commit: MLOOP53 (save-panel path typing 2822 -> 1569-1813 ms; tuning 4/4, held-out 2/2 median wall 11.31 s; merged main 8edbcc1; request #15 open: runner takeover clear; 134 mac+conformance, 396 offline)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 395 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_offline: 396 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
 tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 134 passed (real Mac)
 ready_to_merge: yes
 requests_open: 1 (#15: clear takeover watch after a paused task in agent_runner.py; #1-#14 answered)
@@ -71,13 +71,14 @@ requests_open: 1 (#15: clear takeover watch after a paused task in agent_runner.
 - Overnight loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Packages M-N01–M-N08 are done;
   requests 1–14 answered, #15 open (runner takeover clear, hub-owned agent_runner.py — after one
   physical event every later task on that runner pauses with `paused_by_user`, so the cockpit's
-  Continue cannot work; suggested fix: `self.takeover.clear()` before `run_one`). State at MLOOP52
-  (2026-12-19 01:58 EST): launch trims (pid poll 20 ms, no post-window sleep) cut per-task action
-  overhead ~40–50 ms; first action desktop 20/20 median 1305 ms p90 1620 ms (model first token
-  median 941 ms; under-1-s target not met); stock CLI tuning 4/4, held-out 2/2 (x3 at MLOOP48);
-  offline 395 passed, mac+conformance 134 passed. NOTE: do not run the offline suite while a
-  first-action probe runs — fixed the one test that posted a real mouse event, but keep them
-  sequential. Next loop cycle: merge `origin/main` (d92a9a2+), read NOTES_FOR_MAC.md, run
+  Continue cannot work; suggested fix: `self.takeover.clear()` before `run_one`). State at MLOOP53
+  (2026-12-19 02:20 EST): save-panel path typing 2822 -> 1569-1813 ms (sheet walk short-circuit,
+  Where-popup polling, name-field polling; the 0.5 s Where-popup settle stays); stock CLI tuning
+  4/4, held-out 2/2 median wall 11.31 s (was 15.22 s); launch trims (MLOOP52) cut action overhead
+  ~40-50 ms; first action desktop 20/20 median 1305 ms p90 1620 ms (model first token median
+  941 ms; under-1-s target not met); offline 396 passed, mac+conformance 134 passed. NOTE: do not
+  run the offline suite while a first-action probe runs — fixed the one test that posted a real
+  mouse event, but keep them sequential. Next loop cycle: merge `origin/main`, read NOTES_FOR_MAC.md, run
   `tests/mac/` + `tests/conformance/` and the stock tuning/held-out commands, fix the worst
   failure or slowest step, re-measure, update RESULTS.md, append HEARTBEAT.
 

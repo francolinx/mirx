@@ -729,3 +729,22 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   REQUESTS.md item 15.
 - Tests: offline **395 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **134 passed** on the real Mac.
+
+## MLOOP53 — save-panel path typing 2.8 s -> 1.6–1.8 s; held-out wall 15.2 -> 11.3 s (2026-12-19 01:59–02:20 EST)
+
+- After merging `origin/main` at 8edbcc1 (N18 morning report): `_sheet_find` now reads AXIdentifier /
+  AXTitle only when AXRole matches (one AX call per node instead of three on the 460-node save
+  sheet); `_sheet_navigate` polls the Where popup after each folder open instead of sleeping 0.3 s
+  (the 0.5 s settle after the Where popup press is kept — without it the pending popup selection
+  races the next folder open and navigation fails, seen in a first attempt where h11/h12 failed
+  "could not open .../runs in the save dialog"); `_type_dialog_path` polls for the name field value
+  (0.8 s cap) instead of sleeping 0.3 s.
+- Direct `MacAgent.act(type "<path in runs/>")` in the real save sheet (3 trials, 2026-12-19 02:10
+  EST): **1569 / 1812 / 1813 ms** (was 2822 ms), all saved the file.
+- Stock CLI after the change:
+  - `--set tuning --only t54,t55,t56,t57 --no-write`: **4/4** (t54 13.44 s, t55 4.21 s, t56 3.90 s,
+    t57 instant; tokens/task 5687; median wall 4.05 s).
+  - `--set heldout --only h11,h12 --no-write`: **2/2** (h11 13.16 s, h12 9.46 s; tokens/task 8680;
+    median wall **11.31 s**, was 15.22 s on the pre-change run of this cycle).
+- Tests: offline **396 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **134 passed** on the real Mac.
