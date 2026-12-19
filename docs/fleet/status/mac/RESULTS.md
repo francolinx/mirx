@@ -1334,3 +1334,35 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at d624d4e (hub P7 point 8). Tests: offline **475 passed**; marked **155
   passed**. Tuning **4/4** (median wall 3.98 s); held-out **2/2** (median wall 7.94 s); chores
   **10/10**.
+
+## MLOOP113 — merge 946203a; held-out 1/2 (h11 planner loop); chores 8/10 (2026-12-19 07:30–07:35 EST)
+
+- Merged `origin/main` at 946203a (hub P6). Tests: offline **475 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 3.92 s); held-out **1/2** — h11 planner loop (`press cmd+n` + reopen
+  the fixture, blocked "going back and forth between two screens"), h12 passed. Chores **8/10**
+  (c8 "no usable command from the picture", c9 "Confirm not on screen").
+
+## MLOOP114 — merge 7951fe6; final verification: all green (2026-12-19 07:35–07:40 EST)
+
+- Merged `origin/main` at 7951fe6 (hub final heartbeat). Tests: offline **475 passed, 129 skipped,
+  22 deselected**; marked **155 passed**. Tuning **4/4** (median wall 4.32 s); held-out **2/2**
+  (median wall 11.72 s); chores **10/10**.
+
+## Final state at the 08:00 stop (2026-12-19)
+
+- Branch `machine/mac` at this commit, pushed. Requests 1-22 all answered on main (0 open).
+- Overnight packages done: M-N01-M-N08, M-P1 (phone scroll/drag/back, hardware_drag), M-P2 (phone
+  typing built and switched off, `--allow-phone-typing` + `ALLOW PHONE TYPING`), M-P3 (chore menu
+  in `docs/IPHONE_MIRRORING.md`, first-contact `--app` + approved swipe, hub chores c1-c10
+  rehearsed 28/30), plus loop cycles MLOOP52-MLOOP114 (launch/save/observe/cmd+n/type/Calculator
+  trims; first-action 20-run tables 1244.5-1313.5 ms median, best 20/20 1244.5 ms; probes
+  refreshed: clicks 20/20 hold 64.9 ms, keys 11/11, swipes 20/20 318 ms, typing 47/47, grid
+  36/36 1170.5 ms, Practice Phone 34/36 1222.5 ms, lane 3/3 1642.3 ms).
+- Last verified numbers: offline 475 passed / 129 skipped / 22 deselected; `tests/mac/
+  tests/conformance/` 155 passed; tuning 4/4; held-out 2/2; chores 10/10; live desktop 3 frames,
+  0 errors.
+- Saturday checkpoint 2 kit ready: `docs/IPHONE_MIRRORING.md` (ten-minute checklist, two sign-in
+  choices, what pass looks like, chore menu c1-c10), `scripts/mac/iphone_first_contact.py`
+  (`--allow-iphone-mirror`, `--app`, `--target`; refuses without the flag, exit 2),
+  `scripts/mac/join_check.sh`, `scripts/mac/mac_preflight.py` (exits 0; FLEET_TOKEN empty,
+  FLEET_URL missing -> Needs Franco items 3-5).
