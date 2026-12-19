@@ -89,3 +89,4 @@
 - 2026-12-19 07:52 - P6: (3 part) gold in death facts, (4) health falls over 6 s into each scripted death, (5 part) watcher silent while dead; dota deaths+watcher+live tests green (24).
 - 2026-12-19 07:53 - final at the 08:00 stop: P6 partial points landed (gold, health fall, dead-silent watcher); all 61 Dota tests pass; main pushed to 6a2db4b.
 - 2026-12-19 07:57 — fresh session: Nexus on/auto; merged mac MLOOP115-117 (status/results only); main pushed at the 08:00 stop; P6 partial (gold, health fall, dead-silent watcher) on main.
+- 2026-12-19 07:58 — final: full offline suite 374 passed / 249 skipped; tree clean; main at d9f076f pushed; stop time 08:00 reached.
