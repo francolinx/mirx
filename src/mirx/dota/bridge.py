@@ -1,24 +1,27 @@
 """Strategist bridge: a local HTTP service a Dota bot script posts compact state to.
 
-At most one Nexus Auto call (kind `strategy`) every `min_interval_s` seconds (5 s in the coach page
-service, "every few seconds"). The answer must be one intent from a fixed list; unknown, invalid or
-late answers fall back to the previous intent. Every real decision is kept in `decisions` with its
-latency so the coach page can show how fast each one came back.
+The bot script posts its state on `/intent` (or `/`, the path-less form of the game's
+`CreateHTTPRequest(":8780")`). The answer is sent at once from the last decision, with `seq` and
+`age_s` so the script can drop a stale answer; a Nexus Auto call (kind `strategy`) runs in a
+background thread from the state stream, at most one every `min_interval_s` seconds (5 s in the
+coach page service). The answer must be one intent from a fixed list; unknown, invalid or failed
+answers keep the previous intent. Every real decision is kept in `decisions` with its latency so
+the coach page can show how fast each one came back.
 
     .venv/bin/python -m mirx.dota.bridge --port 8761
 """
 
 from __future__ import annotations
 
-import hmac
-
 import argparse
+import hmac
 import json
 import os
 import statistics
 import threading
 import time
 
+from collections import deque
 from pathlib import Path
 
 from fastapi import Body, FastAPI, Header, HTTPException
@@ -36,29 +39,45 @@ SYSTEM = (
 
 class Strategist:
     def __init__(self, router: Router, ledger: Ledger, min_interval_s: float = 10.0, task_id: str = "dota-bridge",
-                 intent_file: str | Path | None = None):
+                 intent_file: str | Path | None = None, override_log: str | Path | None = None,
+                 override_seconds: float = 45.0):
         self.router, self.ledger = router, ledger
         self.min_interval_s, self.task_id = min_interval_s, task_id
         self.intent_file = Path(intent_file) if intent_file else None
+        self.override_log = Path(override_log) if override_log else None
+        self.override_seconds = float(override_seconds)
+        self.override_intent: str | None = None
+        self.override_until: float = 0.0
+        self.override_gen = 0
         self.lock = threading.RLock()
         self.last_call_at: float | None = None
         self.intent = DEFAULT_INTENT
+        self.seq = 0
+        self.decided_at: float | None = None
         self.calls = 0
         self.fallbacks = 0
         self.valid = 0
         self.latencies: list[float] = []
         self.decisions: list[dict] = []          # every real call (model or fallback), newest last
         self.last_latency_s: float | None = None
+        # state stream from the bots (requests answered from the last decision)
+        self.requests = 0
+        self.request_times: deque[float] = deque()
+        self.last_request_at: float | None = None
+        self.latest_state: dict | None = None
+        self.last_delivered: dict | None = None
+        self._worker: threading.Thread | None = None
 
     def _write_intent_file(self, decision: dict) -> None:
-        # Optional fallback for bot scripts whose Lua has no HTTP helper: the latest intent on disk.
+        # The latest intent on disk, for tooling and the console; the Lua bridge uses HTTP only.
         if self.intent_file is None:
             return
         tmp = self.intent_file.with_name(self.intent_file.name + ".tmp")
         try:
             self.intent_file.parent.mkdir(parents=True, exist_ok=True)
-            tmp.write_text(json.dumps({"intent": self.intent, "clock": decision.get("clock"),
-                                       "at": decision.get("at"), "source": decision.get("source")}))
+            tmp.write_text(json.dumps({"intent": self.intent, "seq": decision.get("seq"),
+                                       "clock": decision.get("clock"), "at": decision.get("at"),
+                                       "source": decision.get("source")}))
             os.replace(tmp, self.intent_file)
         except OSError:
             try:
@@ -71,60 +90,196 @@ class Strategist:
         self.decisions = self.decisions[-30:]
         self._write_intent_file(decision)
 
-    def decide(self, state: dict) -> dict:
+    # ---- voice captain override ---------------------------------------------------------------
+    def override_active(self, now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        with self.lock:
+            return self.override_intent is not None and now < self.override_until
+
+    def override_remaining(self, now: float | None = None) -> float:
+        now = time.time() if now is None else now
+        with self.lock:
+            if self.override_intent is None or now >= self.override_until:
+                return 0.0
+            return round(max(0.0, self.override_until - now), 1)
+
+    def _clear_expired_override(self, now: float) -> None:
+        if self.override_intent is not None and now >= self.override_until:
+            self.override_intent = None
+            self.override_until = 0.0
+
+    def set_override(self, intent: str, text: str = "", seconds: float | None = None,
+                     clock: int | None = None) -> dict:
+        """A captain call (spoken or typed) overrides Nexus for `seconds` with no model call."""
+        if intent not in INTENTS:
+            raise ValueError(f"unknown intent {intent!r}")
+        seconds = self.override_seconds if seconds is None else float(seconds)
         now = time.time()
         with self.lock:
-            if self.last_call_at is not None and now - self.last_call_at < self.min_interval_s:
-                return {"intent": self.intent, "source": "cached", "calls": self.calls,
-                        "last_latency_s": self.last_latency_s}
-            self.last_call_at = now
-            self.calls += 1
-            clock = state.get("clock") if isinstance(state, dict) else None
-            t0 = time.perf_counter()
-            try:
-                res = self.router.call("strategy", [
-                    {"role": "system", "content": SYSTEM},
-                    {"role": "user", "content": json.dumps(state)},
-                ], task_id=self.task_id, label="team intent", max_tokens=400, reasoning_effort="low")
-                latency = time.perf_counter() - t0
-                self.latencies.append(round(latency, 3))
-                self.last_latency_s = round(latency, 3)
-                answer = res.text.strip().lower().strip(".!\"' ")
-                if answer in INTENTS:
-                    self.intent = answer
-                    self.valid += 1
-                    decision = {
-                        "at": time.strftime("%H:%M:%S"), "clock": clock, "intent": self.intent,
-                        "source": "model", "latency_s": self.last_latency_s,
-                        "served_model": getattr(res, "served_model", None),
-                        "tokens": int(getattr(res, "prompt_tokens", 0) or 0) + int(getattr(res, "completion_tokens", 0) or 0),
-                        "cost_usd": getattr(res, "cost_usd", None), "valid": True,
-                    }
-                    self._record(decision)
-                    return {"intent": self.intent, "source": "model", "latency_s": self.last_latency_s,
-                            "served_model": res.served_model, "calls": self.calls}
+            self.override_gen += 1
+            self.override_intent = intent
+            self.override_until = now + seconds
+            self.intent = intent
+            self.seq += 1
+            self.decided_at = now
+            if clock is None and isinstance(self.latest_state, dict):
+                clock = self.latest_state.get("clock")
+            decision = {
+                "at": time.strftime("%H:%M:%S"), "clock": clock, "intent": intent,
+                "seq": self.seq, "source": "captain", "latency_s": 0.0,
+                "served_model": None, "tokens": 0, "cost_usd": None, "valid": True,
+            }
+            self._record(decision)
+            self.last_delivered = {"intent": intent, "seq": self.seq, "at": decision["at"],
+                                   "clock": clock, "source": "captain"}
+            entry = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "text": text, "intent": intent,
+                     "seconds": seconds, "clock": clock, "seq": self.seq}
+            if self.override_log is not None:
+                try:
+                    self.override_log.parent.mkdir(parents=True, exist_ok=True)
+                    with self.override_log.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(entry) + "\n")
+                except OSError:
+                    pass
+            self.ledger.record(task_id=self.task_id, kind="instant", command="captain override",
+                               note=f"captain override {intent} for {seconds:g} s")
+            return self._snapshot(now)
+
+    def _age(self, now: float | None = None) -> float | None:
+        if self.decided_at is None:
+            return None
+        now = time.time() if now is None else now
+        return round(max(0.0, now - self.decided_at), 3)
+
+    def _run_decision(self, state: dict, gen: int | None = None) -> dict:
+        """One real decision: Nexus call or fallback. Never called with self.lock held."""
+        if gen is None:
+            with self.lock:
+                gen = self.override_gen
+        clock = state.get("clock") if isinstance(state, dict) else None
+        t0 = time.perf_counter()
+        latency = 0.0
+        source, valid, answer = "fallback", False, ""
+        res = None
+        try:
+            res = self.router.call("strategy", [
+                {"role": "system", "content": SYSTEM},
+                {"role": "user", "content": json.dumps(state)},
+            ], task_id=self.task_id, label="team intent", max_tokens=1500, reasoning_effort="low")
+            latency = time.perf_counter() - t0
+            answer = res.text.strip().lower().strip(".!\"' ")
+            if answer in INTENTS:
+                source, valid = "model", True
+        except Exception as exc:  # noqa: BLE001 - late or failed answer keeps the previous intent
+            latency = time.perf_counter() - t0
+            with self.lock:
+                self.fallbacks += 1
+            self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
+                               note=f"strategy call failed ({type(exc).__name__}); keeping {self.intent}")
+        with self.lock:
+            if gen != self.override_gen:
+                return self._snapshot(time.time())      # a captain override arrived; drop the model answer
+            self.last_latency_s = round(latency, 3)
+            if source == "model":
+                self.latencies.append(self.last_latency_s)
+                self.intent = answer
+                self.valid += 1
+            elif valid is False and res is not None:
                 self.fallbacks += 1
                 self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
                                    note=f"invalid intent {answer[:40]!r}; keeping {self.intent}")
-                self._record({"at": time.strftime("%H:%M:%S"), "clock": clock, "intent": self.intent,
-                              "source": "fallback", "latency_s": self.last_latency_s,
-                              "served_model": getattr(res, "served_model", None),
-                              "tokens": int(getattr(res, "prompt_tokens", 0) or 0) + int(getattr(res, "completion_tokens", 0) or 0),
-                              "cost_usd": getattr(res, "cost_usd", None), "valid": False})
-            except Exception as exc:  # noqa: BLE001 - late or failed answer keeps the previous intent
-                latency = time.perf_counter() - t0
-                self.last_latency_s = round(latency, 3)
-                self.fallbacks += 1
-                self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
-                                   note=f"strategy call failed ({type(exc).__name__}); keeping {self.intent}")
-                self._record({"at": time.strftime("%H:%M:%S"), "clock": clock, "intent": self.intent,
-                              "source": "fallback", "latency_s": self.last_latency_s,
-                              "served_model": None, "tokens": 0, "cost_usd": None, "valid": False})
-            return {"intent": self.intent, "source": "fallback", "calls": self.calls,
-                    "last_latency_s": self.last_latency_s}
+            self.seq += 1
+            self.decided_at = time.time()
+            decision = {
+                "at": time.strftime("%H:%M:%S"), "clock": clock, "intent": self.intent,
+                "seq": self.seq, "source": source, "latency_s": self.last_latency_s,
+                "served_model": getattr(res, "served_model", None) if res is not None else None,
+                "tokens": (int(getattr(res, "prompt_tokens", 0) or 0) +
+                           int(getattr(res, "completion_tokens", 0) or 0)) if res is not None else 0,
+                "cost_usd": getattr(res, "cost_usd", None) if res is not None else None,
+                "valid": valid,
+            }
+            self._record(decision)
+            self.last_delivered = {"intent": self.intent, "seq": self.seq, "at": decision["at"],
+                                   "clock": clock, "source": source}
+            return {"intent": self.intent, "seq": self.seq, "source": source,
+                    "latency_s": self.last_latency_s, "age_s": self._age(),
+                    "served_model": decision["served_model"], "calls": self.calls}
+
+    def decide(self, state: dict) -> dict:
+        """Synchronous decision (tests, tools, simulator helpers). The HTTP endpoint never calls this."""
+        now = time.time()
+        with self.lock:
+            self._clear_expired_override(now)
+            if self.override_intent is not None:
+                return {"intent": self.intent, "source": "captain", "calls": self.calls,
+                        "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now),
+                        "decider": "Franco", "override_remaining_s": self.override_remaining(now)}
+            if self.last_call_at is not None and now - self.last_call_at < self.min_interval_s:
+                return {"intent": self.intent, "source": "cached", "calls": self.calls,
+                        "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now)}
+            self.last_call_at = now
+            self.calls += 1
+            gen = self.override_gen
+        return self._run_decision(state, gen)
+
+    def _snapshot(self, now: float) -> dict:
+        active = self.override_intent is not None and now < self.override_until
+        return {"intent": self.intent, "seq": self.seq, "age_s": self._age(now),
+                "source": "captain" if active else "last", "calls": self.calls,
+                "last_latency_s": self.last_latency_s,
+                "decider": "Franco" if active else "Nexus",
+                "override_remaining_s": self.override_remaining(now),
+                "override_intent": self.override_intent if active else None}
+
+    def _worker_run(self, state: dict, gen: int | None = None) -> None:
+        try:
+            self._run_decision(state, gen)
+        finally:
+            with self.lock:
+                if threading.current_thread() is self._worker:
+                    self._worker = None
+
+    def request_intent(self, state: dict) -> dict:
+        """Answer at once from the last decision; decide in the background when due."""
+        if isinstance(state, dict):
+            state = {k: v for k, v in state.items() if k != "token"}
+        now = time.time()
+        with self.lock:
+            self.requests += 1
+            self.last_request_at = now
+            self.request_times.append(now)
+            while self.request_times and now - self.request_times[0] > 60.0:
+                self.request_times.popleft()
+            self.latest_state = state
+            self._clear_expired_override(now)
+            if self.override_intent is not None:
+                return self._snapshot(now)              # captain call wins; no model call
+            due = self.last_call_at is None or now - self.last_call_at >= self.min_interval_s
+            busy = self._worker is not None and self._worker.is_alive()
+            if due and not busy:
+                self.last_call_at = now
+                self.calls += 1
+                self._worker = threading.Thread(target=self._worker_run, args=(state, self.override_gen),
+                                                daemon=True, name="mirx-strategist")
+                self._worker.start()
+            return self._snapshot(now)
+
+    def wait_idle(self, timeout: float = 30.0) -> bool:
+        """Wait for an in-flight background decision (tests and the simulator)."""
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            with self.lock:
+                worker = self._worker
+            if worker is None or not worker.is_alive():
+                return True
+            worker.join(timeout=0.05)
+        return False
 
     def stats(self) -> dict:
+        now = time.time()
         with self.lock:
+            recent = [t for t in self.request_times if now - t <= 60.0]
             return {
                 "intent": self.intent, "calls": self.calls, "valid": self.valid,
                 "fallbacks": self.fallbacks, "latencies_s": self.latencies[-20:],
@@ -132,6 +287,16 @@ class Strategist:
                 "median_latency_s": round(statistics.median(self.latencies), 3) if self.latencies else None,
                 "decisions": list(self.decisions[-20:]),
                 "min_interval_s": self.min_interval_s,
+                "seq": self.seq, "age_s": self._age(now),
+                "requests": self.requests,
+                "requests_per_minute": len(recent),
+                "last_request_age_s": (None if self.last_request_at is None
+                                       else round(max(0.0, now - self.last_request_at), 2)),
+                "last_intent_delivered": self.last_delivered,
+                "decider": "Franco" if self.override_intent is not None and now < self.override_until else "Nexus",
+                "override_active": self.override_intent is not None and now < self.override_until,
+                "override_intent": self.override_intent if now < self.override_until else None,
+                "override_remaining_s": self.override_remaining(now),
             }
 
 
@@ -144,12 +309,15 @@ def create_app(token: str, strategist: Strategist) -> FastAPI:
         if not hmac.compare_digest((tok or "").encode(), token.encode()):
             raise HTTPException(403, "bad bot token")
 
-    # Plain `def` (not `async def`): FastAPI runs it in the thread pool, so the event loop keeps
-    # serving GSI posts and the page while a Nexus strategy call is in flight.
+    # Plain `def` (not `async def`): FastAPI runs it in the thread pool. It answers from the last
+    # decision at once; the model call runs in the Strategist's background thread.
     @app.post("/intent")
-    def intent(state: dict = Body(...), x_bot_token: str | None = Header(None)):
-        check(x_bot_token)
-        return strategist.decide(state)
+    @app.post("/")
+    def intent(body: dict | None = Body(None), x_bot_token: str | None = Header(None)):
+        body = body if isinstance(body, dict) else {}
+        tok = x_bot_token if x_bot_token is not None else body.get("token")
+        check(tok)
+        return strategist.request_intent(body)
 
     @app.get("/stats")
     def stats(x_bot_token: str | None = Header(None)):
@@ -170,8 +338,8 @@ def main() -> None:
     token = os.environ.get("BOT_TOKEN", "mirx-bot")
     led = Ledger("runs/dota_bridge.jsonl", machine="strategist")
     strategist = Strategist(Router(led), led, min_interval_s=args.interval)
-    print(f"Strategist bridge on http://127.0.0.1:{args.port}/intent (header X-Bot-Token), "
-          f"one call every {args.interval:g} s")
+    print(f"Strategist bridge on http://127.0.0.1:{args.port}/intent (header X-Bot-Token or body token), "
+          f"one background call every {args.interval:g} s")
     uvicorn.run(create_app(token, strategist), host="127.0.0.1", port=args.port, log_level="warning")
 
 

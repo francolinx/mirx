@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S68 (see git log)
-stop_time: 2026-12-19 08:00 local (EST)
+last_commit: S-N08 (see git log)
+stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 300 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,46 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S-N08: Linux lane reliability: save/open dialog field + dialog buttons + gedit document and
+  non-text controls unmistakable in the observation (with FILE DIALOG hint, ctrl+a hint); live
+  frames use hub deadline_s=6.0. Final measured held-out runs: **l04 10/10, l05 10/10**; live
+  frame p90 11,571 ms (n=35, 0 deadline_missed). Full suite 300 passed, 106 skipped.
+
+- S-N07: stronger mode desire files (roam + push) reading Mirx.Current(), ships off
+  (`dota_install.py --stronger-desires` opt-in), harness-tested on Lua 5.1.5; suite 301 passed,
+  106 skipped.
+
+- S-N06: voice to keys F3 on a test window only: `src/mirx/agents/linux_keys.py`,
+  `scripts/linux/voice_keys.py`, `config/keys.toml` (gedit word list; Dota refused by name);
+  30 ms taps, partial transcript each word once, 10 idle min auto-off, refuses when focused
+  window is not our launched test window; real gedit received "hw"; 9 tests; suite 296 passed,
+  106 skipped.
+
+- S-N05: game memory H1: `dota/memory.py` (both GSI shapes, events.jsonl per match, validator-
+  checked Q&A for inventory/item time/deaths), receiver tolerates missing fields, simulator emits
+  both shapes (237 events in sim), review joins memory timeline with public match data; 8 new
+  tests; full suite 287 passed, 106 skipped.
+
+- S-N04: voice captain override on coach page: microphone button + text box map phrases (push
+  mid, defend, group up, go Roshan, back, farm) with no model call to the six intents, override
+  Nexus 45 s then Nexus resumes, decider + countdown shown, every override logged to
+  `runs/dota_overrides.jsonl`; Playwright + simulator tests; strategy token cap 400 -> 1500
+  (model was hitting the cap and returning empty); full suite 279 passed, 106 skipped.
+
+- S-N03: `scripts/linux/dota_install.py` (`--check` read-only, `--apply`, `--undo` with manifest
+  and backups), `scripts/linux/dota_first_contact.py` (4 PASS/FAIL lines + next hint),
+  `docs/SETUP_DOTA.md` rewritten as a numbered checklist with a symptoms table; tests 12 passed;
+  full suite 272 passed, 106 skipped.
+
+- S-N01/S-N02: `strategy_bridge.lua` rewritten for the game's asynchronous request objects
+  (`CreateRemoteHTTPRequest` / `CreateHTTPRequest(":8780")`, one in flight, 3 s game-time timeout,
+  token in header and body, no io.open); Python bridge answers at once from last decision with
+  `seq`/`age_s`, decides in a background thread, accepts `/intent` and `/` and header-or-body token;
+  first team bot chats "Mirx: <intent>" (<=1/20 s), console `[Mirx]` lines; coach page Bot and
+  Game state lines; Lua 5.1.5 built at `~/.local/bin/lua5.1`; harness 84 requests + 12 chats + fuzz;
+  `dota_start.py --sim` PASS (max rtt 0.003 s, 3 decisions, 0 fallbacks); full suite 260 passed,
+  106 skipped.
 
 - S68: main unchanged. `dota_start.py --sim` PASS; `live_desktop.py` PASS (2 frames, 3,961 tokens,
   cost/min $0.041477 extrapolated).
@@ -271,6 +311,9 @@ requests_open: 0
 
 ## Resume note
 
-Dota bridge (S35-S36, S40-S41), live mode on Linux (S37-S39) done; REQUESTS all answered. Next: keep
-the loop — merge main between packages, read NOTES_FOR_SPARK, held-out Linux tasks every third cycle
-(next S48), watch for hub requests; never start Steam or Dota.
+OVERNIGHT (Fri 18 Dec 23:45 -> Sat 19 Dec 08:00 Eastern). Reading order: docs/fleet/OVERNIGHT.md,
+OVERNIGHT_SPARK.md. Packages in order: S-N01 async Lua bridge + background decisions, S-N02 visible
+proof in game (chat/console + coach page bot/game-state lines), S-N03 dota_install.py + SETUP_DOTA
+checklist + dota_first_contact.py, S-N04 voice captain, S-N05 game memory H1, S-N06 voice-to-keys on
+test window, S-N07 stronger desires (off), S-N08 Linux lane reliability, then the After-the-list loop.
+Heartbeat in docs/fleet/status/spark/HEARTBEAT.md every <=30 min. Never start Steam or Dota.

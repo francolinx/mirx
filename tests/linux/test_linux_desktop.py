@@ -41,7 +41,7 @@ def test_launch_observe_close_editor_leaves_no_process():
         agent.act(parse('open "gedit"'))
         obs = agent.observe()
         assert "gedit" in obs["app"]
-        assert "Button: Save" in obs["elements"].values()
+        assert any(l.startswith("Button: Save") for l in obs["elements"].values())
         assert any(l.startswith("Textbox: <unnamed>") for l in obs["elements"].values())
         pids = set(agent.allowed_pids)
         assert pids
@@ -82,9 +82,9 @@ def test_editor_types_and_saves_a_note_inside_runs():
         obs = agent.observe()
         agent.act(parse(f'type {ref(obs, "Textbox:")} "note from the spark"'))
         agent.act(parse("press ctrl+s"))
-        obs = wait_obs(agent, lambda o: any(l == "Textbox: File name" for l in o["elements"].values()))
+        obs = wait_obs(agent, lambda o: any(l.startswith("Textbox: File name") for l in o["elements"].values()))
         agent.act(parse(f'type {ref(obs, "Textbox: File name")} "{target}"'))
-        obs = wait_obs(agent, lambda o: "Button: Save" in o["elements"].values())
+        obs = wait_obs(agent, lambda o: any(l.startswith("Button: Save") for l in o["elements"].values()))
         agent.act(parse(f"click {ref(obs, 'Button: Save')}"))
         time.sleep(1.2)
         assert target.exists()
@@ -107,7 +107,7 @@ def test_saving_to_home_or_tmp_is_refused_and_creates_no_file():
         obs = agent.observe()
         agent.act(parse(f'type {ref(obs, "Textbox:")} "must not be saved"'))
         agent.act(parse("press ctrl+s"))
-        obs = wait_obs(agent, lambda o: any(l == "Textbox: File name" for l in o["elements"].values()))
+        obs = wait_obs(agent, lambda o: any(l.startswith("Textbox: File name") for l in o["elements"].values()))
         for stray in (home_stray, tmp_stray):
             with pytest.raises(RuntimeError, match="refused"):
                 agent.act(parse(f'type {ref(obs, "Textbox: File name")} "{stray}"'))
@@ -162,9 +162,9 @@ def test_typed_text_and_paths_are_literal_key_code_syntax_has_no_special_meaning
         obs = agent.observe()
         agent.act(parse(f'type {ref(obs, "Textbox:")} "{weird_text}"'))
         agent.act(parse("press ctrl+s"))
-        obs = wait_obs(agent, lambda o: any(l == "Textbox: File name" for l in o["elements"].values()))
+        obs = wait_obs(agent, lambda o: any(l.startswith("Textbox: File name") for l in o["elements"].values()))
         agent.act(parse(f'type {ref(obs, "Textbox: File name")} "{target}"'))
-        obs = wait_obs(agent, lambda o: "Button: Save" in o["elements"].values())
+        obs = wait_obs(agent, lambda o: any(l.startswith("Button: Save") for l in o["elements"].values()))
         agent.act(parse(f"click {ref(obs, 'Button: Save')}"))
         time.sleep(1.2)
         assert target.read_text(encoding="utf-8").strip() == weird_text

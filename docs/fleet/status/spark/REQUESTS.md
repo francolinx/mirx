@@ -51,3 +51,10 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    **Answered by HLOOP29**: `Runner.register` now sets `agent.router = self.router` when the agent has
    a `router` attribute and it is None; re-checked on the Spark with a plain `Runner` (no
    `agent_factory`): live frames stream in the runner task (`scripts/linux/live_fleet_check.py` PASS).
+
+8. `src/mirx/router.py` `deadline_s`: with the OpenAI client's `max_retries=2`, a call with
+   `deadline_s=6.0` can take up to ~3x6 s before `DeadlineMissed` is raised (measured 12.5 s live
+   frame calls on the Spark with 0 `deadline_missed` rows because a retry succeeded). Please make
+   `deadline_s` an overall wall-clock deadline or set `max_retries=0` when `deadline_s` is given,
+   so live frames honour it. Meanwhile LinuxAgent passes `deadline_s=6.0` on live frame calls and
+   the Spark reports the measured p90 (11,571 ms over 35 calls, 2026-12-19).

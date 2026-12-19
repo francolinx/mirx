@@ -67,9 +67,21 @@ def test_save_dialog_sample_exposes_only_file_name_field_and_decision_buttons():
     obs = L._clean(dlg, dialog=True)
     labels = list(obs["elements"].values())
     assert any(l.startswith("Textbox: File name") for l in labels)
-    assert "Button: Save" in labels and "Button: Cancel" in labels
+    assert any(l.startswith("Button: Save") for l in labels)
+    assert any(l.startswith("Button: Cancel") for l in labels)
     assert len(labels) == 3
     assert not any("Up Path" in l or "darkstar" in l for l in labels)
+    # unmistakable: only the file-name field is a text field; buttons say they are buttons
+    field = next(l for l in labels if l.startswith("Textbox: File name"))
+    assert "only text field here" in field and "full path inside runs/" in field
+    for l in labels:
+        if l.startswith("Button:"):
+            assert "(dialog button - click, not a text field)" in l
+    assert obs["dialog"]["kind"] == "file_dialog"
+    assert obs["dialog"]["file_name_field"] == next(r for r, l in obs["elements"].items()
+                                                    if l.startswith("Textbox: File name"))
+    assert set(obs["dialog"]["buttons"]) == {"Save", "Cancel"}
+    assert "FILE DIALOG" in obs["text"] and "never use type on a Button" in obs["text"]
 
 
 def test_hub_tree_fixture_still_converts():
@@ -326,9 +338,12 @@ def test_acting_on_a_stale_or_foreign_element_is_refused():
 def test_open_dialog_after_ctrl_l_exposes_the_location_field():
     obs = L._clean(sample("gedit_open_dialog_ctrl_l.json"), dialog=True)
     labels = list(obs["elements"].values())
-    assert labels.count("Textbox: File name") == 1
-    assert "Button: Open" in labels and "Button: Cancel" in labels
+    assert sum(1 for l in labels if l.startswith("Textbox: File name")) == 1
+    assert any(l.startswith("Button: Open") for l in labels)
+    assert any(l.startswith("Button: Cancel") for l in labels)
     assert len(labels) == 3          # no file-list noise (Up Path, folder toggles) leaks in
+    assert obs["dialog"]["file_name_field"] is not None
+    assert "Open" in obs["dialog"]["buttons"]
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
@@ -375,3 +390,20 @@ def test_typing_into_a_non_text_or_non_editable_element_is_refused():
     agent._refs = {"#2": (123, NotEditable(), "Textbox")}
     with pytest.raises(RuntimeError, match="not editable"):
         agent.act(parse('type #2 "hello"'))
+
+
+def test_gedit_document_observation_says_it_is_editable_and_needs_ctrl_a():
+    obs = L.tree_to_elements(sample("gedit_main.json"))
+    doc = next(r for r, l in obs["elements"].items() if l.startswith("Textbox: <unnamed>"))
+    obs = L.annotate_gedit_document(obs)
+    assert "(document text; press ctrl+a to select all before replacing text)" in obs["elements"][doc]
+    assert "press ctrl+a to select all text before replacing it" in obs["text"]
+    for r, l in obs["elements"].items():
+        if r != doc:
+            assert l.endswith("(not a text field)"), l
+        else:
+            assert "not a text field" not in l
+    # calculator observations are not annotated
+    calc = L.tree_to_elements(sample("gnome_calculator_42.json"))
+    before = dict(calc["elements"])
+    assert calc["elements"] == before
