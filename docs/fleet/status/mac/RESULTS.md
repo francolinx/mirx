@@ -1195,3 +1195,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - Merged `origin/main` at 3013da3. Tests: offline **468 passed**; marked **155 passed**. Tuning
   **4/4** (median wall 4.17 s); held-out **2/2** (median wall 10.95 s); chores **10/10**.
+
+## MLOOP91 — merge 632ba87; all green; chores 10/10 (2026-12-19 05:49–05:53 EST)
+
+- Merged `origin/main` at 632ba87 (hub router: stream-open timeout is a DeadlineMissed). Tests:
+  offline **469 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.79 s); held-out
+  **2/2** (median wall 9.80 s); chores **10/10**.
