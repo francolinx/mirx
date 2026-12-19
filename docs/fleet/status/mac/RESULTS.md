@@ -1232,3 +1232,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at e5623bd. Tests: offline **469 passed**; marked **155 passed**. Tuning
   **4/4** (median wall 3.80 s); held-out **2/2** (median wall 22.0 s, tokens/task 23148 — slow
   model turns); chores **10/10**.
+
+## MLOOP97 — cycle green; chores 9/10 (c10) (2026-12-19 06:15–06:20 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.61 s); held-out **2/2** (median wall 8.84 s); chores **9/10** (c10 "Maps is not visible").
