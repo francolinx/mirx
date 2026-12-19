@@ -57,3 +57,4 @@
 - 2026-12-19 05:40 — loop: held-out 12/12 (seventh time; 9,940 tokens/task, median 5.14 s); merged mac 7e28c6b (chores 10/10 on the Mac).
 - 2026-12-19 05:42 — loop: demo rehearsal re-run PASS (Sheet plan 5.2 s, Notepad save 12.7 s, email approved, 1Password blocked 0 tokens, replay 0 tokens 1.05 s).
 - 2026-12-19 05:42 — loop: merged mac 429ff16 (status/results only); tuning suite running.
+- 2026-12-19 05:51 — loop: tuning 66/69 at 05:49 (two stream-open API timeouts now DeadlineMissed; rerun of t09/t30/c4 3/3); held-out 12/12 seventh time; router.py fix + test pushed.
