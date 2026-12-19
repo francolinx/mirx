@@ -146,6 +146,13 @@ class DispatcherClient:
         except Exception:  # noqa: BLE001 - no answer means nobody is watching
             return False
 
+    def task_stopped(self, tid: str) -> bool:
+        """N12: True when the cockpit's Stop marked this task stopped."""
+        try:
+            return self._call("GET", f"/api/tasks/{tid}/status").get("status") in ("stopped", "missing")
+        except Exception:  # noqa: BLE001 - a failed check never stops a picture
+            return False
+
     def push_ledger(self, tid: str, rows: list[dict]) -> None:
         if rows:
             self._call("POST", f"/api/tasks/{tid}/ledger", {"rows": rows})
@@ -253,7 +260,7 @@ class Runner:
         norm = normalise_text(text)
         if not norm or self.agent is None or self.router is None or self.policy is None:
             return
-        if grammar.instant(norm) is not None:
+        if grammar.instant(norm) is not None or grammar.draw_request(norm):
             return
         try:
             obs = self.agent.observe()
@@ -289,9 +296,16 @@ class Runner:
                 self.client.push_ledger(tid, list(pending))
                 pending.clear()
 
+        last_flush = [0.0]
+
         def on_step(row: dict):
             pending.append(row)
-            if row.get("kind") in ("plan", "decide") or str(row.get("gate") or "").startswith(("block", "confirm")):
+            now = time.time()
+            is_drag = str(row.get("command") or "").startswith("drag ")
+            if (row.get("kind") in ("plan", "decide") or str(row.get("gate") or "").startswith(("block", "confirm"))
+                    or (is_drag and now - last_flush[0] > 0.5)):
+                if is_drag:
+                    last_flush[0] = now      # N12: the cockpit's stroke counter updates while it draws
                 flush()
 
         def approve(cmd, rule: str) -> bool:
@@ -310,21 +324,38 @@ class Runner:
             flush()
             return ok
 
+        intent = task["intent"]
+        drawing = False
+        what = grammar.draw_request(intent)
+        if what and self.kind == "windows" and hasattr(self.agent, "draw_setup"):
+            # N12: `draw "<what>"` routes to the one-plan picture planner when the owned front app is Paint
+            try:
+                setup = self.agent.draw_setup()
+            except Exception:  # noqa: BLE001 - no Paint in front: fall through to the ordinary planner
+                setup = None
+            if setup:
+                drawing = True
         early_obs, early_at = (self._early_obs, self._early_obs_at) if fa_level() >= 3 else (None, None)
         self._early_obs = None             # one task only: never reuse an old observation
-        if early_obs is None and hasattr(self.agent, "reset"):
+        if early_obs is None and not drawing and hasattr(self.agent, "reset"):
             self.agent.reset()             # browser tasks start from the Practice Office home page
         led = Ledger(self.ledger_path, machine=self.name, on_row=on_step)
         self.router.ledger = led           # planner and decider rows stream back too
         desktop = self.kind if self.kind in ("windows", "mac", "linux") else "windows"
-        if (getattr(self.agent, "observe_mode", "text") == "image"
+        if drawing:
+            from .draw import DrawPlanner
+            self.agent.draw_canvas = setup["canvas"]
+            self.agent._draw_hwnd = setup["hwnd"]
+            planner = DrawPlanner(self.router, what, canvas_size=setup["canvas"][2:],
+                                  colours=setup["colours"], task_id=tid,
+                                  stop_check=lambda: self.client.task_stopped(tid))
+        elif (getattr(self.agent, "observe_mode", "text") == "image"
                 and getattr(self.agent, "picture_mode", "controls") == "one_call"):
             from .picture import PicturePlanner
             planner = PicturePlanner(self.router, task_id=tid, always_ask=getattr(self.agent, "always_ask", False))
         else:
             planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes(), desktop=desktop)
         timing: dict = {}
-        intent = task["intent"]
         # I1: a tap on the live picture arrives as `click gx,gy` on the 0..1000 grid; map it to the
         # captured picture's pixels and run it as an ordinary click through the normal gate
         m = re.match(r"^\s*click\s+(\d{1,4})\s*,\s*(\d{1,4})\s*$", intent)
@@ -334,16 +365,19 @@ class Runner:
             intent = f"click {px},{py}"
             pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": intent,
                             "gate": "allow", "note": "live picture tap"})
-        live = self.agent.start_live(task_id=tid) if hasattr(self.agent, "start_live") else None   # live mode: on during tasks
+        live = None if drawing else (self.agent.start_live(task_id=tid) if hasattr(self.agent, "start_live") else None)
         try:
-            out = run_task(intent, self.agent, planner, self.policy, led, store=self.store,
+            out = run_task(intent, self.agent, planner, self.policy, led, store=None if drawing else self.store,
                            approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
-                           max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
+                           max_rounds=30, max_steps=250 if drawing else 80, timing=timing, t_submit=task.get("created"),
                            early_obs=early_obs, t_observed=early_at,
-                           progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
+                           progress_check=None if drawing else (lambda i, h: work_done(self.router, i, h, task_id=tid)),   # long multi-app tasks need ~20+ replans
                            replay_filter=replay_allowed_in_real if self.real else None,
                            takeover=self.takeover, prepared=prepared)
         finally:
+            if drawing:
+                self.agent.draw_canvas = None
+                self.agent._draw_hwnd = None
             if hasattr(self.agent, "stop_live"):
                 self.agent.stop_live()
             if live is not None:

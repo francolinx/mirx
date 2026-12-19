@@ -290,6 +290,14 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         conn.commit()
         return {"accepted": len(rows)}
 
+    @app.get("/api/tasks/{tid}/status")
+    @locked
+    def task_status(tid: str, request: Request, x_fleet_token: str | None = Header(None)):
+        """Just the status of one task (the draw planner asks this to stop within a stroke)."""
+        auth(x_fleet_token, request.query_params.get("token"))
+        row = conn.execute("SELECT status FROM tasks WHERE id=?", (tid,)).fetchone()
+        return {"status": row["status"] if row else "missing"}
+
     @app.post("/api/tasks/{tid}/stop")
     @locked
     def stop_task(tid: str, request: Request, x_fleet_token: str | None = Header(None)):
