@@ -789,3 +789,13 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   1394.9 ms, p90 1554.9) — a regression from MLOOP47's 33/33 (3 not_found) with the same stock
   `locate` and no Mac change; direct checks show the model answer is intermittent (`not_found` for
   visible rows). Written up as REQUESTS.md #16 for the hub's `screenshot._ask`.
+
+## MLOOP56 — picture probe phone surface re-run: 35/35 hits (2026-12-19 02:25–02:35 EST)
+
+- `scripts/mac/picture_probe.py` gained `--surface both|grid|phone` (default both; unchanged
+  behavior) so one surface can be re-measured on its own.
+- `.venv/bin/python scripts/mac/picture_probe.py --surface phone --rounds 3` (stock `locate`, live
+  `auto`, 2026-12-19 02:30 EST): **35 hits of 35 taps sent, 1 not_found** (36 targets), median
+  **1317.9 ms**, p90 1521.9 ms. So the MLOOP55 run's 24 not_found was an intermittent stretch of
+  model `{"not_found": true}` answers, not a probe or agent bug; #16 (a retry on not_found in
+  `screenshot._ask`) would still remove that variance.
