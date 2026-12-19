@@ -965,3 +965,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   2/5 (40%), 5 silent, median 1,001 ms (max 1,117 ms); 10x match cycle run 3: 451/451 answered,
   19 decisions (valid 19, fallbacks 0), 4 distinct intents (3 changes), decision latency median
   1,543 ms / max 4,541 ms, 50,568 tokens, $0.022824 (list).
+- Cycle 18:51 EST on merged main: 10x match cycle run 4: 451/451 answered (median 5.9 ms), 19
+  decisions (valid 19, fallbacks 0), 3 distinct intents (3 changes), decision latency median
+  1,575 ms / max 5,020 ms, 49,892 tokens, $0.023197 (list).
