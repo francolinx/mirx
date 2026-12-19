@@ -29,6 +29,16 @@ _OPEN = re.compile(r"^(?:open|launch|switch to)\s+([A-Za-z0-9][A-Za-z0-9 .\-]{0,
 _OPEN_STOP = {"and", "then", "the", "to", "in", "cell", "with", "into", "from", "a", "an", "it", "of", "for"}
 _FILLER = re.compile(r"^(?:please|can you|could you|hey|ok|okay)\s+|[.!?]+$")
 _CLICK_PAIR = re.compile(r"^click\s+(\d{1,4})\s*,\s*(\d{1,4})$")     # I1: a tap on the live picture (0..1000 grid)
+_DRAW = re.compile(r'^draw\s+(?:"([^"]{1,200})"|(.{1,200}))$')       # N12: draw "<what>" in Paint
+
+
+def draw_request(utterance: str) -> str | None:
+    """The picture to draw when the utterance is `draw "<what>"`, else None (no model call)."""
+    m = _DRAW.match(normalise(utterance))
+    if not m:
+        return None
+    what = (m.group(1) or m.group(2) or "").strip()
+    return what or None
 
 
 def normalise(utterance: str) -> str:
