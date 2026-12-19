@@ -1307,3 +1307,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at d3faf84 (hub P7). Tests: offline **469 passed**; marked **155 passed**.
   Tuning **4/4** (median wall 4.08 s); held-out **2/2** (median wall 10.25 s); chores **9/10** (c8
   picture step timed out).
+
+## MLOOP108 — cycle green; chores 9/10 (c8) (2026-12-19 07:05–07:10 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.31 s); held-out **2/2** (median wall 9.96 s); chores **9/10** (c8 failed 3.78 s, 3 calls).
