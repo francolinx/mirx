@@ -13,7 +13,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Area | Latest measured result | Section |
 | --- | --- | --- |
 | Tuning suite, live `auto` (69 tasks: 53 text + 6 picture + 10 phone chores, Windows laptop) | five runs on 19 Dec after the chores were added: **69/69 at 05:34** (7,201 tokens/task, median 4.31 s) and **69/69 at 06:18** (7,818 tokens/task, median 4.31 s), 67/69 at 06:03 (t06, t53), 66/69 at 05:49 (two API timeouts fixed in router.py, both pass on rerun 3/3; picture send c4) and 66/69 at 05:11 (picture delete p3/p6, Mail unsubscribe c9); before the chores (59 tasks): six runs with **59/59 three times** (01:57, 02:53, 03:04), 58/59 at 01:25, 57/59 twice; 53/53 at LOOP31, 43, 45, 49 earlier | Task suite: tuning |
-| Held-out suite, never tuned on (Windows laptop) | **12/12 seven times on 19 Dec** (latest 05:39: 9,940 tokens/task, median 5.14 s; 05:13; 02:58; 02:46; 02:06; 01:49; 01:27) and **11/12 once at 06:06** (p8: delete on the scrolled list, the two independent locates disagreed; text 10/10 throughout); picture p7 and p8 passed on all the other runs; 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
+| Held-out suite, never tuned on (Windows laptop) | **12/12 seven times on 19 Dec** (latest 05:39: 9,940 tokens/task, median 5.14 s; 05:13; 02:58; 02:46; 02:06; 01:49; 01:27) and **11/12 twice at 06:06 and 06:21** (p8 both times: delete on the scrolled list, the two independent locates disagreed; text 10/10 throughout; not tuned on); 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
 | Skill replay and cost (53 tasks, Windows laptop) | 3,636 -> 647 tokens/task (-83%); $0.000542 -> $0.000125 list price per successful task; 52/53 planner-only -> 53/53 with replay | WP11 / WP12 / LOOP55 |
 | Live mode (changed frames stream to Nexus during tasks, newest only) | laptop: Practice Phone p1 in live mode PASS with 3 live frames (5,021 tokens, $0.004841); five-runner rehearsal browser tasks 2 live frames each; Spark S37/S38: 2 frames, $0.002239 desktop / 3,693 tokens $0.003652 through runner+dispatcher; Mac probe 1 frame 2,123 tokens $0.002155 | Picture mode on the Practice Phone / Spark results / Mac results |
 | Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 337 ms (p90 503) on the re-run at 02:14, 20/20, 20/20 prepares used, 0 wasted calls; earlier 319 ms (p90 527)** vs 880 ms (p90 962) without eager start; before eager start: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
@@ -156,30 +156,30 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by repl
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-19 06:05:14. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-19 06:19:51. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 11 | 92% | 8707.6 | 4.49 | 68 | $0.004738 |
+| heldout | 12 | 11 | 92% | 8644.3 | 4.39 | 68 | $0.004766 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.052113 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.052421 for all 12 tasks, failed ones included, divided by 11 successes. Practice Office / Notepad results.
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 5 | 7184 | 5.03 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 10 | 17384 | 6.68 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 5 | 7303 | 4.28 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 13 | 23866 | 10.6 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 6 | 9748 | 4.73 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 6 | 9867 | 3.92 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 5 | 6763 | 4.19 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h08 | pass | browser | instant | 0 | 0 | 1.04 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 2 | 3840 | 1.04 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h10 | pass | browser | planner | 8 | 13792 | 5.66 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 4 | 2495 | 4.69 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | FAIL | browser | planner | 4 | 2249 | 4.27 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: Delete (Zoe) not on screen |
+| h01 | pass | browser | planner | 6 | 10764 | 6.01 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 5 | 7176 | 4.92 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 5 | 9342 | 4.39 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 13 | 17831 | 9.92 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 6 | 9830 | 3.69 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 4 | 5429 | 4.28 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 6 | 10647 | 4.39 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 0 | 0 | 1.02 |  | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 2 | 3730 | 1.05 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h10 | pass | browser | planner | 13 | 23945 | 10.53 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 4 | 2624 | 4.62 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | FAIL | browser | planner | 4 | 2414 | 4.11 | deepseek-v4p1-flash-1214-ultrafast | could not do it: cannot: Delete (Zoe) not on screen |
 
 ---
 
@@ -1974,17 +1974,17 @@ Note accepted: yes; 2195 ms; 3730 tokens; $0.00156982; served deepseek-v4p1-flas
 
 # Morphling mid match cycle at 10x (P5 loop, built on the laptop for the Spark, simulator only)
 
-Two runs on 19 Dec: with a 3 s wall decision interval (table below: 30 decisions, 29 valid, 1 fallback, median 1526 ms, 78,520 tokens, $0.049205) and earlier with a 5 s interval (19 decisions, valid 19, fallbacks 0, median 1293 ms, max 4577 ms, 48,346 tokens, $0.029442; 451/451 requests answered in 8 ms median).
+Three runs on 19 Dec: the table below is the 4 s wall decision interval run (23 decisions, valid 23, fallbacks 0, median 1464 ms, max 4910 ms, 59,491 tokens, $0.037211, 4 distinct intents, 451/451 requests answered in 7.7 ms median); earlier with a 3 s interval (30 decisions, 29 valid, 1 fallback, median 1526 ms, 78,520 tokens, $0.049205) and with a 5 s interval (19 decisions, valid 19, fallbacks 0, median 1293 ms, max 4577 ms, 48,346 tokens, $0.029442, 451/451 answered in 8 ms median).
 
-Command: `.venv\Scripts\python.exe scripts\linux\dota_match_cycle.py --speed 10` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted Morphling mid match (S-P1, 15 minutes) played at 10x through the bridge's own HTTP endpoint; a bot request every 2 game-seconds; the bridge answers at once from the last decision and decides in the background (kind strategy, at most one decision every 3 wall seconds). The watcher detectors ran on the same team table.
+Command: `.venv\Scripts\python.exe scripts\linux\dota_match_cycle.py --speed 10` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted Morphling mid match (S-P1, 15 minutes) played at 10x through the bridge's own HTTP endpoint; a bot request every 2 game-seconds; the bridge answers at once from the last decision and decides in the background (kind strategy, at most one decision every 4 wall seconds). The watcher detectors ran on the same team table.
 
 | Measure | Value |
 | --- | --- |
-| Wall time for the 15-minute match | 98.9 s (10x) |
+| Wall time for the 15-minute match | 94.8 s (10x) |
 | Bot requests answered at once | 451/451 |
-| Median answer time | 8.0 ms |
-| Distinct intents delivered | 2 (3 changes) |
-| Decisions by `auto` | 30 (valid 29, fallbacks 1) |
-| Decision latency | median 1526 ms, max 4687 ms |
-| Tokens / cost (list) | 78520 / $0.049205 |
+| Median answer time | 7.7 ms |
+| Distinct intents delivered | 4 (8 changes) |
+| Decisions by `auto` | 23 (valid 23, fallbacks 0) |
+| Decision latency | median 1464 ms, max 4910 ms |
+| Tokens / cost (list) | 59491 / $0.037211 |
 | Watcher alerts | 5: 3:55 back, 8:20 back, 8:30 back, 11:45 back, 12:25 back |
