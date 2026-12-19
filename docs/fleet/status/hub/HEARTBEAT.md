@@ -79,3 +79,4 @@
 - 2026-12-19 07:26 — P7 done and pushed (live Dota coach: game field names, live.py, /team routes, death cards, no-feed mode, Dire mirror, first contact, proof table); P6 not started; full suite 373 passed / 249 skipped; secret scan 0 hits; final state in the morning report.
 - 2026-12-19 07:28 — P6 point 1: fetched data slimmed 26.7 MB -> 2.94 MB (folder 2.99 MB), tests pass; history note in the morning report.
 - 2026-12-19 07:30 — loop: merged mac e024986 (MLOOP104-111); P6 point 1 done, rest of P6 not started (recorded).
+- 2026-12-19 07:33 — loop: merged mac fb3e064 (MLOOP112); final heartbeat before the 08:00 stop. Everything on main and pushed.
