@@ -151,6 +151,6 @@ docs/fleet/                                       contract, plans, machine statu
 docs/SETUP_MAC.md, SETUP_SPARK.md, SETUP_DOTA.md, IPHONE_MIRRORING.md, THIRD_PARTY.md
 src/mirx/                                         the package (see Architecture)
 tests/                                            offline tests; browser/windows/mac/linux ones are marked and skipped when unavailable
-scripts/                                          demo, stop, install_check, fleet_check, fleet_demo_check, first_action, picture_mode, secret_scan, parallel fleet, Dota/meeting live
+scripts/                                          demo, stop, install_check, join_fleet_check, fleet_check, fleet_demo_check, first_action, voice_first_action, picture_mode, draw_paint, story_plan, story_window.ps1, story_measure, real_demo_rehearsal, live_screen_check, secret_scan, fetch_match, parallel fleet, Dota/meeting live
 samples/                                          saved public match, hero/item tables, fictional meeting transcript
 ```
