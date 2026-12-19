@@ -58,3 +58,4 @@
 - 2026-12-19 05:42 — loop: demo rehearsal re-run PASS (Sheet plan 5.2 s, Notepad save 12.7 s, email approved, 1Password blocked 0 tokens, replay 0 tokens 1.05 s).
 - 2026-12-19 05:42 — loop: merged mac 429ff16 (status/results only); tuning suite running.
 - 2026-12-19 05:51 — loop: tuning 66/69 at 05:49 (two stream-open API timeouts now DeadlineMissed; rerun of t09/t30/c4 3/3); held-out 12/12 seventh time; router.py fix + test pushed.
+- 2026-12-19 05:54 — loop: full suite 367 passed / 249 skipped; merged mac c5df463 (chores 10/10).
