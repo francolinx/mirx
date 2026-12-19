@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP57 (merged main aca250f; first-action 20/20 median 1245.5 ms p90 1427 ms; TextEdit type 312 -> 15-44 ms; skip_role test; tuning 4/4, held-out 2/2; tests 135 mac+conformance, 399 offline; request #16 open)
+last_commit: MLOOP58 (cmd+n polls for new window 667 -> 207-215 ms; tuning 4/4, held-out 2/2 median wall 8.46 s (h11 8.41 s, h12 8.51 s); tests 135 mac+conformance, 399 offline; request #16 open)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 399 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
@@ -72,7 +72,9 @@ requests_open: 1 (#16: screenshot.locate not_found retry, hub-owned; #1-#15 answ
   requests 1–15 answered (hub cleared the takeover watch before each task in e840869), #16 open
   (`screenshot.locate` intermittently returns `not_found` for visible targets — Practice Phone
   probe 33/33 at MLOOP47 -> 11/24 at MLOOP55, then 35/35 with 1 not_found at MLOOP56, so
-  intermittent model answers). State at MLOOP57 (2026-12-19 02:45 EST): merged aca250f; first
+  intermittent model answers). State at MLOOP58 (2026-12-19 03:05 EST): cmd+n polls for the new
+  window (667 -> 207-215 ms); tuning 4/4, held-out 2/2 median wall 8.46 s (h11 8.41 s, h12
+  8.51 s); tests 135 mac+conformance, 399 offline. State at MLOOP57 (2026-12-19 02:45 EST): merged aca250f; first
   action 20/20 median 1245.5 ms p90 1427 ms; TextEdit type 312 -> 15-44 ms; tests 135
   mac+conformance, 399 offline; tuning 4/4, held-out 2/2. State at MLOOP55
   (2026-12-19 02:45 EST): merged e840869; tests 134 mac+conformance, 397 offline; tuning 4/4,

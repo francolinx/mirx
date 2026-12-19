@@ -821,3 +821,17 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   10.98 s).
 - Tests: offline **399 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **135 passed** on the real Mac.
+
+## MLOOP58 — cmd+n polls for the new window; held-out median wall 8.46 s (2026-12-19 02:50–03:05 EST)
+
+- `press cmd+n` on the Mac agent now polls for the new window in the owned process (1.0 s cap,
+  0.12 s settle) instead of a fixed 0.6 s sleep. Direct `MacAgent.act(press cmd+n)` (3 trials,
+  2026-12-19 02:52 EST): **207 / 215 / 215 ms** (was 667 ms); the new document window is owned and
+  active on the next observation each time.
+- Stock CLI after the change: `--set tuning --only t54,t55,t56,t57 --no-write` -> **4/4** (t54
+  8.58 s, t55 3.57 s, t56 4.10 s, t57 instant; tokens/task 5200.2; median wall 3.83 s).
+  `--set heldout --only h11,h12 --no-write` -> **2/2** (h11 **8.41 s**, h12 **8.51 s**; tokens/task
+  8970.5; median wall **8.46 s**, best measured so far; 15.22 s at the start of the cycle, 10.98 s
+  at MLOOP57).
+- Tests: offline **399 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **135 passed** on the real Mac.
