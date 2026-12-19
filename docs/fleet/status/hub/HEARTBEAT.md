@@ -52,3 +52,5 @@
 - 2026-12-19 05:20 — loop: merged mac 59e33f3 (status/results only).
 - 2026-12-19 05:25 — loop: picture lane 7/8 (p6 delete failed; 3,362 tokens/task, median 4.59 s, \.001770/success); three runs tonight 8/8, 8/8, 7/8.
 - 2026-12-19 05:34 — loop: tuning 69/69 at 05:34 (all 6 picture tasks and all 10 phone chores pass; 7,201 tokens/task, median 4.31 s); merged mac 682c886.
+- 2026-12-19 05:37 — loop: full tests run.
+- 2026-12-19 05:37 — loop: full suite green after mac merge; figures refreshed.
