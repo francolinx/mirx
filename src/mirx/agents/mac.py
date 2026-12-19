@@ -1213,6 +1213,7 @@ class MacAgent:
     # ---------- cleanup ----------
 
     def reset(self) -> None:
+        self._pending_calc_reset = None
         """Start each task clean: close what the previous task opened."""
         self.close()
 
@@ -1234,6 +1235,7 @@ class MacAgent:
         walk(tree)
 
     def close(self) -> None:
+        self._pending_calc_reset = None
         """Close everything this agent launched and leave no process or sheet behind."""
         try:
             self.stop_live()

@@ -640,3 +640,9 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   **19/20 succeeded, median ttfa 1313 ms, p90 1486 ms** (Calculator median 1327.5 ms, TextEdit
   1227 ms; the one failure was a hub planner deadline: `DeadlineMissed: plan (retry): no complete
   answer within 2.5 s`, not the Mac agent). Previous 20-run point: 1395 ms (20/20).
+
+## MLOOP46 — merge main 62a6bf9; pending Calculator reset cleared on reset/close (2026-12-19 01:17–01:20 EST)
+
+- Merged `origin/main` at 62a6bf9 (N13 story-card measurements, hub only). Requests 11–14 still open.
+- `MacAgent.reset()` / `close()` clear the pending Calculator Clear+Basic flag. Offline mac tests
+  62 passed.
