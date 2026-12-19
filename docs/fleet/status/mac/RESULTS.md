@@ -1145,3 +1145,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   12-target grid **36/36 hits, median 1170.5 ms** (p90 1299.8); Practice Phone Settings **34/36
   hits, 0 not_found, median 1222.5 ms** (p90 1528.2); `picture_lane_probe.py --rounds 3` **3/3,
   median 1642.3 ms**.
+
+## MLOOP83 — merge 0fb73fc; cycle green; held-out median wall 7.68 s; chores 9/10 (2026-12-19 05:11–05:16 EST)
+
+- Merged `origin/main` at 0fb73fc (hub P5 Dota cycle). Tests: offline **468 passed**; marked **155
+  passed**. Tuning **4/4** (median wall 4.42 s); held-out **2/2** (median wall 7.68 s, tokens/task
+  9150.5); chores **9/10** (c9 "Confirm not on screen").
