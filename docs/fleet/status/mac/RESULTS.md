@@ -530,3 +530,10 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   p90 1642 ms** (6-run check earlier: 6/6, median 1472.5 ms, p90 1561 ms). Table across runs: 1292 ms
   (6 runs, pre-takeover), 1325 ms (20 runs), 1395 ms (20 runs, takeover active); the target of under
   1 s from end of speech is not met on desktop tasks — model first token alone is ~0.75–0.9 s.
+
+## MLOOP31 — observation tests; SETUP_MAC counts (2026-12-19 00:44–00:49 EST)
+
+- Added offline tests in `tests/mac/test_mac_offline.py`: TextEdit observation shows the full
+  document text (beyond the 60-char label cut) and an "(empty document ...)" hint; only top-level
+  menu names are appended to the observation (submenu items stay out). 2 passed.
+- `docs/SETUP_MAC.md` test counts updated (345 offline; 124 mac+conformance; 5 real backend tests).
