@@ -661,9 +661,9 @@ PHONE_HTML = r"""<!doctype html>
 const W = 360, H = 720;
 const cv = document.getElementById("phone"), ctx = cv.getContext("2d");
 let S = null, scroll = 0, regions = [];
-const APPS = [["Settings", 60, 84], ["Messages", 200, 84], ["Photos", 60, 168], ["Clock", 200, 168],
-              ["Reminders", 60, 252], ["Calendar", 200, 252], ["Weather", 60, 336], ["Notes", 200, 336],
-              ["Mail", 60, 420], ["Maps", 200, 420]];
+const APPS = [["Settings", 60, 76], ["Messages", 200, 76], ["Photos", 60, 200], ["Clock", 200, 200],
+              ["Reminders", 60, 324], ["Calendar", 200, 324], ["Weather", 60, 448], ["Notes", 200, 448],
+              ["Mail", 60, 572], ["Maps", 200, 572]];
 function roundRect(x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
   ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
