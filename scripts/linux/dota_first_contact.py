@@ -145,13 +145,39 @@ def live_checks(status: dict | None, samples_growth: int | None = None, first_po
          "ok": feed_ok, "warn": not bool(team.get("connected")),
          "detail": feed_detail},
         {"name": "death card",
-         "ok": bool(deaths), "warn": not bool(deaths),
-         "detail": (f"shown: newest death at {int(deaths[0].get('death_t', 0)) // 60}:{int(deaths[0].get('death_t', 0)) % 60:02d}"
-                    if deaths else "armed, no death yet")},
+         "ok": bool(deaths) and (_card_seconds(status) is None or _card_seconds(status) <= 10),
+         "warn": not bool(deaths),
+         "detail": _card_detail(status, deaths)},
         {"name": "first post saved for the next builder", "ok": first_post_saved, "warn": not first_post_saved,
          "detail": "runs/dota/first_post.json" if first_post_saved else "not saved yet"},
     ]
     return out
+
+
+def _card_seconds(status: dict) -> float | None:
+    """Game-clock seconds between the newest death and now (how fast the card appeared)."""
+    deaths = status.get("deaths") or []
+    clock = status.get("clock")
+    if not deaths or clock is None:
+        return None
+    try:
+        return float(clock) - float(deaths[0].get("death_t", 0))
+    except (TypeError, ValueError):
+        return None
+
+
+def _card_detail(status: dict, deaths: list) -> str:
+    if not deaths:
+        return "armed, no death yet: walk under the enemy tower once on purpose"
+    d = deaths[0]
+    dt = int(d.get("death_t", 0))
+    secs = _card_seconds(status)
+    ms = d.get("ms")
+    tail = f"; review {ms} ms" if ms is not None else ""
+    if secs is None:
+        return f"shown: newest death at {dt // 60}:{dt % 60:02d}{tail}"
+    return (f"shown: newest death at {dt // 60}:{dt % 60:02d}; "
+            f"{secs:.0f} s of game clock after the death{tail} (two-minute death test: want 10 s or less)")
 
 
 def _samples_now(url: str) -> int | None:

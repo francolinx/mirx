@@ -111,9 +111,21 @@ def test_live_checks_include_recorder_and_team_fields():
     assert by_name["team feed fields"]["ok"] is True
     assert "identity (player_id, team, hero): seen" in by_name["team feed fields"]["detail"]
     assert "enemy last seen" in by_name["team feed fields"]["detail"]
-    assert by_name["team feed"]["ok"] is True and by_name["team feed"]["detail"] == "rows 1 of 10"
+    assert by_name["team feed fields"]["detail"].startswith("rows 1 of 10;")
     assert by_name["death card"]["warn"] is True
     no_feed = dict(st, team={"connected": False, "rows": []})
     c2 = {c["name"]: c for c in fc.live_checks(no_feed, samples_growth=5, recorder_lines=None)}
     assert c2["team feed fields"]["warn"] is True and not c2["team feed fields"]["ok"]
     assert c2["recorder running"]["warn"] is True
+
+
+def test_death_card_line_measures_seconds_after_death():
+    st = good_status()
+    st.update({"clock": 258, "deaths": [{"death_t": 250, "ms": 2100, "served": "auto"}],
+               "team": {"connected": False, "rows": []}})
+    checks = {c["name"]: c for c in fc.live_checks(st, samples_growth=1, recorder_lines=3)}
+    card = checks["death card"]
+    assert card["ok"] is True and "8 s of game clock" in card["detail"] and "4:10" in card["detail"]
+    st["clock"] = 280
+    checks = {c["name"]: c for c in fc.live_checks(st, samples_growth=1, recorder_lines=3)}
+    assert checks["death card"]["ok"] is False

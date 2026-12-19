@@ -10,9 +10,49 @@ tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux 
 ready_to_merge: yes
 requests_open: 0
 
+## Needs Franco
+
+Saturday checkpoints (in this order):
+
+1. **Stop the night launcher** in its terminal (Ctrl+C) if it is still running; after the 20:00 feature freeze only fixes, measurements and documents go in.
+2. **Merge before starting the coach:** on the Spark use this branch (`machine/spark`, merged to origin/main b2ba832 + S-P2/S-P9 commits) or pull `main` after the hub merges it; the P7 live coach and the S-P2 Lua team feed must be in the working tree.
+3. **Steam launch option:** Library -> Dota 2 -> right-click -> Properties -> General -> Launch Options: add `-gamestateintegration` (no quotes), close the dialog.
+4. **In the Spark's `.env`:** add `DOTA_ACCOUNT_ID=<number on your Dota profile>` (never print it) and in Dota's settings turn on "Expose Public Match Data" (for your own 20-match death note; until then the note ran on 20 fetched professional matches).
+5. **Install the Mirx bot files:** `.venv/bin/python scripts/linux/dota_install.py --check` (read-only), then `.venv/bin/python scripts/linux/dota_install.py --apply` (copies the example bots, writes `strategy_bridge.lua` + `team_desires.lua` with your `BOT_TOKEN`, writes the GSI cfg with your `GSI_TOKEN`, prints every path). `--undo` removes them.
+6. **Start the coach page:** `.venv/bin/python scripts/linux/dota_start.py` and open `http://127.0.0.1:8780/` in a browser beside the game (leave the terminal running).
+7. **Start the desktop recording (optional, for clips):** `.venv/bin/python scripts/linux/match_record.py start` before the horn (it takes the match id from the coach page; prints the file and first-frame time). Stop it after the match with `.venv/bin/python scripts/linux/match_record.py stop`.
+8. **Dota lobby:** Play -> Custom Lobby -> Create -> Edit: Server Location "Local Host", tick "Fill empty slots with bots", Radiant and Dire bot script "Local Dev Script", Difficulty any except None -> start. Pick Morphling and go mid.
+9. **First contact:** in a second terminal `.venv/bin/python scripts/linux/dota_first_contact.py` — one PASS/FAIL/WARN line each for service, game state, bots asking, intent delivered, hero/side, samples, recorder, team feed fields seen/not seen, death card, first post. On a FAIL paste that line and any Dota console line starting with `[Mirx]`.
+10. **Two-minute death test:** walk under the enemy tower once on purpose; the death card must appear on `/deaths` within 10 seconds of the death (re-run first contact to see the seconds). Then play to 15 minutes, stop the recorder, open `/deaths`, and cut the clips: `.venv/bin/python scripts/linux/dota_clips.py <match>`.
+11. **Your calls at the screen:** (a) whether the bots visibly respond to each intent — the optional stronger layer is `dota_install.py --apply --stronger-desires`; (b) whether voice-to-keys may be pointed at a local bot match (`docs/SETUP_DOTA.md` section 6b; two-line code change, Dota is refused by name today); (c) whether Mirx may send keys to Dota while a replay plays, to jump to the minute before each death with `demo_gototick` (`docs/DOTA_COACH.md` section "Driving a replay to the minute before a death"; nothing is built, tick arithmetic only).
+12. **(optional) `sudo apt install ffmpeg`** for MP4 recordings/clips and H.264 input; today's recording is WebM/VP8 via GStreamer, which is installed. `sudo apt install python3-pyatspi` is also optional.
+13. **Join the real fleet (Checkpoint 3):** in `.env` set `FLEET_URL=https://<hub laptop Tailscale Serve name>` (no port) and the same `FLEET_TOKEN` as the hub, then `.venv/bin/python scripts/join_fleet_check.py` (last line must be PASS).
+
 # Spark builder status
 
 ## Done
+
+- S-P9 (desktop recording + death clips + reel, 2026-12-19 17:28 EST, spark-23a1, simulator only):
+  `scripts/linux/match_record.py start|stop|status` (GStreamer ximagesrc -> VP8/WebM 1280x720 10 fps;
+  ffmpeg/MP4 when installed; writes first-frame wall clock to `screen.json`), `scripts/linux/dota_clips.py`
+  (death window game clock -> recording seconds via `samples.jsonl`; `death_<n>.webm` + clip-relative
+  `death_<n>.vtt`, captions burned with `subtitleoverlay`; 2 s title frames; `deaths_reel.webm`;
+  `--video <file> --started-at <time>` for another program's recording). Proof end to end: recorded
+  274.8 s of this desktop while the scripted Morphling match ran at 1x with the coach page showing;
+  death at 4:10 -> clip 65.0 s, death 60.0 s in, captions burned, reel 67.0 s. Tests 8 passed
+  (`tests/linux/test_dota_clips.py`). Frame `docs/fleet/status/spark/figures/dota_clip_frame.png`.
+
+- S-P10 (Saturday kit, partial, 17:28 EST): Needs Franco moved to the top of STATUS in the order to do
+  them; `dota_first_contact.py` lines now: service, game state, bots asking, intent delivered, hero/side,
+  one sample a second, recorder running, team feed rows, team feed field groups seen/not seen, death card
+  with seconds from death (want <=10 s), first post saved; `docs/DOTA_COACH.md` replay-driving section
+  (prepared only, `demo_gototick` tick arithmetic + test; nothing sends keys to Dota).
+
+- P6 point 5 (watcher fixture moments, 17:25 EST): `watcher_moments` in `morphling_mid.json` (Lina unseen
+  100-116 s -> missing at 108; Axe with low Sven 150-165 s -> go at 150); watcher tests 10 passed.
+
+- P6 point 3 (review wording, 17:26 EST): prompt now says speak as "you", display names (Tango, Waveform),
+  no raw distances/coordinates/field names in sentences; validator unchanged (10-run measurement pending).
 
 - S-P2 (Lua team feed, 2026-12-19 17:40 EST, spark-23a1, harness/simulator only): `strategy_bridge.lua`
   sends the ten-row team table once a second of game clock on its own async request
@@ -310,43 +350,6 @@ requests_open: 0
 - SLOOP06: held-out Linux tasks 2/2 again (third consecutive; tokens/task 4,373.5, median 10.23 s).
 - SLOOP04: coach page live smoke on synthetic posts: 8 posts -> 6 calls, $0.001764 total, 0.8-1.1 s per call,
   /status answered in 2-32 ms; page shows tip, intent, clock, per-call model/cost.
-
-## Needs Franco
-
-Saturday Checkpoint 1 (Dota against bots, about 8:30 AM Eastern). Do these in order:
-
-1. Stop the night launcher: in its terminal press Ctrl+C (the session stops; all builders stop at 08:00).
-2. Steam: Library -> Dota 2 -> right-click -> Properties -> General -> Launch Options -> add
-   `-gamestateintegration` (no quotes), close the dialog.
-3. In a terminal: `cd ~/mirx`, then
-   `.venv/bin/python scripts/linux/dota_install.py --check` (read-only; should show bots_example
-   present, bots/ and the GSI cfg "not there yet"), then
-   `.venv/bin/python scripts/linux/dota_install.py --apply` (writes the bots, the two Mirx Lua
-   files with your BOT_TOKEN, and the GSI cfg with your GSI_TOKEN; prints every path).
-4. `.venv/bin/python scripts/linux/dota_start.py` and open `http://127.0.0.1:8780/` in a browser
-   beside the game (leave the terminal running).
-5. In Dota 2: Play -> Custom Lobby -> Create -> Edit: Server Location "Local Host", tick "Fill
-   empty slots with bots", Radiant bot script "Local Dev Script", Dire bot script "Local Dev
-   Script", Difficulty any except None -> start the game.
-6. In a second terminal: `cd ~/mirx && .venv/bin/python scripts/linux/dota_first_contact.py`.
-   Four PASS lines = pass; on a FAIL paste that line and any Dota console line starting with
-   `[Mirx]` to the Spark builder.
-Pass: page shows Game state posts arriving and Bots connected; team chat shows `Mirx: <intent>`
-changing at least twice in five minutes; typing "group up" in the page's voice captain box shows
-Franco override on the page and changes team chat within seconds; at least one coach tip is true
-of the game on screen. `dota_install.py --undo` removes the installed files if needed.
-Franco's call at the screen: whether the bots visibly respond to each intent (if not, the optional
-stronger layer is `dota_install.py --apply --stronger-desires`), and whether voice-to-keys may be
-pointed at a local bot match (`docs/SETUP_DOTA.md` section 6b; two-line code change, his decision).
-
-Other items:
-- (optional) `sudo apt install python3-pyatspi` so a fresh venv does not need the deb copy; not required.
-- Join the real fleet from this Spark (Checkpoint 3): in `.env` set
-  `FLEET_URL=https://<the hub laptop's Tailscale Serve name>` (no port) and
-  `FLEET_TOKEN=<the same token the hub uses>` by hand, then run
-  `.venv/bin/python scripts/join_fleet_check.py` (last line must be PASS); the night orders'
-  runners are `.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url "$FLEET_URL"`
-  and `--agent browser --name spark-browser --url "$FLEET_URL" --office-url http://127.0.0.1:8770`.
 
 ## Resume note
 

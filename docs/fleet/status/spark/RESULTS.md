@@ -787,3 +787,34 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Harness: `LUA BRIDGE OK: 197 HTTP requests, 11 chat lines, 2 mode files checked, team feed checked, fuzz seed 12345 x 300 on Lua 5.1`. New cases: 10-row table with ally/human/enemy fields, one team request in flight, one second interval, one `GetUnitList` call per table, returning enemy keeps `last_seen_s` 9.7 s, missing getters omit fields, nil ally handle omits coords, never-seen enemy nulls, 3 s timeout + late callback ignored, no transport never raises, fuzz with both streams.
 - Timing: **Think feed on 0.0016 ms vs feed off 0.0009 ms** (2000 iterations each, stub getters, callback each step, Lua 5.1; one full 10-row table per call when on).
 - Not proven: the real game's return values for a human player's hero or enemy player ids (`dota_first_contact.py` prints each team-feed field group seen/not seen on the first minute with the game open).
+
+
+## S-P9: desktop recording, death clip and reel (2026-12-19 17:23:32-17:28:06 EST, spark-23a1, simulator only)
+
+Proof end to end on this Spark's own desktop: the coach page (`scripts/linux/coach_page.py --port 8780`, live `auto`)
+shown in a Playwright Chromium window; the scripted Morphling mid match (S-P1 fixture) posted to `/gsi` and `/team`
+at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` after the death card appeared.
+
+- Recording: `runs/dota/morphling-mid-sim/screen.webm` (GStreamer ximagesrc -> VP8/WebM, 1280x720, 10 fps;
+  no ffmpeg is installed on this Spark), first frame `2026-12-19T17:23:32.038-05:00`, stopped `17:28:06.848`,
+  wall **274.81 s**, file 15.56 MB, video duration **274.9 s** (`gst-discoverer-1.0`).
+- Death: at 4:10 (250 s) the card appeared with review accepted in 2,344 ms, served
+  `deepseek-v4p1-flash-1214-ultrafast` (this run used the pre-P6 wording prompt).
+- `dota_clips.py morphling-mid-sim` -> `death_1.webm` **65.0 s** (window 190-255 s = 65.0 s expected), death
+  **60.0 s in**, captions burned (`subtitleoverlay`, `captions_burned: true`), `death_1.vtt` clip-relative cues,
+  `title_1.png` + `title_1.webm` (2 s: "Death 1 of 1 - 4:10 - the last 60 seconds"), `deaths_reel.webm` **67.0 s**
+  (2 s title + 65 s clip), manifest `clips.json`. Frame at 0:30 of the clip (coach page + burned caption):
+  `docs/fleet/status/spark/figures/dota_clip_frame.png`.
+- Tests: `tests/linux/test_dota_clips.py` **8 passed** (tiny GStreamer videos: clip length, death position, captions,
+  title frame, reel, `--video --started-at` other-recorder path, replay tick arithmetic). `match_record.py` also
+  tested by hand: start/stop gave 3.319 s wall / 3.4 s video on a 3 s test recording.
+- Limit: WebM/VP8 only here (GStreamer has no H.264 encoder or decoder; ffmpeg would give MP4). `sudo apt install
+  ffmpeg` is in Needs Franco. Another program's recording works with `--video <file> --started-at <time>` for
+  containers this GStreamer can decode (WebM/MKV VP8/VP9/Theora).
+
+## P6 point 5: watcher missing and go moments on the fixture (2026-12-19 17:25 EST, spark-23a1, simulator only)
+
+- Fixture `tests/linux/fixtures/dota/morphling_mid.json` gains `watcher_moments`: Lina unseen 100-116 s (missing
+  from 108) and Axe next to Morphling with Sven at 30% health 150-165 s (go from 150). `gsi_sim.morphling_mid_samples`
+  reads them as data; `tests/test_dota_watcher.py` checks the exact first times (missing 108, go 150,
+  "go, Axe has Sven low") and that every detector still fires at most once in 30 s. Watcher tests 10 passed.

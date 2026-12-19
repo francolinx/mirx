@@ -69,3 +69,11 @@ Numbered. Each entry: what you need changed, in which file, why, and what you ar
    exception) and continues with the Dota simulator/fuzz loop.
 
 (#9 answered by hub 4d4d97c, merged N13: Linux suite runs again; cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2.)
+
+10. **Licences for the S-P9 recording/clips encoders** (please add to `docs/THIRD_PARTY.md`): GStreamer
+    core + plugins-base/plugins-good (LGPL-2.1-or-later; Ubuntu packages `gstreamer1.0-plugins-*`
+    installed on the Spark), libvpx VP8/VP9 codec (BSD-3-Clause), WebM/Matroska mux/demux from
+    GStreamer (LGPL-2.1-or-later), Pillow (already listed; HPND) used for the title frames. If Franco
+    installs ffmpeg for MP4 clips: ffmpeg (LGPL-2.1-or-later or GPL depending on the build) and
+    libx264 (GPL-2.0-or-later) if that build includes it. `match_record.py` / `dota_clips.py` use
+    GStreamer and Pillow only; no code is copied from any of them.

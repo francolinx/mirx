@@ -85,4 +85,21 @@ The Spark was still committing only loop cycles after 03:09 (no commit named S-P
 - **Without the feed (first real game today may have none):** the same /gsi-only path works: samples.jsonl one line a second, death windows and facts from his own hero (health, mana, gold, items, abilities, teleport scroll ready, the zone), the death review, the death card on /status and /deaths, and the low-health "back" alert. The facts carry the line `enemy positions: not available (bot feed not connected)`; no enemy hero is named and the detectors that need other heroes stay silent.
 - `dota_start.py` runs `scripts/linux/coach_page.py`, which now starts the live match object (`live.py`): `/status` carries `deaths` (newest first, with the review or "no review this time", ms and served model), `alerts`, `item_tip` and `team`; `/deaths` serves the live match's page once a death is reviewed (a page rendered from the scripted match carries the banner `SIMULATED MATCH`); `/patterns` serves the death-pattern note. `/gsi`, `/team` and `/intent` answer at once whatever the model is doing.
 - **S-P2 Lua team feed (Spark, 19 Dec evening):** `strategy_bridge.lua` now sends the table above once a second of game clock on its own async request (`CreateRemoteHTTPRequest("http://127.0.0.1:8780/team")`, else `CreateHTTPRequest(":8780")` to `/` with `kind: "team"`), one request in flight, 3 s game-time timeout, token in the `X-Bot-Token` header and the body. Only the bot API calls listed in `OVERNIGHT_SPARK.md` S-P2 are used, each in `pcall`; a missing getter or nil handle leaves its field out. Enemies that come back into sight keep `last_seen_s`/`last_x`/`last_y` from when they were last unseen. `GetUnitList(UNIT_LIST_ENEMY_HEROES)` is called once per table (at most once a second). The harness (`tests/linux/lua_bridge_harness.lua` on Lua 5.1) covers missing getters, nil handles, the human's hero, an enemy never seen, late/lost callbacks and no transport; measured Think cost 0.0016 ms with the feed on vs 0.0009 ms off (n=2000 each, Lua 5.1). Still simulator/harness only: never run inside the game.
-- Still simulator only: the scripted Morphling match, the death-review measurement and the 10x cycle. On the Spark: merge `main` before starting `dota_start.py`; S-P9's recording is still the Spark's.
+- **S-P9 recording and clips (Spark, 19 Dec evening):** `scripts/linux/match_record.py start|stop|status` records this desktop (GStreamer ximagesrc -> VP8/WebM at 1280x720 10 fps; ffmpeg -> MP4 when installed) to `runs/dota/<match>/screen.webm` and writes the wall-clock time of the first frame to `screen.json`. `scripts/linux/dota_clips.py <match>` maps each death window (S-P4/P7 `deaths/<n>.json`) from game clock to recording seconds through `samples.jsonl`, cuts `death_<n>.webm` (captions from the review in `death_<n>.vtt`, burned in with GStreamer `subtitleoverlay`), makes a 2 s title frame (`Death n of N - m:ss - the last 60 seconds`) and joins `deaths_reel.webm`; `--video <file> --started-at <time>` takes another program's recording. It records only, sends no input, never touches the game. Proof: see RESULTS.md (S-P9).
+- Still simulator only: the scripted Morphling match, the death-review measurement and the 10x cycle. On the Spark: merge `main` before starting `dota_start.py`.
+
+
+## Driving a replay to the minute before a death (prepared only, S-P10; NOT built)
+
+Dota's console has `demo_gototick <tick>`, which jumps a replay to a tick. A replay ticks 30 times a
+second (`REPLAY_TICKS_PER_SECOND = 30` in `scripts/linux/dota_clips.py`; verify with the game's own
+console if it is ever used). The tick for a death at game second `t` is `round(t * 30)`; the minute
+before it is `round(max(0, t - 60) * 30)`. Example: a death at 4:10 (250 s) is tick 7500; 3:10
+(190 s) is tick 5700. `dota_clips.tick_for_second` and `replay_tick_before_death` hold that
+arithmetic with a test (`tests/linux/test_dota_clips.py::test_replay_tick_arithmetic`).
+
+Nothing sends that command: typing in the game's console would mean sending keys to Dota while a
+replay plays, which is Franco's decision. Clips today come from our own desktop recording
+(`match_record.py` + `dota_clips.py`). If Franco allows it later, a downloaded replay would be
+opened in Dota, the console given `demo_gototick <tick>`, and the same clip cutter pointed at the
+recording with `--video <file> --started-at <time>`.

@@ -110,6 +110,8 @@ def test_detectors_fire_on_the_scripted_match():
     codes = [c for _, c, _ in fired]
     assert "back_low_hp" in codes              # under 30% health from 3:30 with Lina near and no ally
     assert "back_side" in codes                # Sven and Mirana unseen 15 s from 8:21 on the enemy side
+    assert "missing" in codes                  # P6 point 5: scripted Lina unseen 100..116 -> missing from 108
+    assert any(text.startswith("go, ") for _, _, text in fired)   # scripted Axe with low Sven at 150..165
     assert all(text in ("back",) or "missing" in text or text.startswith("go, ") for _, _, text in fired)
     # each detector at most once in 30 s
     last = {}
@@ -119,6 +121,9 @@ def test_detectors_fire_on_the_scripted_match():
     # the low-health "back" fires at 3:55 (235), the first second the enemy mid is within 1,500 units
     assert next(t for t, c, _ in fired if c == "back_low_hp") == 235
     assert next(t for t, c, _ in fired if c == "back_side") == 500
+    assert next(t for t, c, _ in fired if c == "missing") == 108
+    assert next(t for t, c, _ in fired if c == "go") == 150
+    assert any(text == "go, Axe has Sven low" for _, c, text in fired if c == "go")
 
 
 def test_nothing_fires_while_he_is_dead():
