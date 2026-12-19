@@ -78,6 +78,7 @@ def _clean(node: dict, max_elements: int = 120, dialog: bool = False, refs: dict
     file dialog only the file-name field and the decision buttons are exposed."""
     elements: dict[str, str] = {}
     texts: list[str] = []
+    dialog_info: dict = {"file_name_field": None, "buttons": {}}
 
     def walk(node: dict, parent_role: str | None = None, root: bool = False) -> None:
         if len(elements) >= max_elements:
@@ -89,16 +90,21 @@ def _clean(node: dict, max_elements: int = 120, dialog: bool = False, refs: dict
         value = node.get("value")
         if dialog:
             if raw_role in ("text", "entry") and node.get("editable", True):
-                label = "Textbox: File name"
+                # The one editable field of a file dialog, labelled unmistakably for the planner.
+                label = "Textbox: File name (only text field here - type the full path inside runs/ here)"
                 if value not in (None, ""):
                     label += f" [{str(value)[:60]}]"
                 ref = f"#{len(elements) + 1}"
                 elements[ref] = label
+                if dialog_info["file_name_field"] is None:
+                    dialog_info["file_name_field"] = ref
                 if refs is not None:
                     refs[ref] = node.get("_acc")
             elif raw_role == "push button" and name.lower() in DECISION_BUTTONS:
+                # Non-text controls in a file dialog: marked as buttons so nobody types into them.
                 ref = f"#{len(elements) + 1}"
-                elements[ref] = f"Button: {name[:60]}"
+                elements[ref] = f"Button: {name[:60]} (dialog button - click, not a text field)"
+                dialog_info["buttons"][name[:60]] = ref
                 if refs is not None:
                     refs[ref] = node.get("_acc")
             for child in node.get("children") or []:
@@ -130,7 +136,31 @@ def _clean(node: dict, max_elements: int = 120, dialog: bool = False, refs: dict
     walk(node, root=True)
     app = node.get("app") or node.get("name") or "App"
     text = (node.get("name") or "") + "\n" + "\n".join(dict.fromkeys(texts))[:1500]
-    return {"app": app, "elements": elements, "text": text}
+    out = {"app": app, "elements": elements, "text": text}
+    if dialog:
+        hint = ("FILE DIALOG: type the full path inside runs/ into the file-name Textbox, then click "
+                "the Save or Open Button. Buttons are not text fields: never use type on a Button.")
+        out["text"] = (text + "\n" + hint).strip()
+        out["dialog"] = {"kind": "file_dialog", "file_name_field": dialog_info["file_name_field"],
+                         "buttons": dict(dialog_info["buttons"]), "hint": hint}
+    return out
+
+
+def annotate_gedit_document(obs: dict) -> dict:
+    """Make gedit's unnamed document Textbox unmistakable: it is the editable text field, and
+    replacing all of its text needs ctrl+a first (otherwise typed text is inserted beside the old)."""
+    for ref, label in list(obs.get("elements", {}).items()):
+        if label.startswith("Textbox: <unnamed>"):
+            obs["elements"][ref] = label.replace(
+                "Textbox: <unnamed>",
+                "Textbox: <unnamed> (document text; press ctrl+a to select all before replacing text)", 1)
+        elif not label.startswith("Textbox:") and "not a text field" not in label:
+            # Every non-text control says so, so the planner never tries to type into a button/menu.
+            obs["elements"][ref] = label + " (not a text field)"
+    hint = "Document: the Textbox above is the editable document; press ctrl+a to select all text before replacing it."
+    if hint not in obs.get("text", ""):
+        obs["text"] = (obs.get("text", "") + "\n" + hint).strip()
+    return obs
 
 
 def tree_to_elements(tree: dict, max_elements: int = 120) -> dict:
@@ -207,10 +237,29 @@ def active_xid_for_pid(pid: int) -> str | None:
     return xid
 
 
+class _LiveDeadlineRouter:
+    """Passes the hub's decision deadline (`router.call(..., deadline_s=...)`, part C1) on every
+    live-frame image call so a slow frame call is cancelled and counted instead of stalling the
+    stream. Everything else goes straight through to the wrapped router."""
+
+    def __init__(self, router, deadline_s: float = 6.0):
+        self._router = router
+        self.deadline_s = float(deadline_s)
+
+    def call(self, kind: str, messages, **kw):
+        if kind == "decide" and kw.get("label") == "live frame" and kw.get("deadline_s") is None:
+            kw["deadline_s"] = self.deadline_s
+        return self._router.call(kind, messages, **kw)
+
+    def __getattr__(self, name):
+        return getattr(self._router, name)
+
+
 class LinuxAgent:
     """Launch-only-what-we-started agent using AT-SPI (pyatspi) on Linux."""
 
     name = "linux"
+    live_deadline_s = 6.0
 
     def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, router=None, live: bool | None = None):
         import sys
@@ -447,6 +496,8 @@ class LinuxAgent:
                 continue
             role = obs["elements"][r].split(":", 1)[0]
             self._refs[r] = (pid, acc, role)
+        if self.owned.get(pid) == "gedit":
+            annotate_gedit_document(obs)
         if self.owned.get(pid) == "gnome-calculator":
             # Same wording as the Windows agent's Calculator so the shared checks can read the result.
             for r, (_p, acc, role) in self._refs.items():
@@ -687,7 +738,8 @@ class LinuxAgent:
         # A 64x64 grid (15x12 px cells on a 950 px window) so typing one line counts as a change
         # (measured max cell delta 0.067 at 64, 0.016 at 32, 0.004 at 16); the hub's 16x16 default is
         # tuned for pages, where one click repaints whole regions.
-        self._live = LiveStream(self.router, self._live_capture, task_id=task_id, size=64).start()
+        router = _LiveDeadlineRouter(self.router, self.live_deadline_s)
+        self._live = LiveStream(router, self._live_capture, task_id=task_id, size=64).start()
         return self._live
 
     def stop_live(self) -> None:

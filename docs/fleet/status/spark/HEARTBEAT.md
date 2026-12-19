@@ -7,3 +7,4 @@
 - 2026-12-18 23:58 — S-N05 done: game memory H1 (both shapes, events.jsonl, Q&A, review join); sim PASS 237 events; suite 287 passed, 106 skipped. Starting S-N06.
 - 2026-12-19 00:01 — S-N06 done: voice-to-keys test window (gedit 'hw' verified); 9 tests; suite 296 passed, 106 skipped. Starting S-N07.
 - 2026-12-19 00:07 — S-N07 done: stronger mode desires (off) + harness + install flag; suite 301 passed, 106 skipped. Starting S-N08.
+- 2026-12-19 00:27 — S-N08 done: l04 10/10, l05 10/10, live frame p90 11.57 s (n=35); suite 300 passed, 106 skipped. Packages complete; starting After-the-list loop.

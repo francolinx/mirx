@@ -1,5 +1,32 @@
 # spark results
 
+## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
+
+- Code: `linux.py` save/open dialog observation now labels the file-name box
+  `Textbox: File name (only text field here - type the full path inside runs/ here)` and every
+  dialog button `Button: Save (dialog button - click, not a text field)`, adds
+  `obs["dialog"] = {kind, file_name_field, buttons, hint}` and a `FILE DIALOG:` hint in text.
+  gedit main observation annotates the document Textbox `(document text; press ctrl+a to select
+  all before replacing text)` and every non-text control `(not a text field)`. Live frames pass
+  the hub's decision deadline: `LinuxAgent.live_deadline_s = 6.0` via `_LiveDeadlineRouter` on
+  `router.call(..., deadline_s=6.0)`.
+- Held-out Linux tasks, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`, fresh skills
+  each run, command `.venv/bin/python scripts/linux/run_linux_tasks.py --set heldout --only <id>`
+  (2026-12-19 00:19-00:24 EST, spark-23a1):
+  - **l04: 10/10 passed** (tokens 3,542-5,914, median 4,325.5; wall 7.21-9.74 s, median 8.39 s).
+  - **l05: 10/10 passed** (tokens 8,993-14,084, median 10,575; wall 14.0-22.88 s, median 16.54 s).
+  - Before the annotation (same session, 00:08-00:12): l04 10/10, l05 8/10 (two failures: one
+    planner loop 21.9k tokens leaving hostile text, one `refused: #9 is not a text field`; the
+    ctrl+a hint and non-text annotation were added for those and the final 10+10 run is above).
+- Live frames with deadline_s=6.0: `.venv/bin/python scripts/linux/live_fleet_check.py` PASS
+  (2026-12-19 00:25 EST): 35 live frame calls in `runs/live_fleet/ledger_spark-live.jsonl`,
+  latency p50 5,131 ms, **p90 11,571 ms**, min 1,505 ms, max 12,579 ms, 0 deadline_missed rows.
+  `.venv/bin/python scripts/linux/live_desktop.py` PASS: 2 frames, p50 2,319.5 ms, p90 2,330 ms.
+  Note: Router's OpenAI client has max_retries=2, so deadline_s is per attempt (a 12.5 s frame is
+  one 6 s timeout plus a retry); REQUESTS #8 asks the hub to make deadline_s wall-clock or drop
+  retries when it is set.
+- Full suite: `.venv/bin/python -m pytest -q tests` -> 300 passed, 106 skipped.
+
 ## Overnight S-N07: stronger mode desire files, shipped off (2026-12-19, spark-23a1)
 
 - Added `src/mirx/dota/modes/mode_mirx_roam.lua` and `mode_mirx_push.lua` (Valve bots_example
