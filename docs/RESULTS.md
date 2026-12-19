@@ -1968,11 +1968,11 @@ Command: `.venv\Scripts\python.exe scripts\linux\dota_match_cycle.py --speed 10`
 
 | Measure | Value |
 | --- | --- |
-| Wall time for the 15-minute match | 94.8 s (10x) |
+| Wall time for the 15-minute match | 95.6 s (10x) |
 | Bot requests answered at once | 451/451 |
 | Median answer time | 8.0 ms |
-| Distinct intents delivered | 2 (2 changes) |
+| Distinct intents delivered | 3 (5 changes) |
 | Decisions by `auto` | 19 (valid 19, fallbacks 0) |
-| Decision latency | median 0 ms, max 0 ms |
-| Tokens / cost (list) | 0 / $0.027304 |
+| Decision latency | median 1293 ms, max 4577 ms |
+| Tokens / cost (list) | 48346 / $0.029442 |
 | Watcher alerts | 5: 3:55 back, 8:20 back, 8:30 back, 11:45 back, 12:25 back |
