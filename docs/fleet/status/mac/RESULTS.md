@@ -700,3 +700,11 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
 - `scripts/mac/live_desktop_mac.py` after merging main d17aeba: 3 captured / 3 sent, 2572 tokens,
   $0.00187121, 0 errors, 3 ledger rows.
 - Tests: offline 394 passed; `tests/mac/ tests/conformance/` 133 passed.
+
+## MLOOP51 — join_check.sh PASS path verified on a local dispatcher (2026-12-19 01:37–01:40 EST)
+
+- Started a throwaway dispatcher on 127.0.0.1 with a local test token and ran `bash
+  scripts/mac/join_check.sh` with `FLEET_URL`/`FLEET_TOKEN` set in the environment: prints
+  `ok runner registered - join-...`, `ok dry-run task round trip - 'scroll down' -> done`, final
+  `PASS`, exit 0. (On the real fleet the same script needs Franco's `.env` values; Needs Franco
+  item 3.)
