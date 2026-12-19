@@ -54,3 +54,4 @@
 - 2026-12-19 05:34 — loop: tuning 69/69 at 05:34 (all 6 picture tasks and all 10 phone chores pass; 7,201 tokens/task, median 4.31 s); merged mac 682c886.
 - 2026-12-19 05:37 — loop: full tests run.
 - 2026-12-19 05:37 — loop: full suite green after mac merge; figures refreshed.
+- 2026-12-19 05:40 — loop: held-out 12/12 (seventh time; 9,940 tokens/task, median 5.14 s); merged mac 7e28c6b (chores 10/10 on the Mac).
