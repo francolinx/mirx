@@ -360,6 +360,24 @@ def test_save_sheet_exposes_name_field_and_decision_buttons():
     agent.close()
 
 
+def test_save_sheet_observation_skips_the_file_browser_subtree():
+    """The real panel's AXBrowser holds 340+ file rows and no dialog control: _dump and
+    _sheet_find never descend into it, so the observation shows only the sheet's own controls."""
+    agent, _ = new_agent()
+    open_sheet(agent)
+    sheet = agent._sheet_el
+    own_save = next(c for c in sheet.children if c.role == "AXButton" and c.attrs.get("AXTitle") == "Save")
+    decoy = FakeEl("AXButton", title="Save", actions=("AXPress",), frame=(1, 1, 10, 10))
+    sheet.children.append(FakeEl("AXBrowser", children=[FakeEl("AXRow", children=[decoy])]))
+    tree = agent._dump(sheet, 0, 8, 80, skip_role="AXBrowser")
+    node = next(c for c in tree["children"] if c["role"] == "AXBrowser")
+    assert node["children"] == []
+    assert agent._sheet_find(role="AXButton", title="Save") is own_save
+    obs = agent.observe()
+    assert list(obs["elements"].values()).count("Button: Save") == 1
+    agent.close()
+
+
 def test_typing_a_path_outside_runs_into_the_save_sheet_is_refused(tmp_path):
     agent, backend = new_agent()
     obs = open_sheet(agent)
