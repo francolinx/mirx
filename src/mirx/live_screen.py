@@ -218,6 +218,17 @@ def capture_for_agent(agent) -> object | None:
         if getattr(agent, "_cdp_port", None):
             return browser_capture(agent)         # own CDP websocket: never shares the task's live stream
         return None
+    if cls == "MacAgent":
+        cap = getattr(agent, "screen_capture_png", None)
+        if callable(cap):
+            def mac_cap():
+                try:
+                    png = cap()
+                except Exception:  # noqa: BLE001
+                    png = None
+                return png if png else screen_png()      # owned window only; the whole display if it cannot
+            return mac_cap
+        return screen_png
     if cls == "WindowsAgent":
         def cap():
             try:

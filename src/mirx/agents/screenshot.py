@@ -187,7 +187,7 @@ def _ask(router: Router, png: bytes, target: str, task_id: str | None, deadline_
                         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
         try:
             out = router.stream_json(messages, _candidate, task_id=task_id, label="locate", deadline_s=deadline_s,
-                                     max_tokens=120, reasoning_effort="low")
+                                     max_tokens=900, reasoning_effort="low")
             return out if out is not None else {"not_found": True}
         except DeadlineMissed:
             if attempt == 0 and deadline_s is not None:

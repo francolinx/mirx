@@ -365,7 +365,8 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
                 if task.setup is not None:
                     task.setup()
                 router.ledger = led
-                agent = MacAgent(router=router, observe=task.observe)      # picture/live mode when the task asks for it
+                agent = MacAgent(router=router, observe=task.observe,      # picture/live mode when the task asks for it
+                                 picture_mode="one_call" if task.observe == "image" else "controls")
                 agent_cls = None
             elif task.agent == "linux":
                 from ..agents.linux import LinuxAgent
@@ -378,8 +379,8 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             stale = getattr(task.win_check, "path", None)
             if stale is not None and Path(stale).exists():
                 Path(stale).unlink()
-            if agent_cls is WindowsAgent:
-                agent = WindowsAgent(router=router, observe=task.observe)
+            if agent_cls is not None and getattr(agent_cls, "__name__", "") == "WindowsAgent":
+                agent = WindowsAgent(router=router, observe=task.observe)      # bound only in the else branch above
             elif agent_cls is not None:
                 agent = agent_cls()
         router.ledger = led                  # plan/decide rows land in this suite's ledger

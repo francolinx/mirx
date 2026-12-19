@@ -104,7 +104,8 @@ DESKTOP_APPS = {
             'In TextEdit, first type the text into the document Textbox, then press cmd+s; in the save sheet type the full path inside '
             'runs/ into "Textbox: Save As" and click "Button: Save" (the field then shows only the file name). To open a file that is '
             'inside runs/, use open "TextEdit" "<full path inside runs/>". In Calculator, enter the whole expression in one command '
-            'with type on any Calculator button, e.g. type #24 "17+25=". Other apps are refused.'),
+            'with type on any Calculator button, e.g. type #24 "17+25=". Once the observation text starts with the saved file name, '
+            'the save is done: finish with done; do not press cmd+s again or reopen the file to check it. Other apps are refused.'),
     "linux": ('- Desktop apps (Linux): the allowed apps are gedit and gnome-calculator; open them with open "gedit" / "gnome-calculator". '
               'In gedit, save with ctrl+s; a Save As dialog asks for a name (give the full path inside runs/). To open a file that is inside '
               'runs/, use open "gedit" "<full path inside runs/>". In gnome-calculator, enter the whole expression in one command with '
