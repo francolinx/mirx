@@ -60,7 +60,7 @@ def initial_state() -> dict:
                          "Do not disturb": False, "Hotspot": False, "Location": True, "NFC": False,
                          "Sound": True, "Brightness": True, "Battery saver": False, "Auto-rotate": False},
             "messages": [
-                {"id": 1, "from": "Sam", "text": "Running late, meet at 12 Oak Street"},
+                {"id": 1, "from": "Sam", "text": "Meet at 12 Oak Street"},
                 {"id": 2, "from": "Bank", "text": "Your statement is ready"},
                 {"id": 3, "from": "Ana", "text": "Lunch tomorrow?"},
                 {"id": 4, "from": "Tom", "text": "Got the files, thanks"},
@@ -829,7 +829,7 @@ function drawMaps() {
   ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 18px sans-serif";
   ctx.fillText(S.maps.destination ? "To: " + S.maps.destination : "Where to?", 24, 96);
   if (S.maps.destination) { ctx.font = "15px sans-serif"; ctx.fillText("Route ready, 12 min", 24, 128); }
-  button(30, 180, 300, 52, "Directions from message", "__directions", "#16a34a");
+  button(30, 180, 300, 52, "Use address from message", "__directions", "#16a34a");
 }
 function drawClock() {
   ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 64px sans-serif"; ctx.textAlign = "center";
