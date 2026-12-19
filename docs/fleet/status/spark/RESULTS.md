@@ -537,3 +537,9 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 
 - `scripts/linux/live_fleet_check.py`: **LIVE FLEET CHECK: PASS**; two-step Calculator task 11.88 s,
   3 frames captured/sent, 7,397 tokens, cost $0.007754, 0 errors.
+
+## S68: Dota one-command sim and Linux live desktop (2026-12-18, spark-23a1)
+
+- `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
+- `scripts/linux/live_desktop.py`: **LIVE DESKTOP: PASS**; 2 frames sent, 3,961 tokens, cost/frame
+  $0.001381, cost/min $0.041477 (extrapolated).

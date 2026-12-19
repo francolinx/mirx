@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S67 (see git log)
+last_commit: S68 (see git log)
 stop_time: 2026-12-19 08:00 local (EST)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
@@ -13,6 +13,9 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S68: main unchanged. `dota_start.py --sim` PASS; `live_desktop.py` PASS (2 frames, 3,961 tokens,
+  cost/min $0.041477 extrapolated).
 
 - S67: main unchanged. `live_fleet_check.py` PASS: 3 live frames, 7,397 tokens, $0.007754, task 11.88 s.
 
