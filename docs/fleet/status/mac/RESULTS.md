@@ -543,3 +543,18 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - Merged `origin/main` at 143f7e2 (N12 draw in Paint, hub only). Tests: offline **367 passed, 129
   skipped, 21 deselected**; `tests/mac/ tests/conformance/` **129 passed** on the real Mac (hub added
   conformance scenarios). Suite `WindowsAgent` regression (REQUESTS 11) still on main at this merge.
+
+## MLOOP35 — tuning and held-out cycle with suite workaround (2026-12-19 00:54–01:05 EST)
+
+Main 143f7e2 still has the hub `suite.run_task_live` `WindowsAgent` UnboundLocalError (REQUESTS 11),
+so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `suite.run_suite`
+(loaded in memory with only that one line fixed: `getattr(agent_cls, "__name__", "") ==
+"WindowsAgent"`; no repo file edited) against the current Mac agent code (commit 3ccc2e3):
+
+- Tuning 3 runs (live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`): **4/4, 4/4, 4/4**
+  (t54 16.6 / 12.4 / 23.1 s; t55, t56, t57 pass every run; tokens/task 6014 / 4542 / 7623; median
+  wall 4.77 / 4.61 / 4.59 s).
+- Held-out 3 runs: **2/2, 2/2, 2/2** — **h11 3/3** (9099 / 14.8 s, 12403 / 16.2 s, 13356 / 15.7 s),
+  **h12 3/3** (10867 / 13.8 s, 7705 / 11.7 s, 16020 / 21.0 s).
+- These numbers are marked as run with the one-line workaround; rerun with the stock CLI after the
+  hub commits its fix.

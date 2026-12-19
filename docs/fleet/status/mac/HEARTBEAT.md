@@ -14,3 +14,4 @@
 - 2026-12-19 00:43 EST — MLOOP30: first-action desktop 20/20 median 1395 ms p90 1642 ms with runner takeover active.
 - 2026-12-19 00:58 EST — MLOOP32: merged main 143f7e2; offline 367 passed, mac+conformance 129 passed. Suite WindowsAgent blocker (REQUESTS 11) still open.
 - 2026-12-19 00:53 EST — REQUESTS 12: NOTES say #8/#10 done but main 143f7e2 still has max_tokens=120, no picture_mode in suite, and the WindowsAgent UnboundLocalError; edits look uncommitted. Tuning/held-out still blocked.
+- 2026-12-19 01:05 EST — MLOOP35: tuning 4/4 x3 and held-out 2/2 x3 (h11 3/3, h12 3/3) via in-memory one-line workaround of hub suite.py WindowsAgent bug (REQUESTS 11; no repo file edited). Also MLOOP34 screen_capture_png added.
