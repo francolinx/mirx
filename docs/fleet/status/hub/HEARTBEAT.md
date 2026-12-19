@@ -41,3 +41,4 @@
 - 2026-12-19 02:59 — loop 16: held-out 12/12 (9,384 tokens/task, median 5.40 s).
 - 2026-12-19 03:05 — loop 17: tuning 59/59 at 03:04 (8,548 tokens/task, median 4.64 s); 59/59 three of six runs tonight.
 - 2026-12-19 03:07 — P0: Franco's 3 AM orders committed and pushed as they are (DOTA_DEMO_PLAN.md, OVERNIGHT_HUB/MAC/SPARK.md, notes to Mac and Spark). Starting P1.
+- 2026-12-19 03:32 — P0 pushed (3 AM orders); P1 layered painter (size/fill/path; shape left out) + gallery + time-lapse script + read-back; P2 card title read-back; P3 phone chores (10 apps, 10 tasks, --allow-phone-typing) code + tests; P4 docs/sheet/SOURCES/THIRD_PARTY; gallery re-run in progress.
