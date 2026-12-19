@@ -60,3 +60,8 @@ If any of these is used, it runs as a separate, declared helper. It never makes 
 ## AI assistance disclosure
 
 This project was built during the buildathon by an AI coding agent (Claude Code, connected to Fireworks Nexus) working unattended from Franco's written handoff, under his operating instructions (`AGENTS.md`). The starter kit in this repository was prepared for the buildathon with AI assistance as well. Franco wrote the requirements and the handoff and will record the demo in his own voice. Product text-to-speech is off; no AI-generated voiceover or demo video was produced.
+
+## OpenDota (added 19 December 2026)
+
+- **OpenDota API** — https://api.opendota.com/api (interface description https://docs.opendota.com/; the 2018 changes note https://blog.opendota.com/2018/04/17/changes-to-the-api). Used for public match data only: `samples/match_9149377385.json` (fetched with `scripts/fetch_match.py`, players' `personaname` and `account_id` stripped) and hero/item name tables. No OpenDota code is copied. The Dota demo plan (`docs/DOTA_DEMO_PLAN.md`) cites the GSI wiki (MrBean355, Library Guide), python-opendota-sdk's rate-limit table and public news coverage of Valve's anti-overlay bans as sources to read only; no code from them is in this repository.
+- **Pillow** (HPND licence) writes the time-lapse films as animated WebP (`scripts/paint_timelapse.py`) and the story-card stamp window uses Python's standard-library tkinter; no ffmpeg or other video encoder is installed or used.
