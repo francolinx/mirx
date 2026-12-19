@@ -1037,3 +1037,12 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   docs/RESULTS.md was left untouched here). The c10 failure is the hub's task/planner prompt
   (REQUESTS #18 and #21): the planner opens Mail instead of Maps and the PICTURE prompt still has
   no `press back` / `drag` words.
+
+## MLOOP69 — Calculator type polls the display (825 -> 502-526 ms) (2026-12-19 03:48–03:51 EST)
+
+- `MacAgent.act(type ...)` on Calculator now reads the display before the keys and polls for it
+  to change (0.25 s cap, 0.03 s settle) instead of sleeping 0.35 s. Direct measure (3 trials,
+  2026-12-19 03:49 EST): **526 / 502 / 507 ms** for `17+25=` (was 825 ms), display 42 each time.
+- Tests: `tests/mac/ tests/conformance/` **155 passed**. Stock CLI tuning **4/4** (t56 3.16 s,
+  t55 4.47 s, t54 8.18 s; tokens/task 4757.2; median wall 3.81 s); held-out **2/2** (median wall
+  10.38 s; tokens/task 11885).

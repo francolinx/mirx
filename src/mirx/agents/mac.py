@@ -984,8 +984,20 @@ class MacAgent:
                 text = cmd.text or ""
                 if not all(ch in _CALC_ALLOWED for ch in text):
                     raise RuntimeError("Calculator only accepts digits and + - * / = . ( ) %")
+                win_el = self._win_els.get(wid)
+                before = _calculator_display(self._dump(win_el, 0, 10, 120)) if win_el is not None else None
                 self._send_calc_expression(pid, text)
-                self._sleep(0.35)
+                # The display usually updates with the last key; poll for the change instead of a
+                # fixed 0.35 s wait (capped at 0.25 s when the value happens to look the same).
+                if before is not None:
+                    end = time.time() + 0.25
+                    while time.time() < end:
+                        win_el = self._win_els.get(wid)
+                        now = _calculator_display(self._dump(win_el, 0, 10, 120)) if win_el is not None else None
+                        if now is not None and now != before:
+                            break
+                        self._sleep(0.02)
+                self._sleep(0.03)
                 return
             el, role = self._ref(cmd.target or "", wid)
             if role != "Textbox":

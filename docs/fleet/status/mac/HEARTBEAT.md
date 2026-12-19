@@ -54,3 +54,4 @@
 - 2026-12-19 03:32 EST — M-P3 done: ten phone-chore tasks pc1-pc10 in tasks_mac.py (3 runs: 10/10, 10/10, 9/10; pc1-6/9/10 3/3, pc7 3/3 checks, pc8 2/3); IPHONE_MIRRORING.md chore menu + typing/move docs; first_contact --app + approved swipe check; tests 156/422; request #20.
 - 2026-12-19 03:39 EST — M-P3b: merged 7e8d502 (hub P3 chores c1-c10); removed stopgap pc tasks; aligned allow_phone_typing attr + ALLOW PHONE TYPING phrase; c1-c10 x4: 9/10, 9/10, 8/10, 9/10 (c10 0/4 -> request #21); chore menu updated.
 - 2026-12-19 03:48 EST — MLOOP68: merged d277e27; tests 155/427; tuning 4/4, held-out 2/2; phone_chores.py --runs 3: 27/30 (c1-c9 3/3, c10 0/3 hub task/planner -> #18/#21).
+- 2026-12-19 03:51 EST — MLOOP69: Calculator type polls display (825 -> 502-526 ms); tests 155, tuning 4/4, held-out 2/2.
