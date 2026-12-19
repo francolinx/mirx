@@ -134,7 +134,7 @@ def validate_text(text: str, strings: set[str], numbers: set[float]) -> tuple[bo
         if not any(ch.isupper() for ch in word):
             continue
         before = text[:m.start()].rstrip()
-        sentence_start = (not before) or before[-1] in ".!?\n:"
+        sentence_start = (not before) or before[-1] in ".!?\n:-*\u2022" or bool(re.search(r"(?:^|\s)\d+[.)]$", before))
         if sentence_start:
             lw = word.lower().rstrip("'s")
             # an ordinary word that starts a sentence is fine; a known hero or item name not in the
