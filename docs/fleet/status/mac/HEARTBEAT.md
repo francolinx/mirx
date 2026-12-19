@@ -90,3 +90,11 @@
 - 2026-12-19 06:41 EST — MLOOP101: merged e5b80a4; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
 - 2026-12-19 06:46 EST — MLOOP102: merged e166ed1; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
 - 2026-12-19 06:55 EST — MLOOP103: kit polish: IPHONE_MIRRORING.md what-pass list + typing/swipe steps; Needs Franco item 5 six exact steps; preflight PASS, first_contact refuses without flag (exit 2), join_check syntax ok.
+- 2026-12-19 06:51 EST — MLOOP104: merged fe21e2d; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c4).
+- 2026-12-19 06:56 EST — MLOOP105: merged ee6b597; offline 469, marked 155; tuning 4/4, held-out 2/2, chores 10/10.
+- 2026-12-19 07:01 EST — MLOOP106: merged 1dc8d34 (P6/P7 hub-only, no new Mac orders); #21/#22 answered; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c8 timeout).
+- 2026-12-19 07:05 EST — MLOOP107: merged d3faf84; offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c8 timeout).
+- 2026-12-19 07:10 EST — MLOOP108: offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c8).
+- 2026-12-19 07:16 EST — MLOOP109: offline 469, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c4).
+- 2026-12-19 07:21 EST — MLOOP110: merged 28b72a9; offline 475, marked 155; tuning 4/4, held-out 2/2; chores 9/10 (c10).
+- 2026-12-19 07:25 EST — MLOOP111: offline 475, marked 155; tuning 4/4, held-out 2/2; chores 10/10.

@@ -1282,3 +1282,49 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   Recording PASS, FIREWORKS_API_KEY and NEXUS_BASE_URL present, FLEET_TOKEN empty, FLEET_URL
   missing, Nexus Connection on / Model auto); `iphone_first_contact.py` without its flag prints
   `refused: pass --allow-iphone-mirror ...` and exits 2; `bash -n scripts/mac/join_check.sh` ok.
+
+## MLOOP104 — merge fe21e2d; cycle green; chores 9/10 (c4) (2026-12-19 06:46–06:51 EST)
+
+- Merged `origin/main` at fe21e2d (hub morning report final state, P1 time-lapse label). Tests:
+  offline **469 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.77 s); held-out
+  **2/2** (median wall 17.77 s); chores **9/10** (c4 "Send not on screen").
+
+## MLOOP105 — merge ee6b597; all green; chores 10/10 (2026-12-19 06:51–06:56 EST)
+
+- Merged `origin/main` at ee6b597 (hub loop). Tests: offline **469 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 4.52 s); held-out **2/2** (median wall 15.25 s); chores **10/10**.
+
+## MLOOP106 — merge 1dc8d34; notes #21/#22 answered; cycle green; chores 9/10 (2026-12-19 06:56–07:01 EST)
+
+- Merged `origin/main` at 1dc8d34 (hub P6/P7 orders — Dota, hub-only; OVERNIGHT_MAC.md unchanged
+  since the 3:10 AM block). NOTES_FOR_MAC: #21 answered (suite reloads `/phone` per picture task;
+  c10 passes on the laptop) and #22 answered (Dota tests fixed). Tests: offline **469 passed**;
+  marked **155 passed**. Tuning **4/4** (median wall 3.56 s); held-out **2/2** (median wall 8.83 s);
+  chores **9/10** (c8 picture step timed out).
+
+## MLOOP107 — merge d3faf84; cycle green; chores 9/10 (c8 timeout) (2026-12-19 07:01–07:05 EST)
+
+- Merged `origin/main` at d3faf84 (hub P7). Tests: offline **469 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 4.08 s); held-out **2/2** (median wall 10.25 s); chores **9/10** (c8
+  picture step timed out).
+
+## MLOOP108 — cycle green; chores 9/10 (c8) (2026-12-19 07:05–07:10 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.31 s); held-out **2/2** (median wall 9.96 s); chores **9/10** (c8 failed 3.78 s, 3 calls).
+
+## MLOOP109 — cycle green; chores 9/10 (c4) (2026-12-19 07:10–07:16 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.79 s); held-out **2/2** (median wall 14.11 s); chores **9/10** (c4 "Send not on screen").
+
+## MLOOP110 — merge 28b72a9; offline 475; cycle green; chores 9/10 (c10) (2026-12-19 07:16–07:21 EST)
+
+- Merged `origin/main` at 28b72a9 (hub P7 Dota live). Tests: offline **475 passed, 129 skipped, 22
+  deselected**; marked **155 passed**. Tuning **4/4** (median wall 3.75 s); held-out **2/2** (median
+  wall 10.58 s); chores **9/10** (c10 "Maps app is not visible").
+
+## MLOOP111 — cycle green; chores 10/10 (2026-12-19 07:21–07:25 EST)
+
+- No new main commits. Tests: offline **475 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.23 s); held-out **2/2** (median wall 9.26 s); chores **10/10**.
