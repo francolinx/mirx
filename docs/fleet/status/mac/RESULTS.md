@@ -567,3 +567,11 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   FLEET_TOKEN is not set`, `Result: FAIL` (expected; Needs Franco item 3).
 - Merged `origin/main` at 5c28ed6 (N13 story cards, hub only). Requests 11 (suite WindowsAgent),
   12 (#8/#10 not on main) and 13 (Mac live-screen capture) still open at this merge.
+
+## MLOOP37 — test counts after merges; first-contact no-window path (2026-12-19 00:56–01:05 EST)
+
+- `scripts/mac/iphone_first_contact.py --allow-iphone-mirror` on this Mac today (iPhone Mirroring not
+  open, sandbox user not signed in): `FAIL: iPhone Mirroring window exists with bundle id
+  com.apple.ScreenContinuity ...` then `Result: FAIL (no iPhone Mirroring window found)`, exit 1.
+- Tests after merging main 5c28ed6: offline **388 passed, 129 skipped, 21 deselected**;
+  `tests/mac/ tests/conformance/` **130 passed** on the real Mac.
