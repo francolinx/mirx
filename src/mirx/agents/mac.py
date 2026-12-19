@@ -945,8 +945,17 @@ class MacAgent:
                 return
             raise RuntimeError(f"macOS agent cannot do {v} in a dialog")
         if v == "press":
-            self._send_chord(cmd.target or "", wid, pid)
             chord = (cmd.target or "").strip().lower()
+            if chord == "cmd+n":
+                # New document: the app opens another window in the same process. Poll for it.
+                before = len(self.backend.windows(pid) or [])
+                self._send_chord(cmd.target or "", wid, pid)
+                end = time.time() + 1.0
+                while time.time() < end and len(self.backend.windows(pid) or []) <= before:
+                    self._sleep(0.02)
+                self._sleep(0.12)
+                return
+            self._send_chord(cmd.target or "", wid, pid)
             if chord == "cmd+s":
                 # A save opens a sheet on a new document: wait for it to appear (poll), then let it draw.
                 end = time.time() + 1.0
