@@ -94,13 +94,13 @@ class SimMatch:
         self.gold_adv = max(-3000, min(9000, self.gold_adv))
         self.clock += 30
 
-    def gsi_post(self) -> dict:
-        """One GSI post describing the current simulated match (shape of gsi_sim.post)."""
+    def gsi_post(self, shape: str = "player") -> dict:
+        """One GSI post describing the current simulated match (player or spectator shape)."""
         alive = self.heroes_r > 0
         gold = max(0, 600 + self.ticks * 250 + max(0, self.gold_adv) // 2)
         return gsi_sim.post(self.clock, gold, 1 + self.ticks, alive=alive, deaths=self.deaths,
                             kills=self.ticks // 4, item_count=min(6, 1 + self.ticks // 2),
-                            health=600 if alive else 0, last_hits=self.ticks * 5)
+                            health=600 if alive else 0, last_hits=self.ticks * 5, shape=shape)
 
 
 def _post(url: str, body: dict, headers: dict | None = None, timeout: float = 30.0) -> dict:
@@ -150,7 +150,7 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
         exchanges = []
         captain_resp = None
         for i in range(ticks):
-            post = match.gsi_post()
+            post = match.gsi_post(shape="spectator" if i % 2 else "player")
             _post(f"{base}/gsi?token={gsi_token}", post)
             state = match.bot_state()
             # The game's Lua sends the state and returns at once; the model decides in the background.
@@ -204,6 +204,9 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
             "page_has_readouts": all(k in html for k in ("Current team intent", "Game clock", "Decision speed",
                                                           "Strategy decisions", "Bots", "Game state")),
             "page_status_has_no_tokens": gsi_token not in json.dumps(status) and bot_token not in json.dumps(status),
+            "memory_events_recorded": bool(
+                (status.get("memory") or {}).get("events", 0) > 0 and
+                "item_gained" in ((status.get("memory") or {}).get("types") or [])),
         }
         if captain_text and captain_tick < ticks - 1:
             after = [e for e in exchanges if e["tick"] > captain_tick]
@@ -233,7 +236,7 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
             "exchanges": exchanges,
             "status_summary": {k: status.get(k) for k in ("clock", "intent", "intent_calls", "last_latency_s",
                                                            "median_latency_s", "strategy_interval_s", "posts",
-                                                           "latest_tip", "bot", "game_state")},
+                                                           "latest_tip", "bot", "game_state", "memory")},
             "decisions": decisions,
         }
         out.parent.mkdir(parents=True, exist_ok=True)

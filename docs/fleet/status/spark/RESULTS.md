@@ -1,5 +1,16 @@
 # spark results
 
+## Overnight S-N05: game memory (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`
+  (2026-12-18 23:55 EST): **PASS**, all 17 checks true including `memory_events_recorded`
+  (237 events in `runs/dota/sim-1/events.jsonl`, types ability_level, death, gold_xp, item_gained,
+  kill; simulator alternates single-player and ten-player spectator GSI shapes).
+- Tests: `tests/linux/test_dota_memory.py` 8 passed (both shapes + malformed posts never raise,
+  single-player and ten-player event files on disk, item gained/lost, ability levels, buyback,
+  position on spectator death, validator-checked answers for inventory at minute / item time /
+  deaths, review join with public match data). Full suite 287 passed, 106 skipped.
+
 ## Overnight S-N04: voice captain override (2026-12-18, spark-23a1)
 
 - Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`

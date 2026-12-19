@@ -4,3 +4,4 @@
 - 2026-12-18 23:50 — S-N01/S-N02 done: async Lua bridge + background decisions, chat/console, page Bot/Game state lines; sim PASS (max rtt 0.003 s); suite 260 passed, 106 skipped. Starting S-N03.
 - 2026-12-18 23:50 — S-N03 done: dota_install.py, dota_first_contact.py, SETUP_DOTA checklist; tests 272 passed, 106 skipped. Starting S-N04.
 - 2026-12-18 23:55 — S-N04 done: voice captain override + Playwright test + sim PASS; token cap 400->1500; suite 279 passed, 106 skipped. Starting S-N05.
+- 2026-12-18 23:58 — S-N05 done: game memory H1 (both shapes, events.jsonl, Q&A, review join); sim PASS 237 events; suite 287 passed, 106 skipped. Starting S-N06.

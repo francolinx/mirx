@@ -31,7 +31,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from mirx.dota import bridge, coach, gsi  # noqa: E402
+from mirx.dota import bridge, coach, gsi, memory  # noqa: E402
 from mirx.env import load_dotenv  # noqa: E402
 from mirx.ledger import Ledger  # noqa: E402
 from mirx.router import Router  # noqa: E402
@@ -286,6 +286,10 @@ class CoachService:
                 "decider": bstats.get("decider", "Nexus"),
                 "override_remaining_s": bstats.get("override_remaining_s", 0.0),
                 "override_intent": bstats.get("override_intent"),
+                "memory": ({"match_id": self.store.memory.match_id,
+                            "events": len(self.store.memory.events),
+                            "types": sorted({e.get("type") for e in self.store.memory.events})}
+                           if getattr(self.store, "memory", None) is not None else None),
             }
 
 
@@ -346,7 +350,8 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     load_dotenv()
     gsi_token = os.environ.get("GSI_TOKEN", "mirx-gsi")
     bot_token = os.environ.get("BOT_TOKEN", "mirx-bot")
-    store = gsi.StateStore()
+    mem = memory.GameMemory(root=ROOT / "runs" / "dota")
+    store = gsi.StateStore(memory=mem)
     led = Ledger(ledger or (ROOT / "runs" / "dota_coach_page.jsonl"), machine="coach-page")
     router = Router(led)
     intent_file = os.environ.get("MIRX_DOTA_INTENT_FILE") or (ROOT / "runs" / "dota_intent.json")
