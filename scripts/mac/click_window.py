@@ -10,6 +10,7 @@ click pair (mouseDown + mouseUp) to log.jsonl. Exits after idle_seconds (default
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import signal
 import sys
@@ -69,14 +70,17 @@ def main() -> int:
     win = Window.alloc().initWithContentRect_styleMask_backing_defer_(
         rect, AppKit.NSWindowStyleMaskTitled | AppKit.NSWindowStyleMaskClosable, AppKit.NSBackingStoreBuffered, False)
     win.setTitle_("Mirx click probe")
-    win.makeKeyAndOrderFront_(None)
-    app.activateIgnoringOtherApps_(True)
     app.finishLaunching()
+    win.makeKeyAndOrderFront_(None)
+    win.orderFrontRegardless()
+    if hasattr(app, "activate"):
+        app.activate()
+    app.activateIgnoringOtherApps_(True)
 
     def report_ready():
         f = win.frame()
         screen_h = AppKit.NSScreen.mainScreen().frame().size.height
-        data = {"pid": __import__("os").getpid(), "frame_top_left": [float(f.origin.x), float(screen_h - f.origin.y - f.size.height),
+        data = {"pid": os.getpid(), "frame_top_left": [float(f.origin.x), float(screen_h - f.origin.y - f.size.height),
                                                                      float(f.size.width), float(f.size.height)],
                 "scale": float(AppKit.NSScreen.mainScreen().backingScaleFactor())}
         pathlib.Path(ready_path).write_text(json.dumps(data), encoding="utf-8")
@@ -85,12 +89,19 @@ def main() -> int:
     NSTimer = AppKit.NSTimer
     NSTimer.scheduledTimerWithTimeInterval_repeats_block_(0.1, False, lambda _t: report_ready())
 
-    def check_idle():
+    def re_activate(_t=None):
+        if hasattr(app, "activate"):
+            app.activate()
+        app.activateIgnoringOtherApps_(True)
+        return False
+    NSTimer.scheduledTimerWithTimeInterval_repeats_block_(0.4, False, re_activate)
+    NSTimer.scheduledTimerWithTimeInterval_repeats_block_(0.9, False, re_activate)
+
+    def check_idle(_t=None):
         if time.monotonic() - state["last"] > idle:
-            app.terminate_(None)
-        return True
+            os._exit(0)                      # hard exit: a test window must never outlive its test
     NSTimer.scheduledTimerWithTimeInterval_repeats_block_(0.5, True, lambda _t: check_idle())
-    signal.signal(signal.SIGTERM, lambda *_: app.terminate_(None))
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     app.run()
     return 0
 

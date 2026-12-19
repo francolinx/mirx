@@ -552,6 +552,14 @@ class MacAgent:
             return None
         return self.backend.capture_window(wid)
 
+    def screen_capture_png(self) -> bytes | None:
+        """Part I1: PNG of the owned window this agent launched, for the runner's live screen
+        sender (safe to call from another thread: only reads the owned window id and captures it)."""
+        try:
+            return self._live_capture()
+        except Exception:  # noqa: BLE001 - a failed capture is simply no frame
+            return None
+
     def start_live(self, task_id: str | None = None):
         """Live mode (on by default during tasks): stream changed frames of the owned window to
         Nexus through frames.LiveStream (newest frame only, change gate, one image call at a time).

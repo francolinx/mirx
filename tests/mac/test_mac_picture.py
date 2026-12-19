@@ -213,3 +213,14 @@ def test_one_call_refuses_coordinates_outside_the_picture():
             agent.act(parse(bad))
     assert [e for e in backend.events if e[0] == "click"] == []
     agent.close()
+
+
+def test_screen_capture_png_returns_the_owned_window_only():
+    agent, backend = new_agent()
+    assert agent.screen_capture_png() is None              # no owned window yet
+    agent.act(parse('open "Calculator"'))
+    png = agent.screen_capture_png()
+    assert png is not None and png.startswith(b"\x89PNG")
+    wid = next(iter(agent.owned))
+    assert set(backend.captures) == {wid}                  # only the window this agent launched
+    agent.close()

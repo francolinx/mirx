@@ -454,3 +454,178 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - Also fixed: `launch` now polls for Calculator's Clear button and presses View -> Basic, so
   Calculator starts from 0 in Basic mode every time (macOS restored a Scientific-mode session,
   which made the hub conformance's `ref` match "Button: 10 to the X" for "1"; conformance 8/8 now).
+
+## MLOOP23 — real hardware-click regression test and test-window cleanup (2026-12-19 00:20–00:27 EST)
+
+- Added `tests/mac/test_mac_backend_real.py::test_hardware_click_lands_with_hold_on_our_own_window`
+  (marked `mac`): 3 hardware clicks on our own window land within 2 px, hold 45–150 ms, unowned and
+  outside-frame refused on the real backend. Both real event tests share one module-scoped test
+  window because killing one Python GUI process and launching another in the same run can leave
+  macOS's front-app state pointing at the dead process.
+- Test window `scripts/mac/click_window.py`: exits on its idle timer (verified 2.0 s) and on
+  SIGTERM with `os._exit(0)` so it can never outlive its test; activates with `app.activate()`.
+- `hardware_click`/`hardware_key` retry activation for up to 1.5 s when the owned app is not front.
+- Re-ran probes after the changes: `click_probe.py` **20/20 hits, median hold 65.1 ms** (60.7–66.3);
+  `key_probe.py` **11/11 keys matched**; no test window left running.
+- Tests: `tests/mac/ tests/conformance/` **123 passed**; offline **306 passed, 81 skipped, 20
+  deselected**.
+
+## MLOOP24 — merge main 33dcc3b; runner wires MacTakeoverWatch and one_call (2026-12-19 00:27–00:30 EST)
+
+- Merged `origin/main` at 33dcc3b (N09: mic clock, takeover and frame wiring). Hub's `agent_runner.py`
+  now starts `MacTakeoverWatch` for `--agent mac` (and stops it on exit) and builds
+  `MacAgent(picture_mode="one_call")` when `--observe image`; REQUESTS items 9 and 10 answered in
+  the runner. `screenshot._ask` still uses `max_tokens=120` (item 8 open; hub added a half-size
+  retry for deadline misses).
+- Tests after merge: offline **340 passed, 128 skipped, 20 deselected**; `tests/mac/
+  tests/conformance/` **123 passed** on the real Mac.
+- `scripts/mac/fleet_of_one.py` after merge: **ALL PASS** (instant task on mac-browser, desktop
+  Calculator task on mac-mini via replay, never-do blocked, send approval flow, fleet_check exit 0)
+  with the runner's Mac takeover watch active.
+
+## MLOOP25 — real hardware-key regression test (2026-12-19 00:30–00:33 EST)
+
+- Added `tests/mac/test_mac_backend_real.py::test_hardware_key_delivers_and_leaves_no_modifier_stuck`
+  (marked `mac`): Command-3 and a letter delivered by `hardware_key` to our own window (keycode and
+  flags recorded), and the session's modifier state has no Command stuck afterwards (the bug fixed
+  in MLOOP22). Real backend tests: **5 passed**.
+- Tests: `tests/mac/ tests/conformance/` **124 passed**; offline **340 passed, 128 skipped, 21
+  deselected** (after merging main 33dcc3b).
+
+## MLOOP27 — Saturday phone kit aligned with checkpoint 2 (2026-12-19 00:35–00:37 EST)
+
+- `scripts/mac/iphone_first_contact.py` now checks the checkpoint 2 pass criteria: 5/5 approved taps
+  on a harmless target change the picture within 1.5 s, `press home` returns to Home Screen,
+  `open "Weather"` opens 3/3, takeover watch ignores tagged Mirx events and notices untagged input
+  (pause path), `open "Wallet"` refused; one approval prompt for the harmless taps/opens.
+- `scripts/mac/join_check.sh` now runs the hub's `scripts/join_fleet_check.py` (one check, no
+  duplicate logic). `docs/IPHONE_MIRRORING.md` updated to match.
+- Verified `scripts/mac/first_action_desktop_mac.py --runs 6` with the runner's takeover watch wired
+  on main: **6/6 succeeded, median ttfa 1472.5 ms, p90 1561 ms**.
+- (Tuning/held-out blocked on hub suite.py fix, REQUESTS item 11.)
+
+## MLOOP28 — E1 end-to-end through the runner (2026-12-19 00:37 EST)
+
+- Added `scripts/mac/takeover_pause_probe.py`: starts its own dispatcher on 127.0.0.1 and a real
+  `--agent mac` runner (which now starts `MacTakeoverWatch` from main), submits "Open Calculator and
+  compute 17 + 25.", and 0.35 s later a second process posts an untagged mouse move at the HID tap.
+  Result: `{"paused": true, "state": "paused_by_user", "executed": []}` — the task paused before its
+  first action and nothing was executed. This is the checkpoint 3 "moving the mouse pauses the task"
+  path on the Mac.
+
+## MLOOP29 — kit tests and Retina scaling fix (2026-12-19 00:38–00:41 EST)
+
+- `scripts/mac/iphone_first_contact.py`: locate returns pixel coordinates in the PNG; the tap now
+  scales them to window points (Retina: window width / PNG width) before `session.click`.
+- New offline `tests/mac/test_mac_saturday_kit.py` (3 passed): first-contact refuses without
+  `--allow-iphone-mirror`; join_check.sh delegates to hub `scripts/join_fleet_check.py` and parses;
+  all kit scripts compile and the locate budget shim stays documented.
+- Tests: offline **345 passed, 129 skipped, 21 deselected**; `tests/mac/ tests/conformance/`
+  unchanged at **124 passed** (last run before this change; kit tests are offline).
+
+## MLOOP30 — first action on Mac desktop with runner takeover active (2026-12-19 00:41–00:43 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` after merging main 1a93b67
+  (runner starts `MacTakeoverWatch` and LiveScreenSender): **20/20 succeeded, median ttfa 1395 ms,
+  p90 1642 ms** (6-run check earlier: 6/6, median 1472.5 ms, p90 1561 ms). Table across runs: 1292 ms
+  (6 runs, pre-takeover), 1325 ms (20 runs), 1395 ms (20 runs, takeover active); the target of under
+  1 s from end of speech is not met on desktop tasks — model first token alone is ~0.75–0.9 s.
+
+## MLOOP31 — observation tests; SETUP_MAC counts (2026-12-19 00:44–00:49 EST)
+
+- Added offline tests in `tests/mac/test_mac_offline.py`: TextEdit observation shows the full
+  document text (beyond the 60-char label cut) and an "(empty document ...)" hint; only top-level
+  menu names are appended to the observation (submenu items stay out). 2 passed.
+- `docs/SETUP_MAC.md` test counts updated (345 offline; 124 mac+conformance; 5 real backend tests).
+
+## MLOOP32 — merge main 143f7e2; test counts (2026-12-19 00:50–00:53 EST)
+
+- Merged `origin/main` at 143f7e2 (N12 draw in Paint, hub only). Tests: offline **367 passed, 129
+  skipped, 21 deselected**; `tests/mac/ tests/conformance/` **129 passed** on the real Mac (hub added
+  conformance scenarios). Suite `WindowsAgent` regression (REQUESTS 11) still on main at this merge.
+
+## MLOOP35 — tuning and held-out cycle with suite workaround (2026-12-19 00:54–01:05 EST)
+
+Main 143f7e2 still has the hub `suite.run_task_live` `WindowsAgent` UnboundLocalError (REQUESTS 11),
+so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `suite.run_suite`
+(loaded in memory with only that one line fixed: `getattr(agent_cls, "__name__", "") ==
+"WindowsAgent"`; no repo file edited) against the current Mac agent code (commit 3ccc2e3):
+
+- Tuning 3 runs (live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`): **4/4, 4/4, 4/4**
+  (t54 16.6 / 12.4 / 23.1 s; t55, t56, t57 pass every run; tokens/task 6014 / 4542 / 7623; median
+  wall 4.77 / 4.61 / 4.59 s).
+- Held-out 3 runs: **2/2, 2/2, 2/2** — **h11 3/3** (9099 / 14.8 s, 12403 / 16.2 s, 13356 / 15.7 s),
+  **h12 3/3** (10867 / 13.8 s, 7705 / 11.7 s, 16020 / 21.0 s).
+- These numbers are marked as run with the one-line workaround; rerun with the stock CLI after the
+  hub commits its fix.
+
+## MLOOP36 — join_check wrapper fails cleanly; merge main 5c28ed6 (2026-12-19 00:56–01:00 EST)
+
+- `scripts/mac/join_check.sh` now checks `FLEET_URL` and `FLEET_TOKEN` presence first and prints
+  PASS/FAIL lines without a traceback (hub `join_fleet_check.py` raises when the token is missing),
+  then runs the hub script. On this machine today: `FAIL: FLEET_URL is not set`, `FAIL:
+  FLEET_TOKEN is not set`, `Result: FAIL` (expected; Needs Franco item 3).
+- Merged `origin/main` at 5c28ed6 (N13 story cards, hub only). Requests 11 (suite WindowsAgent),
+  12 (#8/#10 not on main) and 13 (Mac live-screen capture) still open at this merge.
+
+## MLOOP37 — test counts after merges; first-contact no-window path (2026-12-19 00:56–01:05 EST)
+
+- `scripts/mac/iphone_first_contact.py --allow-iphone-mirror` on this Mac today (iPhone Mirroring not
+  open, sandbox user not signed in): `FAIL: iPhone Mirroring window exists with bundle id
+  com.apple.ScreenContinuity ...` then `Result: FAIL (no iPhone Mirroring window found)`, exit 1.
+- Tests after merging main 5c28ed6: offline **388 passed, 129 skipped, 21 deselected**;
+  `tests/mac/ tests/conformance/` **130 passed** on the real Mac.
+
+## MLOOP38 — Mac one-call picture lane end to end on real Calculator (2026-12-19 01:00–01:08 EST)
+
+- `scripts/mac/picture_lane_probe.py --rounds 3`: `MacAgent(observe="image", picture_mode="one_call")`
+  + hub `PicturePlanner` + `locate()` + hardware-level click on a real Calculator window the agent
+  launched itself: **3/3 hits** (display "7" after each tap; All Clear reset through the same lane),
+  median **1964.4 ms** per tap (observe + one locate call + hardware click; rounds 2135 / 1748 /
+  1964 ms; clicks 36,208 / 25,204 / 38,209 px). Uses the documented locate token-budget shim
+  (120 -> 900, REQUESTS item 8).
+- `docs/SETUP_MAC.md` lists the probe; kit compile test covers it.
+
+## MLOOP39 — iPhone session picks the largest mirroring window (2026-12-19 01:01–01:04 EST)
+
+- `IPhoneMirrorSession.discover()` now orders owned windows largest first and `iphone_first_contact.py`
+  picks the largest layer-0 ScreenContinuity window (small helper panels can appear in the CG list).
+  Offline test in `tests/mac/test_mac_iphone.py` (13 passed).
+
+## MLOOP40 — requests 11–14; test counts; saved-state observation verified (2026-12-19 01:03–01:07 EST)
+
+- Verified on real TextEdit (2026-12-19 01:05 EST): after a successful save the observation is
+  `probe_saved.txt\nDocument text: Mirx note 42` (title = saved file name). Some t54 runs still
+  press cmd+s three more times (repeat gate), so asked the hub for the Windows "save is done when
+  the title shows the file name; finish with done" sentence in the Mac planner line (REQUESTS 14).
+- Tests after merges: offline **389 passed, 129 skipped, 21 deselected**; `tests/mac/
+  tests/conformance/` **131 passed** on the real Mac.
+- Open requests: 11 (suite WindowsAgent UnboundLocalError), 12 (#8/#10 claimed done but not on
+  main), 13 (Mac live-screen capture uses owned window), 14 (Mac planner saved-state line).
+
+## MLOOP41 — picture probe re-measured after merges (2026-12-19 01:05–01:12 EST)
+
+- `.venv/bin/python scripts/mac/picture_probe.py --rounds 3` (locate budget shim 120 -> 900):
+  - 12-target grid window: **34/36 hits** (36 sent, 36 recorded, 0 not found), median **1172.3 ms**
+    per tap, p90 1395.0 ms (first run at 00:1x: 33/36, 1130.1 ms).
+  - Practice Phone Settings canvas (12 toggles): **32/32 hits** of 32 sent (4 not found), median
+    **1322.2 ms**, p90 1617.0 ms (first run: 32/32, 1360.2 ms).
+- `MacAgent.screen_capture_png()` verified from another thread on real Calculator: 34162-byte PNG.
+
+## MLOOP42 — real Calculator Basic-mode regression test (2026-12-19 01:07–01:10 EST)
+
+- Added `tests/mac/test_mac_desktop.py::test_calculator_launch_resets_to_basic_keypad` (marked
+  `mac`): after launch the observation has an exact `Button: 1`, no `10 to the X` (Scientific) and
+  `Display is 0`; passed on the real Mac. Desktop tests: 9 real tests.
+
+## MLOOP43 — first-contact script flow tested on a fake mirrored window (2026-12-19 01:09–01:14 EST)
+
+- `tests/mac/test_mac_saturday_kit.py::test_first_contact_flow_with_a_fake_phone_window`: runs the
+  whole `iphone_first_contact.py` flow on a fake ScreenContinuity window (5 hardware taps, press
+  home, 3 Weather opens, takeover check, Wallet refused) -> every line PASS, exit 0; the fake
+  backend recorded exactly 5 taps and the Command-3/name/Return keys. Kit tests: 4 passed.
+
+## MLOOP44 — test counts after kit additions (2026-12-19 01:10–01:13 EST)
+
+- Tests: offline **390 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **132 passed** on the real Mac (9 real desktop tests, 5 real backend tests, 4 kit tests).

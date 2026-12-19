@@ -4,3 +4,24 @@
   hits 65.1 ms hold; keys 11/11; takeover proven; tuning 12/12; held-out h11+h12 6/6; picture lane
   33/36 grid + 32/32 phone; first action 20/20 median 1325 ms). Offline 306 passed; mac+conformance
   122 passed. M-N06 kit + docs written; M-N07 Documents cleanup denied by classifier (Needs Franco).
+- 2026-12-19 00:36 EST — MLOOP23: real hardware-click regression test added; test window exits reliably; probes re-run (20/20 clicks, 11/11 keys). 123 mac+conformance, 306 offline.
+- 2026-12-19 00:31 EST — MLOOP24: merged main 33dcc3b (runner now wires MacTakeoverWatch + one_call); offline 340 passed, mac+conformance 123 passed, fleet_of_one ALL PASS.
+- 2026-12-19 00:33 EST — MLOOP25: real hardware-key test (5 real backend tests); mac+conformance 124 passed, offline 340 passed.
+- 2026-12-19 00:38 EST — BLOCKER: main 1a93b67 breaks suite.run_task_live on Mac (UnboundLocalError WindowsAgent, hub suite.py); REQUESTS item 11 filed. Tuning/held-out blocked; continuing other loop work.
+- 2026-12-19 00:37 EST — MLOOP27: phone first-contact script matches checkpoint 2 (5/5 taps, 3/3 Weather, takeover check); join_check.sh delegates to hub join_fleet_check.py; first-action 6/6 median 1472.5 ms with runner takeover.
+- 2026-12-19 00:38 EST — MLOOP28: E1 end-to-end via real runner: untagged mouse move -> task paused_by_user, executed [] (scripts/mac/takeover_pause_probe.py).
+- 2026-12-19 00:41 EST — MLOOP29: Saturday kit offline tests (3), Retina scaling fix in first-contact; offline 345 passed.
+- 2026-12-19 00:43 EST — MLOOP30: first-action desktop 20/20 median 1395 ms p90 1642 ms with runner takeover active.
+- 2026-12-19 00:58 EST — MLOOP32: merged main 143f7e2; offline 367 passed, mac+conformance 129 passed. Suite WindowsAgent blocker (REQUESTS 11) still open.
+- 2026-12-19 00:53 EST — REQUESTS 12: NOTES say #8/#10 done but main 143f7e2 still has max_tokens=120, no picture_mode in suite, and the WindowsAgent UnboundLocalError; edits look uncommitted. Tuning/held-out still blocked.
+- 2026-12-19 01:05 EST — MLOOP35: tuning 4/4 x3 and held-out 2/2 x3 (h11 3/3, h12 3/3) via in-memory one-line workaround of hub suite.py WindowsAgent bug (REQUESTS 11; no repo file edited). Also MLOOP34 screen_capture_png added.
+- 2026-12-19 01:00 EST — MLOOP36: join_check.sh clean FAIL without env; merged main 5c28ed6; requests 11-13 still open.
+- 2026-12-19 01:05 EST — MLOOP37: offline 388 passed, mac+conformance 130 passed; first-contact no-window path FAILs cleanly (expected today).
+- 2026-12-19 01:08 EST — MLOOP38: Mac one-call picture lane end-to-end on real Calculator 3/3 hits, median 1964 ms/tap (scripts/mac/picture_lane_probe.py).
+- 2026-12-19 01:04 EST — MLOOP39: iPhone session + first-contact pick the largest mirroring window (test added, 13 iphone tests pass).
+- 2026-12-19 01:08 EST — REQUESTS 14: ask hub to add the Windows "saved when title shows file name, finish with done" sentence to the Mac planner line (t54 repeats cmd+s; verified observation after save shows probe_saved.txt + full text).
+- 2026-12-19 01:07 EST — MLOOP40: offline 389 passed, mac+conformance 131 passed; requests 11-14 open (suite bug still blocks stock eval CLI).
+- 2026-12-19 01:12 EST — MLOOP41: picture probe re-measured: grid 34/36 median 1172 ms; phone 32/32 median 1322 ms. screen_capture_png real thread check OK.
+- 2026-12-19 01:10 EST — MLOOP42: real Calculator Basic-mode test added (9 desktop tests).
+- 2026-12-19 01:14 EST — MLOOP43: first-contact full flow tested offline on fake phone window (5 taps, 3 Weather, takeover, Wallet refused) -> PASS; kit tests 4.
+- 2026-12-19 01:13 EST — MLOOP44: offline 390 passed, mac+conformance 132 passed. Waiting on hub merge for requests 11-14 (suite bug blocks stock eval CLI).
