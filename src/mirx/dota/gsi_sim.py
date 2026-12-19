@@ -210,15 +210,23 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
                     held.remove(ch["item"])
             else:
                 held.append(ch["item"])
-        # health: under low hp before death (a); full otherwise; dead after each death
+        # health: a slow low-hp phase (death a), a fall over 4-8 s into every death, full otherwise, dead after
         max_hp = 700 + 75 * lvl
         alive = True
         health = max_hp
         for d in deaths:
             low_from = d.get("low_hp_from")
-            if low_from is not None and int(low_from) <= t < int(d["t"]):
-                health = int(max_hp * float(d.get("hp_frac", 0.30)))
-            if int(d["t"]) <= t < int(d["t"]) + respawn:
+            dt = int(d["t"])
+            hp_frac = float(d.get("hp_frac", 0.30))
+            if low_from is not None and int(low_from) <= t < dt:
+                health = int(max_hp * hp_frac)
+            fall_s = int(d.get("fall_s", 6))
+            if dt - fall_s <= t < dt:
+                top = hp_frac if low_from is not None else 1.0
+                lo = hp_frac if low_from is not None else 0.0
+                frac = (dt - t) / fall_s
+                health = int(max_hp * (lo + (top - lo) * frac))
+            if dt <= t < dt + respawn:
                 alive = False
                 health = 0
         respawn_s = 0

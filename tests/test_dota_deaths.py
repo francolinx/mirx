@@ -60,6 +60,10 @@ def test_death_b_gank_three_enemies_two_unseen_no_tp():
     assert unseen == {"npc_dota_hero_sven": 25.0, "npc_dota_hero_mirana": 25.0}
     assert f["tp_ready"] is False
     assert f["killer"] == "npc_dota_hero_sven"
+    # P6 point 4: health falls over 6 s into the death (was full -> dead in one second)
+    assert f["fall_started_in"] == 3.0
+    assert 0.5 < f["health_mana"]["at_5"]["health_frac"] < 1.0
+    assert f["health_mana"]["at_death"]["health_frac"] == 0.0
     assert f["allies_within_1500"]["0"] == []
 
 
