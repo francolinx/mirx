@@ -705,3 +705,4 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - `scripts/linux/dota_start.py --sim`: **DOTA BRIDGE E2E: PASS**.
 - `scripts/linux/live_desktop.py`: **LIVE DESKTOP: PASS**; 2 frames sent, 3,961 tokens, cost/frame
   $0.001381, cost/min $0.041477 (extrapolated).
+- Cycle 9 (00:53 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.077 s, p90 2.796 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 14578 tokens, $0.012862, 2749 memory events. Lua fuzz seeds 9098/71302 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
