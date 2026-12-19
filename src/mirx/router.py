@@ -169,6 +169,81 @@ class Router:
         """Non-streamed completion with the same deadline rule as `call` (part C1 names this `chat`)."""
         return self.call(kind, messages, **kwargs)
 
+    def stream_json(self, messages: list[dict], parse, *, task_id: str | None = None,
+                    label: str = "locate", kind: str = "decide", deadline_s: float | None = None,
+                    **params: Any):
+        """Part D1: one streamed call that answers with a small JSON object. Returns parse(buffer) as
+        soon as it is not None, WITHOUT waiting for the end of the stream. The rest of the stream is
+        drained in a daemon thread so the ledger row still carries the full token usage. Returns None
+        when the stream ends without a parseable answer; raises DeadlineMissed on a missed deadline."""
+        if kind not in MODEL_KINDS:
+            raise ValueError(f"kind must be one of {MODEL_KINDS}")
+        import threading
+        self.warm()
+        t0 = time.perf_counter()
+        if deadline_s is not None:
+            params.setdefault("timeout", deadline_s)
+        stream = self.client.chat.completions.create(
+            model=MODEL, messages=messages, stream=True,
+            stream_options={"include_usage": True}, **params,
+        )
+        self._last_call_at = time.time()
+        it = iter(stream)
+        state = {"buf": "", "served": MODEL, "usage": (0, 0, 0), "missed": False}
+
+        def absorb(chunk):
+            state["served"] = getattr(chunk, "model", None) or state["served"]
+            if getattr(chunk, "usage", None):
+                state["usage"] = _usage(chunk)
+            for choice in getattr(chunk, "choices", None) or []:
+                state["buf"] += getattr(choice.delta, "content", None) or ""
+
+        def log():
+            self._last_call_at = time.time()
+            self._log(kind, task_id, label, state["served"], *state["usage"],
+                      int((time.perf_counter() - t0) * 1000),
+                      note="deadline_missed" if state["missed"] else None)
+
+        def drain():
+            try:
+                for chunk in it:
+                    absorb(chunk)
+            except Exception:  # noqa: BLE001 - the answer was already returned
+                pass
+            finally:
+                log()
+
+        try:
+            while True:
+                if deadline_s is not None and time.perf_counter() - t0 > deadline_s:
+                    state["missed"] = True
+                    raise DeadlineMissed(f"{label}: no answer within {deadline_s} s")
+                try:
+                    chunk = next(it)
+                except StopIteration:
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    if deadline_s is not None and _is_timeout(exc):
+                        state["missed"] = True
+                        raise DeadlineMissed(f"{label}: no answer within {deadline_s} s") from exc
+                    raise
+                absorb(chunk)
+                got = parse(state["buf"])
+                if got is not None:
+                    threading.Thread(target=drain, name="mirx-drain", daemon=True).start()
+                    return got
+        except BaseException:
+            if state["missed"]:
+                try:
+                    stream.close()
+                except Exception:  # noqa: BLE001
+                    pass
+            if state["missed"]:
+                log()
+            raise
+        log()
+        return None
+
     def stream_lines(self, messages: list[dict], *, task_id: str | None = None,
                      label: str = "plan", timing: dict | None = None, deadline_s: float | None = None,
                      **params: Any) -> Iterator[str]:

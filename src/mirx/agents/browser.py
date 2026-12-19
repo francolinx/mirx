@@ -77,12 +77,19 @@ class BrowserAgent:
 
     def __init__(self, base_url: str = "http://127.0.0.1:8770", profile_dir: str | Path | None = None,
                  headless: bool = True, allowed_origins: list[str] | None = None,
-                 observe: str = "text", router=None, live: bool | None = None):
+                 observe: str = "text", router=None, live: bool | None = None, picture_mode: str = "one_call"):
         from playwright.sync_api import sync_playwright
 
         if observe not in ("text", "image"):
             raise ValueError("observe must be 'text' or 'image'")
+        if picture_mode not in ("one_call", "controls"):
+            raise ValueError("picture_mode must be 'one_call' or 'controls'")
         self.observe_mode = observe
+        # D1-D3: "one_call" = one model call per picture step (picture.PicturePlanner); "controls" = the
+        # old "list 16 controls, then plan" path, kept for replay and evaluation only.
+        self.picture_mode = picture_mode
+        self._last_size: tuple[int, int] = (0, 0)
+        self._last_png: bytes | None = None
         self.router = router
         self._ref_labels: dict[str, str] = {}
         self._picture = None
@@ -136,6 +143,8 @@ class BrowserAgent:
 
     def observe(self) -> dict:
         if self.observe_mode == "image":
+            if self.picture_mode == "one_call":
+                return self._observe_picture()
             return self._observe_image()
         self.page.wait_for_timeout(80)        # let a pending fetch/re-render settle
         data = self.page.evaluate(WALK_JS)
@@ -207,6 +216,8 @@ class BrowserAgent:
         observation and the frames still stream (cost per minute in the cockpit)."""
         if not self.live_enabled or self.router is None:
             return None
+        if self.observe_mode == "image" and self.picture_mode == "one_call":
+            return None            # one_call: each picture step sends the newest picture itself (no second stream)
         if self._live is not None and self._live.running:
             return self._live
         self._detect_canvas()
@@ -227,6 +238,44 @@ class BrowserAgent:
         except Exception:  # noqa: BLE001
             pass
         self._live_ws = None
+
+    def _capture_picture(self, settle_s: float = 0.6) -> bytes | None:
+        """Screenshot of this page (the canvas when the page is one canvas), settled."""
+        from .frames import settle
+        self._quiet()
+        self._detect_canvas()
+        canvas = self.page.locator("canvas")
+        capture = (lambda: canvas.screenshot(type="png")) if self._canvas_box is not None \
+            else (lambda: self.page.screenshot(type="png"))
+        return settle(capture, max_wait=settle_s, poll=0.05)
+
+    def _observe_picture(self) -> dict:
+        """Picture step observation (D1): the picture and its size. No model call here: the picture
+        planner makes the one call per step."""
+        png = self._capture_picture()
+        if not png:
+            return {"app": "Screen", "picture": True, "elements": {}, "text": "", "size": [0, 0], "png": None}
+        from io import BytesIO
+        from PIL import Image
+        w, h = Image.open(BytesIO(png)).size
+        self._last_png, self._last_size = png, (w, h)
+        return {"app": "Screen", "picture": True, "elements": {}, "text": "", "size": [w, h], "png": png}
+
+    _PAIR = re.compile(r"^\s*(-?\d+)\s*,\s*(-?\d+)\s*$")
+
+    def _coord_pair(self, text: str) -> tuple[int, int]:
+        """Picture-space coordinates "x,y", bounds-checked against the last picture (with canvas offset)."""
+        m = self._PAIR.match(text or "")
+        if not m:
+            raise RuntimeError(f"{text!r} is not a coordinate pair x,y")
+        x, y = int(m.group(1)), int(m.group(2))
+        w, h = self._last_size
+        if not w or not h:
+            raise RuntimeError("no picture of the screen yet")
+        if not (0 <= x < w and 0 <= y < h):
+            raise RuntimeError(f"coordinates ({x},{y}) are outside the picture; pick a control from the current picture")
+        ox, oy = getattr(self, "_picture_offset", (0, 0))
+        return x + ox, y + oy
 
     def _observe_image(self) -> dict:
         """Picture mode: screenshot of this page -> change gate -> at most one observe_image call.
@@ -317,6 +366,27 @@ class BrowserAgent:
 
     def _act(self, cmd: Command) -> None:
         v = cmd.verb
+        if self.observe_mode == "image" and self.picture_mode == "one_call" and v in ("click", "send", "delete"):
+            x, y = self._coord_pair(cmd.target or "")
+            self.page.mouse.click(x, y)
+            self._last_action_at = time.time()
+            self._quiet(1500)
+            self.page.wait_for_timeout(100)
+            return
+        if v == "drag":
+            self._drag(cmd)
+            return
+        if v == "hold":
+            from .guards import chord_allowed
+            keys, ms = cmd.target or "", int(cmd.text or "0")
+            if not chord_allowed(keys, "windows"):
+                raise RuntimeError(f"refused: hold key {keys!r} is not allowed")
+            self.page.keyboard.down(_chord(keys))
+            try:
+                time.sleep(max(0, ms) / 1000.0)
+            finally:
+                self.page.keyboard.up(_chord(keys))
+            return
         if self.observe_mode == "image" and v == "open":
             # On a picture screen an app name is a label on screen: "open Settings" taps the element
             # whose label matches. Practice Office app names still navigate as usual.
@@ -385,6 +455,28 @@ class BrowserAgent:
             pass
         else:
             raise RuntimeError(f"browser agent cannot do {v}")
+
+    def _drag_point(self, token: str) -> tuple[int, int]:
+        """A drag end: picture coordinates x,y (image mode) or an element #N (text mode)."""
+        if self._PAIR.match(token or ""):
+            if self.observe_mode == "image" and self._last_size[0]:
+                return self._coord_pair(token)
+            m = self._PAIR.match(token)
+            return int(m.group(1)), int(m.group(2))
+        box = self._locator(token).bounding_box()
+        if not box:
+            raise RuntimeError(f"no element {token} on screen")
+        return int(box["x"] + box["width"] / 2), int(box["y"] + box["height"] / 2)
+
+    def _drag(self, cmd: Command) -> None:
+        x1, y1 = self._drag_point(cmd.target or "")
+        x2, y2 = self._drag_point(cmd.text or "")
+        self.page.mouse.move(x1, y1)
+        self.page.mouse.down()
+        try:
+            self.page.mouse.move(x2, y2, steps=12)
+        finally:
+            self.page.mouse.up()
 
     def reset(self) -> None:
         """Each browser task starts from the Practice Office home page."""

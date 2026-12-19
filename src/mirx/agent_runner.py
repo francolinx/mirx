@@ -22,7 +22,8 @@ from pathlib import Path
 from .commands import parse
 from .decide import work_done
 from .env import fleet_token, load_dotenv
-from .executor import run_task
+from . import grammar
+from .executor import normalise_text, run_task, screen_fingerprint
 from .ledger import Ledger
 from .planner import make_planner
 from .policy import Policy
@@ -119,9 +120,13 @@ class DispatcherClient:
     def heartbeat(self, mid: str, status: str = "idle") -> None:
         self._call("POST", f"/api/machines/{mid}/heartbeat", {"status": status})
 
-    def next_task(self, mid: str, wait: float = 0.0) -> dict | None:
+    def next_message(self, mid: str, wait: float = 0.0) -> dict:
+        """The next task and/or prepare for this machine (long-poll)."""
         path = f"/api/machines/{mid}/tasks/next" + (f"?wait={wait}" if wait else "")
-        return self._call("GET", path).get("task")
+        return self._call("GET", path) or {}
+
+    def next_task(self, mid: str, wait: float = 0.0) -> dict | None:
+        return self.next_message(mid, wait).get("task")
 
     def push_ledger(self, tid: str, rows: list[dict]) -> None:
         if rows:
@@ -199,8 +204,10 @@ class Runner:
         self.store = SkillStore(self.runs / f"skills_{name}.json")
         self.ledger_path = self.runs / f"ledger_{name}.jsonl"
         self._stop = False
+        self.takeover = None                    # E1: TakeoverWatch when wired in (see loop)
         self._early_obs: dict | None = None      # observation captured while idle (level 3+)
         self._early_obs_at: float | None = None
+        self._prepared: dict | None = None       # B1: read-only work done during speech
 
     def register(self) -> None:
         reg = self.client.register(self.name, self.kind,
@@ -218,7 +225,42 @@ class Runner:
             if hasattr(self.agent, "router") and getattr(self.agent, "router", None) is None:
                 self.agent.router = self.router      # live mode (and picture mode) observe through the runner's router
 
-    def run_one(self, task: dict) -> dict:
+    def handle_prepare(self, text: str) -> None:
+        """Part B1 (eager start): on a stable interim sentence, do the read-only work now. Instant
+        grammar and replay need nothing prepared; otherwise observe the screen (read-only) and ask the
+        planner for the first command. Execute NOTHING. Kept for the final sentence only if the
+        normalised text, the screen fingerprint and the 20-second age all match."""
+        norm = normalise_text(text)
+        if not norm or self.agent is None or self.router is None or self.policy is None:
+            return
+        if grammar.instant(norm) is not None:
+            return
+        try:
+            obs = self.agent.observe()
+        except Exception:  # noqa: BLE001 - a failed prepare only means planning starts later
+            return
+        if getattr(self.agent, "replay", True):
+            saved = self.store.get(norm, obs.get("app"))
+            if saved is not None:
+                expect = self.store.expectations(norm, obs.get("app"))
+                live = obs.get("elements", {})
+                if all(live.get(ref) == label for ref, label in expect.items()):
+                    return                        # replay matches: nothing to prepare
+        desktop = self.kind if self.kind in ("windows", "mac", "linux") else "windows"
+        planner = make_planner(self.router, task_id=None, policy_notes=self._policy_notes(), desktop=desktop)
+        try:
+            it = planner(norm, dict(obs))
+            first = next(iter(it), None)
+            close = getattr(it, "close", None)
+            if close:
+                close()
+        except Exception:  # noqa: BLE001
+            return
+        if first:
+            self._prepared = {"text": norm, "fingerprint": screen_fingerprint(obs), "first": first,
+                              "time": time.time()}
+
+    def run_one(self, task: dict, prepared: dict | None = None) -> dict:
         tid = task["id"]
         pending: list[dict] = []
 
@@ -255,7 +297,12 @@ class Runner:
         led = Ledger(self.ledger_path, machine=self.name, on_row=on_step)
         self.router.ledger = led           # planner and decider rows stream back too
         desktop = self.kind if self.kind in ("windows", "mac", "linux") else "windows"
-        planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes(), desktop=desktop)
+        if (getattr(self.agent, "observe_mode", "text") == "image"
+                and getattr(self.agent, "picture_mode", "controls") == "one_call"):
+            from .picture import PicturePlanner
+            planner = PicturePlanner(self.router, task_id=tid, always_ask=getattr(self.agent, "always_ask", False))
+        else:
+            planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes(), desktop=desktop)
         timing: dict = {}
         live = self.agent.start_live(task_id=tid) if hasattr(self.agent, "start_live") else None   # live mode: on during tasks
         try:
@@ -264,7 +311,8 @@ class Runner:
                            max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
                            early_obs=early_obs, t_observed=early_at,
                            progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid),   # long multi-app tasks need ~20+ replans
-                           replay_filter=replay_allowed_in_real if self.real else None)
+                           replay_filter=replay_allowed_in_real if self.real else None,
+                           takeover=self.takeover, prepared=prepared)
         finally:
             if hasattr(self.agent, "stop_live"):
                 self.agent.stop_live()
@@ -305,10 +353,18 @@ class Runner:
         while not self._stop:
             if self.stop_file and Path(self.stop_file).exists():
                 break
-            task = self.client.next_task(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
-            if task:
+            msg = self.client.next_message(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
+            prep = msg.get("prepare")
+            if prep:
                 try:
-                    self.run_one(task)
+                    self.handle_prepare(prep.get("text") or "")
+                except Exception:  # noqa: BLE001 - a prepare never breaks the runner
+                    pass
+            task = msg.get("task")
+            if task:
+                prepared, self._prepared = self._prepared, None
+                try:
+                    self.run_one(task, prepared=prepared)
                 except Exception as exc:  # noqa: BLE001 - report and keep the machine alive
                     import traceback
                     traceback.print_exc()

@@ -148,10 +148,9 @@ class _TextRouter:
     def __init__(self, text):
         self.text = text
 
-    def chat(self, kind, messages, **kw):
+    def stream_json(self, messages, parse, **kw):
         assert kw.get("deadline_s") == 6.0
-        return SimpleNamespace(text=self.text, served_model="m", prompt_tokens=1, completion_tokens=1,
-                               cached_tokens=0, latency_ms=1, cost_usd=None)
+        return parse(self.text)          # a complete answer arriving in one chunk
 
 
 def test_locate_returns_exactly_one_shape_on_the_0_1000_grid():

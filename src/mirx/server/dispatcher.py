@@ -72,6 +72,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     app.state.token = token
     app.state.db = conn
     db_lock = threading.RLock()
+    prepares: dict[str, dict] = {}          # B1: one pending prepare per machine (in memory, never stored)
 
     def locked(fn):
         @functools.wraps(fn)
@@ -189,6 +190,20 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         conn.commit()
         return {"id": tid, "machine": machine, "status": "queued"}
 
+    @app.post("/api/prepare")
+    @locked
+    def prepare(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        """Part B1: the cockpit sends a stable interim transcript while the person is still speaking.
+        The runner may do read-only work for it; nothing is executed for a prepare."""
+        auth(x_fleet_token, request.query_params.get("token"))
+        text, machine = str(body.get("text") or "").strip(), body.get("machine")
+        if not text:
+            raise HTTPException(400, "text is required")
+        if not machine or not conn.execute("SELECT 1 FROM machines WHERE id=?", (machine,)).fetchone():
+            raise HTTPException(404, f"unknown machine {machine}")
+        prepares[machine] = {"text": text[:400], "ts": now()}
+        return {"ok": True}
+
     @app.get("/api/machines/{mid}/tasks/next")
     def next_task(mid: str, request: Request, x_fleet_token: str | None = Header(None), wait: float = 0.0):
         """Pull the next queued task. `wait` (seconds, max 2) long-polls: the runner gets a task the moment
@@ -205,10 +220,14 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
                     conn.execute("UPDATE machines SET status='busy', last_seen=? WHERE id=?", (now(), mid))
                     conn.commit()
                     return {"task": {"id": row["id"], "intent": row["intent"], "machine": mid,
-                                     "created": row["created"]}}       # created = t_submit (H05)
+                                     "created": row["created"]},             # created = t_submit (H05)
+                            "prepare": prepares.pop(mid, None)}
+                prep = prepares.pop(mid, None)
                 conn.commit()
+                if prep is not None:
+                    return {"task": None, "prepare": prep}
             if _time.time() >= deadline:
-                return {"task": None}
+                return {"task": None, "prepare": None}
             _time.sleep(0.02)
 
     @app.post("/api/tasks/{tid}/result")

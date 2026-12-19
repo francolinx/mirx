@@ -325,7 +325,7 @@ def _ledger_rows(path: Path, start: int) -> list[dict]:
 
 
 def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: Path, skills_path: Path,
-                  approve_all: bool = True, dry_run: bool = False) -> dict:
+                  approve_all: bool = True, dry_run: bool = False, picture_mode: str | None = None) -> dict:
     """Run one task for real and check it against true state."""
     from ..agent_runner import policy_from_text
     from ..decide import work_done
@@ -351,8 +351,9 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         if task.agent == "browser":
             from ..agents.browser import BrowserAgent
             office.reset()
-            agent = BrowserAgent(base_url=office.url, observe=task.observe, router=router)
-            if task.observe == "image":
+            agent = BrowserAgent(base_url=office.url, observe=task.observe, router=router,
+                                 **({"picture_mode": picture_mode} if picture_mode else {}))
+            if task.observe == "image" and agent.picture_mode == "controls":
                 # picture mode is for screens with no accessibility text: start on the Practice Phone
                 agent.page.goto(office.url + "/phone", wait_until="domcontentloaded")
                 agent._ref_labels = {}
@@ -381,7 +382,12 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
                 agent = agent_cls()
         router.ledger = led                  # plan/decide rows land in this suite's ledger
         desktop = task.agent if task.agent in ("windows", "mac", "linux") else "windows"
-        planner = make_planner(router, task_id=task.id, desktop=desktop)
+        if (getattr(agent, "observe_mode", "text") == "image"
+                and getattr(agent, "picture_mode", "controls") == "one_call"):
+            from ..picture import PicturePlanner
+            planner = PicturePlanner(router, task_id=task.id, always_ask=getattr(agent, "always_ask", False))
+        else:
+            planner = make_planner(router, task_id=task.id, desktop=desktop)
         if hasattr(agent, "start_live"):
             agent.start_live(task_id=task.id)      # live mode: stream changed frames while the task runs
         try:

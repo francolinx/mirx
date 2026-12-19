@@ -11,6 +11,9 @@ The planner loop is multi-step: observe, plan a few commands, act, observe again
 
 from __future__ import annotations
 
+import hashlib
+import json
+import re
 import time
 import uuid
 from typing import Callable, Iterable
@@ -28,6 +31,19 @@ Check = Callable[[str, dict], bool]                     # (intent, observation) 
 
 def _deny(_cmd: Command, _rule: str) -> bool:
     return False
+
+
+def normalise_text(text: str) -> str:
+    """B1: one normal form for comparing the prepared partial with the final sentence (same rule as the cockpit)."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip().lower()
+    return t.rstrip(".!? ").strip()
+
+
+def screen_fingerprint(obs: dict) -> str:
+    """B1: a short stable hash of what the screen showed (app, elements, text)."""
+    data = json.dumps({"app": obs.get("app"), "elements": obs.get("elements") or {}, "text": obs.get("text") or ""},
+                      sort_keys=True, default=str)
+    return hashlib.sha1(data.encode()).hexdigest()[:16]
 
 
 def run_task(
@@ -52,6 +68,7 @@ def run_task(
     t_observed: float | None = None,
     replay_filter: Callable[[list[str]], bool] | None = None,
     takeover=None,
+    prepared: dict | None = None,
 ) -> dict:
     """Run one task. `dry_run=True` logs what would happen and touches nothing.
 
@@ -124,6 +141,17 @@ def run_task(
             on_step(row)
 
     stepwise = bool(getattr(planner, "stepwise", False))
+    if prepared is not None:
+        # Part B1 (eager start): use the prepared first command only if the final text is the same
+        # normalised text, the screen has not changed, and it is less than 20 seconds old.
+        fresh = time.time() - float(prepared.get("time") or 0) < 20
+        if (source == "planner" and prepared.get("first") and fresh
+                and normalise_text(intent) == prepared.get("text")
+                and screen_fingerprint(obs) == prepared.get("fingerprint")):
+            lines = iter([prepared["first"]])
+            step(rec(task_id=task_id, kind="gate", command=prepared["first"], gate="allow", note="prepared_used"))
+        else:
+            step(rec(task_id=task_id, kind="gate", command="prepare", gate="allow", note="prepared_discarded"))
     rounds = max_rounds
     for round_no in range(rounds):
         if lines is None:
