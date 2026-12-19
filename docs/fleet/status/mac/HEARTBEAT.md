@@ -36,3 +36,4 @@
 - 2026-12-19 01:58 EST — MLOOP52: launch trims (mac_ax pid poll 0.02 s, no post-window sleep) -> overhead -40/-50 ms; first-action 20/20 median 1305 ms p90 1620 ms; fixed offline test posting a real mouse event; request #15 (runner takeover clear); tests 134/395 green.
 - 2026-12-19 02:20 EST — MLOOP53: save-sheet path typing 2822 -> 1569-1813 ms; tuning 4/4, held-out 2/2 (median wall 15.22 -> 11.31 s); tests 134/396 green.
 - 2026-12-19 02:25 EST — MLOOP54: save sheet observe 470 -> 50-60 ms (skip AXBrowser), cmd+s/Save polled; t54 12.6 -> 8.08 s; tuning 4/4, held-out 2/2; tests 134/396 green.
+- 2026-12-19 02:45 EST — MLOOP55: merged e840869 (#15 takeover clear answered); tests 134/397; tuning 4/4, held-out 2/2 median 9.70 s; live 3/3 frames; picture grid 36/36, phone 11/33 (locate not_found intermittent -> request #16).

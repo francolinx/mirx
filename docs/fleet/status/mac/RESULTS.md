@@ -771,3 +771,21 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
     12836.5; median wall 11.51 s).
 - Tests: offline **396 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **134 passed** on the real Mac.
+
+## MLOOP55 — merge e840869 (#15 answered), verification run and picture probe (2026-12-19 02:16–02:45 EST)
+
+- Merged `origin/main` at e840869 (N19): request #15 answered — `Runner.loop` calls
+  `self.takeover.clear()` before each task, so a stray physical event pauses only the task it
+  happened in and the cockpit's Continue works. Requests open: 0 (new #16 below).
+- Tests after merge: offline **397 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **134 passed** on the real Mac.
+- Stock CLI: `--set tuning --only t54,t55,t56,t57 --no-write` -> **4/4** (t54 10.00 s, t55 3.82 s,
+  t56 3.57 s, t57 instant; tokens/task 4618.8; median wall 3.69 s). `--set heldout --only h11,h12
+  --no-write` -> **2/2** (h11 10.27 s, h12 9.12 s; tokens/task 10733; median wall **9.70 s**).
+- `scripts/mac/live_desktop_mac.py` after the merge: 3 captured / 3 sent, 2708 tokens, $0.00209556,
+  0 errors, 3 ledger rows.
+- `scripts/mac/picture_probe.py --rounds 3`: 12-target grid **36/36 hits, median 1193.4 ms**
+  (p90 1406.1). Practice Phone Settings: **11 hits of 12 taps sent, 24 not_found** (median
+  1394.9 ms, p90 1554.9) — a regression from MLOOP47's 33/33 (3 not_found) with the same stock
+  `locate` and no Mac change; direct checks show the model answer is intermittent (`not_found` for
+  visible rows). Written up as REQUESTS.md #16 for the hub's `screenshot._ask`.
