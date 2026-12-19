@@ -10,6 +10,15 @@ In the order to do it. Each item has the exact command or click path. Nothing he
 3. Delete a stray one-line file the hub accidentally created next to the project folder:
    `Documents\hackathon\fireworks\brailledive_fireworks_laptop_placeholder2` (safe to delete; auto mode blocked it).
 
+### New overnight tools for Saturday (all on `main`)
+
+- **Join check on every machine:** `.venv\Scripts\python.exe scripts\join_fleet_check.py` (Mac/Spark: `.venv/bin/python`) -> last line `PASS` or `FAIL: <reason>` (dispatcher reachable at `FLEET_URL`, token accepted, runner registered, one dry-run task round trip).
+- **Real-microphone clock:** open `http://127.0.0.1:8765/mic-clock?token=<FLEET_TOKEN>` in Chrome (or through Tailscale), pick a machine, speak the ten fixed commands; it writes `runs/mic_clock.json` and prints the median.
+- **Real-app rehearsal against fakes:** `.venv\Scripts\python.exe scripts\real_demo_rehearsal.py` -> `REAL-DEMO REHEARSAL PASS (fakes only; no real app was launched)` (messy workbook in `runs\real_demo\`, clean/total/chart, mail held for approval, report, "Open 1Password." refused).
+- **Draw in Paint:** with Paint in front on the laptop runner, say `draw "fireworks over a city skyline"` (one streamed plan; pictures in `docs/figures/draw_*.png`).
+- **Story cards:** `powershell -ExecutionPolicy Bypass -File scripts\story_window.ps1`, then **Story cards** in the cockpit (or say "next card", "card mirx", "clear card"); see `docs/DEMO_SCRIPT.md` "Filming the cards".
+- **Live screens in the cockpit:** each machine card shows a small live picture and the selected machine a large one (tap the large picture to send a `click` task); frames are memory-only and blank when a forbidden app is in front.
+
 ## 2. Before you record the demo
 
 4. Start the fleet on the laptop and share it privately with your own devices:
@@ -49,8 +58,10 @@ In the order to do it. Each item has the exact command or click path. Nothing he
 
 ## 5. Before the repository is made public (private now; nothing blocks today)
 
-13. `samples/match_9149377385.json` is public OpenDota match JSON and still holds the 10 players' `personaname`
-    and `account_id` fields (`docs/THIRD_PARTY.md`). Strip them or accept them.
+13. **Done overnight (N11):** `samples/match_9149377385.json` no longer holds the players' `personaname` or
+    `account_id` (team names cleared too); `scripts/fetch_match.py` fetches the same public match again and
+    strips the same fields. `scripts/secret_scan.py` re-run on the whole history: 0 hits. Nothing else blocks
+    making the repository public (visibility is still private; the hub did not change it).
 14. `docs/figures/` — the hub confirmed every PNG and the match review were made by the project's own scripts
     capturing 127.0.0.1 pages (not your desktop). Glance once before publishing.
 15. `LICENSE` (item 2 above) — confirm MIT.

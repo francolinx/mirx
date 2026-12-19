@@ -14,6 +14,7 @@ import pathlib
 import subprocess
 import time
 from ctypes import wintypes
+from pathlib import Path
 
 from ..commands import Command
 
@@ -375,6 +376,26 @@ class WindowsAgent:
             mouse.release(button="left", coords=(x2, y2))
 
     # ---------- N12: drawing in a Paint window this agent launched ----------
+
+    def adopt_story_window(self, marker: str | Path) -> int | None:
+        """N13: adopt the Paint window that scripts/story_window.ps1 opened for Mirx (recorded by pid in
+        runs/story/window.json, executable mspaint.exe, title showing the blank canvas file's name).
+        Only that window can be adopted; anything else stays foreign."""
+        import json
+        try:
+            data = json.loads(Path(marker).read_text(encoding="utf-8"))
+            pid, canvas = int(data["pid"]), Path(str(data["canvas"]))
+        except Exception:  # noqa: BLE001 - no marker: nothing to adopt
+            return None
+        stem = canvas.stem
+        for w in _enum_visible():
+            if w["pid"] == pid and (w["title"] or "").lower().startswith(stem.lower()) and _exe_name(pid) == "mspaint.exe":
+                self.owned[w["hwnd"]] = "paint"
+                self.adopted.add(w["hwnd"])          # left open when a task ends
+                self.allowed_pids.add(pid)
+                self._active = w["hwnd"]
+                return w["hwnd"]
+        return None
 
     def draw_setup(self) -> dict | None:
         """The Paint canvas rectangle (found from the accessibility tree) and the toolbar colour names,
