@@ -25,3 +25,4 @@
 - 2026-12-19 01:10 — SLOOP15: sim cycle 15 PASS (p50 1.129 s, p90 1.508 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
 - 2026-12-19 01:12 — SLOOP16: sim cycle 16 PASS (p50 1.099 s, p90 1.72 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
 - 2026-12-19 01:14 — SLOOP17: sim cycle 17 PASS (p50 1.052 s, p90 1.302 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
+- 2026-12-19 01:16 — SLOOP18: sim cycle 18 PASS (p50 1.091 s, p90 1.48 s, 0 fallbacks); fuzz OK; Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
