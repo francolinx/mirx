@@ -132,7 +132,7 @@ class PicturePlanner:
             for empty_try in (0, 1):
                 try:
                     res = self.router.chat("plan", messages, task_id=self.task_id, label="picture step",
-                                           deadline_s=self.deadline_s, max_tokens=200, reasoning_effort="low")
+                                           deadline_s=self.deadline_s, max_tokens=600, reasoning_effort="low")
                 except DeadlineMissed:
                     if attempt == 0 and self.deadline_s is not None:
                         break                # C1: retry once at half size; the late answer is thrown away
