@@ -41,6 +41,14 @@ def cache_prompt_enabled() -> bool:
     return 4 <= fa_level() <= 5
 
 
+class DeadlineMissed(TimeoutError):
+    """A call did not answer before its deadline. It was cancelled and logged as `deadline_missed`."""
+
+
+def _is_timeout(exc: BaseException) -> bool:
+    return isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower()
+
+
 @dataclass
 class RouteResult:
     text: str
@@ -129,13 +137,26 @@ class Router:
         return cost
 
     def call(self, kind: str, messages: list[dict], *, task_id: str | None = None,
-             label: str | None = None, **params: Any) -> RouteResult:
-        """One non-streamed completion (decisions, extraction, strategy)."""
+             label: str | None = None, deadline_s: float | None = None, **params: Any) -> RouteResult:
+        """One non-streamed completion (decisions, extraction, strategy).
+
+        `deadline_s` (part C1): if the call has not answered by then it is cancelled, logged with the
+        note `deadline_missed` and DeadlineMissed is raised; the caller picks the fallback."""
         if kind not in MODEL_KINDS:
             raise ValueError(f"kind must be one of {MODEL_KINDS}")
         self.warm()
         t0 = time.perf_counter()
-        resp = self.client.chat.completions.create(model=MODEL, messages=messages, **params)
+        if deadline_s is not None:
+            params.setdefault("timeout", deadline_s)
+        try:
+            resp = self.client.chat.completions.create(model=MODEL, messages=messages, **params)
+        except Exception as exc:  # noqa: BLE001
+            if deadline_s is not None and _is_timeout(exc):
+                self._last_call_at = time.time()
+                self._log(kind, task_id, label or kind, MODEL, 0, 0, 0,
+                          int((time.perf_counter() - t0) * 1000), note="deadline_missed")
+                raise DeadlineMissed(f"{label or kind}: no answer within {deadline_s} s") from exc
+            raise
         self._last_call_at = time.time()
         ms = int((time.perf_counter() - t0) * 1000)
         p, c, cached = _usage(resp)
@@ -144,8 +165,13 @@ class Router:
         cost = self._log(kind, task_id, label or kind, served, p, c, cached, ms)
         return RouteResult(text, served, p, c, cached, ms, cost)
 
+    def chat(self, kind: str, messages: list[dict], **kwargs: Any) -> RouteResult:
+        """Non-streamed completion with the same deadline rule as `call` (part C1 names this `chat`)."""
+        return self.call(kind, messages, **kwargs)
+
     def stream_lines(self, messages: list[dict], *, task_id: str | None = None,
-                     label: str = "plan", timing: dict | None = None, **params: Any) -> Iterator[str]:
+                     label: str = "plan", timing: dict | None = None, deadline_s: float | None = None,
+                     **params: Any) -> Iterator[str]:
         """Planner call: yields each complete line as soon as its newline arrives.
 
         The executor can run line N while the model is still writing line N+1.
@@ -155,14 +181,19 @@ class Router:
         """
         t0 = time.perf_counter()
         self.warm()
+        if deadline_s is not None:
+            params.setdefault("timeout", deadline_s)
         stream = self.client.chat.completions.create(
             model=MODEL, messages=messages, stream=True,
             stream_options={"include_usage": True}, **params,
         )
         self._last_call_at = time.time()
-        buf, served, usage, yielded = "", MODEL, (0, 0, 0), 0
+        buf, served, usage, yielded, missed = "", MODEL, (0, 0, 0), 0, False
         try:
             for chunk in stream:
+                if deadline_s is not None and time.perf_counter() - t0 > deadline_s:
+                    missed = True
+                    raise DeadlineMissed(f"{label}: no complete answer within {deadline_s} s")
                 if timing is not None and "t_first_token" not in timing:
                     timing["t_first_token"] = time.time()
                 served = getattr(chunk, "model", None) or served
@@ -185,8 +216,19 @@ class Router:
                 if timing is not None and "t_first_line" not in timing:
                     timing["t_first_line"] = time.time()
                 yield buf.strip()
+        except Exception as exc:  # noqa: BLE001 - a timeout raised by the client counts as a missed deadline
+            if deadline_s is not None and not missed and _is_timeout(exc):
+                missed = True
+                raise DeadlineMissed(f"{label}: no answer within {deadline_s} s") from exc
+            raise
         finally:
             self._last_call_at = time.time()
+            if missed:
+                try:
+                    stream.close()
+                except Exception:  # noqa: BLE001
+                    pass
             # Runs even if the caller stops reading at `done`: the call is still logged.
+            note = "deadline_missed" if missed else ("empty reply" if yielded == 0 else None)
             self._log("plan", task_id, label, served, *usage, int((time.perf_counter() - t0) * 1000),
-                      note="empty reply" if yielded == 0 else None, timing=timing)
+                      note=note, timing=timing)

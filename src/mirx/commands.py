@@ -7,6 +7,8 @@
     open "TextEdit" "C:\\repo\\runs\\note.txt"     (a file inside runs/ only; see guards.save_path_allowed)
     goto "https://example.com"
     scroll down
+    drag #3 #9                                  (from one element or x,y to another)
+    hold ctrl 800                               (hold a key for a number of milliseconds)
     send #7
     delete #3
     pay #9
@@ -21,7 +23,8 @@ from __future__ import annotations
 import shlex
 from dataclasses import dataclass
 
-VERBS = ("click", "type", "press", "open", "goto", "scroll", "send", "delete", "pay", "wait", "done")
+VERBS = ("click", "type", "press", "open", "goto", "scroll", "drag", "hold", "send", "delete", "pay", "wait",
+         "done")
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,14 @@ def parse(line: str) -> Command:
         if len(args) != 1:
             raise ParseError("open needs an app name (and optionally a file path inside runs/)")
         return Command(verb, args[0], None, raw)
+    if verb == "drag":
+        if len(args) != 2:
+            raise ParseError("drag needs a start and an end: drag #3 #9")
+        return Command(verb, args[0], args[1], raw)
+    if verb == "hold":
+        if len(args) != 2 or not args[1].isdigit() or not (0 < int(args[1]) <= 10000):
+            raise ParseError("hold needs a key and milliseconds (1 to 10000): hold ctrl 800")
+        return Command(verb, args[0], args[1], raw)
     if verb in ("click", "send", "delete", "pay", "press", "scroll", "wait"):
         if len(args) != 1:
             raise ParseError(f"{verb} needs exactly one argument")

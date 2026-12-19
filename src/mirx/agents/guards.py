@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import threading
 
 RUNS_DIR = pathlib.Path(__file__).resolve().parents[3] / "runs"
 
@@ -76,13 +77,18 @@ _LINUX_IN_APP_CHORDS = {
     frozenset({"ctrl", "o"}), frozenset({"ctrl", "l"}),   # open file; location entry in a GTK file chooser
 }
 
+# iPhone Mirroring (the mirrored phone lane): exactly Home, App Switcher, Spotlight and Return.
+_IPHONE_ALLOWED = {
+    frozenset({"cmd", "1"}), frozenset({"cmd", "2"}), frozenset({"cmd", "3"}), frozenset({"enter"}),
+}
+
 _MODIFIERS = {"ctrl", "control", "mod", "alt", "option", "opt", "shift", "cmd", "command", "meta", "super", "win",
               "lwin", "rwin", "windows", "fn"}
 
 
 def _parse(keys: str, system: str) -> set[str]:
     aliases = {"control": "ctrl", "escape": "esc", "return": "enter"}
-    if system == "mac":
+    if system in ("mac", "iphone"):
         aliases.update({"command": "cmd", "meta": "cmd", "super": "cmd", "win": "cmd", "option": "alt", "opt": "alt",
                         "mod": "cmd", "control": "ctrl"})
     else:
@@ -100,7 +106,7 @@ def chord_allowed(keys: str, system: str = "windows") -> bool:
     in-app chords plus single keys.
     """
     system = (system or "windows").lower()
-    if system not in ("windows", "mac", "linux"):
+    if system not in ("windows", "mac", "linux", "iphone"):
         return False
     if any(ch in keys for ch in _RAW_CODES):          # raw send_keys codes are never passed through
         return False
@@ -109,6 +115,8 @@ def chord_allowed(keys: str, system: str = "windows") -> bool:
         return False
     if system == "windows":
         return not (parts & _WINDOWS_OS_KEYS) and not any(c <= parts for c in _WINDOWS_OS_CHORDS)
+    if system == "iphone":
+        return parts in _IPHONE_ALLOWED
     if system == "mac":
         if any(c <= parts for c in _MAC_OS_CHORDS) or "fn" in parts:
             return False
@@ -121,3 +129,96 @@ def chord_allowed(keys: str, system: str = "windows") -> bool:
     if len(parts) == 1:
         return True
     return parts in _LINUX_IN_APP_CHORDS
+
+
+# ---------- takeover detection (part E1) ----------
+
+class TakeoverWatch:
+    """Notices that a person touched the mouse or keyboard, so a running task can pause at once.
+
+    It reads only the event's "injected" flag and the time: never which key, never the text, never where.
+    Input injected by Mirx itself carries the injected flag and must not count as a takeover.
+    On systems without the low-level hook (not Windows) start() is a no-op and touched() stays False.
+    """
+
+    _INJECTED = 0x10          # LLKHF_INJECTED (keyboard) and LLRHF/LLMHF_INJECTED low bit is 0x01; see _flags
+    _LLKHF_INJECTED = 0x10
+    _LLMHF_INJECTED = 0x01
+
+    def __init__(self):
+        self._touched = False
+        self._thread = None
+        self._stop = threading.Event()
+        self._tid = None
+
+    def start(self) -> "TakeoverWatch":
+        """Install the low-level mouse and keyboard hooks on Windows (a message-loop thread)."""
+        import sys
+        if sys.platform != "win32" or self._thread is not None:
+            return self
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._hook_loop, name="mirx-takeover", daemon=True)
+        self._thread.start()
+        import time
+        end = time.time() + 0.5     # the thread sets _tid as soon as its message queue exists
+        while self._tid is None and time.time() < end:
+            time.sleep(0.005)
+        return self
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._tid:
+            try:
+                import ctypes
+                ctypes.windll.user32.PostThreadMessageW(self._tid, 0x0012, 0, 0)   # WM_QUIT
+            except Exception:  # noqa: BLE001
+                pass
+        if self._thread is not None:
+            self._thread.join(timeout=1.0)
+        self._thread, self._tid = None, None
+
+    def touched(self) -> bool:
+        return self._touched
+
+    def clear(self) -> None:
+        self._touched = False
+
+    def on_flags(self, flags: int, *, mouse: bool = False) -> None:
+        """One hook event: a physical (not injected) event sets touched. Only the flag is read."""
+        injected = (self._LLMHF_INJECTED if mouse else self._LLKHF_INJECTED) & int(flags)
+        if not injected:
+            self._touched = True
+
+    # Windows hook plumbing
+    def _hook_loop(self) -> None:
+        try:
+            import ctypes
+            from ctypes import wintypes
+            user32 = ctypes.windll.user32
+            kernel32 = ctypes.windll.kernel32
+            self._tid = kernel32.GetCurrentThreadId()
+            HOOKPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+
+            def make_proc(mouse: bool):
+                def proc(ncode, wparam, lparam):
+                    if ncode >= 0 and lparam:
+                        try:
+                            flags = ctypes.c_uint32.from_address(lparam + 12).value
+                            self.on_flags(flags, mouse=mouse)
+                        except Exception:  # noqa: BLE001 - never break the hook chain
+                            pass
+                    return user32.CallNextHookEx(None, ncode, wparam, lparam)
+                return HOOKPROC(proc)
+
+            kb = make_proc(False)
+            ms = make_proc(True)
+            hk = user32.SetWindowsHookExW(13, kb, None, 0)       # WH_KEYBOARD_LL
+            hm = user32.SetWindowsHookExW(14, ms, None, 0)       # WH_MOUSE_LL
+            msg = wintypes.MSG()
+            while not self._stop.is_set() and user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                pass
+            for h in (hk, hm):
+                if h:
+                    user32.UnhookWindowsHookEx(h)
+        except Exception:  # noqa: BLE001 - a missing hook only means no takeover detection
+            self._tid = None

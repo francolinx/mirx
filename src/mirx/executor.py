@@ -51,6 +51,7 @@ def run_task(
     early_obs: dict | None = None,
     t_observed: float | None = None,
     replay_filter: Callable[[list[str]], bool] | None = None,
+    takeover=None,
 ) -> dict:
     """Run one task. `dry_run=True` logs what would happen and touches nothing.
 
@@ -102,6 +103,7 @@ def run_task(
                               note="saved skill no longer matches the screen; replanning")
 
     done, blocked, executed, used = False, None, [], {}
+    paused = False
     recorded_steps: list[dict] = []      # per executed line: ref + label seen just before it ran
     replay_idx = 0
     replan = False
@@ -261,6 +263,14 @@ def run_task(
             kind = source if source in ("instant", "replay") else "action"
             steps += 1
             if not dry_run:
+                if takeover is not None and takeover.touched():
+                    # a person touched the mouse or keyboard: pause before this action (part E1)
+                    row = rec(task_id=task_id, kind="gate", command=cmd.raw, gate="allow",
+                              note="paused by user (physical input)")
+                    step(row)
+                    paused = True
+                    stop_round = True
+                    break
                 try:
                     agent.act(cmd)
                 except RuntimeError as exc:
@@ -360,7 +370,7 @@ def run_task(
             history.append("(your last reply was empty; write the next command)")
         lines = None  # ask the planner again with a fresh observation
 
-    success = blocked is None and (done or source == "instant")
+    success = blocked is None and (done or source == "instant") and not paused
     if success and store is not None and not dry_run:
         if source == "planner":
             # per-step expectations carry the validation; `expect` stays empty so a skill recorded
@@ -368,5 +378,6 @@ def run_task(
             store.save(intent, executed + ["done"], app, expect={}, steps=recorded_steps + [{"line": "done"}])
         elif source == "replay":
             store.mark_run(intent, app)
-    return {"task_id": task_id, "source": source, "success": success,
+    state = "paused_by_user" if paused else ("done" if success else "blocked")
+    return {"task_id": task_id, "source": source, "success": success, "state": state,
             "blocked": blocked, "executed": executed, "dry_run": dry_run}
