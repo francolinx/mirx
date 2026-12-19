@@ -190,3 +190,11 @@ def test_late_answer_is_thrown_away_by_the_router(tmp_path):
     rows = ledger_mod.read(led.path)
     assert rows[0]["note"] == "deadline_missed"
     assert rows[1]["ttft_ms"] is not None and rows[1]["ttft_ms"] >= 0
+
+def test_empty_reply_then_missed_retry_ends_cleanly():
+    # first reply is empty (no lines), the empty-reply retry misses its deadline: clean "cannot", no exception
+    router = PlannerRouter([[], "miss"])
+    p = StepwisePlanner(router, task_id="t", policy_notes=None, opts={})
+    lines = list(p("do it", {"app": "Mail", "elements": {}, "text": ""}))
+    assert lines == ['done "cannot: the model did not answer in time"']
+    assert len(router.calls) == 2 and router.calls[1]["label"] == "plan (retry)"
