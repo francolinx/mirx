@@ -182,3 +182,55 @@ def test_cockpit_shows_you_took_control_with_continue_and_stop(tmp_path):
             br.close()
     finally:
         srv.should_exit = True
+
+def test_a_paused_task_does_not_pause_the_next_one_continue_works(tmp_path):
+    """Mac request #15: one stray physical event paused every later task; the runner clears the watch
+    before each task so the cockpit's Continue (a new task) can act."""
+    from types import SimpleNamespace
+
+    class FakeWatch:
+        def __init__(self):
+            self.touched_flag = True          # a physical event happened earlier
+            self.clears = 0
+
+        def clear(self):
+            self.clears += 1
+            self.touched_flag = False
+
+        def touched(self):
+            return self.touched_flag
+
+        def stop(self):
+            pass
+
+    class Client:
+        def __init__(self):
+            self.finished = []
+            self.done = False
+
+        def register(self, *a, **k):
+            return {"machine_id": "m1", "policy": "[policy]\n"}
+
+        def next_message(self, mid, wait=0.0):
+            if self.done:
+                return {"task": None, "prepare": None}
+            self.done = True
+            return {"task": {"id": "t1", "intent": "scroll down", "created": time.time()}, "prepare": None}
+
+        def push_ledger(self, tid, rows):
+            pass
+
+        def finish(self, tid, result):
+            self.finished.append(result)
+
+        def heartbeat(self, mid):
+            pass
+
+    client = Client()
+    runner = Runner(client, "mock", "box", dry_run=False, runs_dir=tmp_path)
+    runner.agent = Board()
+    watch = FakeWatch()
+    runner.takeover = watch
+    runner.loop(once=True, poll=0.01, idle_timeout=2)
+    assert watch.clears == 1
+    assert client.finished and client.finished[0]["success"] is True

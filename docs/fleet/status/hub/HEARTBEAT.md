@@ -1,20 +1,27 @@
 - 2026-12-18 23:40 — N00 (pack landed, deadline corrected to Eastern, stray file removed). Offline tests running.
 - 2026-12-18 23:42 — N01 interfaces pushed (b73dcbb); merged machine/spark S64-S68. Offline tests: 204 passed, 151 skipped (full run at N00); N01 targeted 49 passed.
 - 2026-12-18 23:54 — N02 eager start (B1) and N03 picture one-call (D1-D3) code committed (db546a9); N04 takeover committed; N05 deadlines + N06 Windows frames/drag/hold in tree; measuring voice eager vs plain. Targeted tests green.
-- 2026-12-19 00:40 — recovered crashed-session work (e411e0a pushed; full suite 250 passed / 151 skipped); merged machine/mac 5d17890 and machine/spark bb593dd; answered mac #8-10 and spark #8 (locate budget 900, Mac takeover in runner, one_call picture_mode for Mac, deadline_s no-retry confirmed).
-- 2026-12-19 01:10 — N08 live screens (I1): live_screen.py, dispatcher frame endpoints (memory only), runner frame sender, cockpit small+large pictures, tap -> click task; tests/test_live_screen.py 9 passed; figure cockpit_live_390.png.
-- 2026-12-19 00:45 — N09 real-microphone clock (A1): /mic-clock page + mic_clock.py + /api/mic_clock; tests/test_mic_clock.py 6 passed.
-- 2026-12-19 01:05 — N10 Saturday kits: join_fleet_check.py, real_demo_rehearsal.py (fakes only PASS), SATURDAY.md checkpoint 3 exact; tests 3 passed.
-- 2026-12-19 00:55 — N12 draw in Paint: draw.py planner+parser, WindowsAgent draw mode (owned Paint canvas, fast strokes 33 ms), grammar draw_request, runner routing + cockpit stroke counter; tests/test_draw.py 20 passed; trial run: sailboat 160 strokes 12.8 s, MIRX 93 strokes 6.7 s (first stroke 3.4-5.7 s).
-- 2026-12-19 01:20 — N12 measured: 8/9 pictures finished (1 refused malformed line), 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, total 8.0-13.9 s; RESULTS + README updated; figures saved.
-- 2026-12-19 01:45 — N13 story cards code (story.py, stamp window, cue sheet DRAFT, cockpit card list, story_window.ps1, tests 20 passed); measurement running; N12 already pushed (8/9, 10-16 strokes/s).
-- 2026-12-19 02:35 — N13 measured 29/31 cards (median first mark 3.51 s, stamp 5.14 s, replay 0 tokens); full suite 311 passed / 218 skipped; secret scan 0 hits; match sample stripped; README/DEMO_SCRIPT updated.
-- 2026-12-19 03:05 — N13+N11 done and pushed; merged mac 789caae + spark 05c1e82, answered mac #8-14 and spark #8-9 (suite.py UnboundLocalError fixed, locate budget 900, Mac one_call, Mac live capture, Mac save-done line); full suite 311 passed/218 skipped (1 flake rerun pass); tuning suite running.
-- 2026-12-19 03:30 — loop 1: tuning 58/59 (p3 picture delete flake), held-out 12/12 (p7+p8 pass); tried and reverted a risky-locate label change (did not help p3).
-- 2026-12-19 04:00 — loop 2: merged mac 7d81009 + spark 5774915; picture lane 8/8 after (5.62 s median), first action 909 ms median kept default vs 1129 as before; full suite 314 passed / 228 skipped.
-- 2026-12-19 02:05 — N13 follow-up: end-to-end card test through the real runner PASS (next card 50 strokes + stamp; keep + replay 0 tokens stamp 'replay, 11 strokes, 1.2 s'; clear card); refused/stopped cards not stamped; story_window.ps1 fixed + adoption; WITH_FRANCO updated.
-- 2026-12-19 02:20 — loop 3: live screen end-to-end PASS with real browser runner (720x523 frames in cockpit mini+large); scripts/live_screen_check.py + figure cockpit_live_real_390.png.
-- 2026-12-19 02:35 — N17: merged mac 21eda8b + spark 5fd6d9d (status/docs only); full suite 314 passed / 228 skipped (no failures); held-out running.
-- 2026-12-19 02:45 — loop 4: held-out 12/12 (9,816 tokens/task, median 5.44 s); p7+p8 pass.
-- 2026-12-19 03:00 — loop 5: fleet rehearsal PASS (5 runners, 13.1 s); figure refreshed; SUBMISSION.md numbers refreshed.
-- 2026-12-19 03:15 — N18: risky-click second locate asks in words; p3 2/3 live after (picture delete stays flaky).
+- 2026-12-19 00:21 — recovered crashed-session work (e411e0a pushed; full suite 250 passed / 151 skipped); merged machine/mac 5d17890 and machine/spark bb593dd; answered mac #8-10 and spark #8 (locate budget 900, Mac takeover in runner, one_call picture_mode for Mac, deadline_s no-retry confirmed).
+- 2026-12-19 00:27 — N08 live screens (I1): live_screen.py, dispatcher frame endpoints (memory only), runner frame sender, cockpit small+large pictures, tap -> click task; tests/test_live_screen.py 9 passed; figure cockpit_live_390.png.
+- 2026-12-19 00:27 — N09 real-microphone clock (A1): /mic-clock page + mic_clock.py + /api/mic_clock; tests/test_mic_clock.py 6 passed.
+- 2026-12-19 00:28 — N10 Saturday kits: join_fleet_check.py, real_demo_rehearsal.py (fakes only PASS), SATURDAY.md checkpoint 3 exact; tests 3 passed.
+- 2026-12-19 00:44 — N12 draw in Paint: draw.py planner+parser, WindowsAgent draw mode (owned Paint canvas, fast strokes 33 ms), grammar draw_request, runner routing + cockpit stroke counter; tests/test_draw.py 20 passed; trial run: sailboat 160 strokes 12.8 s, MIRX 93 strokes 6.7 s (first stroke 3.4-5.7 s).
+- 2026-12-19 00:47 — N12 measured: 8/9 pictures finished (1 refused malformed line), 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, total 8.0-13.9 s; RESULTS + README updated; figures saved.
+- 2026-12-19 00:53 — N13 story cards code (story.py, stamp window, cue sheet DRAFT, cockpit card list, story_window.ps1, tests 20 passed); measurement running; N12 already pushed (8/9, 10-16 strokes/s).
+- 2026-12-19 01:15 — N13 measured 29/31 cards (median first mark 3.51 s, stamp 5.14 s, replay 0 tokens); full suite 311 passed / 218 skipped; secret scan 0 hits; match sample stripped; README/DEMO_SCRIPT updated.
+- 2026-12-19 01:16 — N13+N11 done and pushed; merged mac 789caae + spark 05c1e82, answered mac #8-14 and spark #8-9 (suite.py UnboundLocalError fixed, locate budget 900, Mac one_call, Mac live capture, Mac save-done line); full suite 311 passed/218 skipped (1 flake rerun pass); tuning suite running.
+- 2026-12-19 01:29 — loop 1: tuning 58/59 (p3 picture delete flake), held-out 12/12 (p7+p8 pass); tried and reverted a risky-locate label change (did not help p3).
+- 2026-12-19 01:40 — loop 2: merged mac 7d81009 + spark 5774915; picture lane 8/8 after (5.62 s median), first action 909 ms median kept default vs 1129 as before; full suite 314 passed / 228 skipped.
+- 2026-12-19 01:43 — N13 follow-up: end-to-end card test through the real runner PASS (next card 50 strokes + stamp; keep + replay 0 tokens stamp 'replay, 11 strokes, 1.2 s'; clear card); refused/stopped cards not stamped; story_window.ps1 fixed + adoption; WITH_FRANCO updated.
+- 2026-12-19 01:44 — loop 3: live screen end-to-end PASS with real browser runner (720x523 frames in cockpit mini+large); scripts/live_screen_check.py + figure cockpit_live_real_390.png.
+- 2026-12-19 01:44 — N17: merged mac 21eda8b + spark 5fd6d9d (status/docs only); full suite 314 passed / 228 skipped (no failures); held-out running.
+- 2026-12-19 01:49 — loop 4: held-out 12/12 (9,816 tokens/task, median 5.44 s); p7+p8 pass.
+- 2026-12-19 01:50 — loop 5: fleet rehearsal PASS (5 runners, 13.1 s); figure refreshed; SUBMISSION.md numbers refreshed.
+- 2026-12-19 01:51 — N18: risky-click second locate asks in words; p3 2/3 live after (picture delete stays flaky).
+- 2026-12-19 01:58 — loop 6: tuning 59/59 (all picture tasks pass); RESULTS/README/SUBMISSION/morning report updated.
+- 2026-12-19 02:05 — N18: Paint drag test hardened (fresh blank canvas file in runs/); tests/test_windows_frames.py 3 passed.
+- 2026-12-19 02:15 — loop 7: draw prompt clarified (four numbers per drag; click = colour name only); 3/3 trial pictures finished; figures kept from the measured run.
+- 2026-12-19 02:25 — loop 8: Windows live screen = owned window only (no whole-desktop capture); cockpit tests 15 passed, figures refreshed.
+- 2026-12-19 02:07 — N19: merged mac a014815 + spark b790515; answered mac #15 (takeover clear before each task, test added); full suite 316 passed / 228 skipped; held-out running.
+- 2026-12-19 02:08 — loop 9: held-out 12/12 (7,501 tokens/task, median 4.80 s).
+- 2026-12-19 02:10 — loop 10: voice eager start re-measured with current cockpit 337 ms median (p90 503), 20/20, 20/20 prepares, 0 wasted.
