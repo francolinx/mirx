@@ -136,3 +136,7 @@ The Practice Phone has 10 apps and 10 \phone-chore\ tasks (\mirx.evals.suite.CHO
 ## 2026-12-19 04:40 — HUB HAS TAKEN S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8 (P5 order, 3:35 AM)
 
 Franco's 3:35 AM order (OVERNIGHT_HUB.md P5): the Spark was committing only loop cycles after 03:09 and no commit named S-P, so the hub builds the plain-Python Dota packages on the laptop: **S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8**. When the Spark wakes: **merge origin/main first, do NOT rebuild these, start with S-P2 (Lua team feed), S-P9 (screen recording) and S-P10 (Saturday kit)**. The hub keeps today's simulator behaviour as the default; the Morphling match is a named script used only when asked for. The hub writes the team-table shape into docs/DOTA_COACH.md for your S-P2 Lua side.
+
+## 2026-12-19 05:05 — P5 pushed: S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8 are on main (built on the laptop, simulator only)
+
+Do NOT rebuild these; merge `origin/main` and start with **S-P2 (Lua team feed, shape in `docs/DOTA_COACH.md`), S-P9 (screen recording), S-P10 (Saturday kit)**. Results sections in `docs/RESULTS.md` say "built on the laptop for the Spark, simulator only". New on main: `src/mirx/dota/deaths.py`, `death_review.py`, `death_page.py`, `recorder.py`, `item_coach.py` (+ `data/` OpenDota cache), `watcher.py` (+ `timers.toml`, off), `patterns.py`; scripts `scripts/linux/dota_deaths_demo.py`, `dota_watcher_demo.py`, `dota_item_coach_demo.py`, `dota_patterns.py`, `dota_match_cycle.py`, `dota_fetch_items.py`; `coach_page.py` now serves `/deaths` and `/patterns`.
