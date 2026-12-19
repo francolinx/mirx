@@ -1,0 +1,465 @@
+{
+ "hero_id": 10,
+ "result": {
+  "gold_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 294
+   },
+   {
+    "percentile": 0.2,
+    "value": 373
+   },
+   {
+    "percentile": 0.3,
+    "value": 430
+   },
+   {
+    "percentile": 0.4,
+    "value": 486
+   },
+   {
+    "percentile": 0.5,
+    "value": 541
+   },
+   {
+    "percentile": 0.6,
+    "value": 583
+   },
+   {
+    "percentile": 0.7,
+    "value": 628
+   },
+   {
+    "percentile": 0.8,
+    "value": 691
+   },
+   {
+    "percentile": 0.9,
+    "value": 753
+   },
+   {
+    "percentile": 0.95,
+    "value": 800
+   },
+   {
+    "percentile": 0.99,
+    "value": 894
+   }
+  ],
+  "xp_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 414
+   },
+   {
+    "percentile": 0.2,
+    "value": 555
+   },
+   {
+    "percentile": 0.3,
+    "value": 657
+   },
+   {
+    "percentile": 0.4,
+    "value": 725
+   },
+   {
+    "percentile": 0.5,
+    "value": 816
+   },
+   {
+    "percentile": 0.6,
+    "value": 909
+   },
+   {
+    "percentile": 0.7,
+    "value": 1005
+   },
+   {
+    "percentile": 0.8,
+    "value": 1098
+   },
+   {
+    "percentile": 0.9,
+    "value": 1222
+   },
+   {
+    "percentile": 0.95,
+    "value": 1316
+   },
+   {
+    "percentile": 0.99,
+    "value": 1534
+   }
+  ],
+  "kills_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 0.04078857919782461
+   },
+   {
+    "percentile": 0.2,
+    "value": 0.08600917431192662
+   },
+   {
+    "percentile": 0.3,
+    "value": 0.11847672778561355
+   },
+   {
+    "percentile": 0.4,
+    "value": 0.1434720229555237
+   },
+   {
+    "percentile": 0.5,
+    "value": 0.17843866171003717
+   },
+   {
+    "percentile": 0.6,
+    "value": 0.2154828411811652
+   },
+   {
+    "percentile": 0.7,
+    "value": 0.2568676418123439
+   },
+   {
+    "percentile": 0.8,
+    "value": 0.3175803402646503
+   },
+   {
+    "percentile": 0.9,
+    "value": 0.4114562323517547
+   },
+   {
+    "percentile": 0.95,
+    "value": 0.49370764762826713
+   },
+   {
+    "percentile": 0.99,
+    "value": 0.6980609418282548
+   }
+  ],
+  "deaths_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 0.0555812876331635
+   },
+   {
+    "percentile": 0.2,
+    "value": 0.08158825129181399
+   },
+   {
+    "percentile": 0.3,
+    "value": 0.10869565217391304
+   },
+   {
+    "percentile": 0.4,
+    "value": 0.1305767138193689
+   },
+   {
+    "percentile": 0.5,
+    "value": 0.15388999715018525
+   },
+   {
+    "percentile": 0.6,
+    "value": 0.1772525849335303
+   },
+   {
+    "percentile": 0.7,
+    "value": 0.20470829068577276
+   },
+   {
+    "percentile": 0.8,
+    "value": 0.23183925811437403
+   },
+   {
+    "percentile": 0.9,
+    "value": 0.27906976744186046
+   },
+   {
+    "percentile": 0.95,
+    "value": 0.3392857142857143
+   },
+   {
+    "percentile": 0.99,
+    "value": 0.46997389033942555
+   }
+  ],
+  "assists_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 0.06302521008403361
+   },
+   {
+    "percentile": 0.2,
+    "value": 0.10909090909090909
+   },
+   {
+    "percentile": 0.3,
+    "value": 0.14191106906338694
+   },
+   {
+    "percentile": 0.4,
+    "value": 0.17529215358931552
+   },
+   {
+    "percentile": 0.5,
+    "value": 0.20418084589207586
+   },
+   {
+    "percentile": 0.6,
+    "value": 0.2366863905325444
+   },
+   {
+    "percentile": 0.7,
+    "value": 0.2722117202268431
+   },
+   {
+    "percentile": 0.8,
+    "value": 0.3114571746384872
+   },
+   {
+    "percentile": 0.9,
+    "value": 0.3735632183908046
+   },
+   {
+    "percentile": 0.95,
+    "value": 0.440713536201469
+   },
+   {
+    "percentile": 0.99,
+    "value": 0.5885959534028203
+   }
+  ],
+  "last_hits_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 2.4900662251655628
+   },
+   {
+    "percentile": 0.2,
+    "value": 4.736196319018405
+   },
+   {
+    "percentile": 0.3,
+    "value": 5.710373159876754
+   },
+   {
+    "percentile": 0.4,
+    "value": 6.621564482029599
+   },
+   {
+    "percentile": 0.5,
+    "value": 7.509293680297398
+   },
+   {
+    "percentile": 0.6,
+    "value": 8.119079837618402
+   },
+   {
+    "percentile": 0.7,
+    "value": 8.907216494845361
+   },
+   {
+    "percentile": 0.8,
+    "value": 9.72894482090997
+   },
+   {
+    "percentile": 0.9,
+    "value": 10.72695035460993
+   },
+   {
+    "percentile": 0.95,
+    "value": 11.520210896309315
+   },
+   {
+    "percentile": 0.99,
+    "value": 12.7219183845183
+   }
+  ],
+  "denies_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 0.057692307692307696
+   },
+   {
+    "percentile": 0.2,
+    "value": 0.12591815320041974
+   },
+   {
+    "percentile": 0.3,
+    "value": 0.17249640632486823
+   },
+   {
+    "percentile": 0.4,
+    "value": 0.22125377137110291
+   },
+   {
+    "percentile": 0.5,
+    "value": 0.26501766784452296
+   },
+   {
+    "percentile": 0.6,
+    "value": 0.31386224934612034
+   },
+   {
+    "percentile": 0.7,
+    "value": 0.3890690134321445
+   },
+   {
+    "percentile": 0.8,
+    "value": 0.47085201793721976
+   },
+   {
+    "percentile": 0.9,
+    "value": 0.5925925925925926
+   },
+   {
+    "percentile": 0.95,
+    "value": 0.6929510155316607
+   },
+   {
+    "percentile": 0.99,
+    "value": 0.9898762654668166
+   }
+  ],
+  "hero_damage_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 189.73134328358208
+   },
+   {
+    "percentile": 0.2,
+    "value": 270.9019914096056
+   },
+   {
+    "percentile": 0.3,
+    "value": 352.65895953757223
+   },
+   {
+    "percentile": 0.4,
+    "value": 414.3168209036473
+   },
+   {
+    "percentile": 0.5,
+    "value": 506.8974145120934
+   },
+   {
+    "percentile": 0.6,
+    "value": 603.324621014114
+   },
+   {
+    "percentile": 0.7,
+    "value": 682.3488664987406
+   },
+   {
+    "percentile": 0.8,
+    "value": 798.0699481865286
+   },
+   {
+    "percentile": 0.9,
+    "value": 994.0465971796444
+   },
+   {
+    "percentile": 0.95,
+    "value": 1162.4786672084517
+   },
+   {
+    "percentile": 0.99,
+    "value": 1452.547274749722
+   }
+  ],
+  "hero_healing_per_min": [
+   {
+    "percentile": 0.1,
+    "value": 0
+   },
+   {
+    "percentile": 0.2,
+    "value": 0
+   },
+   {
+    "percentile": 0.3,
+    "value": 0
+   },
+   {
+    "percentile": 0.4,
+    "value": 8.463035019455253
+   },
+   {
+    "percentile": 0.5,
+    "value": 16.610915492957744
+   },
+   {
+    "percentile": 0.6,
+    "value": 23.872216844143274
+   },
+   {
+    "percentile": 0.7,
+    "value": 34.03574788334901
+   },
+   {
+    "percentile": 0.8,
+    "value": 46.102382159148505
+   },
+   {
+    "percentile": 0.9,
+    "value": 71.92270531400966
+   },
+   {
+    "percentile": 0.95,
+    "value": 86.36752136752136
+   },
+   {
+    "percentile": 0.99,
+    "value": 119.77851605758582
+   }
+  ],
+  "tower_damage": [
+   {
+    "percentile": 0.1,
+    "value": 0
+   },
+   {
+    "percentile": 0.2,
+    "value": 175
+   },
+   {
+    "percentile": 0.3,
+    "value": 644
+   },
+   {
+    "percentile": 0.4,
+    "value": 1552
+   },
+   {
+    "percentile": 0.5,
+    "value": 3354
+   },
+   {
+    "percentile": 0.6,
+    "value": 7038
+   },
+   {
+    "percentile": 0.7,
+    "value": 10885
+   },
+   {
+    "percentile": 0.8,
+    "value": 14943
+   },
+   {
+    "percentile": 0.9,
+    "value": 19731
+   },
+   {
+    "percentile": 0.95,
+    "value": 22709
+   },
+   {
+    "percentile": 0.99,
+    "value": 26458
+   }
+  ]
+ }
+}
