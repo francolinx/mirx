@@ -1250,3 +1250,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at 1e908c7. Tests: offline **469 passed**; marked **155 passed**. Tuning
   **4/4** (median wall 4.09 s); held-out **2/2** (median wall 13.97 s); chores **8/10** (c8 "the
   picture step timed out", c9 "Unsubscribe not on screen").
+
+## MLOOP100 — cycle green; held-out median wall 7.79 s; chores 9/10 (c10 timeout) (2026-12-19 06:31–06:36 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.37 s); held-out **2/2** (median wall 7.79 s); chores **9/10** (c10 picture step timed out).
