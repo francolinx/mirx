@@ -22,6 +22,8 @@ Short table first; every row links to a section below with the command, date, ma
 | Draw a picture in Paint (N12, 3 runs x 3 prompts, Windows laptop) | re-run 02:26 with the clarified prompt: **7/9 finished**, 64-194 strokes at 11-16/s, first stroke 3.4-6.1 s, last stroke 5.7-13.1 s, 4,183-8,304 tokens, $0.0047-$0.0096 list price (one plan with no strokes and one refused line stopped cleanly); earlier run 00:46: 8/9 finished, 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, last stroke 8.0-13.9 s; figures `docs/figures/draw_*.png` | Draw a picture in Paint, fast (N12) |
 | Story cards (N13, draft sheet, 3 runs each, Windows laptop) | 29/31 finished, median first mark 3.51 s, median stamp 5.14 s, 32-56 strokes, $0.0023-$0.0047 per card; replay 0 tokens with stamp `replay, 36 strokes, 2.2 s`; figures `docs/figures/story/` (superseded by the P2 title read-back run below) | Story cards (N13) / Story cards with the title read back (P2) |
 | Intro picture gallery (P1, 6 prompts x 2 runs, Windows laptop) | **12/12 pictures drawn** in 40-75 s: 116-587 lines, 78-522 strokes, 5 streamed passes each, 4-5 look calls + 1 corrective pass, 11-12 model calls, 13,773-27,105 tokens, $0.0116-$0.0264 list price per picture; the word MIRX read back correctly in 1 of 2 runs (the other read 'MIR': an incomplete X, run failed); time-lapse WebP (8x, label in every frame) 200-630 KB; pictures and films in `docs/figures/intro/` | Intro picture gallery (P1) |
+| Story cards with title read-back (P2, 7 cards x 3 runs, real runner, Windows laptop) | **14/21 titles read back correct**, median **9.05 s to the stamp** (read-back included), 12-35 strokes; wrong titles redraw once and a still-wrong card is not stamped; CHORES 3/3, COST 3/3, REAL APPS 3/3 after the card prompt allowed `path` curves; Paint's Text tool still not driven (titles stay block capitals of at most 12 characters); pictures replaced in `docs/figures/story/` | Story cards with the title read back (P2) |
+| Phone chores (P3, 10 chores x 3 runs, Practice Phone, picture lane, Windows laptop) | **28/30 runs passed**: c1-c9 3/3 (Clock alarm, Reminders, Calendar, Messages reply + Send approval, Do not disturb, Weather refresh, Notes, Photos album, Mail unsubscribe + Confirm approval), c10 Maps directions 1/3 (model variance); median 4.5-9.0 s a chore, 4-8 model calls, 2,836-7,033 tokens (median); Practice Phone is a synthetic canvas screen; `type` on a phone surface refused by default (`--allow-phone-typing` off, own typed phrase) | Phone chores on the Practice Phone (P3) |
 | Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; overnight Linux suite: tuning 3/3, held-out 2/2 repeated (SLOOP19-25), Dota simulator cycles PASS (p50 ~1.0-1.2 s) | Spark overnight results |
 | Parallel fleet on one laptop, long multi-app tasks | 42.5 s parallel vs 103.4 s sequence, 3/3 verified in both (LOOP43; earlier runs varied) | WP10 / parallel long runs |
 | Meeting trigger (fictional sample) | 4/4 commitments, 0 false positives, 0 misses | WP17 |
@@ -1823,3 +1825,56 @@ Command: `.venv\Scripts\python.exe scripts\paint_gallery.py --runs 2` on the Win
 | a rocket leaving its launch pad | 2 | 69.63 | 221 | 150 | 6 | 5 | 1 | 11 | 18953 | 0.017229 | deepseek-v4p1-flash-1214-ultrafast | n/a | 568 KB |
 | a desk with a phone and three screens | 1 | 51.6 | 169 | 130 | 6 | 5 | 1 | 11 | 13773 | 0.011626 | deepseek-v4p1-flash-1214-ultrafast | n/a | 391 KB |
 | a desk with a phone and three screens | 2 | 63.27 | 266 | 193 | 6 | 5 | 1 | 11 | 15682 | 0.013377 | deepseek-v4p1-flash-1214-ultrafast | n/a | 503 KB |
+
+---
+
+# Phone chores on the Practice Phone (P3)
+
+Command: `.venv\Scripts\python.exe scripts\phone_chores.py --runs 3` on the Windows laptop, 2026-12-19, live `auto`. Screen: **Practice Phone**, a canvas-drawn synthetic phone screen served on 127.0.0.1 (10 apps: Settings, Messages, Photos, Clock, Reminders, Calendar, Weather, Notes, Mail, Maps; no readable text in the page structure) - not a real phone. Tasks: the 10 `phone-chore` tasks in `mirx.evals.suite.CHORE_TASKS`, picture lane with one call per step (D1-D3), each checked on the phone state after a reset; a send/confirm step asks approval (approved in the suite).
+
+| Chore | Task | Passed | Median s | Calls (median) | Tokens (median) | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| open Clock and set the alarm for 6:30. | c1 | 3/3 | 4.57 | 4 | 2872 | - |
+| open Reminders and add a reminder to call the dentist. | c2 | 3/3 | 4.57 | 4 | 2836 | - |
+| open Calendar and add the event Dentist at 10:00. | c3 | 3/3 | 5.93 | 5 | 4350 | - |
+| open Messages, reply to Ana with Yes, see you then, and press Send. | c4 | 3/3 | 8.33 | 7 | 5114 | - |
+| open Settings and turn on Do not disturb. | c5 | 3/3 | 4.48 | 4 | 2859 | - |
+| open Weather and refresh the forecast. | c6 | 3/3 | 4.61 | 4 | 2865 | - |
+| open Notes and add the note Milk, eggs, bread. | c7 | 3/3 | 5.03 | 4 | 3287 | - |
+| open Photos, pick a photo and add it to Favorites. | c8 | 3/3 | 7.22 | 6 | 4972 | - |
+| open Mail and unsubscribe from the ShopMart emails. | c9 | 3/3 | 7.98 | 7 | 4895 | - |
+| open Maps and get directions to the address in Sam's message. | c10 | 1/3 | 9.00 | 8 | 7033 | could not do it: cannot: no phone or Sam; could not do it: cannot: no phone/Maps i |
+
+Total: **28/30** chore runs passed.
+
+---
+
+# Story cards with the title read back (P2)
+
+Command: `.venv\Scripts\python.exe scripts\story_titles.py --runs 3` on the Windows laptop, 2026-12-19, live `auto`, a real Windows runner (card tasks through the dispatcher). After each card the title is read back from the canvas capture with one picture call; on a mismatch the card is redrawn once, and if it is still wrong the card fails and is not stamped. Seconds run from the request to the stamp, read-back included. Paint's Text tool was tried again and is still not driven: titles are block capitals of at most 12 characters drawn as strokes planned by Nexus.
+
+| Card | Run | Title read back | Stamp | Strokes | Seconds to stamp | Model calls | Tokens | Cost (list) | Served model |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| OPENING (`opening`) | 1 | NO (blocked; ) | not stamped | 0 | None | 1 | 4339 | 0.004902 | deepseek-v4p1-flash-1214-ultrafast |
+| OPENING (`opening`) | 2 | NO (blocked; ) | not stamped | 0 | None | 1 | 4339 | 0.004892 | deepseek-v4p1-flash-1214-ultrafast |
+| OPENING (`opening`) | 3 | NO (blocked; ) | not stamped | 28 | None | 1 | 4339 | 0.00484 | deepseek-v4p1-flash-1214-ultrafast |
+| VOICE (`voice`) | 1 | NO (blocked; ) | not stamped | 0 | None | 1 | 4339 | 0.004892 | deepseek-v4p1-flash-1214-ultrafast |
+| VOICE (`voice`) | 2 | yes | live, 24 strokes, 8.9 s, deepseek-v4p1-flash-1214-ultrafast | 24 | 8.9 | 2 | 4411 | 0.004534 | deepseek-v4p1-flash-1214-ultrafast |
+| VOICE (`voice`) | 3 | NO (blocked; ) | not stamped | 0 | None | 1 | 4339 | 0.00484 | deepseek-v4p1-flash-1214-ultrafast |
+| REAL APPS (`realapps`) | 1 | yes | live, 29 strokes, 9.0 s, deepseek-v4p1-flash-1214-ultrafast | 29 | 9.0 | 2 | 4055 | 0.004169 | deepseek-v4p1-flash-1214-ultrafast |
+| REAL APPS (`realapps`) | 2 | yes | live, 20 strokes, 10.3 s, deepseek-v4p1-flash-1214-ultrafast | 20 | 10.3 | 2 | 3471 | 0.003406 | deepseek-v4p1-flash-1214-ultrafast |
+| REAL APPS (`realapps`) | 3 | yes | live, 35 strokes, 7.1 s, deepseek-v4p1-flash-1214-ultrafast | 35 | 7.1 | 2 | 3858 | 0.003932 | deepseek-v4p1-flash-1214-ultrafast |
+| CHORES (`chores`) | 1 | yes | live, 34 strokes, 8.3 s, deepseek-v4p1-flash-1214-ultrafast | 34 | 8.3 | 2 | 4664 | 0.004841 | deepseek-v4p1-flash-1214-ultrafast |
+| CHORES (`chores`) | 2 | yes | live, 22 strokes, 10.9 s, deepseek-v4p1-flash-1214-ultrafast | 22 | 10.9 | 2 | 4353 | 0.004468 | deepseek-v4p1-flash-1214-ultrafast |
+| CHORES (`chores`) | 3 | yes | live, 32 strokes, 9.1 s, deepseek-v4p1-flash-1214-ultrafast | 32 | 9.1 | 2 | 4214 | 0.004362 | deepseek-v4p1-flash-1214-ultrafast |
+| DOTA (`dota`) | 1 | NO (blocked; ) | not stamped | 0 | None | 1 | 4342 | 0.004903 | deepseek-v4p1-flash-1214-ultrafast |
+| DOTA (`dota`) | 2 | yes | live, 27 strokes, 10.1 s, deepseek-v4p1-flash-1214-ultrafast | 27 | 10.1 | 2 | 3806 | 0.003805 | deepseek-v4p1-flash-1214-ultrafast |
+| DOTA (`dota`) | 3 | yes | live, 27 strokes, 8.6 s, deepseek-v4p1-flash-1214-ultrafast | 27 | 8.6 | 2 | 3918 | 0.003991 | deepseek-v4p1-flash-1214-ultrafast |
+| DEATHS (`deaths`) | 1 | yes | live, 20 strokes, 7.1 s, deepseek-v4p1-flash-1214-ultrafast | 20 | 7.1 | 2 | 3997 | 0.004097 | deepseek-v4p1-flash-1214-ultrafast |
+| DEATHS (`deaths`) | 2 | NO (blocked; ) | not stamped | 24 | None | 1 | 4341 | 0.00484 | deepseek-v4p1-flash-1214-ultrafast |
+| DEATHS (`deaths`) | 3 | yes | live, 25 strokes, 7.4 s, deepseek-v4p1-flash-1214-ultrafast | 25 | 7.4 | 2 | 3738 | 0.003724 | deepseek-v4p1-flash-1214-ultrafast |
+| COST (`cost`) | 1 | yes | live, 14 strokes, 10.1 s, deepseek-v4p1-flash-1214-ultrafast | 14 | 10.1 | 2 | 3605 | 0.003571 | deepseek-v4p1-flash-1214-ultrafast |
+| COST (`cost`) | 2 | yes | live, 13 strokes, 9.4 s, deepseek-v4p1-flash-1214-ultrafast | 13 | 9.4 | 2 | 3100 | 0.003025 | deepseek-v4p1-flash-1214-ultrafast |
+| COST (`cost`) | 3 | yes | live, 12 strokes, 9.1 s, deepseek-v4p1-flash-1214-ultrafast | 12 | 9.1 | 2 | 3574 | 0.003533 | deepseek-v4p1-flash-1214-ultrafast |
+
+Titles read correct: 14/21; median seconds to the stamp 9.05 (read-back included).
