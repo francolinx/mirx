@@ -5,7 +5,7 @@ branch: machine/spark
 last_commit: S-N08 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 300 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 303 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -17,7 +17,7 @@ requests_open: 0
 - S-N08: Linux lane reliability: save/open dialog field + dialog buttons + gedit document and
   non-text controls unmistakable in the observation (with FILE DIALOG hint, ctrl+a hint); live
   frames use hub deadline_s=6.0. Final measured held-out runs: **l04 10/10, l05 10/10**; live
-  frame p90 11,571 ms (n=35, 0 deadline_missed). Full suite 300 passed, 106 skipped.
+  frame p90 11,571 ms (n=35, 0 deadline_missed). Full suite 303 passed, 106 skipped.
 
 - S-N07: stronger mode desire files (roam + push) reading Mirx.Current(), ships off
   (`dota_install.py --stronger-desires` opt-in), harness-tested on Lua 5.1.5; suite 301 passed,

@@ -1,5 +1,19 @@
 # spark results
 
+## After-the-list loop cycles (2026-12-19, spark-23a1)
+
+Every cycle: a 30-minute simulated match (60 ticks, clock 600-2400, real Nexus decisions, command
+`.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18780 --ticks 60 --tick 2.0 --no-captain
+--out runs/dota_sim_cycleN.json --ledger runs/dota_sim_cycleN.jsonl`), Lua harness fuzz with random
+seeds (`lua5.1 tests/linux/lua_bridge_harness.lua src/mirx/dota <seed> 500`), then the held-out
+Linux suite (`scripts/linux/run_linux_tasks.py --set heldout`).
+
+- Cycle 1 (00:31-00:33 EST): sim **PASS** all 17 checks; 20 model decisions, p50 1.015 s, p90
+  1.445 s, 0 fallbacks, 60/60 bot requests answered from the last decision, intents farm/push_lane/
+  retreat, 10,877 tokens, $0.008737, 2,750 memory events. Lua fuzz seeds 4242/9001/777 x 500 steps:
+  **LUA BRIDGE OK** (128-130 requests, 11-12 chat lines each). Held-out Linux suite **2/2** (l04
+  4,514 tok / 8.32 s; l05 11,166 tok / 17.19 s; median 12.76 s).
+
 ## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
 
 - Code: `linux.py` save/open dialog observation now labels the file-name box
@@ -25,7 +39,7 @@
   Note: Router's OpenAI client has max_retries=2, so deadline_s is per attempt (a 12.5 s frame is
   one 6 s timeout plus a retry); REQUESTS #8 asks the hub to make deadline_s wall-clock or drop
   retries when it is set.
-- Full suite: `.venv/bin/python -m pytest -q tests` -> 300 passed, 106 skipped.
+- Full suite: `.venv/bin/python -m pytest -q tests` -> 303 passed, 106 skipped.
 
 ## Overnight S-N07: stronger mode desire files, shipped off (2026-12-19, spark-23a1)
 
