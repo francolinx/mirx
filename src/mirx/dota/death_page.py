@@ -1,6 +1,6 @@
 """S-P5 (P5, simulator only): the /deaths page. One card per death window, in order: a small map drawn
 here from the coordinates (his path for the 60 seconds, enemy sightings, allies; lines and dots, no
-game art), a health line, the facts, the review (or "no review (rejected)"), and the clip when one
+game art), a health line, the facts, the review (or "no review this time" when rejected), and the clip when one
 exists. No external requests."""
 
 from __future__ import annotations

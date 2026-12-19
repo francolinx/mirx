@@ -4,7 +4,7 @@ One `auto` call per death window (kind `strategy`): the facts computed by deaths
 short parts come out (what happened, the moment, three other choices, the habit). After the last
 death one more call writes the pattern across the match's deaths. Every hero, item, ability, zone,
 number and time in an answer is checked by validator.py against the facts; a rejected review is
-retried once and then shown as "no review (rejected)". Both are counted.
+retried once and then shown as "no review this time" (the checker reason stays in the ledger). Both are counted.
 """
 
 from __future__ import annotations

@@ -73,7 +73,7 @@ sample a second, at most one tip every 20 s.
   suggested twice unless his gold fell below its cost and came back (validator + `already_suggested`);
   the opponent is left out unless at least 3 sampled games exist against that hero (fixture enemy mid
   Lina: omitted; Earth Spirit N=7: included); "affordable" never fires below cost.
-- Tests: `tests/linux/test_dota_item_coach_p6.py` 8 passed + `tests/test_dota_item_coach.py` 8 passed
+- Tests: `tests/linux/test_dota_item_coach_p6.py` 7 passed + `tests/test_dota_item_coach.py` 8 passed
   (one assertion in the hub test updated for the opponent rule; REQUESTS #11).
 
 ## After-the-list loop cycles (2026-12-19, spark-23a1)

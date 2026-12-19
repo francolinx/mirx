@@ -46,7 +46,7 @@ Saturday checkpoints (in this order):
   what a component builds into; repeat rule (same item only after gold dipped below cost and came
   back); opponent omitted unless >= 3 sampled games; live.py uses the tracker and resolves the
   opponent id. Fixture: 7 item calls (limit 8), 4/12 rejected (33%), 2 silent, median 853 ms.
-  Tests 15 passed (tests/linux/test_dota_item_coach_p6.py 8 + tests/test_dota_item_coach.py 8, one
+  Tests 15 passed (tests/linux/test_dota_item_coach_p6.py 7 + tests/test_dota_item_coach.py 8, one
   hub assertion updated; REQUESTS #11).
 
 - S-P9 (desktop recording + death clips + reel, 2026-12-19 17:28 EST, spark-23a1, simulator only):
