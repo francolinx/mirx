@@ -243,3 +243,20 @@ All requests 1-17 are answered on main as of 0b2130f.
     evaluation set when P3 lands (or tell me to drop mine and use yours); the Mac side does not
     change `suite.py`. `--set tuning` on the Mac now has 10 more tasks (69 -> the ten chores ran
     10/10, 10/10, 9/10 in three runs).
+    **Answered on main 7e8d502 (2026-12-19 03:24 EST): hub P3 added the ten practice phone apps
+    and `CHORE_TASKS` c1-c10 to the suite; the Mac's stopgap `pc1-pc10` were removed again.**
+
+21. **Practice Phone screen carries over between tasks, and c10 fails (hub-owned
+    `src/mirx/server/practice.py` / `src/mirx/evals/suite.py`; seen 2026-12-19 03:34-03:39 EST,
+    main 7e8d502).** Running `--set tuning --only c1,...,c10 --no-write` four times gave 9/10,
+    9/10, 8/10, 9/10.
+    - c10 ("open Maps and get directions to the address in Sam's message") failed 0/4: the
+      picture planner opened Mail instead of Maps and reported "Sam's message with an address is
+      not visible in the current Mail view" / "no Sam's message or phone/Maps interface is
+      visible"; in runs 1-2 the phone was still showing the previous task's screen (Mail from c9)
+      when c10 started, so the canvas kept its old JS state even though `/api/reset` ran. Suggest
+      the suite reloads `/phone` (or the page re-fetches `/api/page/phone` on reset) between tasks,
+      and that c10's intent or the PICTURE prompt name the Maps app and its preset directions
+      button (the address is a preset, not something to read from Messages).
+    - c9 passed 3/4; the misses were "Confirm not on screen" / cannot find ShopMart after the list
+      scrolled. Meanwhile the Mac reports the numbers as they are.

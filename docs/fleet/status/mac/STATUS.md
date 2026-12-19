@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: M-P3 (ten phone chores pc1-pc10 in tasks_mac.py, 3 runs 10/10 10/10 9/10; chore menu in IPHONE_MIRRORING.md; first_contact --app + approved swipe; tests 156 mac+conformance, 422 offline; requests #18-#20 open)
+last_commit: M-P3b (merged main 7e8d502 hub P3 chores c1-c10; removed stopgap pc tasks; aligned allow_phone_typing + ALLOW PHONE TYPING; c1-c10 x4: 9/10 9/10 8/10 9/10, c10 0/4 -> request #21)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 422 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 156 passed (real Mac)
+tests_offline: 427 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 155 passed (real Mac)
 ready_to_merge: yes
-requests_open: 3 (#18: planner prompt words for phone drag/back; #19: --allow-phone-typing runner flag + prompt; #20: phone chores in tasks_mac until hub P3; #1-#17 answered)
+requests_open: 1 (#21: Practice Phone screen carryover between tasks and c10 fails; #1-#20 answered)
 
 # Mac builder status
 

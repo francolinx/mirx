@@ -42,7 +42,7 @@ PHRASE = "I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE"
 
 # M-P2: typing on the phone is built and switched off. `--allow-phone-typing` needs its own typed
 # phrase on top of the phone phrase; with it on, every `type` is checked before any key is sent.
-TYPING_PHRASE = "I APPROVE TYPING ON THE PHONE WITH MY OWN WORDS"
+TYPING_PHRASE = "ALLOW PHONE TYPING"
 MAX_TYPING_CHARS = 200
 _TYPING_TEXT = re.compile(r"^[A-Za-z0-9 .,!?'\"()\-:;/&%+=]+$")
 
@@ -205,7 +205,9 @@ class IPhoneMirrorSession:
                                "phrase at the keyboard")
         self.backend, self.router = backend, router
         # M-P2: typing is off unless the switch is on AND its own phrase was typed at the keyboard.
-        self.typing_enabled = bool(allow_phone_typing and typing_confirmed)
+        # The hub's runner confirms its phrase at the keyboard before starting and then sets
+        # `agent.allow_phone_typing = True`; the executor checks the same attribute.
+        self.allow_phone_typing = bool(allow_phone_typing and typing_confirmed)
         self.observe_fn = observe_fn
         self.capture_fn = capture_fn or backend.capture_window
         self.owned: dict[int, dict] = {}          # window id -> {"pid", "x", "y", "w", "h", "label"}
@@ -214,6 +216,10 @@ class IPhoneMirrorSession:
         self.last_png: bytes | None = None
         self.gate = ChangeGate()                  # one image turn per changed frame at most
         self.model_calls = 0
+
+    @property
+    def typing_enabled(self) -> bool:
+        return bool(self.allow_phone_typing)
 
     # ---------- ownership ----------
     def discover(self) -> dict[int, dict]:

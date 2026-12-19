@@ -1004,3 +1004,23 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   drag) and passing.
 - Tests: offline **422 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **156 passed** on the real Mac. Request #20 opened (chores in tasks_mac until hub P3 lands).
+  (After merging 7e8d502 and removing the stopgap chores: offline **427 passed**, marked **155 passed**.)
+
+## M-P3b — hub P3 chores on main: c1-c10 rehearsed four runs; typing attribute aligned (2026-12-19 03:32–03:39 EST)
+
+- Merged `origin/main` at 7e8d502 (P3: ten Practice Phone apps/actions, ten `phone-chore` tasks
+  `c1-c10` in `suite.py`, `--allow-phone-typing` + `ALLOW PHONE TYPING` phrase in the hub's
+  `agent_runner.py`, phone-surface typing block in `executor.py`). Removed the Mac's stopgap
+  `pc1-pc10` from `tasks_mac.py` (reverted to the desktop tasks; request #20 answered).
+- `IPhoneMirrorSession` now matches the hub's interface: `allow_phone_typing` attribute (set by
+  the runner after its phrase is confirmed; the executor checks the same name) and `typing_enabled`
+  as a read-only property; `TYPING_PHRASE = "ALLOW PHONE TYPING"` matches the runner's phrase.
+  `tests/mac/test_mac_phone_typing.py` still 10 passed.
+- Hub chores through the stock picture lane (`.venv/bin/python -m mirx.evals.suite --set tuning
+  --only c1,...,c10 --no-write`, live `auto`, 2026-12-19 03:34–03:39 EST), four runs:
+  **9/10, 9/10, 8/10, 9/10**. Per chore: c1-c8 4/4 (4.6–9.9 s; 4–8 model calls; c4 stops at Send,
+  approved); c9 3/4 (8.3–10.0 s; 8 calls; stops at Unsubscribe and Confirm); **c10 0/4** (planner
+  opened Mail instead of Maps; in runs 1-2 the phone canvas still showed c9's Mail screen at task
+  start). Written up as REQUESTS.md #21.
+- `docs/IPHONE_MIRRORING.md` chore menu replaced with the hub's ten chores (plain words, what
+  Mirx does, where it stops to ask, rehearsal numbers).
