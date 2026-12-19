@@ -340,6 +340,16 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
                             f"run scripts/linux/dota_deaths_demo.py on the fixture, or play a match with the coach page.</p>"
                             f"</main></body></html>")
 
+    @app.get("/patterns", response_class=HTMLResponse)
+    def patterns_page():
+        """S-P8: the death-pattern note over the fetched matches (written by dota_patterns.py)."""
+        p = Path(__file__).resolve().parents[2] / "runs" / "dota" / "patterns" / "death_patterns.html"
+        if p.exists():
+            return HTMLResponse(p.read_text(encoding="utf-8"))
+        return HTMLResponse("<!doctype html><html><head><meta charset='utf-8'><title>Mirx - patterns</title></head>"
+                            "<body style='background:#0b1120;color:#e2e8f0;font-family:system-ui'><h1>Patterns</h1>"
+                            "<p>No note yet: run scripts/linux/dota_patterns.py --hero 10 --matches 20.</p></body></html>")
+
     return app
 
 
