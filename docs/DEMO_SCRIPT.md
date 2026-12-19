@@ -72,6 +72,45 @@ Everything on this laptop; no other machines needed.
 
 ---
 
+## Drawing in Paint and story cards (N12 / N13): honest labels
+
+- **The picture in Paint is one plan, streamed.** Nexus writes the whole stroke list in one call and the
+  executor carries out each line as it arrives; a 120-stroke picture is one model decision, not 120.
+  Say so on screen or in the voice-over: "one plan, streamed: 120 strokes in 9 seconds." Measured in
+  `docs/RESULTS.md` ("Draw a picture in Paint, fast"): 8 of 9 pictures finished, 88-175 strokes at
+  10-16 strokes a second, first stroke 3.8-5.7 s after the request, last stroke 8.0-13.9 s; pictures
+  in `docs/figures/draw_*.png`. No logos, brand marks or real people in the prompts.
+- **Story cards.** A card's title is drawn as block capitals by strokes planned by Nexus (at most 12
+  characters; Paint's Text tool was not driven), then the diagram, then the stamp. Every finished card
+  carries its own true numbers (`live, 42 strokes, 3.1 s, <served model>`, or `replay, ...` for a kept
+  card) in a narrow Mirx window directly under Paint. Say: "the caption of this scene is the product
+  working."
+
+## Filming the cards
+
+1. Start the fleet as usual (`scripts\demo.ps1 -NoBrowser`) and a Windows runner on the laptop
+   (the one `demo.ps1` starts, named `laptop-win`).
+2. Open the card window in the right third of the screen:
+   `powershell -ExecutionPolicy Bypass -File scripts\story_window.ps1`
+   (a Paint window on a blank 1000x720 canvas in `runs\story\canvas.png`). Keep Paint in front.
+3. Open the cockpit on the phone (or the laptop) and scroll to **Story cards**. Tap **Next card** to
+   walk the cue sheet in order, a card's title to draw that card (`card <id>`), **Clear card** to wipe
+   the canvas and the stamp. By voice: "next card", "card mirx", "clear card". The cards are the
+   entries of `config/story_cards.toml` (a DRAFT made from this script; edit it freely — the words in
+   the final video are Franco's). `scripts\story_plan.py <narration file>` can make a new draft with
+   one `auto` call.
+4. A card is an ordinary task for the laptop's agent: it waits its turn in the queue and never runs
+   beside another task on the same machine (both need the one pointer). Stop or moving the mouse
+   during a card ends it within one stroke; a stopped card is not stamped.
+5. **Real speed only.** Record at real speed. Nothing in the product speeds a card up or skips
+   strokes. If a clip is shown faster than it happened, its speed (for example "2x") must be on screen
+   for the whole length of the clip. Keep the stamp in frame: it is the card's own measured numbers.
+6. `keep card <id>` saves the plan that was just drawn (off by default); `card <id>` then draws it
+   again with no model call and the stamp says `replay` where it said `live`. The stamp cannot be
+   switched off.
+7. Measurements of every card on the draft sheet are in `docs/RESULTS.md` ("Story cards"); finished
+   cards are saved in `docs/figures/story/`.
+
 ## What is real tonight vs what Franco adds
 
 - Real on this laptop: cockpit, dispatcher, browser runners, Windows runner, approvals, never-do blocks, replay, cost table, fleet timeline and send-all, first-action timing, live voice (scripted recognizer test), picture mode on the synthetic Practice Phone, meeting trigger, Dota coach/bridge/review on simulated or saved data.
