@@ -32,3 +32,4 @@
 - 2026-12-19 02:32 — N21: merged mac 4755e25 + spark d782d88; answered mac #16 (locate retries an intermittent not_found); full suite 318 passed / 228 skipped; picture lane re-measuring.
 - 2026-12-19 02:36 — loop 13: picture lane 8/8 (5.83 s median, 4,428 tokens/task, \.001805/success; p3 passed) after the locate retry.
 - 2026-12-19 02:42 — N22: tuning 57/59 (t53 missed planner retry -> fixed to end cleanly; p6 delete); merged mac 0cace5c + spark 0e5df96.
+- 2026-12-19 02:45 — N22: full suite 319 passed / 229 skipped; held-out running.
