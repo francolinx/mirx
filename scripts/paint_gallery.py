@@ -129,6 +129,11 @@ def main() -> int:
                 except Exception:  # noqa: BLE001
                     pass
                 close_own_paint()
+    try:
+        from mirx.story import CardDeck
+        CardDeck(ROOT / "runs" / "story").kill_stamp()      # no stamp window child left behind
+    except Exception:  # noqa: BLE001
+        pass
     lines = [
         f"Command: `.venv\\Scripts\\python.exe scripts\\paint_gallery.py --runs {args.runs}` on the Windows laptop, "
         f"{date.today().isoformat()}, live `auto`, Paint launched by the agent on a blank 1000x720 canvas in runs/paint/. "

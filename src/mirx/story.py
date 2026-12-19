@@ -32,9 +32,12 @@ CARD_SYSTEM = (
     "Then draw the diagram under it: {diagram}\n"
     "Reply with one command per line and nothing else. Allowed commands, and only these:\n"
     "  drag x1,y1 x2,y2      one straight brush stroke\n"
+    "  path x1,y1 x2,y2 ...  one continuous stroke through 3 to 12 points: use it for round letters (C, O, S, U)\n"
+    "  size 1|2|3|4          brush width (1 thin, 4 thick)\n"
     "  click \"<colour name>\"  pick a colour; one of: {colours}\n"
     "  done                  finish the card\n"
-    "Rules: at most {max_strokes} strokes in total. Letters first, then the diagram. No prose.")
+    "Rules: at most {max_strokes} strokes in total. Letters first, then the diagram. Each letter must be clearly "
+    "readable: C is a curve open on the right, not an L. No prose.")
 
 
 class SheetError(ValueError):
