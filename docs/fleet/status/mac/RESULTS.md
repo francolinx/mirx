@@ -1244,3 +1244,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   2b9cc8e (hub loop). Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 3.71 s); held-out **2/2** (median wall 10.11 s); chores **9/10** (c9 "Unsubscribe not on
   screen").
+
+## MLOOP99 — merge 1e908c7; cycle green; chores 8/10 (c8 timeout, c9) (2026-12-19 06:27–06:31 EST)
+
+- Merged `origin/main` at 1e908c7. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.09 s); held-out **2/2** (median wall 13.97 s); chores **8/10** (c8 "the
+  picture step timed out", c9 "Unsubscribe not on screen").
