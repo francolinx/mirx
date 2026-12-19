@@ -1099,3 +1099,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   Connection error.` (1) from the model API, not the Mac agent (the first action had not run).
   Model first token median 920 ms (795-1190). Earlier 20-run tables: 1251 / 1305 / 1245.5 / 1313.5 ms.
 - STATUS.md Resume note refreshed with the current loop commands and state.
+
+## MLOOP78 — merge 86e0727; cycle green; held-out 2/2 twice; chores 10/10 (2026-12-19 04:34–04:39 EST)
+
+- Merged `origin/main` at 86e0727 (hub phone chores 28/30 measured; P2 title read-back). Tests:
+  offline **428 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.62 s); held-out
+  **2/2** twice (median wall 9.68 s and 13.55 s); chores **10/10** (all ten passed in one run).
