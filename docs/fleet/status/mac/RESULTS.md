@@ -1301,3 +1301,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   c10 passes on the laptop) and #22 answered (Dota tests fixed). Tests: offline **469 passed**;
   marked **155 passed**. Tuning **4/4** (median wall 3.56 s); held-out **2/2** (median wall 8.83 s);
   chores **9/10** (c8 picture step timed out).
+
+## MLOOP107 — merge d3faf84; cycle green; chores 9/10 (c8 timeout) (2026-12-19 07:01–07:05 EST)
+
+- Merged `origin/main` at d3faf84 (hub P7). Tests: offline **469 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 4.08 s); held-out **2/2** (median wall 10.25 s); chores **9/10** (c8
+  picture step timed out).
