@@ -1371,3 +1371,10 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - No new main commits. Tests: offline **475 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 3.78 s); held-out **2/2** (median wall 10.34 s); chores **10/10**.
+
+## MLOOP116 — merge 2b53f41 (hub final merge); tuning 4/4, held-out 2/2, chores 7/10 (2026-12-19 07:45–07:49 EST)
+
+- Merged `origin/main` at 2b53f41 (hub final merge and heartbeat at the 08:00 stop). Tests: offline
+  **475 passed**; marked **155 passed**. Tuning **4/4** (median wall 4.25 s); held-out **2/2**
+  (median wall 9.82 s); chores **7/10** (c4 "Send not on screen", c9 "Unsubscribe (ShopMart) not on
+  screen", c10 "Maps is not available").
