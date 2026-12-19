@@ -1260,3 +1260,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - Merged `origin/main` at e5b80a4 (hub loop). Tests: offline **469 passed**; marked **155 passed**.
   Tuning **4/4** (median wall 3.64 s); held-out **2/2** (median wall 10.43 s); chores **10/10**.
+
+## MLOOP102 — merge e166ed1; all green; chores 10/10 (2026-12-19 06:41–06:46 EST)
+
+- Merged `origin/main` at e166ed1. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.77 s); held-out **2/2** (median wall 11.24 s); chores **10/10**.
