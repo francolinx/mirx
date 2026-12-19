@@ -68,3 +68,4 @@
 - 2026-12-19 04:53 EST — MLOOP80: merged 73f7a53; offline 455 pass (Dota tests fixed), marked 155; tuning 4/4, held-out 2/2 median 7.74 s; chores 8/10 (c9, c10).
 - 2026-12-19 04:58 EST — MLOOP81: tests 155/455; tuning 4/4, held-out 2/2; chores 9/10 (c10 fail).
 - 2026-12-19 05:11 EST — MLOOP82: merged 0a97a3b; offline 468, marked 155; tuning 3/4 (t54 one-off window refusal) then 4/4; held-out 2/2; chores 9/10; probes: grid 36/36 1170.5 ms, phone 34/36 1222.5 ms (Settings-open retry added), lane 3/3 1642.3 ms.
+- 2026-12-19 05:16 EST — MLOOP83: merged 0fb73fc; offline 468, marked 155; tuning 4/4, held-out 2/2 median 7.68 s; chores 9/10 (c9).
