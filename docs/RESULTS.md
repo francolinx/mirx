@@ -18,7 +18,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Live mode (changed frames stream to Nexus during tasks, newest only) | laptop: Practice Phone p1 in live mode PASS with 3 live frames (5,021 tokens, $0.004841); five-runner rehearsal browser tasks 2 live frames each; Spark S37/S38: 2 frames, $0.002239 desktop / 3,693 tokens $0.003652 through runner+dispatcher; Mac probe 1 frame 2,123 tokens $0.002155 | Picture mode on the Practice Phone / Spark results / Mac results |
 | Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 337 ms (p90 503) on the re-run at 02:14, 20/20, 20/20 prepares used, 0 wasted calls; earlier 319 ms (p90 527)** vs 880 ms (p90 962) without eager start; before eager start: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
 | Time to first action (20 runs per condition, live `auto`, Windows laptop) | **re-measured 19 Dec 01:37: as before 1129 ms median (p90 1304) vs kept default 909 ms (p90 1143), 20/20 each**; earlier 1497 -> 1035 -> 950 ms; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
-| Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | **one call per picture step: 8/8 twice at 4,101-4,428 tokens/task, median 5.62-5.83 s, $0.001529-$0.001805 per success (19 Dec 01:33 and 02:35, the second after locate retries an intermittent not_found)** vs before 6-7/8 at 12,611-13,277 tokens/task, median 11.75-15.10 s, $0.008484-$0.010103; text mode 0/8; the first run after the change was 4/8 (variance) | Picture mode on the Practice Phone: one call per step (D1-D3) |
+| Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | **one call per picture step: 8/8, 8/8 and 7/8 across three runs on 19 Dec** at 3,362-4,428 tokens/task, median 4.59-5.83 s, $0.001529-$0.001805 per success (the one failure in the third run was picture delete p6: the two independent locates disagreed); before 4-7/8 at 10,900-16,737 tokens/task, median 10.90-15.10 s, $0.008484-$0.023452; text mode 0/8 | Picture mode on the Practice Phone: one call per step (D1-D3) |
 | Draw a picture in Paint (N12, 3 runs x 3 prompts, Windows laptop) | re-run 02:26 with the clarified prompt: **7/9 finished**, 64-194 strokes at 11-16/s, first stroke 3.4-6.1 s, last stroke 5.7-13.1 s, 4,183-8,304 tokens, $0.0047-$0.0096 list price (one plan with no strokes and one refused line stopped cleanly); earlier run 00:46: 8/9 finished, 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, last stroke 8.0-13.9 s; figures `docs/figures/draw_*.png` | Draw a picture in Paint, fast (N12) |
 | Story cards (N13, draft sheet, 3 runs each, Windows laptop) | 29/31 finished, median first mark 3.51 s, median stamp 5.14 s, 32-56 strokes, $0.0023-$0.0047 per card; replay 0 tokens with stamp `replay, 36 strokes, 2.2 s`; figures `docs/figures/story/` (superseded by the P2 title read-back run below) | Story cards (N13) / Story cards with the title read back (P2) |
 | Intro picture gallery (P1, 6 prompts x 2 runs, Windows laptop) | **12/12 pictures drawn** in 40-75 s: 116-587 lines, 78-522 strokes, 5 streamed passes each, 4-5 look calls + 1 corrective pass, 11-12 model calls, 13,773-27,105 tokens, $0.0116-$0.0264 list price per picture; the word MIRX read back correctly in 1 of 2 runs (the other read 'MIR': an incomplete X, run failed); time-lapse WebP (8x, label in every frame) 200-630 KB; pictures and films in `docs/figures/intro/` | Intro picture gallery (P1) |
@@ -841,19 +841,19 @@ Command: `.venv\Scripts\python.exe scripts\picture_mode.py` on the Windows lapto
 
 | Path | Passed | Median s/task | Tokens/task | Total tokens | Cost (list) per successful task | Served models |
 | --- | --- | --- | --- | --- | --- | --- |
-| before | 7/8 | 15.10 | 13277.2 | 106218 | $0.008484 | deepseek-v4p1-flash-1214-ultrafast |
-| after | 8/8 | 5.83 | 4428.0 | 35424 | $0.001805 | deepseek-v4p1-flash-1214-ultrafast |
+| before | 4/8 | 10.90 | 16737.4 | 133899 | $0.023452 | deepseek-v4p1-flash-1214-ultrafast |
+| after | 7/8 | 4.59 | 3361.9 | 26895 | $0.001770 | deepseek-v4p1-flash-1214-ultrafast |
 
 | task | set | before | tokens | wall s | calls | after | tokens | wall s | calls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| p1 | tuning | pass | 6270 | 7.85 | 6 | pass | 2726 | 5.17 | 4 |
-| p2 | tuning | pass | 8526 | 9.37 | 8 | pass | 2897 | 4.78 | 4 |
-| p3 | tuning | pass | 15945 | 24.2 | 15 | pass | 7218 | 11.1 | 9 |
-| p4 | tuning | pass | 19021 | 26.55 | 20 | pass | 3579 | 5.73 | 5 |
-| p5 | tuning | FAIL | 21713 | 20.32 | 17 | pass | 3480 | 5.93 | 5 |
-| p6 | tuning | pass | 7899 | 9.45 | 8 | pass | 4421 | 7.56 | 6 |
-| p7 | heldout | pass | 7554 | 9.88 | 8 | pass | 3441 | 5.66 | 5 |
-| p8 | heldout | pass | 19290 | 35.52 | 21 | pass | 7662 | 12.87 | 11 |
+| p1 | tuning | pass | 6955 | 9.29 | 6 | pass | 1747 | 3.62 | 3 |
+| p2 | tuning | pass | 8479 | 8.76 | 7 | pass | 1929 | 3.49 | 3 |
+| p3 | tuning | pass | 32499 | 34.43 | 20 | pass | 9217 | 12.9 | 10 |
+| p4 | tuning | FAIL | 10007 | 10.7 | 8 | pass | 2441 | 4.64 | 4 |
+| p5 | tuning | FAIL | 6747 | 9.07 | 8 | pass | 2454 | 4.55 | 4 |
+| p6 | tuning | FAIL | 30314 | 27.42 | 19 | FAIL | 1923 | 3.66 | 3 |
+| p7 | heldout | pass | 10599 | 11.1 | 8 | pass | 2557 | 4.95 | 4 |
+| p8 | heldout | FAIL | 28299 | 34.58 | 20 | pass | 4627 | 7.46 | 6 |
 
 ---
 
