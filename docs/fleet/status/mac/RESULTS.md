@@ -1213,3 +1213,27 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - Merged `origin/main` at e6279c3. Tests: offline **469 passed**; marked **155 passed**. Tuning
   **4/4** (median wall 4.26 s); held-out **2/2** (median wall 8.52 s); chores **9/10** (c10).
+
+## MLOOP94 — cycle green; chores 10/10 (2026-12-19 06:02–06:07 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.54 s); held-out **2/2** (median wall 9.97 s); chores **10/10**.
+
+## MLOOP95 — first-action 20/20 median 1255.5 ms p90 1429 ms; chore menu numbers refreshed (2026-12-19 06:07–06:16 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (live `auto`, Calculator +
+  TextEdit tasks): **20/20 succeeded, median ttfa 1255.5 ms, p90 1429 ms**. 20-run history: 1251 /
+  1305 / 1245.5 / 1313.5 / 1277.5 (14/20, API timeouts) / 1244.5 / **1255.5 ms**.
+- `docs/IPHONE_MIRRORING.md` chore menu updated with the combined rehearsal totals (c1-c6, c8 7/7;
+  c7 6/7; c9 6/7; c10 2/7, 2/3 since the home-grid change; hub measured 28/30 as well).
+
+## MLOOP96 — merge e5623bd; cycle green; chores 10/10 (2026-12-19 06:10–06:15 EST)
+
+- Merged `origin/main` at e5623bd. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.80 s); held-out **2/2** (median wall 22.0 s, tokens/task 23148 — slow
+  model turns); chores **10/10**.
+
+## MLOOP97 — cycle green; chores 9/10 (c10) (2026-12-19 06:15–06:20 EST)
+
+- No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.61 s); held-out **2/2** (median wall 8.84 s); chores **9/10** (c10 "Maps is not visible").
