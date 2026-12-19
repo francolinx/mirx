@@ -128,3 +128,7 @@ by the hub's own tests) — please do not commit docs/figures changes from the S
 ## NEW ORDERS FROM FRANCO (Saturday 19 December, 3:10 AM) - read `docs/fleet/OVERNIGHT_SPARK.md` again now
 
 Franco spoke at about 2:30 AM: Morphling mid against bots, the first 15 minutes, a review built on his own deaths with the 60 seconds before each. Your overnight file has a new block at the top and ten new packages, S-P1 to S-P10. They come before your loop. Start S-P1 now. The plan and what was checked are in `docs/DOTA_DEMO_PLAN.md`. Every safety rule stands: you never start Steam or Dota, never send input to them, never write into the game folder.
+
+## 2026-12-19 03:35 — phone chores on main
+
+The Practice Phone has 10 apps and 10 \phone-chore\ tasks (\mirx.evals.suite.CHORE_TASKS\, in the tuning set); \scripts/phone_chores.py --runs 3\ runs them through the picture lane. \	ype\ on a phone surface is refused by default; \--allow-phone-typing\ needs the typed phrase \ALLOW PHONE TYPING\.

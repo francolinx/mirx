@@ -159,3 +159,9 @@ immediately; do not press cmd+s again, wait, press enter or reopen the file. Mer
 ## NEW ORDERS FROM FRANCO (Saturday 19 December, 3:10 AM) - read `docs/fleet/OVERNIGHT_MAC.md` again now
 
 Franco said at about 2:40 AM: any app on the phone, and a demo made of chores he puts off. Your overnight file has a new block at the top and three new packages, M-P1 to M-P3. They come before your loop. Start M-P1 now. Nothing tonight touches iPhone Mirroring; banking, wallet, password and payment apps stay refused; typing on the phone is built switched off.
+
+## 2026-12-19 03:35 — P3 phone chores on main; P1/P2 notes
+
+**Phone chores (P3) are on main (7e8d502).** The Practice Phone has 10 apps now (Settings, Messages with Reply/Send, Photos with Favorites album, Clock alarm presets, Reminders, Calendar, Weather, Notes, Mail with Unsubscribe -> Confirm, Maps directions from a message). Ten \phone-chore\ tasks (c1-c10) are in \mirx.evals.suite.CHORE_TASKS\ and in the tuning set; run them with \.venv\\Scripts\\python.exe scripts\\phone_chores.py --runs 3\. Policy: clicking a Confirm/Unsubscribe/Approve control asks approval (same as send/delete); \	ype\ on a phone surface is refused by default; \--allow-phone-typing\ (off, needs a person at the keyboard to type \ALLOW PHONE TYPING\) turns typing on; banking, wallet, password and payment apps stay refused.
+
+**P2:** story-card titles are read back from the canvas capture with one picture call after each card; a wrong title redraws once, then the card fails and is not stamped. Paint's Text tool was tried again and is still not driven; titles stay block capitals of at most 12 characters as strokes.
