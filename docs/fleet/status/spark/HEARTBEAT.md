@@ -112,3 +112,4 @@
 - 2026-12-19 18:43 — 30-tick sim e2e PASS (11 decisions, 10 model 0.88-1.53 s, 1 captain, 0 fallbacks); Needs Franco #2 updated (main d2ea290 has everything).
 - 18:43 — corrected heartbeat/results/decisions timestamps to the system clock (they had been written 20+ minutes ahead); no code change.
 - 2026-12-19 18:45 — cycle: 10x cycle run 6: 451/451, 18/18 valid, 0 fallbacks, median 1,535 ms, 2 intents.
+- 2026-12-19 18:48 — cycle: item coach run 4 (2 item tips, 4/6 rejected, 4 silent, 975 ms); watcher 9/9 1,022 ms; Lua fuzz x2 OK; 10x run 7: 451/451, 19/19 valid, 0 fallbacks, median 1,310 ms, 4 intents.

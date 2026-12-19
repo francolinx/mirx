@@ -983,3 +983,9 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Cycle 18:45 EST on merged main: 10x match cycle run 6: 451/451 answered (median 5.6 ms), 18
   decisions (valid 18, fallbacks 0), 2 distinct intents (5 changes), decision latency median
   1,535 ms / max 5,337 ms, 47,787 tokens, $0.022941 (list).
+- Cycle 18:46 EST on merged main: item coach demo run 4: 6 tips (0.40/min), 2 item tips, rejected
+  4/6 (67%), 4 silent, median 975 ms (max 1,071 ms); watcher demo: 9 alerts, explain 9/9 accepted,
+  median 1,022 ms; Lua fuzz seeds 31415 and 27182 x 500: LUA BRIDGE OK (303 and 319 requests).
+- Cycle 18:48 EST on merged main: 10x match cycle run 7: 451/451 answered (median 5.7 ms), 19
+  decisions (valid 19, fallbacks 0), 4 distinct intents (9 changes), decision latency median
+  1,310 ms / max 5,048 ms, 50,169 tokens, $0.023279 (list).
