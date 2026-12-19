@@ -6,6 +6,36 @@
 > (same targets met: 40/40 reviews accepted, 7 item calls <= 8, no coordinates in watcher lines).
 > Spark measurements of the merged `main` code follow after the merge.
 
+## Merged main (d2ea290, hub P6 + H17) measured on the Spark (2026-12-19 18:17-18:30 EST, spark-23a1, simulator only)
+
+All commands run from the repo root on `machine/spark` at 325468c (merged `origin/main` d2ea290),
+live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`; `--no-write` keeps hub-owned
+`docs/RESULTS.md` untouched.
+
+- **P7 live replay** (`.venv/bin/python scripts/linux/dota_live_replay.py --no-write`,
+  18:15-18:26): with feed 20x x3: 901 lines, 4 windows, **4/4 reviews accepted each run**; /gsi
+  median 2.8 ms, worst 206.2 / 38.4 / 16.5 ms; wall 56.3-56.7 s. Real speed first 5 min: 263 lines,
+  1 window, 1/1 accepted, **death 4:10 -> card 7.5 s** (under the 10 s aim, with the hub's separate
+  review worker queue). No `/team`: 901 lines, 4 windows, 4/4 accepted, not-available line present,
+  no tracebacks. Mirrored Dire: 4 windows, 4/4 accepted, zones own side of mid / river / enemy side
+  of mid x2. /gsi median across cases 2.7-3.0 ms.
+- **10x match cycle** (`.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write`,
+  18:26): 451/451 bot requests answered at once, median answer 5.8 ms; 18 decisions, **valid 18,
+  fallbacks 0**; 4 distinct intents (6 changes); decision latency median 1,387 ms, max 6,889 ms;
+  52,736 tokens, $0.035763 (list); 9 watcher alerts with place names in the alert text.
+- **Watcher** (`.venv/bin/python scripts/linux/dota_watcher_demo.py --no-write`, 18:27): 9 alerts,
+  **explain 9/9 accepted**, median 956 ms, no coordinates in any line (alert line same second, 0 ms).
+- **Item coach** (`.venv/bin/python scripts/linux/dota_item_coach_demo.py --no-write`, 18:28): 10
+  tips in 15 min (0.67/min), of which **2 item tips** (<= 8), rejected 3/10 (30%), 0 silent, median
+  1,064 ms from cause second to tip (max 1,200 ms).
+- **Death review, 10 runs** (`.venv/bin/python scripts/linux/dota_deaths_demo.py --runs 10
+  --no-write`, 18:28-18:30): **40/40 reviews accepted**, 0 rejected, pattern 10/10; per-run median
+  2,096-2,886 ms a review; 18,610-25,653 tokens per run.
+- **Simulator e2e** (`.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`):
+  **DOTA BRIDGE E2E: PASS**.
+- Full offline suite on the merged tree: **483 passed, 166 skipped** (`MIRX_LUA=~/.local/bin/lua5.1
+  .venv/bin/python -m pytest -q tests`, 18:16 EST).
+
 ## P7 live replay after P6 changes (2026-12-19 18:01-18:11 EST, spark-23a1, simulator only)
 
 Command: `.venv/bin/python scripts/linux/dota_live_replay.py --no-write` (live `auto` for reviews;
