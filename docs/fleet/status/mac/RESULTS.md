@@ -1060,3 +1060,10 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at de85616 (picture-screen replay off; Practice Phone home grid fits all 10
   apps). Tests: offline **428 passed, 129 skipped, 22 deselected**; marked **155 passed**. Tuning
   **4/4** (median wall 4.08 s); held-out **2/2** (median wall 11.71 s); chores **9/10** (c10 fail).
+
+## MLOOP72 — merge 2128f9c; chores 9/10 (c10 passed, c9 failed); live 3/3 (2026-12-19 04:01–04:06 EST)
+
+- Merged `origin/main` at 2128f9c (Practice Phone home grid rows at 124 px). Tests: offline **428
+  passed**; marked **155 passed**. Tuning **4/4** (median wall 4.45 s); held-out **2/2** (median wall
+  12.41 s). Chores: **9/10** — c10 passed this run; c9 failed ("no ShopMart emails or phone"). Live
+  desktop: 3 frames, 0 errors, 3 ledger rows.
