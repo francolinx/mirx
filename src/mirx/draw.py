@@ -126,12 +126,20 @@ class DrawPlanner:
                     yield f'done "cannot: refused a line ({reason})"'
                     return
                 self.lines_yielded += 1
+                if line == "done" and self.parser.strokes == 0:
+                    self.refused = "the plan had no strokes"
+                    yield 'done "cannot: the plan had no strokes"'
+                    return
                 yield line
                 if line == "done":
                     return
             # the stream ended without `done`: finish the picture where it is
             if not self.refused and not self.stopped:
-                yield "done"
+                if self.parser.strokes == 0:
+                    self.refused = "the plan had no strokes"
+                    yield 'done "cannot: the plan had no strokes"'
+                else:
+                    yield "done"
         except Exception as exc:  # noqa: BLE001 - a broken stream stops the picture cleanly
             self.refused = f"{type(exc).__name__}: {exc}"
             yield f'done "cannot: the picture plan failed ({type(exc).__name__})"'

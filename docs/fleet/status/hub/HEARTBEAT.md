@@ -27,3 +27,4 @@
 - 2026-12-19 02:10 — loop 10: voice eager start re-measured with current cockpit 337 ms median (p90 503), 20/20, 20/20 prepares, 0 wasted.
 - 2026-12-19 02:17 — loop 11: tuning 57/59 (t53 desktop chain 41 s / 66,940 tokens; p3 picture delete); range 57-59/59 across three runs documented.
 - 2026-12-19 02:26 — N20: merged mac e116c10 + spark f494cdd; full suite 316 passed / 228 skipped.
+- 2026-12-19 02:35 — loop 12: draw plan with zero strokes now refused (two of nine re-measure runs had returned done with 0 strokes); re-measuring.
