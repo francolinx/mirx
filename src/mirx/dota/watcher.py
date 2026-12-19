@@ -1,0 +1,154 @@
+"""S-P7 (P5, built on the laptop for the Spark, simulator only): the watcher - chances and danger.
+
+Detectors in code over the team table (S-P2 shape: one row a player, exact, every second), each
+firing at most once in 30 seconds:
+  1. the enemy mid unseen for 8 seconds: "<hero> missing";
+  2. two or more enemies closing on him (distance falling over 3 s, inside 2,500), or side-lane
+     enemies unseen for 15 seconds while he stands on the enemy side of the river: "back";
+  3. an ally within 1,800 units has an enemy under 40% health in reach: "go, <ally> has <enemy> low";
+  4. he is under 35% health with an enemy visible within 1,500 and no ally within 1,500: "back";
+  5. on request ("who is ahead"), the scoreboard answer from the team table.
+
+The alert line is built here, so it is on the page within the same second; an `auto` call may add
+one line of why and what to do (coach.py / the live page), and if the validator rejects it the alert
+stands alone. Rune and other timers live in timers.toml, marked UNVERIFIED for the current patch,
+and that detector is off until Franco confirms the times in the game.
+"""
+
+from __future__ import annotations
+
+import tomllib
+from collections import deque
+from pathlib import Path
+
+HERO = "npc_dota_hero_morphling"
+COOLDOWN_S = 30.0
+MISSING_S = 8.0
+SIDE_UNSEEN_S = 15.0
+CLOSING_WINDOW_S = 3
+CLOSING_RANGE = 2500
+CLOSING_DROP = 100
+LOW_ALLY_HP = 0.40
+LOW_OWN_HP = 0.35
+REACH = 1200
+ALLY_NEAR = 1500
+ALLY_WITH = 1800
+
+TIMERS_FILE = Path(__file__).resolve().parent / "timers.toml"
+
+
+def short(hero: str | None) -> str:
+    return str(hero or "").replace("npc_dota_hero_", "").replace("_", " ").title()
+
+
+def _dist(a, b) -> float:
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+
+def load_timers(path: str | Path | None = None) -> dict:
+    p = Path(path) if path else TIMERS_FILE
+    try:
+        return tomllib.loads(p.read_text(encoding="utf-8")).get("timers", {})
+    except Exception:  # noqa: BLE001 - no file: timers off
+        return {"enabled": False}
+
+
+def on_enemy_side_of_river(x: float, y: float) -> bool:
+    """Approximate (same table as deaths.zone_name): the mid lane runs along x = y, the river at 0."""
+    return (x + y) > 0 and abs(x - y) <= 2400
+
+
+class Watcher:
+    """Feed it the team table once a second; it returns the alerts that fired this second."""
+
+    def __init__(self, cooldown_s: float = COOLDOWN_S, timers_path: str | Path | None = None):
+        self.cooldown_s = float(cooldown_s)
+        self.last_fired: dict[str, float] = {}
+        self.history: dict[str, deque] = {}          # enemy hero -> deque[(clock, distance)]
+        self.timers = load_timers(timers_path)
+
+    def _ready(self, key: str, clock: float) -> bool:
+        last = self.last_fired.get(key)
+        if last is not None and clock - last < self.cooldown_s:
+            return False
+        self.last_fired[key] = clock
+        return True
+
+    def on_table(self, clock: float, rows: list[dict]) -> list[dict]:
+        alerts: list[dict] = []
+        me = next((r for r in rows if r.get("hero") == HERO or r.get("player_id") == 0), None)
+        if me is None:
+            return alerts
+        pos = (me["x"], me["y"])
+        enemies = [r for r in rows if r.get("team") == "dire"]
+        allies = [r for r in rows if r.get("team") == "radiant" and r is not me]
+        # 1. the enemy mid unseen for 8 seconds
+        enemy_mid = next((r for r in enemies if r.get("lane") == "mid"), None)
+        if enemy_mid is None and enemies and not any("lane" in r for r in enemies):
+            # a real feed has no lane field: the enemy closest to the mid lane diagonal is taken as the mid
+            enemy_mid = min(enemies, key=lambda r: abs(r.get("x", 0) - r.get("y", 0)))
+        if enemy_mid is not None and not enemy_mid.get("visible", True):
+            unseen_s = float(enemy_mid.get("last_seen_s") or 0.0)
+            if unseen_s >= MISSING_S and self._ready("missing", clock):
+                alerts.append({"t": clock, "code": "missing", "text": f"{short(enemy_mid['hero'])} missing"})
+        # 2a. two or more enemies closing on him (distance falling over 3 s, inside 2,500)
+        closing = []
+        for r in enemies:
+            if not r.get("visible", True):
+                continue
+            d = _dist((r["x"], r["y"]), pos)
+            h = self.history.setdefault(r["hero"], deque(maxlen=CLOSING_WINDOW_S + 1))
+            h.append((clock, d))
+            if len(h) > CLOSING_WINDOW_S and d <= CLOSING_RANGE and h[0][1] - d >= CLOSING_DROP:
+                closing.append(r["hero"])
+        if len(closing) >= 2 and self._ready("back_closing", clock):
+            alerts.append({"t": clock, "code": "back_closing", "text": "back"})
+        # 2b. side-lane enemies unseen for 15 s while he stands on the enemy side of the river
+        if on_enemy_side_of_river(pos[0], pos[1]):
+            unseen_side = [r for r in enemies if r.get("lane") not in (None, "mid", "")
+                           and not r.get("visible", True) and float(r.get("last_seen_s") or 0.0) >= SIDE_UNSEEN_S]
+            if unseen_side and self._ready("back_side", clock):
+                alerts.append({"t": clock, "code": "back_side", "text": "back"})
+        # 3. an ally within 1,800 units has an enemy under 40% health in reach
+        for a in allies:
+            if not a.get("alive", True) or _dist((a["x"], a["y"]), pos) > ALLY_WITH:
+                continue
+            for e in enemies:
+                if not e.get("visible", True) or not e.get("alive", True):
+                    continue
+                hp_frac = (e.get("health") or 0) / max(1, e.get("max_health") or 1)
+                if hp_frac < LOW_ALLY_HP and _dist((a["x"], a["y"]), (e["x"], e["y"])) <= REACH:
+                    key = f"go_{a['hero']}_{e['hero']}"
+                    if self._ready(key, clock):
+                        alerts.append({"t": clock, "code": "go",
+                                       "text": f"go, {short(a['hero'])} has {short(e['hero'])} low"})
+        # 4. he is under 35% health with an enemy visible within 1,500 and no ally within 1,500
+        if me.get("alive", True) and (me.get("health") or 0) < LOW_OWN_HP * max(1, me.get("max_health") or 1):
+            enemy_near = any(e.get("visible", True) and _dist((e["x"], e["y"]), pos) <= ALLY_NEAR for e in enemies)
+            ally_near = any(a.get("alive", True) and _dist((a["x"], a["y"]), pos) <= ALLY_NEAR for a in allies)
+            if enemy_near and not ally_near and self._ready("back_low_hp", clock):
+                alerts.append({"t": clock, "code": "back_low_hp", "text": "back"})
+        # rune / timer detector: off until the times are confirmed in the game
+        if self.timers.get("enabled"):
+            for name, seconds in (self.timers.get("every_s") or {}).items():
+                if clock >= seconds and clock % int(seconds) == 0 and self._ready(f"timer_{name}", clock):
+                    alerts.append({"t": clock, "code": "timer", "text": f"{name} timer (UNVERIFIED)"})
+        return alerts
+
+    def who_is_ahead(self, rows: list[dict]) -> str:
+        """Detector 5: the scoreboard answer from the team table."""
+        rad = [r for r in rows if r.get("team") == "radiant"]
+        dire = [r for r in rows if r.get("team") == "dire"]
+        rw = sum(int(r.get("net_worth") or 0) for r in rad)
+        dw = sum(int(r.get("net_worth") or 0) for r in dire)
+        rk = sum(int(r.get("kills") or 0) for r in rad)
+        dk = sum(int(r.get("kills") or 0) for r in dire)
+        if abs(rw - dw) < 500:
+            lead = "even"
+        elif rw > dw:
+            lead = f"Radiant ahead by {rw - dw} gold"
+        else:
+            lead = f"Dire ahead by {dw - rw} gold"
+        most_dead = max(rows, key=lambda r: int(r.get("deaths") or 0)) if rows else None
+        extra = f"; most deaths: {short(most_dead['hero'])} ({most_dead.get('deaths')})" if most_dead and (most_dead.get("deaths") or 0) > 0 else ""
+        return f"{lead} (kills {rk}-{dk}){extra}"

@@ -56,7 +56,19 @@ def _extra_names(payload) -> list[str]:
 
 
 def allowed(payload) -> tuple[set[str], set[float]]:
-    return allowed_from(payload, extra_names=_extra_names(payload))
+    """Names and numbers a review may use: everything in the facts, plus the window's seconds (the
+    moment may be any clock time in the window) and the fact thresholds (1200, 1500)."""
+    strings, numbers = allowed_from(payload, extra_names=_extra_names(payload))
+    numbers |= {1200.0, 1500.0, 2500.0}
+    try:
+        wins = payload if isinstance(payload, list) else [payload]
+        for w in wins:
+            win = w.get("window") if isinstance(w, dict) else None
+            if win:
+                numbers |= set(range(int(win["start_s"]), int(win["end_s"]) + 1))
+    except Exception:  # noqa: BLE001
+        pass
+    return strings, numbers
 
 
 def parse_review(text: str) -> dict | None:
@@ -111,7 +123,7 @@ def validate_pattern(text: str, strings: set[str], numbers: set[float]) -> tuple
     return (len(bad) == 0), bad
 
 
-def _call(router, system: str, user: str, label: str, task_id: str | None, max_tokens: int = 900):
+def _call(router, system: str, user: str, label: str, task_id: str | None, max_tokens: int = 3000):
     t0 = time.perf_counter()
     res = router.call("strategy", [{"role": "system", "content": system}, {"role": "user", "content": user}],
                       task_id=task_id, label=label, max_tokens=max_tokens, reasoning_effort="low")
@@ -160,7 +172,7 @@ def review_match(router, windows: list[dict], *, task_id: str | None = None) -> 
     strings, numbers = allowed(payload)
     user = json.dumps(payload, default=str)[:7000]
     for attempt in (0, 1):
-        res, ms = _call(router, PATTERN_SYSTEM, user, "death pattern", task_id, max_tokens=500)
+        res, ms = _call(router, PATTERN_SYSTEM, user, "death pattern", task_id, max_tokens=2500)
         out["pattern_attempts"] = attempt + 1
         out["pattern_ms"] += ms
         out["pattern_tokens"] += (res.prompt_tokens or 0) + (res.completion_tokens or 0)
