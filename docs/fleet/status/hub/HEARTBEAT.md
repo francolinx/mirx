@@ -36,3 +36,4 @@
 - 2026-12-19 02:47 — loop 14: held-out 12/12 (7,773 tokens/task, median 4.37 s).
 - 2026-12-19 02:48 — N23: merged mac 82992fb + spark 8245b1e; answered mac #17 (Mac/Linux planner: copy absolute path exactly; finish as soon as saved file name shows).
 - 2026-12-19 02:53 — loop 15: tuning 59/59 (8,445 tokens/task, median 4.93 s; all six picture tasks pass).
+- 2026-12-19 02:56 — N23: full suite 319 passed / 229 skipped.
