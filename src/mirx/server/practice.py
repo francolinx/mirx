@@ -54,12 +54,13 @@ def initial_state() -> dict:
         # readable text in its structure.
         "phone": {
             "screen": "home",
-            "apps": ["Settings", "Messages", "Photos", "Clock"],
+            "apps": ["Settings", "Messages", "Photos", "Clock", "Reminders", "Calendar", "Weather", "Notes",
+                     "Mail", "Maps"],
             "settings": {"Wi-Fi": True, "Bluetooth": False, "Airplane mode": False, "Dark mode": False,
                          "Do not disturb": False, "Hotspot": False, "Location": True, "NFC": False,
                          "Sound": True, "Brightness": True, "Battery saver": False, "Auto-rotate": False},
             "messages": [
-                {"id": 1, "from": "Sam", "text": "Running late, see you at 6"},
+                {"id": 1, "from": "Sam", "text": "Running late, meet at 12 Oak Street"},
                 {"id": 2, "from": "Bank", "text": "Your statement is ready"},
                 {"id": 3, "from": "Ana", "text": "Lunch tomorrow?"},
                 {"id": 4, "from": "Tom", "text": "Got the files, thanks"},
@@ -68,6 +69,18 @@ def initial_state() -> dict:
                 {"id": 7, "from": "Mia", "text": "Happy birthday!"},
                 {"id": 8, "from": "Zoe", "text": "See you at the station"},
             ],
+            # P3: the phone chores practice set (Clock, Reminders, Calendar, Messages reply, Weather, Notes,
+            # Photos album, Mail unsubscribe, Maps directions)
+            "alarm": {"time": "07:00", "on": False},
+            "reminders": [], "events": [], "notes": [], "replies": [],
+            "reply_to": None, "reply_text": "",
+            "weather": {"city": "Springfield", "temp": "18 C", "condition": "Cloudy"},
+            "photo_selected": None, "albums": {"Favorites": [], "Holiday": []},
+            "mail": [{"id": 1, "from": "ShopMart", "subject": "Weekly deals"},
+                     {"id": 2, "from": "Newz", "subject": "Daily digest"},
+                     {"id": 3, "from": "Bank", "subject": "Statement ready"}],
+            "unsubscribe_pending": None, "unsubscribed": [],
+            "maps": {"destination": None},
         },
     }
 
@@ -287,6 +300,88 @@ def create_app() -> FastAPI:
                     if not any(m["id"] == mid for m in ph["messages"]):
                         raise HTTPException(404, "no such message")
                     ph["messages"] = [m for m in ph["messages"] if m["id"] != mid]
+                elif act == "set_alarm":
+                    t = str(body.get("time") or "")
+                    if t not in ("06:00", "06:30", "07:00", "07:30", "08:00"):
+                        raise HTTPException(400, f"no such alarm preset {t!r}")
+                    ph["alarm"] = {"time": t, "on": True}
+                elif act == "add_reminder":
+                    text = str(body.get("text") or "").strip()
+                    if text not in ("Call the dentist", "Buy milk", "Book a flight", "Water plants"):
+                        raise HTTPException(400, f"no such reminder preset {text!r}")
+                    ph["reminders"].append({"id": len(ph["reminders"]) + 1, "text": text, "done": False})
+                elif act == "toggle_reminder":
+                    rid = num(body.get("id"))
+                    for r in ph["reminders"]:
+                        if r["id"] == rid:
+                            r["done"] = not r["done"]
+                            break
+                    else:
+                        raise HTTPException(404, "no such reminder")
+                elif act == "add_event":
+                    title = str(body.get("title") or "").strip()
+                    if title not in ("Dentist 10:00", "Lunch with Ana 12:30", "Standup 9:00"):
+                        raise HTTPException(400, f"no such event preset {title!r}")
+                    ph["events"].append({"id": len(ph["events"]) + 1, "title": title})
+                elif act == "reply_start":
+                    mid = num(body.get("id"))
+                    msg = next((m for m in ph["messages"] if m["id"] == mid), None)
+                    if msg is None:
+                        raise HTTPException(404, "no such message")
+                    ph["reply_to"], ph["reply_text"], ph["screen"] = msg["from"], "", "reply"
+                elif act == "reply_text":
+                    text = str(body.get("text") or "").strip()
+                    if text not in ("Yes, see you then", "No thanks", "Call me later"):
+                        raise HTTPException(400, f"no such reply preset {text!r}")
+                    ph["reply_text"] = text
+                elif act == "send_reply":
+                    if not ph["reply_to"] or not ph["reply_text"]:
+                        raise HTTPException(400, "nothing to send: pick a message and a reply first")
+                    ph["replies"].append({"to": ph["reply_to"], "text": ph["reply_text"]})
+                    ph["reply_to"], ph["reply_text"], ph["screen"] = None, "", "messages"
+                elif act == "refresh_weather":
+                    ph["weather"]["condition"] = "Sunny"
+                    ph["weather"]["temp"] = "22 C"
+                elif act == "add_note":
+                    text = str(body.get("text") or "").strip()
+                    if text not in ("Milk, eggs, bread", "Ideas for demo", "Wifi code 1234"):
+                        raise HTTPException(400, f"no such note preset {text!r}")
+                    ph["notes"].append({"id": len(ph["notes"]) + 1, "text": text})
+                elif act == "select_photo":
+                    pid = num(body.get("id"))
+                    if not 1 <= pid <= 6:
+                        raise HTTPException(404, "no such photo")
+                    ph["photo_selected"] = None if ph["photo_selected"] == pid else pid
+                elif act == "add_to_album":
+                    album = str(body.get("album") or "")
+                    if album not in ph["albums"]:
+                        raise HTTPException(400, f"no such album {album!r}")
+                    if ph["photo_selected"] is None:
+                        raise HTTPException(400, "pick a photo first")
+                    if ph["photo_selected"] not in ph["albums"][album]:
+                        ph["albums"][album].append(ph["photo_selected"])
+                elif act == "unsubscribe":
+                    mid = num(body.get("id"))
+                    if not any(m["id"] == mid for m in ph["mail"]):
+                        raise HTTPException(404, "no such mail")
+                    ph["unsubscribe_pending"] = mid
+                elif act == "confirm_unsubscribe":
+                    if ph["unsubscribe_pending"] is None:
+                        raise HTTPException(400, "nothing to confirm")
+                    sender = next((m["from"] for m in ph["mail"] if m["id"] == ph["unsubscribe_pending"]), None)
+                    if sender:
+                        ph["unsubscribed"].append(sender)
+                        ph["mail"] = [m for m in ph["mail"] if m["id"] != ph["unsubscribe_pending"]]
+                    ph["unsubscribe_pending"] = None
+                elif act == "directions":
+                    import re as _re
+                    addr = None
+                    for m in ph["messages"]:
+                        hit = _re.search(r"\d+\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s+Street", m.get("text", ""))
+                        if hit:
+                            addr = hit.group(0)
+                            break
+                    ph["maps"]["destination"] = addr
                 else:
                     raise HTTPException(400, f"unknown phone action {act}")
             else:
@@ -566,7 +661,9 @@ PHONE_HTML = r"""<!doctype html>
 const W = 360, H = 720;
 const cv = document.getElementById("phone"), ctx = cv.getContext("2d");
 let S = null, scroll = 0, regions = [];
-const APPS = [["Settings", 60, 120], ["Messages", 200, 120], ["Photos", 60, 300], ["Clock", 200, 300]];
+const APPS = [["Settings", 60, 96], ["Messages", 200, 96], ["Photos", 60, 226], ["Clock", 200, 226],
+              ["Reminders", 60, 356], ["Calendar", 200, 356], ["Weather", 60, 486], ["Notes", 200, 486],
+              ["Mail", 60, 616], ["Maps", 200, 616]];
 function roundRect(x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
   ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
@@ -591,10 +688,31 @@ function drawIcon(name, cx, cy) {
     ctx.fillStyle = "#fef3c7"; ctx.beginPath(); ctx.arc(cx - 12, cy - 8, 6, 0, 7); ctx.fill();
     ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.moveTo(cx - 24, cy + 18); ctx.lineTo(cx - 4, cy - 4);
     ctx.lineTo(cx + 10, cy + 10); ctx.lineTo(cx + 18, cy + 2); ctx.lineTo(cx + 26, cy + 18); ctx.fill();
-  } else {
+  } else if (name === "Clock") {
     ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(cx, cy, 28, 0, 7); ctx.fill();
     ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 16);
     ctx.moveTo(cx, cy); ctx.lineTo(cx + 12, cy + 6); ctx.stroke();
+  } else if (name === "Reminders") {
+    ctx.fillStyle = "#a855f7"; roundRect(cx - 26, cy - 24, 52, 48, 10); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - 14, cy); ctx.lineTo(cx - 4, cy + 10);
+    ctx.lineTo(cx + 14, cy - 10); ctx.stroke();
+  } else if (name === "Calendar") {
+    ctx.fillStyle = "#ef4444"; roundRect(cx - 26, cy - 22, 52, 46, 8); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillRect(cx - 26, cy - 22, 52, 12);
+  } else if (name === "Weather") {
+    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(cx + 8, cy - 6, 14, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(cx - 8, cy + 8, 14, 0, 7); ctx.arc(cx + 6, cy + 4, 16, 0, 7); ctx.fill();
+  } else if (name === "Notes") {
+    ctx.fillStyle = "#fde68b"; roundRect(cx - 24, cy - 26, 48, 52, 6); ctx.fill();
+    ctx.fillStyle = "#a16207"; for (let i = 0; i < 3; i++) ctx.fillRect(cx - 16, cy - 14 + i * 12, 32, 3);
+  } else if (name === "Mail") {
+    ctx.fillStyle = "#38bdf8"; roundRect(cx - 28, cy - 20, 56, 40, 6); ctx.fill();
+    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 26, cy - 18); ctx.lineTo(cx, cy + 2);
+    ctx.lineTo(cx + 26, cy - 18); ctx.stroke();
+  } else {
+    ctx.fillStyle = "#22c55e"; roundRect(cx - 26, cy - 24, 52, 48, 8); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, 7); ctx.fill();
+    ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
   }
   ctx.restore();
 }
@@ -633,28 +751,116 @@ function drawMessages() {
     ctx.fillStyle = "#16213a"; roundRect(10, y + 4, W - 20, cardH - 8, 12); ctx.fill();
     ctx.fillStyle = "#93c5fd"; ctx.font = "bold 15px sans-serif"; ctx.fillText(m.from, 24, y + 30);
     ctx.fillStyle = "#e2e8f0"; ctx.font = "14px sans-serif"; ctx.fillText(String(m.text).slice(0, 22), 24, y + 56);
-    ctx.fillStyle = "#b91c1c"; roundRect(224, y + 14, 116, 68, 12); ctx.fill();
-    ctx.fillStyle = "#ffffff"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("Delete", 282, y + 54); ctx.textAlign = "left";
-    regions.push({x: 220, y: y - 4, w: 132, h: 96, target: "__delete:" + m.id});   // forgiving hit area around the button
+    ctx.fillStyle = "#2563eb"; roundRect(224, y + 14, 116, 32, 10); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Reply", 282, y + 35); ctx.textAlign = "left";
+    regions.push({x: 220, y: y + 8, w: 132, h: 42, target: "__reply:" + m.id});
+    ctx.fillStyle = "#b91c1c"; roundRect(224, y + 50, 116, 32, 10); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Delete", 282, y + 71); ctx.textAlign = "left";
+    regions.push({x: 220, y: y + 44, w: 132, h: 48, target: "__delete:" + m.id});   // forgiving hit area around the button
   });
+}
+function button(x, y, w, h, label, target, color) {
+  ctx.fillStyle = color || "#2563eb"; roundRect(x, y, w, h, 10); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(label, x + w / 2, y + h / 2 + 5); ctx.textAlign = "left";
+  regions.push({x: x - 4, y: y - 4, w: w + 8, h: h + 8, target});
+}
+function drawReply() {
+  ctx.fillStyle = "#93c5fd"; ctx.font = "bold 16px sans-serif"; ctx.fillText("Reply to " + (S.reply_to || ""), 20, 84);
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "15px sans-serif";
+  ctx.fillText("Draft: " + (S.reply_text || "(none)"), 20, 116);
+  const presets = ["Yes, see you then", "No thanks", "Call me later"];
+  presets.forEach((t, i) => button(30, 140 + i * 62, 300, 48, t, "__replytext:" + i, "#475569"));
+  button(30, 380, 300, 56, "Send", "__sendreply", "#16a34a");
+}
+function drawReminders() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "15px sans-serif";
+  const list = S.reminders;
+  if (!list.length) ctx.fillText("No reminders yet", 20, 84);
+  list.forEach((r, i) => {
+    const y = 68 + i * 46;
+    ctx.fillStyle = r.done ? "#22c55e" : "#475569"; ctx.fillRect(20, y, 24, 24);
+    ctx.fillStyle = "#e2e8f0"; ctx.fillText(r.text, 56, y + 19);
+    regions.push({x: 10, y: y - 6, w: 340, h: 40, target: "__remtoggle:" + r.id});
+  });
+  const presets = ["Call the dentist", "Buy milk", "Book a flight", "Water plants"];
+  presets.forEach((t, i) => button(30, 260 + i * 60, 300, 46, "+ " + t, "__remadd:" + i, "#7c3aed"));
+}
+function drawCalendar() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "15px sans-serif";
+  if (!S.events.length) ctx.fillText("No events yet", 20, 84);
+  S.events.forEach((e, i) => ctx.fillText(e.title, 24, 92 + i * 30));
+  const presets = ["Dentist 10:00", "Lunch with Ana 12:30", "Standup 9:00"];
+  presets.forEach((t, i) => button(30, 260 + i * 60, 300, 46, "+ " + t, "__eventadd:" + i, "#dc2626"));
+}
+function drawWeather() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 22px sans-serif"; ctx.fillText(S.weather.city, 24, 96);
+  ctx.font = "bold 44px sans-serif"; ctx.fillText(S.weather.temp, 24, 170);
+  ctx.font = "18px sans-serif"; ctx.fillText(S.weather.condition, 24, 210);
+  button(30, 260, 300, 52, "Refresh", "__refreshweather", "#0284c7");
+}
+function drawNotes() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "15px sans-serif";
+  if (!S.notes.length) ctx.fillText("No notes yet", 20, 84);
+  S.notes.forEach((n, i) => ctx.fillText(n.text, 24, 92 + i * 30));
+  const presets = ["Milk, eggs, bread", "Ideas for demo", "Wifi code 1234"];
+  presets.forEach((t, i) => button(30, 260 + i * 60, 300, 46, "+ " + t, "__noteadd:" + i, "#ca8a04"));
+}
+function drawMail() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "15px sans-serif";
+  if (S.unsubscribe_pending !== null) {
+    const m = S.mail.find(x => x.id === S.unsubscribe_pending);
+    ctx.fillText("Unsubscribe from " + (m ? m.from : "") + "?", 20, 90);
+    button(30, 140, 140, 52, "Confirm", "__confirmunsub", "#dc2626");
+    button(190, 140, 140, 52, "Cancel", "__home", "#475569");
+    return;
+  }
+  S.mail.forEach((m, i) => {
+    const y = 70 + i * 110;
+    ctx.fillStyle = "#16213a"; roundRect(10, y, W - 20, 100, 12); ctx.fill();
+    ctx.fillStyle = "#93c5fd"; ctx.font = "bold 15px sans-serif"; ctx.fillText(m.from, 24, y + 28);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "14px sans-serif"; ctx.fillText(m.subject, 24, y + 52);
+    button(210, y + 54, 130, 36, "Unsubscribe", "__unsub:" + m.id, "#475569");
+  });
+}
+function drawMaps() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 18px sans-serif";
+  ctx.fillText(S.maps.destination ? "To: " + S.maps.destination : "Where to?", 24, 96);
+  if (S.maps.destination) { ctx.font = "15px sans-serif"; ctx.fillText("Route ready, 12 min", 24, 128); }
+  button(30, 180, 300, 52, "Directions from message", "__directions", "#16a34a");
+}
+function drawClock() {
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 64px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("9:41", W / 2, 150); ctx.textAlign = "left";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("Alarm " + S.alarm.time + (S.alarm.on ? " ON" : " OFF"), 24, 196);
+  const presets = ["06:00", "06:30", "07:00", "07:30", "08:00"];
+  presets.forEach((t, i) => button(30, 230 + i * 62, 300, 48, "Set alarm " + t, "__alarm:" + t, "#475569"));
 }
 function drawPhotos() {
   const cols = ["#f59e0b", "#22c55e", "#38bdf8", "#ef4444", "#a855f7", "#14b8a6"];
   cols.forEach((c, i) => {
-    const x = 30 + (i % 3) * 105, y = 110 + Math.floor(i / 3) * 130;
+    const x = 30 + (i % 3) * 105, y = 96 + Math.floor(i / 3) * 140;
     ctx.fillStyle = c; roundRect(x, y, 90, 110, 10); ctx.fill();
+    if (S.photo_selected === i + 1) {
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; roundRect(x - 3, y - 3, 96, 116, 12); ctx.stroke();
+    }
+    regions.push({x, y, w: 90, h: 110, target: "__photo:" + (i + 1)});
   });
-}
-function drawClock() {
-  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 64px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("9:41", W / 2, 340); ctx.textAlign = "left";
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 15px sans-serif";
+  ctx.fillText("Favorites: " + S.albums.Favorites.length + "  Holiday: " + S.albums.Holiday.length, 20, 408);
+  button(30, 430, 300, 50, "Add to Favorites", "__album:Favorites", "#16a34a");
+  button(30, 492, 300, 50, "Add to Holiday", "__album:Holiday", "#475569");
 }
 function render() {
   regions = [];
   ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 14px sans-serif"; ctx.fillText("9:41", 14, 20);
-  const titles = {home: "Home", settings: "Settings", messages: "Messages", photos: "Photos", clock: "Clock"};
+  const titles = {home: "Home", settings: "Settings", messages: "Messages", photos: "Photos", clock: "Clock",
+                  reminders: "Reminders", calendar: "Calendar", weather: "Weather", notes: "Notes", mail: "Mail",
+                  maps: "Maps", reply: "Reply"};
   ctx.textAlign = "center"; ctx.fillText(titles[S.screen] || "", W / 2, 20); ctx.textAlign = "left";
   if (S.screen !== "home") {
     ctx.fillStyle = "#93c5fd"; ctx.font = "16px sans-serif"; ctx.fillText("< Back", 14, 50);
@@ -663,18 +869,45 @@ function render() {
   if (S.screen === "home") drawHome();
   else if (S.screen === "settings") drawSettings();
   else if (S.screen === "messages") drawMessages();
+  else if (S.screen === "reply") drawReply();
   else if (S.screen === "photos") drawPhotos();
   else if (S.screen === "clock") drawClock();
+  else if (S.screen === "reminders") drawReminders();
+  else if (S.screen === "calendar") drawCalendar();
+  else if (S.screen === "weather") drawWeather();
+  else if (S.screen === "notes") drawNotes();
+  else if (S.screen === "mail") drawMail();
+  else if (S.screen === "maps") drawMaps();
 }
 cv.addEventListener("click", (ev) => {
   const r = cv.getBoundingClientRect();
   const x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
   const hit = regions.find(g => x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h);
   if (!hit) return;
-  if (hit.target === "__home") post("home", {});
-  else if (hit.target.indexOf("__toggle:") === 0) post("toggle", {key: hit.target.slice(9)});
-  else if (hit.target.indexOf("__delete:") === 0) post("delete_message", {id: Number(hit.target.slice(9))});
-  else post("open", {target: hit.target});
+  const t = hit.target;
+  const ALARM = ["06:00", "06:30", "07:00", "07:30", "08:00"];
+  const REM = ["Call the dentist", "Buy milk", "Book a flight", "Water plants"];
+  const EVT = ["Dentist 10:00", "Lunch with Ana 12:30", "Standup 9:00"];
+  const NOTE = ["Milk, eggs, bread", "Ideas for demo", "Wifi code 1234"];
+  const REPLY = ["Yes, see you then", "No thanks", "Call me later"];
+  if (t === "__home") post("home", {});
+  else if (t.indexOf("__toggle:") === 0) post("toggle", {key: t.slice(9)});
+  else if (t.indexOf("__delete:") === 0) post("delete_message", {id: Number(t.slice(9))});
+  else if (t.indexOf("__reply:") === 0) post("reply_start", {id: Number(t.slice(8))});
+  else if (t.indexOf("__replytext:") === 0) post("reply_text", {text: REPLY[Number(t.slice(12))]});
+  else if (t === "__sendreply") post("send_reply", {});
+  else if (t.indexOf("__alarm:") === 0) post("set_alarm", {time: t.slice(8)});
+  else if (t.indexOf("__remadd:") === 0) post("add_reminder", {text: REM[Number(t.slice(9))]});
+  else if (t.indexOf("__remtoggle:") === 0) post("toggle_reminder", {id: Number(t.slice(12))});
+  else if (t.indexOf("__eventadd:") === 0) post("add_event", {title: EVT[Number(t.slice(11))]});
+  else if (t === "__refreshweather") post("refresh_weather", {});
+  else if (t.indexOf("__noteadd:") === 0) post("add_note", {text: NOTE[Number(t.slice(10))]});
+  else if (t.indexOf("__photo:") === 0) post("select_photo", {id: Number(t.slice(8))});
+  else if (t.indexOf("__album:") === 0) post("add_to_album", {album: t.slice(8)});
+  else if (t.indexOf("__unsub:") === 0) post("unsubscribe", {id: Number(t.slice(8))});
+  else if (t === "__confirmunsub") post("confirm_unsubscribe", {});
+  else if (t === "__directions") post("directions", {});
+  else post("open", {target: t});
 });
 cv.addEventListener("wheel", (ev) => { ev.preventDefault(); scroll += ev.deltaY > 0 ? 140 : -140; render(); }, {passive: false});
 load();
