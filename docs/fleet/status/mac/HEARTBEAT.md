@@ -13,3 +13,4 @@
 - 2026-12-19 00:41 EST — MLOOP29: Saturday kit offline tests (3), Retina scaling fix in first-contact; offline 345 passed.
 - 2026-12-19 00:43 EST — MLOOP30: first-action desktop 20/20 median 1395 ms p90 1642 ms with runner takeover active.
 - 2026-12-19 00:58 EST — MLOOP32: merged main 143f7e2; offline 367 passed, mac+conformance 129 passed. Suite WindowsAgent blocker (REQUESTS 11) still open.
+- 2026-12-19 00:53 EST — REQUESTS 12: NOTES say #8/#10 done but main 143f7e2 still has max_tokens=120, no picture_mode in suite, and the WindowsAgent UnboundLocalError; edits look uncommitted. Tuning/held-out still blocked.

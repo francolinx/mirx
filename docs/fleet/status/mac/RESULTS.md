@@ -538,7 +538,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   menu names are appended to the observation (submenu items stay out). 2 passed.
 - `docs/SETUP_MAC.md` test counts updated (345 offline; 124 mac+conformance; 5 real backend tests).
 
-## MLOOP32 — merge main 143f7e2; test counts (2026-12-19 00:50–00:58 EST)
+## MLOOP32 — merge main 143f7e2; test counts (2026-12-19 00:50–00:53 EST)
 
 - Merged `origin/main` at 143f7e2 (N12 draw in Paint, hub only). Tests: offline **367 passed, 129
   skipped, 21 deselected**; `tests/mac/ tests/conformance/` **129 passed** on the real Mac (hub added

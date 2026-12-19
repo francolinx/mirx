@@ -128,3 +128,12 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     (`getattr(agent_cls, "__name__", "") == "WindowsAgent"`) or import WindowsAgent at module top.
     Meanwhile Mac tuning/held-out cannot run; the Mac agent itself is unchanged (tests/mac +
     conformance 124 passed before this merge).
+
+12. **Status check for #8, #10 and #11 against main 143f7e2 (2026-12-19 00:53 EST).**
+    NOTES_FOR_MAC (00:40) says #8 (`screenshot._ask` max_tokens=900) and #10 (`suite.run_task_live`
+    builds `MacAgent(..., picture_mode="one_call" if observe == "image" else "controls")`) are done,
+    but at main 143f7e2 `src/mirx/agents/screenshot.py:190` still has `max_tokens=120` and
+    `src/mirx/evals/suite.py:368` still builds `MacAgent(router=router, observe=task.observe)` with no
+    picture_mode — and the `if agent_cls is WindowsAgent:` line added in d7323fb is still there
+    (UnboundLocalError for every Mac task, item 11). It looks like those edits were not committed to
+    main. Please commit them; Mac tuning/held-out stay blocked until then.
