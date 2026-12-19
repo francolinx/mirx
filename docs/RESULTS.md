@@ -13,7 +13,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Area | Latest measured result | Section |
 | --- | --- | --- |
 | Tuning suite, live `auto` (69 tasks: 53 text + 6 picture + 10 phone chores, Windows laptop) | eight runs on 19 Dec after the chores were added: **69/69 at 05:34** (7,201 tokens/task, median 4.31 s) and **69/69 at 06:18** (7,818 tokens/task, median 4.31 s), 68/69 at 06:33, 06:49 and 07:42 (p6 picture delete), 67/69 at 06:03 (t06, t53), 66/69 at 05:49 (two API timeouts fixed in router.py, both pass on rerun 3/3; picture send c4) and 66/69 at 05:11 (picture delete p3/p6, Mail unsubscribe c9); before the chores (59 tasks): six runs with **59/59 three times** (01:57, 02:53, 03:04), 58/59 at 01:25, 57/59 twice; 53/53 at LOOP31, 43, 45, 49 earlier | Task suite: tuning |
-| Held-out suite, never tuned on (Windows laptop) | **12/12 eight times on 19 Dec** (latest 06:38: 8,823 tokens/task, median 5.15 s; 05:39; 05:13; 02:58; 02:46; 02:06; 01:49; 01:27) and **11/12 twice at 06:06 and 06:21** (p8 both times: delete on the scrolled list, the two independent locates disagreed; text 10/10 throughout; not tuned on); 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
+| Held-out suite, never tuned on (Windows laptop) | **12/12 nine times on 19 Dec** (latest 06:58: 8,040 tokens/task, median 4.70 s;: 8,039.6-token median, 4.70 s; 06:38: 8,823 tokens/task, median 5.15 s; 05:39; 05:13; 02:58; 02:46; 02:06; 01:49; 01:27) and **11/12 twice at 06:06 and 06:21** (p8 both times: delete on the scrolled list, the two independent locates disagreed; text 10/10 throughout; not tuned on); 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
 | Skill replay and cost (53 tasks, Windows laptop) | 3,636 -> 647 tokens/task (-83%); $0.000542 -> $0.000125 list price per successful task; 52/53 planner-only -> 53/53 with replay | WP11 / WP12 / LOOP55 |
 | Live mode (changed frames stream to Nexus during tasks, newest only) | laptop: Practice Phone p1 in live mode PASS with 3 live frames (5,021 tokens, $0.004841); five-runner rehearsal browser tasks 2 live frames each; Spark S37/S38: 2 frames, $0.002239 desktop / 3,693 tokens $0.003652 through runner+dispatcher; Mac probe 1 frame 2,123 tokens $0.002155 | Picture mode on the Practice Phone / Spark results / Mac results |
 | Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 337 ms (p90 503) on the re-run at 02:14, 20/20, 20/20 prepares used, 0 wasted calls; earlier 319 ms (p90 527)** vs 880 ms (p90 962) without eager start; before eager start: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
@@ -156,30 +156,30 @@ Served models seen: `auto`, `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`. Tas
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-19 06:38:20. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-19 07:45:50. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 12 | 100% | 8823.2 | 5.15 | 75 | $0.003801 |
+| heldout | 12 | 12 | 100% | 8039.6 | 4.7 | 71 | $0.003868 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.045611 for all 12 tasks, failed ones included, divided by 12 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.046419 for all 12 tasks, failed ones included, divided by 12 successes. Practice Office / Notepad results.
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 6 | 10836 | 6.29 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 5 | 7048 | 5.32 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 3 | 3860 | 3.52 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 14 | 24424 | 10.66 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 5 | 7261 | 3.81 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 7 | 10310 | 5.31 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 7 | 8536 | 5.0 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h08 | pass | browser | instant | 0 | 0 | 1.02 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 1 | 1034 | 1.04 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h10 | pass | browser | planner | 12 | 22386 | 9.77 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 5 | 4022 | 4.58 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | pass | browser | planner | 10 | 6161 | 11.4 | deepseek-v4p1-flash-1214-ultrafast | repeated command loop |
+| h01 | pass | browser | planner | 8 | 11172 | 6.88 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 7 | 12535 | 4.88 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 6 | 10443 | 3.61 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 12 | 17216 | 10.32 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 6 | 8067 | 4.1 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 6 | 7895 | 4.51 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 6 | 8619 | 5.15 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 1 | 3179 | 1.03 | deepseek-v4p1-flash-1214-ultrafast | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 1 | 1093 | 1.04 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h10 | pass | browser | planner | 6 | 8113 | 3.56 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 4 | 2399 | 5.68 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | pass | browser | planner | 8 | 5744 | 9.13 | deepseek-v4p1-flash-1214-ultrafast |  |
 
 ---
 
