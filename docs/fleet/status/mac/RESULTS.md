@@ -1067,3 +1067,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   passed**; marked **155 passed**. Tuning **4/4** (median wall 4.45 s); held-out **2/2** (median wall
   12.41 s). Chores: **9/10** — c10 passed this run; c9 failed ("no ShopMart emails or phone"). Live
   desktop: 3 frames, 0 errors, 3 ledger rows.
+
+## MLOOP73 — cycle green; chores 9/10 (2026-12-19 04:10–04:15 EST)
+
+- No new main commits. Tests: offline **428 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 4.41 s); held-out **2/2** (median wall 8.43 s; tokens/task 9556); chores **9/10** (c10 fail).
