@@ -835,3 +835,19 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   at MLOOP57).
 - Tests: offline **399 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
   **135 passed** on the real Mac.
+
+## MLOOP59 — merge eb9ee3f (#16 answered); held-out x3: 1/2, 1/2, 2/2 (planner slips) (2026-12-19 02:41–02:46 EST)
+
+- Merged `origin/main` at eb9ee3f (N21): request #16 answered — `screenshot._ask` retries an
+  intermittent `not_found` once at the same size and once at half size while the deadline allows;
+  `LOCATE_SYSTEM` says a visible text label counts. Requests open: 0 (new #17 below).
+- Tests after merge: offline **400 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **135 passed** on the real Mac.
+- Stock CLI tuning: **4/4** (t54 8.25 s, t55 3.83 s, t56 3.70 s, t57 instant; tokens/task 4334.2;
+  median wall 3.77 s).
+- Stock CLI held-out (`--set heldout --only h11,h12 --no-write`) three runs in a row, 2026-12-19
+  02:43–02:46 EST: **1/2** (h11 9.49 s; h12 FAIL 24.72 s — file saved correctly, planner pressed
+  cmd+s 4 more times and `enter` and never said done), **1/2** (h11 FAIL 1.3 s — planner used a
+  relative path, refused by the guard as required; h12 8.42 s), **2/2** (h11 12.90 s, h12 8.30 s;
+  median wall 10.60 s). Both misses were planner slips, not Mac agent errors; written up as
+  REQUESTS.md #17.

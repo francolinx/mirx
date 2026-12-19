@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP58 (cmd+n polls for new window 667 -> 207-215 ms; tuning 4/4, held-out 2/2 median wall 8.46 s (h11 8.41 s, h12 8.51 s); tests 135 mac+conformance, 399 offline; request #16 open)
+last_commit: MLOOP59 (merged main eb9ee3f; #16 locate retry answered; tests 135 mac+conformance, 400 offline; tuning 4/4; held-out x3: 1/2, 1/2, 2/2, misses were planner slips -> request #17 open)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 399 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_offline: 400 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
 tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 135 passed (real Mac)
 ready_to_merge: yes
-requests_open: 1 (#16: screenshot.locate not_found retry, hub-owned; #1-#15 answered)
+requests_open: 1 (#17: planner slips on h11/h12, hub-owned; #1-#16 answered)
 
 # Mac builder status
 
@@ -72,7 +72,7 @@ requests_open: 1 (#16: screenshot.locate not_found retry, hub-owned; #1-#15 answ
   requests 1–15 answered (hub cleared the takeover watch before each task in e840869), #16 open
   (`screenshot.locate` intermittently returns `not_found` for visible targets — Practice Phone
   probe 33/33 at MLOOP47 -> 11/24 at MLOOP55, then 35/35 with 1 not_found at MLOOP56, so
-  intermittent model answers). State at MLOOP58 (2026-12-19 02:41 EST): cmd+n polls for the new
+  intermittent model answers). State at MLOOP59 (2026-12-19 02:46 EST): merged eb9ee3f; tests 135 mac+conformance, 400 offline; tuning 4/4; held-out x3 1/2, 1/2, 2/2 (h12 planner loop after a correct save; h11 relative path refused by guard) -> request #17. State at MLOOP58 (2026-12-19 02:41 EST): cmd+n polls for the new
   window (667 -> 207-215 ms); tuning 4/4, held-out 2/2 median wall 8.46 s (h11 8.41 s, h12
   8.51 s); tests 135 mac+conformance, 399 offline. State at MLOOP57 (2026-12-19 02:45 EST): merged aca250f; first
   action 20/20 median 1245.5 ms p90 1427 ms; TextEdit type 312 -> 15-44 ms; tests 135
