@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: see git log (machine/spark a0b3d39 at 18:05 EST: S-P2, S-P9, S-P10, P6 points 3/5/6/7, loop fixes)
+last_commit: see git log (machine/spark 325468c at 18:15 EST: merged origin/main d2ea290 H17-H19; hub owns P6 points 3/4/5/6/7 on main; Spark keeps S-P2, S-P9, S-P10 kit, Linux focus retry, bridge max_tokens 8000)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 482 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 17:41 EST, after P6 point 6)
+tests_offline: 483 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 18:16 EST, after merging origin/main d2ea290)
 tests_marked: dota/lua/clips/first-contact/team-feed set 51 passed after H16 merge; tests/linux/test_dota_clips.py 8 passed
 ready_to_merge: yes
-requests_open: 1 (REQUESTS #11: hub test_dota_item_coach.py one assertion updated for P6 point 6)
+requests_open: 0 (#10 and #11 answered by hub 032d920; P6 point 6 superseded by hub code on main)
 
 ## Needs Franco
 
@@ -371,23 +371,23 @@ Saturday checkpoints (in this order):
 
 ## Resume note
 
-Resumed 2026-12-19 17:11 EST after the 08:00 overnight stop (system clock); merged origin/main
-(b2ba832), then merged main H16 (1c1cbe1). Branch machine/spark at d6a734e (18:08 EST):
-- S-P2 Lua team feed, S-P9 recording + clips/reel, S-P10 first-contact lines + replay tick prep:
-  DONE (17:28-17:42).
-- P6 point 6 item coach (build order a phase from sampled games, next-item/component tips with
-  cause/builds-into/repeat checks, opponent >= 3 games, live.py wired): DONE 17:38, 7 item calls
-  in 15 min, 4/12 rejected, 2 silent, median 853-889 ms; tests 15 passed.
-- P6 point 3 death review wording: prompt now names Town Portal Scroll / Waveform and requires
-  moment as mm:ss; 10 runs **40/40 accepted** (was 36/40), pattern 10/10, median 1.9-3.0 s a review.
-- P6 point 5 watcher: fixture missing (1:48) and go (2:30) moments verified, nothing while dead;
-  explain lines no longer carry coordinates (payload stripped, prompt, test): 9/9 accepted, median
-  988 ms.
-- P6 point 7 docs: DOTA_COACH.md and SETUP_DOTA.md updated (what exists vs simulator only).
-- Loop: bridge strategy max_tokens 4000 -> 8000 (10x cycle 19/19 valid, 0 fallbacks, 451/451
-  answered, median 1,450 ms); LinuxAgent._focus_owned bounded grabFocus retries (heldout 2/2 twice);
-  first-contact success line "All checks PASS"; full offline suite 483 passed / 166 skipped.
-- Open: dota_live_replay.py rerun in progress (log runs/live_replay_p6.log) to confirm the P7 live
-  routes still pass with the new item coach and death prompt. Steam is open on the desktop (Steam
-  Settings active, Franco's session) so Linux desktop tests that launch gedit are paused.
+Resumed 2026-12-19 17:11 EST after the 08:00 overnight stop (system clock). Merged origin/main
+twice: H16 (1c1cbe1) and d2ea290 (hub H17-H19: own death-review worker queue; hub's P6 points
+3/5/6/4/7 on main; answers #10/#11). Branch machine/spark at 325468c (18:15 EST):
+- Spark-owned work merged on main: S-P2 Lua team feed, S-P9 recording + clips/reel + proof, S-P10
+  first-contact lines + replay tick prep, P6 point 6 item coach (superseded by hub's version on
+  main; do not re-apply), P6 point 3 wording (superseded; hub's 40/40 accepted), P6 point 5
+  watcher moments (superseded; hub's missing 568 / go 620 on fixture).
+- Still Spark-only on this branch: LinuxAgent._focus_owned bounded grabFocus retries (heldout 2/2
+  twice); bridge strategy max_tokens 4000 -> 8000 (10x cycle 19/19 valid, 0 fallbacks, 451/451
+  answered); first-contact success line "All checks PASS"; watcher explain payload strips x/y
+  (main's wording_problems also rejects coordinates); tests/linux/test_dota_watcher_p6.py.
+- Merge conflict: only src/mirx/dota/watcher.py; kept main's EXPLAIN_SYSTEM + wording_problems
+  and our coordinate-free payload (DECISIONS).
+- Full offline suite 483 passed / 166 skipped on the merged tree (18:16 EST).
+- Open: live replay rerun on the merged tree in progress (runs/live_replay_merged.log). Steam is
+  open on the desktop (Steam Settings active, Franco's session) so gedit-launching Linux desktop
+  tests are paused; last held-out run 2/2 twice at 17:52-17:56.
+- Hub note: nothing left for the Spark in P6; next is the real game: `dota_install.py --apply`,
+  `dota_start.py`, `dota_first_contact.py`, two-minute death test, paste first_post.json.
 Never start Steam or Dota; never drive the game. Results in RESULTS.md, heartbeat in HEARTBEAT.md.

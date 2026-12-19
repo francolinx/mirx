@@ -100,3 +100,4 @@
 - 2026-12-19 18:10 — P6 point 5 watcher explain fix: x/y/last_x/last_y removed from the explain payload + prompt says no coordinates; rerun 9/9 accepted, median 988 ms, no coordinates in lines; new test_dota_watcher_p6.py 2 passed.
 - 2026-12-19 18:08 — full offline suite 483 passed, 166 skipped (MIRX_LUA=lua5.1); docstrings and status test counts corrected.
 - 2026-12-19 18:12 — P7 live replay rerun PASS with P6 changes: 20x 3 runs 901 lines/4 windows/4-of-4 accepted each (/gsi median 4.5-4.6 ms, worst 167-188 ms); real-speed first 5 min 1/1, death 4:10 -> card 15.8 s; no-feed 4/4 with not-available line and no traceback; mirrored Dire 4/4 zones flipped.
+- 2026-12-19 18:16 — merged origin/main d2ea290 (hub H17-H19: own death-review worker queue, P6 points 3/5/6/4/7 on main, docs/RESULTS, answers #10/#11); only watcher.py conflicted: kept main wording rules + our coordinate-free payload; full suite 483 passed, 166 skipped.

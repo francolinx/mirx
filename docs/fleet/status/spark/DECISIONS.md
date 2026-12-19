@@ -44,3 +44,4 @@ One line per choice made without asking: date and time, what, why.
 - 2026-12-19 17:56 — LinuxAgent._focus_owned retries grabFocus 4 times x 1 s bounded wait (another app holding focus delayed window activation once); linux offline tests 44 passed.
 - 2026-12-19 18:05 — Steam is running on the desktop with its Settings window active (Franco's session); Linux desktop tasks that launch gedit are paused to avoid disturbing it. Live replay runs in-process (TestClient), not on port 8780.
 - 2026-12-19 18:10 — watcher.explain_alert strips coordinates from the facts sent to auto and forbids them in the prompt (P6 point 5: no coordinates in a sentence); validator unchanged, so invented coordinates are rejected.
+- 2026-12-19 18:17 — merge origin/main d2ea290: only watcher.py conflicted; kept main's wording rules + our coordinate-free payload (per CONTRACT: hub-owned code kept, Spark-only fixes kept); full suite 483 passed.
