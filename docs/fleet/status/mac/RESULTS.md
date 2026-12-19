@@ -1046,3 +1046,11 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Tests: `tests/mac/ tests/conformance/` **155 passed**. Stock CLI tuning **4/4** (t56 3.16 s,
   t55 4.47 s, t54 8.18 s; tokens/task 4757.2; median wall 3.81 s); held-out **2/2** (median wall
   10.38 s; tokens/task 11885).
+
+## MLOOP70 — merge c277eb0; cycle green; chores 9/10 (2026-12-19 03:51–03:56 EST)
+
+- Merged `origin/main` at c277eb0 (P1 intro gallery). Tests: offline **427 passed, 129 skipped, 22
+  deselected**; `tests/mac/ tests/conformance/` **155 passed**. Tuning **4/4** (median wall 3.92 s;
+  tokens/task 4964.5); held-out **2/2** (median wall 10.71 s; tokens/task 12092).
+- `scripts/phone_chores.py --runs 1`: **9/10** (c1-c9 passed; c10 FAIL 13.53 s, 10 calls — hub
+  task/planner, REQUESTS #21).
