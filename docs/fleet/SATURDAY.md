@@ -6,7 +6,7 @@ Expect the first try of each checkpoint to fail on something small. Each one is 
 
 | When | Checkpoint | Machine | Needs from Franco |
 | --- | --- | --- | --- |
-| 8:00 AM | Builders stop. Morning report | all | Read it |
+| 8:00 AM | Builders stop. Morning report | all | Read it; **choose the intro picture** from `docs/figures/intro/` (picture and film, two runs each); **choose three phone chores** from the ten `phone-chore` tasks |
 | about 8:30 AM | **1. Dota against bots (the first test)** | Spark | Steam, the launch option, the install command, a local lobby |
 | about 11:00 AM | **2. The phone** | Mac | His iPhone, the Apple Account choice, the typed phrase |
 | about 1:30 PM | **3. Real apps, the fleet, the real microphone** | laptop, then all | Tailscale Serve, tokens by hand, his voice |
@@ -15,13 +15,17 @@ Expect the first try of each checkpoint to fail on something small. Each one is 
 
 ## Checkpoint 1. Dota against bots (Spark)
 
-Franco does, from `docs/SETUP_DOTA.md`:
+Franco does, from `docs/DOTA_DEMO_PLAN.md` section 6 (in order):
 
-1. Stops the night launcher (Ctrl+C in its terminal).
-2. Adds `-gamestateintegration` to Dota's launch options in Steam.
-3. Runs `.venv/bin/python scripts/linux/dota_install.py --apply`, then `.venv/bin/python scripts/linux/dota_start.py`, and opens the coach page.
-4. In Dota: Play, Custom Lobby, Create, Edit: Server Location "Local Host", "Fill empty slots with bots", both teams "Local Dev Script". Starts the game.
-5. Runs `.venv/bin/python scripts/linux/dota_first_contact.py`.
+1. Stop the Spark's night launcher with Ctrl+C. Read the Needs Franco list at the top of the Spark's status file.
+2. In Steam, Dota's launch options: add `-gamestateintegration`. Then `.venv/bin/python scripts/linux/dota_install.py --apply` (from `docs/SETUP_DOTA.md`).
+3. In the Spark's `.env`: `DOTA_ACCOUNT_ID=` followed by the number on your Dota profile. In Dota's settings, turn on "Expose Public Match Data".
+4. Run `.venv/bin/python scripts/linux/dota_start.py` and open the coach page; start the screen recorder.
+5. In Dota: Play, Custom Lobby, Create, Edit: Server Location "Local Host", "Fill empty slots with bots", both teams "Local Dev Script". Pick Morphling and go mid. Start the game.
+6. Run `.venv/bin/python scripts/linux/dota_first_contact.py` — each line says PASS or FAIL; the team feed lines tell us whether the bots can see for us.
+7. Two-minute death test: walk under their tower once; the death card must appear.
+8. Play to 15 minutes. Stop the recorder. Open `/deaths`.
+9. Decide whether Mirx may send keys to Dota while a replay plays, for clips of public matches. Until then, clips come from our own recording.
 
 Pass:
 
