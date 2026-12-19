@@ -1894,3 +1894,24 @@ Command: `.venv\Scripts\python.exe scripts/linux/dota_watcher_demo.py` on the Wi
 | 12:25 | back_closing | back | yes | 939 | 1857 | 0.000863 | deepseek-v4p1-flash-1214-ultrafast | Lina and Sven at 1453,1273 are near your 1393,1393; back off now. |
 
 Alerts fired on the fixture: 5; explain accepted 5/5; median explain delay 939 ms; the alert line itself is in the same second (0 ms: computed in code from the team table). Who is ahead: Dire ahead by 821 gold (kills 0-1); most deaths: Morphling (1) (5:00); Dire ahead by 2765 gold (kills 0-2); most deaths: Morphling (2) (10:00); Dire ahead by 4713 gold (kills 0-4); most deaths: Morphling (4) (14:00).
+
+---
+
+# Deaths review (P5, built on the laptop for the Spark, simulator only)
+
+Command: `.venv\Scripts\python.exe scripts/linux/dota_deaths_demo.py --runs 10` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted Morphling mid match from `tests/linux/fixtures/dota/morphling_mid.json` (S-P1; 15 minutes, 5 scripted deaths, 12:00 and 12:40 share one window -> 4 windows). Facts are computed in code from the per-second samples and the team feed (S-P4; zone table approximate). One `auto` call per window (kind strategy) plus one pattern call; every answer is checked by validator.py against the facts; a rejected review is retried once, then shown as 'no review (rejected)'. Cost is list price from config/prices.toml.
+
+| Run | Windows | Reviews accepted | Rejected | Pattern accepted | Median ms a review | Max ms | Wall s | Tokens | Cost (list) | Served model |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 4 | 3 | 1 | yes | 3732 | 5079 | 16.1 | 26655 | 0.014087 | deepseek-v4p1-flash-1214-ultrafast |
+| 2 | 4 | 3 | 1 | yes | 2787 | 5377 | 13.9 | 25022 | 0.012049 | deepseek-v4p1-flash-1214-ultrafast |
+| 3 | 4 | 3 | 1 | yes | 3125 | 4337 | 13.2 | 24127 | 0.010631 | deepseek-v4p1-flash-1214-ultrafast |
+| 4 | 4 | 3 | 1 | yes | 2226 | 3856 | 11.3 | 19869 | 0.009083 | deepseek-v4p1-flash-1214-ultrafast |
+| 5 | 4 | 3 | 1 | yes | 2779 | 4290 | 12.8 | 24380 | 0.011773 | deepseek-v4p1-flash-1214-ultrafast |
+| 6 | 4 | 3 | 1 | yes | 2579 | 3242 | 11.5 | 20288 | 0.01048 | deepseek-v4p1-flash-1214-ultrafast |
+| 7 | 4 | 3 | 1 | yes | 2174 | 3780 | 11.0 | 19933 | 0.00916 | deepseek-v4p1-flash-1214-ultrafast |
+| 8 | 4 | 4 | 0 | yes | 2167 | 3623 | 11.0 | 19465 | 0.009447 | deepseek-v4p1-flash-1214-ultrafast |
+| 9 | 4 | 4 | 0 | yes | 1874 | 4602 | 11.2 | 19934 | 0.009161 | deepseek-v4p1-flash-1214-ultrafast |
+| 10 | 4 | 3 | 1 | yes | 2829 | 5094 | 13.6 | 25109 | 0.011809 | deepseek-v4p1-flash-1214-ultrafast |
+
+Totals over 10 runs: reviews accepted 32/40, rejected 8; pattern accepted 10/10. Page picture: `docs/figures/dota_deaths_page.png`.

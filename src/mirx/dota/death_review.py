@@ -41,7 +41,9 @@ def clock(sec: int | float) -> str:
 
 def _extra_names(payload) -> list[str]:
     """Display names for heroes and items found in the facts (so a review may say Lina, not only lina)."""
-    names: list[str] = ["Morphling", "Lina", "Sven", "Mirana", "Juggernaut", "Crystal Maiden", "Axe", "Lion"]
+    names: list[str] = ["Morphling", "Lina", "Sven", "Mirana", "Juggernaut", "Crystal Maiden", "Axe", "Lion",
+                        "Town Portal Scroll", "Tango", "Iron Branch", "Bottle", "Power Treads", "Magic Wand",
+                        "Dragon Lance", "Waveform", "Adaptive Strike", "Morph", "Attribute Shift"]
     names += [z.title() for z in ZONES] + ["river", "own side of mid", "enemy side of mid", "side lane", "jungle"]
     items, heroes = _coach._tables()
     text = json.dumps(payload, default=str).lower()
