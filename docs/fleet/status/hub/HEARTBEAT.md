@@ -39,3 +39,5 @@
 - 2026-12-19 02:56 — N23: full suite 319 passed / 229 skipped.
 - 2026-12-19 02:57 — N24: merged mac 4c451ab + spark 69cd5e4 (status/results only); no open machine requests.
 - 2026-12-19 02:59 — loop 16: held-out 12/12 (9,384 tokens/task, median 5.40 s).
+- 2026-12-19 03:05 — loop 17: tuning 59/59 at 03:04 (8,548 tokens/task, median 4.64 s); 59/59 three of six runs tonight.
+- 2026-12-19 03:07 — P0: Franco's 3 AM orders committed and pushed as they are (DOTA_DEMO_PLAN.md, OVERNIGHT_HUB/MAC/SPARK.md, notes to Mac and Spark). Starting P1.

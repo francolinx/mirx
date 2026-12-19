@@ -4,6 +4,13 @@ Read `docs/fleet/OVERNIGHT.md` first. You own what `docs/fleet/CONTRACT.md` says
 
 At the start of every package: fetch and merge `origin/main`, read `NOTES_FOR_MAC.md`.
 
+**Changed Saturday 3:10 AM: new orders from Franco. Read these four points, then start M-P1 now. M-P1 to M-P3 (below M-N08) come before the loop.**
+
+1. Franco said at about 2:40 AM: Mirx should be able to use **any app on the phone**, and the phone part of the demo should be **chores he has to do on the phone but puts off**. He has not chosen them yet. Your job is to have the ability and a menu of ten rehearsed chores ready for him at checkpoint 2.
+2. **Read this file again before each package and each loop cycle.** Franco may add more.
+3. **Take the time from the system clock** (`date`) whenever you write a time or decide whether to stop. Never estimate it. The stop time is 08:00 by that clock.
+4. What has not moved: nothing tonight touches iPhone Mirroring; the phone lane runs only with Franco present and the typed phrase; every phone action asks for approval; banking, wallet, password and payment apps stay refused. "Any app" means any app outside that list.
+
 Saturday's checkpoint for this machine is the phone: Franco's own iPhone, through iPhone Mirroring, with him at the keyboard. Nothing tonight touches iPhone Mirroring. Everything is proven on windows you launch yourself.
 
 ## What is known about iPhone Mirroring (from `docs/ECOSYSTEM.md`)
@@ -56,6 +63,31 @@ Delete the seven stray probe files you created in `~/Documents` (only the ones l
 
 Twenty runs of the Mac desktop tasks: median and p90 to first action, with the success rate, next to today's 1,292 ms.
 
+## Franco's 3 AM orders: any app on the phone, and the chores
+
+## M-P1. Moving around any app (60 minutes)
+
+- `open "<name>"` already opens any app that is not refused. Add what a real app needs after that, on the phone surface, with the hardware-level events from M-N01 and only inside the owned window: `scroll up` and `scroll down` (a swipe), `drag <from> <to>` (the hub's verb), and going back (a swipe from the left edge). Each goes through the gate and each asks, like every phone action.
+- Refusal tests first: a start or end point outside the window, a window that is not owned, not the front app.
+- Proof without the phone: your own test window records what it received. Twenty swipes: did the content move the right way and how far, median milliseconds.
+- With the picture lane: on the Practice Phone page, open a list, scroll to an item that starts off screen, and tap it. Ten runs: successes and seconds.
+
+## M-P2. Typing on the phone, built and switched off (60 minutes)
+
+Chores need text (a reply, a reminder, an event name). Tonight's reading was that `type` stays refused on the phone, and it does by default.
+
+- A switch `--allow-phone-typing`, off, that needs its own typed phrase on top of the phone phrase. With it on, `type "<text>"` on the phone shows the exact text and waits for approval before a single key is sent.
+- Refused before any key, switch or no switch: text longer than 200 characters; anything but letters, digits, spaces and ordinary punctuation; and any screen that looks like a password, passcode, card number or verification-code field. Ask that last question with one picture call that answers yes, no or unsure, and treat everything but a clear no as a refusal.
+- `send`, `pay` and `delete` stay risky verbs: a chore that ends in sending stops at the Send button and asks.
+- Tests for every refusal. Prove key delivery on your own test window.
+- If the switch needs a line in the hub's policy file, ask for it in `REQUESTS.md` and keep a local table until it answers.
+
+## M-P3. The chore menu (60 minutes)
+
+- The hub is adding ten practice chores to the Practice Phone (package P3 in its file). When they are on main, run all ten through your picture lane, three runs each: successes, seconds, model calls. Until then, write the ten as tasks in `tasks_mac.py` against the Practice Phone pages that exist.
+- In `docs/IPHONE_MIRRORING.md`, add the menu for checkpoint 2: the ten chores in plain words, what Mirx does in each, where it stops to ask, and how each looked in rehearsal. Franco picks three. The real phone is used only with him there.
+- Update `scripts/mac/iphone_first_contact.py`: after the existing checks, one approved swipe that moves a list, and `open "<name>"` for an app Franco names when he runs it.
+
 ## After the list
 
-Repeat until 08:00, each cycle ending in a commit: run `tests/mac/` and `tests/conformance/`, then the Mac tuning and held-out tasks; fix the worst failure or the slowest step; re-measure; update `RESULTS.md`.
+Repeat until 08:00 by the system clock, each cycle ending in a commit. Read this file again first. Then run `tests/mac/` and `tests/conformance/`, the Mac tuning and held-out tasks and the ten chores; fix the worst failure or the slowest step; re-measure; update `RESULTS.md`. A cycle that only repeats a passing run does not count.

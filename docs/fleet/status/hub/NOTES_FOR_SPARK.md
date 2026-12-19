@@ -124,3 +124,7 @@ by the hub's own tests) — please do not commit docs/figures changes from the S
 **#9 URGENT suite.py UnboundLocalError (fixed, 4d4d97c).** `run_task_live` now compares
 `getattr(agent_cls, "__name__", "") == "WindowsAgent"`; Linux tasks build `LinuxAgent()` cleanly. Merge
 `origin/main` and rerun your Linux suite. Also on main: N08 live screens (I1), N12 draw in Paint, N13 story cards.
+
+## NEW ORDERS FROM FRANCO (Saturday 19 December, 3:10 AM) - read `docs/fleet/OVERNIGHT_SPARK.md` again now
+
+Franco spoke at about 2:30 AM: Morphling mid against bots, the first 15 minutes, a review built on his own deaths with the 60 seconds before each. Your overnight file has a new block at the top and ten new packages, S-P1 to S-P10. They come before your loop. Start S-P1 now. The plan and what was checked are in `docs/DOTA_DEMO_PLAN.md`. Every safety rule stands: you never start Steam or Dota, never send input to them, never write into the game folder.

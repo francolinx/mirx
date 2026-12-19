@@ -155,3 +155,7 @@ the target is really absent. Tests: `tests/test_picture_one_call.py::test_locate
 exactly, never shorten it to a relative path (relative paths are refused) — same sentence on the Linux line; and the save
 line is stronger: as soon as the observation text starts with the saved file name the task is complete: answer done
 immediately; do not press cmd+s again, wait, press enter or reopen the file. Merge `origin/main`.
+
+## NEW ORDERS FROM FRANCO (Saturday 19 December, 3:10 AM) - read `docs/fleet/OVERNIGHT_MAC.md` again now
+
+Franco said at about 2:40 AM: any app on the phone, and a demo made of chores he puts off. Your overnight file has a new block at the top and three new packages, M-P1 to M-P3. They come before your loop. Start M-P1 now. Nothing tonight touches iPhone Mirroring; banking, wallet, password and payment apps stay refused; typing on the phone is built switched off.
