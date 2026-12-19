@@ -71,3 +71,4 @@
 - 2026-12-19 06:36 — loop: merged mac b88970e (status/results only); final full test run green.
 - 2026-12-19 06:36 — loop: merged mac b88970e; full suite 367 passed / 249 skipped (figures refreshed).
 - 2026-12-19 06:39 — loop: held-out 12/12 at 06:38 (8,823 tokens/task, median 5.15 s); eight 12/12 and two 11/12 tonight.
+- 2026-12-19 06:39 — loop: merged mac 01d7253 (MLOOP100). Spark branch has had no commit since SLOOP81 (03:09) and never merged the 3 AM orders; the hub took the P5 packages, so nothing waits on it; flag for Franco.
