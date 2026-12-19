@@ -989,3 +989,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Cycle 18:48 EST on merged main: 10x match cycle run 7: 451/451 answered (median 5.7 ms), 19
   decisions (valid 19, fallbacks 0), 4 distinct intents (9 changes), decision latency median
   1,310 ms / max 5,048 ms, 50,169 tokens, $0.023279 (list).
+- Third 10-run death review on merged main (18:49 EST, `dota_deaths_demo.py --runs 10 --no-write`,
+  live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (three sessions on merged
+  main: 120/120 accepted).
