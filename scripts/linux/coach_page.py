@@ -327,6 +327,19 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
     def page():
         return PAGE
 
+    @app.get("/deaths", response_class=HTMLResponse)
+    def deaths_page():
+        """S-P5: the death cards of the newest match that has deaths (written by dota_deaths_demo.py)."""
+        from mirx.dota import death_page as _dp
+        root = Path(__file__).resolve().parents[2] / "runs" / "dota"
+        pages = sorted(root.glob("*/deaths.html"), key=lambda p: p.stat().st_mtime, reverse=True) if root.exists() else []
+        if pages:
+            return HTMLResponse(pages[0].read_text(encoding="utf-8"))
+        return HTMLResponse(f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title>"
+                            f"<style>{_dp.STYLE}</style></head><body><main><h1>Deaths</h1><p>No death review yet: "
+                            f"run scripts/linux/dota_deaths_demo.py on the fixture, or play a match with the coach page.</p>"
+                            f"</main></body></html>")
+
     return app
 
 

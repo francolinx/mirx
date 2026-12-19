@@ -118,6 +118,9 @@ def validate_text(text: str, strings: set[str], numbers: set[float]) -> tuple[bo
         val = float(m.group(0))
         if val in numbers:
             continue
+        # a percentage of a fraction that is in the facts ("35%" for 0.35)
+        if stripped[m.end():m.end() + 1] == "%" and any(abs(val / 100.0 - n) <= 0.005 for n in numbers):
+            continue
         # small ordinal/list numbers and percentages of allowed values are tolerated only if exact
         if not any(abs(val - n) <= 1e-9 or (n != 0 and abs(val - n) / abs(n) < 1e-6) for n in numbers):
             bad.append(m.group(0))
