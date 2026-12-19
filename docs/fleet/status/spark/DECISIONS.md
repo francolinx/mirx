@@ -41,3 +41,4 @@ One line per choice made without asking: date and time, what, why.
 - 2026-12-19 17:38 — P6 point 6: build orders from sampled games (early Power Treads 59/60 ...), ItemTipTracker + validator cause/builds-into/repeat rules, opponent threshold 3 games, live.py wired; updated one hub test assertion (REQUESTS #11); 15 item-coach tests passed.
 - 2026-12-19 17:52 — Death review prompt: require display name Town Portal Scroll (not Teleport), Waveform (not Waveformed), moment as mm:ss; validator untouched; 40/40 accepted.
 - 2026-12-19 17:55 — bridge.py strategy max_tokens 4000 -> 8000 because reasoning replies occasionally filled 4000 tokens and returned an empty intent (2 fallbacks in the 10x cycle); rerun 0 fallbacks.
+- 2026-12-19 17:56 — LinuxAgent._focus_owned retries grabFocus 4 times x 1 s bounded wait (another app holding focus delayed window activation once); linux offline tests 44 passed.
