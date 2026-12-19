@@ -302,13 +302,21 @@ class CardPlanner:
                     yield f'done "cannot: refused a line ({reason})"'
                     return
                 self.lines_yielded += 1
-                if line != "done":
-                    self.plan.append(line)
-                yield line
                 if line == "done":
+                    if self.parser.strokes == 0:
+                        self.refused = "the plan had no strokes"
+                        yield 'done "cannot: the plan had no strokes"'
+                        return
+                    yield line
                     return
+                self.plan.append(line)
+                yield line
             if not self.refused and not self.stopped:
-                yield "done"
+                if self.parser.strokes == 0:
+                    self.refused = "the plan had no strokes"
+                    yield 'done "cannot: the plan had no strokes"'
+                else:
+                    yield "done"
         except Exception as exc:  # noqa: BLE001
             self.refused = f"{type(exc).__name__}: {exc}"
             yield f'done "cannot: the card plan failed ({type(exc).__name__})"'

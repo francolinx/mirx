@@ -29,6 +29,20 @@ from mirx.router import Router  # noqa: E402
 from mirx.story import CardDeck, CardPlanner, load_sheet, stamp_line  # noqa: E402
 
 
+def close_own_paint() -> None:
+    """Paint is single-instance: a leftover window of ours (titled canvas_*) would swallow the next
+    launch as a new tab and no new window would appear. Close only our own canvas_* windows."""
+    from mirx.agents.windows import _enum_visible, _user32
+    for w in _enum_visible():
+        if w["class"] == "MSPaintApp" and (w["title"] or "").lower().startswith("canvas_"):
+            _user32.PostMessageW(w["hwnd"], 0x0010, 0, 0)       # WM_CLOSE
+    for _ in range(30):
+        if not any(w["class"] == "MSPaintApp" and (w["title"] or "").lower().startswith("canvas_")
+                   for w in _enum_visible()):
+            return
+        time.sleep(0.1)
+
+
 def place_right_third(hwnd: int) -> None:
     """Fixed size in the right third of the screen so a screen recorder can frame it."""
     sw, sh = ctypes.windll.user32.GetSystemMetrics(0), ctypes.windll.user32.GetSystemMetrics(1)
@@ -53,9 +67,11 @@ def main() -> int:
     deck = CardDeck(out, sheet_path=ROOT / "config" / "story_cards.toml")
     policy = Policy.load()
     rows = []
+    close_own_paint()
 
     def run_card(card: dict, run_no: int, replay: bool = False) -> dict | None:
         from PIL import Image
+        close_own_paint()
         canvas_file = out / f"canvas_{card['id']}.png"
         Image.new("RGB", (1000, 720), (255, 255, 255)).save(canvas_file)
         agent = WindowsAgent()
@@ -91,9 +107,16 @@ def main() -> int:
             cost = round(sum(costs), 6) if costs and all(c is not None for c in costs) else 0.0
             served = (plan_rows[-1].get("served_model") or "") if plan_rows else ""
             strokes = planner.parser.strokes
-            text = stamp_line(not replay, strokes, t_last - t_req, served)
-            deck.stamp(text, 0, 0, 400)        # the real stamp window; positioned under Paint by the runner
-            t_stamp = time.time()
+            finished = bool(result.get("success")) and strokes > 0
+            if finished:
+                text = stamp_line(not replay, strokes, t_last - t_req, served)
+                from mirx.agents.windows_capture import window_rect
+                rect = window_rect(setup["hwnd"]) or (0, 0, 420, 300)
+                deck.stamp(text, rect[0], rect[1] + rect[3] + 2, min(rect[2], 420))   # narrow window under Paint
+                t_stamp = time.time()
+            else:
+                text = "not stamped (card not finished)"
+                t_stamp = t_last
             first = timing.get("t_first_action")
             row = {"id": card["id"], "title": card["title"], "run": run_no, "replay": replay,
                    "ok": bool(result.get("success")), "strokes": strokes,
@@ -116,6 +139,7 @@ def main() -> int:
                 agent.close()
             except Exception:  # noqa: BLE001
                 pass
+            close_own_paint()
 
     for card in cards:
         for run_no in range(1, args.runs + 1):
@@ -124,9 +148,11 @@ def main() -> int:
                 rows.append(row)
     if args.only:
         return 0
-    # keep one card and draw it again with no model call: the stamp then says replay
-    if cards and deck.keep(cards[0]["id"]):
-        replay_row = run_card(cards[0], args.runs + 1, replay=True)
+    # keep the card that was just drawn and draw it again with no model call: the stamp says replay
+    last_drawn = deck.last_id()
+    if last_drawn and deck.keep(last_drawn):
+        replay_card = next(c for c in cards if c["id"] == last_drawn)
+        replay_row = run_card(replay_card, args.runs + 1, replay=True)
         if replay_row:
             rows.append(replay_row)
 
