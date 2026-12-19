@@ -1974,6 +1974,8 @@ Note accepted: yes; 2195 ms; 3730 tokens; $0.00156982; served deepseek-v4p1-flas
 
 # Morphling mid match cycle at 10x (P5 loop, built on the laptop for the Spark, simulator only)
 
+Three runs on 19 Dec: the table below is the 4 s wall decision interval run (23 decisions, valid 23, fallbacks 0, median 1464 ms, max 4910 ms, 59,491 tokens, $0.037211, 4 distinct intents, 451/451 requests answered in 7.7 ms median); earlier with a 3 s interval (30 decisions, 29 valid, 1 fallback, median 1526 ms, 78,520 tokens, $0.049205) and with a 5 s interval (19 decisions, valid 19, fallbacks 0, median 1293 ms, max 4577 ms, 48,346 tokens, $0.029442, 451/451 answered in 8 ms median).
+
 Command: `.venv\Scripts\python.exe scripts\linux\dota_match_cycle.py --speed 10` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted Morphling mid match (S-P1, 15 minutes) played at 10x through the bridge's own HTTP endpoint; a bot request every 2 game-seconds; the bridge answers at once from the last decision and decides in the background (kind strategy, at most one decision every 4 wall seconds). The watcher detectors ran on the same team table.
 
 | Measure | Value |
