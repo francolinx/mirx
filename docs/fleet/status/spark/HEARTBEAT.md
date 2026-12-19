@@ -109,3 +109,4 @@
 - 2026-12-19 18:56 — second 10-run death review on merged main: 40/40 accepted, pattern 10/10 (80/80 across two sessions).
 - 2026-12-19 19:02 — cycle: watcher 9/9 explains accepted median 922 ms; item coach run 3: 2 item tips, 5/10 rejected, median 983 ms; Lua fuzz seed 777001 OK.
 - 2026-12-19 19:06 — cycle: 10x cycle run 5: 451/451, 18/18 valid, 0 fallbacks, median 1,428 ms, 4 intents.
+- 2026-12-19 19:09 — 30-tick sim e2e PASS (11 decisions, 10 model 0.88-1.53 s, 1 captain, 0 fallbacks); Needs Franco #2 updated (main d2ea290 has everything).

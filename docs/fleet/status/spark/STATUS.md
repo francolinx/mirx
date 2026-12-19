@@ -6,7 +6,7 @@ last_commit: see git log (machine/spark 325468c at 18:15 EST: merged origin/main
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 483 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 18:16 EST, after merging origin/main d2ea290)
-tests_marked: dota/lua/clips/first-contact/team-feed set 51 passed after H16 merge; tests/linux/test_dota_clips.py 8 passed
+tests_marked: dota/lua/clips/first-contact/watcher/item-coach/death-review sets green after merging d2ea290 (39 in the P6 sets; tests/linux/test_dota_clips.py 8 passed); Linux desktop tasks paused while Steam holds desktop focus (last heldout 2/2 twice at 17:52-17:56)
 ready_to_merge: yes
 requests_open: 0 (#10 and #11 answered by hub 032d920; P6 point 6 superseded by hub code on main)
 
@@ -15,7 +15,7 @@ requests_open: 0 (#10 and #11 answered by hub 032d920; P6 point 6 superseded by 
 Saturday checkpoints (in this order):
 
 1. **Stop the night launcher** in its terminal (Ctrl+C) if it is still running; after the 20:00 feature freeze only fixes, measurements and documents go in.
-2. **Merge before starting the coach:** on the Spark use this branch (`machine/spark`, merged to origin/main b2ba832 + S-P2/S-P9 commits) or pull `main` after the hub merges it; the P7 live coach and the S-P2 Lua team feed must be in the working tree.
+2. **Code is on `main`:** the hub merged everything (main d2ea290, 18:15 EST: P7 live coach, S-P2 Lua team feed, S-P9 recording/clips, P6 points 3/4/5/6/7, Spark results). `git pull` on `main` (or keep this `machine/spark` branch, merged d2ea290). Working tree is clean and the offline suite is 483 passed / 166 skipped.
 3. **Steam launch option:** Library -> Dota 2 -> right-click -> Properties -> General -> Launch Options: add `-gamestateintegration` (no quotes), close the dialog.
 4. **In the Spark's `.env`:** add `DOTA_ACCOUNT_ID=<number on your Dota profile>` (never print it) and in Dota's settings turn on "Expose Public Match Data" (for your own 20-match death note; until then the note ran on 20 fetched professional matches).
 5. **Install the Mirx bot files:** `.venv/bin/python scripts/linux/dota_install.py --check` (read-only), then `.venv/bin/python scripts/linux/dota_install.py --apply` (copies the example bots, writes `strategy_bridge.lua` + `team_desires.lua` with your `BOT_TOKEN`, writes the GSI cfg with your `GSI_TOKEN`, prints every path). `--undo` removes them.
