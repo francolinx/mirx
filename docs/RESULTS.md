@@ -18,8 +18,8 @@ Short table first; every row links to a section below with the command, date, ma
 | Live mode (changed frames stream to Nexus during tasks, newest only) | laptop: Practice Phone p1 in live mode PASS with 3 live frames (5,021 tokens, $0.004841); five-runner rehearsal browser tasks 2 live frames each; Spark S37/S38: 2 frames, $0.002239 desktop / 3,693 tokens $0.003652 through runner+dispatcher; Mac probe 1 frame 2,123 tokens $0.002155 | Picture mode on the Practice Phone / Spark results / Mac results |
 | Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 337 ms (p90 503) on the re-run at 02:14, 20/20, 20/20 prepares used, 0 wasted calls; earlier 319 ms (p90 527)** vs 880 ms (p90 962) without eager start; before eager start: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
 | Time to first action (20 runs per condition, live `auto`, Windows laptop) | **re-measured 19 Dec 01:37: as before 1129 ms median (p90 1304) vs kept default 909 ms (p90 1143), 20/20 each**; earlier 1497 -> 1035 -> 950 ms; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
-| Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | **one call per picture step: 8/8 at 4,101 tokens/task, median 5.62 s, $0.001529 per success (19 Dec 01:33)** vs before 6/8 at 12,611 tokens/task, median 11.75 s, $0.010103; text mode 0/8; the first run after the change was 4/8 (variance) | Picture mode on the Practice Phone: one call per step (D1-D3) |
-| Draw a picture in Paint (N12, 3 runs x 3 prompts, Windows laptop) | **8/9 finished**, one streamed plan each: 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, last stroke 8.0-13.9 s, 4,257-7,134 tokens, $0.0048-$0.0083 list price; figures `docs/figures/draw_*.png` | Draw a picture in Paint, fast (N12) |
+| Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | **one call per picture step: 8/8 twice at 4,101-4,428 tokens/task, median 5.62-5.83 s, $0.001529-$0.001805 per success (19 Dec 01:33 and 02:35, the second after locate retries an intermittent not_found)** vs before 6-7/8 at 12,611-13,277 tokens/task, median 11.75-15.10 s, $0.008484-$0.010103; text mode 0/8; the first run after the change was 4/8 (variance) | Picture mode on the Practice Phone: one call per step (D1-D3) |
+| Draw a picture in Paint (N12, 3 runs x 3 prompts, Windows laptop) | re-run 02:26 with the clarified prompt: **7/9 finished**, 64-194 strokes at 11-16/s, first stroke 3.4-6.1 s, last stroke 5.7-13.1 s, 4,183-8,304 tokens, $0.0047-$0.0096 list price (one plan with no strokes and one refused line stopped cleanly); earlier run 00:46: 8/9 finished, 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, last stroke 8.0-13.9 s; figures `docs/figures/draw_*.png` | Draw a picture in Paint, fast (N12) |
 | Story cards (N13, draft sheet of 10 cards, 3 runs each, Windows laptop) | **29/31 finished**, median first mark 3.51 s, median stamp 5.14 s, 32-56 strokes, $0.0023-$0.0047 per card; replay 0 tokens with stamp `replay, 36 strokes, 2.2 s`; figures `docs/figures/story/` | Story cards (N13) |
 | Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; overnight Linux suite: tuning 3/3, held-out 2/2 repeated (SLOOP19-25), Dota simulator cycles PASS (p50 ~1.0-1.2 s) | Spark overnight results |
 | Parallel fleet on one laptop, long multi-app tasks | 42.5 s parallel vs 103.4 s sequence, 3/3 verified in both (LOOP43; earlier runs varied) | WP10 / parallel long runs |
@@ -827,19 +827,19 @@ Command: `.venv\Scripts\python.exe scripts\picture_mode.py` on the Windows lapto
 
 | Path | Passed | Median s/task | Tokens/task | Total tokens | Cost (list) per successful task | Served models |
 | --- | --- | --- | --- | --- | --- | --- |
-| before | 6/8 | 11.75 | 12610.9 | 100887 | $0.010103 | deepseek-v4p1-flash-1214-ultrafast |
-| after | 8/8 | 5.62 | 4101.0 | 32808 | $0.001529 | deepseek-v4p1-flash-1214-ultrafast |
+| before | 7/8 | 15.10 | 13277.2 | 106218 | $0.008484 | deepseek-v4p1-flash-1214-ultrafast |
+| after | 8/8 | 5.83 | 4428.0 | 35424 | $0.001805 | deepseek-v4p1-flash-1214-ultrafast |
 
 | task | set | before | tokens | wall s | calls | after | tokens | wall s | calls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| p1 | tuning | pass | 6063 | 8.0 | 6 | pass | 2738 | 4.79 | 4 |
-| p2 | tuning | FAIL | 2256 | 6.06 | 3 | pass | 2844 | 4.49 | 4 |
-| p3 | tuning | pass | 16200 | 28.05 | 17 | pass | 3402 | 5.53 | 5 |
-| p4 | tuning | FAIL | 9776 | 12.15 | 11 | pass | 3353 | 5.69 | 5 |
-| p5 | tuning | pass | 16923 | 17.05 | 14 | pass | 3294 | 5.54 | 5 |
-| p6 | tuning | pass | 12806 | 11.36 | 9 | pass | 6123 | 9.14 | 8 |
-| p7 | heldout | pass | 7585 | 10.08 | 8 | pass | 3500 | 5.81 | 5 |
-| p8 | heldout | pass | 29278 | 44.77 | 20 | pass | 7554 | 11.62 | 10 |
+| p1 | tuning | pass | 6270 | 7.85 | 6 | pass | 2726 | 5.17 | 4 |
+| p2 | tuning | pass | 8526 | 9.37 | 8 | pass | 2897 | 4.78 | 4 |
+| p3 | tuning | pass | 15945 | 24.2 | 15 | pass | 7218 | 11.1 | 9 |
+| p4 | tuning | pass | 19021 | 26.55 | 20 | pass | 3579 | 5.73 | 5 |
+| p5 | tuning | FAIL | 21713 | 20.32 | 17 | pass | 3480 | 5.93 | 5 |
+| p6 | tuning | pass | 7899 | 9.45 | 8 | pass | 4421 | 7.56 | 6 |
+| p7 | heldout | pass | 7554 | 9.88 | 8 | pass | 3441 | 5.66 | 5 |
+| p8 | heldout | pass | 19290 | 35.52 | 21 | pass | 7662 | 12.87 | 11 |
 
 ---
 
@@ -849,15 +849,15 @@ Command: `.venv\Scripts\python.exe scripts\draw_paint.py --runs 3` on the Window
 
 | Prompt | Run | Done | Strokes | First stroke s | Last stroke s | Strokes/s | Tokens | Cost (list) | Served model |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| fireworks over a city skyline | 1 | yes | 139 | 5.68 | 11.17 | 12.44 | 6667 | 0.007712 | deepseek-v4p1-flash-1214-ultrafast |
-| fireworks over a city skyline | 2 | yes | 175 | 3.75 | 10.71 | 16.34 | 5529 | 0.006347 | deepseek-v4p1-flash-1214-ultrafast |
-| fireworks over a city skyline | 3 | no | 32 | 1.74 | 3.4 | 9.42 | 0 | 0.0 | glm-5p3-flash |
-| a sailboat at sunset | 1 | yes | 95 | 3.83 | 9.36 | 10.15 | 4651 | 0.005296 | deepseek-v4p1-flash-1214-ultrafast |
-| a sailboat at sunset | 2 | yes | 93 | 3.91 | 8.4 | 11.07 | 4257 | 0.004822 | deepseek-v4p1-flash-1214-ultrafast |
-| a sailboat at sunset | 3 | yes | 165 | 5.72 | 13.85 | 11.92 | 6156 | 0.007101 | deepseek-v4p1-flash-1214-ultrafast |
-| the word MIRX in block letters | 1 | yes | 111 | 5.74 | 9.58 | 11.58 | 6671 | 0.007715 | deepseek-v4p1-flash-1214-ultrafast |
-| the word MIRX in block letters | 2 | yes | 88 | 4.89 | 7.98 | 11.03 | 5551 | 0.006371 | deepseek-v4p1-flash-1214-ultrafast |
-| the word MIRX in block letters | 3 | yes | 91 | 5.73 | 8.94 | 10.18 | 7134 | 0.008313 | deepseek-v4p1-flash-1214-ultrafast |
+| fireworks over a city skyline | 1 | no | 188 | 6.13 | 13.07 | 14.38 | 8304 | 0.00964 | deepseek-v4p1-flash-1214-ultrafast |
+| fireworks over a city skyline | 2 | yes | 194 | 4.88 | 12.07 | 16.08 | 6844 | 0.007888 | deepseek-v4p1-flash-1214-ultrafast |
+| fireworks over a city skyline | 3 | yes | 170 | 4.25 | 10.82 | 15.71 | 6330 | 0.007271 | deepseek-v4p1-flash-1214-ultrafast |
+| a sailboat at sunset | 1 | yes | 106 | 3.5 | 8.55 | 12.4 | 5602 | 0.006399 | deepseek-v4p1-flash-1214-ultrafast |
+| a sailboat at sunset | 2 | yes | 125 | 5.96 | 11.13 | 11.23 | 6775 | 0.007806 | deepseek-v4p1-flash-1214-ultrafast |
+| a sailboat at sunset | 3 | no | 0 | None | 6.72 | 0.0 | 8303 | 0.00964 | deepseek-v4p1-flash-1214-ultrafast |
+| the word MIRX in block letters | 1 | yes | 167 | 4.63 | 10.32 | 16.18 | 7163 | 0.008268 | deepseek-v4p1-flash-1214-ultrafast |
+| the word MIRX in block letters | 2 | yes | 135 | 5.32 | 9.96 | 13.55 | 7447 | 0.008661 | deepseek-v4p1-flash-1214-ultrafast |
+| the word MIRX in block letters | 3 | yes | 64 | 3.42 | 5.66 | 11.31 | 4183 | 0.004692 | deepseek-v4p1-flash-1214-ultrafast |
 
 ---
 

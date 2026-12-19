@@ -10,13 +10,13 @@
 | Package | What it does now | Measured tonight (live `auto`, Windows laptop, sandbox) |
 | --- | --- | --- |
 | N02 eager start (B1) | cockpit sends a stable interim as `prepare`; runner plans read-only; used only if final text + screen match | **end of speech -> first action 337 ms median (p90 503) on the 02:14 re-run (319 ms earlier), 20/20**, 20/20 prepares used, 0 wasted, vs 880 ms without; scripted recognizer |
-| N03 one call per picture step (D1-D3) | streamed locate, two-locate check, crop relook | **8/8** on the Practice Phone, median **5.62 s**, $0.001529 per success (before 6/8, 11.75 s, $0.010103); p3 delete still flaky in tuning |
+| N03 one call per picture step (D1-D3) | streamed locate, two-locate check, crop relook, locate retries an intermittent not_found (mac #16) | **8/8 twice** on the Practice Phone, median **5.62-5.83 s**, $0.001529-$0.001805 per success (before 6-7/8, 11.75-15.10 s); p3 delete passed in the 02:35 lane run but failed in two tuning runs earlier |
 | N04 takeover (E1) | physical mouse/keyboard pauses the task (`paused_by_user`, Continue/Stop) | tests + live Notepad test pass (one flake in a full run, passed on rerun) |
 | N05-N07 deadlines, Windows frames, drag/hold, waits | 2.5 s / 6 s deadlines with retries; mss window frames; `drag`/`hold`; machine waits | in tuning/held-out; Paint drag test passes |
 | N08 live screens (I1) | small live picture per machine card, large on tap; tap = `click` task through the gate; forbidden app -> blank frame + label | live end-to-end check PASS (720x523 frames, browser runner); `docs/figures/cockpit_live_real_390.png` |
 | N09 real-microphone clock (A1) | `/mic-clock` page: ten fixed commands, last interim change, final, first action; writes `runs/mic_clock.json` | timing maths unit-tested; **needs your real microphone** |
 | N10 Saturday kits | `scripts/join_fleet_check.py` (PASS/FAIL); real-app rehearsal against fakes; SATURDAY.md exact | join check PASS against a live dispatcher; rehearsal PASS (fakes only) |
-| N12 draw in Paint | one streamed `auto` plan; only `drag`, `click "<colour>"`, `done`; max 200 strokes; owned Paint canvas only | **8/9 pictures finished**, 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, total 8.0-13.9 s; `docs/figures/draw_*.png` |
+| N12 draw in Paint | one streamed `auto` plan; only `drag`, `click "<colour>"`, `done`; max 200 strokes; owned Paint canvas only; a plan with no strokes is refused | re-run 02:26: **7/9 pictures finished**, 64-194 strokes at 11-16/s, first stroke 3.4-6.1 s, last stroke 5.7-13.1 s (earlier 8/9); `docs/figures/draw_*.png` |
 | N13 story cards | DRAFT cue sheet of 10 cards, `/api/story_cards`, cockpit card list, `next card`/`card <id>`/`clear card`/`keep card <id>`, stamp under Paint | **29/31 cards finished**, median first mark **3.51 s**, median stamp **5.14 s**; replay 0 tokens stamping `replay, 36 strokes, 2.2 s`; `docs/figures/story/` |
 | N11 go-public prep | sample stripped of names/account ids + `scripts/fetch_match.py`; secret scan 0 hits; README refreshed | repository stays private; nothing else blocks publishing |
 

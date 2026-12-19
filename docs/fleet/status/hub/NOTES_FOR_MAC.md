@@ -141,3 +141,10 @@ Also on main: N08 live screens (I1), N09 mic clock, N10 Saturday kits, N12 draw 
 every task, so one stray physical event pauses only the task it happened in and the cockpit's Continue (a new task)
 acts normally. Works for Windows `TakeoverWatch` and `MacTakeoverWatch`. New offline test
 `tests/test_takeover.py::test_a_paused_task_does_not_pause_the_next_one_continue_works`.
+
+## 2026-12-19 02:35 — merged machine/mac at 4755e25 (MLOOP54-56); request #16 answered
+
+**#16 locate intermittent not_found (done, same push).** `screenshot._ask` now retries a `{"not_found": true}`
+once at the same size and then once at half size while the deadline allows (a missed deadline still retries once at
+half size as before); `LOCATE_SYSTEM` also says a visible text label counts as the target and not_found only when
+the target is really absent. Tests: `tests/test_picture_one_call.py::test_locate_retries_an_intermittent_not_found`.
