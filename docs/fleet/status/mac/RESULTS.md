@@ -1201,3 +1201,10 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at 632ba87 (hub router: stream-open timeout is a DeadlineMissed). Tests:
   offline **469 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.79 s); held-out
   **2/2** (median wall 9.80 s); chores **10/10**.
+
+## MLOOP92 — merge a3ca3b7; cycle green; chores 8/10 (c5 API 502, c9) (2026-12-19 05:53–05:58 EST)
+
+- Merged `origin/main` at a3ca3b7. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.28 s); held-out **2/2** (median wall 11.79 s); chores **8/10** — c5 failed
+  with `InternalServerError: Error code: 502` from the model API (0 tokens), c9 "Confirm not on
+  screen".
