@@ -949,3 +949,12 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   from 108) and Axe next to Morphling with Sven at 30% health 150-165 s (go from 150). `gsi_sim.morphling_mid_samples`
   reads them as data; `tests/test_dota_watcher.py` checks the exact first times (missing 108, go 150,
   "go, Axe has Sven low") and that every detector still fires at most once in 30 s. Watcher tests 10 passed.
+
+## Loop cycles on merged main (2026-12-19 18:32-18:35 EST, spark-23a1, simulator only)
+
+- Lua harness fuzz on Lua 5.1, seeds 12345 / 54321 / 90210 x 500 steps: **LUA BRIDGE OK** each
+  (295-310 HTTP requests, 10-11 chat lines, 2 mode files, team feed checked).
+- `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write` (live `auto`):
+  451/451 bot requests answered at once (median 5.7 ms); 19 decisions, **valid 19, fallbacks 0**;
+  3 distinct intents (6 changes); decision latency median 1,363 ms, max 4,774 ms; 49,747 tokens,
+  $0.023233 (list); 9 watcher alerts with place names.
