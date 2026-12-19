@@ -2,8 +2,8 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S68 (see git log)
-stop_time: 2026-12-19 08:00 local (EST)
+last_commit: S-N00 merged main 26a6949 (see git log)
+stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
@@ -271,6 +271,9 @@ requests_open: 0
 
 ## Resume note
 
-Dota bridge (S35-S36, S40-S41), live mode on Linux (S37-S39) done; REQUESTS all answered. Next: keep
-the loop — merge main between packages, read NOTES_FOR_SPARK, held-out Linux tasks every third cycle
-(next S48), watch for hub requests; never start Steam or Dota.
+OVERNIGHT (Fri 18 Dec 23:45 -> Sat 19 Dec 08:00 Eastern). Reading order: docs/fleet/OVERNIGHT.md,
+OVERNIGHT_SPARK.md. Packages in order: S-N01 async Lua bridge + background decisions, S-N02 visible
+proof in game (chat/console + coach page bot/game-state lines), S-N03 dota_install.py + SETUP_DOTA
+checklist + dota_first_contact.py, S-N04 voice captain, S-N05 game memory H1, S-N06 voice-to-keys on
+test window, S-N07 stronger desires (off), S-N08 Linux lane reliability, then the After-the-list loop.
+Heartbeat in docs/fleet/status/spark/HEARTBEAT.md every <=30 min. Never start Steam or Dota.
