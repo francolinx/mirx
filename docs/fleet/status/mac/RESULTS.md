@@ -503,3 +503,12 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - Verified `scripts/mac/first_action_desktop_mac.py --runs 6` with the runner's takeover watch wired
   on main: **6/6 succeeded, median ttfa 1472.5 ms, p90 1561 ms**.
 - (Tuning/held-out blocked on hub suite.py fix, REQUESTS item 11.)
+
+## MLOOP28 — E1 end-to-end through the runner (2026-12-19 00:58–01:02 EST)
+
+- Added `scripts/mac/takeover_pause_probe.py`: starts its own dispatcher on 127.0.0.1 and a real
+  `--agent mac` runner (which now starts `MacTakeoverWatch` from main), submits "Open Calculator and
+  compute 17 + 25.", and 0.35 s later a second process posts an untagged mouse move at the HID tap.
+  Result: `{"paused": true, "state": "paused_by_user", "executed": []}` — the task paused before its
+  first action and nothing was executed. This is the checkpoint 3 "moving the mouse pauses the task"
+  path on the Mac.

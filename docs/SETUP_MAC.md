@@ -134,6 +134,8 @@ stream alongside the text observation, and `--observe image` uses the picture/li
 .venv/bin/python scripts/mac/key_probe.py
 # Part D1/D3: locate() + click on a 12-target grid window and the Practice Phone Settings canvas
 .venv/bin/python scripts/mac/picture_probe.py --rounds 3
+# Part E1 end to end: an untagged mouse move pauses a running mac-runner task (paused_by_user)
+.venv/bin/python scripts/mac/takeover_pause_probe.py
 # Saturday kit for the phone (Franco, phone connected): first contact + join check
 .venv/bin/python scripts/mac/iphone_first_contact.py --allow-iphone-mirror
 bash scripts/mac/join_check.sh
