@@ -980,3 +980,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Cycle 18:43 EST on merged main: `dota_sim_e2e.py --port 18782 --ticks 30 --tick 2.0` (captain
   override, live `auto`): **DOTA BRIDGE E2E: PASS**; 11 decisions (10 model 0.875-1.534 s, 1 captain
   override), 0 fallbacks.
+- Cycle 18:45 EST on merged main: 10x match cycle run 6: 451/451 answered (median 5.6 ms), 18
+  decisions (valid 18, fallbacks 0), 2 distinct intents (5 changes), decision latency median
+  1,535 ms / max 5,337 ms, 47,787 tokens, $0.022941 (list).
