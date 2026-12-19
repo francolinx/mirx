@@ -1084,3 +1084,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - No new main commits. Tests: offline **428 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 4.08 s); held-out **2/2** (median wall 10.39 s); chores **9/10** (c9 "Unsubscribe not on
   screen").
+
+## MLOOP76 — merge fac0bee; cycle green; chores 8/10 (2026-12-19 04:25–04:30 EST)
+
+- Merged `origin/main` at fac0bee (P2 card prompt; hub heartbeats). Tests: offline **428 passed**;
+  marked **155 passed**. Tuning **4/4** (median wall 4.32 s); held-out **2/2** (median wall 15.45 s;
+  tokens/task 17321); chores **8/10** (c4 "Send not on screen", c10 fail).
