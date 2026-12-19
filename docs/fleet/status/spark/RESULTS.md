@@ -1012,3 +1012,7 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Cycle 18:57 EST on merged main: watcher demo rerun: 9 alerts, **explain 9/9 accepted**, median
   973 ms; fourth 10-run death review: **40/40 accepted, 0 rejected, pattern 10/10** (four sessions on
   merged main: 160/160 accepted).
+- Cycle 18:59 EST on merged main: `dota_start.py --sim --ticks 8 --tick 2.0`: **DOTA BRIDGE E2E:
+  PASS**; 10x match cycle run 9: 451/451 answered (median 4.9 ms), 19 decisions (valid 19, fallbacks
+  0), 2 distinct intents (2 changes), decision latency median 1,309 ms / max 3,707 ms, 46,710
+  tokens, $0.018194 (list).

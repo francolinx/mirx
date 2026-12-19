@@ -118,3 +118,4 @@
 - 2026-12-19 18:54 — cycle: 10x run 8 after item-coach fix: 451/451, 19/19 valid, 0 fallbacks, median 1,642 ms, 3 intents; live/item tests 21 passed.
 - 2026-12-19 18:55 — cycle: item coach run C: 2 item tips, 2/6 rejected (post-fix total 3/15 = 20%), 4 silent, median 1,090 ms; watcher 8/9 explains accepted median 988 ms; Lua fuzz seed 8675309 OK.
 - 2026-12-19 18:57 — watcher rerun 9/9 accepted median 973 ms; fourth 10-run death review 40/40 accepted (160/160 over four sessions).
+- 2026-12-19 18:59 — cycle: dota_start --sim PASS; 10x run 9: 451/451, 19/19 valid, 0 fallbacks, median 1,309 ms, 2 intents.
