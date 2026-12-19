@@ -89,6 +89,40 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
 
     backend = FakePhoneBackend()
     monkeypatch.setattr(AX, "PyObjCBackend", lambda: backend)
+    # Check 5b starts a takeover watch and posts an untagged mouse move. In this offline test both
+    # are faked: a real event tap or a real CGEventPost would disturb anything else running on the
+    # desktop (a live runner's watch would count the posted move as a person taking over).
+    import mirx.agents.mac_takeover as takeover_mod
+
+    class FakeWatch:
+        live: list = []
+
+        def __init__(self):
+            self._touched = False
+            self.started = False
+            self.stopped = False
+
+        def start(self):
+            self.started = True
+            FakeWatch.live.append(self)
+            return self
+
+        def stop(self):
+            self.stopped = True
+
+        def touched(self):
+            return self._touched
+
+        def on_event(self, _ev):
+            self._touched = True
+
+    monkeypatch.setattr(takeover_mod, "MacTakeoverWatch", FakeWatch)
+
+    def fake_post(_tap, _ev):
+        for w in FakeWatch.live:
+            w.on_event(_ev)
+
+    monkeypatch.setattr("Quartz.CGEventPost", fake_post)
     spec = importlib.util.spec_from_file_location("iphone_first_contact",
                                                   ROOT / "scripts/mac/iphone_first_contact.py")
     mod = importlib.util.module_from_spec(spec)

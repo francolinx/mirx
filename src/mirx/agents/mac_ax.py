@@ -141,7 +141,7 @@ class PyObjCBackend:
             new = [p for p in self.running_pids(bundle_id) if p not in before]
             if new:
                 return max(new)
-            time.sleep(0.2)
+            time.sleep(0.02)
         return None
 
     def bundle_id(self, pid: int) -> str:

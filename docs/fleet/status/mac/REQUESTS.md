@@ -154,3 +154,16 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     the save is done: finish with done; do not reopen the file to check it." Adding the same
     sentence (with "the observation text starts with the saved file name") to the mac line should
     cut t54 wall time. Mac side already presents the saved name and full document text.
+
+15. **Clear the takeover watch after a paused task (`src/mirx/agent_runner.py`, hub-owned; found
+    2026-12-19 01:43 EST).** `Runner.loop` starts `self.takeover` once and nothing ever calls
+    `self.takeover.clear()`. After ONE untagged physical event, every later task on that runner
+    pauses before its first action with `paused_by_user` — including the task the cockpit's
+    "Continue" button posts (a new task with the same intent), so Continue cannot work. Observed
+    live: a first-action run paused on 15 of 20 tasks after one stray event. Suggested fix: in
+    `Runner.loop`, right before `self.run_one(...)` (and/or when a task ends `paused_by_user`),
+    call `self.takeover.clear()` if `self.takeover is not None`. Windows' `TakeoverWatch` has the
+    same surface, so one line fixes both systems. Meanwhile on the Mac: `MacTakeoverWatch.clear()`
+    already works; the stray event in the offline suite came from
+    `tests/mac/test_mac_saturday_kit.py` posting a real untagged mouse move, now faked in the test
+    (commit MLOOP52).
