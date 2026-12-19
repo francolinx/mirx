@@ -51,3 +51,4 @@
 - 2026-12-19 03:13 EST — MLOOP67: merged 8e53870 (Franco's 3 AM orders: M-P1..M-P3 before the loop); tests 136/402, tuning 4/4, held-out 2/2. Starting M-P1.
 - 2026-12-19 03:19 EST — M-P1 done: phone scroll up/down, drag <from> <to>, press back (left-edge swipe) via hardware_drag; 9 refusal tests; swipe probe 20/20 median 317.4 ms; Practice Phone scroll-and-tap 10/10 median 4.21 s; tests 145/411; request #18.
 - 2026-12-19 03:31 EST — M-P2 done: phone typing behind --allow-phone-typing + own phrase; 10 refusal tests (200 chars, plain chars, one-call screen check yes/unsure/etc refused, send/delete/pay approval); type_probe 47/47 keys text identical; request #19 for runner flag.
+- 2026-12-19 03:32 EST — M-P3 done: ten phone-chore tasks pc1-pc10 in tasks_mac.py (3 runs: 10/10, 10/10, 9/10; pc1-6/9/10 3/3, pc7 3/3 checks, pc8 2/3); IPHONE_MIRRORING.md chore menu + typing/move docs; first_contact --app + approved swipe check; tests 156/422; request #20.

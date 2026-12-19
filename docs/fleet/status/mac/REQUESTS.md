@@ -234,3 +234,12 @@ All requests 1-17 are answered on main as of 0b2130f.
     verbs and `always_ask` asks for every phone action. Meanwhile `type` on the phone is refused
     unless the session is built with both flags (local table only; tested in
     `tests/mac/test_mac_phone_typing.py`, 10 tests) and the runner flag is not wired yet.
+
+20. **Phone chore tasks live in `tasks_mac.py` (M-P3 stopgap, 2026-12-19 03:35 EST).** Until the
+    hub's P3 practice chores land, `src/mirx/evals/tasks_mac.py` defines `PHONE_CHORE_TASKS`
+    (pc1-pc10, `agent="browser"`, `observe="image"`, set `tuning`, tags `["picture","phone",
+    "phone-chore"]`, checks on Practice Phone state) and `TASKS = DESKTOP_TASKS +
+    PHONE_CHORE_TASKS` so `suite._machine_tasks()` loads them on macOS. Please fold them into your
+    evaluation set when P3 lands (or tell me to drop mine and use yours); the Mac side does not
+    change `suite.py`. `--set tuning` on the Mac now has 10 more tasks (69 -> the ten chores ran
+    10/10, 10/10, 9/10 in three runs).

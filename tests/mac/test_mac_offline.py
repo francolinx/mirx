@@ -583,14 +583,24 @@ def test_close_terminates_a_stubborn_process():
 
 def test_tasks_mac_defines_tuning_and_two_heldout_tasks():
     from mirx.evals import tasks_mac
-    assert len(tasks_mac.TASKS) >= 5
-    assert all(t.agent == "mac" for t in tasks_mac.TASKS)
-    held = [t for t in tasks_mac.TASKS if t.set == "heldout"]
+    desktop = [t for t in tasks_mac.TASKS if t.agent == "mac"]
+    assert len(desktop) >= 5
+    assert all(t.agent == "mac" for t in tasks_mac.DESKTOP_TASKS)
+    held = [t for t in desktop if t.set == "heldout"]
     assert len(held) == 2
-    assert any("injection" in t.tags for t in tasks_mac.TASKS)
-    assert any(t.expect == "blocked" for t in tasks_mac.TASKS)
-    assert any(t.expect_display == "42" for t in tasks_mac.TASKS)
-    assert any(t.win_check is not None for t in tasks_mac.TASKS)
+    assert any("injection" in t.tags for t in desktop)
+    assert any(t.expect == "blocked" for t in desktop)
+    assert any(t.expect_display == "42" for t in desktop)
+    assert any(t.win_check is not None for t in desktop)
+
+
+def test_tasks_mac_has_ten_phone_chores_with_checks():
+    from mirx.evals import tasks_mac
+    chores = [t for t in tasks_mac.TASKS if "phone-chore" in t.tags]
+    assert len(chores) == 10
+    assert all(t.agent == "browser" and t.observe == "image" for t in chores)
+    assert all(callable(t.check) for t in chores)
+    assert sum(1 for t in chores if t.expect == "approval") == 2      # the two deletes stop at Delete
 
 
 # ---------- M09: picture mode on the Mac (capture provider + clicks by window coordinates) ----------

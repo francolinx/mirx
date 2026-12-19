@@ -978,3 +978,29 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   03:29 EST).
 - REQUESTS.md #19: hub to add the `--allow-phone-typing` runner flag (and its phrase prompt) and
   the PICTURE prompt line for `type` when it is on.
+
+## M-P3 — the chore menu (2026-12-19 03:23–03:32 EST)
+
+- `src/mirx/evals/tasks_mac.py`: ten phone chores `pc1-pc10` (tagged `phone-chore`,
+  `agent="browser"`, `observe="image"`, set `tuning`, checks on Practice Phone state) written
+  against the Practice Phone pages that exist today (Settings list, two rows below the fold;
+  Messages list with two deletes that stop for approval). `TASKS = DESKTOP_TASKS +
+  PHONE_CHORE_TASKS`; new offline test `test_tasks_mac_has_ten_phone_chores_with_checks`.
+- Rehearsed through the stock picture lane (`.venv/bin/python -m mirx.evals.suite --set tuning
+  --only pc1,...,pc10 --no-write`, live `auto`, 2026-12-19 03:25–03:28 EST), three runs:
+  - run 1: **10/10**, 4,371–6,577 tokens/task, 4.77–7.23 s (median 5.79 s)
+  - run 2: **10/10**, 2,670–6,577 tokens/task, 4.61–11.48 s (median 5.81 s); pc7's delete was
+    approved and the message gone, then the planner ended blocked "cannot: Sam's message is not
+    visible" (check passed)
+  - run 3: **9/10**; pc8 failed (planner said done without deleting); pc7 passed its check after
+    an approved delete and then hit "repeated command loop" (13 calls, 18.21 s)
+  - Per chore: pc1-pc6, pc9, pc10 3/3 (4.6–6.5 s, 4-5 model calls); pc7 3/3 checks passed
+    (7.23 / 11.48 / 18.21 s); pc8 2/3 (6.00 / 7.94 / 8.22 s).
+- `docs/IPHONE_MIRRORING.md`: chore menu table (plain words, what Mirx does, where it stops to
+  ask, rehearsal result), M-P1 moving-around and M-P2 typing switch sections, and the updated
+  first-contact checks (`--app <name>`, one approved swipe).
+- `scripts/mac/iphone_first_contact.py`: `--app` (default Weather), check 5a one approved swipe
+  (`scroll down`) must change the picture within 1.5 s; kit test updated (fake backend records the
+  drag) and passing.
+- Tests: offline **422 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **156 passed** on the real Mac. Request #20 opened (chores in tasks_mac until hub P3 lands).
