@@ -699,23 +699,13 @@ Full intents: `Do these in order. 1) In the CRM, add these contacts: Ann Lee (an
 
 # Time to first action
 
-Command: `.venv\Scripts\python.exe scripts\first_action.py --runs 20` on the Windows laptop (Franco's laptop, 127.0.0.1), 2026-12-18, live `auto`. Tasks: alternating (10 each) `In the Sheet, enter N in cell C3.` (typed-value first step) and `In Files, create a new folder called ReportsN.` (click-first step); each intent is new, so every run is planned live (no replay, no instant)..
+Command: `.venv\Scripts\python.exe scripts\first_action.py --runs 20` on the Windows laptop (Franco's laptop, 127.0.0.1), 2026-12-19, live `auto`. Tasks: alternating (10 each) `In the Sheet, enter N in cell C3.` (typed-value first step) and `In Files, create a new folder called ReportsN.` (click-first step); each intent is new, so every run is planned live (no replay, no instant)..
 Time to first action = t_first_action - t_submit, measured on successful runs only (success shown beside every figure). All times in milliseconds. t_submit = dispatcher accepted the task; t_observed = observation in hand; t_first_token = first streamed chunk; t_first_line = first complete command line; t_first_action = first command carried out.
 
 | Condition | Success | Median ttfa | p90 ttfa | Median submit->observed | Median submit->first token | Median submit->first line | Served models | Cached tokens (sum) | Keep-alive calls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1: as before | 20/20 | 1497 | 1812 | 461 | 1358 | 1359 | deepseek-v4p1-flash-1214-ultrafast | 49832 | 0 |
-| 2: + warm connection (keep-alive after 30 s idle) | 20/20 | 1523 | 1640 | 470 | 1367 | 1382 | deepseek-v4p1-flash-1214-ultrafast | 56918 | 0 |
-| 3: + observe early | 20/20 | 1087 | 1480 | 57 | 909 | 937 | deepseek-v4p1-flash-1214-ultrafast | 59242 | 0 |
-| 4: + cache-friendly prompt | 20/20 | 996 | 1400 | 47 | 851 | 867 | deepseek-v4p1-flash-1214-ultrafast | 58578 | 0 |
-| 5: + short first step | 20/20 | 1101 | 1500 | 66 | 925 | 959 | deepseek-v4p1-flash-1214-ultrafast | 69852 | 0 |
-| 6: kept default: 2 + 3 + 5 (cache-friendly prompt dropped) | 20/20 | 1035 | 1675 | 49 | 888 | 901 | deepseek-v4p1-flash-1214-ultrafast | 65706 | 0 |
-| 6b: kept default + runner polls every 0.1 s (HLOOP03, now the default) | 20/20 | 950 | 1169 | 50 | 766 | 805 | deepseek-v4p1-flash-1214-ultrafast | 64640 | 0 |
-| 6c: kept default + dispatcher long-poll next_task (HLOOP25) | 20/20 | 983 | 1336 | 40 | 824 | 826 | deepseek-v4p1-flash-1214-ultrafast | 62854 | 0 |
-
-Decision (H05): condition 4 (cache-friendly prompt: observation before the Task line) was **not kept**. On the 53-task tuning set with all five conditions on, 51/53 passed (t20, t22 failed) and the four Injection-page tasks alone cost 9,444 tokens/task at 2/4 passed under condition 4, against 4,778 tokens/task at 4/4 under condition 1; the failure replies said no Injection page existed. Condition 6 is the kept default (warm connection + observe early + short first step, cache-friendly prompt off). Note: no keep-alive call was sent in these runs because consecutive tasks never left the connection idle for 30 s; the keep-alive path is covered by an offline test only. Cached tokens were already logged in condition 1, so prompt caching was never the difference between the conditions. HLOOP03 (18 Dec, later): the runner's idle poll interval was cut from 0.4 s to 0.1 s (a task now waits at most 0.1 s for the runner to pick it up); condition 6 re-measured with the same 20 tasks gave 950 ms median (p90 1169), 20/20. This is a separate 20-run measurement (`scripts/first_action.py --runs 20 --conditions 6 --no-write`), not part of the original five-condition sequence. HLOOP25 (later): the runner now long-polls the dispatcher (`/api/machines/{id}/tasks/next?wait=0.5`), so a queued task wakes it at once; 20 runs gave 983 ms median (p90 1336) — within the run-to-run spread of 950-983 ms seen for the kept default. From the end of speech the same path measured **973 ms median (p90 1241), 20/20** (separate section below).
-
-Keep-alive after a real idle (HLOOP10, later on 18 Dec): `scripts/first_action.py --runs 5 --conditions 1 2 --gap 35 --no-write` leaves 35 s between runs so the connection really goes idle. Condition 1 (no keep-alive): 5/5, median 1350 ms (p90 2282), 0 keep-alive calls. Condition 2 (keep-alive after 30 s idle): 5/5, median 1152 ms (p90 2399), **5 keep-alive calls** (one per gap, 31 prompt + 4 completion tokens each, logged as kind plan command keep-alive). Five runs each: the medians differ but the p90s overlap, so no speed-up is claimed from keep-alive alone.
+| 1: as before | 20/20 | 1129 | 1304 | 130 | 973 | 974 | deepseek-v4p1-flash-1214-ultrafast | 56796 | 0 |
+| 6: kept default: 2 + 3 + 5 (cache-friendly prompt dropped) | 20/20 | 909 | 1143 | 1 | 745 | 757 | deepseek-v4p1-flash-1214-ultrafast | 63906 | 0 |
 
 ---
 
@@ -835,19 +825,19 @@ Command: `.venv\Scripts\python.exe scripts\picture_mode.py` on the Windows lapto
 
 | Path | Passed | Median s/task | Tokens/task | Total tokens | Cost (list) per successful task | Served models |
 | --- | --- | --- | --- | --- | --- | --- |
-| before | 5/8 | 9.62 | 12489.2 | 99914 | $0.012797 | deepseek-v4p1-flash-1214-ultrafast |
-| after | 4/8 | 7.04 | 2922.2 | 23378 | $0.001953 | deepseek-v4p1-flash-1214-ultrafast |
+| before | 6/8 | 11.75 | 12610.9 | 100887 | $0.010103 | deepseek-v4p1-flash-1214-ultrafast |
+| after | 8/8 | 5.62 | 4101.0 | 32808 | $0.001529 | deepseek-v4p1-flash-1214-ultrafast |
 
 | task | set | before | tokens | wall s | calls | after | tokens | wall s | calls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| p1 | tuning | pass | 13976 | 12.45 | 9 | pass | 2654 | 6.23 | 4 |
-| p2 | tuning | pass | 5640 | 6.43 | 6 | pass | 2709 | 6.36 | 4 |
-| p3 | tuning | pass | 21551 | 32.81 | 17 | FAIL | 2672 | 5.78 | 4 |
-| p4 | tuning | FAIL | 8596 | 8.96 | 9 | pass | 3291 | 8.19 | 5 |
-| p5 | tuning | FAIL | 6771 | 8.95 | 8 | pass | 3293 | 7.97 | 5 |
-| p6 | tuning | pass | 6920 | 8.01 | 6 | FAIL | 3298 | 7.73 | 5 |
-| p7 | heldout | pass | 9429 | 10.28 | 8 | FAIL | 2164 | 5.13 | 3 |
-| p8 | heldout | FAIL | 27031 | 50.47 | 19 | FAIL | 3297 | 7.79 | 5 |
+| p1 | tuning | pass | 6063 | 8.0 | 6 | pass | 2738 | 4.79 | 4 |
+| p2 | tuning | FAIL | 2256 | 6.06 | 3 | pass | 2844 | 4.49 | 4 |
+| p3 | tuning | pass | 16200 | 28.05 | 17 | pass | 3402 | 5.53 | 5 |
+| p4 | tuning | FAIL | 9776 | 12.15 | 11 | pass | 3353 | 5.69 | 5 |
+| p5 | tuning | pass | 16923 | 17.05 | 14 | pass | 3294 | 5.54 | 5 |
+| p6 | tuning | pass | 12806 | 11.36 | 9 | pass | 6123 | 9.14 | 8 |
+| p7 | heldout | pass | 7585 | 10.08 | 8 | pass | 3500 | 5.81 | 5 |
+| p8 | heldout | pass | 29278 | 44.77 | 20 | pass | 7554 | 11.62 | 10 |
 
 ---
 
