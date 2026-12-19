@@ -21,28 +21,42 @@ DRAW_SYSTEM = (
     "(0,0 is the top-left corner of the canvas, 1000,1000 the bottom-right). Reply with one command per line and "
     "nothing else. Allowed commands, and only these:\n"
     "  drag x1,y1 x2,y2      one straight brush stroke from (x1,y1) to (x2,y2) on the 0..1000 grid\n"
+    "  path x1,y1 x2,y2 ...  one continuous brush stroke through 3 to 12 points (for curves and outlines)\n"
+    "  fill x,y              pour the current colour into the closed region that contains (x,y) (the bucket)\n"
+    "  size 1|2|3|4          brush width: 1 is thin, 4 is thick\n"
     "  click \"<colour name>\"  pick a colour from the toolbar; one of: {colours}\n"
     "  done                  finish the picture\n"
     "Rules: at most {max_strokes} strokes. Paint the background first (big strokes, fill the canvas), then the main "
-    "shapes, details last. Short straight strokes make curves and shapes. Every drag line has exactly four numbers "
-    "(x1,y1 x2,y2). click takes ONLY a colour name from the list above, never coordinates. No prose, no "
+    "shapes, details last. Short straight strokes and paths make curves and shapes. Every drag line has exactly four "
+    "numbers (x1,y1 x2,y2). click takes ONLY a colour name from the list above, never coordinates. No prose, no "
     "explanations, no other commands. The picture is the only output.")
 
 _DRAG = re.compile(r"^drag\s+(\d{1,4}),(\d{1,4})\s+(\d{1,4}),(\d{1,4})$")
 _CLICK = re.compile(r'^click\s+"?([A-Za-z][A-Za-z \-]{0,29}?)"?$')
+_SIZE = re.compile(r"^size\s+([1-4])$")
+_FILL = re.compile(r"^fill\s+(\d{1,4}),(\d{1,4})$")
+_PATH = re.compile(r"^path\s+((?:\d{1,4},\d{1,4}\s*){3,12})$")
+_POINT = re.compile(r"(\d{1,4}),(\d{1,4})")
 
 
 class DrawRefused(ValueError):
-    """A line that is not one of the three allowed draw commands, or too many strokes."""
+    """A line that is not one of the allowed draw commands, or too many strokes."""
 
 
 class DrawParser:
-    """Refuses anything except `drag x1,y1 x2,y2` (0..1000), `click "<colour>"` and `done`."""
+    """Refuses anything except the allowed draw commands: `drag x1,y1 x2,y2`, `path` (3-12 points),
+    `fill x,y`, `size 1..4`, `click "<colour>"` and `done`; all points on the 0..1000 canvas grid."""
 
     def __init__(self, colours: list[str] | None = None, max_strokes: int = MAX_STROKES):
         self.colours = [c.strip().lower() for c in (colours or []) if c and c.strip()]
         self.max_strokes = int(max_strokes)
         self.strokes = 0
+        self.lines = 0
+
+    def _stroke(self, text: str) -> None:
+        if self.strokes >= self.max_strokes:
+            raise DrawRefused(f"more than {self.max_strokes} strokes")
+        self.strokes += 1
 
     def parse_line(self, line: str) -> str:
         text = " ".join(str(line or "").strip().split())
@@ -50,15 +64,31 @@ class DrawParser:
             raise DrawRefused("empty line")
         if text == "done":
             return "done"
+        self.lines += 1
         m = _DRAG.match(text)
         if m:
             pts = [int(v) for v in m.groups()]
             if any(p > 1000 for p in pts):
                 raise DrawRefused(f"point outside the 0..1000 canvas grid: {text!r}")
-            if self.strokes >= self.max_strokes:
-                raise DrawRefused(f"more than {self.max_strokes} strokes")
-            self.strokes += 1
+            self._stroke(text)
             return f"drag {pts[0]},{pts[1]} {pts[2]},{pts[3]}"
+        m = _PATH.match(text)
+        if m:
+            pts = [(int(a), int(b)) for a, b in _POINT.findall(m.group(1))]
+            if not 3 <= len(pts) <= 12 or any(a > 1000 or b > 1000 for a, b in pts):
+                raise DrawRefused(f"path needs 3 to 12 points on the 0..1000 grid: {text[:60]!r}")
+            self._stroke(text)
+            return "path " + " ".join(f"{a},{b}" for a, b in pts)
+        m = _FILL.match(text)
+        if m:
+            x, y = int(m.group(1)), int(m.group(2))
+            if x > 1000 or y > 1000:
+                raise DrawRefused(f"point outside the 0..1000 canvas grid: {text!r}")
+            self._stroke(text)
+            return f"fill {x},{y}"
+        m = _SIZE.match(text)
+        if m:
+            return f"size {m.group(1)}"
         m = _CLICK.match(text)
         if m:
             name = m.group(1).strip()

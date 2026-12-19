@@ -26,7 +26,7 @@ import shlex
 from dataclasses import dataclass
 
 VERBS = ("click", "type", "press", "open", "goto", "scroll", "drag", "hold", "send", "delete", "pay", "wait",
-         "done")
+         "done", "path", "fill", "size")      # path/fill/size: drawing in Paint only (N12/P1)
 
 
 @dataclass(frozen=True)
@@ -78,6 +78,14 @@ def parse(line: str) -> Command:
         if len(args) != 2:
             raise ParseError("drag needs a start and an end: drag #3 #9")
         return Command(verb, args[0], args[1], raw)
+    if verb in ("fill", "size"):
+        if len(args) != 1:
+            raise ParseError(f"{verb} needs exactly one argument")
+        return Command(verb, args[0], None, raw)
+    if verb == "path":
+        if not 3 <= len(args) <= 12:
+            raise ParseError("path needs 3 to 12 points x,y")
+        return Command(verb, " ".join(args), None, raw)
     if verb == "hold":
         if len(args) != 2 or not args[1].isdigit() or not (0 < int(args[1]) <= 10000):
             raise ParseError("hold needs a key and milliseconds (1 to 10000): hold ctrl 800")
