@@ -45,3 +45,5 @@
 - 2026-12-19 04:20 — P1 gallery 12/12 drawn (40-75 s, films with label every frame); P3 chores 30/30 across 3 runs after layout/Maps fixes (c1-c9 3/3 in the 04:00 run, c10 3/3 at 04:02; full re-run next); P2 title read-back: CHORES 3/3, COST 3/3 after path-for-curves prompt, full 7-card run in progress.
 - 2026-12-19 04:59 — P5 done: S-P1/P3/P4/P5/P6/P7/P8 built on the laptop for the Spark (simulator only); death review 38/40 accepted, watcher explain 5/5 median 939 ms, item coach 22 tips/15 min 14% rejected, patterns note over 20 pro matches; full suite 364 passed/230 skipped (2 conformance flakes passed on rerun); NOTES_FOR_SPARK updated.
 - 2026-12-19 05:04 — P5 loop: 10x match cycle 451/451 requests answered (8 ms), 19 decisions valid 19, median 1293 ms, \.029442; notes to Mac (#21/#22) and Spark (P5 taken); c10 Maps passes after /phone reload.
+- 2026-12-19 05:12 — tuning with 10 phone chores: 66/69 (7,404 tokens/task, median 4.33 s; p3, p6, c9 failed on the two-locate check).
+- 2026-12-19 05:14 — loop: held-out 12/12 (sixth time tonight; 9,955 tokens/task, median 5.08 s); merged mac 6f5d87a.
