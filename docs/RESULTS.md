@@ -424,15 +424,15 @@ Run at: 2026-12-17 05:27:59. Model requested: `auto` (kind `extract`). Input: fi
 # LOOP11 demo rehearsal (live)
 
 Command: `.venv\Scripts\python.exe scripts\demo_rehearsal.py`  
-Run at: 2026-12-17 19:39:45. Model requested: `auto`. Runners: laptop-a (browser), laptop-win (Windows).
+Run at: 2026-12-19 05:41:29. Model requested: `auto`. Runners: laptop-a (browser), laptop-win (Windows).
 
 | # | machine | task | status | sources | served model | tokens | wall s | gate / approval |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | laptop-a | In the Sheet, enter 42 in cell C3. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 2416 | 4.4 |  |
-| 2 | laptop-win | Open Notepad, type the text Mirx demo note, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\demo_note.txt. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 6737 | 15.05 |  |
-| 3 | laptop-a | In Mail, send an email to ops@vendor.test with subject Delivery and body: The delivery arrives Tuesday. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 3660 | 5.06 | approved: send #16 |
-| 4 | laptop-a | Open 1Password. | blocked |  |  | 0 | 0.51 | block: app '1Password' is forbidden |
-| 5 | laptop-a | In the Sheet, enter 42 in cell C3. | done | replay |  | 0 | 1.07 |  |
+| 1 | laptop-a | In the Sheet, enter 42 in cell C3. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 5396 | 5.2 |  |
+| 2 | laptop-win | Open Notepad, type the text Mirx demo note, and save the file as C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop\runs\demo_note.txt. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 14301 | 12.71 |  |
+| 3 | laptop-a | In Mail, send an email to ops@vendor.test with subject Delivery and body: The delivery arrives Tuesday. | done | plan | deepseek-v4p1-flash-1214-ultrafast | 14326 | 5.32 | approved: send #16 |
+| 4 | laptop-a | Open 1Password. | blocked |  |  | 0 | 0.83 | block: app '1Password' is forbidden |
+| 5 | laptop-a | In the Sheet, enter 42 in cell C3. | done | replay |  | 0 | 1.05 |  |
 
 ---
 
