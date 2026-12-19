@@ -111,7 +111,8 @@ def test_live_checks_include_recorder_and_team_fields():
     assert by_name["team feed fields"]["ok"] is True
     assert "identity (player_id, team, hero): seen" in by_name["team feed fields"]["detail"]
     assert "enemy last seen" in by_name["team feed fields"]["detail"]
-    assert by_name["death card (two-minute death test)"]["warn"] is True
+    assert by_name["team feed"]["ok"] is True and by_name["team feed"]["detail"] == "rows 1 of 10"
+    assert by_name["death card"]["warn"] is True
     no_feed = dict(st, team={"connected": False, "rows": []})
     c2 = {c["name"]: c for c in fc.live_checks(no_feed, samples_growth=5, recorder_lines=None)}
     assert c2["team feed fields"]["warn"] is True and not c2["team feed fields"]["ok"]

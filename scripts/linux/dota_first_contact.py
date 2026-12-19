@@ -137,10 +137,14 @@ def live_checks(status: dict | None, samples_growth: int | None = None, first_po
          "ok": recorder_lines is not None and recorder_lines > 0, "warn": recorder_lines is None,
          "detail": (f"runs/dota/{status.get('match')}/samples.jsonl: {recorder_lines} line(s)"
                     if recorder_lines is not None else "no samples.jsonl yet for this match")},
+        {"name": "team feed",
+         "ok": bool(team.get("connected")), "warn": not bool(team.get("connected")),
+         "detail": (f"rows {len(rows)} of 10" if team.get("connected")
+                    else "WARN: bot feed not connected, the coach runs on your own hero only")},
         {"name": "team feed fields",
          "ok": feed_ok, "warn": not bool(team.get("connected")),
          "detail": feed_detail},
-        {"name": "death card (two-minute death test)",
+        {"name": "death card",
          "ok": bool(deaths), "warn": not bool(deaths),
          "detail": (f"shown: newest death at {int(deaths[0].get('death_t', 0)) // 60}:{int(deaths[0].get('death_t', 0)) % 60:02d}"
                     if deaths else "armed, no death yet")},
