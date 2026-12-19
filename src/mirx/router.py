@@ -201,10 +201,18 @@ class Router:
             params.setdefault("timeout", deadline_s)
             if hasattr(client, "with_options"):
                 client = client.with_options(max_retries=0, timeout=deadline_s)
-        stream = client.chat.completions.create(
-            model=MODEL, messages=messages, stream=True,
-            stream_options={"include_usage": True}, **params,
-        )
+        try:
+            stream = client.chat.completions.create(
+                model=MODEL, messages=messages, stream=True,
+                stream_options={"include_usage": True}, **params,
+            )
+        except Exception as exc:  # noqa: BLE001 - a timeout before the stream opens is a missed deadline
+            if deadline_s is not None and _is_timeout(exc):
+                self._last_call_at = time.time()
+                self._log(kind, task_id, label, MODEL, 0, 0, 0,
+                          int((time.perf_counter() - t0) * 1000), note="deadline_missed")
+                raise DeadlineMissed(f"{label}: no answer within {deadline_s} s") from exc
+            raise
         self._last_call_at = time.time()
         it = iter(stream)
         state = {"buf": "", "served": MODEL, "usage": (0, 0, 0), "missed": False, "first_token_at": None}
@@ -282,10 +290,18 @@ class Router:
             params.setdefault("timeout", deadline_s)
             if hasattr(client, "with_options"):
                 client = client.with_options(max_retries=0, timeout=deadline_s)
-        stream = client.chat.completions.create(
-            model=MODEL, messages=messages, stream=True,
-            stream_options={"include_usage": True}, **params,
-        )
+        try:
+            stream = client.chat.completions.create(
+                model=MODEL, messages=messages, stream=True,
+                stream_options={"include_usage": True}, **params,
+            )
+        except Exception as exc:  # noqa: BLE001 - a timeout before the stream opens is a missed deadline
+            if deadline_s is not None and _is_timeout(exc):
+                self._last_call_at = time.time()
+                self._log("plan", task_id, label, MODEL, 0, 0, 0,
+                          int((time.perf_counter() - t0) * 1000), note="deadline_missed")
+                raise DeadlineMissed(f"{label}: no answer within {deadline_s} s") from exc
+            raise
         self._last_call_at = time.time()
         buf, served, usage, yielded, missed = "", MODEL, (0, 0, 0), 0, False
         first_token_at = None
