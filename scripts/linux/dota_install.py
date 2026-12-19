@@ -29,6 +29,7 @@ from mirx.env import load_dotenv  # noqa: E402
 MANIFEST_DEFAULT = ROOT / "runs" / "dota_install_manifest.json"
 BACKUP_DIR_DEFAULT = ROOT / "runs" / "dota_install_backup"
 LUA_FILES = ("strategy_bridge.lua", "team_desires.lua")
+STRONGER_FILES = ("mode_mirx_roam.lua", "mode_mirx_push.lua")
 
 
 def info_from_dir(dota_dir: str | Path) -> dict:
@@ -100,6 +101,7 @@ def check_text(info: dict, manifest: Path = MANIFEST_DEFAULT) -> str:
         f"  1. copy {bots_example}/* into {bots}/ (skipping files already there)",
         f"  2. write strategy_bridge.lua (with BOT_TOKEN) and team_desires.lua into {bots}/",
         f"  3. write the GSI config (with GSI_TOKEN) to {cfg}",
+        "  4. (optional, off by default) --stronger-desires adds mode_mirx_roam.lua and mode_mirx_push.lua",
         "Then run .venv/bin/python scripts/linux/dota_start.py and open http://127.0.0.1:8780/",
     ]
     return "\n".join(lines)
@@ -134,7 +136,8 @@ def _ensure_dir(path: Path, manifest: dict) -> None:
 
 
 def apply(info: dict, manifest_path: Path = MANIFEST_DEFAULT,
-          backup_dir: Path = BACKUP_DIR_DEFAULT, port: int = 8780) -> list[str]:
+          backup_dir: Path = BACKUP_DIR_DEFAULT, port: int = 8780,
+          stronger_desires: bool = False) -> list[str]:
     if not info.get("found"):
         raise RuntimeError("Dota 2 folder not found; run --check or pass --dota-dir")
     bots_example = Path(info["bots_example_dir"])
@@ -172,6 +175,14 @@ def apply(info: dict, manifest_path: Path = MANIFEST_DEFAULT,
     out.append(_write_with_backup(bots / "team_desires.lua",
                                   (src_lua / "team_desires.lua").read_text(encoding="utf-8"),
                                   manifest, backup_dir))
+    if stronger_desires:
+        for name in STRONGER_FILES:
+            src = src_lua / "modes" / name
+            if not src.is_file():
+                raise RuntimeError(f"missing source file {src}")
+            out.append(_write_with_backup(bots / name, src.read_text(encoding="utf-8"), manifest, backup_dir))
+    else:
+        out.append("stronger mode desires: OFF (pass --stronger-desires to install mode_mirx_roam.lua and mode_mirx_push.lua)")
 
     _ensure_dir(cfg.parent, manifest)
     out.append(_write_with_backup(cfg, gsi_config_text(gsi_token, port), manifest, backup_dir))
@@ -233,6 +244,8 @@ def main() -> int:
     parser.add_argument("--dota-dir", default=None, help="path to .../dota 2 beta/game/dota (optional)")
     parser.add_argument("--manifest", default=str(MANIFEST_DEFAULT))
     parser.add_argument("--port", type=int, default=8780)
+    parser.add_argument("--stronger-desires", action="store_true",
+                        help="also install the optional stronger mode desire files (off by default)")
     args = parser.parse_args()
     info = locate(args.dota_dir)
     if args.check:
@@ -240,7 +253,8 @@ def main() -> int:
         return 0
     if args.apply:
         try:
-            for line in apply(info, Path(args.manifest), port=args.port):
+            for line in apply(info, Path(args.manifest), port=args.port,
+                              stronger_desires=args.stronger_desires):
                 print(line)
             return 0
         except Exception as exc:  # noqa: BLE001

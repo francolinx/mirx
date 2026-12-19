@@ -55,9 +55,15 @@ GetLaneFrontAmount = function(t, lane, roam) return t == 2 and (100 + lane) or 2
 GetRoshanKillTime = function() return 0 end
 GetHeroKills = function(id) return id % 4 end
 GetHeroLevel = function(id) return 1 + (id % 5) end
+local moves = {}
 GetTeamMember = function(n)
-    return { IsAlive = function() return n <= 4 end, GetPlayerID = function() return 1 + n end }
+    return { IsAlive = function() return n <= 4 end, GetPlayerID = function() return 1 + n end,
+             GetLocation = function() return { x = 10 * n, y = 20 * n, who = "ally" } end }
 end
+GetLocationAlongLane = function(lane, front) return { lane = lane, front = front, who = "lane" } end
+BOT_MODE_DESIRE_NONE = 0
+BOT_MODE_DESIRE_ABSOLUTE = 1
+GetNearbyHeroes = function(self, radius, enemies, mode) return {} end
 GetScriptDirectory = function() return dir end
 GetBot = function()
     return {
@@ -67,6 +73,8 @@ GetBot = function()
             chats[#chats + 1] = { msg = msg, all = all, at = now, bot = bot_id }
         end,
         GetUnitName = function() return "npc_dota_hero_void_spirit" end,
+        GetNearbyHeroes = function(self, radius, enemies, mode) return GetNearbyHeroes(self, radius, enemies, mode) end,
+        Action_MoveToLocation = function(self, loc) moves[#moves + 1] = loc end,
     }
 end
 
@@ -429,5 +437,52 @@ end
 clear_pending()
 assert(#requests > 20, "fuzz: expected many requests")
 
+-- 17. Optional stronger mode desire files (ships off): read Mirx.Current(), strong when matching.
+_G._savedEnv = _G
+dofile(dir .. "/modes/mode_mirx_roam.lua")
+local roam_desire, roam_think = GetDesire, Think
+dofile(dir .. "/modes/mode_mirx_push.lua")
+local push_desire, push_think = GetDesire, Think
+assert(roam_desire and roam_think and push_desire and push_think, "mode functions missing")
+now = 9000
+DotaTime = function() return now end
+UpdateFarmLaneDesires()                       -- sends a request
+now = 9001
+fire_oldest(table_result("group", 10000))
+eq(Mirx.Current(), "group", "intent group before roam mode test")
+eq(roam_desire(), BOT_MODE_DESIRE_ABSOLUTE, "roam mode desire strong on group")
+eq(push_desire(), BOT_MODE_DESIRE_NONE, "push mode desire off on group")
+local nmoves = #moves
+roam_think()
+assert(#moves == nmoves + 1, "roam Think moved the bot")
+eq(moves[#moves].who, "ally", "roam Think moves toward team member when no enemies nearby")
+GetNearbyHeroes = function() return { { GetLocation = function() return { who = "enemy" } end } } end
+roam_think()
+eq(moves[#moves].who, "enemy", "roam Think moves toward nearby enemy hero")
+GetNearbyHeroes = function() return {} end
+now = 9010
+UpdateFarmLaneDesires()
+now = 9011
+fire_oldest(table_result("push_lane", 10001))
+eq(Mirx.Current(), "push_lane", "intent push_lane")
+eq(push_desire(), BOT_MODE_DESIRE_ABSOLUTE, "push mode desire strong on push_lane")
+eq(roam_desire(), BOT_MODE_DESIRE_NONE, "roam mode desire off on push_lane")
+local nm2 = #moves
+push_think()
+assert(#moves == nm2 + 1, "push Think moved the bot")
+eq(moves[#moves].who, "lane", "push Think moves to the middle lane front")
+eq(moves[#moves].lane, LANE_MID, "push Think uses LANE_MID")
+-- missing helpers never raise
+local saved_la = GetLocationAlongLane
+GetLocationAlongLane = nil
+assert(pcall(push_think), "push Think raises without GetLocationAlongLane")
+GetLocationAlongLane = saved_la
+now = 9020
+UpdateFarmLaneDesires()
+now = 9021
+fire_oldest(table_result("farm", 10002))
+eq(roam_desire(), BOT_MODE_DESIRE_NONE, "roam mode off on farm")
+eq(push_desire(), BOT_MODE_DESIRE_NONE, "push mode off on farm")
+
 print = real_print
-real_print("LUA BRIDGE OK: " .. #requests .. " HTTP requests, " .. #chats .. " chat lines checked on " .. _VERSION)
+real_print("LUA BRIDGE OK: " .. #requests .. " HTTP requests, " .. #chats .. " chat lines, 2 mode files checked on " .. _VERSION)

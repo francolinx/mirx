@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S-N06 (see git log)
+last_commit: S-N07 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 296 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 301 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,10 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S-N07: stronger mode desire files (roam + push) reading Mirx.Current(), ships off
+  (`dota_install.py --stronger-desires` opt-in), harness-tested on Lua 5.1.5; suite 301 passed,
+  106 skipped.
 
 - S-N06: voice to keys F3 on a test window only: `src/mirx/agents/linux_keys.py`,
   `scripts/linux/voice_keys.py`, `config/keys.toml` (gedit word list; Dota refused by name);

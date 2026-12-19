@@ -162,6 +162,11 @@ and the Dota console shows lines starting with `[Mirx]` for every decision.
 | `retreat` | push/roam/Roshan 0.0, farm 0.8, defend 0.1 |
 | `attempt_objective` | Roshan desire 1.0 |
 
+- **Stronger optional layer (ships off):** if the team desires move Valve's bots only gently,
+  `dota_install.py --apply --stronger-desires` also installs `mode_mirx_roam.lua` and
+  `mode_mirx_push.lua`, custom modes in Valve's bot-script shape whose `GetDesire()` returns
+  `BOT_MODE_DESIRE_ABSOLUTE` while `Mirx.Current()` is `group` or `push_lane`. `--undo` removes
+  them. Not run inside the game; harness-tested on Lua 5.1.5.
 - Offline checks on 2026-12-18/19: `tests/linux/lua_bridge_harness.lua` ran both files on Lua
   5.1.5 (the game's Lua version) with fake asynchronous request objects whose callbacks fire on a
   later tick: callback never comes, late callback, non-200, broken body, plain-string body,

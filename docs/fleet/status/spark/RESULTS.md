@@ -1,5 +1,18 @@
 # spark results
 
+## Overnight S-N07: stronger mode desire files, shipped off (2026-12-19, spark-23a1)
+
+- Added `src/mirx/dota/modes/mode_mirx_roam.lua` and `mode_mirx_push.lua` (Valve bots_example
+  module shape; `GetDesire()` returns `BOT_MODE_DESIRE_ABSOLUTE` while `Mirx.Current()` is
+  `group` or `push_lane`, else `BOT_MODE_DESIRE_NONE`; Think moves via verified
+  `Action_MoveToLocation`, `GetNearbyHeroes`, `GetLocationAlongLane`, `GetLaneFrontAmount`).
+  `dota_install.py --apply` leaves them out by default; `--stronger-desires` installs them and
+  `--undo` removes them.
+- Lua harness on Lua 5.1.5: **LUA BRIDGE OK**, 87 HTTP requests, 13 chat lines, 2 mode files
+  checked (strong/off desires per intent, roam moves to ally then enemy, push moves to middle lane
+  front, missing helper safe). Tests: `tests/linux/test_dota_modes.py` 3 passed (2 Lua + 1
+  static), install flag test in `test_dota_install.py` passed. Full suite 301 passed, 106 skipped.
+
 ## Overnight S-N06: voice to keys, test window only (2026-12-19, spark-23a1)
 
 - Real test window (X11, gedit launched by `VoiceKeys`): `scripts/linux/voice_keys.py --demo`

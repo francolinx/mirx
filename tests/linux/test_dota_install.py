@@ -131,3 +131,24 @@ def test_cli_check_with_dota_dir(tmp_path, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert str(dota) in out and "cli-secret" not in out
     assert not (dota / "scripts" / "vscripts" / "bots").exists()
+
+
+def test_stronger_mode_desires_ship_off_and_install_only_with_the_flag(tmp_path, monkeypatch):
+    monkeypatch.setenv("GSI_TOKEN", "gsi")
+    monkeypatch.setenv("BOT_TOKEN", "bot")
+    dota = fake_dota(tmp_path)
+    info = dota_install.locate(dota)
+    bots = dota / "scripts" / "vscripts" / "bots"
+    out = "\n".join(dota_install.apply(info, tmp_path / "m1.json", tmp_path / "b1"))
+    assert "stronger mode desires: OFF" in out
+    assert not (bots / "mode_mirx_roam.lua").exists() and not (bots / "mode_mirx_push.lua").exists()
+    dota_install.undo(tmp_path / "m1.json", tmp_path / "b1")
+    out2 = "\n".join(dota_install.apply(info, tmp_path / "m2.json", tmp_path / "b2",
+                                        stronger_desires=True))
+    assert "stronger mode desires: OFF" not in out2
+    for name in ("mode_mirx_roam.lua", "mode_mirx_push.lua"):
+        text = (bots / name).read_text(encoding="utf-8")
+        assert "Mirx.Current()" in text and "BOT_MODE_DESIRE_ABSOLUTE" in text
+        assert f'"/strategy_bridge"' in text
+    dota_install.undo(tmp_path / "m2.json", tmp_path / "b2")
+    assert not (bots / "mode_mirx_roam.lua").exists() and not (bots / "mode_mirx_push.lua").exists()
