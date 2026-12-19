@@ -1130,3 +1130,18 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - No new main commits. Tests: offline **455 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 3.28 s); held-out **2/2** (median wall 9.56 s); chores **9/10** (c10 "no phone interface").
+
+## MLOOP82 — merge 0a97a3b; offline 468; probes refreshed; probe Settings-open retry (2026-12-19 04:58–05:11 EST)
+
+- Merged `origin/main` at 0a97a3b (P5 Dota patterns). Tests: offline **468 passed, 129 skipped,
+  22 deselected**; marked **155 passed**.
+- Tuning run 1: **3/4** — t54 failed `action failed: refused: no window launched by this agent is
+  open` right after `open "TextEdit"` (a one-off; re-run **4/4**, t54 7.34 s, median wall 3.58 s).
+  Held-out **2/2** (median wall 12.30 s). Chores **9/10** (c10 fail).
+- Practice Phone probes after the hub's new 10-app home grid: `picture_probe.py --rounds 3` phone
+  surface first returned 0 taps / 36 not_found because `locate("Settings")` misplaced the icon
+  (answered pixel (39,198), left of the label) and the tap hit Photos; both mac probes now retry
+  the Settings open up to 3 times until `/api/page/phone` reports `screen == "settings"`. Re-run:
+  12-target grid **36/36 hits, median 1170.5 ms** (p90 1299.8); Practice Phone Settings **34/36
+  hits, 0 not_found, median 1222.5 ms** (p90 1528.2); `picture_lane_probe.py --rounds 3` **3/3,
+  median 1642.3 ms**.
