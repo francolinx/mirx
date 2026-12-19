@@ -222,7 +222,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         "unseen_before_arrival": unseen,
         "allies_within_1500": allies,
         "items": items_now,
-        "gold": me_t["player"].get("gold"),
+        "gold": (me_t["player"].get("player") or {}).get("gold"),
         "tp_ready": _tp_ready(me_t["player"]),
         "abilities_at_10": _abilities(s10["player"]) if s10 else [],
         "abilities_at_death": _abilities(me_t["player"]),
