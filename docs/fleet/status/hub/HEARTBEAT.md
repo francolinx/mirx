@@ -12,3 +12,4 @@
 - 2026-12-19 03:05 — N13+N11 done and pushed; merged mac 789caae + spark 05c1e82, answered mac #8-14 and spark #8-9 (suite.py UnboundLocalError fixed, locate budget 900, Mac one_call, Mac live capture, Mac save-done line); full suite 311 passed/218 skipped (1 flake rerun pass); tuning suite running.
 - 2026-12-19 03:30 — loop 1: tuning 58/59 (p3 picture delete flake), held-out 12/12 (p7+p8 pass); tried and reverted a risky-locate label change (did not help p3).
 - 2026-12-19 04:00 — loop 2: merged mac 7d81009 + spark 5774915; picture lane 8/8 after (5.62 s median), first action 909 ms median kept default vs 1129 as before; full suite 314 passed / 228 skipped.
+- 2026-12-19 02:05 — N13 follow-up: end-to-end card test through the real runner PASS (next card 50 strokes + stamp; keep + replay 0 tokens stamp 'replay, 11 strokes, 1.2 s'; clear card); refused/stopped cards not stamped; story_window.ps1 fixed + adoption; WITH_FRANCO updated.
