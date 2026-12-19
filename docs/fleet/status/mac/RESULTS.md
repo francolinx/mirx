@@ -646,3 +646,27 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
 - Merged `origin/main` at 62a6bf9 (N13 story-card measurements, hub only). Requests 11–14 still open.
 - `MacAgent.reset()` / `close()` clear the pending Calculator Clear+Basic flag. Offline mac tests
   62 passed.
+
+## MLOOP47 — hub fixes on main 414e0ef; stock eval CLI and stock locate measured (2026-12-19 01:18–01:35 EST)
+
+- Merged `origin/main` at 414e0ef (N14, commit 4d4d97c): requests #11/#12 (suite WindowsAgent
+  UnboundLocalError fixed; `screenshot._ask` max_tokens=900; suite passes `picture_mode="one_call"`
+  for Mac image tasks), #13 (`live_screen.capture_for_agent` uses `MacAgent.screen_capture_png`),
+  #14 (Mac planner save-done line). Requests open: 0.
+- Stock CLI (no workaround): `.venv/bin/python -m mirx.evals.suite --set tuning --only
+  t54,t55,t56,t57 --no-write` -> **4/4** (t54 20.3 s, t55 4.8 s, t56 3.8 s, t57 instant; tokens/task
+  6847.2; median wall 4.3 s); `--set heldout --only h11,h12 --no-write` -> **2/2** (h11 14.2 s,
+  h12 11.4 s; tokens/task 7780; median wall 12.8 s).
+- Removed the locate token-budget shim from `picture_probe.py` and `picture_lane_probe.py`; both
+  now use the stock `screenshot.locate`. Re-measured:
+  - `scripts/mac/picture_probe.py --rounds 3`: 12-target grid **36/36 hits**, median **1181.2 ms**
+    per tap, p90 1344.4 ms; Practice Phone Settings **33/33 hits** of 33 sent (3 not found),
+    median **1324.7 ms**, p90 1525.3 ms.
+  - `scripts/mac/picture_lane_probe.py --rounds 3` (MacAgent one_call + PicturePlanner + locate +
+    hardware click on real Calculator): **3/3 hits**, median **2330.0 ms** (round 0 4470.7 ms
+    included a half-size retry; rounds 1667.8 / 2330.0 ms).
+- Fixed: the deferred Calculator Clear+Basic reset now also runs in the picture observations
+  (`_observe_picture_one_call`, `_observe_image`); without it a picture task started with the
+  restored display 42.
+- Tests after merge: offline **394 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **133 passed** on the real Mac.

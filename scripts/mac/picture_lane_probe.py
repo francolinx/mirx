@@ -6,6 +6,7 @@ Each round: one-call picture observation (PNG + size) -> PicturePlanner("tap 7")
 `click X,Y` -> MacAgent clicks the owned window at those pixels with hardware_click -> the
 Calculator display is read back from its accessibility tree (expected "7"); then "tap All Clear"
 resets it. Run: .venv/bin/python scripts/mac/picture_lane_probe.py [--rounds 3]
+Uses the stock `screenshot.locate` (token budget 900 on main since 4d4d97c).
 """
 
 from __future__ import annotations
@@ -23,28 +24,6 @@ RUNS = ROOT / "runs"
 sys.path.insert(0, str(ROOT / "src"))
 
 
-def _patch_locate_budget() -> None:
-    """screenshot._ask on main still sends max_tokens=120, which the served model spends on
-    reasoning (empty content, not_found). This probe shims only the budget to 900 and calls
-    locate() unchanged (REQUESTS item 8)."""
-    from mirx.agents import screenshot as S
-    if getattr(S, "_probe_patched", False):
-        return
-
-    def ask(router, png, target, task_id, deadline_s):
-        b64 = base64.b64encode(png).decode()
-        messages = [{"role": "system", "content": S.LOCATE_SYSTEM},
-                    {"role": "user", "content": [
-                        {"type": "text", "text": f"Find: {target}"},
-                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
-        out = router.stream_json(messages, S._candidate, task_id=task_id, label="locate", deadline_s=deadline_s,
-                                 max_tokens=900, reasoning_effort="low")
-        return out if out is not None else {"not_found": True}
-
-    S._ask = ask
-    S._probe_patched = True
-
-
 def _display(agent) -> str | None:
     from mirx.agents.mac import _calculator_display
     wid = agent._picture_window()
@@ -60,7 +39,6 @@ def main() -> int:
     args = ap.parse_args()
     from mirx.env import load_dotenv
     load_dotenv()
-    _patch_locate_budget()
     from mirx.agents.mac import MacAgent
     from mirx.commands import parse
     from mirx.ledger import Ledger

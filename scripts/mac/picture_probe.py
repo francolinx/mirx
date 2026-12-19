@@ -9,6 +9,7 @@
 
 Run: .venv/bin/python scripts/mac/picture_probe.py [--rounds 3]
 Writes runs/picture_probe.json and prints a one-line summary per surface.
+Uses the stock `screenshot.locate` (hub fixed its token budget to 900 on main 4d4d97c).
 """
 
 from __future__ import annotations
@@ -176,35 +177,10 @@ def phone_surface(router, rounds: int) -> dict:
         srv.should_exit = True
 
 
-def _patch_locate_budget() -> None:
-    """The served model (deepseek-v4p1-flash-1214-ultrafast) spends locate's whole max_tokens=120
-    budget on reasoning and returns empty content (completion_tokens=120, text ""); with 400 the
-    same call answers {"box": [...]} in ~213 completion tokens. screenshot._ask is hub-owned, so
-    this probe shims only the token budget and calls locate() unchanged (hub request filed)."""
-    import base64
-    from mirx.agents import screenshot as S
-    if getattr(S, "_probe_patched", False):
-        return
-
-    def ask(router, png, target, task_id, deadline_s):
-        b64 = base64.b64encode(png).decode()
-        messages = [{"role": "system", "content": S.LOCATE_SYSTEM},
-                    {"role": "user", "content": [
-                        {"type": "text", "text": f"Find: {target}"},
-                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
-        out = router.stream_json(messages, S._candidate, task_id=task_id, label="locate", deadline_s=deadline_s,
-                                 max_tokens=900, reasoning_effort="low")
-        return out if out is not None else {"not_found": True}
-
-    S._ask = ask
-    S._probe_patched = True
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rounds", type=int, default=3)
     args = ap.parse_args()
-    _patch_locate_budget()
     from mirx.env import load_dotenv
     load_dotenv()
     from mirx.ledger import Ledger

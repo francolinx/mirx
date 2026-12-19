@@ -584,12 +584,24 @@ class MacAgent:
                               "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
             self._live = None
 
+    def _apply_pending_calc_reset(self, wid: int) -> None:
+        """Run the deferred Calculator Clear + View -> Basic for the active owned window, if due."""
+        pid = self._win_pids.get(wid)
+        if self._pending_calc_reset is not None and self._pending_calc_reset == pid:
+            self._pending_calc_reset = None
+            win_el = self._win_els.get(wid)
+            if win_el is not None:
+                self._clear_calculator(win_el)
+                self._basic_calculator(pid)
+
     def _observe_picture_one_call(self) -> dict:
         """One-call picture step (D1): the owned window's PNG and its pixel size. No model call
         here; the hub's PicturePlanner makes the one call per step (locate() for a named target)."""
         wid = self._picture_window()
         if wid is None:
             return {"app": "Desktop", "picture": True, "elements": {}, "text": "", "size": [0, 0], "png": None}
+        if self.owned.get(wid) == "Calculator":
+            self._apply_pending_calc_reset(wid)
         png = self.backend.capture_window(wid)
         size = _png_size(png) if png else None
         if not png or not size or size[0] <= 0:
@@ -630,6 +642,8 @@ class MacAgent:
         if wid is None:
             return {"app": "Desktop", "elements": {},
                     "text": "No app open. Allowed apps: TextEdit, Calculator."}
+        if self.owned.get(wid) == "Calculator":
+            self._apply_pending_calc_reset(wid)
         if self._live is not None and self._live.running:
             end = time.time() + 2.5
             while time.time() < end:
@@ -796,10 +810,8 @@ class MacAgent:
         win_el = self._win_els.get(wid)
         if win_el is None:
             raise RuntimeError("refused: cannot read this window")
-        if app == "Calculator" and self._pending_calc_reset == pid:
-            self._pending_calc_reset = None
-            self._clear_calculator(win_el)                     # macOS restores the last display
-            self._basic_calculator(pid)                        # and the last keypad mode (View -> Basic)
+        if app == "Calculator":
+            self._apply_pending_calc_reset(wid)
         tree = self._dump(win_el, 0, 10, 120)
         if tree is None:
             raise RuntimeError("refused: cannot read this window")

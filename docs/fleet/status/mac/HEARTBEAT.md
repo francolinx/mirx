@@ -27,3 +27,4 @@
 - 2026-12-19 01:13 EST — MLOOP44: offline 390 passed, mac+conformance 132 passed. Waiting on hub merge for requests 11-14 (suite bug blocks stock eval CLI).
 - 2026-12-19 01:22 EST — MLOOP45: lazy Calculator reset; first-action 20 runs 19/20 median 1313 ms p90 1486 ms (1 hub plan DeadlineMissed). Desktop+conformance 17 passed.
 - 2026-12-19 01:20 EST — MLOOP46: merged main 62a6bf9; pending calc reset cleared on reset/close. Hub suite/screenshot fixes still not on main.
+- 2026-12-19 01:35 EST — MLOOP47: hub fixes merged (414e0ef); requests 0 open. Stock CLI tuning 4/4, held-out 2/2. Stock locate: grid 36/36 1181 ms, phone 33/33 1325 ms, Mac picture lane 3/3 2330 ms. Tests 133 mac+conformance, 394 offline.
