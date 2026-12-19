@@ -532,3 +532,8 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 
 - Main unchanged since HLOOP74. `.venv/bin/python -m mirx.evals.suite --set heldout --only l04,l05 --no-write`
   (live `auto`): **2/2 passed**; tokens/task 10,072; median wall 17.81 s (l04 4,739 / 10.29 s; l05 15,405 / 25.33 s).
+
+## S67: live mode through runner and dispatcher (2026-12-18, spark-23a1)
+
+- `scripts/linux/live_fleet_check.py`: **LIVE FLEET CHECK: PASS**; two-step Calculator task 11.88 s,
+  3 frames captured/sent, 7,397 tokens, cost $0.007754, 0 errors.
