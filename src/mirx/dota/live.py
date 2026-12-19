@@ -23,7 +23,7 @@ from . import deaths as deaths_mod
 from . import recorder as rec_mod
 from .death_page import render_deaths_html
 from .death_review import review_window
-from .item_coach import coach_tip, live_facts, sample_summary
+from .item_coach import ItemTipTracker, coach_tip, hero_id_by_name, live_facts, sample_summary
 from .deaths import NEAR_AT_DEATH
 from .watcher import Watcher, explain_alert
 
@@ -101,6 +101,7 @@ class LiveMatch:
         self._last_clock: int | None = None
         self._last_coach_at = -1e9
         self._summary = None
+        self._item_tracker = ItemTipTracker()
         self._q: "queue.Queue[tuple]" = queue.Queue(maxsize=64)
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
@@ -228,6 +229,7 @@ class LiveMatch:
         self._reviewed = {}
         self._prev, self._prev_items, self._prev_cd = None, {}, {}
         self._last_clock = None
+        self._item_tracker = ItemTipTracker()
         if self.memory is not None:
             try:
                 self.memory.match_id = None
@@ -397,15 +399,21 @@ class LiveMatch:
         p = post.get("player") if isinstance(post.get("player"), dict) else {}
         items = [v.get("name") for v in (post.get("items") or {}).values()
                  if isinstance(v, dict) and v.get("name") and v.get("name") not in ("empty", "item_none")]
-        opponent = None
+        gold = int(p.get("gold") or 0)
+        cause, cause_item = self._item_tracker.note(clock, gold, items)
+        if cause is None:
+            return                              # P6 point 6: only the next build-order item or its component
+        opponent_id = None
         if len(rows) > 1:
             enemy = "dire" if self.side == "radiant" else "radiant"
             em = next((r for r in rows if r.get("team") == enemy and r.get("lane") == "mid"), None)
-            opponent = em.get("hero") if em else None
-        facts = live_facts(clock, int(p.get("gold") or 0), items, opponent_id=None,
+            opponent_id = hero_id_by_name(em.get("hero")) if em else None
+        facts = live_facts(clock, gold, items, opponent_id=opponent_id,
                            last_hits=p.get("last_hits"),
                            health_frac=round((h.get("health") or 0) / max(1, h.get("max_health") or 1), 3),
-                           summary=self._summary)
+                           summary=self._summary, cause=cause, cause_item=cause_item,
+                           orders=self._item_tracker.orders,
+                           suggested_blocked=self._item_tracker.repeat_blocked(gold, exclude=cause_item))
         res = coach_tip(self.router, facts, task_id="dota-live")
         if res.get("accepted"):
             with self.lock:

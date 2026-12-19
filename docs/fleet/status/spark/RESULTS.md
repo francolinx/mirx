@@ -1,5 +1,35 @@
 # spark results
 
+## P6 point 6: item coach build order and next-item tips (2026-12-19, spark-23a1, simulator only)
+
+Command: `.venv/bin/python scripts/linux/dota_item_coach_demo.py --no-write` (2026-12-19 17:36-17:37
+EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`; the script's `--no-write` keeps the
+hub-owned `docs/RESULTS.md` untouched). Simulator only: the scripted Morphling mid fixture (S-P1), one
+sample a second, at most one tip every 20 s.
+
+- **Build order a phase** from the 60 fetched professional Morphling games (none mid; pooled and
+  labelled): items bought in that phase by at least 20% of games, ranked by share; a component whose
+  finished item is in any phase's list is folded into that finished item (`item_coach.build_orders`):
+  - start: Circlet 32/60 (53%), Tango 31/60 (52%), Faerie Fire 30/60 (50%), Magic Wand 25/60 (42%)
+  - early_0_10: Power Treads 59/60 (98%), Tango 28/60 (47%), Magic Wand 22/60 (37%), Infused
+    Raindrops 18/60 (30%), Vladmir's Offering 13/60 (22%)
+  - mid_10_15: Yasha 33/60 (55%), Vladmir's Offering 32/60 (53%), Town Portal Scroll 24/60 (40%),
+    Clarity 16/60 (27%), Broadsword 12/60 (20%)
+- **Tips** on the fixture: 14 calls in 15 minutes (0.93/min), of which **7 item calls** (limit 8,
+  besides last-hit checkpoints and low-health calls); kept 8, **rejected 4/12 (33%)**, silent (model
+  replied nothing) 2; median **853 ms** from the cause second to the tip (max 1,330 ms). Causes: next
+  item changes (0:00, 6:20, 9:20, 10:00), gold crosses the cost of the next item or a component
+  (4:00, 11:00, 14:41), low health (3:30, 8:28, 11:58, 12:38, 14:18), enemy mid unseen 8 s (1:48),
+  last-hit checkpoints (5:00, 10:00).
+- **Rules now enforced in code** (`src/mirx/dota/item_coach.py`, `ItemTipTracker`): a tip names only
+  the next item on the phase order he does not own or one of its components; the item named must be
+  the cause item (validator); a component tip must say what it builds into; the same item is not
+  suggested twice unless his gold fell below its cost and came back (validator + `already_suggested`);
+  the opponent is left out unless at least 3 sampled games exist against that hero (fixture enemy mid
+  Lina: omitted; Earth Spirit N=7: included); "affordable" never fires below cost.
+- Tests: `tests/linux/test_dota_item_coach_p6.py` 8 passed + `tests/test_dota_item_coach.py` 8 passed
+  (one assertion in the hub test updated for the opponent rule; REQUESTS #11).
+
 ## After-the-list loop cycles (2026-12-19, spark-23a1)
 
 Every cycle: a 30-minute simulated match (60 ticks, clock 600-2400, real Nexus decisions, command

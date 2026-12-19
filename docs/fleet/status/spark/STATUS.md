@@ -5,7 +5,7 @@ branch: machine/spark
 last_commit: see git log (merged origin/main b2ba832 at 17:11 EST; S-P2 next)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 473 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 17:31 EST, after merging main H16; Lua harness runs on Lua 5.1)
+tests_offline: 482 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 17:41 EST, after P6 point 6)
 tests_marked: dota/lua/clips/first-contact/team-feed set 51 passed after H16 merge; tests/linux/test_dota_clips.py 8 passed
 ready_to_merge: yes
 requests_open: 0
@@ -31,6 +31,15 @@ Saturday checkpoints (in this order):
 # Spark builder status
 
 ## Done
+
+- P6 point 6 (item coach, 2026-12-19 17:38 EST, spark-23a1, simulator only): one build order a phase
+  from the 60 sampled games (share >= 20%, components folded into the finished item; orders in
+  RESULTS.md); tips only about the next build-order item or a component, naming the cause item and
+  what a component builds into; repeat rule (same item only after gold dipped below cost and came
+  back); opponent omitted unless >= 3 sampled games; live.py uses the tracker and resolves the
+  opponent id. Fixture: 7 item calls (limit 8), 4/12 rejected (33%), 2 silent, median 853 ms.
+  Tests 15 passed (tests/linux/test_dota_item_coach_p6.py 8 + tests/test_dota_item_coach.py 8, one
+  hub assertion updated; REQUESTS #11).
 
 - S-P9 (desktop recording + death clips + reel, 2026-12-19 17:28 EST, spark-23a1, simulator only):
   `scripts/linux/match_record.py start|stop|status` (GStreamer ximagesrc -> VP8/WebM 1280x720 10 fps;

@@ -52,7 +52,10 @@ def test_facts_list_only_unowned_items_and_can_afford_by_gold():
     assert "tango" not in f["allowed_items"] and "bottle" not in f["allowed_items"]   # owned items are not offered
     assert all(f["allowed_items"][k]["cost"] <= 800 for k in f["can_afford"])
     assert all(f["allowed_items"][k]["cost"] > 800 for k in f["allowed_items"] if k not in f["can_afford"])
-    assert f["enemy_mid"]["hero"] == "Queen of Pain" and "N" in f["label"]
+    # P6 point 6: the opponent is left out unless at least 3 sampled games exist against that hero
+    assert "enemy_mid" not in f and "N" in f["label"]
+    f2 = ic.live_facts(500, 800, ["item_tango", "item_bottle"], opponent_id=107)
+    assert f2["enemy_mid"]["hero"] == "Earth Spirit" and f2["enemy_mid_sampled_games"]["N"] >= 3
 
 
 def test_an_item_outside_the_lists_is_rejected():
