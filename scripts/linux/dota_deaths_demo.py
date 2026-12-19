@@ -71,7 +71,7 @@ def main() -> int:
         json.dumps({"windows": {str(w["n"]): w for w in last["windows"]}, "pattern": last["pattern"]},
                    indent=1), encoding="utf-8")
     page_path = match_dir / "deaths.html"
-    page_path.write_text(render_deaths_html(match_dir, samples, "morphling-mid-sim"), encoding="utf-8")
+    page_path.write_text(render_deaths_html(match_dir, samples, "morphling-mid-sim", simulated=True), encoding="utf-8")
     fig = ROOT / "docs" / "figures" / "dota_deaths_page.png"
     try:
         from playwright.sync_api import sync_playwright

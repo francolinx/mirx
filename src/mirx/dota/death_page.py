@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from .death_review import clock
+from .deaths import _franco
 
 MAP = 200
 
@@ -19,7 +20,8 @@ def _xy(x: float, y: float) -> tuple[float, float]:
     return (round((float(x) + 6000) / 12000 * MAP, 1), round((6000 - float(y)) / 12000 * MAP, 1))
 
 
-def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: str) -> str:
+def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: str,
+                 side: str = "radiant") -> str:
     """His path, the enemy sightings and the allies for the window, drawn from the samples."""
     parts = [f'<svg class="map" viewBox="0 0 {MAP} {MAP}" width="{MAP}" height="{MAP}" role="img" '
              f'aria-label="Death window map">',
@@ -30,9 +32,10 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     parts.append(f'<line x1="{a[0]}" y1="{a[1]}" x2="{b[0]}" y2="{b[1]}" stroke="#334155" stroke-width="2" '
                  f'stroke-dasharray="4 4"/>')
     in_win = [s for s in samples if win["start_s"] <= int(s["clock"]) <= win["end_s"]]
+    enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
     path = []
     for s in in_win:
-        me = next(r for r in s["team"] if r.get("player_id") == 0)
+        me = _franco(s, hero, side)
         path.append(_xy(me["x"], me["y"]))
     if path:
         pts = " ".join(f"{x},{y}" for x, y in path)
@@ -44,7 +47,7 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     at = next((s for s in samples if int(s["clock"]) == death_t), None)
     if at:
         for r in at["team"]:
-            if r["team"] == "radiant" and r.get("player_id") != 0:
+            if r["team"] == side and r.get("hero") != hero:
                 x, y = _xy(r["x"], r["y"])
                 parts.append(f'<circle cx="{x}" cy="{y}" r="3" fill="#22c55e"><title>{html.escape(r["hero"])}'
                              f' (ally)</title></circle>')
@@ -52,7 +55,7 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     seen_dots = set()
     for s in in_win:
         for r in s["team"]:
-            if r["team"] == "dire" and r.get("visible"):
+            if r["team"] == enemy_side and r.get("visible"):
                 x, y = _xy(r["x"], r["y"])
                 key = (r["hero"], int(x // 4), int(y // 4))
                 if key not in seen_dots:
@@ -68,12 +71,13 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     return "".join(parts)
 
 
-def health_svg(samples: list[dict], win: dict) -> str:
+def health_svg(samples: list[dict], win: dict, hero: str = "npc_dota_hero_morphling",
+               side: str = "radiant") -> str:
     in_win = [s for s in samples if win["start_s"] <= int(s["clock"]) <= win["end_s"]]
     w, h = 220, 44
     pts = []
     for i, s in enumerate(in_win):
-        f = next(r for r in s["team"] if r.get("player_id") == 0)
+        f = _franco(s, hero, side)
         frac = (f.get("health") or 0) / max(1, f.get("max_health") or 1)
         pts.append(f"{round(i / max(1, len(in_win) - 1) * w, 1)},{round(h - frac * (h - 4) - 2, 1)}")
     return (f'<svg class="hp" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Health line">'
@@ -113,7 +117,8 @@ def facts_html(f: dict) -> str:
 
 def review_html(review: dict | None, bad: list[str] | None = None) -> str:
     if not review:
-        return f"<div class='review rejected'>no review (rejected){(': ' + html.escape(', '.join(bad[:3]))) if bad else ''}</div>"
+        # P6 point 3: the card says "no review this time"; the checker's reason stays in the ledger
+        return "<div class='review rejected'>no review this time</div>"
     choices = "".join(f"<li>{html.escape(c)}</li>" for c in review.get("other_choices") or [])
     return (f"<div class='review'><p><b>What happened.</b> {html.escape(review.get('what_happened', ''))}</p>"
             f"<p><b>The moment.</b> {html.escape(review.get('moment', ''))}</p>"
@@ -137,7 +142,9 @@ video{width:100%;border-radius:10px;margin-top:10px;background:#000}
 """
 
 
-def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str = "") -> str:
+def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str = "",
+                       simulated: bool = False, hero: str = "npc_dota_hero_morphling",
+                       side: str = "radiant") -> str:
     d = Path(match_dir)
     deaths_dir = d / "deaths"
     reviews_path = deaths_dir / "reviews.json"
@@ -158,15 +165,17 @@ def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str
         cards.append(
             f"<div class='card' id='death-{n}'><h2>Death {n} - {deaths} - window {clock(win['start_s'])} to {clock(win['end_s'])}</h2>"
             f"<div class='meta'>{len(facts_list)} death{'s' if len(facts_list) > 1 else ''} in this window</div>"
-            f"<div class='row'><div>{mini_map_svg(samples, win, facts_list, 'morphling')}<br>{health_svg(samples, win)}</div>"
+            f"<div class='row'><div>{mini_map_svg(samples, win, facts_list, hero, side)}<br>{health_svg(samples, win, hero, side)}</div>"
             f"<div style='flex:1;min-width:280px'>{''.join(facts_html(f) for f in facts_list)}</div></div>"
             f"{review_html(review, bad)}"
             + (f"<video src='{html.escape(clip.name)}' autoplay loop muted playsinline></video>" if clip else "")
             + "</div>")
     pattern = (reviews.get("pattern") if isinstance(reviews, dict) else None)
     pat_html = f"<div class='card'><h2>Pattern across this match's deaths</h2><div class='review'>{html.escape(pattern)}</div></div>" if pattern else ""
-    return (f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title><style>{STYLE}</style></head>"
-            f"<body><main><h1>Deaths - {html.escape(match_id or d.name)}</h1>"
+    banner = "<div class='simBanner'>SIMULATED MATCH</div>" if simulated else ""
+    style = STYLE + ".simBanner{background:#b91c1c;color:#fff;font-weight:700;text-align:center;padding:6px;letter-spacing:.08em}"
+    return (f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title><style>{style}</style></head>"
+            f"<body>{banner}<main><h1>Deaths - {html.escape(match_id or d.name)}</h1>"
             f"<div class='meta'>Facts computed in code from the per-second samples and the team feed (simulator only); "
             f"zone table approximate; the review is one Nexus `auto` call per death window, checked by the fact validator.</div>"
             + "".join(cards) + pat_html + "</main></body></html>")

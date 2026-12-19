@@ -1,0 +1,403 @@
+"""P7: one live match object, fed by every post to /gsi and every table to /team.
+
+For each new second of the game clock while a match is on it builds one sample in the shape
+`gsi_sim.morphling_mid_samples()` yields and appends the recorder line to
+`runs/dota/<match>/samples.jsonl`. Deaths, purchases and ability uses are worked out from the posts
+(the game sends no events). When a death window closes (5 s of game clock after the death) a
+background worker computes the window and facts (deaths.py), asks `auto` for the review
+(death_review.py), writes deaths/<n>.json and reviews.json and renders deaths.html. The watcher runs
+on every recorded second; the item coach runs at most once in 20 s. No model call ever runs on a
+request thread. With no bot feed the team table is his own row from the post alone and the facts say
+enemy positions are not available.
+"""
+
+from __future__ import annotations
+
+import json
+import queue
+import threading
+import time
+from pathlib import Path
+
+from . import deaths as deaths_mod
+from . import recorder as rec_mod
+from .death_page import render_deaths_html
+from .death_review import review_window
+from .item_coach import coach_tip, live_facts, sample_summary
+from .deaths import NEAR_AT_DEATH
+from .watcher import Watcher, explain_alert
+
+ROOT = Path(__file__).resolve().parents[3]
+LIVE_STATES = ("DOTA_GAMERULES_STATE_PRE_GAME", "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS")
+COACH_INTERVAL_S = 20.0
+FEED_FRESH_S = 5.0
+
+TEAM_FIELDS = {
+    "player_id": int, "team": str, "hero": str, "bot": bool, "human": bool, "alive": bool, "level": int,
+    "kills": int, "deaths": int, "assists": int, "x": int, "y": int, "health": int, "max_health": int,
+    "net_worth": int, "visible": bool, "last_seen_s": float, "last_x": int, "last_y": int, "lane": str,
+}
+
+
+def clean_team_row(row: dict) -> dict:
+    """Keep the known fields with checked types; drop unknown fields."""
+    out: dict = {}
+    for key, typ in TEAM_FIELDS.items():
+        if key not in row:
+            continue
+        v = row.get(key)
+        if v is None:
+            out[key] = None
+            continue
+        try:
+            if typ is bool:
+                if isinstance(v, bool):
+                    out[key] = v
+                elif isinstance(v, (int, float)):
+                    out[key] = bool(v)
+                elif isinstance(v, str):
+                    out[key] = v.strip().lower() in ("true", "1", "yes")
+            elif typ is int:
+                out[key] = int(v) if not isinstance(v, bool) else None
+            elif typ is float:
+                out[key] = float(v) if not isinstance(v, bool) else None
+            else:
+                out[key] = str(v)[:64]
+        except (TypeError, ValueError):
+            continue
+    if out.get("team") not in ("radiant", "dire"):
+        out.pop("team", None)
+    return out
+
+
+class LiveMatch:
+    """The live match: samples, deaths, cards, alerts and the item tip. `router` may be None (no reviews)."""
+
+    def __init__(self, router=None, led=None, root: str | Path | None = None, memory=None,
+                 watcher: Watcher | None = None, reviewer=None):
+        self.router, self.led = router, led
+        self.root = Path(root) if root else ROOT / "runs" / "dota"
+        self.memory = memory
+        self.watcher = watcher or Watcher()
+        self.reviewer = reviewer or (lambda window, facts: review_window(self.router, window, facts,
+                                                                          task_id="dota-live"))
+        self.lock = threading.RLock()
+        self.match_id: str | None = None
+        self.match_dir: Path | None = None
+        self.samples: list[dict] = []
+        self.hero: str = deaths_mod.HERO
+        self.side: str = "radiant"
+        self.own_id: int = 0
+        self.team: list[dict] | None = None
+        self.team_at: float | None = None
+        self.deaths: list[dict] = []          # cards, newest first
+        self.alerts: list[dict] = []          # newest first, max 10
+        self.item_tip: dict | None = None
+        self.pending: list[int] = []          # death times whose window is not reviewed yet
+        self._reviewed: dict[int, tuple] = {}   # window start second -> deaths tuple already reviewed
+        self._prev: dict | None = None
+        self._prev_items: dict[str, int] = {}
+        self._prev_cd: dict[str, int] = {}
+        self._last_clock: int | None = None
+        self._last_coach_at = -1e9
+        self._summary = None
+        self._q: "queue.Queue[tuple]" = queue.Queue(maxsize=64)
+        self._stop = threading.Event()
+        self._worker: threading.Thread | None = None
+        self.tracebacks: list[str] = []
+
+    # ---------- feeds ----------
+
+    def start(self) -> "LiveMatch":
+        if self._worker is None:
+            self._worker = threading.Thread(target=self._run, name="dota-live", daemon=True)
+            self._worker.start()
+        return self
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def on_team(self, body: dict) -> dict:
+        """A POST /team body: {"clock": <game clock>, "rows": [...]} (validated by the route)."""
+        rows = body.get("rows") if isinstance(body, dict) else None
+        with self.lock:
+            self.team = list(rows or [])
+            self.team_at = time.time()
+        return {"ok": True, "rows": len(self.team)}
+
+    def team_status(self) -> dict:
+        with self.lock:
+            age = None if self.team_at is None else round(time.time() - self.team_at, 2)
+            return {"rows": list(self.team or []), "age_s": age, "connected": age is not None and age <= FEED_FRESH_S}
+
+    def _feed_fresh(self) -> bool:
+        return self.team_at is not None and (time.time() - self.team_at) <= FEED_FRESH_S and bool(self.team)
+
+    # ---------- /gsi posts ----------
+
+    def on_post(self, post: dict) -> None:
+        if not isinstance(post, dict):
+            return
+        try:
+            self._on_post(post)
+        except Exception as exc:  # noqa: BLE001 - the receiver must never break
+            self.tracebacks.append(f"on_post: {type(exc).__name__}: {exc}")
+
+    def _on_post(self, post: dict) -> None:
+        m = post.get("map") if isinstance(post.get("map"), dict) else {}
+        h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
+        p = post.get("player") if isinstance(post.get("player"), dict) else {}
+        state = str(m.get("game_state") or "")
+        if state and not any(s in state for s in LIVE_STATES):
+            return                                   # not pre-game or in progress: no lines
+        clock_raw = m.get("clock_time")
+        if not isinstance(clock_raw, (int, float)):
+            return
+        clock = int(clock_raw)
+        hero = str(h.get("name") or self.hero)
+        side = str(p.get("team_name") or "radiant").lower()
+        if side not in ("radiant", "dire"):
+            side = "radiant"
+        mid_raw = m.get("matchid")
+        mid = str(mid_raw) if mid_raw not in (None, "", 0, "0") else None
+        with self.lock:
+            new_match = (self.match_id is None or (mid is not None and mid != self.match_id)
+                         or (self._last_clock is not None and clock < self._last_clock - 60))
+            if new_match:
+                name = mid or ("live-" + time.strftime("%Y-%m-%d-%H%M%S"))
+                self._start_match(name)
+            self.hero, self.side = hero, side
+            self.own_id = int(p.get("player_slot") or 0) if isinstance(p.get("player_slot"), (int, float)) else 0
+            if self._last_clock is not None and clock < self._last_clock:
+                return                               # same second (or paused): no new line
+            events = self._events(post, clock)
+            if clock == self._last_clock and self._prev is not None:
+                # same second, later post: keep the latest post's facts for this second
+                self.samples[-1]["player"] = post
+                self.samples[-1]["team"] = self._team_rows(post)
+                if events:
+                    self.samples[-1]["events"].extend(events)
+                    self._after_events(clock, events)
+                return
+            team_rows = self._team_rows(post)
+            sample = {"clock": clock, "wall_offset": round(time.time(), 3), "player": post, "team": team_rows,
+                      "events": events}
+            self.samples.append(sample)
+            self._last_clock = clock
+            path = self.match_dir / "samples.jsonl"
+            rec_mod.append_sample(path, rec_mod.sample_from_state(clock, time.time(), post, team_rows))
+            if len(team_rows) > 1:
+                for a in self.watcher.on_table(clock, team_rows):
+                    self.alerts.insert(0, dict(a, explain=None, explain_ms=None))
+                    self.alerts = self.alerts[:10]
+                    self._enqueue(("explain", dict(a), team_rows))
+            if clock - self._last_coach_at >= COACH_INTERVAL_S:
+                self._last_coach_at = clock
+                self._enqueue(("coach", clock, post, team_rows))
+            self._after_events(clock, events)
+
+    def _start_match(self, name: str) -> None:
+        self.match_id = name
+        self.match_dir = self.root / name
+        self.match_dir.mkdir(parents=True, exist_ok=True)
+        (self.match_dir / "samples.jsonl").write_text("", encoding="utf-8")
+        self.samples, self.deaths, self.alerts, self.pending = [], [], [], []
+        self._reviewed = {}
+        self._prev, self._prev_items, self._prev_cd = None, {}, {}
+        self._last_clock = None
+        if self.memory is not None:
+            try:
+                self.memory.match_id = None
+                self.memory.events = []
+                self.memory.prev = {"players": {}, "minutes": {}}
+                self.memory.seen = set()
+                self.memory._set_path(name)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _team_rows(self, post: dict) -> list[dict]:
+        if self._feed_fresh():
+            return list(self.team or [])
+        h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
+        p = post.get("player") if isinstance(post.get("player"), dict) else {}
+        return [{
+            "player_id": self.own_id, "team": self.side, "hero": str(h.get("name") or self.hero),
+            "bot": False, "human": True, "alive": bool(h.get("alive", True)), "level": h.get("level") or 1,
+            "kills": int(p.get("kills") or 0), "deaths": int(p.get("deaths") or 0),
+            "assists": int(p.get("assists") or 0), "x": int(h.get("xpos") or 0), "y": int(h.get("ypos") or 0),
+            "health": int(h.get("health") or 0), "max_health": int(h.get("max_health") or 1),
+            "net_worth": int(p.get("gold") or 0), "visible": True, "last_seen_s": None, "last_x": None,
+            "last_y": None, "source": "gsi",
+        }]
+
+    def _item_counts(self, post: dict) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for v in (post.get("items") or {}).values():
+            if isinstance(v, dict):
+                n = v.get("name")
+                if n and n not in ("", "empty", "item_none"):
+                    counts[n] = counts.get(n, 0) + 1
+        return counts
+
+    def _events(self, post: dict, clock: int) -> list[dict]:
+        events: list[dict] = []
+        h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
+        p = post.get("player") if isinstance(post.get("player"), dict) else {}
+        alive = h.get("alive")
+        deaths_n = int(p.get("deaths") or 0)
+        prev = self._prev or {}
+        prev_alive = prev.get("alive")
+        prev_deaths = int(prev.get("deaths") or 0)
+        died = (alive is False and prev_alive is True) or (deaths_n > prev_deaths and prev_alive is not False)
+        if died:
+            x, y = h.get("xpos"), h.get("ypos")
+            killers = []
+            if self._feed_fresh():
+                enemy = "dire" if self.side == "radiant" else "radiant"
+                for r in self.team or []:
+                    if r.get("team") == enemy and r.get("visible", True) and isinstance(x, (int, float)):
+                        if ((r["x"] - x) ** 2 + (r["y"] - y) ** 2) ** 0.5 <= NEAR_AT_DEATH:
+                            killers.append(r["hero"])
+            events.append({"type": "death", "player_id": self.own_id, "t": clock, "killers": killers,
+                           "x": x, "y": y})
+        items = self._item_counts(post)
+        for name, n in items.items():
+            if n > self._prev_items.get(name, 0):
+                events.append({"type": "purchase", "player_id": self.own_id, "item": name, "t": clock})
+        cds = {}
+        for slot, a in (post.get("abilities") or {}).items():
+            if isinstance(a, dict) and a.get("name"):
+                cd = int(a.get("cooldown") or 0)
+                cds[a["name"]] = cd
+                if cd > 0 and self._prev_cd.get(a["name"], 0) == 0:
+                    events.append({"type": "ability_used", "player_id": self.own_id, "ability": a["name"],
+                                   "t": clock})
+        self._prev = {"alive": alive, "deaths": deaths_n}
+        self._prev_items, self._prev_cd = items, cds
+        return events
+
+    def _after_events(self, clock: int, events: list[dict]) -> None:
+        for e in events:
+            if e.get("type") == "death":
+                if clock not in self.pending:
+                    self.pending.append(clock)
+        if self.pending and clock >= max(self.pending) + 5:
+            self._enqueue(("review", list(self.pending)))
+
+    # ---------- background worker ----------
+
+    def _enqueue(self, job: tuple) -> None:
+        try:
+            self._q.put_nowait(job)
+        except queue.Full:
+            pass
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                job = self._q.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            try:
+                if job[0] == "review":
+                    self._do_review(job[1])
+                elif job[0] == "explain":
+                    self._do_explain(job[1], job[2])
+                elif job[0] == "coach":
+                    self._do_coach(job[1], job[2], job[3])
+            except Exception as exc:  # noqa: BLE001 - a worker error never breaks the receiver
+                self.tracebacks.append(f"{job[0]}: {type(exc).__name__}: {exc}")
+
+    def _do_review(self, times: list[int]) -> None:
+        with self.lock:
+            samples = list(self.samples)
+            hero, side = self.hero, self.side
+            windows = deaths_mod.compute_deaths(samples, hero, side)
+            todo = [w for w in windows if self._reviewed.get(w["window"]["start_s"]) != tuple(w["window"]["deaths"])]
+            remaining = []
+            for t in self.pending:
+                w = next((w for w in windows if t in w["window"]["deaths"]), None)
+                if w is None or self._reviewed.get(w["window"]["start_s"]) != tuple(w["window"]["deaths"]):
+                    remaining.append(t)
+            self.pending = remaining
+        for w in todo:
+            facts = w["facts"][0] if len(w["facts"]) == 1 else {"deaths": w["facts"]}
+            r = self.reviewer(w["window"], facts)
+            self._reviewed[w["window"]["start_s"]] = tuple(w["window"]["deaths"])
+            with self.lock:
+                d0 = w["facts"][0]
+                card = {"n": w["n"], "death_t": w["window"]["deaths"][-1], "deaths": w["window"]["deaths"],
+                        "window": w["window"], "zone": d0.get("zone"), "facts": w["facts"],
+                        "accepted": bool(r.get("accepted")), "review": r.get("review"),
+                        "bad": r.get("bad") or [], "ms": r.get("ms"), "served": r.get("served"),
+                        "attempts": r.get("attempts")}
+                self.deaths = [c for c in self.deaths if c["window"]["start_s"] != w["window"]["start_s"]]
+                self.deaths.insert(0, card)
+                self.deaths.sort(key=lambda c: c["death_t"], reverse=True)
+                self._write_deaths(samples)
+
+    def _write_deaths(self, samples: list[dict]) -> None:
+        if self.match_dir is None:
+            return
+        ddir = self.match_dir / "deaths"
+        ddir.mkdir(parents=True, exist_ok=True)
+        windows = deaths_mod.compute_deaths(samples, self.hero, self.side)
+        for w in windows:
+            payload = dict(w, match_id=self.match_id)
+            (ddir / f"{w['n']}.json").write_text(json.dumps(payload, indent=1), encoding="utf-8")
+        reviews = {"windows": {str(c["n"]): {k: c[k] for k in ("accepted", "review", "bad", "ms", "served")}
+                               for c in self.deaths},
+                   "pattern": None}
+        (ddir / "reviews.json").write_text(json.dumps(reviews, indent=1), encoding="utf-8")
+        (self.match_dir / "deaths.html").write_text(
+            render_deaths_html(self.match_dir, samples, self.match_id or "", simulated=False,
+                               hero=self.hero, side=self.side), encoding="utf-8")
+
+    def _do_explain(self, alert: dict, rows: list[dict]) -> None:
+        if self.router is None:
+            return
+        res = explain_alert(self.router, alert, rows, task_id="dota-live")
+        with self.lock:
+            for a in self.alerts:
+                if a.get("t") == alert.get("t") and a.get("code") == alert.get("code") and a.get("explain") is None:
+                    a["explain"] = res.get("line") if res.get("accepted") else None
+                    a["explain_ms"] = res.get("ms")
+                    a["explain_served"] = res.get("served")
+                    break
+
+    def _do_coach(self, clock: int, post: dict, rows: list[dict]) -> None:
+        if self.router is None:
+            return
+        if self._summary is None:
+            self._summary = sample_summary()
+        h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
+        p = post.get("player") if isinstance(post.get("player"), dict) else {}
+        items = [v.get("name") for v in (post.get("items") or {}).values()
+                 if isinstance(v, dict) and v.get("name") and v.get("name") not in ("empty", "item_none")]
+        opponent = None
+        if len(rows) > 1:
+            enemy = "dire" if self.side == "radiant" else "radiant"
+            em = next((r for r in rows if r.get("team") == enemy and r.get("lane") == "mid"), None)
+            opponent = em.get("hero") if em else None
+        facts = live_facts(clock, int(p.get("gold") or 0), items, opponent_id=None,
+                           last_hits=p.get("last_hits"),
+                           health_frac=round((h.get("health") or 0) / max(1, h.get("max_health") or 1), 3),
+                           summary=self._summary)
+        res = coach_tip(self.router, facts, task_id="dota-live")
+        if res.get("accepted"):
+            with self.lock:
+                self.item_tip = {"clock": clock, "text": res["tip"], "ms": res["ms"],
+                                 "served": res.get("served")}
+
+    # ---------- read side ----------
+
+    def status(self) -> dict:
+        with self.lock:
+            return {"match": self.match_id, "samples": len(self.samples), "hero": self.hero, "side": self.side,
+                    "deaths": list(self.deaths), "alerts": list(self.alerts), "item_tip": self.item_tip,
+                    "pending_deaths": list(self.pending), "tracebacks": list(self.tracebacks[-5:])}
+
+    def deaths_html_path(self) -> Path | None:
+        if self.match_dir is not None and (self.match_dir / "deaths.html").exists():
+            return self.match_dir / "deaths.html"
+        return None
