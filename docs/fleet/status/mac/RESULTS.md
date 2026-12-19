@@ -1328,3 +1328,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - No new main commits. Tests: offline **475 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 4.23 s); held-out **2/2** (median wall 9.26 s); chores **10/10**.
+
+## MLOOP112 — merge d624d4e; all green; chores 10/10 (2026-12-19 07:25–07:30 EST)
+
+- Merged `origin/main` at d624d4e (hub P7 point 8). Tests: offline **475 passed**; marked **155
+  passed**. Tuning **4/4** (median wall 3.98 s); held-out **2/2** (median wall 7.94 s); chores
+  **10/10**.
