@@ -1378,3 +1378,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   **475 passed**; marked **155 passed**. Tuning **4/4** (median wall 4.25 s); held-out **2/2**
   (median wall 9.82 s); chores **7/10** (c4 "Send not on screen", c9 "Unsubscribe (ShopMart) not on
   screen", c10 "Maps is not available").
+
+## MLOOP117 — final short verification: all green (2026-12-19 07:49–07:53 EST)
+
+- No new main commits. Tests: offline **475 passed, 129 skipped, 22 deselected**; marked **155
+  passed**. Tuning **4/4** (median wall 4.05 s); held-out **2/2** (median wall 12.48 s). Stopping
+  at the 08:00 stop time; branch `machine/mac` pushed and ready to merge.
