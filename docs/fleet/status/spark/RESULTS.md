@@ -35,6 +35,11 @@ Linux suite (`scripts/linux/run_linux_tasks.py --set heldout`).
   during the captain override), intents all six seen, 11,778 tokens, $0.009689. Lua fuzz seeds
   8080/999 x 600: OK. Linux suite still blocked (#9, 0/2 with the hub exception).
 
+- Cycle 5 (01:05-01:08 EST): 30-min sim without captain: **PASS** all 17 checks; 20 model
+  decisions, p50 1.001 s, p90 1.381 s, 0 fallbacks, 60/60 bot requests from last decision,
+  intents attempt_objective/farm/group/push_lane/retreat, 10,621 tokens, $0.008171. Lua fuzz
+  seeds 171717/2468 x 600: OK. Linux tuning suite still blocked (#9, 0/3 with the hub exception).
+
 ## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
 
 - Code: `linux.py` save/open dialog observation now labels the file-name box

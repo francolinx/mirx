@@ -12,3 +12,4 @@
 - 2026-12-19 00:49 — SLOOP02: merged main (deadline_s overall, #8 answered; suite 336 passed/134 skipped); sim cycle 2b PASS (20 decisions, p50 1.065 s, p90 1.811 s, 0 fallbacks) after max_tokens 1500->4000; fuzz OK; Linux suite blocked by hub suite.py WindowsAgent bug -> REQUESTS #9.
 - 2026-12-19 00:57 — SLOOP03: merged N09/N10 (353 passed/135 skipped); sim cycle 3 PASS (20 decisions, p50 1.113 s, p90 1.698 s, 0 fallbacks); fuzz 2 seeds x600 OK; Linux suite still blocked (#9).
 - 2026-12-19 01:03 — SLOOP04: sim cycle 4 with captain PASS (20 decisions, p50 1.075 s, p90 1.341 s, 0 fallbacks); fuzz OK; Linux suite blocked (#9).
+- 2026-12-19 01:08 — SLOOP05: sim cycle 5 PASS (20 decisions, p50 1.001 s, p90 1.381 s, 0 fallbacks); fuzz OK; Linux suite still blocked (#9).
