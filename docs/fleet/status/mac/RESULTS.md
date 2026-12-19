@@ -1366,3 +1366,8 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   (`--allow-iphone-mirror`, `--app`, `--target`; refuses without the flag, exit 2),
   `scripts/mac/join_check.sh`, `scripts/mac/mac_preflight.py` (exits 0; FLEET_TOKEN empty,
   FLEET_URL missing -> Needs Franco items 3-5).
+
+## MLOOP115 — cycle green; chores 10/10 (2026-12-19 07:40–07:45 EST)
+
+- No new main commits. Tests: offline **475 passed**; marked **155 passed**. Tuning **4/4** (median
+  wall 3.78 s); held-out **2/2** (median wall 10.34 s); chores **10/10**.
