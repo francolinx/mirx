@@ -195,7 +195,7 @@ def format_report(checks: list[dict]) -> str:
         lines.append(f"{tag}  {c['name']} — {c['detail']}")
     failed = [c for c in checks if not c["ok"]]
     if not failed:
-        lines.append("All four checks PASS. The bridge is live: watch team chat for 'Mirx: <intent>'.")
+        lines.append("All checks PASS. The bridge is live: watch team chat for 'Mirx: <intent>'.")
     else:
         lines.append(f"Next thing to try: {failed[0]['next']}")
     return "\n".join(lines)

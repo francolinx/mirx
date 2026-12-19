@@ -30,7 +30,7 @@ def test_all_four_pass_when_the_bridge_is_live():
     report = fc.format_report(checks)
     assert sum(1 for line in report.splitlines() if line.startswith("PASS ")) == 4
     assert "FAIL" not in report
-    assert "All four checks PASS" in report
+    assert "All checks PASS" in report
 
 
 def test_service_down_fails_all_four_with_the_start_hint():
