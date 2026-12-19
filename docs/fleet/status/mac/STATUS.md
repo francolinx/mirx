@@ -2,7 +2,7 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: M-P3b (merged main 7e8d502 hub P3 chores c1-c10; removed stopgap pc tasks; aligned allow_phone_typing + ALLOW PHONE TYPING; c1-c10 x4: 9/10 9/10 8/10 9/10, c10 0/4 -> request #21)
+last_commit: MLOOP68 (merged main d277e27; tests 155 mac+conformance, 427 offline; tuning 4/4, held-out 2/2; phone_chores --runs 3: 27/30, c10 0/3 hub task/planner -> request #21)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
 tests_offline: 427 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)

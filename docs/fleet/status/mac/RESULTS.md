@@ -1024,3 +1024,16 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   start). Written up as REQUESTS.md #21.
 - `docs/IPHONE_MIRRORING.md` chore menu replaced with the hub's ten chores (plain words, what
   Mirx does, where it stops to ask, rehearsal numbers).
+
+## MLOOP68 — merge d277e27; tests, tuning, held-out and chores via hub script (2026-12-19 03:41–03:48 EST)
+
+- Merged `origin/main` at d277e27 (P1/P2/P3 README and notes; `scripts/phone_chores.py`). Tests:
+  offline **427 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/` **155 passed**.
+- Stock CLI tuning **4/4** (t54 8 s class, t55/t56 ~4 s, t57 instant; tokens/task 4199.5; median
+  wall 3.73 s); held-out **2/2** (h12 8.24 s; tokens/task 8976; median wall 8.61 s).
+- `.venv/bin/python scripts/phone_chores.py --runs 3` (hub script, Practice Phone picture lane,
+  2026-12-19 03:43–03:46 EST): **27/30** (c1-c9 3/3 each; **c10 0/3** — "cannot: Sam's message with
+  an address is not visible" / "no phone or Sam"; the hub script's own table is in its output and
+  docs/RESULTS.md was left untouched here). The c10 failure is the hub's task/planner prompt
+  (REQUESTS #18 and #21): the planner opens Mail instead of Maps and the PICTURE prompt still has
+  no `press back` / `drag` words.
