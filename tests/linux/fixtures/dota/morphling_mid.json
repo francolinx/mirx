@@ -1,0 +1,384 @@
+{
+ "match_id": "morphling-mid-sim",
+ "seed": 42,
+ "duration_s": 900,
+ "ticks_per_s": 2,
+ "hero": "npc_dota_hero_morphling",
+ "player": {
+  "player_id": 0,
+  "team": "radiant",
+  "lane": "mid"
+ },
+ "enemy_mid": "npc_dota_hero_lina",
+ "bots": [
+  {
+   "player_id": 1,
+   "team": "radiant",
+   "hero": "npc_dota_hero_axe",
+   "bot": true,
+   "lane": "off"
+  },
+  {
+   "player_id": 2,
+   "team": "radiant",
+   "hero": "npc_dota_hero_lion",
+   "bot": true,
+   "lane": "support"
+  },
+  {
+   "player_id": 3,
+   "team": "radiant",
+   "hero": "npc_dota_hero_juggernaut",
+   "bot": true,
+   "lane": "safe"
+  },
+  {
+   "player_id": 4,
+   "team": "radiant",
+   "hero": "npc_dota_hero_crystal_maiden",
+   "bot": true,
+   "lane": "safe"
+  },
+  {
+   "player_id": 6,
+   "team": "dire",
+   "hero": "npc_dota_hero_lina",
+   "bot": true,
+   "lane": "mid"
+  },
+  {
+   "player_id": 7,
+   "team": "dire",
+   "hero": "npc_dota_hero_sven",
+   "bot": true,
+   "lane": "off"
+  },
+  {
+   "player_id": 8,
+   "team": "dire",
+   "hero": "npc_dota_hero_mirana",
+   "bot": true,
+   "lane": "support"
+  },
+  {
+   "player_id": 9,
+   "team": "dire",
+   "hero": "npc_dota_hero_juggernaut",
+   "bot": true,
+   "lane": "safe"
+  },
+  {
+   "player_id": 10,
+   "team": "dire",
+   "hero": "npc_dota_hero_crystal_maiden",
+   "bot": true,
+   "lane": "safe"
+  }
+ ],
+ "deaths": [
+  {
+   "n": 1,
+   "t": 250,
+   "kind": "solo_low_hp",
+   "low_hp_from": 210,
+   "hp_frac": 0.3,
+   "killers": [
+    "npc_dota_hero_lina"
+   ],
+   "near": [
+    "npc_dota_hero_lina"
+   ],
+   "note": "alone in lane, 40 s under 35% health against the enemy mid"
+  },
+  {
+   "n": 2,
+   "t": 510,
+   "kind": "gank_unseen",
+   "killers": [
+    "npc_dota_hero_sven"
+   ],
+   "near": [
+    "npc_dota_hero_lina",
+    "npc_dota_hero_sven",
+    "npc_dota_hero_mirana"
+   ],
+   "unseen": {
+    "npc_dota_hero_sven": 485,
+    "npc_dota_hero_mirana": 485
+   },
+   "tp_ready": false,
+   "note": "three enemies, two unseen for 25 s before they arrive, no teleport scroll ready"
+  },
+  {
+   "n": 3,
+   "t": 720,
+   "kind": "duo_first",
+   "killers": [
+    "npc_dota_hero_lina"
+   ],
+   "near": [
+    "npc_dota_hero_lina",
+    "npc_dota_hero_mirana"
+   ],
+   "note": "first of two deaths 40 s apart (share one window)"
+  },
+  {
+   "n": 4,
+   "t": 760,
+   "kind": "duo_second",
+   "killers": [
+    "npc_dota_hero_sven"
+   ],
+   "near": [
+    "npc_dota_hero_lina",
+    "npc_dota_hero_sven"
+   ],
+   "note": "second of two deaths 40 s apart (share one window)"
+  },
+  {
+   "n": 5,
+   "t": 860,
+   "kind": "tower_creeps",
+   "killers": [],
+   "near": [],
+   "note": "no enemy hero near (tower and creeps)"
+  }
+ ],
+ "purchases": [
+  {
+   "t": 30,
+   "item": "item_tango"
+  },
+  {
+   "t": 30,
+   "item": "item_branches"
+  },
+  {
+   "t": 30,
+   "item": "item_branches"
+  },
+  {
+   "t": 150,
+   "item": "item_bottle"
+  },
+  {
+   "t": 380,
+   "item": "item_power_treads"
+  },
+  {
+   "t": 560,
+   "item": "item_magic_wand"
+  },
+  {
+   "t": 640,
+   "item": "item_dragon_lance"
+  },
+  {
+   "t": 700,
+   "item": "item_town_portal_scroll"
+  }
+ ],
+ "item_changes": [
+  {
+   "t": 0,
+   "item": "item_tango"
+  },
+  {
+   "t": 0,
+   "item": "item_branches"
+  },
+  {
+   "t": 0,
+   "item": "item_branches"
+  },
+  {
+   "t": 150,
+   "item": "item_bottle"
+  },
+  {
+   "t": 380,
+   "item": "item_power_treads"
+  },
+  {
+   "t": 470,
+   "item": "item_town_portal_scroll"
+  },
+  {
+   "t": 495,
+   "item": "item_town_portal_scroll",
+   "delta": -1
+  },
+  {
+   "t": 560,
+   "item": "item_magic_wand"
+  },
+  {
+   "t": 640,
+   "item": "item_dragon_lance"
+  },
+  {
+   "t": 700,
+   "item": "item_town_portal_scroll"
+  }
+ ],
+ "ability_casts": [
+  {
+   "t": 60,
+   "ability": "morphling_waveform"
+  },
+  {
+   "t": 120,
+   "ability": "morphling_adaptive_strike_agi"
+  },
+  {
+   "t": 200,
+   "ability": "morphling_waveform"
+  },
+  {
+   "t": 240,
+   "ability": "morphling_adaptive_strike_agi"
+  },
+  {
+   "t": 330,
+   "ability": "morphling_waveform"
+  },
+  {
+   "t": 480,
+   "ability": "morphling_waveform"
+  },
+  {
+   "t": 600,
+   "ability": "morphling_adaptive_strike_agi"
+  },
+  {
+   "t": 690,
+   "ability": "morphling_waveform"
+  },
+  {
+   "t": 800,
+   "ability": "morphling_adaptive_strike_agi"
+  },
+  {
+   "t": 850,
+   "ability": "morphling_waveform"
+  }
+ ],
+ "last_hits": {
+  "0": 0,
+  "30": 2,
+  "60": 5,
+  "90": 8,
+  "120": 11,
+  "150": 14,
+  "180": 17,
+  "210": 18,
+  "240": 22,
+  "270": 24,
+  "300": 27,
+  "330": 30,
+  "360": 32,
+  "390": 35,
+  "420": 39,
+  "450": 41,
+  "480": 43,
+  "510": 47,
+  "540": 50,
+  "570": 51,
+  "600": 55,
+  "630": 58,
+  "660": 60,
+  "690": 62,
+  "720": 67,
+  "750": 68,
+  "780": 70,
+  "810": 73,
+  "840": 77,
+  "870": 79,
+  "900": 83
+ },
+ "levels": {
+  "0": 1,
+  "90": 2,
+  "180": 3,
+  "270": 4,
+  "360": 5,
+  "450": 6,
+  "540": 7,
+  "630": 8,
+  "720": 9,
+  "810": 10,
+  "900": 11
+ },
+ "abilities": [
+  "morphling_waveform",
+  "morphling_adaptive_strike_agi",
+  "morphling_morph",
+  "morphling_attribute_shift"
+ ],
+ "respawn_s": 8,
+ "start_gold": 600,
+ "gold_per_s": 3.2,
+ "xp_per_s": 5.0,
+ "lanes": {
+  "mid": [
+   [
+    -1800,
+    -1800
+   ],
+   [
+    1800,
+    1800
+   ]
+  ],
+  "top": [
+   [
+    -5200,
+    -4200
+   ],
+   [
+    -4200,
+    -5200
+   ]
+  ],
+  "bottom": [
+   [
+    4200,
+    5200
+   ],
+   [
+    5200,
+    4200
+   ]
+  ],
+  "off": [
+   [
+    -5200,
+    -4200
+   ],
+   [
+    -4200,
+    -5200
+   ]
+  ],
+  "safe": [
+   [
+    4200,
+    5200
+   ],
+   [
+    5200,
+    4200
+   ]
+  ],
+  "support": [
+   [
+    4200,
+    5200
+   ],
+   [
+    5200,
+    4200
+   ]
+  ]
+ }
+}
