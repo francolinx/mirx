@@ -1,5 +1,16 @@
 # spark results
 
+## Loop cycle (2026-12-19 17:50-17:55 EST, spark-23a1, simulator only): 10x Morphling match, fallbacks 2 -> 0
+
+Command: `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write` (live `auto`).
+- Before: 451/451 bot requests answered (median 5.2 ms), 19 decisions, **valid 17, fallbacks 2**
+  (both fallbacks had `completion_tokens` exactly 4000 = the `max_tokens` cap in
+  `bridge.Strategist`, so the reply was empty -> `invalid intent ''; keeping farm`).
+- Change: `src/mirx/dota/bridge.py` strategy call `max_tokens` 4000 -> 8000.
+- After: 451/451 bot requests answered (median 4.9 ms), 19 decisions, **valid 19, fallbacks 0**,
+  4 distinct intents (7 changes), decision latency median 1,450 ms / max 4,362 ms, 51,507 tokens,
+  $0.023952 (list), 9 watcher alerts (same as the fixture walk).
+
 ## P6 point 3: death review wording, 10-run measurement (2026-12-19, spark-23a1, simulator only)
 
 Command: `.venv/bin/python scripts/linux/dota_deaths_demo.py --runs 10 --no-write` (2026-12-19
