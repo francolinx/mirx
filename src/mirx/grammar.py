@@ -41,6 +41,24 @@ def draw_request(utterance: str) -> str | None:
     return what or None
 
 
+_STORY = re.compile(r"^(next card|clear card|card\s+([a-z0-9][a-z0-9\-]{0,19})|keep card\s+([a-z0-9][a-z0-9\-]{0,19}))$")
+
+
+def story_request(utterance: str) -> tuple[str, str | None] | None:
+    """N13: `next card`, `card <id>`, `clear card`, `keep card <id>` -> (action, id) or None."""
+    m = _STORY.match(normalise(utterance).rstrip(".!?"))
+    if not m:
+        return None
+    text = m.group(1)
+    if text == "next card":
+        return ("next", None)
+    if text == "clear card":
+        return ("clear", None)
+    if m.group(2):
+        return ("card", m.group(2))
+    return ("keep", m.group(3))
+
+
 def normalise(utterance: str) -> str:
     text = utterance.strip().lower()
     prev = None

@@ -412,6 +412,27 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         auth(x_fleet_token, request.query_params.get("token"))
         return _summary()
 
+    def _story_cards() -> dict:
+        """N13: the story-card cue sheet (config/story_cards.toml) and the last card drawn."""
+        from ..story import SheetError, load_sheet
+        path = ROOT / "config" / "story_cards.toml"
+        try:
+            cards, err = load_sheet(path), None
+        except (SheetError, OSError) as exc:
+            cards, err = [], str(exc)
+        last = None
+        try:
+            last = json.loads((runs / "story_state.json").read_text(encoding="utf-8")).get("last")
+        except Exception:  # noqa: BLE001 - no card drawn yet
+            pass
+        return {"cards": cards, "error": err, "last": last}
+
+    @app.get("/api/story_cards")
+    @locked
+    def story_cards(request: Request, x_fleet_token: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        return _story_cards()
+
     @app.get("/api/state")
     @locked
     def state(request: Request, x_fleet_token: str | None = Header(None)):
@@ -424,6 +445,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
             "summary": _summary(),
             "ledger": ledger_rows(request, x_fleet_token, limit=80),
             "tips": tips(request, x_fleet_token, limit=10),
+            "story_cards": _story_cards(),
             "server_time": now(),
         }
 

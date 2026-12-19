@@ -153,6 +153,11 @@
   </section>
 
   <section>
+    <h2>Story cards</h2>
+    <div class="card" id="storyCards"><div class="empty">No cue sheet.</div></div>
+  </section>
+
+  <section>
     <h2>Coach tips</h2>
     <div id="tips"><div class="empty">No tips yet.</div></div>
   </section>
@@ -307,6 +312,26 @@ function renderSteps(rows) {
   }).join("");
 }
 
+// N13: the story-card cue sheet. Every button sends an ordinary task to the chosen machine
+// ("next card", "card <id>", "clear card"); it waits its turn in that machine's queue.
+function renderStory(sc) {
+  const box = document.getElementById("storyCards");
+  if (!box) return;
+  const cards = (sc && sc.cards) || [];
+  if (!cards.length) { box.innerHTML = `<div class="empty">${esc((sc && sc.error) || "No cue sheet at config/story_cards.toml.")}</div>`; return; }
+  box.innerHTML = `<div class="btns" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" data-story="next card">Next card</button>
+      <button type="button" class="sec" data-story="clear card">Clear card</button></div>
+    <div style="margin-top:8px">` + cards.map(c => `
+      <button type="button" class="sec" style="margin:2px 4px 2px 0;padding:8px 10px;font-size:13px"
+              data-story="card ${esc(c.id)}" title="${esc(c.draw || "")}">${esc(c.title)}${sc.last === c.id ? " ●" : ""}</button>`).join("") + `</div>`;
+  box.querySelectorAll("button[data-story]").forEach(b => b.onclick = async () => {
+    if (!selected) { toast("Pick a machine first"); return; }
+    const ok = await sendToMachine(selected, b.dataset.story);
+    if (ok) toast(b.dataset.story);
+  });
+}
+
 function renderTips(list) {
   const box = document.getElementById("tips");
   if (!box) return;
@@ -342,7 +367,7 @@ function renderTasks(ts, ledger, serverTime) {
     const fa = ms == null ? "" : `<span class="model" title="measured: first action minus the dispatcher accepting the task">first action ${(ms / 1000).toFixed(2)} s</span>`;
     // N12: while Mirx draws in Paint the row shows a stroke counter and elapsed seconds
     let drawInfo = "";
-    if (t.status === "running" && String(t.intent || "").toLowerCase().startsWith("draw")) {
+    if (t.status === "running" && /^(draw\b|next card|card [a-z0-9-]+)/i.test(String(t.intent || ""))) {
       let strokes = 0, firstTs = null;
       for (const r of (ledger || [])) {
         if (r.task_id !== t.id) continue;
@@ -427,6 +452,7 @@ function render(state) {
   renderDetail(state);
   renderApprovals(state.approvals);
   renderSteps(state.ledger);
+  renderStory(state.story_cards);
   renderTips(state.tips || []);
   renderTasks(state.tasks, state.ledger, state.server_time);
   const lv = (state.summary || {}).live || {};
@@ -599,7 +625,7 @@ async function pollLoop() {
   await poll();
   // while Mirx draws in Paint the stroke counter and elapsed seconds tick faster
   const drawing = lastState && (lastState.tasks || []).some(t => t.status === "running"
-    && String(t.intent || "").toLowerCase().startsWith("draw"));
+    && /^(draw\b|next card|card [a-z0-9-]+)/i.test(String(t.intent || "")));
   setTimeout(pollLoop, drawing ? 400 : 1500);
 }
 if (TOKEN) { pollLoop(); setInterval(pollFrames, 250); } else {

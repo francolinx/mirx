@@ -152,6 +152,7 @@ class WindowsAgent:
         self._active: int | None = None
         self.draw_canvas: tuple[int, int, int, int] | None = None   # N12: (left, top, w, h) of the Paint canvas
         self._draw_hwnd: int | None = None
+        self._draw_swatches: dict[str, tuple[int, int]] = {}        # colour name -> screen point
 
     # ---------- launch and ownership ----------
 
@@ -386,7 +387,7 @@ class WindowsAgent:
             return None
         if fg not in self.owned or self.owned.get(fg) != "paint":
             return None
-        canvas, colours = None, []
+        canvas, colours, swatches, brush = None, [], {}, None
         try:
             for c in self._wrapper(fg).descendants():
                 try:
@@ -399,12 +400,19 @@ class WindowsAgent:
                             canvas = (int(r.left), int(r.top), int(r.right - r.left), int(r.bottom - r.top))
                     elif ct == "ListItem" and name and len(name) <= 24:
                         colours.append(name)
+                        r = c.rectangle()
+                        swatches[name.lower()] = ((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+                    elif name.lower() == "brushes" and ct in ("Button", "RadioButton", "SplitButton"):
+                        r = c.rectangle()
+                        brush = ((r.left + r.right) // 2, (r.top + r.bottom) // 2)
                 except Exception:  # noqa: BLE001 - skip an unreadable control
                     continue
         except Exception:  # noqa: BLE001
             return None
         if canvas is None:
             return None
+        self._draw_swatches = swatches           # colour name -> screen point (no UIA call per colour click)
+        self._draw_brush = brush                 # the Brushes tool button (switched back to after a clear)
         return {"hwnd": fg, "canvas": canvas, "colours": list(dict.fromkeys(colours))}
 
     def _draw_point(self, token: str) -> tuple[int, int]:
@@ -425,6 +433,27 @@ class WindowsAgent:
             raise RuntimeError(f"refused: ({gx},{gy}) maps outside the Paint canvas")
         return x, y
 
+    def clear_canvas(self) -> None:
+        """N13: clear the Paint canvas (select all, Delete, deselect) — only in an owned Paint window."""
+        if self.draw_canvas is None:
+            raise RuntimeError("refused: no Paint canvas is set up")
+        hwnd = self._draw_hwnd or self._active_hwnd()
+        if hwnd not in self.owned or self.owned.get(hwnd) != "paint" or not self.is_allowed(hwnd):
+            raise RuntimeError("refused: clearing is only allowed in a Paint window this agent launched")
+        self._wrapper(hwnd).set_focus()
+        from pywinauto.keyboard import send_keys
+        send_keys("^a", pause=0.02)
+        time.sleep(0.15)
+        send_keys("{DELETE}", pause=0.02)
+        time.sleep(0.15)
+        send_keys("^d", pause=0.02)
+        time.sleep(0.12)
+        # selecting with ^a switches to the Selection tool: go back to the brush so strokes draw
+        brush = getattr(self, "_draw_brush", None)
+        if brush is not None:
+            self._click_at(*brush)
+            time.sleep(0.1)
+
     def _draw_act(self, cmd: Command) -> None:
         v = cmd.verb
         if v == "done":
@@ -443,6 +472,11 @@ class WindowsAgent:
             name = (cmd.target or "").strip().lower()
             if not name:
                 raise RuntimeError("refused: click needs a colour name")
+            point = (getattr(self, "_draw_swatches", None) or {}).get(name)
+            if point is not None:
+                self._click_at(*point)
+                time.sleep(0.05)
+                return
             win = self._wrapper(hwnd)
             for c in win.descendants():
                 try:
