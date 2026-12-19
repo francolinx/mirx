@@ -73,6 +73,8 @@ def run_case(root: Path, samples, feed: bool, speed: float, task: str, stop_at: 
     client = TestClient(app)
     lat = []
     t0 = time.time()
+    death_wall: dict[int, float] = {}
+    card_wall: dict[int, float] = {}
     use = [s for s in samples if stop_at is None or s["clock"] <= stop_at]
     for s in use:
         ts = time.perf_counter()
@@ -80,8 +82,31 @@ def run_case(root: Path, samples, feed: bool, speed: float, task: str, stop_at: 
         lat.append((time.perf_counter() - ts) * 1000.0)
         if feed:
             client.post("/team", json={"clock": s["clock"], "rows": s["team"]}, headers={"X-Bot-Token": BOT_TOKEN})
+        for e in s["events"]:
+            if e.get("type") == "death":
+                death_wall.setdefault(int(e["t"]), time.time())
         if speed > 0:
-            time.sleep(1.0 / speed)
+            # split the wait so the card's arrival is seen within ~0.1 s while the match keeps posting
+            end = time.time() + 1.0 / speed
+            while time.time() < end:
+                time.sleep(min(0.1, max(0.0, end - time.time())))
+                try:
+                    st_now = client.get("/status").json()
+                    for d in st_now.get("deaths") or []:
+                        dt = int(d.get("death_t", -1))
+                        if dt >= 0 and dt not in card_wall:
+                            card_wall[dt] = time.time()
+                except Exception:  # noqa: BLE001
+                    pass
+        else:
+            try:
+                st_now = client.get("/status").json()
+                for d in st_now.get("deaths") or []:
+                    dt = int(d.get("death_t", -1))
+                    if dt >= 0 and dt not in card_wall:
+                        card_wall[dt] = time.time()
+            except Exception:  # noqa: BLE001
+                pass
     # wait for the window reviews to land (5 s of game clock after the death + model time)
     from mirx.dota.deaths import windows_for
     death_times = sorted({e["t"] for s in use for e in s["events"] if e.get("type") == "death"})
@@ -90,13 +115,19 @@ def run_case(root: Path, samples, feed: bool, speed: float, task: str, stop_at: 
     st = client.get("/status").json()
     while time.time() < deadline:
         st = client.get("/status").json()
+        for d in st.get("deaths") or []:
+            dt = int(d.get("death_t", -1))
+            if dt >= 0 and dt not in card_wall:
+                card_wall[dt] = time.time()
         if (len(st.get("deaths") or []) >= expected and st.get("samples") == len(use)
                 and all(d["accepted"] or d["bad"] for d in st["deaths"])):
             break
         time.sleep(0.1)
     out = {"status": st, "client": client, "lat_median": round(statistics.median(lat), 1) if lat else None,
            "lat_max": round(max(lat), 1) if lat else None, "tracebacks": list(live.tracebacks),
-           "wall": round(time.time() - t0, 1), "live": live}
+           "wall": round(time.time() - t0, 1), "live": live,
+           "death_to_card": {dt: round(card_wall[dt] - death_wall[dt], 1) for dt in sorted(death_wall)
+                             if dt in card_wall}}
     return out
 
 
@@ -124,7 +155,9 @@ def main() -> int:
     res = run_case(root / "real_speed", samples, feed=True, speed=1.0, task="real_speed", stop_at=262)
     st = res["status"]
     card = next((d for d in st["deaths"] if d["death_t"] == 250), None)
-    secs_death_to_card = round((time.time() - t_start) - 250.0, 1) if card else None
+    # honest seconds from the death post to the moment the card first appeared on /status
+    # (polled every ~0.1 s while the match keeps posting), not from the end of the posting loop
+    secs_death_to_card = res["death_to_card"].get(250) if card else None
     rows.append({"case": "with feed, real speed, first 5 min", "samples": st["samples"], "windows": len(st["deaths"]),
                  "accepted": sum(1 for d in st["deaths"] if d["accepted"]), "not_avail": False,
                  "note": [f"death 4:10 -> card in {secs_death_to_card} s"], "lat_median": res["lat_median"],
