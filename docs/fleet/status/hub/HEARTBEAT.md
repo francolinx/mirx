@@ -66,3 +66,4 @@
 - 2026-12-19 06:18 — loop: tuning 69/69 at 06:18 (7,818 tokens/task, median 4.31 s); chores-era runs 69, 69, 67, 66, 66.
 - 2026-12-19 06:21 — loop: held-out 11/12 at 06:21 (p8 delete on scrolled list; held-out, not tuned on; seven 12/12 and two 11/12 tonight).
 - 2026-12-19 06:23 — P5 loop: 10x match cycle at 4 s interval: 451/451 answered (7.7 ms), 23 decisions valid 23, median 1464 ms, \.037211; merged mac 4803a72.
+- 2026-12-19 06:24 — P5: WITH_FRANCO updated with the Morphling demo needs; all packages P0-P5 pushed; final loop cycles until 08:00.
