@@ -971,3 +971,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Second 10-run death review on merged main (18:52-18:55 EST, `dota_deaths_demo.py --runs 10
   --no-write`, live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (two sessions on
   merged main: 80/80 accepted).
+- Cycle 19:01 EST on merged main: watcher demo: 9 alerts, explain 9/9 accepted, median 922 ms;
+  item coach demo run 3: 10 tips (0.67/min), 2 item tips, rejected 5/10 (50%), 0 silent, median
+  983 ms (max 1,397 ms); Lua fuzz seed 777001 x 500: LUA BRIDGE OK (296 requests, 10 chat lines).
