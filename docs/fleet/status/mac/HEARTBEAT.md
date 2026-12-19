@@ -49,3 +49,4 @@
 - 2026-12-19 03:04 EST — MLOOP65: merged 34019e3; added type-poll offline test; tests 136/402; tuning 4/4, held-out 2/2.
 - 2026-12-19 03:10 EST — MLOOP66: first-action 20/20 median 1313.5 ms p90 1604 ms (model first token median 995 ms; overhead calc 393.5 / te 284.0 ms); tests 136, tuning 4/4, held-out 2/2; DECISIONS updated.
 - 2026-12-19 03:13 EST — MLOOP67: merged 8e53870 (Franco's 3 AM orders: M-P1..M-P3 before the loop); tests 136/402, tuning 4/4, held-out 2/2. Starting M-P1.
+- 2026-12-19 03:19 EST — M-P1 done: phone scroll up/down, drag <from> <to>, press back (left-edge swipe) via hardware_drag; 9 refusal tests; swipe probe 20/20 median 317.4 ms; Practice Phone scroll-and-tap 10/10 median 4.21 s; tests 145/411; request #18.

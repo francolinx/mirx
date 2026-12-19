@@ -173,7 +173,10 @@ def test_type_and_other_verbs_are_refused_in_picture_only_mode():
     assert backend.events == [] or all(e[0] != "key" for e in backend.events)
     s.act(parse("wait 0"))
     s.act(parse('done "ok"'))
-    s.act(parse("scroll down"))
+    # M-P1: scroll is now a swipe on the phone (test_mac_phone_move.py); this fake backend has no
+    # hardware drag path, so it fails closed instead of being silently ignored.
+    with pytest.raises(RuntimeError, match="refused"):
+        s.act(parse("scroll down"))
 
 
 def test_mode_flags_are_always_ask_and_no_replay():

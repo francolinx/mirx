@@ -926,3 +926,30 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   before the loop). Tests: offline **402 passed, 129 skipped, 22 deselected**; `tests/mac/
   tests/conformance/` **136 passed**. Tuning **4/4** (median wall 4.67 s); held-out **2/2** (median
   wall 10.16 s).
+
+## M-P1 — moving around any app on the phone (2026-12-19 03:13–03:19 EST)
+
+- `src/mirx/agents/mac_ax.py`: `hardware_drag(pid, x1, y1, x2, y2, ...)` posts tagged events at
+  `kCGHIDEventTap` (move, press, 60 ms hold, 12 dragged steps at 12 ms, hold, release built after
+  the hold); `hardware_drag_refusal` refuses unless the window is owned, the owned app is the front
+  app (activate + retry like the click) and BOTH endpoints are inside the frame.
+- `src/mirx/agents/mac_iphone.py` (`IPhoneMirrorSession`): `scroll down` swipes the finger up
+  (shows lower items), `scroll up` the reverse (middle of the window, 28%-72% of its height);
+  `drag <from> <to>` takes `#N` refs of the last picture or `x,y` picture pixels (scaled like a
+  tap) and refuses points outside the owned window or a missing element; `press back` swipes from
+  the left edge (2% of width to 60% at mid-height). All go through the executor's approval
+  (`always_ask = True`), and the backend confirms owned + front app before posting.
+- Refusal tests first: `tests/mac/test_mac_phone_move.py` **9 passed** (refusal table for both
+  endpoints, not owned, not front, outside window, unknown direction, missing hardware drag,
+  back-swipe geometry, scroll directions).
+- Proof without the phone: `scripts/mac/swipe_probe.py` (own test window, `click_window.py` now
+  also records drags) — **20/20 swipes moved the right way by the requested distance**, median
+  **317.4 ms** (p90 321.3), median distance 154.8 points vs 154.9 requested, scale 1.0, refusals
+  unowned / start outside / end outside all refused (2026-12-19 03:17 EST).
+- Picture lane on the Practice Phone: `scripts/mac/phone_scroll_tap_probe.py --runs 10` (stock
+  `locate` + `scroll down` + tap on the off-screen Settings rows Battery saver / Auto-rotate, state
+  checked on the Practice Phone API): **10/10 successes, median 4.21 s, max 5.08 s** (2026-12-19
+  03:18 EST).
+- Tests: offline **411 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **145 passed** on the real Mac. Request #18 opened for the hub's planner prompt words (drag /
+  press back).

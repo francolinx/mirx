@@ -206,3 +206,15 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
     text starts with the saved file name.**
 
 All requests 1-17 are answered on main as of 0b2130f.
+
+18. **Planner prompt for moving around on the phone (hub-owned `src/mirx/planner.py` `PICTURE`
+    and `src/mirx/picture.py` `PICTURE_SYSTEM`; M-P1, 2026-12-19 03:18 EST).** The phone lane now
+    accepts `scroll up` / `scroll down` (a swipe), `drag <from> <to>` (`#N #M` or picture pixels
+    `x,y x,y`) and `press back` (a swipe from the left edge), each gated and approved like every
+    phone action (`tests/mac/test_mac_phone_move.py`, 9 passed). The planner prompts do not yet
+    tell the model those exist: `PICTURE` says only click and scroll up/down, and
+    `PicturePlanner` emits only click/delete/send/scroll/done. Suggest adding to `PICTURE`:
+    "`drag #N #M` (or `drag x,y x,y`) drags/swipes between two points; `press back` swipes from
+    the left edge to go back in an app; `scroll down` shows lower items in a list." Meanwhile the
+    Mac agent accepts the verbs whenever the planner emits them; the Practice Phone scroll-and-tap
+    probe drives them directly (10/10).

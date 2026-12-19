@@ -181,18 +181,67 @@ class IPhoneMirrorSession:
         m = _COORD.search(label or "")
         if not m:
             raise RuntimeError("refused: the element has no coordinates in the picture")
-        px, py = float(m.group(1)), float(m.group(2))
-        w = self.owned.get(self.last_window or -1)
-        if w is None:
-            raise RuntimeError("refused: no owned iPhone Mirroring window")
+        return self._picture_point(float(m.group(1)), float(m.group(2)), self._owned_target())
+
+    def _picture_point(self, px: float, py: float, w: dict) -> tuple[float, float]:
+        """Picture pixel coordinates -> window-relative points (Retina: the PNG is larger than the
+        window in points). Refuses a point outside the owned window."""
         scale = 1.0
         size = _png_size(self.last_png or b"")
         if size and size[0] > 0 and w["w"] > 0:
-            scale = w["w"] / float(size[0])           # Retina: the PNG is larger than the window in points
+            scale = w["w"] / float(size[0])
         x, y = px * scale, py * scale
         if not (0 <= x <= w["w"] and 0 <= y <= w["h"]):
             raise RuntimeError("refused: the point is outside the iPhone Mirroring window")
         return x, y
+
+    _PIXEL_PAIR = re.compile(r"^\s*(-?\d+)\s*,\s*(-?\d+)\s*$")
+
+    def _drag_token(self, token: str, w: dict) -> tuple[float, float]:
+        """A drag endpoint: "#N" (an element of the last picture) or "x,y" (picture pixels)."""
+        token = (token or "").strip()
+        m = self._PIXEL_PAIR.match(token)
+        if m:
+            return self._picture_point(float(m.group(1)), float(m.group(2)), w)
+        if token.startswith("#"):
+            label = (self.last_observation or {}).get("elements", {}).get(token)
+            if label is None:
+                raise RuntimeError(f"no element {token} on screen")
+            if phone_app_forbidden(label):
+                raise RuntimeError(f"refused: {label!r} is a banking, wallet, password or payment app")
+            return self._point(label)
+        raise RuntimeError(f"refused: drag needs #N or x,y points, got {token!r}")
+
+    def swipe(self, x1: float, y1: float, x2: float, y2: float) -> None:
+        """A hardware-level drag/swipe between two window-relative points, both inside the owned
+        window; the backend confirms the window is owned and frontmost before any event is posted."""
+        w = self._owned_target()
+        if not (0 <= x1 <= w["w"] and 0 <= y1 <= w["h"] and 0 <= x2 <= w["w"] and 0 <= y2 <= w["h"]):
+            raise RuntimeError("refused: the swipe point is outside the iPhone Mirroring window")
+        hd = getattr(self.backend, "hardware_drag", None)
+        if hd is None:
+            raise RuntimeError("refused: hardware drag is not available on this backend")
+        pid = int(w["pid"])
+        hd(pid, w["x"] + x1, w["y"] + y1, w["x"] + x2, w["y"] + y2,
+           frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+
+    def _scroll(self, direction: str) -> None:
+        """`scroll down` swipes the finger up (shows lower items); `scroll up` the reverse."""
+        d = (direction or "").strip().lower()
+        if d not in ("up", "down"):
+            raise RuntimeError(f"refused: scroll on the phone only goes up or down, not {direction!r}")
+        w = self._owned_target()
+        cx = w["w"] / 2.0
+        lo, hi = w["h"] * 0.28, w["h"] * 0.72
+        if d == "down":
+            self.swipe(cx, hi, cx, lo)
+        else:
+            self.swipe(cx, lo, cx, hi)
+
+    def _back(self) -> None:
+        """`press back`: a swipe from the left edge to the right (the iPhone back gesture)."""
+        w = self._owned_target()
+        self.swipe(max(2.0, w["w"] * 0.02), w["h"] / 2.0, w["w"] * 0.6, w["h"] / 2.0)
 
     def click(self, x: float, y: float) -> None:
         w = self.owned.get(self.last_window or -1)
@@ -227,9 +276,13 @@ class IPhoneMirrorSession:
             self.backend.post_key(pid, keycode, flags)
 
     def _press(self, keys: str) -> None:
-        """`press home` (Command-1), `press switcher` (Command-2), or an allowed phone chord."""
+        """`press home` (Command-1), `press switcher` (Command-2), `press back` (a swipe from the
+        left edge), or an allowed phone chord."""
         from .mac_ax import chord_key
         keys = (keys or "").strip().lower()
+        if keys == "back":
+            self._back()
+            return
         keys = PHONE_PRESS.get(keys, keys)
         if not chord_allowed(keys, "iphone"):
             raise RuntimeError(f"refused: {keys!r} is not allowed on the phone (home, switcher or cmd+3)")
@@ -260,7 +313,16 @@ class IPhoneMirrorSession:
 
     def act(self, cmd: Command) -> None:
         v = cmd.verb
-        if v in ("wait", "done", "scroll"):
+        if v in ("wait", "done"):
+            return
+        if v == "scroll":
+            self._scroll(cmd.target or "")
+            return
+        if v == "drag":
+            w = self._owned_target()
+            x1, y1 = self._drag_token(cmd.target or "", w)
+            x2, y2 = self._drag_token(cmd.text or "", w)
+            self.swipe(x1, y1, x2, y2)
             return
         if v == "click" or v in ("send", "delete", "pay"):
             label = (self.last_observation or {}).get("elements", {}).get(cmd.target or "")
