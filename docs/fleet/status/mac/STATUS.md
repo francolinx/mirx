@@ -5,10 +5,10 @@ branch: machine/mac
 last_commit: MLOOP29 (merged main 1a93b67; kit tests; 124 mac+conformance, 345 offline)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 388 passed, 129 skipped, 21 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 130 passed (real Mac)
+tests_offline: 389 passed, 129 skipped, 21 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 131 passed (real Mac)
 ready_to_merge: yes
-requests_open: 1 (item 8: locate token budget; 9 and 10 answered in main 33dcc3b)
+requests_open: 4 (items 11 suite WindowsAgent bug, 12 #8/#10 not on main, 13 Mac live-screen capture, 14 Mac planner saved-state line; item 8 open pending hub commit)
 
 # Mac builder status
 
@@ -123,7 +123,7 @@ requests_open: 1 (item 8: locate token budget; 9 and 10 answered in main 33dcc3b
 A fresh session: read this file, `docs/fleet/OVERNIGHT.md`, `docs/fleet/OVERNIGHT_MAC.md`,
 `AGENTS.md`, `docs/fleet/CONTRACT.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md` after merging
 `origin/main`. `ready_to_merge: yes`. Tests: `.venv/bin/python -m pytest -q tests/mac/
-tests/conformance/` -> 130 passed on the real Mac; `-m "not mac"` -> 388 passed, 129 skipped, 21
+tests/conformance/` -> 131 passed on the real Mac; `-m "not mac"` -> 389 passed, 129 skipped, 21
 deselected. Loop commands: `.venv/bin/python -m mirx.evals.suite --set tuning --only
 t54,t55,t56,t57 --no-write`; `--set heldout --only h11,h12 --no-write`;
 `scripts/mac/first_action_desktop_mac.py --runs 6`; `scripts/mac/live_desktop_mac.py`;

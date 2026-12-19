@@ -20,3 +20,4 @@
 - 2026-12-19 01:08 EST — MLOOP38: Mac one-call picture lane end-to-end on real Calculator 3/3 hits, median 1964 ms/tap (scripts/mac/picture_lane_probe.py).
 - 2026-12-19 01:04 EST — MLOOP39: iPhone session + first-contact pick the largest mirroring window (test added, 13 iphone tests pass).
 - 2026-12-19 01:08 EST — REQUESTS 14: ask hub to add the Windows "saved when title shows file name, finish with done" sentence to the Mac planner line (t54 repeats cmd+s; verified observation after save shows probe_saved.txt + full text).
+- 2026-12-19 01:07 EST — MLOOP40: offline 389 passed, mac+conformance 131 passed; requests 11-14 open (suite bug still blocks stock eval CLI).

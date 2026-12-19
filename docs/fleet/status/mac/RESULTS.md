@@ -591,3 +591,14 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
 - `IPhoneMirrorSession.discover()` now orders owned windows largest first and `iphone_first_contact.py`
   picks the largest layer-0 ScreenContinuity window (small helper panels can appear in the CG list).
   Offline test in `tests/mac/test_mac_iphone.py` (13 passed).
+
+## MLOOP40 — requests 11–14; test counts; saved-state observation verified (2026-12-19 01:03–01:07 EST)
+
+- Verified on real TextEdit (2026-12-19 01:05 EST): after a successful save the observation is
+  `probe_saved.txt\nDocument text: Mirx note 42` (title = saved file name). Some t54 runs still
+  press cmd+s three more times (repeat gate), so asked the hub for the Windows "save is done when
+  the title shows the file name; finish with done" sentence in the Mac planner line (REQUESTS 14).
+- Tests after merges: offline **389 passed, 129 skipped, 21 deselected**; `tests/mac/
+  tests/conformance/` **131 passed** on the real Mac.
+- Open requests: 11 (suite WindowsAgent UnboundLocalError), 12 (#8/#10 claimed done but not on
+  main), 13 (Mac live-screen capture uses owned window), 14 (Mac planner saved-state line).
