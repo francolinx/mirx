@@ -119,3 +119,17 @@ def test_detectors_fire_on_the_scripted_match():
     # the low-health "back" fires at 3:55 (235), the first second the enemy mid is within 1,500 units
     assert next(t for t, c, _ in fired if c == "back_low_hp") == 235
     assert next(t for t, c, _ in fired if c == "back_side") == 500
+
+
+def test_nothing_fires_while_he_is_dead():
+    # P6 point 5: a dead hero gets no alerts (no "back" while dead)
+    from mirx.dota.watcher import Watcher
+    w = Watcher()
+    rows = [
+        {"player_id": 0, "team": "radiant", "hero": "npc_dota_hero_morphling", "alive": False,
+         "x": 0, "y": 0, "health": 0, "max_health": 900, "lane": "mid"},
+        {"player_id": 1, "team": "dire", "hero": "npc_dota_hero_lina", "alive": True, "visible": True,
+         "x": 200, "y": 200, "health": 900, "max_health": 900, "lane": "mid"},
+    ]
+    for t in range(100, 140):
+        assert w.on_table(float(t), rows) == []

@@ -79,6 +79,8 @@ class Watcher:
         me = next((r for r in rows if r.get("hero") == HERO or r.get("player_id") == 0), None)
         if me is None:
             return alerts
+        if not me.get("alive", True):
+            return alerts                     # P6 point 5: nothing fires while he is dead
         pos = (me["x"], me["y"])
         enemies = [r for r in rows if r.get("team") == "dire"]
         allies = [r for r in rows if r.get("team") == "radiant" and r is not me]
