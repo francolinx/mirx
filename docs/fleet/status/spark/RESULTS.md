@@ -1,5 +1,24 @@
 # spark results
 
+## P7 live replay after P6 changes (2026-12-19 18:01-18:11 EST, spark-23a1, simulator only)
+
+Command: `.venv/bin/python scripts/linux/dota_live_replay.py --no-write` (live `auto` for reviews;
+scripted match in the game's post shape posted through the coach page's real HTTP routes `/gsi` and
+`/team` on an in-process TestClient; not port 8780). Confirms the P7 live path still works with the
+new item coach (P6 point 6) and death-review prompt (P6 point 3):
+
+| Case | samples.jsonl lines | Windows | Reviews accepted | Not-available line | /gsi median ms | /gsi worst ms | Wall s | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| with feed, 20x, run 1 | 901 | 4 | 4/4 | no | 4.5 | 170.7 | 53.6 | - |
+| with feed, 20x, run 2 | 901 | 4 | 4/4 | no | 4.6 | 167.1 | 53.2 | - |
+| with feed, 20x, run 3 | 901 | 4 | 4/4 | no | 4.5 | 187.6 | 53.1 | - |
+| with feed, real speed, first 5 min | 263 | 1 | 1/1 | no | 4.9 | 185.4 | 265.5 | death 4:10 -> card in 15.8 s |
+| no /team post, 20x | 901 | 4 | 4/4 | yes | 4.9 | 178.6 | 50.8 | no Traceback |
+| mirrored as Dire, with feed, 20x | 901 | 4 | 4/4 | no | 4.8 | 183.7 | 54.7 | zones own side of mid / river / enemy side of mid x2 |
+
+The real-speed card at 15.8 s is the 5 s game-clock window plus the review call(s) (two attempts
+if the first is rejected); the under-10 s aim is still not met (hub measured 16.7 s in P7).
+
 ## Loop cycle (2026-12-19 17:50-17:55 EST, spark-23a1, simulator only): 10x Morphling match, fallbacks 2 -> 0
 
 Command: `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write` (live `auto`).

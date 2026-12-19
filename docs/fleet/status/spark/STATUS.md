@@ -371,9 +371,23 @@ Saturday checkpoints (in this order):
 
 ## Resume note
 
-Resumed 2026-12-19 17:11 EST after the 08:00 overnight stop (system clock). Merged origin/main
-(b2ba832). The hub took S-P1/S-P3/S-P4/S-P5/S-P6/S-P7/S-P8 on main; Spark-owned leftovers are
-S-P2 (Lua team feed - DONE 17:40), S-P9 (screen recording + clips/reel), S-P10 (Saturday kit +
-docs), plus P6 points 3/5/6/7 wording/watcher/item-coach/first-contact where time allows before
-the 20:00 feature freeze (after that: fixes, measurements, docs only). Never start Steam or Dota;
-never drive the game. Results in RESULTS.md, heartbeat in HEARTBEAT.md.
+Resumed 2026-12-19 17:11 EST after the 08:00 overnight stop (system clock); merged origin/main
+(b2ba832), then merged main H16 (1c1cbe1). Branch machine/spark at d6a734e (18:08 EST):
+- S-P2 Lua team feed, S-P9 recording + clips/reel, S-P10 first-contact lines + replay tick prep:
+  DONE (17:28-17:42).
+- P6 point 6 item coach (build order a phase from sampled games, next-item/component tips with
+  cause/builds-into/repeat checks, opponent >= 3 games, live.py wired): DONE 17:38, 7 item calls
+  in 15 min, 4/12 rejected, 2 silent, median 853-889 ms; tests 15 passed.
+- P6 point 3 death review wording: prompt now names Town Portal Scroll / Waveform and requires
+  moment as mm:ss; 10 runs **40/40 accepted** (was 36/40), pattern 10/10, median 1.9-3.0 s a review.
+- P6 point 5 watcher: fixture missing (1:48) and go (2:30) moments verified, nothing while dead;
+  explain lines no longer carry coordinates (payload stripped, prompt, test): 9/9 accepted, median
+  988 ms.
+- P6 point 7 docs: DOTA_COACH.md and SETUP_DOTA.md updated (what exists vs simulator only).
+- Loop: bridge strategy max_tokens 4000 -> 8000 (10x cycle 19/19 valid, 0 fallbacks, 451/451
+  answered, median 1,450 ms); LinuxAgent._focus_owned bounded grabFocus retries (heldout 2/2 twice);
+  first-contact success line "All checks PASS"; full offline suite 483 passed / 166 skipped.
+- Open: dota_live_replay.py rerun in progress (log runs/live_replay_p6.log) to confirm the P7 live
+  routes still pass with the new item coach and death prompt. Steam is open on the desktop (Steam
+  Settings active, Franco's session) so Linux desktop tests that launch gedit are paused.
+Never start Steam or Dota; never drive the game. Results in RESULTS.md, heartbeat in HEARTBEAT.md.
