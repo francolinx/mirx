@@ -28,10 +28,20 @@ def build_film(frames: list[Path], out: Path, speed: float, real_time: float, st
     """Animated WebP from JPEG frames, the label drawn into every frame. Returns stats."""
     from PIL import Image, ImageDraw, ImageFont
     text = label_text(speed, real_time, strokes, model)
-    try:
-        font = ImageFont.truetype("segoeui.ttf", 14)
-    except Exception:  # noqa: BLE001 - Pillow's built-in font always exists
-        font = ImageFont.load_default()
+    def _font(size):
+        try:
+            return ImageFont.truetype("segoeui.ttf", size)
+        except Exception:  # noqa: BLE001 - Pillow's built-in font always exists
+            return ImageFont.load_default()
+
+    probe = Image.new("RGB", (10, 10))
+    size = 14
+    while size > 8:                       # shrink the label until the whole line fits the frame width
+        font = _font(size)
+        tw = ImageDraw.Draw(probe).textbbox((0, 0), text, font=font)[2]
+        if tw <= width - 16:
+            break
+        size -= 1
     images = []
     for p in frames:
         img = Image.open(p).convert("RGB")

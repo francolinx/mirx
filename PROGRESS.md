@@ -5,6 +5,8 @@
 
 ## Morning report (hub, Saturday 19 December, written overnight; builders stop 08:00 Eastern)
 
+**Final state (hub, Saturday ~07:45; stop time 08:00 by the system clock):** every overnight package (N00-N13), the loop cycles, Franco's 3 AM orders P0-P4 and his 3:35 AM order P5 are built, measured, committed and pushed on `main`. Nothing is in flight. Latest numbers: tuning with the 10 phone chores **66-69 of 69 across six runs** (69/69 twice), held-out **12/12 eight times, 11/12 twice** (p8 delete on the scrolled list; not tuned on), picture lane 8/8, 8/8, 7/8, full offline suite **367 passed, 249 skipped**, secret scan **0 hits**, demo rehearsal PASS, five-runner fleet rehearsal PASS. The Spark branch has had no commit since SLOOP81 (03:09) and never merged the 3 AM orders; the hub took the P5 packages, so nothing waits on it — check the Spark when you wake. The Mac is merged to MLOOP100 (chores 10/10 on the Mac, tuning 4/4, held-out 2/2).
+
 ### Franco's 3:35 AM order (P5): the Dota packages, built on the laptop for the Spark (simulator only)
 
 The Spark was committing only loop cycles after 03:09 (no S-P commit), so per the P5 order the hub built the plain-Python packages here: **S-P1, S-P3, S-P4, S-P5, S-P6, S-P7, S-P8**. `NOTES_FOR_SPARK.md` says so; the Spark merges `main` and starts with **S-P2 (Lua team feed), S-P9 (screen recording), S-P10 (Saturday kit)**. Today's simulator is unchanged by default; the Morphling match is a named script (`gsi_sim.morphling_mid_samples`, data in `tests/linux/fixtures/dota/morphling_mid.json`). The team-table shape for S-P2 is written into `docs/DOTA_COACH.md`.
