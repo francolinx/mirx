@@ -72,8 +72,8 @@ permission reads, which `.env` names are present/empty/missing, and the Nexus Co
 ## 5. Tests on this machine (tested)
 
 ```bash
-.venv/bin/python -m pytest -q -m "not mac"              # 306 passed, 81 skipped, 19 deselected
-.venv/bin/python -m pytest -q tests/mac/ tests/conformance/   # 122 passed on the real Mac
+.venv/bin/python -m pytest -q -m "not mac"              # 345 passed, 129 skipped, 21 deselected
+.venv/bin/python -m pytest -q tests/mac/ tests/conformance/   # 124 passed on the real Mac
 ```
 
 `-m "not mac"` runs the offline tests, including the Mac agent's guards and actions against a fake
@@ -83,8 +83,9 @@ new windows of owned apps (`cmd+n`), close/reset, window capture, clicks by wind
 picture/live mode (`test_mac_picture.py`), and the iPhone Mirroring session with a fake window list.
 
 `tests/mac/test_mac_desktop.py` (8 real desktop tests), `tests/mac/test_mac_backend_real.py`
-(3 real backend checks including the takeover watch) and the hub's `tests/conformance/` (8
-CONTRACT section 6 scenarios, real TextEdit + Calculator) need Accessibility and pass on this Mac.
+(5 real backend checks: launch/capture, takeover watch, hardware click, hardware key) and the hub's
+`tests/conformance/` (8 CONTRACT section 6 scenarios, real TextEdit + Calculator) need
+Accessibility and pass on this Mac.
 Note for macOS 27: the save panel is out-of-process; the Mac agent navigates it by accessibility
 actions only (Where popup → home folder, `AXOpen` per folder) and never puts a path into the name
 field (see `docs/fleet/status/mac/DECISIONS.md`, 2026-12-18 11:12).
