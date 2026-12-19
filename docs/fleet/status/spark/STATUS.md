@@ -2,10 +2,10 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: S-N00 merged main 26a6949 (see git log)
+last_commit: S-N01/S-N02 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 248 passed, 107 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 260 passed, 106 skipped on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 0
@@ -13,6 +13,15 @@ requests_open: 0
 # Spark builder status
 
 ## Done
+
+- S-N01/S-N02: `strategy_bridge.lua` rewritten for the game's asynchronous request objects
+  (`CreateRemoteHTTPRequest` / `CreateHTTPRequest(":8780")`, one in flight, 3 s game-time timeout,
+  token in header and body, no io.open); Python bridge answers at once from last decision with
+  `seq`/`age_s`, decides in a background thread, accepts `/intent` and `/` and header-or-body token;
+  first team bot chats "Mirx: <intent>" (<=1/20 s), console `[Mirx]` lines; coach page Bot and
+  Game state lines; Lua 5.1.5 built at `~/.local/bin/lua5.1`; harness 84 requests + 12 chats + fuzz;
+  `dota_start.py --sim` PASS (max rtt 0.003 s, 3 decisions, 0 fallbacks); full suite 260 passed,
+  106 skipped.
 
 - S68: main unchanged. `dota_start.py --sim` PASS; `live_desktop.py` PASS (2 frames, 3,961 tokens,
   cost/min $0.041477 extrapolated).

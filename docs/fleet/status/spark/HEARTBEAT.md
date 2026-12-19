@@ -1,3 +1,4 @@
 # Spark heartbeat
 
 - 2026-12-18 23:45 — overnight session start; merged origin/main (26a6949, N01 interfaces). Starting S-N01 (async Lua bridge + background decisions).
+- 2026-12-18 23:50 — S-N01/S-N02 done: async Lua bridge + background decisions, chat/console, page Bot/Game state lines; sim PASS (max rtt 0.003 s); suite 260 passed, 106 skipped. Starting S-N03.

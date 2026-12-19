@@ -49,6 +49,9 @@ PAGE = """<!doctype html>
  table { width: 100%; border-collapse: collapse; font-size: 18px; margin-top: 8px; }
  td, th { text-align: left; padding: 5px 7px; border-bottom: 1px solid #26313a; }
  .small { font-size: 16px; color: #8fa3b3; }
+ .botline { font-size: 24px; font-weight: 600; color: #cfe3f2; margin-top: 4px; font-variant-numeric: tabular-nums; }
+ .botline.on { color: #7fe0a8; }
+ .botline.off { color: #ff9a8a; }
 </style></head>
 <body><div class="wrap">
  <div>
@@ -56,6 +59,8 @@ PAGE = """<!doctype html>
   <div class="label">Current team intent</div><div class="intent" id="intent">-</div>
   <div class="label">Game clock</div><div class="clock" id="clock">-</div>
   <div class="label">Decision speed (last / median)</div><div class="speed" id="speed">-</div>
+  <div class="label">Bots</div><div class="botline" id="botline">-</div>
+  <div class="label">Game state</div><div class="botline" id="gameline">-</div>
   <div class="small" id="meta"></div>
  </div>
  <div>
@@ -72,6 +77,7 @@ PAGE = """<!doctype html>
 function fmtClock(s){ if(s===null||s===undefined) return '-'; s=Math.floor(s); const neg=s<0; s=Math.abs(s);
   return (neg?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function fmtSec(s){ return (s===null||s===undefined) ? '-' : Number(s).toFixed(2)+' s'; }
+function fmtAgo(s){ return (s===null||s===undefined) ? 'never' : Number(s).toFixed(1)+' s'; }
 function esc(t){ return String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 async function tick(){
   try {
@@ -80,6 +86,16 @@ async function tick(){
     document.getElementById('intent').textContent = s.intent || '-';
     document.getElementById('clock').textContent = fmtClock(s.clock);
     document.getElementById('speed').textContent = fmtSec(s.last_latency_s) + ' / ' + fmtSec(s.median_latency_s);
+    const b = s.bot || {};
+    const botEl = document.getElementById('botline');
+    botEl.textContent = (b.connected ? 'connected' : 'not connected') +
+      ' · last request ' + fmtAgo(b.last_request_age_s) + ' ago · ' + (b.requests_per_minute ?? 0) + ' req/min' +
+      ' · last intent delivered: ' + (b.last_intent_delivered ? (b.last_intent_delivered.intent + ' (seq ' + b.last_intent_delivered.seq + ', ' + b.last_intent_delivered.source + ')') : '-');
+    botEl.className = 'botline ' + (b.connected ? 'on' : 'off');
+    const g = s.game_state || {};
+    const gameEl = document.getElementById('gameline');
+    gameEl.textContent = 'posts ' + (g.posts ?? 0) + ' · last post ' + fmtAgo(g.age_s) + ' ago';
+    gameEl.className = 'botline ' + ((g.age_s !== null && g.age_s !== undefined && g.age_s <= 15) ? 'on' : 'off');
     document.getElementById('meta').textContent =
       'hero ' + (s.hero || '-') + ' · gold ' + (s.gold ?? '-') + ' · posts ' + s.posts +
       ' · strategy every ' + (s.strategy_interval_s ?? '-') + ' s' +
@@ -162,6 +178,16 @@ class CoachService:
 
     def status(self) -> dict:
         st = self.store.current()
+        bstats = self.strategist.stats()
+        req_age = bstats.get("last_request_age_s")
+        bot = {
+            "connected": req_age is not None and req_age <= 15.0,
+            "last_request_age_s": req_age,
+            "requests": bstats.get("requests", 0),
+            "requests_per_minute": bstats.get("requests_per_minute", 0),
+            "last_intent_delivered": bstats.get("last_intent_delivered"),
+        }
+        game_state = {"posts": len(self.store.history), "age_s": self.store.age()}
         with self._lock:
             return {
                 "clock": st.get("clock"), "hero": coach.display_hero(st.get("hero")) or st.get("hero"),
@@ -174,6 +200,8 @@ class CoachService:
                 "strategy_interval_s": self.strategist.min_interval_s,
                 "latest_tip": self.latest_tip,
                 "calls": list(self.calls),
+                "bot": bot,
+                "game_state": game_state,
             }
 
 

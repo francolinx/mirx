@@ -1,5 +1,22 @@
 # spark results
 
+## Overnight S-N01 / S-N02: async Dota bridge (2026-12-18/19, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`
+  (2026-12-18 23:46 EST, spark-23a1, model `auto`, served `deepseek-v4p1-flash-1214-ultrafast`).
+  Result: **DOTA BRIDGE E2E: PASS**, all 14 checks true. 8 bot requests, every `/intent` answer
+  returned from the last decision in at most 0.003 s (max rtt), `seq` non-decreasing 0..3,
+  3 background Nexus decisions (latencies 1.06-1.13 s, median 1.127 s), 0 fallbacks, 1,275 tokens,
+  $0.000885. Coach tip kept (610 tokens, 1.41 s). Page `/status` bot line: connected, 8 req/min,
+  last intent delivered farm seq 3; game-state line: 8 posts, age 2.5 s.
+- Lua harness: `lua5.1 tests/linux/lua_bridge_harness.lua src/mirx/dota` (Lua 5.1.5 built from
+  lua.org source with `make posix` into `~/.local/bin/lua5.1`, 2026-12-18): **LUA BRIDGE OK**,
+  84 HTTP requests and 12 chat lines checked (callback never comes, late callback, non-200, broken
+  body, plain-string body, neither request function, CreateRemoteHTTPRequest nil/throws fallback,
+  missing getters, clock fallbacks DotaTime/GameTime/RealTime/0, first-bot team chat every >=20 s,
+  console `[Mirx]` lines, 300-step random callback-timing fuzz).
+- Full offline suite: `.venv/bin/python -m pytest -q tests` -> 260 passed, 106 skipped (2026-12-18 23:47 EST).
+
 Measured numbers only, each with the command, date, machine and task list. Not measured means "not measured".
 
 Machine for every number below: DGX Spark, hostname spark-23a1, aarch64, Ubuntu 24.04.5, Python 3.12.3,

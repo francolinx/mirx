@@ -82,4 +82,8 @@ def test_lua_files_target_valve_bot_interface_and_loopback_only():
     assert "Mirx.Think()" in desires
     for intent in ("push_lane", "defend", "farm", "group", "retreat", "attempt_objective"):
         assert intent in bridge and intent in desires
-    assert "GetBot()" in bridge and "pcall" in bridge and "HTTPRequest" in bridge
+    assert "GetBot()" in bridge and "pcall" in bridge
+    assert "CreateRemoteHTTPRequest" in bridge and 'CreateHTTPRequest' in bridge
+    assert '":8780"' in bridge and "SetHTTPRequestRawPostBody" in bridge
+    assert "ActionImmediate_Chat" in bridge and "[Mirx]" in bridge
+    assert "io.open" not in bridge and "HTTPRequest = function" not in bridge
