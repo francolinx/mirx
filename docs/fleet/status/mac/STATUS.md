@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP53 (save-panel path typing 2822 -> 1569-1813 ms; tuning 4/4, held-out 2/2 median wall 11.31 s; merged main 8edbcc1; request #15 open: runner takeover clear; 134 mac+conformance, 396 offline)
+last_commit: MLOOP55 (merged main e840869; #15 answered; tests 134 mac+conformance, 397 offline; tuning 4/4, held-out 2/2 median 9.70 s; live 3/3 frames; picture grid 36/36, phone 11/33 with locate not_found intermittent -> request #16 open)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 396 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_offline: 397 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
 tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 134 passed (real Mac)
 ready_to_merge: yes
-requests_open: 1 (#15: clear takeover watch after a paused task in agent_runner.py; #1-#14 answered)
+requests_open: 1 (#16: screenshot.locate not_found retry, hub-owned; #1-#15 answered)
 
 # Mac builder status
 
@@ -69,12 +69,15 @@ requests_open: 1 (#15: clear takeover watch after a paused task in agent_runner.
 ## In progress
 
 - Overnight loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Packages M-N01–M-N08 are done;
-  requests 1–14 answered, #15 open (runner takeover clear, hub-owned agent_runner.py — after one
-  physical event every later task on that runner pauses with `paused_by_user`, so the cockpit's
-  Continue cannot work; suggested fix: `self.takeover.clear()` before `run_one`). State at MLOOP53
-  (2026-12-19 02:20 EST): save-panel path typing 2822 -> 1569-1813 ms (sheet walk short-circuit,
-  Where-popup polling, name-field polling; the 0.5 s Where-popup settle stays); stock CLI tuning
-  4/4, held-out 2/2 median wall 11.31 s (was 15.22 s); launch trims (MLOOP52) cut action overhead
+  requests 1–15 answered (hub cleared the takeover watch before each task in e840869), #16 open
+  (`screenshot.locate` intermittently returns `not_found` for visible targets — Practice Phone
+  probe 33/33 at MLOOP47 -> 11 hits / 24 not_found at MLOOP55). State at MLOOP55
+  (2026-12-19 02:45 EST): merged e840869; tests 134 mac+conformance, 397 offline; tuning 4/4,
+  held-out 2/2 median 9.70 s; live desktop 3/3 frames; picture grid 36/36. State at MLOOP54
+  (2026-12-19 02:25 EST): save sheet observe 470 -> 50-60 ms (skip AXBrowser subtree in _dump and
+  _sheet_find), cmd+s and Save click poll instead of sleeping, save path typing 2822 -> 1160 ms;
+  t54 12.6 -> 8.08 s; stock CLI tuning 4/4, held-out 2/2 (h11 14.11 s, h12 8.91 s, median wall
+  11.51 s); launch trims (MLOOP52) cut action overhead
   ~40-50 ms; first action desktop 20/20 median 1305 ms p90 1620 ms (model first token median
   941 ms; under-1-s target not met); offline 396 passed, mac+conformance 134 passed. NOTE: do not
   run the offline suite while a first-action probe runs — fixed the one test that posted a real

@@ -180,6 +180,8 @@ def phone_surface(router, rounds: int) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--surface", choices=("both", "grid", "phone"), default="both",
+                    help="run one surface only (the other is left out of the result and the exit check)")
     args = ap.parse_args()
     from mirx.env import load_dotenv
     load_dotenv()
@@ -187,10 +189,14 @@ def main() -> int:
     from mirx.router import Router
     RUNS.mkdir(exist_ok=True)
     router = Router(Ledger(RUNS / "picture_probe_ledger.jsonl", machine="mac"))
-    out = {"grid": grid_surface(router, args.rounds), "phone": phone_surface(router, args.rounds)}
+    out = {}
+    if args.surface in ("both", "grid"):
+        out["grid"] = grid_surface(router, args.rounds)
+    if args.surface in ("both", "phone"):
+        out["phone"] = phone_surface(router, args.rounds)
     (RUNS / "picture_probe.json").write_text(json.dumps(out, indent=2))
-    for k in ("grid", "phone"):
-        print(json.dumps(out[k]))
+    for v in out.values():
+        print(json.dumps(v))
     ok = all(v.get("hits") == v.get("taps_sent") and v.get("taps_sent") for v in out.values())
     return 0 if ok else 1
 

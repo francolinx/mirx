@@ -508,7 +508,8 @@ class MacAgent:
 
     # ---------- observe ----------
 
-    def _dump(self, el, depth: int = 0, max_depth: int = 10, max_children: int = 120) -> dict | None:
+    def _dump(self, el, depth: int = 0, max_depth: int = 10, max_children: int = 120,
+              skip_role: str | None = None) -> dict | None:
         backend = self.backend
         role = backend.attr(el, "AXRole")
         if role is None:
@@ -524,6 +525,9 @@ class MacAgent:
             node["value"] = value
         if backend.attr(el, "AXEnabled") is False:
             node["enabled"] = False
+        if skip_role is not None and str(role) == skip_role:
+            node["children"] = []          # the save sheet's file browser is not part of the dialog
+            return node
         if depth < max_depth:
             try:
                 kids = list(backend.attr(el, "AXChildren") or [])
@@ -531,7 +535,7 @@ class MacAgent:
                 kids = []
             children = []
             for k in kids[:max_children]:
-                n = self._dump(k, depth + 1, max_depth, max_children)
+                n = self._dump(k, depth + 1, max_depth, max_children, skip_role=skip_role)
                 if n is not None:
                     children.append(n)
             node["children"] = children
@@ -780,7 +784,9 @@ class MacAgent:
             same_sheet = prev_sheet is not None and backend.same_element(prev_sheet, sheet)
             if not same_sheet:
                 self._dialog_dir = None
-            tree = self._dump(sheet, 0, 8, 80)
+            # Skip the file browser subtree (347 of 460 nodes on the real panel): the dialog
+            # observation only shows the name field and the decision buttons, never browser rows.
+            tree = self._dump(sheet, 0, 8, 80, skip_role="AXBrowser")
             if tree is None or not tree.get("children"):
                 self._dialog_unreadable = True
                 return {"app": f"{app} dialog", "elements": {},
@@ -928,12 +934,27 @@ class MacAgent:
             if v in ("click", "send", "delete", "pay"):
                 el, role = self._ref(cmd.target or "", wid)
                 self._click_element(wid, pid, el, role)
-                self._sleep(0.5 if (self._dialog_labels.get(cmd.target or "", "").lower().endswith("save")) else 0.3)
+                if self._dialog_labels.get(cmd.target or "", "").lower().endswith("save"):
+                    # The sheet closes when the save is done: poll for that instead of a fixed wait.
+                    end = time.time() + 1.5
+                    while time.time() < end and self._find_sheet(wid) is not None:
+                        self._sleep(0.03)
+                    self._sleep(0.08)        # let the file land after the sheet closes
+                else:
+                    self._sleep(0.3)
                 return
             raise RuntimeError(f"macOS agent cannot do {v} in a dialog")
         if v == "press":
             self._send_chord(cmd.target or "", wid, pid)
-            self._sleep(0.6 if (cmd.target or "").strip().lower().startswith(("cmd", "mod", "command")) else 0.25)
+            chord = (cmd.target or "").strip().lower()
+            if chord == "cmd+s":
+                # A save opens a sheet on a new document: wait for it to appear (poll), then let it draw.
+                end = time.time() + 1.0
+                while time.time() < end and self._find_sheet(wid) is None:
+                    self._sleep(0.02)
+                self._sleep(0.15)
+            else:
+                self._sleep(0.6 if chord.startswith(("cmd", "mod", "command")) else 0.25)
             return
         if v in ("click", "send", "delete", "pay"):
             el, role = self._ref(cmd.target or "", wid)
@@ -1059,7 +1080,8 @@ class MacAgent:
                 return None
             # Read each attribute only when the earlier ones match (one AX call per node instead of
             # three on the big save-sheet tree; the sheet walk is on the slow path of every save).
-            if role is not None and str(backend.attr(el, "AXRole") or "") != role:
+            el_role = str(backend.attr(el, "AXRole") or "")
+            if role is not None and el_role != role:
                 pass
             elif identifier is not None and str(backend.attr(el, "AXIdentifier") or "") != identifier:
                 pass
@@ -1067,6 +1089,8 @@ class MacAgent:
                 pass
             else:
                 return el
+            if el_role == "AXBrowser":
+                return None              # the file browser's 340+ rows hold no dialog control
             for child in backend.attr(el, "AXChildren") or []:
                 found = walk(child, depth + 1)
                 if found is not None:
