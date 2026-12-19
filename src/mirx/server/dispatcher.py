@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS tips (
 
 
 def create_app(db_path: str | Path | None = None, token: str | None = None,
-               cockpit_dir: str | Path | None = None) -> FastAPI:
+               cockpit_dir: str | Path | None = None, runs_dir: str | Path | None = None) -> FastAPI:
     load_dotenv()
     token = token if token is not None else os.environ.get("FLEET_TOKEN", "")
     if not token:
@@ -59,6 +59,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     db_path = Path(db_path) if db_path else DEFAULT_DB
     db_path.parent.mkdir(parents=True, exist_ok=True)
     cockpit = Path(cockpit_dir) if cockpit_dir else COCKPIT_DIR
+    runs = Path(runs_dir) if runs_dir else ROOT / "runs"
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
@@ -73,6 +74,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     app.state.db = conn
     db_lock = threading.RLock()
     prepares: dict[str, dict] = {}          # B1: one pending prepare per machine (in memory, never stored)
+    frames: dict[str, dict] = {}            # I1: newest live frame per machine (memory only, never stored)
+    watched: dict[str, float] = {}          # I1: when a cockpit last fetched this machine's frame
 
     def locked(fn):
         @functools.wraps(fn)
@@ -146,7 +149,41 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         auth(x_fleet_token, request.query_params.get("token"))
         conn.execute("DELETE FROM machines WHERE id=?", (mid,))
         conn.commit()
+        frames.pop(mid, None)
+        watched.pop(mid, None)
         return {"ok": True, "removed": mid}
+
+    # ---------- live screens (I1): newest JPEG per machine, memory only ----------
+
+    @app.post("/api/machines/{mid}/frame")
+    async def post_frame(mid: str, request: Request, x_fleet_token: str | None = Header(None),
+                         x_frame_label: str | None = Header(None)):
+        auth(x_fleet_token, request.query_params.get("token"))
+        data = await request.body()
+        if not data or len(data) > 1_500_000:
+            raise HTTPException(400, "frame must be a non-empty JPEG under 1.5 MB")
+        seq = int((frames.get(mid) or {}).get("seq", 0)) + 1
+        frames[mid] = {"jpeg": data, "seq": seq, "ts": now(), "label": (x_frame_label or "")[:120]}
+        return {"ok": True, "seq": seq}
+
+    @app.get("/api/machines/{mid}/frame")
+    def get_frame(mid: str, request: Request, x_fleet_token: str | None = Header(None), since: int = 0):
+        """The newest frame for this machine, or 204 when there is nothing newer than `since`."""
+        from fastapi.responses import Response
+        auth(x_fleet_token, request.query_params.get("token"))
+        watched[mid] = now()
+        f = frames.get(mid)
+        if not f or f["seq"] <= since:
+            return Response(status_code=204)
+        return Response(content=f["jpeg"], media_type="image/jpeg",
+                        headers={"X-Frame-Seq": str(f["seq"]), "X-Frame-Label": f["label"],
+                                 "Cache-Control": "no-store"})
+
+    @app.get("/api/machines/{mid}/watching")
+    def watching(mid: str, request: Request, x_fleet_token: str | None = Header(None)):
+        """True while a cockpit fetched this machine's frame in the last 2.5 s."""
+        auth(x_fleet_token, request.query_params.get("token"))
+        return {"watching": (now() - watched.get(mid, 0.0)) < 2.5}
 
     # ---------- coach tips (one-way cards, e.g. the Dota coach on the Spark) ----------
 
@@ -425,6 +462,28 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         if not index.exists():
             return HTMLResponse("<h1>Mirx</h1><p>Cockpit not built yet.</p>")
         return HTMLResponse(index.read_text(encoding="utf-8"))
+
+    @app.get("/mic-clock", response_class=HTMLResponse)
+    @locked
+    def mic_clock_page():
+        """Part A1: the real-microphone clock page (ten fixed commands)."""
+        page = cockpit / "mic_clock.html"
+        if not page.exists():
+            return HTMLResponse("<h1>Mic clock</h1><p>Page missing.</p>")
+        return HTMLResponse(page.read_text(encoding="utf-8"))
+
+    @app.post("/api/mic_clock")
+    @locked
+    def save_mic_clock(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        """Part A1: write the ten-command table to runs/mic_clock.json and return its summary."""
+        from ..mic_clock import write_table
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = body.get("rows") or []
+        if not isinstance(rows, list) or not rows:
+            raise HTTPException(400, "rows are required")
+        path = runs / "mic_clock.json"
+        summary = write_table(path, rows)
+        return {"ok": True, "path": str(path), "summary": summary}
 
     @app.get("/health")
     @locked
