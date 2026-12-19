@@ -1054,3 +1054,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   tokens/task 4964.5); held-out **2/2** (median wall 10.71 s; tokens/task 12092).
 - `scripts/phone_chores.py --runs 1`: **9/10** (c1-c9 passed; c10 FAIL 13.53 s, 10 calls — hub
   task/planner, REQUESTS #21).
+
+## MLOOP71 — merge de85616; cycle green; chores 9/10 (2026-12-19 03:56–04:01 EST)
+
+- Merged `origin/main` at de85616 (picture-screen replay off; Practice Phone home grid fits all 10
+  apps). Tests: offline **428 passed, 129 skipped, 22 deselected**; marked **155 passed**. Tuning
+  **4/4** (median wall 4.08 s); held-out **2/2** (median wall 11.71 s); chores **9/10** (c10 fail).
