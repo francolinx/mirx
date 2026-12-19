@@ -9,3 +9,4 @@
 - 2026-12-19 01:20 — N12 measured: 8/9 pictures finished (1 refused malformed line), 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, total 8.0-13.9 s; RESULTS + README updated; figures saved.
 - 2026-12-19 01:45 — N13 story cards code (story.py, stamp window, cue sheet DRAFT, cockpit card list, story_window.ps1, tests 20 passed); measurement running; N12 already pushed (8/9, 10-16 strokes/s).
 - 2026-12-19 02:35 — N13 measured 29/31 cards (median first mark 3.51 s, stamp 5.14 s, replay 0 tokens); full suite 311 passed / 218 skipped; secret scan 0 hits; match sample stripped; README/DEMO_SCRIPT updated.
+- 2026-12-19 03:05 — N13+N11 done and pushed; merged mac 789caae + spark 05c1e82, answered mac #8-14 and spark #8-9 (suite.py UnboundLocalError fixed, locate budget 900, Mac one_call, Mac live capture, Mac save-done line); full suite 311 passed/218 skipped (1 flake rerun pass); tuning suite running.
