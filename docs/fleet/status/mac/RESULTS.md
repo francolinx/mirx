@@ -513,7 +513,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   first action and nothing was executed. This is the checkpoint 3 "moving the mouse pauses the task"
   path on the Mac.
 
-## MLOOP29 — kit tests and Retina scaling fix (2026-12-19 00:38–00:44 EST)
+## MLOOP29 — kit tests and Retina scaling fix (2026-12-19 00:38–00:41 EST)
 
 - `scripts/mac/iphone_first_contact.py`: locate returns pixel coordinates in the PNG; the tap now
   scales them to window points (Retina: window width / PNG width) before `session.click`.
@@ -522,3 +522,11 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   all kit scripts compile and the locate budget shim stays documented.
 - Tests: offline **345 passed, 129 skipped, 21 deselected**; `tests/mac/ tests/conformance/`
   unchanged at **124 passed** (last run before this change; kit tests are offline).
+
+## MLOOP30 — first action on Mac desktop with runner takeover active (2026-12-19 00:41–00:43 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` after merging main 1a93b67
+  (runner starts `MacTakeoverWatch` and LiveScreenSender): **20/20 succeeded, median ttfa 1395 ms,
+  p90 1642 ms** (6-run check earlier: 6/6, median 1472.5 ms, p90 1561 ms). Table across runs: 1292 ms
+  (6 runs, pre-takeover), 1325 ms (20 runs), 1395 ms (20 runs, takeover active); the target of under
+  1 s from end of speech is not met on desktop tasks — model first token alone is ~0.75–0.9 s.

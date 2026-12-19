@@ -10,4 +10,5 @@
 - 2026-12-19 00:38 EST — BLOCKER: main 1a93b67 breaks suite.run_task_live on Mac (UnboundLocalError WindowsAgent, hub suite.py); REQUESTS item 11 filed. Tuning/held-out blocked; continuing other loop work.
 - 2026-12-19 00:37 EST — MLOOP27: phone first-contact script matches checkpoint 2 (5/5 taps, 3/3 Weather, takeover check); join_check.sh delegates to hub join_fleet_check.py; first-action 6/6 median 1472.5 ms with runner takeover.
 - 2026-12-19 00:38 EST — MLOOP28: E1 end-to-end via real runner: untagged mouse move -> task paused_by_user, executed [] (scripts/mac/takeover_pause_probe.py).
-- 2026-12-19 00:44 EST — MLOOP29: Saturday kit offline tests (3), Retina scaling fix in first-contact; offline 345 passed.
+- 2026-12-19 00:41 EST — MLOOP29: Saturday kit offline tests (3), Retina scaling fix in first-contact; offline 345 passed.
+- 2026-12-19 00:43 EST — MLOOP30: first-action desktop 20/20 median 1395 ms p90 1642 ms with runner takeover active.
