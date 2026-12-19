@@ -4,6 +4,13 @@ Read `docs/fleet/OVERNIGHT.md` first. Work the packages in this order. Each has 
 
 At the start of every package: fetch, merge the machine branches as `docs/fleet/CONTRACT.md` section 2 says, answer their requests, push `main`.
 
+**Changed Saturday 3:10 AM: new orders from Franco. Do P0 now, before you finish the cycle you are in.**
+
+1. Franco spoke at about 2:30 AM. Files changed in your working tree while you worked; P0 (below N13) lists them. Commit and push them first: the Spark and the Mac get their new orders from that push.
+2. Then P1 to P4, in order, before any more loop cycles.
+3. **Take the time from the system clock** whenever you write a time or decide whether to stop. Never estimate it. The stop time is 08:00 by that clock.
+4. The 12:20 AM points below still hold.
+
 **Changed Saturday 12:20 AM. Read all four points.**
 
 1. **This laptop crashed at about 12:08 AM** (a Windows blue screen, bugcheck 0x101; the cause is not known) and Franco restarted it. Anything uncommitted in the working tree is your own work from the session before: `docs/RESULTS.md` holds measured tables, and `src/mirx/agents/browser.py` and `src/mirx/picture.py` were being edited when it went down. Check each file, finish it and commit it. Throw nothing away.
@@ -116,6 +123,47 @@ The demo: while Franco talks, a Paint window shows the card for the scene he is 
 - **Real speed only.** Nothing in the product speeds a card up or skips strokes. If a card is too slow, make the card smaller. Add a short "Filming the cards" section to `docs/DEMO_SCRIPT.md`: record at real speed; a clip shown faster than it happened carries its speed on screen for its whole length; keep the stamp in frame.
 - **Measure** every card on the draft sheet, three runs each: seconds to the first mark, seconds to the stamp, strokes, served model, cost. The aim is a finished card in under 8 seconds. Save a picture of each finished card to `docs/figures/story/` so Franco can judge them in the morning, the ugly ones too.
 - Stop and takeover detection end a card within one stroke. No logos, brand marks or real people.
+
+## P0. Pass on Franco's 3 AM orders (5 minutes). Before anything else.
+
+These changed in your working tree while you worked: `docs/DOTA_DEMO_PLAN.md` (new), `docs/fleet/OVERNIGHT_HUB.md`, `docs/fleet/OVERNIGHT_SPARK.md`, `docs/fleet/OVERNIGHT_MAC.md`, and one new section at the end of `NOTES_FOR_SPARK.md` and of `NOTES_FOR_MAC.md`. Commit them as they are, push `main`, and say so in your heartbeat. The Spark and the Mac get their new orders from this push. Every minute it waits, they spend on their old loop.
+
+## P1. A picture worth opening the video with (120 minutes)
+
+Franco wants the video to open with a silent time-lapse of Mirx painting a picture in Paint. Tonight's pictures are not there yet: `docs/figures/draw_fireworks.png` is one-pixel lines, and its sky and buildings are stripes. Make the picture first, then the film.
+
+- New plan lines, each refused unless well formed, each driven through Paint's own controls found by accessible name: `size <1..4>` (brush width), `fill x,y` (the bucket at a point), `shape <rectangle|oval|triangle> x1,y1 x2,y2` (Paint's shapes, solid fill in the current colour), `path x1,y1 x2,y2 ...` (one continuous stroke through 3 to 12 points). If one of them cannot be driven reliably in 20 minutes, leave it out and say so in the results.
+- Layers: up to five passes (background, large shapes, medium shapes, details, words), each its own streamed `auto` plan that is told what the earlier passes drew. At most 800 lines in all.
+- A look after each pass: one picture call on your own capture of the canvas asks what is wrong against the request, and may add one corrective pass. Count these calls and their cost with the rest.
+- Words in the picture (for example MIRX): Paint's Text tool if it can be driven now, otherwise block capitals as today. Either way, read the words back from the capture with one picture call and fail the run if they differ.
+- The film: while it draws, keep your own captures of the Paint window (N06) at 5 a second in `runs/paint/<name>/frames/`. `scripts/paint_timelapse.py` makes `timelapse.mp4` from them at a chosen speed, default 8. `ffmpeg` is not installed on this laptop: use a Python encoder whose licence you have read and recorded in `docs/THIRD_PARTY.md`, or write an animated WebP with Pillow. The script **draws the label into every frame**: `time-lapse 8x - drawn by Mirx in <real time> - <n> strokes - <served model>`. It has no option that leaves the label out.
+- A gallery for Franco to choose from in the morning, two runs each, in `docs/figures/intro/` (the finished picture and the film): a mountain lake at sunrise with the word MIRX; a city skyline at night with fireworks; a sailboat at sunset; a lighthouse on a cliff with waves; a rocket leaving its launch pad; a desk with a phone and three screens. No logos, brand marks or real people. One table: real drawing time, lines, model calls, tokens, cost, served model, and whether the read-back passed.
+- Honest label in `README.md` and `docs/DEMO_SCRIPT.md`: the opening is a time-lapse and says so on screen; every other shot in the video is real speed.
+- Stop and takeover detection still end a drawing within one stroke.
+
+## P2. Story-card titles that are right (30 minutes)
+
+`docs/figures/story/fleet_1.png` reads "I HEFLEET". A card with a wrong title must not be stamped.
+
+- After a card is drawn, read its title back from your capture with one picture call. On a mismatch redraw once; if it is still wrong, the card fails and says so.
+- Try the Text tool again for titles (P1 needs it too). If it works, titles may be up to 40 characters as first planned.
+- Three runs a card: title-correct rate, and seconds to the stamp with the read-back included. Replace the pictures in `docs/figures/story/`.
+
+## P3. The phone practice set (90 minutes)
+
+Franco wants Mirx to use any app on the phone, and the phone part of the demo to be chores he puts off. He has not chosen them. Give him a menu.
+
+- In the Practice Phone add simple stand-ins: Clock (set an alarm), Reminders, Calendar, Messages (a reply that stops at Send), Settings (Do Not Disturb, dark mode), Weather, Notes, Photos (move a photo to an album), Mail (an unsubscribe that stops at Confirm), Maps (directions to an address copied from a message).
+- Ten chore tasks tagged `phone-chore` in the evaluation set, each with a check. Run them through the picture lane, three runs each: successes, seconds, calls.
+- Policy: `type` on a phone surface stays refused by default. Add the switch the Mac asks for (`--allow-phone-typing`, off, with its own typed phrase). Banking, wallet, password and payment apps stay refused. Sending, paying and deleting still ask.
+- Tell the Mac in `NOTES_FOR_MAC.md` when the chores are on main.
+
+## P4. Demo script, cue sheet and Saturday list (30 minutes)
+
+- `docs/DEMO_SCRIPT.md`, still Franco's to edit, in this order: (1) the Paint time-lapse, silent; (2) voice to first action; (3) real apps on Windows; (4) phone chores; (5) Dota: Morphling mid, the first 15 minutes, with the coach and the watcher; (6) the death review and the reel; (7) what it cost, and that Nexus chose every model.
+- `config/story_cards.toml` to match, still marked DRAFT.
+- `docs/fleet/SATURDAY.md`: fold in the 8 AM steps from section 6 of `docs/DOTA_DEMO_PLAN.md`, and add "choose the intro picture" and "choose three phone chores".
+- Add OpenDota to `docs/SOURCES.md` and answer the Spark's licence requests in `docs/THIRD_PARTY.md`.
 
 ## After the list
 
