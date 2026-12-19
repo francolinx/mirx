@@ -150,6 +150,8 @@ class WindowsAgent:
         self._procs: list[subprocess.Popen] = []
         self._refs: dict[str, tuple[int, object, str]] = {}
         self._active: int | None = None
+        self.draw_canvas: tuple[int, int, int, int] | None = None   # N12: (left, top, w, h) of the Paint canvas
+        self._draw_hwnd: int | None = None
 
     # ---------- launch and ownership ----------
 
@@ -337,15 +339,123 @@ class WindowsAgent:
         left, top = self._picture_rect[0], self._picture_rect[1]
         return left + x, top + y
 
-    def _mouse_drag(self, x1: int, y1: int, x2: int, y2: int) -> None:
+    def _click_at(self, x: int, y: int) -> None:
+        """A quick left click at screen coordinates (pywinauto's mouse helpers take ~150 ms per call)."""
+        if _user32 is not None:
+            _user32.SetCursorPos(int(x), int(y))
+            _user32.mouse_event(0x0002, 0, 0, 0, 0)       # LEFTDOWN
+            time.sleep(0.02)
+            _user32.mouse_event(0x0004, 0, 0, 0, 0)       # LEFTUP
+            return
+        from pywinauto import mouse
+        mouse.click(button="left", coords=(int(x), int(y)))
+
+    def _mouse_drag(self, x1: int, y1: int, x2: int, y2: int, steps: int = 10, pause: float = 0.012) -> None:
+        if _user32 is not None:
+            # direct input: SetCursorPos + mouse_event (fast enough for strokes a second)
+            _user32.SetCursorPos(int(x1), int(y1))
+            _user32.mouse_event(0x0002, 0, 0, 0, 0)       # LEFTDOWN
+            try:
+                for i in range(1, steps + 1):
+                    _user32.SetCursorPos(int(x1 + (x2 - x1) * i / steps), int(y1 + (y2 - y1) * i / steps))
+                    if pause:
+                        time.sleep(pause)
+            finally:
+                _user32.SetCursorPos(int(x2), int(y2))
+                _user32.mouse_event(0x0004, 0, 0, 0, 0)   # LEFTUP
+            return
         from pywinauto import mouse
         mouse.press(button="left", coords=(x1, y1))
         try:
-            for i in range(1, 11):
-                mouse.move(coords=(int(x1 + (x2 - x1) * i / 10), int(y1 + (y2 - y1) * i / 10)))
-                time.sleep(0.012)
+            for i in range(1, steps + 1):
+                mouse.move(coords=(int(x1 + (x2 - x1) * i / steps), int(y1 + (y2 - y1) * i / steps)))
+                time.sleep(pause)
         finally:
             mouse.release(button="left", coords=(x2, y2))
+
+    # ---------- N12: drawing in a Paint window this agent launched ----------
+
+    def draw_setup(self) -> dict | None:
+        """The Paint canvas rectangle (found from the accessibility tree) and the toolbar colour names,
+        or None unless the FRONT window is a Paint window this agent launched."""
+        if _user32 is None:
+            return None
+        try:
+            fg = int(_user32.GetForegroundWindow())
+        except Exception:  # noqa: BLE001
+            return None
+        if fg not in self.owned or self.owned.get(fg) != "paint":
+            return None
+        canvas, colours = None, []
+        try:
+            for c in self._wrapper(fg).descendants():
+                try:
+                    ct = c.element_info.control_type
+                    aid = c.automation_id() or ""
+                    name = (c.window_text() or "").strip()
+                    if ct == "Group" and (aid == "image" or "canvas" in name.lower()):
+                        r = c.rectangle()
+                        if r.right - r.left > 50 and r.bottom - r.top > 50:
+                            canvas = (int(r.left), int(r.top), int(r.right - r.left), int(r.bottom - r.top))
+                    elif ct == "ListItem" and name and len(name) <= 24:
+                        colours.append(name)
+                except Exception:  # noqa: BLE001 - skip an unreadable control
+                    continue
+        except Exception:  # noqa: BLE001
+            return None
+        if canvas is None:
+            return None
+        return {"hwnd": fg, "canvas": canvas, "colours": list(dict.fromkeys(colours))}
+
+    def _draw_point(self, token: str) -> tuple[int, int]:
+        """A 0..1000 canvas-grid point as screen pixels, refused outside the canvas rectangle."""
+        m = self._PAIR.match(token or "")
+        if not m:
+            raise RuntimeError(f"{token!r} is not a canvas point x,y")
+        gx, gy = int(m.group(1)), int(m.group(2))
+        if not (0 <= gx <= 1000 and 0 <= gy <= 1000):
+            raise RuntimeError(f"refused: ({gx},{gy}) is outside the 0..1000 canvas grid")
+        left, top, w, h = self.draw_canvas
+        # inset a little from the canvas edge: the resize handles sit on the edge and a stroke that
+        # grabbed one would resize the canvas instead of drawing
+        inset = min(14, w // 10, h // 10)
+        x = left + inset + int(round(gx / 1000.0 * max(0, w - 1 - 2 * inset)))
+        y = top + inset + int(round(gy / 1000.0 * max(0, h - 1 - 2 * inset)))
+        if not (left <= x < left + w and top <= y < top + h):
+            raise RuntimeError(f"refused: ({gx},{gy}) maps outside the Paint canvas")
+        return x, y
+
+    def _draw_act(self, cmd: Command) -> None:
+        v = cmd.verb
+        if v == "done":
+            return
+        hwnd = self._draw_hwnd or self._active_hwnd()
+        if hwnd not in self.owned or self.owned.get(hwnd) != "paint" or not self.is_allowed(hwnd):
+            raise RuntimeError("refused: drawing is only allowed in a Paint window this agent launched")
+        if v == "drag":
+            x1, y1 = self._draw_point(cmd.target or "")
+            x2, y2 = self._draw_point(cmd.text or "")
+            if _user32 is not None and int(_user32.GetForegroundWindow()) != hwnd:
+                self._wrapper(hwnd).set_focus()      # only when focus was lost: no UIA call per stroke
+            self._mouse_drag(x1, y1, x2, y2, steps=6, pause=0.004)
+            return
+        if v == "click":
+            name = (cmd.target or "").strip().lower()
+            if not name:
+                raise RuntimeError("refused: click needs a colour name")
+            win = self._wrapper(hwnd)
+            for c in win.descendants():
+                try:
+                    if c.element_info.control_type in ("ListItem", "RadioButton", "Button") and \
+                            (c.window_text() or "").strip().lower() == name:
+                        r = c.rectangle()
+                        self._click_at((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+                        time.sleep(0.05)
+                        return
+                except Exception:  # noqa: BLE001 - keep looking
+                    continue
+            raise RuntimeError(f"refused: no Paint toolbar colour named {cmd.target!r}")
+        raise RuntimeError(f"refused: {v!r} is not allowed while drawing")
 
     _VK = {"ctrl": 0x11, "control": 0x11, "shift": 0x10, "alt": 0x12, "enter": 0x0D, "return": 0x0D,
            "tab": 0x09, "esc": 0x1B, "escape": 0x1B, "space": 0x20, "backspace": 0x08, "delete": 0x2E,
@@ -384,6 +494,8 @@ class WindowsAgent:
         return hashlib.sha1(repr((obs.get("app"), obs.get("elements"), obs.get("text"))).encode()).hexdigest()
 
     def observe(self) -> dict:
+        if self.draw_canvas is not None:
+            return {"app": "Paint", "elements": {}, "text": "Paint canvas (drawing)"}   # no capture per stroke
         if self.observe_mode == "image":
             return self._observe_picture()
         try:
@@ -459,6 +571,9 @@ class WindowsAgent:
 
     def act(self, cmd: Command) -> None:
         v = cmd.verb
+        if self.draw_canvas is not None and v in ("drag", "click", "done"):
+            self._draw_act(cmd)
+            return
         if v == "open":
             self.launch(cmd.target or "")
             return

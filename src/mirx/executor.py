@@ -181,6 +181,7 @@ def run_task(
             on_step(row)
 
     stepwise = bool(getattr(planner, "stepwise", False))
+    streamed = bool(getattr(planner, "streamed", False))   # N12: one streamed plan (draw): loop guards do not apply
     if prepared is not None:
         # Part B1 (eager start): use the prepared first command only if the final text is the same
         # normalised text, the screen has not changed, and it is less than 20 seconds old.
@@ -385,7 +386,7 @@ def run_task(
             snap = f"{live.get('app')}: {(live.get('text') or '')[:350]}"
             if snap not in seen:
                 seen.append(snap)
-            if len(executed) >= 3 and executed[-1] == executed[-2] == executed[-3]:
+            if not streamed and len(executed) >= 3 and executed[-1] == executed[-2] == executed[-3]:
                 # A stepwise planner saw a fresh screen each time: hint once, stop at five in a row.
                 if not stepwise or (len(executed) >= 5 and len(set(executed[-5:])) == 1):
                     if stepwise and progress_check is not None and progress_checks < 4:
@@ -405,7 +406,7 @@ def run_task(
             # any two alternating commands while the screen cycles through the same two states
             nav = nav or (len(screens) >= 4 and screens[-1] == screens[-3] and screens[-2] == screens[-4]
                          and screens[-1] != screens[-2])
-            if nav and len(executed) >= 4 and executed[-1] == executed[-3] and executed[-2] == executed[-4] \
+            if not streamed and nav and len(executed) >= 4 and executed[-1] == executed[-3] and executed[-2] == executed[-4] \
                     and executed[-1] != executed[-2]:
                 if len(executed) >= 6 and executed[-5] == executed[-1] and executed[-6] == executed[-2]:
                     if progress_check is not None and progress_checks < 4:
