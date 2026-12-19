@@ -119,5 +119,5 @@ def test_deaths_page_renders_cards_map_health_facts_and_review(tmp_path):
     assert page.count("class='card'") >= 4 and "Death 1 - 4:10" in page
     assert "<svg class=\"map\"" in page and "<svg class=\"hp\"" in page
     assert "own side of mid" in page and "no enemy hero near" in page
-    assert "What happened." in page and "no review (rejected)" in page
+    assert "What happened." in page and "no review this time" in page and "Invoker" not in page
     assert "Pattern across this match" in page and "12:00 and 12:40" in page

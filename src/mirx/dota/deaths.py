@@ -85,7 +85,7 @@ def death_times(samples: list[dict]) -> list[int]:
     out = []
     for s in samples:
         for e in s.get("events") or []:
-            if e.get("type") == "death" and e.get("player_id") == 0:
+            if e.get("type") == "death":
                 out.append(int(s["clock"]))
     return sorted(set(out))
 
@@ -112,7 +112,6 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
     enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
     has_feed = len(me_t.get("team") or []) > 1
     pos = (me["x"], me["y"])
-    hero = me.get("max_health") or 1
 
     def hm(tt: int) -> dict | None:
         s = _at(samples, tt)

@@ -213,3 +213,10 @@ If `.env` has `FLEET_URL` and `FLEET_TOKEN` set (the hub's dispatcher), `dota_st
 served model, cost), so it appears as a card in the phone cockpit. Without them the page works by
 itself. Tested against a local dispatcher: the tip arrived in `GET /api/tips` with served model
 and cost.
+
+## What now exists (P7, 07:15 Saturday) and what is still simulator only
+
+- **Connected to a real game:** `dota_start.py` starts `scripts/linux/coach_page.py`, which starts the live match object (`src/mirx/dota/live.py`). Every post to `/gsi` and every table to `/team` feeds it. It reads the game's own field names (`hero.xpos/ypos/respawn_seconds/buyback_cost/max_mana`; `items` slot0-8, teleport0, neutral0 with `empty`; `item_tpscroll`; `player.team_name`), records one sample a second to `runs/dota/<match>/samples.jsonl`, works out deaths, purchases and ability uses from the posts, and 5 game-seconds after a death reviews the window with `auto` and writes the card to `/status` and the `/deaths` page (no `SIMULATED MATCH` banner on your own match).
+- **With no bot feed** the team table is your own row from the post only; the facts say `enemy positions: not available (bot feed not connected)`, no enemy hero is named and the watcher detectors that need other heroes stay silent. Everything else (samples, windows, facts, review, card, low-health back alert) works.
+- `dota_first_contact.py` prints PASS/FAIL/WARN for: service up, game state arriving, bots asking, intent delivered, his hero and side as read from the game, one sample a second being written, the team feed (rows N of 10 or WARN), the death card (armed / shown), the first post saved to `runs/dota/first_post.json`. Then the two-minute death test: walk under the enemy tower once; your death card must be on `/deaths` within 10 seconds of the death.
+- Still simulator only: the scripted Morphling match, the death-review measurement and the 10x cycle. On the Spark: merge `main` before starting `dota_start.py`; the Lua half of S-P2 (sending the /team body in `NOTES_FOR_SPARK.md`) and S-P9 (screen recording) remain the Spark's.
