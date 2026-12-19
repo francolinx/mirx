@@ -470,7 +470,7 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - Tests: `tests/mac/ tests/conformance/` **123 passed**; offline **306 passed, 81 skipped, 20
   deselected**.
 
-## MLOOP24 — merge main 33dcc3b; runner wires MacTakeoverWatch and one_call (2026-12-19 00:42–00:50 EST)
+## MLOOP24 — merge main 33dcc3b; runner wires MacTakeoverWatch and one_call (2026-12-19 00:28–00:31 EST)
 
 - Merged `origin/main` at 33dcc3b (N09: mic clock, takeover and frame wiring). Hub's `agent_runner.py`
   now starts `MacTakeoverWatch` for `--agent mac` (and stops it on exit) and builds
@@ -482,3 +482,12 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
 - `scripts/mac/fleet_of_one.py` after merge: **ALL PASS** (instant task on mac-browser, desktop
   Calculator task on mac-mini via replay, never-do blocked, send approval flow, fleet_check exit 0)
   with the runner's Mac takeover watch active.
+
+## MLOOP25 — real hardware-key regression test (2026-12-19 00:32–00:42 EST)
+
+- Added `tests/mac/test_mac_backend_real.py::test_hardware_key_delivers_and_leaves_no_modifier_stuck`
+  (marked `mac`): Command-3 and a letter delivered by `hardware_key` to our own window (keycode and
+  flags recorded), and the session's modifier state has no Command stuck afterwards (the bug fixed
+  in MLOOP22). Real backend tests: **5 passed**.
+- Tests: `tests/mac/ tests/conformance/` **124 passed**; offline **340 passed, 128 skipped, 21
+  deselected** (after merging main 33dcc3b).

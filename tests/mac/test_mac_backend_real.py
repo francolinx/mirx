@@ -143,3 +143,29 @@ def test_hardware_click_lands_with_hold_on_our_own_window(probe_window):
     for row, (x, y) in zip(rows, targets):
         assert abs(row["x"] - x) <= 2.0 and abs(row["y"] - y) <= 2.0
         assert 45.0 <= row["hold_ms"] <= 150.0, row["hold_ms"]
+
+
+def test_hardware_key_delivers_and_leaves_no_modifier_stuck(probe_window):
+    """Part F2 on the real Mac: hardware_key delivers Command-3 and a letter to our own window
+    (keycode + flags recorded, never text) and the key-up clears the modifier so the session's
+    modifier state is clean afterwards."""
+    import json
+    import Quartz as Q
+    from mirx.agents.mac_ax import chord_key, text_key
+
+    backend, proc, log_path = probe_window["backend"], probe_window["proc"], probe_window["log"]
+    log_path.write_text("")
+    pid = int(proc.pid)
+    kc = chord_key("cmd+3")
+    backend.hardware_key(pid, kc[0], kc[1], owned=True)
+    time.sleep(0.1)
+    tk = text_key("a")
+    backend.hardware_key(pid, tk[0], tk[1], owned=True)
+    time.sleep(0.3)
+    rows = [json.loads(l) for l in log_path.read_text().splitlines() if l.strip()]
+    keys = [r for r in rows if r.get("kind") == "key"]
+    assert len(keys) >= 2
+    assert keys[0]["keycode"] == kc[0] and (keys[0]["flags"] & 0x100000) == 0x100000
+    assert keys[1]["keycode"] == tk[0] and (keys[1]["flags"] & 0x100000) == 0
+    flags = int(Q.CGEventSourceFlagsState(Q.kCGEventSourceStateCombinedSessionState))
+    assert (flags & 0x100000) == 0, "Command must not be left stuck in the session modifier state"
