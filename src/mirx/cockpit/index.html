@@ -102,6 +102,13 @@
   .fleetTotal strong { color: var(--ink); }
   label.live[hidden] { display: none; }
   .screen { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; color: var(--muted); }
+  /* I1 live screens: a small picture on each machine card, a large one on tap */
+  .mini { display: block; width: 100%; margin-top: 6px; border-radius: 8px; border: 1px solid var(--line); background: #0f172a; }
+  .bigWrap { position: relative; margin-top: 8px; }
+  .big { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); background: #0f172a; cursor: crosshair; }
+  .liveTag { position: absolute; left: 8px; bottom: 8px; right: 8px; font-size: 12px; color: #e2e8f0; background: rgba(15,23,42,.78);
+    padding: 4px 8px; border-radius: 6px; text-align: center; }
+  .liveTag[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -216,11 +223,50 @@ function renderMachines(ms, ledger) {
       <div class="name"><span class="dot ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}"></span>${esc(m.name)}</div>
       <div class="meta">${esc(m.system || m.kind)} · ${esc(m.kind)} · ${esc(m.online ? m.status : "away")}${m.info && m.info.real ? " · REAL APPS" : ""}</div>
       <div class="now">${now}</div>
+      <img class="mini" data-live="${esc(m.id)}" alt="Live picture of ${esc(m.name)}" hidden>
+      <div class="liveTag miniTag" data-live-tag="${esc(m.id)}" hidden></div>
     </button>`;
   }).join("");
   box.querySelectorAll(".machine").forEach(b => b.onclick = () => {
     selected = b.dataset.id; localStorage.setItem("fd_machine", selected); renderMachines(ms, ledger);
   });
+  applyFrames();
+}
+
+// I1 live screens: the newest JPEG frame per machine, in memory only. Polled at 4 a second for the
+// machines on screen while the cockpit tab is visible; the runner sends frames only while we ask.
+const liveFrames = {};      // mid -> {seq, url, label}
+async function pollFrame(m) {
+  if (!m.online) return;
+  const cur = liveFrames[m.id];
+  try {
+    const r = await fetch(`/api/machines/${encodeURIComponent(m.id)}/frame?since=${cur ? cur.seq : 0}`,
+                          {headers: {"X-Fleet-Token": TOKEN}, cache: "no-store"});
+    if (r.status !== 200) return;
+    const seq = Number(r.headers.get("X-Frame-Seq") || 0);
+    const label = r.headers.get("X-Frame-Label") || "";
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    if (cur && cur.url) URL.revokeObjectURL(cur.url);
+    liveFrames[m.id] = {seq, url, label};
+    applyFrames();
+  } catch (e) { /* offline: keep the last picture */ }
+}
+function applyFrames() {
+  document.querySelectorAll("img[data-live]").forEach(img => {
+    const f = liveFrames[img.dataset.live];
+    if (!f) { img.hidden = true; return; }
+    img.hidden = false;
+    if (img.src !== f.url) img.src = f.url;
+  });
+  document.querySelectorAll("[data-live-tag]").forEach(tag => {
+    const f = liveFrames[tag.dataset.liveTag];
+    if (f && f.label) { tag.hidden = false; tag.textContent = f.label; } else { tag.hidden = true; }
+  });
+}
+async function pollFrames() {
+  if (document.visibilityState !== "visible" || !lastState) return;
+  for (const m of lastState.machines) pollFrame(m);
 }
 
 function renderApprovals(list) {
@@ -335,7 +381,22 @@ function renderDetail(state) {
   box.innerHTML = `
     <div class="detailHead"><strong>${esc(m.name)}</strong><span class="pill ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}">${esc(m.online ? m.status : "away")}</span></div>
     <div class="model">${esc(m.system || "system?")} · ${esc(m.kind)} agent${m.commit ? " · " + esc(m.commit) : ""} · ${summary.model_steps || 0} model steps · ${summary.free_steps || 0} free steps</div>
-    <div class="screen">${task ? "Latest task: " + esc(task.intent) + " — " + esc(task.status) : "No task yet."}${last ? "\nLast step: [" + esc(last.kind) + "] " + esc(last.command || last.note || "") : ""}</div>`;
+    <div class="screen">${task ? "Latest task: " + esc(task.intent) + " — " + esc(task.status) : "No task yet."}${last ? "\nLast step: [" + esc(last.kind) + "] " + esc(last.command || last.note || "") : ""}</div>
+    <div class="bigWrap">
+      <img class="big" id="bigLive" data-live="${esc(m.id)}" alt="Live picture of ${esc(m.name)} - tap to click there" hidden>
+      <div class="liveTag" data-live-tag="${esc(m.id)}" hidden></div>
+    </div>`;
+  const big = document.getElementById("bigLive");
+  if (big) big.onclick = async (ev) => {
+    const r = big.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const gx = Math.max(0, Math.min(1000, Math.round((ev.clientX - r.left) / r.width * 1000)));
+    const gy = Math.max(0, Math.min(1000, Math.round((ev.clientY - r.top) / r.height * 1000)));
+    // a tap becomes an ordinary click task; it waits its turn and goes through the normal gate
+    const ok = await sendToMachine(m.id, `click ${gx},${gy}`);
+    if (ok) toast(`Click ${gx},${gy} sent`);
+  };
+  applyFrames();
 }
 
 function render(state) {
@@ -378,6 +439,17 @@ async function poll() {
   catch (e) {
     document.getElementById("dot").className = "dot";
     document.getElementById("connText").textContent = TOKEN ? "offline" : "add ?token=";
+  }
+}
+
+async function sendToMachine(mid, intent) {
+  try {
+    await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: mid, intent})});
+    poll();
+    return true;
+  } catch (e) {
+    toast(e instanceof TypeError ? "Cannot reach the fleet - is scripts\\demo.ps1 still running?" : "Not sent: " + e.message);
+    return false;
   }
 }
 
@@ -511,7 +583,7 @@ window.MirxVoice = {corrected: voiceCorrected, earlySafe: voiceEarlySafe, earlyS
   };
 })();
 
-if (TOKEN) { poll(); setInterval(poll, 1500); } else {
+if (TOKEN) { poll(); setInterval(poll, 1500); setInterval(pollFrames, 250); } else {
   document.getElementById("connText").textContent = "add ?token=";
 }
 </script>

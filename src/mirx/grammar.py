@@ -28,6 +28,7 @@ _FIXED = {
 _OPEN = re.compile(r"^(?:open|launch|switch to)\s+([A-Za-z0-9][A-Za-z0-9 .\-]{0,24})$")
 _OPEN_STOP = {"and", "then", "the", "to", "in", "cell", "with", "into", "from", "a", "an", "it", "of", "for"}
 _FILLER = re.compile(r"^(?:please|can you|could you|hey|ok|okay)\s+|[.!?]+$")
+_CLICK_PAIR = re.compile(r"^click\s+(\d{1,4})\s*,\s*(\d{1,4})$")     # I1: a tap on the live picture (0..1000 grid)
 
 
 def normalise(utterance: str) -> str:
@@ -45,6 +46,11 @@ def instant(utterance: str, last: list[str] | None = None) -> list[str] | None:
         return list(last) if last else None
     if text in _FIXED:
         return list(_FIXED[text])
+    m = _CLICK_PAIR.match(text)
+    if m:
+        x, y = int(m.group(1)), int(m.group(2))
+        if x <= 1000 and y <= 1000:
+            return [f"click {x},{y}"]
     m = _OPEN.match(text)
     if m:
         words = m.group(1).split()
