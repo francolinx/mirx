@@ -216,8 +216,11 @@ class StepwisePlanner:
         if not got:
             # Empty reply (the served model spent its budget thinking): ask once more.
             more = dict(self.opts, max_tokens=max(1200, int(self.opts.get("max_tokens", 900))))
-            yield from self.router.stream_lines(msgs, task_id=self.task_id, label="plan (retry)", timing=self.timing,
-                                                deadline_s=dl, **more)
+            try:
+                yield from self.router.stream_lines(msgs, task_id=self.task_id, label="plan (retry)",
+                                                    timing=self.timing, deadline_s=dl, **more)
+            except DeadlineMissed:
+                yield 'done "cannot: the model did not answer in time"'
 
 
 def make_planner(router: Router, task_id: str | None = None, policy_notes: list[str] | None = None,
