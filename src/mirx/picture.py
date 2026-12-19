@@ -35,7 +35,7 @@ _SEND = re.compile(r"\b(send|submit|pay)\b", re.I)
 PICTURE_SYSTEM = (
     "You control a screen shown as a picture (W x H pixels). Reply with ONE command line and nothing else:\n"
     "  click X,Y \"<label>\"     tap the control labelled <label> at pixel (X, Y) inside the picture\n"
-    "  delete X,Y \"<label>\"    delete the item labelled <label> at (X, Y)   (needs the user's approval)\n"
+    "  delete X,Y \"<label>\"    delete the item labelled <label> at (X, Y)   (needs the user's approval); name the item, e.g. \"Delete (Bank)\"\n"
     "  send X,Y \"<label>\"      press the send control labelled <label> at (X, Y)   (needs the user's approval)\n"
     "  scroll up|down\n"
     "  done \"<short summary>\"\n"
@@ -129,14 +129,20 @@ class PicturePlanner:
                         {"role": "user", "content": [
                             {"type": "text", "text": text},
                             {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{base64.b64encode(img).decode()}"}}]}]
-            try:
-                res = self.router.chat("plan", messages, task_id=self.task_id, label="picture step",
-                                       deadline_s=self.deadline_s, max_tokens=120, reasoning_effort="low")
-                return self._parse_reply(res.text or "", png, size)
-            except DeadlineMissed:
-                if attempt == 0 and self.deadline_s is not None:
-                    continue                 # C1: retry once at half size; the late answer is thrown away
-                break
+            for empty_try in (0, 1):
+                try:
+                    res = self.router.chat("plan", messages, task_id=self.task_id, label="picture step",
+                                           deadline_s=self.deadline_s, max_tokens=200, reasoning_effort="low")
+                except DeadlineMissed:
+                    if attempt == 0 and self.deadline_s is not None:
+                        break                # C1: retry once at half size; the late answer is thrown away
+                    return ['done "cannot: the picture step timed out"']
+                reply = (res.text or "").strip()
+                if reply:
+                    return self._parse_reply(reply, png, size)
+                # an empty reply (the served model spent its budget thinking): ask once more
+            else:
+                continue
         return ['done "cannot: the picture step timed out"']
 
     def _parse_reply(self, reply: str, png: bytes, size: tuple[int, int]) -> list[str]:

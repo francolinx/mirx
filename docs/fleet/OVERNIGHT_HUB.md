@@ -4,6 +4,13 @@ Read `docs/fleet/OVERNIGHT.md` first. Work the packages in this order. Each has 
 
 At the start of every package: fetch, merge the machine branches as `docs/fleet/CONTRACT.md` section 2 says, answer their requests, push `main`.
 
+**Changed Saturday 12:20 AM. Read all four points.**
+
+1. **This laptop crashed at about 12:08 AM** (a Windows blue screen, bugcheck 0x101; the cause is not known) and Franco restarted it. Anything uncommitted in the working tree is your own work from the session before: `docs/RESULTS.md` holds measured tables, and `src/mirx/agents/browser.py` and `src/mirx/picture.py` were being edited when it went down. Check each file, finish it and commit it. Throw nothing away.
+2. **Until 08:00, lose little if it happens again.** Commit at least every 15 minutes and push every commit that leaves the offline tests green. Two commits were unpushed when it went down: push them first, as soon as the tests pass. Run one heavy job at a time: no two test runs or measurements side by side. The same crash happened on this laptop on 16 December, so treat it as likely to come back. `scripts/night.ps1` changed too: it now asks Windows to stay awake with the screen on. Commit it with your first commit.
+3. **N12 and N13 are new.** They come after N10 and before N11.
+4. **From now on, read this file again before you start each package.** Franco may add a package while you work.
+
 ## N00. Land this pack (15 minutes)
 
 1. Commit the files this pack added or replaced: `docs/ECOSYSTEM.md`, `docs/ARCHITECTURE.md`, `docs/SOURCES.md`, `docs/PATTERNS.md`, `docs/THIRD_PARTY.md`, `docs/fleet/OVERNIGHT*.md`, `docs/fleet/SATURDAY.md`, `scripts/night.ps1`, `scripts/night.sh`.
@@ -76,10 +83,45 @@ Build it tonight so Franco can run it tomorrow. A cockpit page that asks for ten
 
 Strip `personaname` and `account_id` from `samples/match_9149377385.json` and keep a script that fetches the match again. Run `scripts/secret_scan.py`. Refresh `README.md`: link `docs/ARCHITECTURE.md`, give the new measured numbers, state that no outside model or helper is installed, and keep the limits honest. Do not change the repository's visibility.
 
+## N12. Draw a picture in Paint, fast (90 minutes)
+
+Franco's idea, added Friday 11:55 PM. **Do N12 and N13 after N10 and before N11.** N12 builds on N06's `drag` verb and Paint test.
+
+The demo: Franco says "draw fireworks over a city skyline" and the picture appears in a self-launched Paint within seconds, stroke by stroke.
+
+- **How it is fast.** One call to `auto` plans the whole picture and streams it as one short command a line. The executor carries out each line the moment it arrives, exactly as it does for every other task. There is no model call per stroke.
+- **What the model may write.** Only `drag x1,y1 x2,y2` lines on the 0 to 1000 grid of the canvas, `click "<colour name>"` to change colour by the toolbar's accessible name, and `done`. A parser refuses anything else. At most 200 strokes. Background first, details last.
+- **Who decides.** Nexus decides every stroke. No picture, stroke list or drawing library is built in.
+- **Where it may draw.** Only inside the canvas rectangle of a Paint window this agent launched, found from the accessibility tree. Refusal tests first: a point outside the canvas, a window that is not owned, a line that is not one of the three allowed commands.
+- **Stopping.** Stop and takeover detection end it within one stroke.
+- `draw "<what>"` in the instant grammar routes to this planner when the owned front app is Paint. If time allows, make it work on the browser's practice canvas too, so the Mac and the Spark can show it.
+- **Measure, three runs each of three prompts** ("fireworks over a city skyline", "a sailboat at sunset", "the word MIRX in block letters"): seconds from the request to the first stroke, seconds to the last stroke, strokes, strokes a second, tokens, cost, served model. Save one picture of each result to `docs/figures/` from the agent's own window capture.
+- **Honest label** in the README and the demo script: one plan, streamed; so many strokes in so many seconds. It is not that many separate decisions.
+- No logos, brand marks or real people in the prompts or the examples.
+- The cockpit shows a stroke counter and the elapsed seconds while it draws.
+
+## N13. Story cards: Mirx draws the captions and diagrams of its own demo (90 minutes)
+
+Franco's idea, added Saturday 12:10 AM. After N12; it uses N12's planner.
+
+The demo: while Franco talks, a Paint window shows the card for the scene he is on, a short title and a small diagram, made by Mirx when he says "next card". The captions of the video are the product working.
+
+- **Cue sheet.** `config/story_cards.toml`, in order, each card with `id`, `title` (at most 40 characters) and `draw` (one line saying what the diagram shows; may be empty). `scripts/story_plan.py <narration file>` asks `auto` once to turn a narration into at most 10 cards and writes the sheet for Franco to edit. Make a first sheet from `docs/DEMO_SCRIPT.md` and mark it DRAFT on its first line. The words in the final video are Franco's.
+- **One card, in this order:** clear the canvas; type the title with Paint's own Text tool, large, so it can be read; draw the diagram under it with N12's planner (one streamed plan, at most 60 strokes); stamp the card.
+- **The stamp.** Every finished card carries its own true numbers, for example `live, 42 strokes, 3.1 s, <served model>`. Type it small at the bottom of the canvas. If the Text tool cannot place small text reliably, show the same line in a narrow Mirx window directly under Paint. The seconds run from the request to the last stroke.
+- **Calling a card.** `next card`, `card <id>` and `clear card` in the instant grammar, and a card list in the cockpit. A card is an ordinary task for this machine's agent. It waits its turn and never runs beside another task on the same machine, because both need the one pointer. Test that.
+- **Where it may act.** Only in a Paint window this agent launched. `scripts/story_window.ps1` opens it at a fixed size in the right third of the screen, so a screen recorder can frame it. The only text ever typed is a title from the cue sheet and the stamp. Refusal tests first: text that is not on the sheet, a point outside the canvas, a Paint window that is not owned, a card asked for while another task runs.
+- **If the Text tool cannot be driven reliably within 30 minutes:** titles of at most 12 characters in block capitals, as strokes planned by Nexus, and say so in the results. No built-in letter shapes.
+- **Keep and replay, off by default.** `keep card <id>` saves the plan that was just drawn. A kept card can be drawn again with no model call, and its stamp then says `replay` where it said `live`. The stamp cannot be switched off.
+- **Real speed only.** Nothing in the product speeds a card up or skips strokes. If a card is too slow, make the card smaller. Add a short "Filming the cards" section to `docs/DEMO_SCRIPT.md`: record at real speed; a clip shown faster than it happened carries its speed on screen for its whole length; keep the stamp in frame.
+- **Measure** every card on the draft sheet, three runs each: seconds to the first mark, seconds to the stamp, strokes, served model, cost. The aim is a finished card in under 8 seconds. Save a picture of each finished card to `docs/figures/story/` so Franco can judge them in the morning, the ugly ones too.
+- Stop and takeover detection end a card within one stroke. No logos, brand marks or real people.
+
 ## After the list
 
 Repeat until 08:00, one cycle at a time, each ending in a commit:
 
+0. Read this file again. A package added since you started comes first.
 1. Merge the machine branches and answer requests.
 2. Run the full offline tests, then the tuning and held-out suites.
 3. Take the worst failure or the slowest step and fix it.
