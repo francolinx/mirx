@@ -296,8 +296,8 @@ class Runner:
         planner = card_ctx["planner"]
         strokes = planner.parser.strokes if getattr(planner, "parser", None) is not None else 0
         paused = bool(out and out.get("state") == "paused_by_user")
-        if paused or strokes == 0:
-            return                       # stopped or nothing drawn: the card is not finished, no stamp
+        if paused or strokes == 0 or not (out and out.get("success")):
+            return                       # stopped, refused or nothing drawn: not a finished card, no stamp
         served = ""
         try:
             from .ledger import read as read_ledger
@@ -367,6 +367,23 @@ class Runner:
                 setup = self.agent.draw_setup()
             except Exception:  # noqa: BLE001 - no Paint in front: fall through to the ordinary planner
                 setup = None
+            if setup is None and story and hasattr(self.agent, "adopt_story_window"):
+                # a story card: use the Paint window scripts/story_window.ps1 opened for Mirx (marker by
+                # pid on our blank canvas), or open our own Paint window on a blank canvas in runs/story/
+                try:
+                    hwnd = self.agent.adopt_story_window(self.runs / "story" / "window.json")
+                    if hwnd is None:
+                        canvas = self.runs / "story" / "canvas.png"
+                        if not canvas.exists():
+                            from PIL import Image
+                            canvas.parent.mkdir(parents=True, exist_ok=True)
+                            Image.new("RGB", (1000, 720), (255, 255, 255)).save(canvas)
+                        hwnd = self.agent.launch("Paint", str(canvas.resolve()))
+                    self.agent._wrapper(hwnd).set_focus()
+                    time.sleep(0.9)
+                    setup = self.agent.draw_setup()
+                except Exception:  # noqa: BLE001 - no Paint: the ordinary planner will say so
+                    setup = None
             if setup:
                 if what:
                     drawing = True
