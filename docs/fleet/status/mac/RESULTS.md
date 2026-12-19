@@ -679,3 +679,15 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   hub's save-done line; repeat cmd+s no longer appears).
 - `--set heldout --only h11,h12 --no-write` x3: **2/2, 2/2, 2/2** (h11 3/3, h12 3/3); tokens/task
   9090 / 12836 / 10405; median wall 13.22 / 14.84 / 13.91 s.
+
+## MLOOP49 — fleet-of-one re-run; final first-action table (2026-12-19 01:28–01:40 EST)
+
+- `scripts/mac/fleet_of_one.py` after merging main 414e0ef: **ALL PASS** (instant task, desktop
+  Calculator task, never-do blocked, send approval flow, fleet_check exit 0).
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 01:28–01:40 EST):
+  **19/20 succeeded, median ttfa 1251 ms, p90 1439 ms** (Calculator median 1292 ms, TextEdit
+  1147.5 ms; the one failure was `APITimeoutError: Request timed out` from the model API at
+  1534 ms, not the Mac agent). Progression: 2112 ms (MLOOP09) -> 1488 -> 1292 (MLOOP19) -> 1325
+  (20 runs, MLOOP22) -> 1395 (20 runs, runner takeover) -> 1313 (20 runs, lazy Calculator reset)
+  -> 1251 ms (20 runs, final). The under-1-s desktop target is still not met: the model's first
+  token alone is ~0.8–0.9 s.
