@@ -72,8 +72,8 @@ permission reads, which `.env` names are present/empty/missing, and the Nexus Co
 ## 5. Tests on this machine (tested)
 
 ```bash
-.venv/bin/python -m pytest -q -m "not mac"              # 252 passed, 79 skipped, 16 deselected
-.venv/bin/python -m pytest -q tests/mac/ tests/conformance/   # 92 passed on the real Mac
+.venv/bin/python -m pytest -q -m "not mac"              # 306 passed, 81 skipped, 19 deselected
+.venv/bin/python -m pytest -q tests/mac/ tests/conformance/   # 122 passed on the real Mac
 ```
 
 `-m "not mac"` runs the offline tests, including the Mac agent's guards and actions against a fake
@@ -82,7 +82,8 @@ guard, literal dialog text, unreadable sheet, stale elements, `open "App" "<path
 new windows of owned apps (`cmd+n`), close/reset, window capture, clicks by window coordinates,
 picture/live mode (`test_mac_picture.py`), and the iPhone Mirroring session with a fake window list.
 
-`tests/mac/test_mac_desktop.py` (6 real desktop tests) and the hub's `tests/conformance/` (8
+`tests/mac/test_mac_desktop.py` (8 real desktop tests), `tests/mac/test_mac_backend_real.py`
+(3 real backend checks including the takeover watch) and the hub's `tests/conformance/` (8
 CONTRACT section 6 scenarios, real TextEdit + Calculator) need Accessibility and pass on this Mac.
 Note for macOS 27: the save panel is out-of-process; the Mac agent navigates it by accessibility
 actions only (Where popup → home folder, `AXOpen` per folder) and never puts a path into the name
@@ -124,6 +125,35 @@ Numbers are in `docs/fleet/status/mac/RESULTS.md`. The runner starts live mode o
 automatically when it has a router (`agent_runner` gives its router to the agent; live frames
 stream alongside the text observation, and `--observe image` uses the picture/live observation).
 
+## 8b. Overnight Mac kit (2026-12-19, tested on this Mac)
+
+```bash
+# Part F1: 20 hardware-level clicks (60 ms hold) on our own test window -> runs/click_probe.json
+.venv/bin/python scripts/mac/click_probe.py
+# Part F2: hardware keys on our own test window (Command-1, Command-2, Command-3, "Weather", Return)
+.venv/bin/python scripts/mac/key_probe.py
+# Part D1/D3: locate() + click on a 12-target grid window and the Practice Phone Settings canvas
+.venv/bin/python scripts/mac/picture_probe.py --rounds 3
+# Saturday kit for the phone (Franco, phone connected): first contact + join check
+.venv/bin/python scripts/mac/iphone_first_contact.py --allow-iphone-mirror
+bash scripts/mac/join_check.sh
+```
+
+- `click_probe.py` writes 20 clicks to `runs/click_probe.jsonl` from a window it launches itself
+  (`scripts/mac/click_window.py`) and checks position, hold and the two refusals (unowned window,
+  point outside the frame).
+- `key_probe.py` records keycodes and modifier flags only (never text) in `runs/key_probe.jsonl`.
+- `picture_probe.py` launches `scripts/mac/grid_window.py` (12 labelled targets) and uses the
+  Practice Phone canvas on `127.0.0.1`; results in `runs/picture_probe.json`. It shims only the
+  locate token budget (120 -> 900) because the served model exhausts 120 on reasoning; hub request
+  filed. Numbers are in `docs/fleet/status/mac/RESULTS.md`.
+- Takeover detection (part E1): `src/mirx/agents/mac_takeover.py` (`MacTakeoverWatch`, same surface
+  as `guards.TakeoverWatch`) uses a listen-only Quartz event tap and reads only the event marker
+  and the time. Wired in the runner by the hub request in `REQUESTS.md`; proven with
+  `executor.run_task(..., takeover=watch)` in `tests/mac/test_mac_takeover.py` and on the real Mac in
+  `tests/mac/test_mac_backend_real.py`.
+- `docs/IPHONE_MIRRORING.md` is the ten-minute checklist for Franco.
+
 ## 9. Joining the real fleet (needs Franco)
 
 Once `.env` has `FLEET_URL` and `FLEET_TOKEN` (the same token as the laptop dispatcher; both are
@@ -141,8 +171,10 @@ turns on himself (private to his tailnet; never Tailscale Funnel, never a public
 ## 10. Not yet tested on this machine
 
 - iPhone Mirroring on a real mirrored phone — prepared and not run (needs Franco at the keyboard
-  and his phone); see `docs/IPHONE_MIRRORING.md`. The runner flag exits 2 without a TTY before
-  anything starts (verified).
+  and his phone, and a Mac user signed in to the same Apple Account); see
+  `docs/IPHONE_MIRRORING.md`. The runner flag exits 2 without a TTY before anything starts (verified).
 - Picture-mode planning on a Mac desktop window (`--observe image`): live capture and change gate
-  work (probe in RESULTS.md), the picture planner did not solve a Calculator task in the probe.
+  work (probe in RESULTS.md), and the one-call picture lane (`picture_mode="one_call"`,
+  `PicturePlanner` + `locate()`) is measured on our own grid window and the Practice Phone in
+  RESULTS.md; not yet run through a full desktop task.
 - Real-app mode (`--real`) — only with Franco at the keyboard.

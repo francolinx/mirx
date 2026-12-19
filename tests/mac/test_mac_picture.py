@@ -156,3 +156,60 @@ def test_close_stops_a_running_live_stream():
     agent.close()
     assert not live.running
     assert agent.owned == {} and agent.allowed_pids == set()
+
+
+# ---------- one_call picture lane (D1-D3): PicturePlanner + locate() + hardware click ----------
+
+class FakeLocateRouter:
+    """Router for PicturePlanner: locate() gets a 0..1000 grid answer through stream_json."""
+
+    def __init__(self, answer='{"x": 500, "y": 500}'):
+        self.answer = answer
+        self.calls = []
+
+    def stream_json(self, messages, parse, **kw):
+        self.calls.append(kw.get("label"))
+        return parse(self.answer)
+
+
+def test_one_call_observes_png_and_size_without_a_model_call():
+    router = FakeLocateRouter()
+    agent, backend = new_agent(router=router)
+    agent.picture_mode = "one_call"
+    agent.act(parse('open "Calculator"'))
+    obs = agent.observe()
+    assert obs["picture"] is True and obs["elements"] == {} and obs["png"].startswith(b"\x89PNG")
+    assert obs["size"] == [2, 2]
+    assert router.calls == []
+
+
+def test_one_call_picture_planner_locates_and_agent_hardware_clicks():
+    from mirx.picture import PicturePlanner
+    router = FakeLocateRouter('{"x": 500, "y": 500}')
+    agent, backend = new_agent(router=router)
+    agent.picture_mode = "one_call"
+    agent.act(parse('open "Calculator"'))
+    obs = agent.observe()
+    planner = PicturePlanner(router, task_id="t")
+    lines = list(planner("tap 7", obs))                 # named target -> locate() (D1)
+    assert lines == ["click 1,1"]                       # 500,500 on a 2x2 picture
+    assert router.calls == ["locate"]
+    agent.act(parse(lines[0]))
+    wid = next(iter(agent.owned))
+    pid = agent._win_pids[wid]
+    frame = backend.frame(agent._win_els[wid])
+    clicks = [e for e in backend.events if e[0] == "click"]
+    assert clicks == [("click", pid, frame[0] + frame[2] / 2.0, frame[1] + frame[3] / 2.0)]
+    agent.close()
+
+
+def test_one_call_refuses_coordinates_outside_the_picture():
+    agent, backend = new_agent(router=FakeLocateRouter())
+    agent.picture_mode = "one_call"
+    agent.act(parse('open "Calculator"'))
+    agent.observe()
+    for bad in ("click 2,0", "click 0,2", "click -1,0", "click 9999,9999"):
+        with pytest.raises(RuntimeError, match="outside the picture"):
+            agent.act(parse(bad))
+    assert [e for e in backend.events if e[0] == "click"] == []
+    agent.close()

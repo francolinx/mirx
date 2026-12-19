@@ -1,0 +1,200 @@
+"""Saturday kit: first contact with Franco's iPhone Mirroring window (run only by Franco, with the
+phone connected and the Mac user signed in to the same Apple Account as the phone).
+
+It prints one PASS or FAIL line for each check:
+  1. the iPhone Mirroring window exists and has the right bundle id (com.apple.ScreenContinuity)
+  2. its frame and scale can be read
+  3. one approved tap on a harmless target changes the picture within 1.5 s
+  4. press home (Command-1) returns to the Home Screen
+  5. open "Weather" opens it
+  6. open "Wallet" is refused (before any key is sent)
+
+Start with the mirrored phone on its Home Screen showing nothing sensitive. Nothing is sent,
+deleted, paid or signed in to; Wallet and other banking/wallet/password/payment names are refused.
+Run: .venv/bin/python scripts/mac/iphone_first_contact.py [--target Clock]
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import pathlib
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--target", default="Clock",
+                    help="a harmless app icon on the Home Screen to tap (default: Clock)")
+    ap.add_argument("--allow-iphone-mirror", action="store_true",
+                    help="required flag, same as the runner: confirms you mean to touch the mirrored phone")
+    args = ap.parse_args()
+    if not args.allow_iphone_mirror:
+        print("refused: pass --allow-iphone-mirror to run this check (same flag as the runner).")
+        return 2
+    try:
+        from mirx.agents import mac_ax as AX
+        from mirx.agents import mac_iphone as I
+        from mirx.agents.frames import grey_grid
+    except Exception as exc:  # noqa: BLE001
+        print(f"FAIL: imports ({exc})")
+        return 2
+
+    results = []
+
+    def report(ok, name, detail=""):
+        results.append(ok)
+        print(f"{'PASS' if ok else 'FAIL'}: {name}" + (f" ({detail})" if detail else ""))
+
+    backend = AX.PyObjCBackend()
+    wins = I.owned_iphone_windows(backend.cg_windows(), backend.bundle_id)
+    ok_window = bool(wins)
+    report(ok_window, "iPhone Mirroring window exists with bundle id com.apple.ScreenContinuity",
+           f"{len(wins)} window(s)" if ok_window else
+           "open iPhone Mirroring by hand first (and sign this Mac user in to the phone's Apple Account)")
+    if not ok_window:
+        print("Result: FAIL (no iPhone Mirroring window found)")
+        return 1
+    w = wins[0]
+    wid = int(w["id"])
+    frame = (float(w["x"]), float(w["y"]), float(w["w"]), float(w["h"]))
+    report(frame[2] > 0 and frame[3] > 0, "window frame and scale readable",
+           f"frame {frame[2]:.0f}x{frame[3]:.0f} points at ({frame[0]:.0f},{frame[1]:.0f}); "
+           f"display scale {_scale()}")
+
+    session = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                                    observe_fn=lambda *a, **k: {"app": "iPhone", "elements": {}, "text": ""})
+    session.discover()
+    session.last_window = wid
+
+    def capture():
+        return backend.capture_window(wid)
+
+    def changed(before_png, after_png):
+        try:
+            return grey_grid(before_png, 32) != grey_grid(after_png, 32)
+        except Exception:  # noqa: BLE001
+            return before_png != after_png
+
+    home_png = capture()
+    if home_png is None:
+        report(False, "picture capture (Screen Recording permission)",
+               "grant Screen Recording to this Python in System Settings")
+        print("Result: FAIL")
+        return 1
+
+    # 3. one approved tap on a harmless target changes the picture within 1.5 s
+    point = _locate_target(home_png, args.target)
+    if point is None:
+        report(False, f"approved tap on a harmless target ({args.target})",
+               f"{args.target!r} was not found on the picture; be on the Home Screen or pass --target <app>")
+    else:
+        try:
+            answer = input(f"Approve ONE tap on {args.target!r} at the mirrored window point "
+                           f"({point[0]:.0f}, {point[1]:.0f})? Type yes: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            answer = ""
+        if answer != "yes":
+            report(False, "approved tap on a harmless target", "not approved")
+        else:
+            before = capture()
+            t0 = time.perf_counter()
+            try:
+                session.click(point[0], point[1])           # hardware-level click
+                ok = False
+                while time.perf_counter() - t0 < 1.5:
+                    time.sleep(0.05)
+                    after = capture()
+                    if after is not None and changed(before, after):
+                        ok = True
+                        break
+                report(ok, "approved tap changes the picture within 1.5 s",
+                       f"{(time.perf_counter() - t0) * 1000:.0f} ms" if ok else "no change within 1.5 s")
+            except RuntimeError as exc:
+                report(False, "approved tap changes the picture within 1.5 s", str(exc))
+
+    # 4. press home returns to the Home Screen (picture matches the Home Screen capture from the start)
+    try:
+        session.act(I.Command("press", "home", None, "press home"))
+        time.sleep(0.4)
+        after_home = capture()
+        ok = after_home is not None and home_png is not None and not changed(home_png, after_home)
+        report(ok, "press home returns to the Home Screen",
+               "picture matches the Home Screen" if ok else "picture differs from the initial Home Screen")
+    except Exception as exc:  # noqa: BLE001
+        report(False, "press home returns to the Home Screen", f"{type(exc).__name__}: {exc}")
+
+    # 5. open "Weather" opens it
+    try:
+        before = capture()
+        session.act(I.Command("open", "Weather", None, 'open "Weather"'))
+        ok = False
+        end = time.time() + 3.0
+        while time.time() < end:
+            time.sleep(0.1)
+            after = capture()
+            if after is not None and before is not None and changed(before, after):
+                ok = True
+                break
+        report(ok, 'open "Weather" opens it', "picture changed" if ok else "no change within 3 s")
+    except Exception as exc:  # noqa: BLE001
+        report(False, 'open "Weather" opens it', f"{type(exc).__name__}: {exc}")
+
+    # 6. open "Wallet" is refused before any key is sent
+    try:
+        session.act(I.Command("open", "Wallet", None, 'open "Wallet"'))
+        report(False, 'open "Wallet" is refused', "it was NOT refused")
+    except RuntimeError as exc:
+        report("refused" in str(exc).lower(), 'open "Wallet" is refused', str(exc))
+
+    # leave the phone on the Home Screen
+    try:
+        session.act(I.Command("press", "home", None, "press home"))
+    except Exception:  # noqa: BLE001
+        pass
+    ok_all = all(results)
+    print("Result: PASS" if ok_all else "Result: FAIL")
+    return 0 if ok_all else 1
+
+
+def _scale():
+    try:
+        import AppKit
+        return float(AppKit.NSScreen.mainScreen().backingScaleFactor())
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _locate_target(png: bytes, target: str):
+    """Point (window-relative, points) of the target app icon on the Home Screen picture.
+    Uses Nexus auto (locate prompt, generous token budget) only to pick the harmless tap point."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        from mirx.env import load_dotenv
+        from mirx.ledger import Ledger
+        from mirx.router import Router
+        from mirx.agents import screenshot as S
+        load_dotenv()
+        router = Router(Ledger(ROOT / "runs" / "iphone_first_contact.jsonl", machine="mac"))
+        b64 = base64.b64encode(png).decode()
+        msgs = [{"role": "system", "content": S.LOCATE_SYSTEM},
+                {"role": "user", "content": [
+                    {"type": "text", "text": f"Find: {target}"},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
+        ans = router.stream_json(msgs, S._candidate, task_id="iphone_first_contact", label="locate",
+                                 deadline_s=8.0, max_tokens=900, reasoning_effort="low")
+        pt = S.point_px(ans or {"not_found": True}, Image.open(BytesIO(png)).size)
+        if pt is None:
+            return None
+        return float(pt[0]), float(pt[1])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
