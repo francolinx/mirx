@@ -24,3 +24,4 @@
 - 2026-12-19 02:25 — loop 8: Windows live screen = owned window only (no whole-desktop capture); cockpit tests 15 passed, figures refreshed.
 - 2026-12-19 02:07 — N19: merged mac a014815 + spark b790515; answered mac #15 (takeover clear before each task, test added); full suite 316 passed / 228 skipped; held-out running.
 - 2026-12-19 02:08 — loop 9: held-out 12/12 (7,501 tokens/task, median 4.80 s).
+- 2026-12-19 02:15 — loop 10: voice eager start re-measured with current cockpit 337 ms median (p90 503), 20/20, 20/20 prepares, 0 wasted.
