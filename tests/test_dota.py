@@ -192,6 +192,24 @@ def test_bridge_does_not_start_two_model_calls_at_once(tmp_path):
     assert len(client.calls) == 2
 
 
+def test_parse_intent_accepts_exact_word_or_unambiguous_chatter_and_rejects_ambiguity():
+    assert bridge.parse_intent("push_lane") == "push_lane"
+    assert bridge.parse_intent("  Retreat. ") == "retreat"
+    assert bridge.parse_intent("retreat? wait exact word list: retreat.") == "retreat"
+    assert bridge.parse_intent("attempt_objective") == "attempt_objective"
+    assert bridge.parse_intent("") is None
+    assert bridge.parse_intent("nonsense intent") is None
+    assert bridge.parse_intent("push_lane or defend") is None      # two different intents
+    assert bridge.parse_intent("I would farm maybe") == "farm"     # one distinct intent token
+
+
+def test_bridge_recovers_from_unambiguous_model_chatter(tmp_path):
+    router, led, client = router_with(tmp_path, ["retreat? wait exact word list: retreat."])
+    strat = bridge.Strategist(router, led, min_interval_s=0.0)
+    res = strat.decide({"clock": 900})
+    assert res["intent"] == "retreat" and res["source"] == "model" and strat.fallbacks == 0
+
+
 # ---------- WP17 meeting trigger ----------
 
 def test_meeting_parse_rejects_quotes_not_in_transcript():

@@ -17,6 +17,7 @@ import argparse
 import hmac
 import json
 import os
+import re
 import statistics
 import threading
 import time
@@ -35,6 +36,20 @@ DEFAULT_INTENT = "farm"
 SYSTEM = (
     "You advise a Dota 2 bot team in a LOCAL lobby. From the JSON state, pick exactly ONE intent from "
     f"this list: {', '.join(INTENTS)}. Reply with only that word, nothing else.")
+
+
+def parse_intent(text: str) -> str | None:
+    """The reply is one intent word. Tolerate model chatter only when the whole reply names exactly
+    one distinct valid intent token (e.g. "retreat? wait exact word list: retreat."); an empty
+    reply, no intent, or two different intents is rejected (the caller keeps the previous intent)."""
+    clean = (text or "").strip().lower().strip(".!\"' ")
+    if clean in INTENTS:
+        return clean
+    tokens = re.findall(r"[a-z_]+", clean)
+    found = {w for w in INTENTS if w in tokens}
+    if len(found) == 1:
+        return next(iter(found))
+    return None
 
 
 class Strategist:
@@ -168,7 +183,9 @@ class Strategist:
             ], task_id=self.task_id, label="team intent", max_tokens=4000, reasoning_effort="low")
             latency = time.perf_counter() - t0
             answer = res.text.strip().lower().strip(".!\"' ")
-            if answer in INTENTS:
+            parsed = parse_intent(res.text)
+            if parsed is not None:
+                answer = parsed
                 source, valid = "model", True
         except Exception as exc:  # noqa: BLE001 - late or failed answer keeps the previous intent
             latency = time.perf_counter() - t0
