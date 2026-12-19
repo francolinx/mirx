@@ -45,6 +45,11 @@ Linux suite (`scripts/linux/run_linux_tasks.py --set heldout`).
   override), 13,661 tokens, $0.011751. Lua fuzz seeds 5150/6060 x 700: OK. `live_desktop.py`
   PASS after the hub deadline change: 2 frames, 3,723 tokens. Linux suite still blocked (#9).
 
+- Cycle 7 (01:17-01:20 EST): merged origin/main (N11/N12; full suite 373 passed, 135 skipped).
+  30-min sim without captain: **PASS** all 17 checks; 20 model decisions, p50 1.172 s, p90
+  1.535 s, 0 fallbacks, 60/60 bot requests from last decision, 12,525 tokens, $0.010418. Lua fuzz
+  seeds 7007/8808 x 700: OK. Linux suite still blocked (#9; hub merged only up to S-N08 so far).
+
 ## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
 
 - Code: `linux.py` save/open dialog observation now labels the file-name box

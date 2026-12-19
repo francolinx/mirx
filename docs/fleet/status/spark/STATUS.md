@@ -5,7 +5,7 @@ branch: machine/spark
 last_commit: SLOOP02 (see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md)
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 353 passed, 135 skipped (after N10 merge) on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
+tests_offline: 373 passed, 135 skipped (after N12 merge) on `.venv/bin/python -m pytest -q tests` (full, no ignores; mac-marked tests skipped on Linux after HLOOP32; Lua harness test skips without MIRX_LUA); tests/linux offline 53 passed
 tests_marked: linux desktop 7 passed; conformance (linux) 8 passed; tests/linux all 62 passed (with MIRX_LUA)
 ready_to_merge: yes
 requests_open: 1
