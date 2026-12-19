@@ -62,3 +62,4 @@
 - 2026-12-19 04:20 EST — MLOOP74: tests 155/428; tuning 4/4, held-out 2/2; chores 7/10 (c7, c9, c10 fail).
 - 2026-12-19 04:25 EST — MLOOP75: tests 155/428; tuning 4/4, held-out 2/2; chores 9/10 (c9 fail).
 - 2026-12-19 04:30 EST — MLOOP76: merged fac0bee; tests 155/428; tuning 4/4, held-out 2/2; chores 8/10 (c4, c10 fail).
+- 2026-12-19 04:34 EST — MLOOP77: first-action 14/20 (6 model API timeouts/connection errors), median 1277.5 ms p90 1492 ms on successes; Resume note refreshed.

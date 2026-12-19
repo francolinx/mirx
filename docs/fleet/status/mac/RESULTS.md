@@ -1090,3 +1090,12 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at fac0bee (P2 card prompt; hub heartbeats). Tests: offline **428 passed**;
   marked **155 passed**. Tuning **4/4** (median wall 4.32 s); held-out **2/2** (median wall 15.45 s;
   tokens/task 17321); chores **8/10** (c4 "Send not on screen", c10 fail).
+
+## MLOOP77 — first-action 20 runs: 14/20 (6 model API timeouts), median 1277.5 ms on the 14 (2026-12-19 04:30–04:34 EST)
+
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (live `auto`, Calculator +
+  TextEdit tasks): **14/20 succeeded, median ttfa 1277.5 ms, p90 1492 ms** on the successes; the
+  six failures were `runner error: APITimeoutError: Request timed out.` (5) and `APIConnectionError:
+  Connection error.` (1) from the model API, not the Mac agent (the first action had not run).
+  Model first token median 920 ms (795-1190). Earlier 20-run tables: 1251 / 1305 / 1245.5 / 1313.5 ms.
+- STATUS.md Resume note refreshed with the current loop commands and state.

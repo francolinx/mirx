@@ -133,14 +133,27 @@ requests_open: 1 (#21: Practice Phone screen carryover between tasks and c10 fai
 
 ## Resume note
 
-A fresh session: read this file, `docs/fleet/OVERNIGHT.md`, `docs/fleet/OVERNIGHT_MAC.md`,
-`AGENTS.md`, `docs/fleet/CONTRACT.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md` after merging
-`origin/main`. `ready_to_merge: yes`. Tests: `.venv/bin/python -m pytest -q tests/mac/
-tests/conformance/` -> 133 passed on the real Mac; `-m "not mac"` -> 394 passed, 129 skipped, 22
-deselected. Loop commands: `.venv/bin/python -m mirx.evals.suite --set tuning --only
-t54,t55,t56,t57 --no-write`; `--set heldout --only h11,h12 --no-write`;
-`scripts/mac/first_action_desktop_mac.py --runs 6`; `scripts/mac/live_desktop_mac.py`;
-`scripts/mac/fleet_of_one.py`. Commit as `MLOOPnn`, push `machine/mac`, append a HEARTBEAT line at
-least every 30 minutes. Never touch `docs/figures/cockpit_fleet_390.png` (tests regenerate it;
-revert with `git checkout -- docs/figures/cockpit_fleet_390.png` before committing). Never print
-`.env`. Never edit hub-owned files; put needs in REQUESTS.md.
+A fresh session: read this file, `docs/fleet/OVERNIGHT.md`, `docs/fleet/OVERNIGHT_MAC.md` (it
+changed at 3:10 AM: M-P1..M-P3 came before the loop and are done), `AGENTS.md`,
+`docs/fleet/CONTRACT.md`, and `docs/fleet/status/hub/NOTES_FOR_MAC.md` after merging `origin/main`.
+`ready_to_merge: yes`. Stop time 08:00 by `date`; the last hour goes to the Saturday kit
+(`docs/IPHONE_MIRRORING.md`, `scripts/mac/iphone_first_contact.py`, `scripts/mac/join_check.sh`,
+Needs Franco exact).
+
+State at 2026-12-19 04:30 EST (MLOOP76, main fac0bee): tests `.venv/bin/python -m pytest -q
+tests/mac/ tests/conformance/` -> 155 passed on the real Mac; `-m "not mac"` -> 428 passed, 129
+skipped, 22 deselected. Requests 1-20 answered on main; #21 open (Practice Phone screen carryover
+between tasks; c10 fails — hub-owned). M-P1 phone scroll/drag/back, M-P2 phone typing behind
+`--allow-phone-typing` + `ALLOW PHONE TYPING` (aligned with the hub runner), M-P3 hub chores c1-c10
+in the suite + chore menu in IPHONE_MIRRORING.md. Latest numbers: first-action 20/20 median
+1245-1313 ms (model first token ~0.8-1.0 s); tuning 4/4, held-out 2/2 (median wall 8-15 s);
+picture grid 34-36/36, phone 35/36; chores 7-10/10 (c9/c10 flaky in the hub picture lane).
+
+Loop cycle (read OVERNIGHT_MAC.md again first): `git fetch origin && git merge origin/main`;
+`.venv/bin/python -m pytest -q tests/mac/ tests/conformance/`; `-m "not mac"`;
+`.venv/bin/python -m mirx.evals.suite --set tuning --only t54,t55,t56,t57 --no-write`;
+`--set heldout --only h11,h12 --no-write`; `.venv/bin/python scripts/phone_chores.py --runs 1`
+(revert `docs/RESULTS.md` and `docs/figures/` afterwards — hub-owned); fix the worst failure or
+slowest step, re-measure, update RESULTS.md, append a HEARTBEAT line, commit as `MLOOPnn`, push
+`machine/mac`. Never `cat >> file` without a heredoc (it hangs on stdin). Never print `.env`.
+Never edit hub-owned files; put needs in REQUESTS.md.
