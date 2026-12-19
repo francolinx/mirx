@@ -469,3 +469,16 @@ All commands on the Mac Mini M4 (macOS 27.3, arm64, sandbox user `dextertheteste
   `key_probe.py` **11/11 keys matched**; no test window left running.
 - Tests: `tests/mac/ tests/conformance/` **123 passed**; offline **306 passed, 81 skipped, 20
   deselected**.
+
+## MLOOP24 — merge main 33dcc3b; runner wires MacTakeoverWatch and one_call (2026-12-19 00:42–00:50 EST)
+
+- Merged `origin/main` at 33dcc3b (N09: mic clock, takeover and frame wiring). Hub's `agent_runner.py`
+  now starts `MacTakeoverWatch` for `--agent mac` (and stops it on exit) and builds
+  `MacAgent(picture_mode="one_call")` when `--observe image`; REQUESTS items 9 and 10 answered in
+  the runner. `screenshot._ask` still uses `max_tokens=120` (item 8 open; hub added a half-size
+  retry for deadline misses).
+- Tests after merge: offline **340 passed, 128 skipped, 20 deselected**; `tests/mac/
+  tests/conformance/` **123 passed** on the real Mac.
+- `scripts/mac/fleet_of_one.py` after merge: **ALL PASS** (instant task on mac-browser, desktop
+  Calculator task on mac-mini via replay, never-do blocked, send approval flow, fleet_check exit 0)
+  with the runner's Mac takeover watch active.
