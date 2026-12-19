@@ -1176,3 +1176,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   Tuning **4/4** (median wall 4.16 s); held-out **1/2**: h11 failed — the planner repeated
   `press cmd+n` and `open "TextEdit" "<fixture>"` (blocked "going back and forth between two
   screens"), a planner loop, not a Mac agent error; h12 passed. Chores **10/10**.
+
+## MLOOP88 — merge 714b9f9; all green; chores 10/10 (2026-12-19 05:34–05:39 EST)
+
+- Merged `origin/main` at 714b9f9 (hub loop: tuning 69/69 at 05:34). Tests: offline **468 passed**;
+  marked **155 passed**. Tuning **4/4** (median wall 4.36 s); held-out **2/2** (median wall 8.44 s);
+  chores **10/10**.
