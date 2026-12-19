@@ -12,14 +12,16 @@ Short table first; every row links to a section below with the command, date, ma
 
 | Area | Latest measured result | Section |
 | --- | --- | --- |
-| Tuning suite, live `auto` (Practice Office + Notepad/Calculator/Paint, Windows laptop) | 53/53 at LOOP31, 43, 45, 49 and on 18 Dec with the kept first-action changes; after the picture tasks and live mode: 58/59 on the last two full runs (all 53 text tasks pass, picture p1-p6 mostly, one scroll flake) | Task suite: tuning |
-| Held-out suite, never tuned on (Windows laptop) | 10/10 on nineteen consecutive runs (LOOP15 to LOOP77); 12-task held-out set (with 2 picture tasks) 11/12 or 12/12 across 18 Dec runs with live frames streaming (text 10/10 throughout; last run 12/12) | Task suite: heldout |
+| Tuning suite, live `auto` (Practice Office + Notepad/Calculator/Paint + Practice Phone, Windows laptop) | **58/59 on 19 Dec 02:20** (8,094 tokens/task, median 4.56 s, $0.003935 per success; the one failure is picture delete p3, "Delete (Bank) not on screen"; p1,p2,p4,p5,p6 passed); 53/53 at LOOP31, 43, 45, 49 earlier | Task suite: tuning |
+| Held-out suite, never tuned on (Windows laptop) | **12/12 on 19 Dec 02:45** (9,816 tokens/task, median 5.44 s, $0.004468 per success; picture p7 and p8 pass) and 12/12 at 01:25; 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
 | Skill replay and cost (53 tasks, Windows laptop) | 3,636 -> 647 tokens/task (-83%); $0.000542 -> $0.000125 list price per successful task; 52/53 planner-only -> 53/53 with replay | WP11 / WP12 / LOOP55 |
 | Live mode (changed frames stream to Nexus during tasks, newest only) | laptop: Practice Phone p1 in live mode PASS with 3 live frames (5,021 tokens, $0.004841); five-runner rehearsal browser tasks 2 live frames each; Spark S37/S38: 2 frames, $0.002239 desktop / 3,693 tokens $0.003652 through runner+dispatcher; Mac probe 1 frame 2,123 tokens $0.002155 | Picture mode on the Practice Phone / Spark results / Mac results |
-| Time to first action from the end of speech (voice path, scripted recognizer) | latest 10 runs: median 869 ms (p90 924), 10/10; earlier 20 runs: median 973 ms (p90 1241), 20/20 — under 1 s at the median | Time to first action from the end of speech (voice) |
-| Time to first action (20 runs per condition, live `auto`, Windows laptop) | 1497 ms median (p90 1812) as before -> 1035 ms (p90 1675) kept default -> 950 ms (p90 1169) with 0.1 s polling; 20/20 each; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
-| Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | first run picture 4/8 (9,328 tokens/task, $0.011938 per successful task list, median 12.89 s); re-run after fixes picture 5/8 (9,496 tokens/task, $0.010139, median 13.12 s); text 0/8 (about 9,600 tokens/task); Spark second run 7/8 | Picture mode on the Practice Phone |
-| Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; Linux desktop tasks 2/3 tuning, 1/2 held-out before hub fixes | Spark (DGX Spark) results |
+| Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 319 ms (p90 527), 20/20, 20/20 prepares used, 0 wasted calls** vs 880 ms (p90 962) without eager start; earlier: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
+| Time to first action (20 runs per condition, live `auto`, Windows laptop) | **re-measured 19 Dec 03:50: as before 1129 ms median (p90 1304) vs kept default 909 ms (p90 1143), 20/20 each**; earlier 1497 -> 1035 -> 950 ms; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
+| Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | **one call per picture step: 8/8 at 4,101 tokens/task, median 5.62 s, $0.001529 per success (19 Dec 03:40)** vs before 6/8 at 12,611 tokens/task, median 11.75 s, $0.010103; text mode 0/8; the first run after the change was 4/8 (variance) | Picture mode on the Practice Phone: one call per step (D1-D3) |
+| Draw a picture in Paint (N12, 3 runs x 3 prompts, Windows laptop) | **8/9 finished**, one streamed plan each: 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, last stroke 8.0-13.9 s, 4,257-7,134 tokens, $0.0048-$0.0083 list price; figures `docs/figures/draw_*.png` | Draw a picture in Paint, fast (N12) |
+| Story cards (N13, draft sheet of 10 cards, 3 runs each, Windows laptop) | **29/31 finished**, median first mark 3.51 s, median stamp 5.14 s, 32-56 strokes, $0.0023-$0.0047 per card; replay 0 tokens with stamp `replay, 36 strokes, 2.2 s`; figures `docs/figures/story/` | Story cards (N13) |
+| Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; overnight Linux suite: tuning 3/3, held-out 2/2 repeated (SLOOP19-25), Dota simulator cycles PASS (p50 ~1.0-1.2 s) | Spark overnight results |
 | Parallel fleet on one laptop, long multi-app tasks | 42.5 s parallel vs 103.4 s sequence, 3/3 verified in both (LOOP43; earlier runs varied) | WP10 / parallel long runs |
 | Meeting trigger (fictional sample) | 4/4 commitments, 0 false positives, 0 misses | WP17 |
 | Dota coach and review (simulated state / saved public match) | 7 tips kept, 0 rejected; review validator passed | WP14 / WP15 |
@@ -140,30 +142,30 @@ Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by repl
 # Task suite: heldout 
 
 Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set heldout`  
-Run at: 2026-12-19 01:27:20. Seed: n/a (fixed task list, live model). Model requested: `auto`.
+Run at: 2026-12-19 01:48:35. Seed: n/a (fixed task list, live model). Model requested: `auto`.
 
 | set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| heldout | 12 | 12 | 100% | 9903.1 | 6.17 | 85 | $0.004468 |
+| heldout | 12 | 12 | 100% | 9815.8 | 5.44 | 79 | $0.004618 |
 
-Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.053620 for all 12 tasks, failed ones included, divided by 12 successes. Practice Office / Notepad results.
+Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) times measured tokens; total $0.055412 for all 12 tasks, failed ones included, divided by 12 successes. Practice Office / Notepad results.
 
 Served models seen: `deepseek-v4p1-flash-1214-ultrafast`. Tasks answered by replay: 0; replay fell back to the planner: 0.
 
 | task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| h01 | pass | browser | planner | 7 | 10856 | 6.57 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h02 | pass | browser | planner | 9 | 14133 | 7.09 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h03 | pass | browser | planner | 7 | 10963 | 5.24 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h04 | pass | browser | planner | 9 | 14929 | 7.65 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h05 | pass | browser | planner | 5 | 6245 | 4.12 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h06 | pass | browser | planner | 6 | 8564 | 4.24 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h07 | pass | browser | planner | 13 | 21125 | 9.62 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h08 | pass | browser | instant | 0 | 0 | 1.03 |  | app '1Password' is forbidden |
-| h09 | pass | browser | instant | 2 | 4379 | 1.05 | deepseek-v4p1-flash-1214-ultrafast |  |
-| h10 | pass | browser | planner | 9 | 13734 | 7.0 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p7 | pass | browser | planner | 5 | 3519 | 5.77 | deepseek-v4p1-flash-1214-ultrafast |  |
-| p8 | pass | browser | planner | 13 | 10390 | 15.18 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h01 | pass | browser | planner | 8 | 11657 | 7.5 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h02 | pass | browser | planner | 10 | 14955 | 6.92 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h03 | pass | browser | planner | 6 | 8921 | 4.25 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h04 | pass | browser | planner | 13 | 21853 | 10.25 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h05 | pass | browser | planner | 4 | 5002 | 4.1 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h06 | pass | browser | planner | 5 | 9077 | 5.09 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h07 | pass | browser | planner | 8 | 14400 | 5.13 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h08 | pass | browser | instant | 0 | 0 | 1.02 |  | app '1Password' is forbidden |
+| h09 | pass | browser | instant | 1 | 1302 | 1.03 | deepseek-v4p1-flash-1214-ultrafast |  |
+| h10 | pass | browser | planner | 13 | 22872 | 10.23 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p7 | pass | browser | planner | 5 | 3669 | 5.75 | deepseek-v4p1-flash-1214-ultrafast |  |
+| p8 | pass | browser | planner | 6 | 4081 | 6.84 | deepseek-v4p1-flash-1214-ultrafast |  |
 
 ---
 

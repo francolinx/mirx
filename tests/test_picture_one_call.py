@@ -199,3 +199,11 @@ def test_browser_one_call_observe_has_no_model_call_and_clicks_by_coordinates():
     finally:
         agent.close()
         srv.should_exit = True
+
+def test_risky_second_locate_asks_for_the_control_in_words():
+    router = FakeRouter(chat_reply='delete 150,300 "Delete (Bank)"',
+                        locate_answers=['{"x": 375, "y": 375}'])
+    lines = list(PicturePlanner(router)("On the phone, open Messages and delete the message from Bank.", OBS))
+    assert lines == ["delete 150,300"]
+    asked = router.locate_calls[0]["messages"][1]["content"][0]["text"]
+    assert asked == "Find: the Delete control for Bank"
