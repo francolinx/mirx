@@ -55,7 +55,7 @@ In the order to do it. Each item has the exact command or click path. Nothing he
     capturing 127.0.0.1 pages (not your desktop). Glance once before publishing.
 15. `LICENSE` (item 2 above) — confirm MIT.
 
-## 6. Submission (Sunday 20 December, 11:59 PM Pacific)
+## 6. Submission (Sunday 20 December, 11:59 PM Eastern; Monday 04:59 UTC)
 
 16. Fill the entry form from `docs/SUBMISSION.md` (rewrite "My favorite feature about Fireworks Nexus Auto" in
     your own words). Upload the video. Give the repository link (make it public first if the form requires it).

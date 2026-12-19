@@ -29,7 +29,7 @@ Everyone reads, in this order: this file, `docs/fleet/CONTRACT.md`, `docs/fleet/
 
 ## 2. Time
 
-- Buildathon deadline: **Sunday 20 December 2026, 11:59 PM Pacific**, which is Monday 21 December, 02:59 AM Eastern.
+- Buildathon deadline: **Sunday 20 December 2026, 11:59 PM Eastern**, which is Monday 21 December, 04:59 UTC.
 - **Feature freeze: Saturday 19 December, 8:00 PM Eastern.** After the freeze: fixes, measurements and documents only. No new features, no refactors.
 - **Stop time:** use the one in the line that started you. If none was given, set it to 12 hours after you start, write it at the top of your status file, and keep to it. Check the clock with `Get-Date` or `date`.
 - Do not stop before your stop time. Finishing the packages is not finishing the session: each plan ends with a loop. Never end a turn with "done", a question or an offer. The single exception is the Nexus check in section 7.

@@ -14,6 +14,43 @@ None. No source file from a third-party repository was copied or modified into t
 - **dota2bot-OpenHyperAI** (https://github.com/forest0xia/dota2bot-OpenHyperAI, MIT) and **Dota-OpenHyperAI-Agent** (https://github.com/Maxxoto/Dota-OpenHyperAI-Agent, MIT): bot script layout and the idea of a bot calling an external strategy endpoint over HTTP.
 - **Skydive-Mobile** (https://github.com/kisara115522/Skydive-Mobile): phone pairing idea (not cloned, not used).
 
+### Studied on 18 December 2026 (no code taken)
+
+The whole list at https://openskydive.ai/ecosystem/ was read: 72 checkouts in a scratch folder outside this repository, nothing executed. `docs/ECOSYSTEM.md` has a row for each. These are the ones whose ideas appear in `docs/PATTERNS.md` and `docs/ARCHITECTURE.md`. If a builder implements one of these patterns, add the file it lives in to this list.
+
+- **spacedive** (https://github.com/terencela/spacedive, MIT): preparing the first step during speech and reusing it only on an exact match; voice-to-keys game mode; hardware-level input posting in Python.
+- **Doppio** (https://github.com/bigai-nlco/Doppio, MIT): a time limit on each decision with a fallback; discarding late answers.
+- **OpenDive** (https://github.com/sahilmahendrakar/opendive, MIT): the rule for committing early words; two recognisers; a bonus for known names.
+- **Deixis** (https://github.com/EschatiaLabs/Deixis, Apache-2.0): the four pointing answers, including "not found".
+- **OpenSkydive by Mars-CRM-Agent** (https://github.com/Mars-CRM-Agent/OpenSkydive, MIT): waits checked on the machine; acting on streamed coordinates; press timing for a streamed phone.
+- **Wingmate** (https://github.com/Aadhihub/wingmate, Apache-2.0): two independent locates that must agree.
+- **Linger-Skydive** (https://github.com/simplexai-labs/linger-skydive, MIT): yielding to the person's own mouse or keyboard; a closer second look.
+- **Oxidive** (https://github.com/nhtera/oxidive, Apache-2.0): how to work iPhone Mirroring (real input; Home, App Switcher and Spotlight shortcuts).
+- **Cua** (https://github.com/trycua/cua, MIT): making iPhone Mirroring active before a click.
+- **open-skydive by Rikinshah787** (https://github.com/Rikinshah787/open-skydive, MIT or Apache-2.0): the computer's live screen on the phone.
+- **openskydive by wr-web** (https://github.com/wr-web/openskydive, Apache-2.0): Windows screen capture libraries.
+- **SGLive** (https://github.com/sgl-project/sglang-omni, Apache-2.0): a text-only first hop.
+- **Open Skydive by Valen** (https://github.com/Valen-Team/open-skydive, Apache-2.0) and **Dive Makeup** (https://github.com/web-casa/divemakeup, Apache-2.0): one approval for a run of typing; an action journal with undo.
+- **Dexter-1** (https://github.com/Steelman-Labs/dexter, Apache-2.0) and **OpenSkydive-9B** (https://github.com/approximatelabs/OpenSkydive, Apache-2.0 code): the planner-and-motor split.
+
+## Optional outside components (under evaluation; none installed, none in this repository)
+
+If any of these is used, it runs as a separate, declared helper. It never makes a decision; every decision stays with Nexus Auto. The README must name it.
+
+| Component | Licence | What it would do | Note |
+| --- | --- | --- | --- |
+| Earlybird-29M (https://huggingface.co/sahilmahendrakar/Earlybird-29M) | MIT | Early words from the microphone | English only |
+| Deixis-0.8B (https://huggingface.co/eschatialabs/Deixis-0.8B) | Apache-2.0 | Says where a named target is on a picture | Its benchmark is CC BY 4.0 |
+| Dexter-1 client and server (https://github.com/Steelman-Labs/dexter) | Apache-2.0 | Moves the pointer in a closed loop from a step given in words | The server needs an NVIDIA card |
+| Cua Driver (https://github.com/trycua/cua) | MIT | Fallback hands for taps in iPhone Mirroring | Do not install its perception extension: AGPL-3.0 |
+| `dxcam` and `mss` (Python packages) | Confirm before adding | Screen capture on Windows | - |
+
+## Not usable
+
+- Projects that drive or re-route OpenAI's closed Skydive: skydive-mac-cli, skydive-mcp, SkyBridge, colonelpanic8/freefall, opendyv, Joyride, Pocketdive, and the token-based proof of concept in jarvis-arc.
+- Swooplet and SeedDive (PolyForm Noncommercial), Pocketdive (GPL-3.0), AZERDSQ131/Open-Skydive (no licence file).
+- Weights whose terms have not been read: Kinglet, LFM3-VL-2B-ComputerUse, OmniParser v2.0, OpenSkydive-9B.
+
 ## Data
 
 - Public match data, hero names and item names: **OpenDota API** (https://docs.opendota.com/), saved under `samples/` on 17 December 2026. Match 9149377385. `samples/match_9149377385.json` is the public OpenDota match JSON and still holds the 10 players' `personaname` and `account_id` fields from that public match; it is not displayed in the demo or the review output. Before the repository is made public, consider stripping those fields (recorded under Needs Franco in `PROGRESS.md`).

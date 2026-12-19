@@ -3,7 +3,7 @@
 Prepared Friday 18 December 2026, about 6:00 AM Eastern. **Status 09:00:** the project is published on `main` at
 `https://github.com/francolinx/mirx`, the hub packages H00-H13 are done, the contract and conformance suite are in the
 repo, the Spark has merged its Linux agent, and the Mac builder is waiting for Accessibility to be granted (see
-`docs/fleet/WITH_FRANCO.md` for the ordered list of what you need to do). The steps below still apply in order. Deadline: **Sunday 20 December, 11:59 PM Pacific** (Monday 2:59 AM Eastern).
+`docs/fleet/WITH_FRANCO.md` for the ordered list of what you need to do). The steps below still apply in order. Deadline: **Sunday 20 December, 11:59 PM Eastern** (Monday 04:59 UTC).
 
 ## What this pack does
 

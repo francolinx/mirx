@@ -1,7 +1,7 @@
 # Progress
 
-- Session (Day 3, hub): started 2026-12-18 06:30 EST; **stop time Friday 18 December 2026, 8:00 PM Eastern**.
-- Nexus check (`nexus claude status`, 06:30): Claude Code connection **on**, provider Fireworks, model **auto**.
+- Session (Night, hub): started 2026-12-18 23:38 EST; **stop time Saturday 19 December 2026, 08:00 Eastern**.
+- Nexus check (`nexus claude status`, 23:38): Claude Code connection **on**, provider Fireworks, model **auto**.
 
 **Resume note (Day 3, 19:30, hub):** everything is on `main` and pushed to `https://github.com/francolinx/mirx`
 (`machine/mac` and `machine/spark` merged as they pushed; both machines still had loops running at the stop time — fetch and

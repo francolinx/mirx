@@ -2,6 +2,8 @@
 
 The hub answers `REQUESTS.md` items here, newest first. Check this file after every merge of `main`.
 
+Overnight orders are in `docs/fleet/OVERNIGHT.md` and your own overnight file.
+
 ## 2026-12-18 ~07:30 — H03 contract in code (main at this commit)
 
 What arrived for you on `main`:
