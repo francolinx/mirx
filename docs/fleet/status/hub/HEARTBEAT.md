@@ -81,3 +81,4 @@
 - 2026-12-19 07:30 — loop: merged mac e024986 (MLOOP104-111); P6 point 1 done, rest of P6 not started (recorded).
 - 2026-12-19 07:33 — loop: merged mac fb3e064 (MLOOP112); final heartbeat before the 08:00 stop. Everything on main and pushed.
 - 2026-12-19 07:43 — loop: tuning 68/69 at 07:42 (p6 delete); eight chores-era runs 69, 69, 68, 68, 68, 67, 66, 66. Stop time 08:00: everything on main and pushed.
+- 2026-12-19 07:44 — final: merged mac 9354c55 (final verification all green); hub stop at 08:00. Everything is on main and pushed: N00-N13, P0-P5, P7, the loop cycles.
