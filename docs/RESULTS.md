@@ -1878,3 +1878,19 @@ Command: `.venv\Scripts\python.exe scripts\story_titles.py --runs 3` on the Wind
 | COST (`cost`) | 3 | yes | live, 12 strokes, 9.1 s, deepseek-v4p1-flash-1214-ultrafast | 12 | 9.1 | 2 | 3574 | 0.003533 | deepseek-v4p1-flash-1214-ultrafast |
 
 Titles read correct: 14/21; median seconds to the stamp 9.05 (read-back included).
+
+---
+
+# Watcher on the scripted match (P5, built on the laptop for the Spark, simulator only)
+
+Command: `.venv\Scripts\python.exe scripts/linux/dota_watcher_demo.py` on the Windows laptop, 2026-12-19, live `auto`. **Built on the laptop for the Spark, simulator only**: the team table of the scripted Morphling mid match (S-P1) fed one row a second to the watcher detectors in code; the alert line is built in code (same second), then one `auto` call adds a line of why and what to do, checked by validator.py (if rejected the alert stands alone). Timers in timers.toml ship OFF (UNVERIFIED).
+
+| Clock | Detector | Alert (code, same second) | Explain accepted | Explain delay ms | Tokens | Cost (list) | Served model | Line |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3:55 | back_low_hp | back | yes | 1448 | 1695 | 0.000688 | deepseek-v4p1-flash-1214-ultrafast | Morphling 277/925 HP near level 5 Lina; retreat and heal. |
+| 8:20 | back_side | back | yes | 870 | 1774 | 0.000754 | deepseek-v4p1-flash-1214-ultrafast | Lina level 8 is near you at 523,223; retreat back now. |
+| 8:30 | back_closing | back | yes | 1174 | 1843 | 0.000843 | deepseek-v4p1-flash-1214-ultrafast | Lina, Sven, Mirana at 566,266 closing in; Morphling dead, stay back. |
+| 11:45 | back_closing | back | yes | 781 | 1628 | 0.000588 | deepseek-v4p1-flash-1214-ultrafast | Lina and Mirana are closing on you at 1221,1221; retreat now. |
+| 12:25 | back_closing | back | yes | 939 | 1857 | 0.000863 | deepseek-v4p1-flash-1214-ultrafast | Lina and Sven at 1453,1273 are near your 1393,1393; back off now. |
+
+Alerts fired on the fixture: 5; explain accepted 5/5; median explain delay 939 ms; the alert line itself is in the same second (0 ms: computed in code from the team table). Who is ahead: Dire ahead by 821 gold (kills 0-1); most deaths: Morphling (1) (5:00); Dire ahead by 2765 gold (kills 0-2); most deaths: Morphling (2) (10:00); Dire ahead by 4713 gold (kills 0-4); most deaths: Morphling (4) (14:00).

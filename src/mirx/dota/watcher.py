@@ -152,3 +152,44 @@ class Watcher:
         most_dead = max(rows, key=lambda r: int(r.get("deaths") or 0)) if rows else None
         extra = f"; most deaths: {short(most_dead['hero'])} ({most_dead.get('deaths')})" if most_dead and (most_dead.get("deaths") or 0) > 0 else ""
         return f"{lead} (kills {rk}-{dk}){extra}"
+
+EXPLAIN_SYSTEM = (
+    "You are a Dota 2 watcher. The alert line is already shown to the player. Add ONE short line (max 20 words) "
+    "saying why and what to do, using ONLY the heroes, items, numbers and times in the facts JSON. Plain text, "
+    "no quotes.")
+
+
+def explain_alert(router, alert: dict, rows: list[dict], *, task_id: str | None = None) -> dict:
+    """S-P7: one `auto` call adds a line of why and what to do; the validator checks it against the facts.
+    If it is rejected (or the call fails) the alert stands alone. Returns accepted, line, ms, tokens, cost."""
+    import json
+    import time
+    from .validator import allowed_from, validate_text
+    payload = {"alert": alert, "team": rows}
+    strings, numbers = allowed_from(payload, extra_names=["Morphling", "Lina", "Sven", "Mirana", "Axe", "Lion",
+                                                          "Juggernaut", "Crystal Maiden", "Radiant", "Dire"])
+    t0 = time.perf_counter()
+    out = {"accepted": False, "line": None, "ms": 0, "tokens": 0, "cost": 0.0, "served": "", "bad": []}
+    try:
+        res = router.call("strategy", [{"role": "system", "content": EXPLAIN_SYSTEM},
+                                       {"role": "user", "content": json.dumps(payload, default=str)[:6000]}],
+                          task_id=task_id, label="watcher why", max_tokens=1200, reasoning_effort="low")
+    except Exception as exc:  # noqa: BLE001 - the alert stands alone
+        out["bad"] = [type(exc).__name__]
+        out["ms"] = int((time.perf_counter() - t0) * 1000)
+        return out
+    out["ms"] = int((time.perf_counter() - t0) * 1000)
+    out["tokens"] = (res.prompt_tokens or 0) + (res.completion_tokens or 0)
+    out["cost"] = res.cost_usd or 0.0
+    out["served"] = res.served_model or ""
+    text = " ".join((res.text or "").split())
+    if text:
+        ok, bad = validate_text(text, strings, numbers)
+        if ok:
+            out["accepted"] = True
+            out["line"] = text
+        else:
+            out["bad"] = bad
+    else:
+        out["bad"] = ["empty reply"]
+    return out
