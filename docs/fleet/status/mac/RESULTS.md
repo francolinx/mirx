@@ -879,3 +879,12 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   median wall 4.32 s).
 - Stock CLI held-out, two runs: **2/2** (h11 11.16 s, h12 6.86 s; tokens/task 9403.5; median wall
   9.01 s) and **2/2** (h11 8.11 s, h12 7.60 s; tokens/task 8977.5; median wall **7.85 s**).
+
+## MLOOP62 — picture lane probe 3/3 median 2030.1 ms; cycle tests green (2026-12-19 02:53–02:56 EST)
+
+- `scripts/mac/picture_lane_probe.py --rounds 3` (MacAgent one_call + PicturePlanner + stock locate
+  + hardware click on real Calculator, live `auto`, 2026-12-19 02:53 EST): **3/3 hits, median
+  2030.1 ms** (was 2330.0 ms at MLOOP47).
+- `origin/main` already merged (b5a5ef3 includes 0b2130f); no new hub commits.
+- Tests: `tests/mac/ tests/conformance/` **135 passed**. Stock CLI tuning **4/4** (median wall
+  4.40 s; tokens/task 5146.2); held-out **2/2** (median wall 8.86 s; tokens/task 7845.5).
