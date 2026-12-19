@@ -49,3 +49,4 @@
 - 2026-12-19 05:14 — loop: held-out 12/12 (sixth time tonight; 9,955 tokens/task, median 5.08 s); merged mac 6f5d87a.
 - 2026-12-19 05:17 — loop: full suite 366 passed / 249 skipped.
 - 2026-12-19 05:19 — P5 loop: 10x match cycle at 3 s interval: 451/451 answered (8 ms), 30 decisions (29 valid, 1 fallback), median 1526 ms, \.049205.
+- 2026-12-19 05:20 — loop: merged mac 59e33f3 (status/results only).
