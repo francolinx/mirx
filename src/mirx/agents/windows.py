@@ -127,8 +127,20 @@ def identify(w: dict, app: str, exe_of=_exe_name, child_pids=_child_pids) -> boo
 class WindowsAgent:
     name = "windows"
 
-    def __init__(self, allowed_apps: tuple[str, ...] | None = None, real: bool = False):
+    def __init__(self, allowed_apps: tuple[str, ...] | None = None, real: bool = False,
+                 router=None, observe: str = "text", live: bool | None = None):
+        if observe not in ("text", "image"):
+            raise ValueError("observe must be 'text' or 'image'")
         self.real = real
+        self.observe_mode = observe            # "image": picture mode / live stream (part D4)
+        self.picture_mode = "one_call"         # D1-D3: picture.PicturePlanner reads the picture
+        self.router = router
+        self.live_enabled = (os.environ.get("MIRX_LIVE", "1") != "0") if live is None else live
+        self._live = None
+        self.last_live: dict | None = None
+        self._last_png: bytes | None = None
+        self._last_size: tuple[int, int] = (0, 0)
+        self._picture_rect: tuple[int, int, int, int] = (0, 0, 0, 0)
         if allowed_apps is None:
             allowed_apps = tuple(ALLOWED_APPS) + (tuple(REAL_APPS) if real else ())
         self.allowed_apps = set(allowed_apps)
@@ -262,7 +274,118 @@ class WindowsAgent:
 
     # ---------- observe / act ----------
 
+    # ---------- picture mode and live mode (observe="image", part D4) ----------
+
+    def _capture_picture(self) -> bytes | None:
+        try:
+            hwnd = self._active_hwnd()
+        except RuntimeError:
+            return None
+        from .windows_capture import WindowCapture, window_rect
+        png = WindowCapture(self, hwnd).capture()
+        if png:
+            self._picture_rect = window_rect(hwnd) or (0, 0, 0, 0)
+        return png
+
+    def _observe_picture(self) -> dict:
+        """A picture of the owned window (no model call): the picture planner makes one call per step."""
+        png = self._capture_picture()
+        if not png:
+            return {"app": "Screen", "picture": True, "elements": {}, "text": "", "size": [0, 0], "png": None}
+        from io import BytesIO
+        from PIL import Image
+        w, h = Image.open(BytesIO(png)).size
+        self._last_png, self._last_size = png, (w, h)
+        try:
+            hwnd = self._active_hwnd()
+            title = next((x["title"] for x in _enum_visible() if x["hwnd"] == hwnd), "") or "Screen"
+        except RuntimeError:
+            title = "Screen"
+        return {"app": title[:40], "picture": True, "elements": {}, "text": "", "size": [w, h], "png": png}
+
+    def start_live(self, task_id: str | None = None):
+        """Live mode for desktop apps: stream changed frames of the owned window to Nexus while a task runs."""
+        if not self.live_enabled or self.router is None:
+            return None
+        if self._live is not None and self._live.running:
+            return self._live
+        from .frames import LiveStream
+        self._live = LiveStream(self.router, self._capture_picture, task_id=task_id).start()
+        return self._live
+
+    def stop_live(self) -> None:
+        live = self._live
+        if live is not None:
+            live.stop()
+            self.last_live = {"frames_captured": live.frames_captured, "frames_sent": live.frames_sent,
+                              "tokens": live.tokens, "cost_usd": round(live.cost_usd, 8), "errors": live.errors}
+            self._live = None
+
+    _PAIR = __import__("re").compile(r"^\s*(-?\d+)\s*,\s*(-?\d+)\s*$")
+
+    def _picture_point(self, token: str) -> tuple[int, int]:
+        """A picture-space point "x,y" as screen coordinates, refused outside the picture."""
+        m = self._PAIR.match(token or "")
+        if not m:
+            raise RuntimeError(f"{token!r} is not a coordinate pair x,y")
+        x, y = int(m.group(1)), int(m.group(2))
+        w, h = self._last_size
+        if not w or not h:
+            raise RuntimeError("no picture of the window yet")
+        if not (0 <= x < w and 0 <= y < h):
+            raise RuntimeError(f"coordinates ({x},{y}) are outside the picture; pick a control from the current picture")
+        left, top = self._picture_rect[0], self._picture_rect[1]
+        return left + x, top + y
+
+    def _mouse_drag(self, x1: int, y1: int, x2: int, y2: int) -> None:
+        from pywinauto import mouse
+        mouse.press(button="left", coords=(x1, y1))
+        try:
+            for i in range(1, 11):
+                mouse.move(coords=(int(x1 + (x2 - x1) * i / 10), int(y1 + (y2 - y1) * i / 10)))
+                time.sleep(0.012)
+        finally:
+            mouse.release(button="left", coords=(x2, y2))
+
+    _VK = {"ctrl": 0x11, "control": 0x11, "shift": 0x10, "alt": 0x12, "enter": 0x0D, "return": 0x0D,
+           "tab": 0x09, "esc": 0x1B, "escape": 0x1B, "space": 0x20, "backspace": 0x08, "delete": 0x2E,
+           "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "home": 0x24, "end": 0x23}
+
+    def _hold(self, key: str, ms: int) -> None:
+        key = (key or "").strip().lower()
+        if not key or "+" in key or not chord_allowed(key):
+            raise RuntimeError(f"refused: hold key {key!r} is not allowed")
+        vk = self._VK.get(key) or (ord(key.upper()) if len(key) == 1 and key.isalnum() else None)
+        if vk is None:
+            raise RuntimeError(f"hold key {key!r} is not known")
+        self._wrapper(self._active_hwnd()).set_focus()
+        _user32.keybd_event(vk, 0, 0, 0)
+        try:
+            time.sleep(max(0, int(ms)) / 1000.0)
+        finally:
+            _user32.keybd_event(vk, 0, 2, 0)          # KEYEVENTF_KEYUP
+
+    def _drag_point(self, token: str, hwnd: int) -> tuple[int, int]:
+        if self.observe_mode == "image":
+            return self._picture_point(token)
+        if self._PAIR.match(token or ""):
+            raise RuntimeError(f"{token!r}: drag by coordinates works only on a picture screen; use #N here")
+        _, c, _ = self._ref(token, hwnd)
+        r = c.rectangle()
+        return int((r.left + r.right) / 2), int((r.top + r.bottom) / 2)
+
+    def frame_hash(self) -> str:
+        """G1: hash of the owned window's picture (wait until settled)."""
+        import hashlib
+        png = self._capture_picture()
+        if png:
+            return hashlib.sha1(png).hexdigest()
+        obs = self.observe()
+        return hashlib.sha1(repr((obs.get("app"), obs.get("elements"), obs.get("text"))).encode()).hexdigest()
+
     def observe(self) -> dict:
+        if self.observe_mode == "image":
+            return self._observe_picture()
         try:
             hwnd = self._active_hwnd()
         except RuntimeError:
@@ -346,6 +469,20 @@ class WindowsAgent:
             return
         if v == "goto":
             raise RuntimeError("refused: the Windows agent has no browser; use the browser agent")
+        if self.observe_mode == "image" and v in ("click", "send", "delete"):
+            x, y = self._picture_point(cmd.target or "")
+            self._wrapper(self._active_hwnd()).set_focus()
+            from pywinauto import mouse
+            mouse.click(button="left", coords=(x, y))
+            time.sleep(0.35)
+            return
+        if self.observe_mode == "image" and v == "drag":
+            x1, y1 = self._picture_point(cmd.target or "")
+            x2, y2 = self._picture_point(cmd.text or "")
+            self._wrapper(self._active_hwnd()).set_focus()
+            self._mouse_drag(x1, y1, x2, y2)
+            time.sleep(0.35)
+            return
         hwnd = self._active_hwnd()
         win = self._wrapper(hwnd)
         if hwnd not in self.owned:
@@ -395,6 +532,12 @@ class WindowsAgent:
             send_keys(_chord(cmd.target or ""))
         elif v == "scroll":
             return
+        elif v == "drag":
+            x1, y1 = self._drag_point(cmd.target or "", hwnd)
+            x2, y2 = self._drag_point(cmd.text or "", hwnd)
+            self._mouse_drag(x1, y1, x2, y2)
+        elif v == "hold":
+            self._hold(cmd.target or "", int(cmd.text or "0"))
         else:
             raise RuntimeError(f"windows agent cannot do {v}")
         # menus and dialogs render asynchronously; give them a moment before the next observation
@@ -488,6 +631,7 @@ class WindowsAgent:
             time.sleep(0.8)
         # ponytail: Windows 11 Notepad may keep a windowless process (and its session tabs) after close;
         # it is left alone - killing it makes Notepad restore those tabs on the next launch.
+        self.stop_live()
         self.allowed_pids.clear()
         self.owned.clear()
         self.adopted.clear()

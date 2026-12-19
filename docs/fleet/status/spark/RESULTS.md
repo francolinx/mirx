@@ -1,5 +1,112 @@
 # spark results
 
+## Overnight S-N08: Linux lane reliability + live frame deadline (2026-12-19, spark-23a1)
+
+- Code: `linux.py` save/open dialog observation now labels the file-name box
+  `Textbox: File name (only text field here - type the full path inside runs/ here)` and every
+  dialog button `Button: Save (dialog button - click, not a text field)`, adds
+  `obs["dialog"] = {kind, file_name_field, buttons, hint}` and a `FILE DIALOG:` hint in text.
+  gedit main observation annotates the document Textbox `(document text; press ctrl+a to select
+  all before replacing text)` and every non-text control `(not a text field)`. Live frames pass
+  the hub's decision deadline: `LinuxAgent.live_deadline_s = 6.0` via `_LiveDeadlineRouter` on
+  `router.call(..., deadline_s=6.0)`.
+- Held-out Linux tasks, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`, fresh skills
+  each run, command `.venv/bin/python scripts/linux/run_linux_tasks.py --set heldout --only <id>`
+  (2026-12-19 00:19-00:24 EST, spark-23a1):
+  - **l04: 10/10 passed** (tokens 3,542-5,914, median 4,325.5; wall 7.21-9.74 s, median 8.39 s).
+  - **l05: 10/10 passed** (tokens 8,993-14,084, median 10,575; wall 14.0-22.88 s, median 16.54 s).
+  - Before the annotation (same session, 00:08-00:12): l04 10/10, l05 8/10 (two failures: one
+    planner loop 21.9k tokens leaving hostile text, one `refused: #9 is not a text field`; the
+    ctrl+a hint and non-text annotation were added for those and the final 10+10 run is above).
+- Live frames with deadline_s=6.0: `.venv/bin/python scripts/linux/live_fleet_check.py` PASS
+  (2026-12-19 00:25 EST): 35 live frame calls in `runs/live_fleet/ledger_spark-live.jsonl`,
+  latency p50 5,131 ms, **p90 11,571 ms**, min 1,505 ms, max 12,579 ms, 0 deadline_missed rows.
+  `.venv/bin/python scripts/linux/live_desktop.py` PASS: 2 frames, p50 2,319.5 ms, p90 2,330 ms.
+  Note: Router's OpenAI client has max_retries=2, so deadline_s is per attempt (a 12.5 s frame is
+  one 6 s timeout plus a retry); REQUESTS #8 asks the hub to make deadline_s wall-clock or drop
+  retries when it is set.
+- Full suite: `.venv/bin/python -m pytest -q tests` -> 300 passed, 106 skipped.
+
+## Overnight S-N07: stronger mode desire files, shipped off (2026-12-19, spark-23a1)
+
+- Added `src/mirx/dota/modes/mode_mirx_roam.lua` and `mode_mirx_push.lua` (Valve bots_example
+  module shape; `GetDesire()` returns `BOT_MODE_DESIRE_ABSOLUTE` while `Mirx.Current()` is
+  `group` or `push_lane`, else `BOT_MODE_DESIRE_NONE`; Think moves via verified
+  `Action_MoveToLocation`, `GetNearbyHeroes`, `GetLocationAlongLane`, `GetLaneFrontAmount`).
+  `dota_install.py --apply` leaves them out by default; `--stronger-desires` installs them and
+  `--undo` removes them.
+- Lua harness on Lua 5.1.5: **LUA BRIDGE OK**, 87 HTTP requests, 13 chat lines, 2 mode files
+  checked (strong/off desires per intent, roam moves to ally then enemy, push moves to middle lane
+  front, missing helper safe). Tests: `tests/linux/test_dota_modes.py` 3 passed (2 Lua + 1
+  static), install flag test in `test_dota_install.py` passed. Full suite 301 passed, 106 skipped.
+
+## Overnight S-N06: voice to keys, test window only (2026-12-19, spark-23a1)
+
+- Real test window (X11, gedit launched by `VoiceKeys`): `scripts/linux/voice_keys.py --demo`
+  (2026-12-18 23:58 EST) launched gedit pid 2085270, focused pid matched, pressed 4 keys
+  (hello=h, world=w, up=up, hello=h) with 30 ms taps, 0 refusals; a separate run read gedit's
+  AT-SPI text as `hw` after feeding partials "hello" then "hello world".
+- Tests: `tests/linux/test_voice_keys.py` 8 offline passed (config lists gedit only and no dota;
+  dota refused even if in config; unsafe keys ignored; cumulative partial presses each word once
+  with 30 ms taps; utterance reset/replacement/repeats; refusal when focused window is not ours
+  or exe changed; 10 idle minutes off with activity reset; close) + 1 marked linux test (real
+  gedit receives hw and closes) passed. Full suite 296 passed, 106 skipped.
+
+## Overnight S-N05: game memory (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`
+  (2026-12-18 23:55 EST): **PASS**, all 17 checks true including `memory_events_recorded`
+  (237 events in `runs/dota/sim-1/events.jsonl`, types ability_level, death, gold_xp, item_gained,
+  kill; simulator alternates single-player and ten-player spectator GSI shapes).
+- Tests: `tests/linux/test_dota_memory.py` 8 passed (both shapes + malformed posts never raise,
+  single-player and ten-player event files on disk, item gained/lost, ability levels, buyback,
+  position on spectator death, validator-checked answers for inventory at minute / item time /
+  deaths, review join with public match data). Full suite 287 passed, 106 skipped.
+
+## Overnight S-N04: voice captain override (2026-12-18, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`
+  (2026-12-18 23:53 EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`): **PASS**,
+  all 16 checks true including `captain_override_applied` (POST /captain "group up" -> intent
+  group, decider Franco, no model call) and `captain_expires_nexus_resumes` (decider Nexus after
+  the override expired, model decisions resumed). 3 model decisions (median 0.983 s, last 1.163 s),
+  0 fallbacks, 1,297 tokens, $0.000879; max /intent rtt 0.002 s. Fixed strategy call token cap
+  400 -> 1500 after the model returned empty content at the 400 cap (two fallbacks in a first run).
+- Tests: `tests/linux/test_dota_captain.py` 6 passed (phrase map for all six intents, override
+  blocks model calls and logs phrase/intent/seconds to `runs/dota_overrides.jsonl` + ledger,
+  in-flight model answer dropped, unknown phrase 400, seconds clamped 1..600, Playwright browser
+  test: text box "group up" -> #intent group and #decider "Franco (override, N s left)" -> Nexus
+  after expiry). Full suite 279 passed, 106 skipped.
+
+## Overnight S-N03: install and first-contact (2026-12-18, spark-23a1)
+
+- `scripts/linux/dota_install.py --check` (read-only, 2026-12-18 23:48 EST): found Dota at
+  `/home/darkstar/snap/steam/common/.local/share/Steam/steamapps/common/dota 2 beta/game/dota`,
+  bots_example present (8 files), bots/ and the GSI cfg not created yet, no token printed.
+- Tests: `tests/linux/test_dota_install.py` (6 passed) against a temporary fake game tree:
+  check read-only, apply/undo with created bots dir, apply/undo preserving a pre-existing bots
+  folder and restoring overwritten files, refusal on missing example bots/game, CLI check.
+  `tests/linux/test_dota_first_contact.py` (6 passed): 4 PASS lines on a live status, hints per
+  failure. Full suite 272 passed, 106 skipped.
+- `--apply` was NOT run on the real game folder (Franco runs it).
+
+## Overnight S-N01 / S-N02: async Dota bridge (2026-12-18/19, spark-23a1)
+
+- Command: `.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`
+  (2026-12-18 23:46 EST, spark-23a1, model `auto`, served `deepseek-v4p1-flash-1214-ultrafast`).
+  Result: **DOTA BRIDGE E2E: PASS**, all 14 checks true. 8 bot requests, every `/intent` answer
+  returned from the last decision in at most 0.003 s (max rtt), `seq` non-decreasing 0..3,
+  3 background Nexus decisions (latencies 1.06-1.13 s, median 1.127 s), 0 fallbacks, 1,275 tokens,
+  $0.000885. Coach tip kept (610 tokens, 1.41 s). Page `/status` bot line: connected, 8 req/min,
+  last intent delivered farm seq 3; game-state line: 8 posts, age 2.5 s.
+- Lua harness: `lua5.1 tests/linux/lua_bridge_harness.lua src/mirx/dota` (Lua 5.1.5 built from
+  lua.org source with `make posix` into `~/.local/bin/lua5.1`, 2026-12-18): **LUA BRIDGE OK**,
+  84 HTTP requests and 12 chat lines checked (callback never comes, late callback, non-200, broken
+  body, plain-string body, neither request function, CreateRemoteHTTPRequest nil/throws fallback,
+  missing getters, clock fallbacks DotaTime/GameTime/RealTime/0, first-bot team chat every >=20 s,
+  console `[Mirx]` lines, 300-step random callback-timing fuzz).
+- Full offline suite: `.venv/bin/python -m pytest -q tests` -> 260 passed, 106 skipped (2026-12-18 23:47 EST).
+
 Measured numbers only, each with the command, date, machine and task list. Not measured means "not measured".
 
 Machine for every number below: DGX Spark, hostname spark-23a1, aarch64, Ubuntu 24.04.5, Python 3.12.3,

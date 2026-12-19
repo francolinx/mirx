@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import subprocess
 import time
 import tomllib
@@ -128,6 +129,23 @@ class DispatcherClient:
     def next_task(self, mid: str, wait: float = 0.0) -> dict | None:
         return self.next_message(mid, wait).get("task")
 
+    def post_frame(self, mid: str, jpeg: bytes, label: str = "") -> None:
+        """Part I1: send the newest live screen frame (JPEG bytes) for this machine."""
+        headers = {"X-Fleet-Token": self.token, "Content-Type": "image/jpeg"}
+        if label:
+            headers["X-Frame-Label"] = label
+        req = urllib.request.Request(self.address(f"/api/machines/{mid}/frame"), data=jpeg, method="POST",
+                                     headers=headers)
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            resp.read()
+
+    def watching(self, mid: str) -> bool:
+        """Part I1: True while a cockpit is showing this machine's live picture."""
+        try:
+            return bool(self._call("GET", f"/api/machines/{mid}/watching").get("watching"))
+        except Exception:  # noqa: BLE001 - no answer means nobody is watching
+            return False
+
     def push_ledger(self, tid: str, rows: list[dict]) -> None:
         if rows:
             self._call("POST", f"/api/tasks/{tid}/ledger", {"rows": rows})
@@ -173,10 +191,11 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
         return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}_{port}")
     if kind == "windows":
         from .agents.windows import WindowsAgent
-        return WindowsAgent(real=real)
+        return WindowsAgent(real=real, router=router, observe=observe)
     if kind == "mac":
         from .agents.mac import MacAgent
-        return MacAgent(router=router, observe=observe)
+        return MacAgent(router=router, observe=observe,
+                        picture_mode="one_call" if observe == "image" else "controls")
     if kind == "linux":
         from .agents.linux import LinuxAgent
         return LinuxAgent()
@@ -205,6 +224,7 @@ class Runner:
         self.ledger_path = self.runs / f"ledger_{name}.jsonl"
         self._stop = False
         self.takeover = None                    # E1: TakeoverWatch when wired in (see loop)
+        self._screen = None                      # I1: LiveScreenSender while a cockpit watches this machine
         self._early_obs: dict | None = None      # observation captured while idle (level 3+)
         self._early_obs_at: float | None = None
         self._prepared: dict | None = None       # B1: read-only work done during speech
@@ -304,9 +324,19 @@ class Runner:
         else:
             planner = make_planner(self.router, task_id=tid, policy_notes=self._policy_notes(), desktop=desktop)
         timing: dict = {}
+        intent = task["intent"]
+        # I1: a tap on the live picture arrives as `click gx,gy` on the 0..1000 grid; map it to the
+        # captured picture's pixels and run it as an ordinary click through the normal gate
+        m = re.match(r"^\s*click\s+(\d{1,4})\s*,\s*(\d{1,4})\s*$", intent)
+        if m and self._screen is not None and self._screen.last_full_size:
+            from .live_screen import grid_to_pixel
+            px, py = grid_to_pixel(int(m.group(1)), int(m.group(2)), self._screen.last_full_size)
+            intent = f"click {px},{py}"
+            pending.append({"machine": self.name, "task_id": tid, "kind": "gate", "command": intent,
+                            "gate": "allow", "note": "live picture tap"})
         live = self.agent.start_live(task_id=tid) if hasattr(self.agent, "start_live") else None   # live mode: on during tasks
         try:
-            out = run_task(task["intent"], self.agent, planner, self.policy, led, store=self.store,
+            out = run_task(intent, self.agent, planner, self.policy, led, store=self.store,
                            approve=approve, dry_run=self.dry_run, task_id=tid, on_step=on_step,
                            max_rounds=30, max_steps=80, timing=timing, t_submit=task.get("created"),
                            early_obs=early_obs, t_observed=early_at,
@@ -344,6 +374,24 @@ class Runner:
     def loop(self, once: bool = False, poll: float = 0.1, idle_timeout: float = 20.0) -> None:
         """Pull and run tasks forever, or exactly one task (waiting up to idle_timeout for it)."""
         self.register()
+        if self.takeover is None and not self.dry_run:
+            # part E1: a physical mouse or keyboard event pauses the running task (injected input never counts)
+            if self.kind == "mac":
+                from .agents.mac_takeover import MacTakeoverWatch
+                self.takeover = MacTakeoverWatch().start()
+            else:
+                from .agents.guards import TakeoverWatch
+                self.takeover = TakeoverWatch().start()
+        if self._screen is None and not self.dry_run:
+            # part I1: send changed screen frames while a cockpit is watching this machine
+            from .live_screen import LiveScreenSender, capture_for_agent, front_app_windows
+            cap = capture_for_agent(self.agent)
+            if cap is not None:
+                forbidden = list(self.policy.forbidden_apps) if self.policy else []
+                self._screen = LiveScreenSender(
+                    cap, lambda jpeg, label: self.client.post_frame(self.machine_id, jpeg, label),
+                    lambda: self.client.watching(self.machine_id),
+                    front_app=front_app_windows, forbidden=forbidden).start()
         if self.real and self.policy is not None:
             for line in never_do_lines(self.policy):
                 print(line, flush=True)
@@ -354,13 +402,13 @@ class Runner:
             if self.stop_file and Path(self.stop_file).exists():
                 break
             msg = self.client.next_message(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
-            prep = msg.get("prepare")
-            if prep:
+            task = msg.get("task")
+            if task is None and msg.get("prepare"):
+                # a prepare only runs while no task is waiting: a queued task is never delayed by it
                 try:
-                    self.handle_prepare(prep.get("text") or "")
+                    self.handle_prepare(msg["prepare"].get("text") or "")
                 except Exception:  # noqa: BLE001 - a prepare never breaks the runner
                     pass
-            task = msg.get("task")
             if task:
                 prepared, self._prepared = self._prepared, None
                 try:
@@ -392,6 +440,16 @@ class Runner:
 
     def close(self) -> None:
         """Close the agent inside the thread that created it (Playwright requires same-thread)."""
+        if self._screen is not None:
+            try:
+                self._screen.stop()
+            except Exception:  # noqa: BLE001
+                pass
+        if self.takeover is not None:
+            try:
+                self.takeover.stop()
+            except Exception:  # noqa: BLE001
+                pass
         if self.agent is not None and hasattr(self.agent, "close"):
             try:
                 self.agent.close()

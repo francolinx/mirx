@@ -194,24 +194,34 @@ class TakeoverWatch:
         try:
             import ctypes
             from ctypes import wintypes
-            user32 = ctypes.windll.user32
-            kernel32 = ctypes.windll.kernel32
+            user32 = ctypes.WinDLL("user32", use_last_error=True)
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.GetCurrentThreadId.restype = wintypes.DWORD
             self._tid = kernel32.GetCurrentThreadId()
-            HOOKPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+            LRESULT = ctypes.c_ssize_t
+            HOOKPROC = ctypes.WINFUNCTYPE(LRESULT, ctypes.c_int, wintypes.WPARAM, ctypes.c_ssize_t)
+            user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC, ctypes.c_void_p, wintypes.DWORD]
+            user32.SetWindowsHookExW.restype = ctypes.c_void_p
+            user32.CallNextHookEx.argtypes = [ctypes.c_void_p, ctypes.c_int, wintypes.WPARAM, ctypes.c_ssize_t]
+            user32.CallNextHookEx.restype = LRESULT
+            user32.UnhookWindowsHookEx.argtypes = [ctypes.c_void_p]
+            user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), ctypes.c_void_p, wintypes.UINT, wintypes.UINT]
+            user32.GetMessageW.restype = ctypes.c_int
 
             def make_proc(mouse: bool):
+                offset = 12 if mouse else 8          # MSLLHOOKSTRUCT.flags / KBDLLHOOKSTRUCT.flags
+
                 def proc(ncode, wparam, lparam):
                     if ncode >= 0 and lparam:
                         try:
-                            flags = ctypes.c_uint32.from_address(lparam + 12).value
+                            flags = ctypes.c_uint32.from_address(lparam + offset).value
                             self.on_flags(flags, mouse=mouse)
                         except Exception:  # noqa: BLE001 - never break the hook chain
                             pass
                     return user32.CallNextHookEx(None, ncode, wparam, lparam)
                 return HOOKPROC(proc)
 
-            kb = make_proc(False)
-            ms = make_proc(True)
+            kb, ms = make_proc(False), make_proc(True)
             hk = user32.SetWindowsHookExW(13, kb, None, 0)       # WH_KEYBOARD_LL
             hm = user32.SetWindowsHookExW(14, ms, None, 0)       # WH_MOUSE_LL
             msg = wintypes.MSG()
@@ -220,5 +230,6 @@ class TakeoverWatch:
             for h in (hk, hm):
                 if h:
                     user32.UnhookWindowsHookEx(h)
+            _ = (kb, ms)                                         # keep the callbacks alive for the hooks
         except Exception:  # noqa: BLE001 - a missing hook only means no takeover detection
             self._tid = None

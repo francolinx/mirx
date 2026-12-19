@@ -112,9 +112,9 @@ def main() -> int:
                 intent = f"In the Sheet, enter {i + 3} in cell C3."
                 page.click("#micBtn")
                 if args.eager:
-                    # stated timeline: partial 1 at -1.50 s, the full sentence as an interim at -1.20 s, final at 0
-                    # (the prepare timer fires 300 ms after the last interim change, at -0.90 s)
-                    page.evaluate("__emit([{t: 'In the Sheet', final: false}])")
+                    # stated timeline: partial 1 ("In the", two words: no prepare) at -1.50 s, the full sentence as
+                    # an interim at -1.20 s, final at 0 (the prepare timer fires 300 ms after it, at -0.90 s)
+                    page.evaluate("__emit([{t: 'In the', final: false}])")
                     page.wait_for_timeout(300)
                     page.evaluate("t => __emit([{t: t, final: false}])", intent)
                     page.wait_for_timeout(1200)
@@ -151,8 +151,11 @@ def main() -> int:
                 ms = (t_action - t_speech) * 1000 if t_action else None
                 records.append({"intent": intent, "status": status, "ok": ok, "ms": ms,
                                 "used": used, "discarded": discarded})
-                print(f"  {i + 1}/{args.runs} {status:7} ok={ok} end-of-speech -> first action = "
-                      f"{ms:.0f} ms" if ms is not None else f"  {i + 1}/{args.runs} no first action")
+                if ms is not None:
+                    print(f"  {i + 1}/{args.runs} {status:7} ok={ok} end-of-speech -> first action = {ms:.0f} ms", flush=True)
+                else:
+                    print(f"  {i + 1}/{args.runs} {status:7} ok={ok} no first action (prepared used={used} discarded={discarded})",
+                          flush=True)
                 time.sleep(0.4)
             page.wait_for_timeout(800)
             shown = page.inner_text("#tasks") if page.query_selector("#tasks") else ""
@@ -177,8 +180,9 @@ def main() -> int:
                 f"t_first_action comes from the dispatcher ledger. Time = t_first_action - t_end_of_speech.", "",
                 "| Success | Runs | Median ms | p90 ms | Prepares used | Calls wasted (discarded) | Target |",
                 "| --- | --- | --- | --- | --- | --- | --- |",
-                f"| {sum(r['ok'] for r in records)}/{len(records)} | {len(good)} measured | {med:.0f} | {p90:.0f} | "
-                f"{used_n}/{len(records)} | {wasted_n} | under 1000 ms |"])
+                f"| {sum(r['ok'] for r in records)}/{len(records)} | {len(good)} measured | "
+                + (f"{med:.0f} | {p90:.0f} | " if good else "not measured | not measured | ")
+                + f"{used_n}/{len(records)} | {wasted_n} | under 1000 ms |"])
         print("\n" + body)
         if not args.no_write:
             write_section(ROOT / "docs" / "RESULTS.md", section, body)

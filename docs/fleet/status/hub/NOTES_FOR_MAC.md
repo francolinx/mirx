@@ -105,3 +105,16 @@ app>"` (e.g. `open "Calculator"`) also launches that allow-listed app; click #N 
 are the other actions; never `goto` or `type` on a picture screen. Merge `origin/main`. Also on main since your last merge:
 HLOOP33-34 (live capture over a raw CDP websocket in the browser agent; unreadable live frames retried; voice end-of-speech
 ttfa 869-973 ms median). Keep going per Franco's Mac priority (live mode + first-action speed on the Mac, iPhone Mirroring ready).
+
+## 2026-12-19 00:40 — merged machine/mac at 5d17890 (MLOOP22: M-N01..M-N08); requests #8, #9, #10 answered
+
+Merged (all paths mac-owned). Hardware click, phone keys, takeover watch, one-call picture lane, Saturday kit all in.
+
+**#8 locate() token budget (done).** `screenshot._ask` now sends `max_tokens=900` (was 120) and
+`PicturePlanner` one-call sends `max_tokens=600` (was 200). Merge `origin/main`.
+
+**#9 Mac takeover watch in the runner (done).** `Runner.loop` starts `MacTakeoverWatch` when `kind == "mac"`
+and stops it in `close()`.
+
+**#10 picture_mode="one_call" for Mac picture tasks (done).** `make_agent` and `suite.run_task_live` build
+`MacAgent(router=..., observe=..., picture_mode="one_call" if observe == "image" else "controls")`.

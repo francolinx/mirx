@@ -143,3 +143,49 @@ def test_stop_live_waits_for_an_in_flight_frame_to_finish():
     agent.stop_live()
     assert slow.frames_sent == 1
     assert agent.last_live["frames_sent"] == 1 and agent.last_live["tokens"] == 90
+
+
+def test_live_frames_use_the_hub_decision_deadline_and_survive_a_missed_deadline():
+    """LiveStream image calls go through router.call with deadline_s (part C1); a miss is counted
+    as an error and the stream keeps running."""
+    from mirx.agents.frames import LiveStream
+    from mirx.router import DeadlineMissed
+
+    calls = []
+    class DeadlineRouter:
+        def call(self, kind, messages, **kw):
+            calls.append({"kind": kind, "label": kw.get("label"), "deadline_s": kw.get("deadline_s")})
+            if kw.get("deadline_s") is not None:
+                raise DeadlineMissed("live frame: no answer within 6.0 s")
+            raise AssertionError("live frame call had no deadline_s")
+
+    proxy = linux_mod._LiveDeadlineRouter(DeadlineRouter(), 6.0)
+    png = make_xwd(2, 2)                     # not a PNG: use a real tiny PNG below
+    from PIL import Image
+    import io
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (255, 0, 0)).save(buf, format="PNG")
+    frames = iter([buf.getvalue(), buf.getvalue(), None])
+    stream = LiveStream(proxy, lambda: next(frames, None), interval=0.01).start()
+    time.sleep(0.3)
+    stream.stop()
+    assert calls and all(c["kind"] == "decide" and c["label"] == "live frame" for c in calls)
+    assert all(c["deadline_s"] == 6.0 for c in calls)
+    assert stream.errors >= 1 and stream.frames_sent == 0
+
+
+def test_linux_agent_start_live_wraps_its_router_with_the_live_deadline(monkeypatch):
+    from mirx.agents.frames import LiveStream
+
+    class R:
+        def call(self, *a, **k):
+            return None
+    agent = LinuxAgent(router=R(), live=True)
+    monkeypatch.setattr(agent, "_live_capture", lambda: None)
+    live = agent.start_live(task_id="t")
+    try:
+        assert isinstance(live, LiveStream)
+        assert isinstance(live.router, linux_mod._LiveDeadlineRouter)
+        assert live.router.deadline_s == agent.live_deadline_s == 6.0
+    finally:
+        agent.stop_live()

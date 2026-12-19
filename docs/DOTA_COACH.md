@@ -26,8 +26,13 @@ Franco built an earlier Dota 2 coaching agent (Morphling Coach, and before it Re
 - On a timer or on key events (death, big gold swing, item completed), structured facts go to Nexus Auto and one short tip comes back.
 - Tips are text on screen. No synthetic voice.
 
+### 2b. Game memory (`dota/memory.py`, part H1)
+- The receiver accepts both GSI shapes: one player (`player` + `hero`, when playing) and all ten (`allplayers`, when spectating); missing fields never raise.
+- Every change is appended to `runs/dota/<match>/events.jsonl`: `item_gained`/`item_lost`, `kill`, `death` (with `where` from position fields when present), `gold_xp` each minute, `ability_level`, `buyback`.
+- `memory.answer_question(text, events)` answers "what did I have at minute 12", "when did I get Blink Dagger" and "when and where did I die" from the timeline; every answer is checked by `validator.py` before it is shown.
+
 ### 3. Match review (`dota/review.py`)
-- Input: a finished match's data. Easiest source is the OpenDota public API by match id; a local replay parser is a stretch.
+- Input: a finished match's data. Easiest source is the OpenDota public API by match id; a local replay parser is a stretch. When `runs/dota/<match_id>/events.jsonl` (game memory) exists, its timeline is joined with the public match data (`--memory-events` overrides the path).
 - Build a timeline from the data first, in code: deaths, objectives, gold and experience swings, item timings.
 - Ask Nexus Auto for the review over that timeline: what went well, three mistakes with timestamps, three things to practise.
 - Every claim carries the data field or timeline row it came from.

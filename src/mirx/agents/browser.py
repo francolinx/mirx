@@ -90,6 +90,8 @@ class BrowserAgent:
         self.picture_mode = picture_mode
         self._last_size: tuple[int, int] = (0, 0)
         self._last_png: bytes | None = None
+        self._picture_dirty = True
+        self._picture_obs: dict | None = None
         self.router = router
         self._ref_labels: dict[str, str] = {}
         self._picture = None
@@ -239,10 +241,9 @@ class BrowserAgent:
             pass
         self._live_ws = None
 
-    def _capture_picture(self, settle_s: float = 0.6) -> bytes | None:
-        """Screenshot of this page (the canvas when the page is one canvas), settled."""
+    def _capture_picture(self, settle_s: float = 0.3) -> bytes | None:
+        """Screenshot of this page (the canvas when the page is one canvas), settled briefly."""
         from .frames import settle
-        self._quiet()
         self._detect_canvas()
         canvas = self.page.locator("canvas")
         capture = (lambda: canvas.screenshot(type="png")) if self._canvas_box is not None \
@@ -251,15 +252,21 @@ class BrowserAgent:
 
     def _observe_picture(self) -> dict:
         """Picture step observation (D1): the picture and its size. No model call here: the picture
-        planner makes the one call per step."""
+        planner makes the one call per step. The same picture is reused until an action changes the screen."""
+        if not self._picture_dirty and self._picture_obs is not None:
+            return self._picture_obs
         png = self._capture_picture()
         if not png:
-            return {"app": "Screen", "picture": True, "elements": {}, "text": "", "size": [0, 0], "png": None}
+            obs = {"app": "Screen", "picture": True, "elements": {}, "text": "", "size": [0, 0], "png": None}
+            self._picture_obs = obs
+            return obs
         from io import BytesIO
         from PIL import Image
         w, h = Image.open(BytesIO(png)).size
         self._last_png, self._last_size = png, (w, h)
-        return {"app": "Screen", "picture": True, "elements": {}, "text": "", "size": [w, h], "png": png}
+        obs = {"app": "Screen", "picture": True, "elements": {}, "text": "", "size": [w, h], "png": png}
+        self._picture_obs, self._picture_dirty = obs, False
+        return obs
 
     _PAIR = re.compile(r"^\s*(-?\d+)\s*,\s*(-?\d+)\s*$")
 
@@ -361,8 +368,9 @@ class BrowserAgent:
         except Exception as exc:  # noqa: BLE001 - playwright.Error / TimeoutError
             raise RuntimeError(f"{type(exc).__name__}: {str(exc).splitlines()[0][:160]}") from exc
         if self.observe_mode == "image" and cmd.verb not in ("done", "wait"):
-            # every action (scroll, press, open, click, type) must be followed by a fresh streamed picture
+            # every action (scroll, press, open, click, type) must be followed by a fresh picture
             self._last_action_at = time.time()
+            self._picture_dirty = True
 
     def _act(self, cmd: Command) -> None:
         v = cmd.verb
@@ -486,6 +494,13 @@ class BrowserAgent:
             self._picture.reset()
         self._ref_labels = {}
         self._last_action_at = 0.0
+        self._picture_dirty = True
+        self._picture_obs = None
+
+    def frame_hash(self) -> str:
+        """G1: hash of the current page picture (wait until settled)."""
+        import hashlib
+        return hashlib.sha1(self.page.screenshot(type="png")).hexdigest()
 
     def screenshot_b64(self) -> str:
         return base64.b64encode(self.page.screenshot(type="png")).decode()

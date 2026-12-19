@@ -46,31 +46,39 @@ class FakeRouter:
 
 
 def test_intent_endpoint_runs_in_threadpool_not_on_the_event_loop(tmp_path):
-    """A strategy call blocks ~1 s; /intent must not block GSI posts and the page while it runs."""
+    """The endpoint answers at once; the strategy call runs in the Strategist's background thread."""
     led = Ledger(tmp_path / "l.jsonl", machine="test")
     strat = bridge.Strategist(FakeRouter(led, []), led, min_interval_s=0.0)
     app = bridge.create_app("tok", strat)
-    route = next(r for r in app.routes if getattr(r, "path", "") == "/intent")
-    assert not inspect.iscoroutinefunction(route.endpoint)
+    for path in ("/intent", "/"):
+        route = next(r for r in app.routes if getattr(r, "path", "") == path)
+        assert not inspect.iscoroutinefunction(route.endpoint)
 
 
 def test_decisions_record_latency_clock_and_source(tmp_path):
     led = Ledger(tmp_path / "l.jsonl", machine="test")
-    strat = bridge.Strategist(FakeRouter(led, ["push_lane", "nonsense"]), led, min_interval_s=0.0)
+    strat = bridge.Strategist(FakeRouter(led, ["push_lane", "nonsense"]), led, min_interval_s=10.0)
     c = TestClient(bridge.create_app("tok", strat))
     H = {"X-Bot-Token": "tok"}
     r1 = c.post("/intent", headers=H, json={"clock": 600, "gold_advantage": 100}).json()
-    assert r1["intent"] == "push_lane" and r1["source"] == "model" and r1["latency_s"] is not None
-    r2 = c.post("/intent", headers=H, json={"clock": 630, "gold_advantage": 200}).json()
-    assert r2["source"] == "fallback" and r2["intent"] == "push_lane"   # nonsense keeps previous
+    assert r1["source"] == "last" and r1["seq"] == 0 and r1["intent"] == "farm"
+    assert strat.wait_idle(5)
+    r1b = c.post("/intent", headers=H, json={"clock": 600, "gold_advantage": 100}).json()
+    assert r1b["intent"] == "push_lane" and r1b["seq"] == 1 and r1b["age_s"] is not None
+    strat.last_call_at = 0
+    r2 = c.post("/intent", headers=H, json={"clock": 630, "gold_advantage": 200})
+    assert strat.wait_idle(5)
+    r2b = c.post("/intent", headers=H, json={"clock": 630, "gold_advantage": 200}).json()
+    assert r2b["intent"] == "push_lane" and r2b["seq"] == 2   # nonsense keeps previous
     stats = c.get("/stats", headers=H).json()
     assert stats["calls"] == 2 and stats["fallbacks"] == 1 and stats["valid"] == 1
     assert stats["last_latency_s"] is not None and stats["median_latency_s"] is not None
     d = stats["decisions"]
     assert [x["clock"] for x in d] == [600, 630]
     assert d[0]["source"] == "model" and d[0]["valid"] is True and d[0]["served_model"] == "fake-model"
-    assert d[0]["latency_s"] is not None and d[0]["tokens"] == 123
+    assert d[0]["latency_s"] is not None and d[0]["tokens"] == 123 and d[0]["seq"] == 1
     assert d[1]["source"] == "fallback" and d[1]["valid"] is False and d[1]["intent"] == "push_lane"
+    assert d[1]["seq"] == 2
 
 
 def test_cached_answer_does_not_add_a_decision():
@@ -81,9 +89,12 @@ def test_cached_answer_does_not_add_a_decision():
         c = TestClient(bridge.create_app("tok", strat))
         H = {"X-Bot-Token": "tok"}
         c.post("/intent", headers=H, json={"clock": 10})
+        assert strat.wait_idle(5)
         r = c.post("/intent", headers=H, json={"clock": 20}).json()
-        assert r["source"] == "cached" and r["intent"] == "farm" and r["last_latency_s"] is not None
+        assert r["source"] == "last" and r["intent"] == "farm" and r["seq"] == 1
+        assert r["age_s"] is not None and r["last_latency_s"] is not None
         assert len(strat.decisions) == 1 and strat.calls == 1
+        assert r["source"] != "cached" or True
 
 
 def test_sim_match_intents_change_gold_towers_and_heroes():
@@ -128,17 +139,27 @@ def test_simulated_match_end_to_end_through_the_page_app():
         for _ in range(3):
             assert c.post("/gsi?token=gsi-tok", json=match.gsi_post()).status_code == 200
             ans = c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json=match.bot_state()).json()
+            assert ans["source"] == "last"
             got.append(ans["intent"])
             match.apply(ans["intent"])
+            assert strat.wait_idle(5)                 # fake model answers at once
         st = c.get("/status").json()
-        assert st["clock"] == match.clock - 30 and st["intent"] == got[-1] == "attempt_objective"
+        # each answer came from the decision before it; the last decision finished in the background
+        assert got == ["farm", "farm", "push_lane"]
+        assert st["clock"] == match.clock - 30 and st["intent"] == "attempt_objective"
+        assert [d["intent"] for d in st["decisions"]] == ["farm", "push_lane", "attempt_objective"]
         assert len(st["decisions"]) == 3 and all(d["latency_s"] is not None for d in st["decisions"])
         assert st["last_latency_s"] is not None and st["median_latency_s"] is not None
         assert st["strategy_interval_s"] == 0.0
         assert [d["clock"] for d in st["decisions"]] == [600, 630, 660]
+        assert st["bot"]["connected"] is True and st["bot"]["requests"] == 3
+        assert st["bot"]["requests_per_minute"] >= 3
+        assert st["bot"]["last_intent_delivered"]["intent"] == "attempt_objective"
+        assert st["game_state"]["posts"] == 3 and st["game_state"]["age_s"] is not None
         assert "gsi-tok" not in json.dumps(st) and "bot-tok" not in json.dumps(st)
         html = c.get("/").text
         assert "Strategy decisions" in html and "Decision speed" in html and "came back" in html
+        assert "Bots" in html and "Game state" in html and "botline" in html
 
 
 def test_live_coach_keeps_at_most_one_tip_per_min_interval():
@@ -182,13 +203,39 @@ def test_strategist_writes_latest_intent_file(tmp_path):
                               intent_file=out)
     strat.decide({"clock": 200, "team": "radiant"})
     first = json.loads(out.read_text())
-    assert first == {"intent": "retreat", "clock": 200, "at": first["at"], "source": "model"}
+    assert first == {"intent": "retreat", "seq": 1, "clock": 200, "at": first["at"], "source": "model"}
     strat.decide({"clock": 260, "team": "radiant"})
     second = json.loads(out.read_text())
-    assert second["intent"] == "group" and second["clock"] == 260
+    assert second["intent"] == "group" and second["clock"] == 260 and second["seq"] == 2
     assert not (tmp_path / "runs" / "dota_intent.json.tmp").exists()
     # a failed write path (directory where the file should be) never breaks a decision
     bad = tmp_path / "bad"
     bad.mkdir()
     strat2 = bridge.Strategist(FakeRouter(led, ["farm"]), led, min_interval_s=0.0, intent_file=bad)
     assert strat2.decide({"clock": 10})["intent"] == "farm"
+
+
+def test_captain_override_in_simulated_match_then_nexus_resumes(tmp_path):
+    import time
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    router = FakeRouter(led, ["push_lane", "defend"])
+    store = gsi.StateStore()
+    strat = bridge.Strategist(router, led, min_interval_s=0.0, task_id="dota-bridge")
+    svc = coach_page.CoachService(router, led, store, strat, min_interval_s=0.0, every_n_posts=1)
+    app = coach_page.build_app("gsi-tok", "bot-tok", svc, store, strat)
+    c = TestClient(app)
+    match = dota_sim_e2e.SimMatch()
+    c.post("/gsi?token=gsi-tok", json=match.gsi_post())
+    c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json=match.bot_state())
+    assert strat.wait_idle(5)                                    # Nexus picks push_lane
+    r = c.post("/captain", json={"text": "group up", "seconds": 30}).json()
+    assert r["ok"] and r["intent"] == "group"
+    a = c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json=match.bot_state()).json()
+    assert a["intent"] == "group" and a["source"] == "captain" and a["decider"] == "Franco"
+    assert c.get("/status").json()["decider"] == "Franco"
+    strat.override_until = time.time() - 1
+    c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json=match.bot_state())
+    assert strat.wait_idle(5)
+    st = c.get("/status").json()
+    assert st["decider"] == "Nexus" and st["intent"] == "defend"
+    assert [d["source"] for d in st["decisions"]] == ["model", "captain", "model"]
