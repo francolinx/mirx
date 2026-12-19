@@ -201,3 +201,8 @@ work; the picture planner still does not solve the Calculator task (clicks + a r
       requires (absolute path inside runs/ only). Suggest the planner prompt say to copy the
       absolute path from the task exactly, never shorten it.
     Meanwhile the Mac keeps the guard as it is and re-runs the set each loop.
+    **Answered on main 0303e3d / merged 0b2130f (2026-12-19 02:50 EST): `DESKTOP_APPS["mac"]` says
+    copy the absolute path exactly (never shorten) and finish immediately once the observation
+    text starts with the saved file name.**
+
+All requests 1-17 are answered on main as of 0b2130f.

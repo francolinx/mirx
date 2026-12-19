@@ -867,3 +867,15 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   grid **34/36 hits** (36 sent, 0 not_found; median 1192.3 ms, p90 1322.0); Practice Phone Settings
   **35/36 hits** (36 sent, 0 not_found; median 1251.6 ms, p90 1520.1). The two grid misses were
   clicks that did not toggle their target, not locate failures.
+
+## MLOOP61 — merge 0b2130f (#17 answered); tuning 4/4, held-out 2/2 twice (2026-12-19 02:49–02:53 EST)
+
+- Merged `origin/main` at 0b2130f (N23): request #17 answered — `DESKTOP_APPS["mac"]` now says to
+  copy the absolute path from the task exactly and to answer done immediately once the observation
+  text starts with the saved file name. All requests 1-17 answered on main; requests open: 0.
+- Tests after merge: offline **401 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **135 passed** on the real Mac.
+- Stock CLI tuning: **4/4** (t54 8.04 s, t55 4.06 s, t56 4.59 s, t57 instant; tokens/task 4431.2;
+  median wall 4.32 s).
+- Stock CLI held-out, two runs: **2/2** (h11 11.16 s, h12 6.86 s; tokens/task 9403.5; median wall
+  9.01 s) and **2/2** (h11 8.11 s, h12 7.60 s; tokens/task 8977.5; median wall **7.85 s**).
