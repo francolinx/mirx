@@ -851,3 +851,40 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   relative path, refused by the guard as required; h12 8.42 s), **2/2** (h11 12.90 s, h12 8.30 s;
   median wall 10.60 s). Both misses were planner slips, not Mac agent errors; written up as
   REQUESTS.md #17.
+
+## MLOOP60 — probes re-run at current commit (2026-12-19 02:46–02:49 EST)
+
+All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`:
+- `scripts/mac/click_probe.py` (20 hardware clicks, 60 ms hold, own test window): **20/20 received,
+  median hold 64.9 ms** (min 60.5, max 65.2), display scale 1.0, both refusals still refused.
+- `scripts/mac/key_probe.py`: **11/11 keys matched** (Command-1, Command-2, Command-3, `Weather`,
+  Return).
+- `scripts/mac/takeover_pause_probe.py` (runner + dispatcher + untagged second-process mouse move):
+  **paused true, state `paused_by_user`, executed []**.
+- `scripts/mac/fleet_of_one.py`: **ALL PASS** (dispatcher /api/state, mock runner, dry-run instant
+  task, removal, fleet_check exit 0).
+- `scripts/mac/picture_probe.py --rounds 3` with the hub's new locate not_found retry: 12-target
+  grid **34/36 hits** (36 sent, 0 not_found; median 1192.3 ms, p90 1322.0); Practice Phone Settings
+  **35/36 hits** (36 sent, 0 not_found; median 1251.6 ms, p90 1520.1). The two grid misses were
+  clicks that did not toggle their target, not locate failures.
+
+## MLOOP61 — merge 0b2130f (#17 answered); tuning 4/4, held-out 2/2 twice (2026-12-19 02:49–02:53 EST)
+
+- Merged `origin/main` at 0b2130f (N23): request #17 answered — `DESKTOP_APPS["mac"]` now says to
+  copy the absolute path from the task exactly and to answer done immediately once the observation
+  text starts with the saved file name. All requests 1-17 answered on main; requests open: 0.
+- Tests after merge: offline **401 passed, 129 skipped, 22 deselected**; `tests/mac/
+  tests/conformance/` **135 passed** on the real Mac.
+- Stock CLI tuning: **4/4** (t54 8.04 s, t55 4.06 s, t56 4.59 s, t57 instant; tokens/task 4431.2;
+  median wall 4.32 s).
+- Stock CLI held-out, two runs: **2/2** (h11 11.16 s, h12 6.86 s; tokens/task 9403.5; median wall
+  9.01 s) and **2/2** (h11 8.11 s, h12 7.60 s; tokens/task 8977.5; median wall **7.85 s**).
+
+## MLOOP62 — picture lane probe 3/3 median 2030.1 ms; cycle tests green (2026-12-19 02:53–02:56 EST)
+
+- `scripts/mac/picture_lane_probe.py --rounds 3` (MacAgent one_call + PicturePlanner + stock locate
+  + hardware click on real Calculator, live `auto`, 2026-12-19 02:53 EST): **3/3 hits, median
+  2030.1 ms** (was 2330.0 ms at MLOOP47).
+- `origin/main` already merged (b5a5ef3 includes 0b2130f); no new hub commits.
+- Tests: `tests/mac/ tests/conformance/` **135 passed**. Stock CLI tuning **4/4** (median wall
+  4.40 s; tokens/task 5146.2); held-out **2/2** (median wall 8.86 s; tokens/task 7845.5).
