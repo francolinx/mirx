@@ -1282,3 +1282,9 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
   Recording PASS, FIREWORKS_API_KEY and NEXUS_BASE_URL present, FLEET_TOKEN empty, FLEET_URL
   missing, Nexus Connection on / Model auto); `iphone_first_contact.py` without its flag prints
   `refused: pass --allow-iphone-mirror ...` and exits 2; `bash -n scripts/mac/join_check.sh` ok.
+
+## MLOOP104 — merge fe21e2d; cycle green; chores 9/10 (c4) (2026-12-19 06:46–06:51 EST)
+
+- Merged `origin/main` at fe21e2d (hub morning report final state, P1 time-lapse label). Tests:
+  offline **469 passed**; marked **155 passed**. Tuning **4/4** (median wall 3.77 s); held-out
+  **2/2** (median wall 17.77 s); chores **9/10** (c4 "Send not on screen").
