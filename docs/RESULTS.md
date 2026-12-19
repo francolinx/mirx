@@ -16,7 +16,7 @@ Short table first; every row links to a section below with the command, date, ma
 | Held-out suite, never tuned on (Windows laptop) | **12/12 on 19 Dec 02:06** (7,501 tokens/task, median 4.80 s, $0.003392 per success), 12/12 at 01:49 (9,816 tokens/task, median 5.44 s) and 12/12 at 01:27; picture p7 and p8 pass every time; 10/10 on nineteen consecutive runs before the two picture tasks were added | Task suite: heldout |
 | Skill replay and cost (53 tasks, Windows laptop) | 3,636 -> 647 tokens/task (-83%); $0.000542 -> $0.000125 list price per successful task; 52/53 planner-only -> 53/53 with replay | WP11 / WP12 / LOOP55 |
 | Live mode (changed frames stream to Nexus during tasks, newest only) | laptop: Practice Phone p1 in live mode PASS with 3 live frames (5,021 tokens, $0.004841); five-runner rehearsal browser tasks 2 live frames each; Spark S37/S38: 2 frames, $0.002239 desktop / 3,693 tokens $0.003652 through runner+dispatcher; Mac probe 1 frame 2,123 tokens $0.002155 | Picture mode on the Practice Phone / Spark results / Mac results |
-| Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 319 ms (p90 527), 20/20, 20/20 prepares used, 0 wasted calls** vs 880 ms (p90 962) without eager start; earlier: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
+| Time to first action from the end of speech (voice path, scripted recognizer) | **eager start (B1) 20 runs: median 337 ms (p90 503) on the re-run at 02:14, 20/20, 20/20 prepares used, 0 wasted calls; earlier 319 ms (p90 527)** vs 880 ms (p90 962) without eager start; before eager start: median 869-973 ms | Time to first action from the end of speech (voice, eager start B1) |
 | Time to first action (20 runs per condition, live `auto`, Windows laptop) | **re-measured 19 Dec 01:37: as before 1129 ms median (p90 1304) vs kept default 909 ms (p90 1143), 20/20 each**; earlier 1497 -> 1035 -> 950 ms; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
 | Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | **one call per picture step: 8/8 at 4,101 tokens/task, median 5.62 s, $0.001529 per success (19 Dec 01:33)** vs before 6/8 at 12,611 tokens/task, median 11.75 s, $0.010103; text mode 0/8; the first run after the change was 4/8 (variance) | Picture mode on the Practice Phone: one call per step (D1-D3) |
 | Draw a picture in Paint (N12, 3 runs x 3 prompts, Windows laptop) | **8/9 finished**, one streamed plan each: 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, last stroke 8.0-13.9 s, 4,257-7,134 tokens, $0.0048-$0.0083 list price; figures `docs/figures/draw_*.png` | Draw a picture in Paint, fast (N12) |
@@ -807,7 +807,7 @@ Command: `.venv\Scripts\python.exe scripts\voice_first_action.py --runs 20 --eag
 
 | Success | Runs | Median ms | p90 ms | Prepares used | Calls wasted (discarded) | Target |
 | --- | --- | --- | --- | --- | --- | --- |
-| 20/20 | 20 measured | 319 | 527 | 20/20 | 0 | under 1000 ms |
+| 20/20 | 20 measured | 337 | 503 | 20/20 | 0 | under 1000 ms |
 
 ---
 
