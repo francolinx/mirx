@@ -1255,3 +1255,30 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 
 - No new main commits. Tests: offline **469 passed**; marked **155 passed**. Tuning **4/4** (median
   wall 4.37 s); held-out **2/2** (median wall 7.79 s); chores **9/10** (c10 picture step timed out).
+
+## MLOOP101 — merge e5b80a4; all green; chores 10/10 (2026-12-19 06:36–06:41 EST)
+
+- Merged `origin/main` at e5b80a4 (hub loop). Tests: offline **469 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 3.64 s); held-out **2/2** (median wall 10.43 s); chores **10/10**.
+
+## MLOOP102 — merge e166ed1; all green; chores 10/10 (2026-12-19 06:41–06:46 EST)
+
+- Merged `origin/main` at e166ed1. Tests: offline **469 passed**; marked **155 passed**. Tuning
+  **4/4** (median wall 3.77 s); held-out **2/2** (median wall 11.24 s); chores **10/10**.
+
+## MLOOP103 — last-hour kit polish: checklist, what pass looks like, Needs Franco exact (2026-12-19 06:46–06:55 EST)
+
+- `docs/IPHONE_MIRRORING.md`: proof line now includes the swipe (20/20, 318 ms) and typing (47/47
+  keys); step 5 adds the optional `--allow-phone-typing` + `ALLOW PHONE TYPING`; step 6 lists
+  `press back`, `scroll up/down`, `drag`; new "What pass looks like at checkpoint 2 (the phone)"
+  list (first contact Result: PASS with 5/5 taps, press home, open app 3/3, one approved swipe;
+  takeover pause; Wallet and forbidden apps refused; three chores from the menu with send/delete/
+  pay/unsubscribe/confirm stopping for approval).
+- `docs/fleet/status/mac/STATUS.md` Needs Franco item 5 rewritten as six exact numbered steps with
+  the exact commands (`mac_preflight.py`, `join_check.sh`, `iphone_first_contact.py
+  --allow-iphone-mirror` with `--app`/`--target`, the runner with `--allow-iphone-mirror` and the
+  optional `--allow-phone-typing`, the phrases, and one example chore sentence).
+- Verified on the Mac: `scripts/mac/mac_preflight.py` exits 0 (Accessibility PASS, Screen
+  Recording PASS, FIREWORKS_API_KEY and NEXUS_BASE_URL present, FLEET_TOKEN empty, FLEET_URL
+  missing, Nexus Connection on / Model auto); `iphone_first_contact.py` without its flag prints
+  `refused: pass --allow-iphone-mirror ...` and exits 2; `bash -n scripts/mac/join_check.sh` ok.
