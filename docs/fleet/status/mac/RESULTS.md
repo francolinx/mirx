@@ -708,3 +708,24 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   `ok runner registered - join-...`, `ok dry-run task round trip - 'scroll down' -> done`, final
   `PASS`, exit 0. (On the real fleet the same script needs Franco's `.env` values; Needs Franco
   item 3.)
+
+## MLOOP52 — launch trims, stray takeover event fixed, first-action re-measured (2026-12-19 01:36–01:56 EST)
+
+- `mac_ax.PyObjCBackend.launch` polls for the new pid every 20 ms (was 200 ms); `MacAgent.launch`
+  no longer sleeps 50 ms after the window appears. Launch probe (2026-12-19 01:46 EST, direct
+  `MacAgent.launch`, 3 each): Calculator 431 / 383 / 373 ms (was 482 ms), TextEdit 276 / 289 / 284 ms
+  (was 335 ms). Per-task action overhead (`t_first_action - t_first_token`):
+  - `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 01:47–01:56
+    EST, live `auto`, Calculator + TextEdit tasks): **20/20 succeeded, median ttfa 1305 ms, p90
+    1620 ms**; Calculator overhead median 406.5 ms (previous run ~447 ms), TextEdit 288.5 ms
+    (previous ~341 ms). Model first token was slower this run (median 941 ms vs 839 ms), so the
+    end-to-end median is 1305 ms vs 1251 ms before — the Mac-side saving is ~40–50 ms per task.
+- **Bug found while measuring:** a first run (01:42–01:43 EST) paused on 15 of 20 tasks with
+  `paused_by_user`. Cause: `tests/mac/test_mac_saturday_kit.py::test_first_contact_flow_with_a_fake_phone_window`
+  started a real `MacTakeoverWatch` and posted a real untagged mouse move (`CGEventPost`), which the
+  live runner's watch counted as physical input; and `Runner.loop` (hub-owned) never calls
+  `takeover.clear()`, so one event latches every later task (Continue cannot work either). The test
+  now fakes the watch and the post (verified: 0 events seen during the test); the runner clear is
+  REQUESTS.md item 15.
+- Tests: offline **395 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **134 passed** on the real Mac.

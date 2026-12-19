@@ -350,7 +350,6 @@ class MacAgent:
             self._win_pids[wid] = pid
             wids.append(wid)
         self._active = wids[-1]
-        self._sleep(0.05)
         if name == "Calculator":
             # macOS restores the last display and keypad mode. Reset them lazily on the next
             # observation so `open "Calculator"` (the first action) returns at once.

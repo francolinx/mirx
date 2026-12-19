@@ -33,3 +33,4 @@
 - 2026-12-19 01:42 EST — MLOOP50: picture-mode pending reset test added (12 picture tests); live desktop re-check 3/3 frames, 0 errors.
 - 2026-12-19 01:40 EST — MLOOP51: join_check.sh PASS path verified against local dispatcher (PASS, exit 0).
 - 2026-12-19 01:40 EST — MLOOP51 final state for handoff: all packages done, requests 0 open, tests 133/394 green, stock evals green x3, probes measured. Night launcher restarts a fresh session; resume from STATUS Resume note.
+- 2026-12-19 01:58 EST — MLOOP52: launch trims (mac_ax pid poll 0.02 s, no post-window sleep) -> overhead -40/-50 ms; first-action 20/20 median 1305 ms p90 1620 ms; fixed offline test posting a real mouse event; request #15 (runner takeover clear); tests 134/395 green.

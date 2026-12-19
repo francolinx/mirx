@@ -2,13 +2,13 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP51 (all M-N packages done; requests 0 open; stock CLI tuning 4/4 x3, held-out 2/2 x3; stock locate grid 36/36, phone 33/33, lane 3/3; first-action 19/20 median 1251 ms; join_check PASS path verified; 133 mac+conformance, 394 offline)
+last_commit: MLOOP52 (launch trims -40/-50 ms overhead; first-action 20/20 median 1305 ms p90 1620 ms; fixed offline test posting real mouse event; request #15 open: runner takeover clear; 134 mac+conformance, 395 offline)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 394 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 133 passed (real Mac)
+tests_offline: 395 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 134 passed (real Mac)
 ready_to_merge: yes
-requests_open: 0 (items 1-14 answered on main; #11-#14 in 414e0ef)
+requests_open: 1 (#15: clear takeover watch after a paused task in agent_runner.py; #1-#14 answered)
 
 # Mac builder status
 
@@ -68,16 +68,18 @@ requests_open: 0 (items 1-14 answered on main; #11-#14 in 414e0ef)
 
 ## In progress
 
-- Overnight loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Packages M-N01–M-N08 are done and
-  all requests 1–14 are answered on main (latest merged: 414e0ef / d17aeba). State at MLOOP51
-  (2026-12-19 01:40 EST): stock eval CLI tuning 4/4 x3, held-out 2/2 x3 (h11 3/3, h12 3/3); stock
-  locate picture probe grid 36/36 hits (median 1181 ms), Practice Phone 33/33 (median 1325 ms), Mac
-  one-call picture lane on Calculator 3/3 (median 2330 ms); first action desktop 19/20 median
-  1251 ms p90 1439 ms (one model API timeout; under-1-s target not met, model ~0.8-0.9 s to first
-  token); fleet_of_one ALL PASS; join_check.sh PASS path verified on a local dispatcher; offline
-  394 passed, mac+conformance 133 passed. Next loop cycle: merge `origin/main`, read
-  NOTES_FOR_MAC.md, run `tests/mac/` + `tests/conformance/` and the stock tuning/held-out commands,
-  fix the worst failure or slowest step, re-measure, update RESULTS.md, append HEARTBEAT.
+- Overnight loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Packages M-N01–M-N08 are done;
+  requests 1–14 answered, #15 open (runner takeover clear, hub-owned agent_runner.py — after one
+  physical event every later task on that runner pauses with `paused_by_user`, so the cockpit's
+  Continue cannot work; suggested fix: `self.takeover.clear()` before `run_one`). State at MLOOP52
+  (2026-12-19 01:58 EST): launch trims (pid poll 20 ms, no post-window sleep) cut per-task action
+  overhead ~40–50 ms; first action desktop 20/20 median 1305 ms p90 1620 ms (model first token
+  median 941 ms; under-1-s target not met); stock CLI tuning 4/4, held-out 2/2 (x3 at MLOOP48);
+  offline 395 passed, mac+conformance 134 passed. NOTE: do not run the offline suite while a
+  first-action probe runs — fixed the one test that posted a real mouse event, but keep them
+  sequential. Next loop cycle: merge `origin/main` (d92a9a2+), read NOTES_FOR_MAC.md, run
+  `tests/mac/` + `tests/conformance/` and the stock tuning/held-out commands, fix the worst
+  failure or slowest step, re-measure, update RESULTS.md, append HEARTBEAT.
 
 ## Blockers
 
