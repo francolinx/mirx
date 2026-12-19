@@ -164,3 +164,9 @@ def test_agent_refuses_draw_points_outside_the_canvas_and_foreign_windows():
         assert a.draw_setup() is None
     finally:
         W._user32 = orig
+
+def test_a_plan_with_no_strokes_is_not_a_finished_picture():
+    for lines in (["done"], []):
+        p = DrawPlanner(FakeRouter(lines), "a line", colours=COLOURS)
+        out = list(p('draw "a line"', {}))
+        assert out == ['done "cannot: the plan had no strokes"'] and p.refused
