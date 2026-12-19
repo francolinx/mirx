@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS tips (
 
 
 def create_app(db_path: str | Path | None = None, token: str | None = None,
-               cockpit_dir: str | Path | None = None) -> FastAPI:
+               cockpit_dir: str | Path | None = None, runs_dir: str | Path | None = None) -> FastAPI:
     load_dotenv()
     token = token if token is not None else os.environ.get("FLEET_TOKEN", "")
     if not token:
@@ -59,6 +59,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     db_path = Path(db_path) if db_path else DEFAULT_DB
     db_path.parent.mkdir(parents=True, exist_ok=True)
     cockpit = Path(cockpit_dir) if cockpit_dir else COCKPIT_DIR
+    runs = Path(runs_dir) if runs_dir else ROOT / "runs"
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
@@ -461,6 +462,28 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         if not index.exists():
             return HTMLResponse("<h1>Mirx</h1><p>Cockpit not built yet.</p>")
         return HTMLResponse(index.read_text(encoding="utf-8"))
+
+    @app.get("/mic-clock", response_class=HTMLResponse)
+    @locked
+    def mic_clock_page():
+        """Part A1: the real-microphone clock page (ten fixed commands)."""
+        page = cockpit / "mic_clock.html"
+        if not page.exists():
+            return HTMLResponse("<h1>Mic clock</h1><p>Page missing.</p>")
+        return HTMLResponse(page.read_text(encoding="utf-8"))
+
+    @app.post("/api/mic_clock")
+    @locked
+    def save_mic_clock(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
+        """Part A1: write the ten-command table to runs/mic_clock.json and return its summary."""
+        from ..mic_clock import write_table
+        auth(x_fleet_token, request.query_params.get("token"))
+        rows = body.get("rows") or []
+        if not isinstance(rows, list) or not rows:
+            raise HTTPException(400, "rows are required")
+        path = runs / "mic_clock.json"
+        summary = write_table(path, rows)
+        return {"ok": True, "path": str(path), "summary": summary}
 
     @app.get("/health")
     @locked

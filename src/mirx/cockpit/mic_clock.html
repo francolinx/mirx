@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mirx · Real-microphone clock</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb; --ok:#059669; --bad:#dc2626; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1120; --card:#111a2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#1e293b; } }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 16px; font-weight:700; font-size:19px; }
+  main { max-width:560px; margin:0 auto; padding:14px 12px 80px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:16px 4px 8px; }
+  .big { font-size:26px; font-weight:700; margin:6px 0; }
+  .muted { color:var(--muted); font-size:14px; }
+  button { font:inherit; border:0; border-radius:10px; padding:12px 16px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  select { font:inherit; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); width:100%; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px dashed var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+</style>
+</head>
+<body>
+<header>Mirx · Real-microphone clock</header>
+<main>
+  <div class="card">
+    <div class="muted">Ten fixed commands, spoken into this page. For each one the page records, from the
+      browser's own recognition events, the last interim change, the final result and the first action
+      (from the fleet's ledger), then writes <code>runs/mic_clock.json</code> and prints the median.</div>
+    <div style="margin-top:10px"><select id="machine" aria-label="Machine"></select></div>
+    <div class="muted" id="micNote" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <div class="muted" id="progress">Command 1 of 10</div>
+    <div class="big" id="command">–</div>
+    <div class="muted">Heard: <span id="heard">–</span></div>
+    <div style="margin-top:10px"><button id="listenBtn">Start listening</button></div>
+    <div class="muted" id="status" style="margin-top:8px"></div>
+  </div>
+
+  <h2>Results</h2>
+  <div class="card" id="results"><div class="muted">No rows yet.</div></div>
+</main>
+<script>
+const params = new URLSearchParams(location.search);
+if (params.get("token")) {
+  localStorage.setItem("fd_token", params.get("token"));
+  params.delete("token");
+  history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : ""));
+}
+const TOKEN = localStorage.getItem("fd_token") || "";
+const COMMANDS = ["scroll down", "scroll up", "page down", "page up", "copy", "paste", "undo", "save", "select all", "go back"];
+let machines = [], idx = 0, rows = [], busy = false;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, Object.assign({}, opts, {headers: Object.assign({"X-Fleet-Token": TOKEN, "Content-Type": "application/json"}, opts.headers || {})}));
+  if (!r.ok) throw new Error("Server said " + r.status);
+  return r.json();
+}
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) { $("micNote").textContent = "This browser has no speech recognition; use Chrome."; $("listenBtn").disabled = true; }
+
+async function loadMachines() {
+  try {
+    machines = (await api("/api/machines")).filter(m => m.online);
+    $("machine").innerHTML = machines.map(m => `<option value="${esc(m.id)}">${esc(m.name)} · ${esc(m.kind)}</option>`).join("")
+      || '<option value="">No machine online</option>';
+  } catch (e) { $("micNote").textContent = "Cannot reach the fleet: " + e.message; }
+}
+function showCommand() {
+  $("progress").textContent = `Command ${Math.min(idx + 1, COMMANDS.length)} of ${COMMANDS.length}`;
+  $("command").textContent = COMMANDS[idx] || "Done";
+  $("heard").textContent = "–";
+  $("listenBtn").disabled = !COMMANDS[idx];
+  $("status").textContent = "";
+}
+function renderRows() {
+  if (!rows.length) { $("results").innerHTML = '<div class="muted">No rows yet.</div>'; return; }
+  const ms = rows.filter(r => r.ok && r.ms_to_first_action != null).map(r => r.ms_to_first_action).sort((a, b) => a - b);
+  const med = ms.length ? (ms.length % 2 ? ms[(ms.length - 1) / 2] : (ms[ms.length / 2 - 1] + ms[ms.length / 2]) / 2) : null;
+  $("results").innerHTML = `<table><thead><tr><th>Command</th><th>Heard</th><th>Last interim→final ms</th><th>Final→first action ms</th><th></th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${esc(r.command)}</td><td>${esc(r.said)}</td><td>${r.last_interim_before_final_ms ?? "–"}</td>
+      <td>${r.ms_to_first_action ?? "–"}</td><td class="${r.ok ? "ok" : "bad"}">${r.ok ? "ok" : "no"}</td></tr>`).join("") +
+    `</tbody></table><div class="muted" style="margin-top:8px">Median final→first action: <strong>${med == null ? "not measured" : med.toFixed(0) + " ms"}</strong> over ${ms.length} measured row(s)</div>`;
+}
+
+$("listenBtn").onclick = () => {
+  if (busy || !COMMANDS[idx] || !SR) return;
+  const mid = $("machine").value;
+  if (!mid) { $("status").textContent = "Pick an online machine first."; return; }
+  busy = true; $("listenBtn").disabled = true; $("status").textContent = "Listening…";
+  const rec = new SR();
+  rec.lang = navigator.language || "en-US";
+  rec.interimResults = true;
+  const interimChanges = [];
+  let lastInterimText = "", finalTs = null, done = false;
+  rec.onresult = async (e) => {
+    if (done) return;
+    const results = Array.from(e.results);
+    const transcript = results.map(r => r[0].transcript).join(" ").trim();
+    $("heard").textContent = transcript || "–";
+    const isFinal = results.length > 0 && results[results.length - 1].isFinal;
+    if (!isFinal) {
+      if (transcript && transcript !== lastInterimText) { lastInterimText = transcript; interimChanges.push(Date.now() / 1000); }
+      return;
+    }
+    done = true; finalTs = Date.now() / 1000;
+    try { rec.stop(); } catch (err) {}
+    $("status").textContent = "Sent; waiting for the first action…";
+    try {
+      const task = await api("/api/tasks", {method: "POST", body: JSON.stringify({machine: mid, intent: transcript})});
+      let tAction = null;
+      for (let i = 0; i < 120 && tAction == null; i++) {
+        await new Promise(r => setTimeout(r, 100));
+        const led = await api("/api/ledger?limit=500");
+        for (const r of led) {
+          if (r.task_id === task.id && r.timing && r.timing.t_first_action) tAction = r.timing.t_first_action;
+        }
+      }
+      const last = interimChanges.length ? Math.max(...interimChanges) : null;
+      rows.push({
+        command: COMMANDS[idx], said: transcript, interim_changes: interimChanges.length,
+        last_interim_before_final_ms: last != null ? Math.round((finalTs - last) * 1000) : null,
+        ms_to_first_action: tAction != null ? Math.round((tAction - finalTs) * 1000) : null,
+        ok: tAction != null && transcript.toLowerCase().replace(/[.!?]+$/, "") === COMMANDS[idx],
+      });
+      renderRows();
+      $("status").textContent = tAction != null ? `First action ${Math.round((tAction - finalTs) * 1000)} ms after the final result.` : "No first action seen within 12 s.";
+    } catch (err) { $("status").textContent = "Failed: " + err.message; }
+    idx++;
+    busy = false;
+    if (idx >= COMMANDS.length) {
+      $("command").textContent = "Done";
+      $("progress").textContent = "All ten commands recorded";
+      try {
+        const res = await api("/api/mic_clock", {method: "POST", body: JSON.stringify({rows})});
+        $("status").textContent = `Table saved to ${res.path}. Median ${res.summary.median_ms ?? "not measured"} ms over ${res.summary.measured} measured row(s).`;
+      } catch (err) { $("status").textContent = "Could not save the table: " + err.message; }
+    } else {
+      showCommand();
+    }
+  };
+  rec.onerror = (e) => { busy = false; $("listenBtn").disabled = false; $("status").textContent = e.error === "not-allowed" ? "Microphone not allowed in this browser." : "Speech error: " + e.error; };
+  rec.onend = () => { if (!done) { busy = false; $("listenBtn").disabled = false; } };
+  try { rec.start(); } catch (err) { busy = false; $("listenBtn").disabled = false; $("status").textContent = "Speech unavailable."; }
+};
+
+loadMachines().then(showCommand);
+</script>
+</body>
+</html>
