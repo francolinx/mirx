@@ -158,16 +158,23 @@ class Watcher:
 EXPLAIN_SYSTEM = (
     "You are a Dota 2 watcher. The alert line is already shown to the player. Add ONE short line (max 20 words) "
     "saying why and what to do, using ONLY the heroes, items, numbers and times in the facts JSON. Plain text, "
-    "no quotes.")
+    "no quotes. Never put coordinates, positions or distances in the line: say 'near you', 'closing on you', "
+    "'mid' or 'in the river' instead.")
+
+_COORD_FIELDS = ("x", "y", "last_x", "last_y")
 
 
 def explain_alert(router, alert: dict, rows: list[dict], *, task_id: str | None = None) -> dict:
     """S-P7: one `auto` call adds a line of why and what to do; the validator checks it against the facts.
-    If it is rejected (or the call fails) the alert stands alone. Returns accepted, line, ms, tokens, cost."""
+    If it is rejected (or the call fails) the alert stands alone. Returns accepted, line, ms, tokens, cost.
+    Coordinates are left out of the facts the model sees (P6 point 5: no coordinates in a sentence), so
+    the validator rejects any coordinate the model invents."""
     import json
     import time
     from .validator import allowed_from, validate_text
-    payload = {"alert": alert, "team": rows}
+    clean_rows = [{k: v for k, v in r.items() if k not in _COORD_FIELDS} if isinstance(r, dict) else r
+                  for r in rows]
+    payload = {"alert": alert, "team": clean_rows}
     strings, numbers = allowed_from(payload, extra_names=["Morphling", "Lina", "Sven", "Mirana", "Axe", "Lion",
                                                           "Juggernaut", "Crystal Maiden", "Radiant", "Dire"])
     t0 = time.perf_counter()

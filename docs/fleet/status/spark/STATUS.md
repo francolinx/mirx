@@ -2,13 +2,13 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: see git log (merged origin/main b2ba832 at 17:11 EST; S-P2 next)
+last_commit: see git log (machine/spark a0b3d39 at 18:05 EST: S-P2, S-P9, S-P10, P6 points 3/5/6/7, loop fixes)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 482 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 17:41 EST, after P6 point 6)
 tests_marked: dota/lua/clips/first-contact/team-feed set 51 passed after H16 merge; tests/linux/test_dota_clips.py 8 passed
 ready_to_merge: yes
-requests_open: 0
+requests_open: 1 (REQUESTS #11: hub test_dota_item_coach.py one assertion updated for P6 point 6)
 
 ## Needs Franco
 
@@ -302,7 +302,8 @@ Saturday checkpoints (in this order):
 
 ## Blockers
 
-- None. REQUESTS #9 was fixed by the hub (4d4d97c, merged N13); Linux suite runs again (cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2). Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
+- 2026-12-19 18:05 — Steam is open on the desktop (active window "Steam Settings", Franco's session), so Linux desktop tests that launch gedit are paused to avoid disturbing it; held-out Linux suite last passed 2/2 twice (17:52-17:56). Offline, simulator and in-process replay work continue.
+- Earlier: None. REQUESTS #9 was fixed by the hub (4d4d97c, merged N13); Linux suite runs again (cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2). Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
 
 ## Loop cycles
 

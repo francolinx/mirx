@@ -38,6 +38,14 @@ Sven low` at 2:30 (t=150, scripted Axe + low Sven 150-165 s), `back` at 235/508/
 (`tests/test_dota_watcher.py::test_nothing_fires_while_he_is_dead`); each detector at most once in
 30 s; tests 10 passed.
 
+`scripts/linux/dota_watcher_demo.py --no-write` (2026-12-19 18:09 EST, live `auto`): first pass
+9/9 explains accepted (median 863 ms) but two lines put raw coordinates in a sentence ("Mirana at
+1401,1101", "Sven at 1453,1273"). Fix: `explain_alert` leaves x/y/last_x/last_y out of the facts
+the model sees (so the validator rejects any coordinate it invents) and the prompt says to name the
+place instead. Rerun: **9/9 explains accepted, median 988 ms**, no coordinates in any line; the
+alert line itself is built in code in the same second (0 ms). New test
+`tests/linux/test_dota_watcher_p6.py` (payload has no coordinates; a coordinate line is rejected).
+
 ## P6 point 6: item coach build order and next-item tips (2026-12-19, spark-23a1, simulator only)
 
 Command: `.venv/bin/python scripts/linux/dota_item_coach_demo.py --no-write` (2026-12-19 17:36-17:37
