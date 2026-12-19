@@ -40,6 +40,21 @@ def window_rect(hwnd: int) -> tuple[int, int, int, int] | None:
     return int(rect.left), int(rect.top), int(w), int(h)
 
 
+def grab_window_png(hwnd: int) -> bytes | None:
+    """PNG of a window's screen rectangle with mss, without touching focus (for frames and canvas looks)."""
+    rect = window_rect(hwnd)
+    if rect is None:
+        return None
+    try:
+        import mss
+        import mss.tools
+        with mss.mss() as sct:
+            shot = sct.grab({"left": rect[0], "top": rect[1], "width": rect[2], "height": rect[3]})
+            return mss.tools.to_png(shot.rgb, shot.size)
+    except Exception:  # noqa: BLE001 - no capture: None
+        return None
+
+
 class WindowCapture:
     """frames.CaptureProvider for one owned Windows window. `agent` is a WindowsAgent."""
 

@@ -20,7 +20,8 @@ Short table first; every row links to a section below with the command, date, ma
 | Time to first action (20 runs per condition, live `auto`, Windows laptop) | **re-measured 19 Dec 01:37: as before 1129 ms median (p90 1304) vs kept default 909 ms (p90 1143), 20/20 each**; earlier 1497 -> 1035 -> 950 ms; cache-friendly prompt measured and dropped; instant 171 ms, replay 194 ms | Time to first action |
 | Picture mode vs text mode (Practice Phone, synthetic canvas, 8 tasks, Windows laptop) | **one call per picture step: 8/8 twice at 4,101-4,428 tokens/task, median 5.62-5.83 s, $0.001529-$0.001805 per success (19 Dec 01:33 and 02:35, the second after locate retries an intermittent not_found)** vs before 6-7/8 at 12,611-13,277 tokens/task, median 11.75-15.10 s, $0.008484-$0.010103; text mode 0/8; the first run after the change was 4/8 (variance) | Picture mode on the Practice Phone: one call per step (D1-D3) |
 | Draw a picture in Paint (N12, 3 runs x 3 prompts, Windows laptop) | re-run 02:26 with the clarified prompt: **7/9 finished**, 64-194 strokes at 11-16/s, first stroke 3.4-6.1 s, last stroke 5.7-13.1 s, 4,183-8,304 tokens, $0.0047-$0.0096 list price (one plan with no strokes and one refused line stopped cleanly); earlier run 00:46: 8/9 finished, 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, last stroke 8.0-13.9 s; figures `docs/figures/draw_*.png` | Draw a picture in Paint, fast (N12) |
-| Story cards (N13, draft sheet of 10 cards, 3 runs each, Windows laptop) | **29/31 finished**, median first mark 3.51 s, median stamp 5.14 s, 32-56 strokes, $0.0023-$0.0047 per card; replay 0 tokens with stamp `replay, 36 strokes, 2.2 s`; figures `docs/figures/story/` | Story cards (N13) |
+| Story cards (N13, draft sheet, 3 runs each, Windows laptop) | 29/31 finished, median first mark 3.51 s, median stamp 5.14 s, 32-56 strokes, $0.0023-$0.0047 per card; replay 0 tokens with stamp `replay, 36 strokes, 2.2 s`; figures `docs/figures/story/` (superseded by the P2 title read-back run below) | Story cards (N13) / Story cards with the title read back (P2) |
+| Intro picture gallery (P1, 6 prompts x 2 runs, Windows laptop) | **12/12 pictures drawn** in 40-75 s: 116-587 lines, 78-522 strokes, 5 streamed passes each, 4-5 look calls + 1 corrective pass, 11-12 model calls, 13,773-27,105 tokens, $0.0116-$0.0264 list price per picture; the word MIRX read back correctly in 1 of 2 runs (the other read 'MIR': an incomplete X, run failed); time-lapse WebP (8x, label in every frame) 200-630 KB; pictures and films in `docs/figures/intro/` | Intro picture gallery (P1) |
 | Linux agent (DGX Spark) | conformance 8/8; browser tuning 47/47; overnight Linux suite: tuning 3/3, held-out 2/2 repeated (SLOOP19-25), Dota simulator cycles PASS (p50 ~1.0-1.2 s) | Spark overnight results |
 | Parallel fleet on one laptop, long multi-app tasks | 42.5 s parallel vs 103.4 s sequence, 3/3 verified in both (LOOP43; earlier runs varied) | WP10 / parallel long runs |
 | Meeting trigger (fictional sample) | 4/4 commitments, 0 false positives, 0 misses | WP17 |
@@ -1802,3 +1803,23 @@ reveals is found; ctrl+l is a non-confirming navigation key in the dialog guard.
 - Cycle 16 (01:12 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.099 s, p90 1.72 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 13504 tokens, $0.011581, 2748 memory events. Lua fuzz seeds 16161/126735 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
 - Cycle 17 (01:14 EST): 30-min sim with captain: **PASS** all 17 checks; 20 model decisions, p50 1.052 s, p90 1.302 s, 0 fallbacks, 59/60 bot requests answered from the last decision, 10268 tokens, $0.007664, 2751 memory events. Lua fuzz seeds 17170/134654 x 700: OK. Linux suite blocked by REQUESTS #9 (hub suite.py WindowsAgent UnboundLocalError).
 
+---
+
+# Intro picture gallery (P1)
+
+Command: `.venv\Scripts\python.exe scripts\paint_gallery.py --runs 2` on the Windows laptop, 2026-12-19, live `auto`, Paint launched by the agent on a blank 1000x720 canvas in runs/paint/. Each picture: up to five streamed `auto` passes (background, large shapes, medium shapes, details, words), a look call after each pass (one corrective pass allowed), the words read back from the final capture (a mismatch fails the run), the Paint window captured at 5 frames a second. The film is a time-lapse at 8x and says so on every frame (animated WebP, Pillow). Cost is list price from config/prices.toml.
+
+| Picture | Run | Real drawing s | Lines | Strokes | Passes | Look calls | Corrective | Model calls | Tokens | Cost (list) | Served model | Words read back | Film |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a mountain lake at sunrise with the word MIRX | 1 | 43.62 | 131 | 97 | 6 | 4 | 1 | 11 | 24063 | 0.023297 | deepseek-v4p1-flash-1214-ultrafast | pass | 211 KB |
+| a mountain lake at sunrise with the word MIRX | 2 | 40.49 | 143 | 113 | 6 | 4 | 1 | 12 | 27105 | 0.026427 | deepseek-v4p1-flash-1214-ultrafast | FAIL (read 'MIR') | 210 KB |
+| a city skyline at night with fireworks | 1 | 67.59 | 340 | 299 | 6 | 5 | 1 | 11 | 20329 | 0.018917 | deepseek-v4p1-flash-1214-ultrafast | n/a | 438 KB |
+| a city skyline at night with fireworks | 2 | 66.64 | 587 | 522 | 6 | 5 | 1 | 11 | 18098 | 0.016842 | deepseek-v4p1-flash-1214-ultrafast | n/a | 630 KB |
+| a sailboat at sunset | 1 | 42.5 | 116 | 78 | 6 | 5 | 1 | 11 | 24680 | 0.024094 | deepseek-v4p1-flash-1214-ultrafast | n/a | 200 KB |
+| a sailboat at sunset | 2 | 70.1 | 264 | 171 | 6 | 5 | 1 | 11 | 14470 | 0.011975 | deepseek-v4p1-flash-1214-ultrafast | n/a | 593 KB |
+| a lighthouse on a cliff with waves | 1 | 74.77 | 283 | 178 | 6 | 5 | 1 | 11 | 20569 | 0.019094 | deepseek-v4p1-flash-1214-ultrafast | n/a | 626 KB |
+| a lighthouse on a cliff with waves | 2 | 75.15 | 315 | 219 | 6 | 5 | 1 | 11 | 16670 | 0.015067 | deepseek-v4p1-flash-1214-ultrafast | n/a | 610 KB |
+| a rocket leaving its launch pad | 1 | 53.33 | 214 | 165 | 6 | 5 | 1 | 11 | 18645 | 0.017438 | deepseek-v4p1-flash-1214-ultrafast | n/a | 357 KB |
+| a rocket leaving its launch pad | 2 | 69.63 | 221 | 150 | 6 | 5 | 1 | 11 | 18953 | 0.017229 | deepseek-v4p1-flash-1214-ultrafast | n/a | 568 KB |
+| a desk with a phone and three screens | 1 | 51.6 | 169 | 130 | 6 | 5 | 1 | 11 | 13773 | 0.011626 | deepseek-v4p1-flash-1214-ultrafast | n/a | 391 KB |
+| a desk with a phone and three screens | 2 | 63.27 | 266 | 193 | 6 | 5 | 1 | 11 | 15682 | 0.013377 | deepseek-v4p1-flash-1214-ultrafast | n/a | 503 KB |
