@@ -981,8 +981,13 @@ class MacAgent:
             el, role = self._ref(cmd.target or "", wid)
             if role != "Textbox":
                 raise RuntimeError(f"refused: {cmd.target} is not a text field")
-            self._set_text(el, pid, cmd.text or "")
-            self._sleep(0.3)
+            text = cmd.text or ""
+            self._set_text(el, pid, text)
+            # Wait for the field to hold the text instead of a fixed sleep (an AX value set is
+            # usually immediate); fall back to the old wait when it cannot be read back.
+            if not self._wait_for(lambda: (_scalar(self.backend.attr(el, "AXValue")) or "") == text,
+                                  timeout=0.5):
+                self._sleep(0.3)
             return
         raise RuntimeError(f"macOS agent cannot do {v}")
 

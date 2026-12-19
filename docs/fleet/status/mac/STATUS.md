@@ -2,11 +2,11 @@ machine: mac-mini
 role: mac
 user: dexterthetester (sandbox user; the session line says to treat it as fleet)
 branch: machine/mac
-last_commit: MLOOP55 (merged main e840869; #15 answered; tests 134 mac+conformance, 397 offline; tuning 4/4, held-out 2/2 median 9.70 s; live 3/3 frames; picture grid 36/36, phone 11/33 with locate not_found intermittent -> request #16 open)
+last_commit: MLOOP57 (merged main aca250f; first-action 20/20 median 1245.5 ms p90 1427 ms; TextEdit type 312 -> 15-44 ms; skip_role test; tuning 4/4, held-out 2/2; tests 135 mac+conformance, 399 offline; request #16 open)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
 nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 397 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
-tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 134 passed (real Mac)
+tests_offline: 399 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 135 passed (real Mac)
 ready_to_merge: yes
 requests_open: 1 (#16: screenshot.locate not_found retry, hub-owned; #1-#15 answered)
 
@@ -71,7 +71,10 @@ requests_open: 1 (#16: screenshot.locate not_found retry, hub-owned; #1-#15 answ
 - Overnight loop (MLOOPnn) until stop time 2026-12-19 08:00 EST. Packages M-N01–M-N08 are done;
   requests 1–15 answered (hub cleared the takeover watch before each task in e840869), #16 open
   (`screenshot.locate` intermittently returns `not_found` for visible targets — Practice Phone
-  probe 33/33 at MLOOP47 -> 11 hits / 24 not_found at MLOOP55). State at MLOOP55
+  probe 33/33 at MLOOP47 -> 11/24 at MLOOP55, then 35/35 with 1 not_found at MLOOP56, so
+  intermittent model answers). State at MLOOP57 (2026-12-19 02:45 EST): merged aca250f; first
+  action 20/20 median 1245.5 ms p90 1427 ms; TextEdit type 312 -> 15-44 ms; tests 135
+  mac+conformance, 399 offline; tuning 4/4, held-out 2/2. State at MLOOP55
   (2026-12-19 02:45 EST): merged e840869; tests 134 mac+conformance, 397 offline; tuning 4/4,
   held-out 2/2 median 9.70 s; live desktop 3/3 frames; picture grid 36/36. State at MLOOP54
   (2026-12-19 02:25 EST): save sheet observe 470 -> 50-60 ms (skip AXBrowser subtree in _dump and

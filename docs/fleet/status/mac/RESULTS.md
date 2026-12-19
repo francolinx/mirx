@@ -799,3 +799,25 @@ so `python -m mirx.evals.suite` fails every Mac task at 0 tokens. Ran the same `
   **1317.9 ms**, p90 1521.9 ms. So the MLOOP55 run's 24 not_found was an intermittent stretch of
   model `{"not_found": true}` answers, not a probe or agent bug; #16 (a retry on not_found in
   `screenshot._ask`) would still remove that variance.
+
+## MLOOP57 — merge aca250f; first-action 20/20 median 1245.5 ms; TextEdit type 312 -> 15-44 ms (2026-12-19 02:26–02:45 EST)
+
+- Merged `origin/main` at aca250f (N20: draw empty-plan refusal, cockpit figures). Tests after
+  merge: offline 398 passed, 129 skipped, 22 deselected; `tests/mac/ tests/conformance/` 134 passed.
+- `.venv/bin/python scripts/mac/first_action_desktop_mac.py --runs 20` (2026-12-19 02:35–02:44
+  EST, live `auto`, Calculator + TextEdit tasks): **20/20 succeeded, median ttfa 1245.5 ms, p90
+  1427 ms**. Model first token median 932 ms (801-1259); action overhead (`t_first_action -
+  t_first_token`): Calculator median 397.5 ms, TextEdit 286.0 ms. Progression: 2112 -> 1488 ->
+  1292 -> 1325 -> 1395 -> 1313 -> 1251 -> 1305 -> **1245.5 ms**. Under-1-s target still not met
+  (the model's first token alone is ~0.8-0.95 s).
+- `type` into a TextEdit document: `act` now polls the field's AXValue for the typed text (0.5 s
+  cap, old 0.3 s sleep as fallback) instead of sleeping 0.3 s. Direct `MacAgent.act(type ...)`
+  (3 trials, 2026-12-19 02:47 EST): **25 / 15 / 44 ms** (was 312-330 ms), text present on the next
+  observation each time.
+- Added offline test `test_save_sheet_observation_skips_the_file_browser_subtree` (browser decoy
+  Save button is never seen; `_dump(skip_role="AXBrowser")` yields no browser children).
+- Stock CLI: tuning **4/4** (t54 9.42 s, t55 4.49 s, t56 3.65 s, t57 instant; tokens/task 4783.2;
+  median wall 4.07 s); held-out **2/2** (h11 10.07 s, h12 11.88 s; tokens/task 11999; median wall
+  10.98 s).
+- Tests: offline **399 passed, 129 skipped, 22 deselected**; `tests/mac/ tests/conformance/`
+  **135 passed** on the real Mac.
