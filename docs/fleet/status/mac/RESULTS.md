@@ -1334,3 +1334,10 @@ All on the real Mac, `machine/mac` at 82992fb (merged main eb9ee3f), live `auto`
 - Merged `origin/main` at d624d4e (hub P7 point 8). Tests: offline **475 passed**; marked **155
   passed**. Tuning **4/4** (median wall 3.98 s); held-out **2/2** (median wall 7.94 s); chores
   **10/10**.
+
+## MLOOP113 — merge 946203a; held-out 1/2 (h11 planner loop); chores 8/10 (2026-12-19 07:30–07:35 EST)
+
+- Merged `origin/main` at 946203a (hub P6). Tests: offline **475 passed**; marked **155 passed**.
+  Tuning **4/4** (median wall 3.92 s); held-out **1/2** — h11 planner loop (`press cmd+n` + reopen
+  the fixture, blocked "going back and forth between two screens"), h12 passed. Chores **8/10**
+  (c8 "no usable command from the picture", c9 "Confirm not on screen").
