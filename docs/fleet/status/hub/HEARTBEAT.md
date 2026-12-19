@@ -7,3 +7,4 @@
 - 2026-12-19 01:05 — N10 Saturday kits: join_fleet_check.py, real_demo_rehearsal.py (fakes only PASS), SATURDAY.md checkpoint 3 exact; tests 3 passed.
 - 2026-12-19 00:55 — N12 draw in Paint: draw.py planner+parser, WindowsAgent draw mode (owned Paint canvas, fast strokes 33 ms), grammar draw_request, runner routing + cockpit stroke counter; tests/test_draw.py 20 passed; trial run: sailboat 160 strokes 12.8 s, MIRX 93 strokes 6.7 s (first stroke 3.4-5.7 s).
 - 2026-12-19 01:20 — N12 measured: 8/9 pictures finished (1 refused malformed line), 88-175 strokes at 10-16/s, first stroke 3.8-5.7 s, total 8.0-13.9 s; RESULTS + README updated; figures saved.
+- 2026-12-19 01:45 — N13 story cards code (story.py, stamp window, cue sheet DRAFT, cockpit card list, story_window.ps1, tests 20 passed); measurement running; N12 already pushed (8/9, 10-16 strokes/s).
