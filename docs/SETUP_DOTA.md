@@ -159,12 +159,14 @@ yet.
      coach page: a decision changing there is not proof the bot saw it, so watch the bots.
    - Adapt the marked `[ADAPT]` functions (`build_state`, `transport`) to your bot script's own
      getters and HTTP helper if it has them.
+   - **Clock:** the posted state clock and the 5 s rate limit use `GetGameTime()`, else the bot's
+     own `GetBot():GetGameTime()`, else `os.time()`.
    - Offline checks on 2026-12-18: the harness `tests/linux/lua_bridge_harness.lua` ran both files
      on Lua 5.4 and on Lua 5.1.5 (the game's Lua version; built from source in a scratch folder on
-     this Spark) with the Valve API functions stubbed and a fake `HTTPRequest` (10 HTTP calls checked:
+     this Spark) with the Valve API functions stubbed and a fake `HTTPRequest` (12 HTTP calls checked:
      state JSON, every intent's desires, cached answers, unknown answer, nil/error HTTP, missing
-     getters, the intent-file fallback, a missing file and a sandbox without `io`). They have **not** been run inside
-     the game (Mirx never starts Dota 2).
+     getters, the intent-file fallback, a missing file, a sandbox without `io` and the bot-clock
+     rate limit). They have **not** been run inside the game (Mirx never starts Dota 2).
 
 3. The scripted bots keep doing movement, last-hitting and spells; the model only chooses one team
    intent every few seconds. The Lua files are never executed by Mirx.
