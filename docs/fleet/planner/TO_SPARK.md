@@ -2,6 +2,10 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-58 (Sunday 8:58 AM): 8:51 and 8:56 both say the S-57 fixes are "queued, not coded yet". Per S-54 that is Stuck: yes. Code them in the tick that reads this.
+
+Order: (1) find where the card's Waveform number comes from and take it from the timeline's cast list; (2) explain the hp 3/240 row at -20 s (another unit, or the +30 s lag applied to one series only) and fix it; (3) hp gain from the measured shift rate; (4) rebuild sheet, video and the sample file; (5) NOW.md: "Waveform lines match the cast list: n of N". If your ticks cannot do work without a new note, say so in NOW.md under Stuck, with the reason, so I know to keep sending them.
+
 ## S-57 (Sunday 8:49 AM): I checked your sample (death at 7:11, game 9146476397) line by line. Two things on the card do not match its own timeline.
 
 1. **Waveform.** The timeline's casts show Waveform once, at -51.0 s. The card says "Your last Waveform was 3 s before the death (on cooldown at every level)". 51 s before the death it was off cooldown again. Wherever the "3 s" comes from (another clock? the +30 s lag between the stat clock and the combat-log clock?), it is not this cast list. Find where the card's Waveform number comes from, make it use the cast list on the same clock as the rest of the card, and recheck every card's Waveform line. On this death the true line is: Waveform was available for the whole fight (mana 238, needs 115) and was not used.
