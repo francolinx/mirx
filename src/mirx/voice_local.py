@@ -1,11 +1,12 @@
 """Voice on the laptop's own microphone (Windows): capture, end-of-speech detection, speech to text.
 
-No extra packages. The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments
-are found by loudness against a running noise floor; each finished segment is transcribed by
-Fireworks' hosted Whisper (whisper-v3-turbo). That call is transcription only: what to DO with the
+The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments are found by
+loudness against a running noise floor; each finished segment is transcribed ON THIS MACHINE by
+Whisper (faster-whisper, `pip install faster-whisper`; model base.en unless MIRX_STT_MODEL says
+otherwise), so audio never leaves the laptop. Fireworks' hosted Whisper is refused for a Nexus-plan
+key (403), which is why the local helper is the default. Transcription only: what to DO with the
 words is decided by the small grammar below (stop, mute, quit, draw: no model) or by the planner
-through Nexus `auto`, never here. While muted, audio is dropped at the source: nothing is kept and
-nothing is sent anywhere.
+through Nexus `auto`, never here. While muted, audio is dropped at the source: nothing is kept.
 """
 
 from __future__ import annotations
@@ -83,26 +84,80 @@ def rms(block: bytes) -> float:
     return math.sqrt(sum(x * x for x in a) / len(a)) if a else 0.0
 
 
+_local: dict = {"model": None, "name": None}
+_local_lock = threading.Lock()
 _client = None
 
 
+def stt_backend() -> str:
+    """local (default): Whisper on this machine through faster-whisper; audio never leaves it.
+    fireworks: Fireworks' hosted Whisper, for keys whose plan includes the audio endpoints (a
+    Nexus-plan key is refused there with 403)."""
+    return os.environ.get("MIRX_STT", "local").strip().lower()
+
+
+def load_local(name: str | None = None):
+    """The local Whisper model, loaded once (the first use downloads it to the Hugging Face cache)."""
+    name = name or os.environ.get("MIRX_STT_MODEL", "base.en")
+    with _local_lock:
+        if _local["model"] is None or _local["name"] != name:
+            from faster_whisper import WhisperModel
+            _local["model"] = WhisperModel(name, device="cpu", compute_type="int8",
+                                           cpu_threads=max(2, min(8, os.cpu_count() or 4)))
+            _local["name"] = name
+    return _local["model"]
+
+
 def transcribe(pcm: bytes, rate: int = RATE) -> dict:
-    """Speech to text for one segment (Fireworks whisper-v3-turbo). Returns text, milliseconds and the model."""
-    global _client
-    key = os.environ.get("FIREWORKS_API_KEY")
-    if not key:
-        raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
-    model = os.environ.get("MIRX_STT_MODEL", STT_MODEL)
-    if _client is None:
-        from openai import OpenAI
-        _client = OpenAI(base_url=os.environ.get("MIRX_STT_BASE_URL", STT_BASE).rstrip("/") + "/v1", api_key=key,
-                         timeout=20.0, max_retries=1)
+    """Speech to text for one segment: transcription only. Returns text, milliseconds and the model."""
+    seconds = round(len(pcm) / 2 / rate, 2)
+    if stt_backend() == "fireworks":
+        global _client
+        key = os.environ.get("FIREWORKS_API_KEY")
+        if not key:
+            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
+        model = os.environ.get("MIRX_STT_MODEL", STT_MODEL)
+        if _client is None:
+            from openai import OpenAI
+            _client = OpenAI(base_url=os.environ.get("MIRX_STT_BASE_URL", STT_BASE).rstrip("/") + "/v1", api_key=key,
+                             timeout=20.0, max_retries=1)
+        t0 = time.perf_counter()
+        res = _client.audio.transcriptions.create(model=model, file=("speech.wav", wav_bytes(pcm, rate), "audio/wav"),
+                                                  language="en", temperature=0)
+        text = (getattr(res, "text", None) or (res if isinstance(res, str) else "") or "").strip()
+        return {"text": text, "ms": int((time.perf_counter() - t0) * 1000), "model": f"{model} (Fireworks)",
+                "seconds": seconds}
+    import numpy as np
+    model = load_local()
+    audio = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype=np.int16).astype(np.float32) / 32768.0
     t0 = time.perf_counter()
-    res = _client.audio.transcriptions.create(model=model, file=("speech.wav", wav_bytes(pcm, rate), "audio/wav"),
-                                              language="en", temperature=0)
-    text = (getattr(res, "text", None) or (res if isinstance(res, str) else "") or "").strip()
-    return {"text": text, "ms": int((time.perf_counter() - t0) * 1000), "model": model,
-            "seconds": round(len(pcm) / 2 / rate, 2)}
+    segments, _info = model.transcribe(audio, language="en", beam_size=1, temperature=0.0,
+                                       condition_on_previous_text=False, without_timestamps=True)
+    text = " ".join(seg.text.strip() for seg in segments).strip()
+    return {"text": text, "ms": int((time.perf_counter() - t0) * 1000),
+            "model": f"whisper {_local['name']} (local)", "seconds": seconds}
+
+
+def input_devices() -> list[str]:
+    """Names of the recording devices Windows offers (the first is not necessarily the default)."""
+    if sys.platform != "win32":
+        return []
+    import ctypes
+    from ctypes import wintypes
+
+    class _Caps(ctypes.Structure):
+        _fields_ = [("wMid", wintypes.WORD), ("wPid", wintypes.WORD), ("vDriverVersion", wintypes.UINT),
+                    ("szPname", wintypes.WCHAR * 32), ("dwFormats", wintypes.DWORD), ("wChannels", wintypes.WORD),
+                    ("wReserved1", wintypes.WORD)]
+
+    mm = ctypes.WinDLL("winmm")
+    mm.waveInGetDevCapsW.argtypes = [ctypes.c_size_t, ctypes.POINTER(_Caps), wintypes.UINT]
+    names = []
+    for i in range(int(mm.waveInGetNumDevs())):
+        caps = _Caps()
+        if mm.waveInGetDevCapsW(i, ctypes.byref(caps), ctypes.sizeof(caps)) == 0:
+            names.append(caps.szPname)
+    return names
 
 
 class Segmenter:

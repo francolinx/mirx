@@ -11,8 +11,8 @@ What you can say: "draw <anything>" (sketch mode in Paint), "stop", "mute" (unmu
 the hotkey, since a muted microphone cannot hear "unmute"), "quit" (or right-click the strip), or a
 task for the sandbox apps
 (Notepad, Calculator, Paint), which goes to the normal planner through Nexus `auto` and the policy
-gate. Speech to text is Fireworks' hosted Whisper, transcription only. While muted, no audio is kept
-or sent. Touching the mouse or keyboard pauses a picture; stop (button, Ctrl+Alt+S or the word) ends
+gate. Speech to text is Whisper running on this laptop (faster-whisper), transcription only: audio
+never leaves the machine, and while muted none is kept. Touching the mouse or keyboard pauses a picture; stop (button, Ctrl+Alt+S or the word) ends
 the task. Everything is logged under runs/voice/<time>/ (ledger.jsonl, voice.jsonl, the pictures).
 """
 
@@ -33,7 +33,8 @@ from mirx.env import load_dotenv  # noqa: E402
 from mirx.ledger import Ledger  # noqa: E402
 from mirx.overlay import Overlay  # noqa: E402
 from mirx.router import Router  # noqa: E402
-from mirx.voice_local import BLOCK_S, Listener, Mic, command_of, is_noise, rms, transcribe  # noqa: E402
+from mirx.voice_local import (BLOCK_S, Listener, Mic, command_of, input_devices, is_noise, load_local,  # noqa: E402
+                              rms, stt_backend, transcribe)
 
 
 class VoiceBar:
@@ -109,7 +110,7 @@ class VoiceBar:
             self.idle_state()
             return
         self.led.record(kind="action", command="speech to text", latency_ms=res["ms"],
-                        note=f"{res['model']} on Fireworks, {res['seconds']} s of speech, transcription only")
+                        note=f"{res['model']}, {res['seconds']} s of speech, transcription only")
         if is_noise(res["text"], res["seconds"]):
             self.log(kind="noise", text=res["text"], seconds=res["seconds"], stt_ms=res["ms"])
             self.idle_state()
@@ -254,13 +255,20 @@ def main() -> int:
         finally:
             mic.close()
         levels.sort()
-        print("MIC " + json.dumps({"blocks": len(levels), "seconds": round(len(levels) * BLOCK_S, 2),
+        print("MIC " + json.dumps({"devices": input_devices(), "blocks": len(levels),
+                                   "seconds": round(len(levels) * BLOCK_S, 2),
                                    "median_level": round(levels[len(levels) // 2], 1) if levels else None,
                                    "max_level": round(levels[-1], 1) if levels else None}), flush=True)
         return 0 if levels else 1
 
     bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes)
     try:
+        if stt_backend() == "local" and not args.say:
+            bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")
+            t0 = time.time()
+            load_local()
+            bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2))
+            bar.idle_state()
         if args.say or args.wav:
             if args.wav:
                 pcm = read_wav(args.wav)
