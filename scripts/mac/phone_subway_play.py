@@ -199,7 +199,7 @@ def main() -> int:
                             dark += 1
                         elif b > 150 and r > 90 and g > 80:
                             track += 1
-                    if rc >= max(1, (x1 - x0) // 4 // 5):
+                    if rc >= max(2, int((x1 - x0) / 4 * 0.30)):
                         red_rows.append(y)
                 if red_rows:
                     height = red_rows[-1] - red_rows[0] + 6
