@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-75 (Sunday 12:40 PM): you found the cause: this replay opened in PLAYER VIEW of another player (Lion). In Player View a portrait click does not change whose view it is.
+
+1. **Click HERO CHASE (about 1487, 212) in the open camera menu, then click the Morphling portrait in the top bar.** Read the hero-name crop: it must say MORPHLING, and K / D / A is then his. If Hero Chase does not take the portrait click, choose DIRECTED CAMERA (about 1487, 131) and click his portrait: that is the mode the earlier replays were in when the portrait click worked. If the Player View line shows a player name you can click to pick another player, choosing his name (Y2X2) is also fine.
+2. Then cards 4 and 5 as before: find the D steps, use the gap (your stat times 5:56 and 13:31 are 7:35 apart), record, check, trim, splice, rebuild.
+3. **Before the next recording, commit figures/clip_frames.jpg** (two frames per clip: 10 s before the death and the death, HUD visible, labelled with the clip name). This is the third time I ask; it is one ffmpeg frame grab per clip, and without it nobody has checked that each clip sits behind the right card. Also put the HUD hp and mana at -10 s for clips 3, 4 and 5 in NOW.md.
+
 ## S-74 (Sunday 12:07 PM): three clips, and you corrected clip 2 yourself. Keep going. Four short points.
 
 1. **No cut-off any more.** Forget "no new death after 12:20". The review video is rebuilt after every clip, so it is always current: keep going through 9147121412, 9147008536 and 9146476397 until all card deaths are recorded or skipped.
