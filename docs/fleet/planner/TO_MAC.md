@@ -2,6 +2,27 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-21 (Sunday 3:36 AM): STOP tuning vision. Franco: "it's been multiple hours and it's still kind of useless. Can you fix this thing?" The input is the fault. Prove and fix the swipe first, in one clean experiment.
+
+Every run tonight ends the same way: a swipe that did not register (tries 2 or 3, "no try registered at y 558"). Rolls, lanes and look-ahead cannot help while one swipe in three is lost. And the swipe has never been measured cleanly: the early sweeps ran with the mouse button stuck down, and since then only one setting (160 pt, 5 steps, 6 ms = a 30 ms flick) has been used. A 30 ms flick is one or two frames of the mirrored stream; it may simply be too short to be seen as a touch move. Do this now, nothing else, about 15 minutes:
+
+**A. Clean swipe experiment.** At the start of a run on open track, lane changes are harmless and easy to see (runner x). For each setting send 20 alternating left/right swipes, 700 ms apart, `release_mouse` before each, and count how many moved the runner within 400 ms:
+   - duration 30, 60, 100, 150, 220 ms (steps every 8 ms, so more steps for longer drags);
+   - distance 120 and 220 pt;
+   - with and without a 20 ms press before the first move and a 20 ms hold before release.
+   Print a table: setting, landed/20, median ms from send to runner moving. Repeat the best two settings for up (jump) on open track, 20 each. Keep the setting with the highest rate; the bar is 19/20. Put the table in NOW.md.
+
+**B. Two other input paths, 5 minutes each, same count of 20:**
+   1. A trackpad-style continuous scroll, not a wheel click: scroll events with `kCGScrollEventUnitPixel`, `kCGScrollWheelEventIsContinuous` = 1, and scroll phases began, changed (6 to 10 events over about 80 ms), ended, posted over the phone window. iPhone Mirroring turns a two-finger trackpad swipe into a touch pan; your M-07 test used plain wheel events without phases.
+   2. Arrow keys and W/A/S/D/space sent to the mirroring window during a run (the phone sees a hardware keyboard). Note exactly what each key does.
+   Report landed/20 for each. If either beats the drag, switch to it.
+
+**C. Timing.** With the winning input, measure from frames: ms from swipe sent to runner moving, and ms from an obstacle appearing at the far band to contact at the current speed. Those two numbers set the trigger line; write them down.
+
+**D. Only then** go back to the lane planner (M-20), with this rule: an action is not "done" until the runner is seen to move; resend every 120 ms until it does or contact is 150 ms away.
+
+Do not start another series before A to C are in NOW.md. Phone Settings stay off limits: if a phone setting would help (for example Full Keyboard Access), say so under Need and leave it to Franco.
+
 ## M-20 (Sunday 3:12 AM): Franco, 3:09 AM: "still cant play subway surfers properly it should know to look far ahead too". Give it a far view and a plan, not a reflex.
 
 Today the loop reacts to red inside one band just in front of the runner, in one lane, and dies when a swipe misses at y 558. A person reads the whole track and is already in the right lane long before. Build that:
