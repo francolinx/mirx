@@ -26,43 +26,41 @@ def main():
             elif r.get("k") == "toggle": togg.append(r)
         stats.sort(key=lambda s: s["ts"])
         zeros = [stats[i]["ts"] for i in range(1, len(stats)) if (stats[i]["f"].get("m_iHealth") or 0) == 0 and (stats[i-1]["f"].get("m_iHealth") or 0) > 0]
-        for d in cl:
-            if d.get("type") != "DOTA_COMBATLOG_DEATH" or "morphling" not in d.get("target", "") and "morphling" not in d.get("target", ""):
-                continue
-            if "hero" not in d.get("target", ""): continue
-            if d.get("target_illusion"): copies += 1; continue
-            t0 = d["ts"]
-            # S-48: the zero moment must be a real transition for THIS death: hp 0 at +0 and hp > 0 at -2
-            def hp_at(ts):
-                return min(stats, key=lambda s: abs(s["ts"] - ts))["f"].get("m_iHealth") or 0
-            # a real death aligns within a few seconds of the combat-log row; a combat-log death
-            # with no hp-zero transition nearby is a copy/illusion (Replicate) -> drop it
-            z = [ts for ts in zeros if abs(ts - t0) <= 5 and hp_at(ts - 2) > 0]
-            if not z:
-                copies += 1; continue
-            zts = min(z, key=lambda ts: abs(ts - t0)); off = zts - t0
-            # stats relative to +0 = zts; combat log relative to t0
+        def hp_at(ts):
+            return min(stats, key=lambda s: abs(s["ts"] - ts))["f"].get("m_iHealth") or 0
+        cd = [d for d in cl if d.get("type") == "DOTA_COMBATLOG_DEATH" and "morphling" in d.get("target", "") and "hero" in d.get("target", "")]
+        used = set()
+        for zts in zeros:
+            # S-48: the death moment IS the hp>0 -> 0 transition in the 1 s stat rows; the combat-log
+            # death nearest to it (within 60 s, clocks differ) gives killer, damage and casts
+            cands = [(abs(d["ts"] - zts), i, d) for i, d in enumerate(cd) if i not in used and abs(d["ts"] - zts) <= 60]
+            d = min(cands, key=lambda x: x[0])[2] if cands else None
+            if d is not None:
+                used.add(min(cands, key=lambda x: x[0])[1])
+            t0 = d["ts"] if d else zts
             def stat_at(rel):
                 return min(stats, key=lambda s: abs(s["ts"] - (zts + rel)))["f"]
             f0 = stat_at(0); fm2 = stat_at(-2)
             ok = (f0.get("m_iHealth") == 0) and ((fm2.get("m_iHealth") or 0) > 0)
             check_ok += 1 if ok else 0
+            hd = [x["ts"] for x in cl if x.get("type") == "DOTA_COMBATLOG_DAMAGE" and False]
             hd = [x["ts"] for x in cl if x.get("type") == "DOTA_COMBATLOG_DAMAGE" and "morphling" in x.get("target", "") and "hero" in x.get("attacker", "") and t0 - 60 <= x.get("ts", 0) <= t0]
             first = min(hd) if hd else t0
-            ffd = stat_at(first - t0)
+            ffd = stat_at(first - zts)
             wf = [x["ts"] for x in cl if x.get("type") == "DOTA_COMBATLOG_ABILITY" and "morphling" in x.get("attacker", "") and (x.get("inflictor") or "") == "morphling_waveform" and x["ts"] <= t0]
             heroes = sorted({name(x.get("attacker", "")) for x in cl if x.get("type") == "DOTA_COMBATLOG_DAMAGE" and "morphling" in x.get("target", "") and "hero" in x.get("attacker", "") and t0 - 60 <= x.get("ts", 0) <= t0})
             dmg60 = sum(int(x.get("value", 0)) for x in cl if x.get("type") == "DOTA_COMBATLOG_DAMAGE" and "morphling" in x.get("target", "") and t0 - 60 <= x.get("ts", 0) <= t0)
-            deaths_out.append({"mid": mid, "clock": round((t0) / 60, 2), "t0": round(t0), "killer": name(d.get("attacker", "")), "off": round(off, 1),
+            deaths_out.append({"mid": mid, "clock": round(zts / 60, 2), "t0": round(zts), "killer": name(d.get("attacker", "")) if d else "no combat-log row", "off": round((d["ts"] - zts) if d else 0, 1),
                                "str": ffd.get("m_flStrength"), "maxhp": ffd.get("m_iMaxHealth"), "mana": ffd.get("m_flMana"),
                                "wf": round(t0 - wf[-1]) if wf else None, "heroes": heroes, "ok": ok, "dmg60": dmg60,
                                "hp0": f0.get("m_iHealth"), "hpm2": fm2.get("m_iHealth")})
+        copies += sum(1 for d in cd if all(abs(d["ts"] - z) > 60 for z in zeros))
     N = len(deaths_out)
     out = ["# DOTA_FRANCO_DEATHS — his last 10 Morphling games, death by death (S-38/S-43/S-44/S-45/S-46/S-48)", "",
-           f"Generated {time.strftime('%Y-%m-%d %H:%M')} from the 1 s mirxdump parses (first 15 min after the horn of each game). Stat/toggle clock aligned per death from the data: the hp>0 -> 0 moment in the 1 s stat rows nearest the combat-log death is +0 s (offset printed per death).",
+           f"Generated {time.strftime('%Y-%m-%d %H:%M')} from the 1 s mirxdump parses (first 15 min after the horn of each game). Each death is the hp>0 -> 0 moment in the 1 s stat rows (the combat-log death row nearest it within 60 s, clocks differ, gives killer, damage and casts; the difference is printed as combat-log lag).",
            "", f"ALIGN CHECK: {check_ok} of {N} deaths have hp 0 at +0 s and hp above 0 at -2 s. Copies/illusions dropped: {copies}.", "",
            "## Table", "",
-           "| match | combat-log ts (s) | stat offset (s) | killer | str at first hero dmg | max hp | mana | s since last Waveform | heroes damaging him | dmg 60 s | align ok |",
+           "| match | death ts (stat clock, s) | combat-log lag (s) | killer | str at first hero dmg | max hp | mana | s since last Waveform | heroes damaging him | dmg 60 s | align ok |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for d in deaths_out:
         out.append(f"| {d['mid']} | {d['t0']} | {d['off']:+.1f} | {d['killer']} | {round(d['str'],1) if isinstance(d['str'],(int,float)) else d['str']} | {d['maxhp']} | {round(d['mana']) if isinstance(d['mana'],(int,float)) else d['mana']} | {d['wf'] if d['wf'] is not None else 'none in 60 s'} | {', '.join(d['heroes'])} | {d['dmg60']} | {'yes' if d['ok'] else 'NO'} |")
