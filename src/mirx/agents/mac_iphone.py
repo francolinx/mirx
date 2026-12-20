@@ -219,6 +219,53 @@ def same_screen(a: bytes | None, b: bytes | None, threshold: float = 0.01) -> bo
         return a == b
 
 
+def locate_phone_icon(router, png: bytes, target: str, *, task_id: str = "phone locate",
+                      deadline_s: float = 20.0, racers: int = 4) -> dict:
+    """Ask Nexus `auto` where the named target is on one phone picture (screenshot.locate).
+    The gateway sometimes leaves a picture call hanging until its deadline, so up to `racers`
+    independent calls are made at once and the first real answer (not not_found) wins. Returns
+    not_found only when every racer says so or none answers in time."""
+    import threading
+    from .screenshot import locate
+
+    answers: list[dict] = []
+    lock = threading.Lock()
+
+    def run(i: int) -> None:
+        try:
+            ans = locate(router, png, target, task_id=task_id, deadline_s=deadline_s)
+        except Exception:  # noqa: BLE001 - a failed racer is simply no answer
+            ans = None
+        if not isinstance(ans, dict):
+            ans = {"not_found": True}
+        with lock:
+            answers.append(ans)
+
+    n = max(1, int(racers))
+    threads = [threading.Thread(target=run, args=(i,), daemon=True) for i in range(n)]
+    for t in threads:
+        t.start()
+
+    def found():
+        for a in answers:
+            if a and not a.get("not_found"):
+                return a
+        return None
+
+    end = time.time() + deadline_s + 1.0
+    while time.time() < end:
+        with lock:
+            hit = found()
+            if hit is not None:
+                return hit
+            if len(answers) >= n:
+                break
+        time.sleep(0.05)
+    with lock:
+        hit = found()
+    return hit if hit is not None else {"not_found": True}
+
+
 PHONE_VIEW_ITEMS = ("Home Screen", "App Switcher", "Spotlight", "Control Center")
 
 
@@ -504,9 +551,9 @@ class IPhoneMirrorSession:
                 return float(got[0]), float(got[1]), float(size[0]), float(size[1])
             if self.router is None:
                 return None
-            from .screenshot import locate, point_px
-            ans = locate(self.router, png, f'the app icon labeled "{target}" on the Home Screen',
-                         task_id="phone open", deadline_s=15.0)
+            from .screenshot import point_px
+            ans = locate_phone_icon(self.router, png, f'the app icon labeled "{target}" on the Home Screen',
+                                    task_id="phone open", deadline_s=20.0, racers=4)
             size = _png_size(png)
             if size is None:
                 return None

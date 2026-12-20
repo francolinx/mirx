@@ -315,14 +315,14 @@ def _locate_target(png: bytes, target: str):
         from io import BytesIO
         from PIL import Image
         from mirx.agents import screenshot as S
+        from mirx.agents import mac_iphone as I
         size = Image.open(BytesIO(png)).size
-        for _ in range(2):                          # one retry: a not_found can be a model slip
-            ans = S.locate(_router(), png, f'the app icon labeled "{target}" on the Home Screen',
-                           task_id="iphone_first_contact", deadline_s=15.0)
-            pt = S.point_px(ans or {"not_found": True}, size)
-            if pt is not None:
-                return float(pt[0]), float(pt[1]), float(size[0]), float(size[1])
-        return None
+        ans = I.locate_phone_icon(_router(), png, f'the app icon labeled "{target}" on the Home Screen',
+                                  task_id="iphone_first_contact", deadline_s=20.0, racers=4)
+        pt = S.point_px(ans or {"not_found": True}, size)
+        if pt is None:
+            return None
+        return float(pt[0]), float(pt[1]), float(size[0]), float(size[1])
     except Exception:  # noqa: BLE001
         return None
 

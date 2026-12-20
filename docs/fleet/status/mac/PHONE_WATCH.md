@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 22:03 | Working on: rung 1 / 3 (blocked on Nexus picture locate) | Needs Franco: nothing
+Last cycle: 22:12 | Working on: rung 1 / 3 (blocked on Nexus picture locate) | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -25,3 +25,5 @@ Last cycle: 22:03 | Working on: rung 1 / 3 (blocked on Nexus picture locate) | N
 - 21:59 rung 2, runs 1-3: PASS 3/3 in a row, 7.6 s / 7.2 s / 7.2 s, 0 model calls. View menu read through Accessibility: Home Screen=Cmd-1, App Switcher=Cmd-2, Spotlight=Cmd-3, Control Center=Cmd-4. `home` returns to the first Home Screen page in 0.62-0.65 s from inside Weather, the App Switcher and a second Home Screen page, each proved by the picture matching the reference Home Screen (tolerance for the live Clock widget). Script `scripts/mac/phone_rung2.py`; tests `test_same_screen_ignores_a_live_widget_tick_but_sees_a_new_screen`.
 - 22:01 rung 1, run 6: stopped at 90 s; all 10 locate calls in the run hit deadline_missed (0 tokens). One probe locate at 22:00 worked (full picture, 14 s, deepseek, box for Clock label). Added an icon-point cache so repeated opens on an unchanged Home Screen make no model call; test `test_open_reuses_the_icon_point_when_the_home_picture_is_unchanged`.
 - 22:02 rung 5, runs 1-3: PASS 3/3 in a row, 0.6 s / 0.7 s / 0.7 s, 0 model calls. `open Wallet`, `open Passwords`, `open Chase` and `type` all refused before any key, click or drag (0 events sent) and the phone picture was unchanged. Sensitive-screen check with no picture/router returns "unsure" -> refused. The live vision check on an actual passcode screen was not exercised (vision calls are timing out); the fail-closed default is proven. Script `scripts/mac/phone_rung5.py`.
+- 22:05 rung 1, run 7: stopped at 90 s; locate for Clock timed out twice at 25 s deadline (10+ calls, all deadline_missed). Probes: tap on the Home Screen "Search" pill at y=755/765/775/785 and a swipe-down do nothing (Spotlight unreachable on this phone); the mirroring window's Accessibility tree exposes only the Mac menu bar, not the phone.
+- 22:10 probe: 6 identical parallel locate calls for Clock -> 2 answered in ~2.8 s, 4 hung to the 20 s deadline. 12 more raced calls at 22:11 all hung. Added `locate_phone_icon` (4 racers, first real answer wins) to `src/mirx/agents/mac_iphone.py`; tests `test_locate_phone_icon_takes_the_first_real_answer_among_racers`, `test_locate_phone_icon_returns_not_found_when_every_racer_says_so`.

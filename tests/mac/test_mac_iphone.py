@@ -255,3 +255,31 @@ def test_same_screen_ignores_a_live_widget_tick_but_sees_a_new_screen():
 
 def test_view_menu_shortcut_reader_is_safe_without_accessibility():
     assert I.phone_view_menu_shortcuts(-1) == {} or isinstance(I.phone_view_menu_shortcuts(-1), dict)
+
+
+def test_locate_phone_icon_takes_the_first_real_answer_among_racers(monkeypatch):
+    """One hanging racer must not hide a fast one: the first non-not_found answer wins."""
+    import threading
+    import time
+    from mirx.agents import screenshot as S
+
+    import itertools
+    counter = itertools.count()
+
+    def fake_locate(router, png, target, *, task_id=None, deadline_s=None):
+        if next(counter) == 0:
+            time.sleep(5)                          # hangs past the others
+            return {"not_found": True}
+        time.sleep(0.05)
+        return {"x": 400, "y": 400}
+
+    monkeypatch.setattr(S, "locate", fake_locate)
+    t0 = time.time()
+    ans = I.locate_phone_icon(object(), png_header(10, 10), "Clock", deadline_s=2.0, racers=2)
+    assert ans == {"x": 400, "y": 400} and time.time() - t0 < 1.0
+
+
+def test_locate_phone_icon_returns_not_found_when_every_racer_says_so(monkeypatch):
+    from mirx.agents import screenshot as S
+    monkeypatch.setattr(S, "locate", lambda *a, **k: {"not_found": True})
+    assert I.locate_phone_icon(object(), png_header(10, 10), "Clock", deadline_s=2.0, racers=2) == {"not_found": True}
