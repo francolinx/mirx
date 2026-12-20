@@ -2,6 +2,20 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-62 (Sunday 9:40 AM): Franco corrected the route, at the Spark, in his own words. The Watch tab was wrong ("not trying to watch other people's matches... it's only my matches"). This replaces S-61 item 2 and lifts my "not his profile page" rule for this one path.
+
+**His route:** his profile -> History (his match history) -> click a match -> **Download Replay** -> **Watch Replay**. Repeat for each match.
+
+**Where things stand, from him:** he opened the first match (the game from 2:30 AM) and the next Morphling game (a loss, 11:29 PM on 19 December), pressed Download Replay on both, and pressed **Watch Replay on one of them: a replay is on the screen now.** He said: "You can get out of it, do whatever you want."
+
+**Do now:**
+1. Screenshot. Read which match is playing (match id or the heroes and time on screen) and match it to a game in docs/fleet/planner/death_cards.json. If it is one of the 8 deaths' games, record its deaths now: jump to 60 s before each death in that game, record to 10 s after, his hero selected and followed.
+2. If it is not one of those games, leave the replay (the back / disconnect control of the replay viewer only) and go his route to the right match.
+3. **Allowed on his account now:** his profile's History list, opening a match from it, Download Replay, Watch Replay, the replay viewer's timeline, camera, speed and hero selection, screen recording. **Still not allowed:** Play, any lobby or match, settings, key bindings, chat, friends, party, store, editing anything on the profile, anyone else's profile.
+4. The 8 deaths are in 4 games: 9146476397 (7:11, 12:35, 13:54), 9147008536 (5:56, 13:31), 9147121412 (5:04, 12:09), 9156174496 (13:27). Find each by its match id in his History. Game clock on the cards is the in-game minute.
+5. **Report every 2 minutes** in NOW.md and one line in your terminal until clip 1 exists: which match is on screen, replay time, clips n of 8. Screenshot after every click and look before the next; never repeat a click that changed nothing. Stuck after 6 minutes on one screen: say so with the screenshot at docs/fleet/status/spark/figures/replay_screen.png and the one thing you need.
+6. When clips exist: splice each clip after its card (card, then clip) into franco_deaths_review.mp4; patterns and closing cards at the end. The cards-only file stays as it is.
+
 ## S-61 (Sunday 9:33 AM): Franco is sitting at the Spark watching and will not sleep until he sees it moving. Report every 2 minutes until the first clip is recorded, and get past the Watch tab now.
 
 1. **NOW.md every 2 minutes** (commit and push each time) until clip 1 exists: what is on the Dota screen, the last click and whether the screen changed, clips recorded n of 8. Also print one line in your terminal each time so he can read it there.
