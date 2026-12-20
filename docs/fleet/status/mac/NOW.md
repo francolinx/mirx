@@ -1,7 +1,6 @@
-Time: 18:29
-Doing: M-51 in (one version): (1) when his lane is blocked within ~1.1 s (ttc <= 1.1 or ttc None and bottom >= 440 or free run < 300) the side key goes FIRST: a side lane is good when free beside him on his rows (>= 30% ground) and free run >= max(1.5 x his, 250 px); longer free run wins; M-49 locks kept. (2) jump/roll only when no side is good and only at a LOW blocker: blocker height from its bottom edge up to where track shows again (blocker_height) vs his height at that distance (0.336*(bottom-300)); taller than 1.3x -> train, never jump/roll; if train and no good side, take the longer side with >= 80 px. (3) death log line: end line now includes the last decide text (h vs his, barrier/train, side runs, action). Replay 7/7 PASS (c4b4c9f74c expectation updated: side-first now supersedes M-36). OFFLINE CHECK (last 3 s of the 11 labelled train-death runs): 10 of 11 now send a side key at least 0.6 s before the end (only 0723b59302 none)
-SET 1: 35eed66734 8.0 s 432; a47f7ddfb7 15.4 s 63 (477 frames); d5eb775633 10.5 s 438; abca5cfbfb 5.3 s 235; f4f43779dd 10.0 s 420; e960360927 8.6 s 307 -> median 9.3 s (prev 9.7 s; MLOOP219 12-run 11.45 s), median score 363.5, fps 27.2-28.8, unfreezes 0. Side keys 4+3+7+4+6+3 = 27, all for a blocked lane (needed), 0 bumps (first 3 runs counted before the needed-counter fix)
-On screen: Subway Surfers after run e960360927 (Continue? -> menu)
-Last result: M-51 set 1 median 9.3 s; offline check 10/11; needs a second set before a verdict
-Stuck: no; next: M-51 set 2, then keep or revert
+Time: 18:33
+Doing: M-51 set 2: 0806f53d9b 4.3 s 203 (side keys 5, needed 5, unneeded 0, bumps 0); b0b0f35cca 3.4 s 10 (1/1/0/0); 8c7aa218e0 11.7 s 591 (5/5/0/0); 5c323d720c 4.1 s 113 (2/2/0/0); bec120321b 6.3 s 305 (2/2/0/0); bd3a67a49a 2.7 s 10 (2/2/0/0) -> median 4.2 s (set 1 9.3 s; 12-run median 7.15 s) vs MLOOP219 12-run median 11.45 s -> REVERTED (decision/replay/play restored from MLOOP222; replay 7/7 PASS)
+On screen: Subway Surfers after run bd3a67a49a (Continue? -> menu)
+Last result: M-51 two sets (9.3, 4.2 s) worse than MLOOP219 (12.45, 9.7 s) -> reverted; current version MLOOP219 (M-49 rules + jump logging + confirm fix, TTC_ACT 0.50), 12-run median 11.45 s; best run 528e4c5078 24.7 s 1153; footage runs/subway/best_run.mp4 30.7 s
+Stuck: no; next: keep running sets of 6 on MLOOP219
 Need: nothing
