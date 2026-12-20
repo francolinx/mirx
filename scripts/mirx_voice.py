@@ -148,6 +148,11 @@ class VoiceBar:
         if self.busy.is_set():
             self.ov.note('Busy with the last request. Say "stop" to interrupt.', None, 2500)
             return
+        if kind == "task" and len(text.split()) < 3:
+            self.ov.note(f"Heard: {text}  (too short to act on)", None, 2500)      # a stray word is not a task
+            self.idle_state()
+            return
+        self.ov.note(f"Heard: {text}", None, 2500)
         self.busy.set()
         threading.Thread(target=self.work, args=(kind, arg, text, t_end, stt_ms), daemon=True).start()
 
