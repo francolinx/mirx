@@ -17,6 +17,10 @@ By the end of tonight: a plain-language chore, typed as one sentence, is carried
 
 Until now every phone result came from the Practice Phone, whose stand-in apps have preset buttons. The real apps do not. Expect the first tries to fail, and treat every failure as the work.
 
+**Added at 10:05 PM, from Franco:** the phone must end up very fast, and after this testing stage he will give it his own commands for things he wants done on his phone. Speed is part of the goal from now on, not a last rung.
+
+**How the phone is read, from 10:05 PM (note M-02):** read the screen on the Mac first, with Apple's local text reading, to find a target, to prove a screen and to read an answer. Send a picture to Nexus only when the local read cannot decide, with a 4 second deadline and one try. Open apps with the phone's own search. Nexus makes the plan from the sentence, as text. Report every run against these bars, which are the planner's picks: an app opened by name in 2 seconds, a known chore in 6 seconds, the first action within half a second of the sentence once its steps are known.
+
 ## The loop
 
 Work in cycles of about 10 minutes. Never stop on your own. When the ladder below is finished, keep running its last rung until Franco says stop.

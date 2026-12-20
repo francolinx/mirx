@@ -2,6 +2,56 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-05 (Saturday 10:05 PM): Franco again. Last hits, research while it plays, and Dota's controls are yours to change.
+
+Read S-04 below first if you have not. This adds to it. His words, a few minutes after S-04:
+
+- "it better be able to ... last click on creeps too" (he means last hit). "make sure the player in Dota is gonna be last hitting creeps, buying items."
+- "Big part is focusing on the laning stage right now, the first 10-15 minutes ... last hitting and stuff and leveling up as fast as possible ... So I should see some very fast clicks."
+- "As it's going along, it can also do the due diligence research ... It looks up the heroes in the enemy team, how to take care of them ... just focus on the lane hero in your mid lane, but focus on the items the other hero is buying, and look into that as well ... it should already ... know the latest patch of all the counter heroes it's going against."
+- "this is a dummy account that I have, so I'm happy with the bot changing the controls on Dota. So tell the bot to go to the settings and learn all the controls itself. So all the stuff necessary it needs to do, please go ahead and do it."
+
+### 1. The controls are yours
+
+The limit "do not change Franco's Dota options or key bindings" is withdrawn, and the orders file says so. This is the first job of rung 0, before 0a:
+
+- Open Dota's Settings. Read every page of Hotkeys and Options. Pictures and the slow path are fine here, because it is done once. Write what you find to `runs/dota/controls.json` and `docs/DOTA_CONTROLS.md`.
+- Then set whatever makes the hands faster and surer. Write each change in `docs/DOTA_CONTROLS.md`: the option, the old value, the new value, why. Things worth looking for, by names from the planner's memory: auto attack (off, so the hero swings only when told; last hits need that), quick cast, a camera that stays on the hero, the minimap misclick guard, attack-move that aims at the unit nearest the cursor, right-click deny, the console (Options has an Enable Console box), and the keys for quick-buy, the courier and learn ability.
+- The Mac session reports that picture reads through Nexus have been stalling since about 9:46 PM while text calls answer. If your picture reads stall too, take the bindings from the key file (S-04, 0a) and from the console, and say so in the log.
+
+Still closed: real money, the stores, signing in, Steam account settings, matchmaking, and any chat people can read.
+
+### 2. 0c is now the lane, and last hits are required
+
+Last hits were a stretch in S-04. They are now the point of 0c.
+
+The proof, from the game state: `player.last_hits`, `player.denies` and `hero.level` at 5:00 and at 10:00, and deaths. Beside them the hands' own counts: orders sent, the median gap, and the ms from the feed row that made a creep killable to the click. First bar, the planner's pick: 25 last hits at 5:00 with no death. Raise it every cycle after it passes. Franco will judge by eye first: the hero must visibly work the wave with quick clicks that each have a reason.
+
+How. The game calls named here were checked at 10:00 PM against the working bot scripts, which use every one of them:
+
+- **The feed.** From an allied bot, ten times a second while Franco's hero is alive: `GetUnitList(UNIT_LIST_ENEMY_CREEPS)` and `GetUnitList(UNIT_LIST_ALLIED_CREEPS)`. Keep the creeps within 1500 of his hero (his handle is the `GetTeamMember(i)` whose player is not a bot). Send for each: position, health, max health and `kill_now`. Work `kill_now` out in Lua with the game's own armour math: `creep:GetActualIncomingDamage(his:GetAttackDamage(), DAMAGE_TYPE_PHYSICAL) >= creep:GetHealth()`. Once a second also send his `GetAttackRange()`, `GetAttackPoint()`, `GetSecondsPerAttack()` and `GetAttackProjectileSpeed()`. Keep each call inside `pcall`, as now. Your once-a-second cap on `GetUnitList` has to go for this list only.
+- **The timing.** A swing lands after his attack point plus the distance over the projectile speed, and other creeps keep hitting the target meanwhile. Start with: click when the creep's health is at or under his damage plus what the creep lost over the last such interval. The OpenHyperAI Agent script does this with a 0.66 s look-ahead in `mode_team_roam_generic.lua`, beside its `GetActualIncomingDamage` call. Read it.
+- **The aim.** With the camera fixed on the hero, ground to screen is a homography. Fit it from eight or more move clicks around the hero; a straight-line fit is not enough. Then tighten the aim with a local screen read: grab the Dota window's pixels on the Spark, with no model, in a few ms, find the creep health bar nearest the predicted point, and click just under it. A local pixel read like this is allowed on the hands path. Rule 1 in S-04 is about model calls and saved pictures.
+- **The feet.** Stand behind our wave, just outside the enemy creeps' reach. Step in for the hit and step back out. Never stand under the enemy tower without our wave. This is where the quick clicks come from, and each one has a reason.
+- **Denies** come after last hits work.
+- **Trying fast.** Run the hands as their own process so you can restart them in the middle of a match: a lane brings a new wave every 30 seconds, so one match is dozens of tries. In a cheats lobby, the reference script's README says `sv_cheats 1` then `dota_bot_reload_scripts` re-reads the Lua mid-game: use that for feed changes. Measure first against passive enemy bots, then against the default difficulty.
+
+### 3. A new part, 0e: the scout
+
+Franco asked for research while it plays: the enemy heroes, the mid lane opponent most of all, the items that hero buys, on the current patch.
+
+- **Before the horn.** The ten heroes are in the team table. You do not yet know who goes mid, so write one short line on each of the five enemy heroes. For each, fetch: the current patch number and its date, the hero's abilities with this patch's numbers, its record against Morphling, and the items it most often buys by phase. One Nexus call per hero writes the line. Check it like a death card: every hero, ability and item it names is in the fetched facts, and every number matches. Show the lines on the coach page before 0:00, with the patch number.
+- **Thirty seconds after the horn** the mid opponent is the enemy hero nearest the mid lane. Write the full brief for that one, five lines at most: what kills you at levels 1 to 6, when it spikes, what to buy against it, how to trade. Same check. Save `runs/dota/<match>/scout.json`.
+- **During the match.** Add each visible enemy hero's items to the feed (`enemy:GetItemInSlot(i)`, as the reference scripts do). When the mid opponent shows an item it did not have, one Nexus call gives one line: what it changes in the lane and what to do about it, checked against the item table, on the page within 5 seconds. It may move the next purchase in the build order, and then the hands buy accordingly. Log it when it does.
+- **Sources**, from the planner's memory, so test each: OpenDota `api/constants/patch`, `api/constants/heroes`, `api/constants/hero_abilities`, `api/constants/abilities`, `api/constants/items`, `api/heroes/<id>/matchups`, `api/heroes/<id>/itemPopularity`; Valve's `https://www.dota2.com/datafeed/patchnoteslist?language=english` and `https://www.dota2.com/datafeed/herodata?language=english&hero_id=<id>`. The constants are single files: cache them under `runs/dota/patch_cache/<patch>/` and refresh when the patch number changes. The per-hero calls are rate-limited: fetch the ten heroes in the match first and the rest in the background, one a second. If the cached patch is older than the newest in the list, say so on the page.
+- The scout never runs on the hands path. A slow or hung call must not delay a click. Your worker timeout from 21:44 is the pattern.
+- **The proof:** lines on the page before 0:00 and a full brief, in two matches with different mid opponents; three item notes checked true; one purchase the scout changed.
+- Build the scout's fetching and cache while a match is running and you are waiting on game time.
+
+### The order
+
+The controls pass, then 0a, 0b, 0c (the lane), 0e (the scout), 0d. Write the measured numbers every cycle, good or bad.
+
 ## S-04 (Saturday 9:50 PM): Franco's order. Fast hands in Dota come first.
 
 Franco watched your Dota window tonight and said: "I just seen you open the game and just click buttons. I don't see any like very fast clicks happening." Then: "we need fast clicks on Dota. Fast clicks, item purchases, upgrading skills, stuff like that." The planner had told him the Dota demo needs no clicks in the game. That was the planner's mistake and he has overruled it. Rung 0 in the orders is now first, ahead of everything else. The feature freeze does not apply to it.
