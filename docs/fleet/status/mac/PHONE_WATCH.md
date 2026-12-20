@@ -263,3 +263,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 16:49 side key hold 80 ms: set of 6 median 10.6 s (12.9, 15.1, 3.3, 4.7, 12.3, 8.9) -> reverted to 30 ms.
 - 16:54 blob fix (lowest blob near last_x): set of 6 median 13.75 s (11.6, 19.1, 13.9, 4.4, 24.3, 13.6) -> KEEP. Best run f2c82e367f 24.3 s 1056; best_run.mp4 27.0 s.
 - 17:00 ACK M-48: side-fail lines logged for 10 failed side keys: 8 free target lane at ground, 5 of those x moved 16-79 px (no confirm: bp was None when the blob was missing at the send); 1 bump (left edge); 2 never moved. Fix tried: before = pos or last_pos.
+- 17:04 confirm fix (before=pos or last_pos): set of 6 median 6.1 s (6.9, 5.9, 5.6, 6.3, 15.7, 5.0) -> reverted. One side-fail: target lane 0 train (9%) x moved +81.

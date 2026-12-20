@@ -1112,7 +1112,7 @@ def main() -> int:
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": None,
                                "lane": lane, "ttc": None}
                     obstacles.append(pending)
-                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos if pos is not None else last_pos,
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
                                      "why": f"decide: {why_dec}", "y_swipe": None, "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="decide side", verdict="allow", rule=f"lane {lane} -> {sl} ({action}): {why_dec}")
@@ -1132,7 +1132,7 @@ def main() -> int:
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": oy,
                                "lane": lane, "ttc": None}
                     obstacles.append(pending)
-                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos if pos is not None else last_pos,
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
                                      "why": f"decide: {why_dec}", "y_swipe": oy, "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="decide jump/roll", verdict="allow", rule=f"lane {lane}: {why_dec}")
