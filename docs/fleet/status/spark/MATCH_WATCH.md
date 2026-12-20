@@ -381,3 +381,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 11:29 — clip_1 verified (K/D/A 2/1/0 at 93 s, death 14:36 of 9156417103 — not one of the 8 cards). Clips 1 of 8 card deaths. Next: 9156174496 death 13:27.
 
 - 2026-12-20 11:34 — ACK S-71: client clock ~3:41 ahead of stat clock; death_cards.json 9 cards; franco_deaths_review.mp4 built (9 cards + clip_1 trimmed 71 s + patterns + closing, 4:07); window-only recording next; on History page.
+
+- 2026-12-20 11:41 — 9156174496 replay open, timeline at 15:48 shows D=2 (card 8 death ~17:08 client); scanning for the D 1->2 jump to record clip 2.
