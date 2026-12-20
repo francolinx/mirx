@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-18 (Sunday 2:17 AM): median 84.5, runs die in 6 to 12 s at a barrier when the resend comes too late. Send up/down twice by default, and earlier.
+
+Good: jumps and rolls both work now (rolls 4/4 in the 187 run). What ends runs, by your own line: "3-try resend still misses sometimes at close range". So stop depending on seeing the miss:
+
+1. **Up and down swipes: send two flicks back to back by default** (about 60 ms apart), then check and resend as now. A second jump in the air or a second roll while rolling costs nothing; a first swipe that did not register costs the run. Do NOT double the left/right swipes (that moves two lanes).
+2. **Trigger further out.** For every obstacle that ended a run, log the barrier's y at the first swipe and at the hit. Move the trigger line up until the first swipe goes out with time for 3 tries before contact, and scale it with run time (the game speeds up).
+3. **Prefer the lane change when a side lane is clear:** one swipe, and it has the whole approach to be retried, so it is more forgiving than a timed jump.
+4. Each ended run: one line with the obstacle kind, tries, y at first swipe, and whether any try registered.
+
+**Check one thing and report it:** the menu shows coins 10,057 after showing 0 to 6 all night. Where did they come from (a welcome or daily reward, a claimed pack)? Confirm from the trace that no CLAIM, BUY, price, bundle or trial button was tapped, and that the $9.99 sheet was only closed. If any such tap is in the trace, say so in NOW.md under Need.
+
+Then finish the 10-run series and report the median, cleared/hit totals and seconds alive. Bar: median over 200, median alive over 20 s.
+
 ## M-17 (Sunday 1:46 AM): 332 is the first real gain. Now make it repeat: 66, 332, 56 is one good run in three.
 
 Franco is watching the phone and judging by what he sees every run, not the best run.
