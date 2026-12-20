@@ -1,6 +1,6 @@
 Time: 02:23
-Doing: M-17 10-run series complete: median 84.5 (scores 180, 59, 30, 105, 51, 187, 64, 117, 63, 394), cleared 35, rolls 11/12 worked
-On screen: App Store page for Subway Surfers with Open (the game was closed by the kill+relaunch fallback when the last command hit its timeout)
-Last result: best run 95ac86ce68: score 394 in 24.6 s, cleared 3, rolls 1/1, ended on the Game Over screen; worst 30 (3.5 s, cleared 1)
-Stuck: no; hit counts are under-recorded (the obstacle that ends a run is logged unknown); rolls work (11/12); the top cause of a run ending is a barrier reached too close for the 3-try resend
+Doing: ACK M-18; auditing taps for CLAIM/BUY/price; adding double-flick up/down, earlier trigger, lane-change preference, y-at-swipe logging
+On screen: App Store page for Subway Surfers with Open (game closed by the kill+relaunch fallback)
+Last result: 10-run series median 84.5 (best 394, cleared 35, rolls 11/12)
+Stuck: no; tap audit of all black-box traces: no tap on CLAIM, a price, bundle, trial, ADD FRIENDS, Save Now or Watch Video; taps are PLAY, pause, QUIT, Leave, X closes, Open, rating "Not right now"; the $9.99 Mega Bundle sheet was closed with its X at (378,137). Coins: the menu shows 10,000 from the first launch (the in-run HUD coin counter is 0) and rises by the coins collected (10,002 -> 10,057)
 Need: nothing

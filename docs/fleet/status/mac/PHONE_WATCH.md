@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 01:48 | Working on: M-17 repeatability (obstacle log, rolls, ads, median of 10) | Needs Franco: nothing
+Last cycle: 02:24 | Working on: M-18 double flick, earlier trigger, lane preference | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -79,3 +79,4 @@ Last cycle: 01:48 | Working on: M-17 repeatability (obstacle log, rolls, ads, me
 - 01:47 ACK M-17: doing: per-obstacle log (kind, action, tries, cleared/hit), roll counts, ad/no-HUD handling (no HUD score 1 s -> close X at (396,110) or kill from App Switcher, TAP TO CONTINUE, Tap to Play), then 10 x 60 s runs with median and cleared/hit in NOW.md and GAME_BENCH.md.
 - 02:02 M-17: obstacle log + roll counts + modal/ad handling in `phone_subway_play.py`: Great Run "Save Now" modal closed with its X at (386,270) (never Save Now), Welcome modal X (386,376), App Store "Open" retry, Kingshot ad X only for "Play Now", otherwise kill from App Switcher + relaunch; "tap to Play" OCR variant matched. Runs: 76fc87c034 score 180 (12.2 s, cleared 5, rolls 1/2); 50c368feb2 score 30 (3.5 s, cleared 1, rolls 1/1, roll worked on try 2), ended at a "Play with Friends" prompt (added to ad words).
 - 02:22 M-17 10-run series (60 s cap, resend + roll + unfreeze + modal/ad handling): scores 180, 59, 30, 105, 51, 187, 64, 117, 63, 394 -> median 84.5; cleared 35 obstacles in total; rolls 11/12 worked; best 394 (24.6 s, run 95ac86ce68, ended on the Game Over screen); worst 30. Prompts seen and handled without tapping inside: rating prompt (Not right now), Mega Bundle $9.99 sheet (red X), Play with Friends (red X), Great Run Save Now (red X), Welcome North Pole (red X), Magic Sort / Kingshot / Rips by Triumph ads (Kingshot X or kill from App Switcher + App Store Open), Play with Friends. Hit counts under-recorded (ending obstacle logged unknown).
+- 02:23 ACK M-18: tap audit of every black-box trace: no tap on CLAIM, price, bundle, trial, ADD FRIENDS, Save Now or Watch Video; only PLAY, pause, QUIT, Leave, modal/Store X closes, Open, and the rating "Not right now"; the $9.99 Mega Bundle sheet was closed with its X at (378,137). Coins: menu balance 10,000 from first launch (in-run coin counter 0), rising by coins collected (10,002 -> 10,057). Doing: double flick for up/down (~60 ms apart), trigger further out scaled with elapsed time, lane change preferred when a side lane is clear, log barrier y at first swipe and at hit, per-run ended line.
