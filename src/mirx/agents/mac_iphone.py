@@ -537,6 +537,11 @@ class IPhoneMirrorSession:
         else:
             self.backend.post_click(pid, w["x"] + x, w["y"] + y)
 
+    def _owned_target_wid(self) -> int | None:
+        if not self.owned:
+            self.discover()
+        return self.last_window if self.last_window in self.owned else next(iter(self.owned), None)
+
     def _owned_target(self) -> dict:
         if not self.owned:
             self.discover()
@@ -570,7 +575,7 @@ class IPhoneMirrorSession:
             raise RuntimeError(f"refused: unsupported phone key {keys!r}")
         self._send_key(kc[0], kc[1])
 
-    def _settle(self, timeout: float = 2.0, stable_s: float = 0.45) -> bytes | None:
+    def _settle(self, timeout: float = 1.5, stable_s: float = 0.3) -> bytes | None:
         """Wait for the mirrored picture to stop changing for `stable_s` seconds (so a transition
         is never taken for a settled screen); return the settled PNG."""
         self._owned_target()
@@ -647,13 +652,13 @@ class IPhoneMirrorSession:
                 return False
             keys.append(tk)
         self._press("cmd+3")
-        time.sleep(0.25)
+        time.sleep(0.12)
         for kc, flags in keys:
             self._send_key(kc, flags)
-            time.sleep(0.02)
+            time.sleep(0.015)
         self._press("return")
         time.sleep(0.35)
-        png = self._settle(1.0)
+        png = self.capture_fn(int(self._owned_target_wid() or 0)) if self._owned_target_wid() else None
         return png is not None and phone_app_proof(name, self._ocr(png))
 
     def _open_app(self, name: str) -> None:
@@ -669,14 +674,14 @@ class IPhoneMirrorSession:
         if self.last_window not in self.owned:
             self.last_window = next(iter(self.owned), None)
         self._press("home")
-        time.sleep(0.4)
+        time.sleep(0.3)
         if self._spotlight_works is not False:
             if self._spotlight_open(name, w):
                 self._spotlight_works = True
                 return
             self._spotlight_works = False          # the phone's search did nothing: use the icons
             self._press("home")
-            time.sleep(0.4)
+            time.sleep(0.3)
         png = self._settle()
         for page in range(4):
             if png is not None:
@@ -694,18 +699,18 @@ class IPhoneMirrorSession:
                     if not (0 <= x <= w["w"] and 0 <= y <= w["h"]):
                         raise RuntimeError("refused: the icon point is outside the iPhone Mirroring window")
                     self.click(x, y)
-                    time.sleep(0.35)            # let the open animation start before settling
+                    time.sleep(0.25)            # let the open animation start before settling
                     for _ in range(3):
-                        after = self._settle(1.0)
+                        after = self._settle(0.8)
                         if after is not None and phone_app_proof(name, self._ocr(after)):
                             return
-                        time.sleep(0.3)
+                        time.sleep(0.2)
             if page < 3:
                 try:
                     self.swipe(w["w"] * 0.85, w["h"] * 0.55, w["w"] * 0.15, w["h"] * 0.55)
                 except RuntimeError:
                     break
-                time.sleep(0.45)
+                time.sleep(0.3)
                 png = self._settle()
         raise RuntimeError(f"could not open {name!r}: its icon was not found on the Home Screen pages")
 

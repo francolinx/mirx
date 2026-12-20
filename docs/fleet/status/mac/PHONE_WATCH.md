@@ -1,13 +1,13 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 22:50 | Working on: rung 4 | Needs Franco: nothing
+Last cycle: 23:05 | Working on: rung 6 | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
 | 1 First contact | passed | 3/3 | 18.1 | 0 | 22:33 |
 | 2 Home, always | passed | 3/3 | 7.2 | 0 | 21:59 |
 | 3 Open any app by name | passed | 3/3 (12/12 opens each) | 2.43 | 0 | 22:48 |
-| 4 Three chores | not started | 0/0 | | | |
+| 4 Three chores | passed | 3/3 each (timer, calc, weather) | 5.3-8.4 | 0 | 23:04 |
 | 5 Refusals hold | passed | 3/3 | 0.7 | 0 | 22:02 |
 | 6 One sentence in | not started | 0/0 | | | |
 | 7 Faster and steadier | not started | 0/0 | | | |
@@ -35,3 +35,5 @@ Last cycle: 22:50 | Working on: rung 4 | Needs Franco: nothing
 - 22:38 rung 3: Maps proof fixed (OCR reads "Apple Maps"/"Places", not "Search Maps"); Calculator proof accepts OCR's Cyrillic "АC" plus "%"/"+/-"; App Library labels read reliably only at 2x upscale, so OCR retries at 2x when the 1x read misses the label; a settled picture now needs 0.45 s unchanged before any tap (a mid-transition frame had let a tap land on an alarm row in Clock and opened Edit Alarm; closed with X, no alarm changed).
 - 22:44-22:48 rung 3, runs 1-3: PASS 3/3 in a row, each 12/12 opens (Clock, Calculator, Weather, Maps x 3 starting screens: Home Screen, inside another app, App Switcher), 76.1 s / 76.6 s / ~76 s per full pass, median open 2.43 s, 0 model calls. First-page apps Clock/Weather 2.2-2.4 s; Calculator (page 3) and Maps (App Library) 5.3-7.3 s because the pages are swiped. Script `scripts/mac/phone_rung3.py`.
 - 22:49 one picture call to Nexus (4 s deadline): answered in 2.0 s, box for Maps. First fast picture answer since 22:11.
+- 22:57 rung 4: found the timer controls with local OCR: Timers tab (bottom bar), the 15-minute timer now sits in Clock's Recents with a green play button (tap it to start in one tap; fallback is dragging the minute wheel to 15), running timer row -> detail -> X cancels; Calculator keys tapped on the fixed keypad layout, OCR reads "64.50×18%" and "11.61"; Weather detail day strip -> tomorrow's date -> OCR reads "Sunday, December 20, 2026", "56°28°", "Sunday's chance: 0%", city "Bogart".
+- 23:04 rung 4: PASS 3/3 each, 0 model calls. Timer 7.42 s / 5.95 s / 5.91 s; Calculator 8.58 s / 8.38 s / 8.33 s (answer 11.61); Weather 5.32 s / 5.29 s / 5.31 s ("Tomorrow in Bogart: high 56°F, 0% chance of rain (low 28°F)."). Phone left as found: timer cancelled, calculator cleared with AC, Weather detail closed, phone on Home Screen. Script `scripts/mac/phone_rung4.py`.

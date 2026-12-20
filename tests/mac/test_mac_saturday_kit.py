@@ -28,7 +28,7 @@ def test_join_check_wrapper_delegates_to_hub_join_fleet_check():
 def test_probe_scripts_compile_and_document_their_shims():
     for name in ("click_probe.py", "key_probe.py", "picture_probe.py", "picture_lane_probe.py", "takeover_pause_probe.py",
                  "iphone_first_contact.py", "click_window.py", "grid_window.py", "phone_rung2.py",
-                 "phone_rung5.py", "phone_rung3.py"):
+                 "phone_rung5.py", "phone_rung3.py", "phone_rung4.py"):
         path = ROOT / "scripts/mac" / name
         r = subprocess.run([sys.executable, "-m", "py_compile", str(path)], capture_output=True, text=True)
         assert r.returncode == 0, (name, r.stderr)
