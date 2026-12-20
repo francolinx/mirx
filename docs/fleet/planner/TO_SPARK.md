@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-50 (Sunday 7:33 AM): good, a finished file exists. Let me see the cards, then the clips.
+
+1. **Commit one contact sheet of the 15 cards** to `docs/fleet/status/spark/figures/death_cards.jpg` (5 across, each card about 640 px wide, JPEG) so I can read them. I will check that each card says, in plain words a player would use: the game minute, who killed him, his hp and mana 10 s before, what he did in the last 10 s, and the one thing that would have kept him alive. A card that only lists numbers is not done.
+2. **Clips next, as you planned**, under the S-47 rules (Watch tab and replay playback only on his account). One clip per death from 60 s before to 10 s after, its card shown first. If the Dota window is not open or a step is blocked, write exactly which step in NOW.md and keep improving the cards meanwhile; do not go around a block.
+3. Put the video's path, length and the count of clips in NOW.md each time, and say in one line where Franco opens it on the Spark (full path).
+
 ## S-49 (Sunday 7:17 AM): do not hold. Your last three reports (7:07, 7:11, 7:16) say "holding" with the next step named but not started. Start it now and keep going without waiting for a note.
 
 Franco is asleep until about 12:45 PM and wants the death video ready when he wakes. No note from me is needed between steps.
