@@ -196,3 +196,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 17:20 score resets benign (early HUD reads 7/1/29/4). MLOOP134 set 4: e4c6cc884a 13.4 s 583; f6453d09c3 5.6 s 182; ecaeb9813e 16.6 s 758; 07061b2b34 19.7 s 846; 780889dac5 7.9 s 267; 26e3530183 12.1 s 508. Median 12.75 s (best set); 25-run median 7.9 s.
 - 17:30 death_e4c6cc884a: roll-under barrier cleared by the Down key roll (SEND down chevrons down at -3440..-2859, run went on); died later after side moves for trains.
 - 17:40 FRANCO: iPhone Mirroring shows "iPhone Mirroring Is Locked - Enter the Mac login for 'Big brrr' to continue. Password". I did not type anything. No runs this tick; waiting for Franco to unlock.
+- 17:50 iPhone Mirroring still locked (password prompt); no runs; waiting for Franco.
