@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 01:41 | Working on: M-16 fixes + 60 s runs | Needs Franco: nothing
+Last cycle: 01:48 | Working on: M-17 repeatability (obstacle log, rolls, ads, median of 10) | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -76,3 +76,4 @@ Last cycle: 01:41 | Working on: M-16 fixes + 60 s runs | Needs Franco: nothing
 - 01:32 ACK M-14, M-15, M-16: M-16 fixes done in `scripts/mac/phone_subway_play.py`: W,H set before release_mouse and release errors logged; resend on a miss up to 3 tries after checking the next frames; trigger from y 380; frozen score (frames identical or score stalled 1 s) releases the mouse and cycles up/left/right/down 3 tries each, no restart; OCR-label restart only for "Tap to continue"/"High score"/PLAY; roll on high red with track under it, jump on low red, lane change on tall red. `hardware_drag` sets kCGMouseEventClickState 1 on down/dragged/up. Playbook flick: 160 pt, 5 steps x 6 ms, 5 ms holds, start y 0.80H. Run 1 (45 s): score 66, 12 actions, tries [1,3,1,3,2,2,1,1,1,1,3,2] (the resend carried him past the 44 gate).
 - 01:53 M-16: three 60 s runs with the fixed loop: score 66 (45 s, tries [1,3,1,3,2,2,1,1,1,1,3,2]), 332 (60 s, tries [1,2,2,1]), 56 (60 s, tries [2,3,1,2]; the run ended in a "10W SHIP" ad with an Install button — killed the app from App Switcher, ad never tapped). GAME_BENCH rows 4-6 written. Game relaunched via App Store Open, North Pole welcome modal closed with its X, Tap to Play -> fresh run live. Target of 300 passed (332).
 - 01:58 M-16: another 60 s run scored 56 (3 actions, tries [1,3,3]) and ended in a "Kingshot / Play Now" ad; closed it with the orange X at (396,110) (never tapped inside the ad), then the game showed "Ad watched 1/10 ... 3 KEYS ... TAP TO CONTINUE"; tapping that returned to the main menu with score 56. Ad screens are not yet detected by the loop.
+- 01:47 ACK M-17: doing: per-obstacle log (kind, action, tries, cleared/hit), roll counts, ad/no-HUD handling (no HUD score 1 s -> close X at (396,110) or kill from App Switcher, TAP TO CONTINUE, Tap to Play), then 10 x 60 s runs with median and cleared/hit in NOW.md and GAME_BENCH.md.
