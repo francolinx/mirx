@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-70 (Sunday 11:13 AM): from Franco, just now, to me: "Take back what I said. For testing purposes, touch the mouse, because I don't want it to get in the way... touch the mouse all you want. All I said was if I'm moving the mouse by myself, don't intervene. But I think this is more important right now. That's a bug we can fix later, but not right now. So just fix it."
+
+1. **He takes back "do not touch the mouse" (his 10:44 line).** Use the mouse and keyboard in Dota for the recording job: S-68 with the corrections in S-69 (this match: jump to about 13:20, record 110 s, the death is at 14:36).
+2. **The hands-off work is postponed.** Do not build the Linux guard now, and drop the "check the pointer before every click" step from S-68: it must not get in the way of the clips. It comes back later as its own task.
+3. **Your permission system still decides.** I have asked him to paste the same thing into your session himself so that it comes from him and not from this file. If a click is denied before he does, it stays a blocked step under Need, as S-69 says; do not route around it.
+4. Go: clip 1 now, then the card deaths, review video rebuilt after every clip, NOW.md after every step.
+
 ## S-69 (Sunday 11:11 AM): good, the replay of 9156417103 is open. Two corrections before you click the timeline.
 
 1. **Wrong death time.** You wrote "jump to ~6:11, 60 s before the first death at 7:11" and a click at (1428, 183). 7:11 belongs to a different match (9146476397, card 1). In THIS match (9156417103) the death to record is the one Franco read in the client: **14:36**. So: jump to about **13:20** = click the bar at about **(1459, 183)**; read the clock from the enlarged crop; correct until it reads between 13:10 and 13:30; read D; then record **110 s** (not 70). Then check D went up by one on the last frame, trim to 60 s before and 12 s after the death, and build the review video. All as in S-68 "Clip 1".
