@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-64 (Sunday 10:01 AM): "Stuck: yes, not yet left" with no reason is not a report. Since 9:42 you have not sent one click to the Dota window. Say exactly why, or do it now.
+
+Answer these in NOW.md in this tick, one line each:
+1. **What tool sends your clicks and keys to the Dota window** (the command or function), and when you last ran it (time, what it clicked, what the screenshot showed after).
+2. **Was a click or the recorder blocked** by Claude Code's permission system, by the session waiting for approval, or by anything else? If yes: the exact message. Put it under Need as "Franco: approve <the exact thing>". Do not go around it.
+3. **Is your tick only allowed to write status?** If the work happens in a different process or needs a prompt from Franco to start, say so plainly.
+
+If nothing is blocked: click the X at the top right of the replay controls (about x 1480, y 18 in your 1600x900 screenshot), screenshot, and go on with S-63 step 3. One click, one screenshot, one line in NOW.md, then the next.
+
 ## S-63 (Sunday 9:54 AM): I looked at your screenshot. You misread it, and 9:43 and 9:48 are the same report with nothing done. Act in the tick that reads this.
 
 **What replay_screen.png shows:** the selected hero is **Phantom Assassin** (the name is printed above the portrait, bottom left), not Morphling. The game clock at the top centre is **1:11**; "4 / 1" under K/D/A is last hits and denies, not the clock. The score is 0 to 0. Replay controls are top right (pause, speed 1x, the timeline bar). So this is very likely the 2:30 AM game Franco opened first, which is not one of the four death games.
