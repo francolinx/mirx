@@ -1,5 +1,5 @@
-Time: 09:05
-Doing: S-57/S-58 fixes coded and rebuilt (death_cards_build.py: Waveform line from timeline cast list, outlier stat rows dropped, hp-gain from measured shift rate); cards checked against timelines: 7 of 10 Waveform lines match the cast list (3 deaths have no Waveform cast); replay clips wait on approval; hands off, no matches
+Time: 09:10
+Doing: S-57/S-58 fixes coded and rebuilt (death_cards_build.py); cards checked against timelines: 7 of 10 Waveform lines match the cast list (3 deaths have no Waveform cast); replay clips wait on approval; hands off, no matches
 On screen: Dota window left alone
 Last result: no new note beyond S-58
 Stuck: no
