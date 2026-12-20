@@ -150,3 +150,4 @@
 - 2026-12-19 19:48 — cycle: 10x run 21: 451/451, 19/19 valid, 0 fallbacks, median 1,274 ms, 3 intents. 21 cycles this session, all 0 fallbacks.
 - 2026-12-19 19:50 — cycle: 10x run 22: 451/451, 19/19 valid, 0 fallbacks, median 1,352 ms, 2 intents, 9 watcher alerts.
 - 2026-12-19 19:52 — cycle: 10x run 23: 451/451, 18/18 valid, 0 fallbacks, median 1,579 ms, 3 intents, 9 alerts; Lua fuzz seeds 314159/271828.
+- 2026-12-19 19:54 — cycle: 10x run 24: 451/451, 16/16 valid, 0 fallbacks, median 1,499 ms, 4 intents; Lua fuzz seeds 314159/271828 OK (correct invocation: lua_bridge_harness.lua src/mirx/dota <seed>).
