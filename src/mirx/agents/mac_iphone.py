@@ -249,13 +249,14 @@ def phone_app_proof(app: str, items: list[dict]) -> bool:
     low = " ".join(str(i.get("text", "")).lower() for i in items or [])
     name = (app or "").strip().lower()
     if name == "clock":
-        return any(w in low for w in ("world clock", "alarms", "stopwatch", "timers"))
+        return any(w in low for w in ("world clock", "alarms", "stopwatch", "timers", "edit alarm"))
     if name == "calculator":
-        return sum(1 for w in ("ac", "%", "÷", "×", "+", "=") if w in low) >= 2 or "calculator" in low
+        hits = sum(1 for w in ("ac", "аc", "%", "÷", "×", "+", "=", "+/-") if w in low)
+        return hits >= 2 or "calculator" in low
     if name == "weather":
         return any(w in low for w in ("conditions", "temperature", "°", "feels like", "precip"))
     if name == "maps":
-        return any(w in low for w in ("search maps", "directions", "my location"))
+        return any(w in low for w in ("apple maps", "search maps", "directions", "my location", "places"))
     return name in low
 
 
@@ -395,11 +396,11 @@ class IPhoneMirrorSession:
     def typing_enabled(self) -> bool:
         return bool(self.allow_phone_typing)
 
-    def _ocr(self, png: bytes) -> list[dict]:
+    def _ocr(self, png: bytes, scale: int = 1) -> list[dict]:
         if self.ocr_fn is not None:
             return self.ocr_fn(png)
         from . import mac_ocr as OCR
-        return OCR.ocr_items(png)
+        return OCR.ocr_items(png, scale=scale)
 
     # ---------- ownership ----------
     def discover(self) -> dict[int, dict]:
@@ -569,9 +570,9 @@ class IPhoneMirrorSession:
             raise RuntimeError(f"refused: unsupported phone key {keys!r}")
         self._send_key(kc[0], kc[1])
 
-    def _settle(self, timeout: float = 1.5) -> bytes | None:
-        """Wait for the mirrored picture to stop changing; return the settled PNG."""
-        from .frames import frame_distance, grey_grid
+    def _settle(self, timeout: float = 2.0, stable_s: float = 0.45) -> bytes | None:
+        """Wait for the mirrored picture to stop changing for `stable_s` seconds (so a transition
+        is never taken for a settled screen); return the settled PNG."""
         self._owned_target()
         wid = self.last_window if self.last_window in self.owned else next(iter(self.owned), None)
         if wid is None:
@@ -580,17 +581,17 @@ class IPhoneMirrorSession:
         if prev is None:
             return None
         end = time.time() + timeout
+        stable_since = time.time()
         while time.time() < end:
             time.sleep(0.12)
             cur = self.capture_fn(int(wid))
             if cur is None:
                 continue
-            try:
-                if frame_distance(grey_grid(prev, 32), grey_grid(cur, 32)) < 0.005:
+            if same_screen(prev, cur, 0.005):
+                if time.time() - stable_since >= stable_s:
                     return cur
-            except Exception:  # noqa: BLE001
-                if cur == prev:
-                    return cur
+            else:
+                stable_since = time.time()
             prev = cur
         return prev
 
@@ -605,15 +606,17 @@ class IPhoneMirrorSession:
             return None
         try:
             it = OCR.find_text(self._ocr(png), target)
+            if it is None:
+                it = OCR.find_text(self._ocr(png, scale=2), target)   # small labels read better at 2x
             if it is not None:
                 cx = float(it["x"]) + float(it["w"]) / 2.0
                 cy = float(it["y"]) - 3.0 * float(it["h"])     # the icon sits right above its label
                 return cx, cy, float(size[0]), float(size[1])
         except Exception:  # noqa: BLE001 - a failed local read falls through to the picture call
             pass
-        self.locate_calls += 1
         try:
             if self.locate_fn is not None:
+                self.locate_calls += 1
                 got = self.locate_fn(png, target)
                 if not got:
                     return None
@@ -622,6 +625,7 @@ class IPhoneMirrorSession:
                 return float(got[0]), float(got[1]), float(size[0]), float(size[1])
             if self.router is None:
                 return None
+            self.locate_calls += 1
             from .screenshot import locate, point_px
             ans = locate(self.router, png, f'the app icon labeled "{target}" on the Home Screen',
                          task_id="phone open", deadline_s=4.0)
@@ -690,9 +694,12 @@ class IPhoneMirrorSession:
                     if not (0 <= x <= w["w"] and 0 <= y <= w["h"]):
                         raise RuntimeError("refused: the icon point is outside the iPhone Mirroring window")
                     self.click(x, y)
-                    after = self._settle(1.5)
-                    if after is not None and phone_app_proof(name, self._ocr(after)):
-                        return
+                    time.sleep(0.35)            # let the open animation start before settling
+                    for _ in range(3):
+                        after = self._settle(1.0)
+                        if after is not None and phone_app_proof(name, self._ocr(after)):
+                            return
+                        time.sleep(0.3)
             if page < 3:
                 try:
                     self.swipe(w["w"] * 0.85, w["h"] * 0.55, w["w"] * 0.15, w["h"] * 0.55)

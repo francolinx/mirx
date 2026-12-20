@@ -28,7 +28,7 @@ def test_join_check_wrapper_delegates_to_hub_join_fleet_check():
 def test_probe_scripts_compile_and_document_their_shims():
     for name in ("click_probe.py", "key_probe.py", "picture_probe.py", "picture_lane_probe.py", "takeover_pause_probe.py",
                  "iphone_first_contact.py", "click_window.py", "grid_window.py", "phone_rung2.py",
-                 "phone_rung5.py"):
+                 "phone_rung5.py", "phone_rung3.py"):
         path = ROOT / "scripts/mac" / name
         r = subprocess.run([sys.executable, "-m", "py_compile", str(path)], capture_output=True, text=True)
         assert r.returncode == 0, (name, r.stderr)
@@ -136,7 +136,7 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
     monkeypatch.setattr(mod, "_locate_target", lambda png, target: (100.0, 200.0, 200.0, 400.0))
     from mirx.agents import mac_ocr as OCR
     monkeypatch.setattr(OCR, "ocr_items",
-                        lambda png: ([{"text": "Conditions"}] if backend.state != "home"
+                        lambda png, scale=1: ([{"text": "Conditions"}] if backend.state != "home"
                                      else [{"text": "Clock", "x": 0.5, "y": 1.6, "w": 1.0, "h": 0.3}]))
     monkeypatch.setattr("builtins.input", lambda _prompt="": "yes")
     monkeypatch.setattr(sys, "argv", ["iphone_first_contact.py", "--allow-iphone-mirror"])

@@ -18,9 +18,11 @@ def _cg_image(png: bytes):
     return Quartz.CGImageSourceCreateImageAtIndex(src, 0, None)
 
 
-def ocr_items(png: bytes | None, *, fast: bool = False) -> list[dict]:
+def ocr_items(png: bytes | None, *, fast: bool = False, scale: int = 1) -> list[dict]:
     """Read the text in a PNG. Returns a list of {"text", "x", "y", "w", "h", "conf"} in picture
-    pixels with the origin at the top-left. Empty list when Vision is unavailable or reads nothing."""
+    pixels with the origin at the top-left. Empty list when Vision is unavailable or reads nothing.
+    `scale` > 1 upscales the picture before reading (small labels such as App Library icons read
+    better at 2x); the boxes are returned in the original picture's pixels."""
     if not png:
         return []
     try:
@@ -29,7 +31,13 @@ def ocr_items(png: bytes | None, *, fast: bool = False) -> list[dict]:
         return []
     try:
         from PIL import Image
-        w, h = Image.open(BytesIO(png)).size
+        im = Image.open(BytesIO(png))
+        w, h = im.size
+        if scale and int(scale) > 1:
+            k = int(scale)
+            buf = BytesIO()
+            im.resize((w * k, h * k), Image.LANCZOS).save(buf, "PNG")
+            png = buf.getvalue()
         cg = _cg_image(png)
         if cg is None:
             return []
@@ -51,10 +59,13 @@ def ocr_items(png: bytes | None, *, fast: bool = False) -> list[dict]:
             if not text:
                 continue
             bb = obs.boundingBox()
+            k = max(1, int(scale or 1))
             x = float(bb.origin.x) * w
             bw = float(bb.size.width) * w
             bh = float(bb.size.height) * h
             y = (1.0 - float(bb.origin.y) - float(bb.size.height)) * h
+            if k > 1:                                  # Vision ran on the k-times larger picture
+                x, bw, bh, y = x / k, bw / k, bh / k, y / k
             out.append({"text": text, "x": x, "y": y, "w": bw, "h": bh,
                         "conf": float(cands[0].confidence())})
         return out

@@ -1,12 +1,12 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 22:35 | Working on: rung 3 | Needs Franco: nothing
+Last cycle: 22:50 | Working on: rung 4 | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
 | 1 First contact | passed | 3/3 | 18.1 | 0 | 22:33 |
 | 2 Home, always | passed | 3/3 | 7.2 | 0 | 21:59 |
-| 3 Open any app by name | not started | 0/0 | | | |
+| 3 Open any app by name | passed | 3/3 (12/12 opens each) | 2.43 | 0 | 22:48 |
 | 4 Three chores | not started | 0/0 | | | |
 | 5 Refusals hold | passed | 3/3 | 0.7 | 0 | 22:02 |
 | 6 One sentence in | not started | 0/0 | | | |
@@ -32,3 +32,6 @@ Last cycle: 22:35 | Working on: rung 3 | Needs Franco: nothing
 - 22:30 rung 1 debug: vertical mouse drags do not scroll iPhone Mirroring lists (Weather, Clock Alarms). A scroll-wheel event at the window does (Weather scrolled to Hourly Forecast in 0.26 s). Added `PyObjCBackend.hardware_scroll` and `scroll` uses it; test `test_scroll_uses_the_scroll_wheel_when_the_backend_has_it`.
 - 22:32 rung 1, runs 1-3: PASS 3/3 in a row, 18.0 s / 18.0 s / 18.1 s, 0 model calls (OCR only). Five taps 5/5 median 381 ms; press home matches; open Weather 3/3; swipe moves Weather list in 338 ms; takeover PASS; Wallet refused.
 - 22:35 picture stall written up in `docs/fleet/status/mac/NEXUS_PICTURE_STALL.md`.
+- 22:38 rung 3: Maps proof fixed (OCR reads "Apple Maps"/"Places", not "Search Maps"); Calculator proof accepts OCR's Cyrillic "АC" plus "%"/"+/-"; App Library labels read reliably only at 2x upscale, so OCR retries at 2x when the 1x read misses the label; a settled picture now needs 0.45 s unchanged before any tap (a mid-transition frame had let a tap land on an alarm row in Clock and opened Edit Alarm; closed with X, no alarm changed).
+- 22:44-22:48 rung 3, runs 1-3: PASS 3/3 in a row, each 12/12 opens (Clock, Calculator, Weather, Maps x 3 starting screens: Home Screen, inside another app, App Switcher), 76.1 s / 76.6 s / ~76 s per full pass, median open 2.43 s, 0 model calls. First-page apps Clock/Weather 2.2-2.4 s; Calculator (page 3) and Maps (App Library) 5.3-7.3 s because the pages are swiped. Script `scripts/mac/phone_rung3.py`.
+- 22:49 one picture call to Nexus (4 s deadline): answered in 2.0 s, box for Maps. First fast picture answer since 22:11.

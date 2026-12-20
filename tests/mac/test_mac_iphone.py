@@ -297,3 +297,13 @@ def test_phone_screen_state_names_banner_in_use_disconnected_and_dimmed():
     s, backend, calls = session(obs={"app": "iPhone", "elements": {}, "text": "iPhone in Use"})
     obs = s.observe()
     assert obs["state"] == "iphone_in_use" and "iPhone is in use" in obs["text"]
+
+
+def test_phone_app_proof_reads_each_allowed_apps_own_screen():
+    assert I.phone_app_proof("Clock", [{"text": "Alarms"}, {"text": "Other"}])
+    assert I.phone_app_proof("Calculator", [{"text": "AC"}, {"text": "%"}, {"text": "="}])
+    assert I.phone_app_proof("Calculator", [{"text": "\u0410C"}, {"text": "%"}, {"text": "+/-"}])
+    assert I.phone_app_proof("Weather", [{"text": "Conditions"}, {"text": "35°"}])
+    assert I.phone_app_proof("Maps", [{"text": "Apple Maps"}, {"text": "Places"}])
+    home = [{"text": "Settings"}, {"text": "Clock"}, {"text": "Weather"}, {"text": "Photos"}]
+    assert not any(I.phone_app_proof(a, home) for a in ("Clock", "Calculator", "Weather", "Maps"))
