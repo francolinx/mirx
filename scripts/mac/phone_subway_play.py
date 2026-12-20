@@ -222,6 +222,19 @@ def main() -> int:
             time.sleep(0.9)
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
+        if re.search(r"\$\d+\.\d\d", texts):
+            # a purchase sheet / bundle offer: close it with its X, never tap the price
+            mx = modal_x(cap())
+            if mx is not None:
+                session.click(mx[0], mx[1])
+                time.sleep(0.9)
+                items = OCR.ocr_items(cap())
+                texts = " | ".join(it["text"] for it in items).lower()
+        nr = _find(items, r"not right now")
+        if nr is not None and ("rate" in texts or "love the game" in texts):
+            _tap_item(nr, 0.9)                   # decline the rating prompt; never tap Sure!
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
         if any(k in texts for k in ("great run", "save now", "welcome to", "play with friends")):
             mx = modal_x(cap())
             if mx is not None:
