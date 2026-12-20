@@ -951,6 +951,14 @@ def main() -> int:
                                  box=[lane_count, est], note=f"blob x {pos[0]:.0f} lane {lane_count} -> {est}")
                         lane_count = est
                 action, why_dec = SD.decide(im, t_frame - t_start, dec_state)
+                if why_dec.startswith("boxed in") and (not hasattr(SD.decide, "_last_box") or t_frame - SD.decide._last_box > 0.5):
+                    SD.decide._last_box = t_frame
+                    try:
+                        bd = frames_dir / "boxed"
+                        bd.mkdir(parents=True, exist_ok=True)
+                        im.save(bd / f"{bb.run_id}_{int(t_frame - t_start):03d}.png")
+                    except Exception:  # noqa: BLE001
+                        pass
                 if not hasattr(SD.decide, "_last_log") or t_frame - SD.decide._last_log > 0.4:
                     SD.decide._last_log = t_frame
                     bb.write("look", want="decide", how="local_text", found=(action != "none"),

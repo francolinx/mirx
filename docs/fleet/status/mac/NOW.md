@@ -1,6 +1,6 @@
-Time: 10:30
-Doing: checked the two 0-action runs: both died with the same reason, "train ahead 0.8 s, no free side lane {left: closed, right: closed}" (4d3a81d655 at 27299-28133 ms; 165d45bf0f at 17607-18433 ms after a lane_resync blob x 205 lane 2 -> 1). The train is only detected at 0.8 s and both sides are closed by parked trains, so under M-38 rule 2 nothing is sent. 2a5dc4db80: right (free run 220) then "chevrons up/bar (height rule), bottom 593" -> up landed yes, then hit
-On screen: Subway Surfers after run 2a5dc4db80 (Continue? -> menu)
-Last result: last 6 runs median 6.3 s (d5fcba038e 8.0, 4d3a81d655 6.3, 0780bddd59 9.2, 3baebacedb 6.3, 165d45bf0f 4.0, 2a5dc4db80 4.3)
-Stuck: no; the 0-action runs are the rule working as written (train seen at 0.8 s, both sides closed); next: try acting on a head-on train earlier than 0.8 s when both sides are closed (e.g. move into a side lane that is open beside him even if its free run is short) - that is a rule change to report to the planner; else keep running sets of 6
+Time: 10:40
+Doing: M-39 loosened rule (train seen at 1.2 s; side closed only when its ground at y 600..700 is under 30%; among open sides take the longer free run, however short; both closed -> "boxed in" logged with a frame in runs/subway/boxed/). Replay 5/5 PASS (side-case expectations relaxed: first side action RIGHT, RIGHT in window). 6 runs: median alive 8.85 s, median score 325.5, fps 26.6-28.2, unfreezes 0
+On screen: Subway Surfers after run 3b6d04a210 (Continue? -> menu)
+Last result: 6 runs: ecf5638edf 5.7 s 189 (4 actions, cleared 3, hit 1, death left x1 landed no); a9f47c41f9 9.6 s 384 (5 actions, cleared 4, hit 1, low barrier up x1 landed no); 6a0fcbb455 16.2 s 642 (13 actions, cleared 10, hit 3, death left x1 landed yes); e6d35f6984 6.7 s 242 (5 actions, cleared 5, hit 0); 84b1938d7d 9.1 s 329 (7 actions, cleared 6, hit 1, left x1 landed no); 3b6d04a210 8.6 s 322 (3 actions, cleared 3, hit 0, rolls 0/1)
+Stuck: no; version table: MLOOP96 lane geometry follows camera: median 10.1 s, best 21.6 s (819); MLOOP97 M-38 side rules: 6.65 s; MLOOP99 band 380..520: 6.6 s; MLOOP101 lane resync: 6.3 s; MLOOP103 M-39 loosened: 8.85 s, best 16.2 s (642). Next: keep M-39; try the next idea on top (e.g. roll "down" landing 0/4 this set)
 Need: nothing
