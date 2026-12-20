@@ -51,6 +51,9 @@ HARASS_COOLDOWN = 5.0
 JUNGLE_CAMPS = {"radiant": [(-4000.0, -1500.0), (-3500.0, -2500.0), (-2500.0, -3500.0), (-1500.0, -4200.0)],
                 "dire": [(4000.0, 1500.0), (3500.0, 2500.0), (2500.0, 3500.0), (1500.0, 4200.0)]}
 JUNGLE_FROM_MIN = 7.0
+# S-41 switches: the three rules the public deaths imply, each behind its own switch (offline test only)
+SWITCHES = {"a_strength_on_first_damage": True, "b_two_enemies_no_waveform": True,
+            "c_no_creep_past_river_before_7": True}
 HIGH_HP = 0.70                # go back in above this one
 REACH_MARGIN = 150            # a creep is in reach inside attack_range + this
 STEP_BACK = 550               # how far behind himself he steps out
@@ -402,6 +405,7 @@ class Hands:
         self._hp_hist: list[tuple[float, float]] = []   # (wall time, hp_frac) for the 2 s damage read
         self._threat_until = 0.0                  # S-29 hysteresis: back to agility 2 s after a threat
         self.last_rung = "none"                   # S-33: which ladder rung fired last tick
+        self.switches = dict(SWITCHES)            # S-41 rule switches
         self.gave_up: set[str] = set()            # parts the rescue could not buy: not retried again
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
@@ -586,7 +590,8 @@ class Hands:
                        and _dist(hx, hy, c["x"], c["y"]) <= 600 for c in ((feed or {}).get("creeps") or []))
         close_enemy = any(d <= 450 for d in enemies_near)
         two_enemies = len([d for d in enemies_near if d <= 1200]) >= 2
-        threatened = (hp_frac < 0.45 or lost2 > 0.15 or under_tower or two_enemies
+        first_damage = lost2 > 0.15 and self.switches.get("a_strength_on_first_damage", True)
+        threatened = (hp_frac < 0.45 or first_damage or under_tower or two_enemies
                       or (close_enemy and not our_wave))
         if threatened:
             self._threat_until = nowt + 2.0
@@ -604,6 +609,24 @@ class Hands:
                     self.shift_mode = want
                     actions.append({"kind": "shift", "shift": want, "key": key,
                                     "hp": hhp, "enemy_d": None if enemy_dmin is None else int(enemy_dmin)})
+        # S-41 (b): two enemy heroes in range with Waveform on cooldown -> walk back to the tower
+        # instead of last-hitting
+        if self.mode == MODE_FULL and self.switches.get("b_two_enemies_no_waveform", True) \
+                and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
+            near2 = 0
+            for r in rows or []:
+                if r.get("team") == enemy_side and r.get("visible", True) and r.get("alive", True):
+                    rx, ry = r.get("x"), r.get("y")
+                    if isinstance(rx, (int, float)) and isinstance(ry, (int, float)) and _dist(hx, hy, rx, ry) <= 1200:
+                        near2 += 1
+            wf_cd = 0
+            for a in (post.get("abilities") or {}).values():
+                if isinstance(a, dict) and a.get("name") == "morphling_waveform":
+                    wf_cd = a.get("cooldown") or 0
+            if near2 >= 2 and wf_cd > 0:
+                fx, fy = FOUNTAIN.get(self.side, FOUNTAIN["radiant"])
+                self.last_rung = "leave"
+                return actions + [{"kind": "walk", "wx": fx, "wy": fy}]
         # S-28 kills (full mode): burst = Waveform + Adaptive Strike (agi) + 3 attacks at current damage
         if self.mode == MODE_FULL and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
             vis_enemies = []
