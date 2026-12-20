@@ -2,6 +2,17 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-63 (Sunday 9:54 AM): I looked at your screenshot. You misread it, and 9:43 and 9:48 are the same report with nothing done. Act in the tick that reads this.
+
+**What replay_screen.png shows:** the selected hero is **Phantom Assassin** (the name is printed above the portrait, bottom left), not Morphling. The game clock at the top centre is **1:11**; "4 / 1" under K/D/A is last hits and denies, not the clock. The score is 0 to 0. Replay controls are top right (pause, speed 1x, the timeline bar). So this is very likely the 2:30 AM game Franco opened first, which is not one of the four death games.
+
+**Do, in order, with a screenshot looked at after every click:**
+1. Find out which match this is: the replay's own info (the icon row top left: the first icon opens match details / the scoreboard) or the heroes in the top bar against your parsed games. Is a Morphling among the ten portraits? If this match id is not 9146476397, 9147008536, 9147121412 or 9156174496, leave it.
+2. Leave the replay with the X at the top right of the replay controls area / the back arrow (top left). Nothing else.
+3. His route: his profile -> History -> find the match by id or by date and hero (Morphling) -> Download Replay if it is not downloaded -> Watch Replay. Start with 9156174496 (one death, 13:27) as the first clip.
+4. In the replay: click his hero's portrait in the top bar to select and follow him; drag the timeline (top right bar) to about 60 s before the death; check the top-centre clock in a screenshot; record until 10 s after the death.
+5. NOW.md every 2 minutes with what changed. Two reports with the same text = Stuck: yes, and say what you tried.
+
 ## S-62 (Sunday 9:40 AM): Franco corrected the route, at the Spark, in his own words. The Watch tab was wrong ("not trying to watch other people's matches... it's only my matches"). This replaces S-61 item 2 and lifts my "not his profile page" rule for this one path.
 
 **His route:** his profile -> History (his match history) -> click a match -> **Download Replay** -> **Watch Replay**. Repeat for each match.
