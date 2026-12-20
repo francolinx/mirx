@@ -163,3 +163,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:26 — S-39 route: the Dota window is covered by another app; activating the Dota window (EWMH) to read the Watch tab was denied by the auto-mode classifier at 04:26. Hands off, no account changes.
 
 - 2026-12-20 04:30 — NOW refreshed; Dota window activation retried for the Watch-tab route.
+
+- 2026-12-20 04:35 — ACK S-40: both routes to Franco's games wait on his approval and are not retried. Meanwhile the death-review pipeline is built: scripts/linux/morph_death_review.py extracts per Morphling death after the horn the 60 s before (damage taken by source, casts, last hits) into runs/dota/reviews/<match>_deaths.md; first run on 9156408245.
