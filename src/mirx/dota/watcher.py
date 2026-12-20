@@ -45,6 +45,17 @@ def _dist(a, b) -> float:
     return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
 
 
+def _xy(r) -> tuple[float, float] | None:
+    """(x, y) when the row carries numeric coordinates; None otherwise (a real-game feed can lack
+    them). A missing position skips the position-based detectors instead of raising."""
+    if not isinstance(r, dict):
+        return None
+    x, y = r.get("x"), r.get("y")
+    if isinstance(x, (int, float)) and isinstance(y, (int, float)) and not isinstance(x, bool) and not isinstance(y, bool):
+        return (x, y)
+    return None
+
+
 def load_timers(path: str | Path | None = None) -> dict:
     p = Path(path) if path else TIMERS_FILE
     try:
@@ -96,15 +107,15 @@ class Watcher:
             return alerts
         if not me.get("alive", True):
             return alerts                     # P6 point 5: nothing fires while he is dead
-        pos = (me["x"], me["y"])
-        place = place_phrase(zone_name(pos[0], pos[1], side=side))
+        pos = _xy(me)
+        place = place_phrase(zone_name(pos[0], pos[1], side=side)) if pos is not None else "on the map"
         enemies = [r for r in rows if r.get("team") == enemy_side]
         allies = [r for r in rows if r.get("team") == side and r is not me]
         # 1. the enemy mid unseen for 8 seconds
         enemy_mid = next((r for r in enemies if r.get("lane") == "mid"), None)
         if enemy_mid is None and enemies and not any("lane" in r for r in enemies):
             # a real feed has no lane field: the enemy closest to the mid lane diagonal is taken as the mid
-            enemy_mid = min(enemies, key=lambda r: abs(r.get("x", 0) - r.get("y", 0)))
+            enemy_mid = min(enemies, key=lambda r: (abs(_xy(r)[0] - _xy(r)[1]) if _xy(r) else 1e9))
         if enemy_mid is not None and not enemy_mid.get("visible", True):
             unseen_s = float(enemy_mid.get("last_seen_s") or 0.0)
             if unseen_s >= MISSING_S and self._ready("missing", clock):
@@ -112,41 +123,48 @@ class Watcher:
                                "text": f"{short(enemy_mid['hero'])} missing, you are {place}"})
         # 2a. two or more enemies closing on him (distance falling over 3 s, inside 2,500)
         closing = []
-        for r in enemies:
-            if not r.get("visible", True):
-                continue
-            d = _dist((r["x"], r["y"]), pos)
-            h = self.history.setdefault(r["hero"], deque(maxlen=CLOSING_WINDOW_S + 1))
-            h.append((clock, d))
-            if len(h) > CLOSING_WINDOW_S and d <= CLOSING_RANGE and h[0][1] - d >= CLOSING_DROP:
-                closing.append(r["hero"])
+        if pos is not None:
+            for r in enemies:
+                if not r.get("visible", True):
+                    continue
+                rp = _xy(r)
+                if rp is None:
+                    continue
+                d = _dist(rp, pos)
+                h = self.history.setdefault(r["hero"], deque(maxlen=CLOSING_WINDOW_S + 1))
+                h.append((clock, d))
+                if len(h) > CLOSING_WINDOW_S and d <= CLOSING_RANGE and h[0][1] - d >= CLOSING_DROP:
+                    closing.append(r["hero"])
         if len(closing) >= 2 and self._ready("back_closing", clock):
             alerts.append({"t": clock, "code": "back_closing", "place": place,
                            "text": f"back, they are closing on you {place}"})
         # 2b. side-lane enemies unseen for 15 s while he stands on the enemy side of the river
-        if on_enemy_side_of_river(pos[0], pos[1], side=side):
+        if pos is not None and on_enemy_side_of_river(pos[0], pos[1], side=side):
             unseen_side = [r for r in enemies if r.get("lane") not in (None, "mid", "")
                            and not r.get("visible", True) and float(r.get("last_seen_s") or 0.0) >= SIDE_UNSEEN_S]
             if unseen_side and self._ready("back_side", clock):
                 alerts.append({"t": clock, "code": "back_side", "place": place,
                                "text": f"back, enemies missing, you are {place}"})
         # 3. an ally within 1,800 units has an enemy under 40% health in reach
-        for a in allies:
-            if not a.get("alive", True) or _dist((a["x"], a["y"]), pos) > ALLY_WITH:
-                continue
-            for e in enemies:
-                if not e.get("visible", True) or not e.get("alive", True):
+        if pos is not None:
+            for a in allies:
+                ap = _xy(a)
+                if not a.get("alive", True) or ap is None or _dist(ap, pos) > ALLY_WITH:
                     continue
-                hp_frac = (e.get("health") or 0) / max(1, e.get("max_health") or 1)
-                if hp_frac < LOW_ALLY_HP and _dist((a["x"], a["y"]), (e["x"], e["y"])) <= REACH:
-                    key = f"go_{a['hero']}_{e['hero']}"
-                    if self._ready(key, clock):
-                        alerts.append({"t": clock, "code": "go", "place": place,
-                                       "text": f"go, {short(a['hero'])} has {short(e['hero'])} low, you are {place}"})
+                for e in enemies:
+                    ep = _xy(e)
+                    if not e.get("visible", True) or not e.get("alive", True) or ep is None:
+                        continue
+                    hp_frac = (e.get("health") or 0) / max(1, e.get("max_health") or 1)
+                    if hp_frac < LOW_ALLY_HP and _dist(ap, ep) <= REACH:
+                        key = f"go_{a['hero']}_{e['hero']}"
+                        if self._ready(key, clock):
+                            alerts.append({"t": clock, "code": "go", "place": place,
+                                           "text": f"go, {short(a['hero'])} has {short(e['hero'])} low, you are {place}"})
         # 4. he is under 35% health with an enemy visible within 1,500 and no ally within 1,500
-        if me.get("alive", True) and (me.get("health") or 0) < LOW_OWN_HP * max(1, me.get("max_health") or 1):
-            enemy_near = any(e.get("visible", True) and _dist((e["x"], e["y"]), pos) <= ALLY_NEAR for e in enemies)
-            ally_near = any(a.get("alive", True) and _dist((a["x"], a["y"]), pos) <= ALLY_NEAR for a in allies)
+        if pos is not None and me.get("alive", True) and (me.get("health") or 0) < LOW_OWN_HP * max(1, me.get("max_health") or 1):
+            enemy_near = any(e.get("visible", True) and _xy(e) is not None and _dist(_xy(e), pos) <= ALLY_NEAR for e in enemies)
+            ally_near = any(a.get("alive", True) and _xy(a) is not None and _dist(_xy(a), pos) <= ALLY_NEAR for a in allies)
             if enemy_near and not ally_near and self._ready("back_low_hp", clock):
                 alerts.append({"t": clock, "code": "back_low_hp", "place": place,
                                "text": f"back, low health, you are {place}"})

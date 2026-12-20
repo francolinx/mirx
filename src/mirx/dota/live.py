@@ -196,6 +196,8 @@ class LiveMatch:
                 name = mid or ("live-" + time.strftime("%Y-%m-%d-%H%M%S"))
                 self._start_match(name)
             self.hero, self.side = hero, side
+            if new_match:
+                self._reset_deaths_page()
             self.own_id = int(p.get("player_slot") or 0) if isinstance(p.get("player_slot"), (int, float)) else 0
             if self._last_clock is not None and clock < self._last_clock:
                 return                               # same second (or paused): no new line
@@ -216,7 +218,12 @@ class LiveMatch:
             path = self.match_dir / "samples.jsonl"
             rec_mod.append_sample(path, rec_mod.sample_from_state(clock, time.time(), post, team_rows))
             if len(team_rows) > 1:
-                for a in self.watcher.on_table(clock, team_rows, self.hero, self.side):
+                try:
+                    fired = self.watcher.on_table(clock, team_rows, self.hero, self.side)
+                except Exception as exc:  # noqa: BLE001 - a watcher error never stops the match
+                    self.tracebacks.append(f"watcher: {type(exc).__name__}: {exc}")
+                    fired = []
+                for a in fired:
                     self.alerts.insert(0, dict(a, explain=None, explain_ms=None))
                     self.alerts = self.alerts[:10]
                     self._enqueue(("explain", dict(a), team_rows))
@@ -224,6 +231,17 @@ class LiveMatch:
                 self._last_coach_at = clock
                 self._enqueue(("coach", clock, post, team_rows))
             self._after_events(clock, events)
+
+    def _reset_deaths_page(self) -> None:
+        """A new match starts with an empty /deaths page, so the previous match's card is cleared."""
+        if self.match_dir is None:
+            return
+        try:
+            (self.match_dir / "deaths.html").write_text(
+                render_deaths_html(self.match_dir, [], self.match_id or "", simulated=False,
+                                   hero=self.hero, side=self.side), encoding="utf-8")
+        except Exception:  # noqa: BLE001 - the page reset must never stop the match
+            pass
 
     def _start_match(self, name: str) -> None:
         self.match_id = name
@@ -247,7 +265,22 @@ class LiveMatch:
 
     def _team_rows(self, post: dict) -> list[dict]:
         if self._feed_fresh():
-            return list(self.team or [])
+            rows = [dict(r) for r in (self.team or [])]
+            # his own row: fill position and health from the game state post when the feed row lacks
+            # them (the other team's table can win the race and list him as an unseen enemy)
+            h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
+            own = next((r for r in rows if r.get("player_id") == self.own_id
+                        and str(r.get("team", "")).lower() == self.side), None)
+            if own is None:
+                own = next((r for r in rows if r.get("hero") == str(h.get("name") or self.hero)
+                            and str(r.get("team", "")).lower() == self.side), None)
+            if own is not None:
+                for key, src in (("x", "xpos"), ("y", "ypos"), ("health", "health"),
+                                 ("max_health", "max_health")):
+                    v = h.get(src)
+                    if own.get(key) is None and isinstance(v, (int, float)) and not isinstance(v, bool):
+                        own[key] = int(v)
+            return rows
         h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
         p = post.get("player") if isinstance(post.get("player"), dict) else {}
         return [{
@@ -285,9 +318,12 @@ class LiveMatch:
             if self._feed_fresh():
                 enemy = "dire" if self.side == "radiant" else "radiant"
                 for r in self.team or []:
-                    if r.get("team") == enemy and r.get("visible", True) and isinstance(x, (int, float)):
-                        if ((r["x"] - x) ** 2 + (r["y"] - y) ** 2) ** 0.5 <= NEAR_AT_DEATH:
-                            killers.append(r["hero"])
+                    rx, ry = r.get("x"), r.get("y")
+                    if (r.get("team") == enemy and r.get("visible", True) and isinstance(x, (int, float))
+                            and isinstance(y, (int, float)) and isinstance(rx, (int, float))
+                            and isinstance(ry, (int, float))
+                            and ((rx - x) ** 2 + (ry - y) ** 2) ** 0.5 <= NEAR_AT_DEATH):
+                        killers.append(r.get("hero"))
             events.append({"type": "death", "player_id": self.own_id, "t": clock, "killers": killers,
                            "x": x, "y": y})
         items = self._item_counts(post)

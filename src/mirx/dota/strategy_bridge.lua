@@ -266,13 +266,19 @@ local function add_int(parts, key, v)
     if v ~= nil then parts[#parts + 1] = '"' .. key .. '":' .. string.format("%d", math.floor(v)) end
 end
 
-local function unit_pos(unit)
-    if unit == nil then return nil, nil end
-    local loc = safe(function() return unit:GetLocation() end, nil)
-    if type(loc) ~= "table" then return nil, nil end
-    local x, y = tonumber(loc.x), tonumber(loc.y)
+-- GetLocation() returns a Vector: a Lua table in the harness, a userdata with .x/.y in the real game
+-- (seen in the 19 Dec match: type(loc) ~= "table" dropped every x/y). Read the fields through pcall.
+local function vec_xy(loc)
+    if loc == nil then return nil, nil end
+    local x = safe(function() return tonumber(loc.x) end, nil)
+    local y = safe(function() return tonumber(loc.y) end, nil)
     if x == nil or y == nil then return nil, nil end
     return x, y
+end
+
+local function unit_pos(unit)
+    if unit == nil then return nil, nil end
+    return vec_xy(safe(function() return unit:GetLocation() end, nil))
 end
 
 local function add_unit_stats(parts, unit, with_net_worth)
@@ -322,8 +328,7 @@ local function last_seen_entry(pid, now, mem)
         local tss = tonumber(safe(function() return ent.time_since_seen end, nil))
         local loc = safe(function() return ent.location end, nil)
         if tss ~= nil then
-            local x = type(loc) == "table" and tonumber(loc.x) or nil
-            local y = type(loc) == "table" and tonumber(loc.y) or nil
+            local x, y = vec_xy(loc)
             return tss, x, y
         end
     end
@@ -386,7 +391,9 @@ local function build_team_rows(now)
                     local unit = visible_enemies[pid]
                     local mem = enemy_memory[pid]
                     if unit ~= nil then
-                        local x, y, uname = add_unit_stats(parts, unit, false)
+                        -- net worth for visible enemies too: both teams' bots post this table and the
+                        -- one that arrives last wins, so without it the other team's rows read empty
+                        local x, y, uname = add_unit_stats(parts, unit, true)
                         unit_name = uname
                         parts[#parts + 1] = '"visible":true'
                         if mem ~= nil and mem.unseen_since ~= nil then

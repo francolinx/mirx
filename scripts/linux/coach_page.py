@@ -300,6 +300,8 @@ DEATH_BLOCK = """
  <div class="label">Scoreboard</div><table><thead><tr><th>hero</th><th>team</th><th>level</th><th>k/d/a</th><th>net worth</th></tr></thead><tbody id="scoreboard"></tbody></table>
 <script>
 (function(){
+  var HERO_NAMES = __HERO_NAMES__;
+  function heroName(h){ if(h==null) return ""; var k=String(h).replace(/^npc_dota_hero_/,""); return HERO_NAMES[k] || HERO_NAMES[h] || k.replace(/_/g," ").replace(/\\b\\w/g, function(c){ return c.toUpperCase(); }); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
   function clk(s){ s=Math.floor(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
   async function pollDeaths(){
@@ -316,7 +318,7 @@ DEATH_BLOCK = """
         (a.explain ? " - " + esc(a.explain) : "")).join("<br>") || "-";
       document.getElementById("itemTip").textContent = s.item_tip ? (s.item_tip.text + " (" + (s.item_tip.served||"") + ")") : "-";
       const rows = (s.team && s.team.rows) || [];
-      document.getElementById("scoreboard").innerHTML = rows.map(r => "<tr><td>" + esc(r.hero) + "</td><td>" + esc(r.team) +
+      document.getElementById("scoreboard").innerHTML = rows.map(r => "<tr><td>" + esc(heroName(r.hero)) + "</td><td>" + esc(r.team) +
         "</td><td>" + esc(r.level) + "</td><td>" + esc(r.kills) + "/" + esc(r.deaths) + "/" + esc(r.assists) + "</td><td>" + esc(r.net_worth) + "</td></tr>").join("");
     } catch (e) {}
   }
@@ -406,7 +408,11 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
 
     @app.get("/", response_class=HTMLResponse)
     def page():
-        return PAGE.replace("</body>", DEATH_BLOCK + "</body>") if "</body>" in PAGE else PAGE + DEATH_BLOCK
+        hero_names = dict(coach._tables()[1])          # short name -> display name (OpenDota table)
+        for npc, disp in list(hero_names.items()):
+            hero_names[f"npc_dota_hero_{npc}"] = disp
+        block = DEATH_BLOCK.replace("__HERO_NAMES__", json.dumps(hero_names))
+        return PAGE.replace("</body>", block + "</body>") if "</body>" in PAGE else PAGE + block
 
     @app.get("/deaths", response_class=HTMLResponse)
     def deaths_page():

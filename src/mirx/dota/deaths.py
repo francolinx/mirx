@@ -115,12 +115,23 @@ def _at(samples: list[dict], t: int) -> dict | None:
     return next((s for s in samples if int(s["clock"]) == t), None)
 
 
+def _xy(r: dict):
+    """(x, y) when the row has numeric coordinates; None when it does not (a real-game feed can
+    lack them; the row is skipped for position facts instead of raising)."""
+    if not isinstance(r, dict):
+        return None
+    x, y = r.get("x"), r.get("y")
+    if isinstance(x, (int, float)) and isinstance(y, (int, float)) and not isinstance(x, bool) and not isinstance(y, bool):
+        return (x, y)
+    return None
+
+
 def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, side: str = "radiant") -> dict:
     me_t = _at(samples, t)
     me = _franco(me_t, hero, side)
     enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
     has_feed = len(me_t.get("team") or []) > 1
-    pos = (me["x"], me["y"])
+    pos = _xy(me)
 
     def hm(tt: int) -> dict | None:
         s = _at(samples, tt)
@@ -152,15 +163,18 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
             if r["team"] == enemy_side:
                 e = enemies.setdefault(_hero_short(r["hero"]), {"hero": r["hero"], "distances": [],
                                                                 "last_seen": None})
-                if r.get("visible"):
-                    e["distances"].append({"t": tt, "distance": int(_dist((r["x"], r["y"]), pos))})
-                    e["last_seen"] = {"t": tt, "x": r["x"], "y": r["y"]}
+                rp = _xy(r)
+                if r.get("visible") and rp is not None and pos is not None:
+                    e["distances"].append({"t": tt, "distance": int(_dist(rp, pos))})
+                    e["last_seen"] = {"t": tt, "x": rp[0], "y": rp[1]}
     at_death = []
     for r in me_t["team"]:
         if r["team"] != enemy_side:
             continue
-        d = _dist((r["x"], r["y"]), pos)
-        at_death.append({"hero": r["hero"], "short": _hero_short(r["hero"]), "distance": int(d),
+        rp = _xy(r)
+        d = _dist(rp, pos) if (rp is not None and pos is not None) else None
+        at_death.append({"hero": r["hero"], "short": _hero_short(r["hero"]),
+                         "distance": int(d) if d is not None else None,
                          "visible": bool(r.get("visible")), "health": r.get("health"),
                          "last_seen_s": r.get("last_seen_s"),
                          "last_seen_x": r.get("last_x"), "last_seen_y": r.get("last_y")})
@@ -170,9 +184,9 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         if s is None:
             continue
         f = _franco(s, hero, side)
-        p = (f["x"], f["y"])
-        near = [r["hero"] for r in s["team"] if r["team"] == enemy_side and r.get("visible")
-                and _dist((r["x"], r["y"]), p) <= NEAR_AT_DEATH]
+        p = _xy(f)
+        near = [r["hero"] for r in s["team"] if r.get("team") == enemy_side and r.get("visible")
+                and p is not None and _xy(r) is not None and _dist(_xy(r), p) <= NEAR_AT_DEATH]
         within[str(back)] = {"count": len(near), "heroes": near}
     unseen = []
     for r in me_t["team"]:
@@ -185,16 +199,18 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         if s is None:
             continue
         f = _franco(s, hero, side)
-        p = (f["x"], f["y"])
-        allies[str(back)] = [r["hero"] for r in s["team"] if r["team"] == side and r is not f and r.get("hero") != hero
-                             and _dist((r["x"], r["y"]), p) <= NEAR_ALLIES]
+        p = _xy(f)
+        allies[str(back)] = [r["hero"] for r in s["team"] if r.get("team") == side and r is not f
+                             and r.get("hero") != hero and p is not None and _xy(r) is not None
+                             and _dist(_xy(r), p) <= NEAR_ALLIES]
     # killer: enemies within 1200 at the death whose kills went up at that second
     before = _at(samples, t - 1)
     kills_before = {r["hero"]: r.get("kills", 0) for r in before["team"]} if before else {}
     killer = None
     for r in me_t["team"]:
-        if r["team"] == enemy_side and r.get("kills", 0) > kills_before.get(r["hero"], 0) \
-                and _dist((r["x"], r["y"]), pos) <= NEAR_AT_DEATH:
+        rp = _xy(r)
+        if (r.get("team") == enemy_side and r.get("kills", 0) > kills_before.get(r["hero"], 0)
+                and rp is not None and pos is not None and _dist(rp, pos) <= NEAR_AT_DEATH):
             killer = r["hero"]
             break
     enemy_mid = next((r for r in me_t["team"] if r["team"] == enemy_side and r.get("lane") == "mid"), None)
@@ -215,10 +231,10 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
     items_now = _items(me_t["player"])
     return {
         "death_t": t,
-        "zone": zone_name(*pos, side=side),
+        "zone": zone_name(*pos, side=side) if pos is not None else "unknown",
         "hero": hero, "side": side,
         "zone_table_approximate": ZONES_APPROXIMATE,
-        "x": pos[0], "y": pos[1],
+        "x": pos[0] if pos is not None else None, "y": pos[1] if pos is not None else None,
         "health_mana": {"at_60": hm(t - 60), "at_30": hm(t - 30), "at_10": hm(t - 10), "at_5": hm(t - 5),
                         "at_death": hm(t)},
         "fall_started_t": fall_s,
@@ -240,8 +256,9 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         "enemy_mid": enemy_mid["hero"] if enemy_mid else None,
         "enemy_mid_level": enemy_mid["level"] if enemy_mid else None,
         "did": {"bought": bought, "abilities_used": used, "levels_gained": me["level"] - lvl_start},
-        "killer": killer or "no enemy hero near",
-        "no_enemy_near": killer is None,
+        # without a bot feed the coach cannot see other heroes: never claim none was near
+        "killer": killer or ("no enemy hero near" if has_feed else "not known (bot feed not connected)"),
+        "no_enemy_near": killer is None and has_feed,
         "enemy_positions": None if has_feed else "not available (bot feed not connected)",
     }
 

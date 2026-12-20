@@ -21,6 +21,15 @@ def _xy(x: float, y: float) -> tuple[float, float]:
     return (round((float(x) + 6000) / 12000 * MAP, 1), round((6000 - float(y)) / 12000 * MAP, 1))
 
 
+def _row_xy(r: dict):
+    """Mapped (x, y) when the row has numeric coordinates; None when it does not (a real-game
+    feed can lack them; the row is skipped instead of raising)."""
+    x, y = r.get("x"), r.get("y")
+    if isinstance(x, (int, float)) and isinstance(y, (int, float)) and not isinstance(x, bool) and not isinstance(y, bool):
+        return _xy(x, y)
+    return None
+
+
 def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: str,
                  side: str = "radiant") -> str:
     """His path, the enemy sightings and the allies for the window, drawn from the samples."""
@@ -37,7 +46,9 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     path = []
     for s in in_win:
         me = _franco(s, hero, side)
-        path.append(_xy(me["x"], me["y"]))
+        p = _row_xy(me)
+        if p is not None:
+            path.append(p)
     if path:
         pts = " ".join(f"{x},{y}" for x, y in path)
         parts.append(f'<polyline points="{pts}" fill="none" stroke="#38bdf8" stroke-width="2"/>')
@@ -48,20 +59,26 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     at = next((s for s in samples if int(s["clock"]) == death_t), None)
     if at:
         for r in at["team"]:
-            if r["team"] == side and r.get("hero") != hero:
-                x, y = _xy(r["x"], r["y"])
-                parts.append(f'<circle cx="{x}" cy="{y}" r="3" fill="#22c55e"><title>{html.escape(r["hero"])}'
+            if r.get("team") == side and r.get("hero") != hero:
+                p = _row_xy(r)
+                if p is None:
+                    continue
+                x, y = p
+                parts.append(f'<circle cx="{x}" cy="{y}" r="3" fill="#22c55e"><title>{html.escape(_short(r["hero"]))}'
                              f' (ally)</title></circle>')
     # enemy sightings through the window (dots), and last-seen marks (x)
     seen_dots = set()
     for s in in_win:
         for r in s["team"]:
-            if r["team"] == enemy_side and r.get("visible"):
-                x, y = _xy(r["x"], r["y"])
-                key = (r["hero"], int(x // 4), int(y // 4))
+            if r.get("team") == enemy_side and r.get("visible"):
+                p = _row_xy(r)
+                if p is None:
+                    continue
+                x, y = p
+                key = (r.get("hero"), int(x // 4), int(y // 4))
                 if key not in seen_dots:
                     seen_dots.add(key)
-                    parts.append(f'<circle cx="{x}" cy="{y}" r="2.5" fill="#f97316"><title>{html.escape(r["hero"])}'
+                    parts.append(f'<circle cx="{x}" cy="{y}" r="2.5" fill="#f97316"><title>{html.escape(_short(r["hero"]))}'
                                  f' seen at {clock(s["clock"])}</title></circle>')
     for f in facts_list:
         for u in f.get("unseen_before_arrival") or []:

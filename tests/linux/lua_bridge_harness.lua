@@ -72,7 +72,10 @@ local function make_hero_unit(pid, opts)
     return {
         GetPlayerID = function() return pid end,
         GetUnitName = function() return opts.name or HERO_BY_ID[pid] or "npc_dota_hero_axe" end,
-        GetLocation = function() return { x = x, y = y, z = 0, who = opts.who } end,
+        GetLocation = function()
+            if opts.loc then return opts.loc() end
+            return { x = x, y = y, z = 0, who = opts.who }
+        end,
         GetHealth = function() return hp end,
         GetMaxHealth = function() return opts.max_hp or 900 end,
         GetLevel = function() return opts.level or 3 end,
@@ -592,7 +595,7 @@ eq(row_count, 10, "ten rows in the team table")
 has(r.body, '"player_id":2,"team":"radiant","hero":"npc_dota_hero_void_spirit","bot":true,"human":false,"alive":true,"level":3,"kills":2,"deaths":2,"assists":0,"x":10,"y":20,"health":100,"max_health":700,"net_worth":1200', "ally row with coords, health and net worth")
 has(r.body, '"player_id":3,"team":"radiant","bot":false,"human":true', "human row")
 has(r.body, '"player_id":3,"team":"radiant","bot":false,"human":true,"alive":true,"level":4,"kills":3,"deaths":0,"assists":1,"x":20,"y":40,"health":200,"max_health":700,"net_worth":1200,"hero":"npc_dota_hero_axe"', "human hero falls back to the unit name")
-has(r.body, '"player_id":7,"team":"dire","hero":"npc_dota_hero_drow_ranger","bot":true,"human":false,"alive":true,"level":3,"kills":3,"deaths":1,"assists":1,"x":700,"y":-300,"health":400,"max_health":800,"visible":true,"last_seen_s":null,"last_x":null,"last_y":null', "visible enemy row")
+has(r.body, '"player_id":7,"team":"dire","hero":"npc_dota_hero_drow_ranger","bot":true,"human":false,"alive":true,"level":3,"kills":3,"deaths":1,"assists":1,"x":700,"y":-300,"health":400,"max_health":800,"net_worth":1500,"visible":true,"last_seen_s":null,"last_x":null,"last_y":null', "visible enemy row")
 has(r.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"visible":false,"last_seen_s":7.5,"last_x":-100,"last_y":200', "unseen enemy row")
 has(r.body, '"player_id":11,"team":"dire","hero":"npc_dota_hero_nevermore","bot":true,"human":false,"alive":false,"level":2,"kills":3,"deaths":2,"assists":1,"visible":false,"last_seen_s":null,"last_x":null,"last_y":null', "never-seen enemy row has nulls")
 
@@ -613,7 +616,7 @@ fire_all_team()
 now = 200002.2
 UpdateFarmLaneDesires()
 local r2 = team_requests()[#team_requests()]
-has(r2.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"x":-90,"y":210,"health":300,"max_health":700,"visible":true,"last_seen_s":9.7,"last_x":-100,"last_y":200', "returning enemy keeps the unseen time")
+has(r2.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"x":-90,"y":210,"health":300,"max_health":700,"net_worth":1500,"visible":true,"last_seen_s":9.7,"last_x":-100,"last_y":200', "returning enemy keeps the unseen time")
 
 -- getter missing: fields left out, never raises
 local saved_team = { GetHeroDeaths, GetHeroAssists, GetHeroLastSeenInfo, GetSelectedHeroName,
@@ -732,6 +735,40 @@ now = 210021.5
 UpdateFarmLaneDesires()
 eq(#team_requests(), t_after + 1, "team feed resumes after the error clears")
 eq(count_logs("[Mirx] team feed ok again"), 1, "one recovery line")
+fire_all_team()
+clear_pending()
+
+-- 18c. Real game 19 Dec: GetLocation() returns a userdata Vector (type() == "userdata"), not a
+-- table, so every x/y/last_x/last_y was missing; and the team table that arrived last had no
+-- net_worth for the other team's rows. Both must be filled now.
+local function ud_vector(x, y)
+    local ud = newproxy(true)
+    getmetatable(ud).__index = function(_, k)
+        if k == "x" then return x elseif k == "y" then return y end
+        return nil
+    end
+    return ud
+end
+team, bot_id = 2, 2
+mode_remote, mode_local, send_mode = "function", "function", "ok"
+Mirx.SetTeamFeed(true)
+clear_pending()
+enemy_units = { [7] = make_hero_unit(7, { loc = function() return ud_vector(700, -300) end,
+                                          hp = 400, max_hp = 800, net_worth = 3333 }) }
+last_seen = { [9] = { location = ud_vector(-100, 200), time_since_seen = 7.5 } }
+local real_gtm = GetTeamMember
+GetTeamMember = function(n)
+    if n == 2 then return make_hero_unit(3, { loc = function() return ud_vector(11, 22) end,
+                                              hp = 300, max_hp = 600, net_worth = 1800 }) end
+    return real_gtm(n)
+end
+now = 220000
+UpdateFarmLaneDesires()
+local r_ud = team_requests()[#team_requests()]
+has(r_ud.body, '"player_id":7,"team":"dire","hero":"npc_dota_hero_drow_ranger","bot":true,"human":false,"alive":true,"level":3,"kills":3,"deaths":1,"assists":1,"x":700,"y":-300,"health":400,"max_health":800,"net_worth":3333,"visible":true', "userdata Vector gives x/y and visible enemies carry net_worth")
+has(r_ud.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"visible":false,"last_seen_s":7.5,"last_x":-100,"last_y":200', "userdata Vector gives last_x/last_y")
+has(r_ud.body, '"player_id":3,"team":"radiant","bot":false,"human":true,"alive":true,"level":4,"kills":3,"deaths":0,"assists":1,"x":11,"y":22,"health":300,"max_health":600,"net_worth":1800', "ally userdata Vector gives x/y/health/net_worth")
+GetTeamMember = real_gtm
 fire_all_team()
 clear_pending()
 
