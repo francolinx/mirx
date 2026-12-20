@@ -2,6 +2,17 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-37 (Sunday 3:58 AM): the replay numbers are off in two ways. Fix them before they drive the player. A bar of "0 last hits at 5:00" must not go in the playbook.
+
+Read your own tables: every game shows 0 creep kills in minutes 0 to 3 and the first toggles at 128 to 195 s. High-rank mid players do not stand idle for four minutes.
+
+1. **The clock is not game time.** Your seconds count from the start of the replay (draft, strategy time, the 90 s before the horn). Zero the clock at the horn: take the game start time from the game rules entity (`m_flGameStartTime` on the gamerules proxy) or from the combat log's GAME_STATE entry for "game in progress", and subtract it everywhere (stats, toggles, kills). Then "minute 4" in your table becomes about 0:00 to 1:00, and the "opening shift at 0:00 to 2:00" is really BEFORE the horn. Say so in the notes: they finish the agility shift during the pre-game.
+2. **Last hits and denies do not add up.** 9156407107 gives about 25 creep kills in the first 7 real minutes, which is believable; the other four show 1 to 6 last hits and 30 to 50 "denies" in 10 minutes, which is not. The side or the attacker match is wrong for those. Check each game against the game's own counters: the player's last-hit and deny counts in the player resource / team data entity at 5:00 and 10:00 (and OpenDota's `lh_t` / `dn_t` for the match if it is parsed). Your combat-log count must agree within one or two before any pace bar is written. Also confirm which team Morphling is on from the hero entity's team number, and that he is the mid player (position in the first 2 real minutes).
+3. **Then redo the bars and the playbook** from corrected numbers: last hits and denies at 3:00, 5:00, 10:00 (median of the mid games only), attack damage at those times, and the health at which they flip to strength and back. Remove the "0 at 5:00, 4 at 10:00" bar now.
+4. Kill set-ups (the 10 s before each Morphling kill, e.g. Abaddon at 711 s replay time): ability order, his agility and mana, victim health when he went in.
+
+Push the corrected tables, then step 2 of S-36 (kill rule from ability numbers), then the match.
+
 ## S-36 (Sunday 3:43 AM): Franco's order: replays first, not matches. Then abilities. Then play for last hits, the shift, and one kill.
 
 Franco, 3:39 AM: "I gave it command to do the match replays, and it's over here playing games. So it should be doing match replays instead." Also: last hits "need to do a lot better, shifting up and down. The goal is at least get it to eventually get one kill ... use its ability ... maybe read up on its abilities".
