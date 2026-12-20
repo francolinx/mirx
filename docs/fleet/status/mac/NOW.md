@@ -1,6 +1,6 @@
-Time: 06:18
-Doing: M-31 A done (death contact sheets for the last 4 deaths in docs/fleet/status/mac/figures/death_<run>.jpg, track crop, 5 per row, labels) and B done (arrow keys: Left moves the runner 3/3 at 121-133 ms; Right 1/3; Up and Down do nothing -> left swipes now sent as key 123)
-On screen: Subway Surfers after the arrow-key tests (menu)
-Last result: death sheets: death_f901a0d13c.jpg, death_ff172ade98.jpg, death_68f07174bd.jpg, death_a2aa7750d9.jpg (~240 KB each); key sheets: keys_05df13940a.jpg, keys_6263521f56.jpg (run 111ee5a6c6 sheet deleted as too large)
-Stuck: no; next: M-31 C (side-swipe resend only when pos is detected and x still within 12 px of before; fire when ttc <= 0.60 or no slope and oy >= 500; cancel the 700 ms no-second-up rule -> resend up every 150 ms on the ground up to 3), D tables, E 6 runs with death sheets
+Time: 06:24
+Doing: M-31 C done (side resend only when pos detected and x within 12 px of before + pos logged each pending frame; fire on ttc <= 0.60 or no slope and oy >= 500; 700 ms rule removed, up resent every 150 ms on the ground up to 3 while y_swipe < 600); D tables computed; E run 1/6 with in-loop death sheet
+On screen: Subway Surfers after run a0e435de79 (Continue? -> menu)
+Last result: D tables (since fast loop, traces): first-try swipes sent/confirmed: up 103/37, down 10/7, left 2/2, right 24/24. Low barrier cleared: y_swipe n=82 min 420 med 566 max 623, ttc n=8 min 0.01 med 2.41 max 6.28; low barrier hit: y_swipe n=38 min 485 med 589 max 621, ttc n=5 min 0.26 med 1.10 max 5.26. High barrier cleared: y_swipe n=9 min 434 med 557 max 571; high barrier hit: y_swipe n=1 585. E run 1: a0e435de79 score 204, 6.6 s alive, 31.1/s, 25.7 fps, cleared 2, hit 1, death low barrier lane 1 up x1 landed no @y619; sheet death_a0e435de79.jpg shows he jumped the first barrier (confirmed up) then ran into a second red/white barrier right behind it, first detected at y 619
+Stuck: no; next: E runs 2-6 with death sheets, then report; the sheet shows a second barrier right after the first is detected too late (y 619)
 Need: nothing

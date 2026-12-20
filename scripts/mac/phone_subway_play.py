@@ -693,6 +693,7 @@ def main() -> int:
         frozen_ms_now = 0.0
         last_texts = ""
         gameover_at = None
+        frame_label = "-"
         y_hist: list[tuple[float, float]] = []          # (t, runner y) last 1 s -> ground line
         recent_frames: list[tuple[float, object, object, str]] = []
         jump_times: list[float] = []
@@ -835,8 +836,8 @@ def main() -> int:
                 y_hist.pop(0)
             ground_y = max((y for _t, y in y_hist), default=None)
             in_air = bool(pos is not None and ground_y is not None and pos[1] < ground_y - 45)
-            recent_frames.append((t_frame, im.copy(), pos, "air" if in_air else "ground"))
-            if len(recent_frames) > 30:
+            recent_frames.append((t_frame, im.copy(), pos, "air" if in_air else "ground", frame_label))
+            if len(recent_frames) > 40:
                 recent_frames.pop(0)
             # M-24 Step 3: non-blocking confirmation. The drag went out on an earlier frame; the
             # runner state change is confirmed within 320 ms from the frames the loop already has.
@@ -859,6 +860,7 @@ def main() -> int:
                     else:
                         confirmed = dx > 25 or lane_of(pos) > lane_of(bp)
                 if confirmed:
+                    frame_label = f"confirmed {ps['direction']}"
                     ps["obstacle"]["landed"] = True
                     ps["obstacle"]["tries"] = ps["tries"]
                     tries_log.append(ps["tries"])
@@ -866,17 +868,42 @@ def main() -> int:
                              sent=1, tries=ps["tries"], landed=True, y_swipe=ps["y_swipe"],
                              ms_to_confirm=round(elapsed_ms, 1))
                     pending_swipe = None
-                elif elapsed_ms > (450 if ps["direction"] in ("left", "right") else 320):
-                    limit = 3 if ps["direction"] in ("up", "down") else 2
-                    can_resend = ps["tries"] < limit
-                    if ps["direction"] in ("up", "down") and ps["y_swipe"] is not None and ps["y_swipe"] >= 545:
-                        can_resend = False          # obstacle at his feet: another jump is too late
+                elif ps["direction"] in ("left", "right"):
+                    # M-31 C1: a side swipe is resent ONLY on a frame where he is detected and his
+                    # x is still within 12 px of before. No detection = wait (log pos or none).
+                    bb.write("look", want="pending_pos", how="local_text", found=pos is not None,
+                             box=None if pos is None else [round(pos[0]), round(pos[1])],
+                             latency_ms=round(elapsed_ms, 1))
+                    if pos is not None and bp is not None and elapsed_ms > 320:
+                        still_there = abs(pos[0] - bp[0]) <= 12
+                        if still_there and ps["tries"] < 2:
+                            frame_label = f"RESEND {ps['direction']}"
+                            ps["tries"] += 1
+                            ps["before"] = pos
+                            ps["sent_at"] = time.time()
+                            drag(ps["direction"])
+                        elif not still_there:
+                            pass                      # he moved: confirmed next frame
+                        elif ps["tries"] >= 2:
+                            ps["obstacle"]["landed"] = False
+                            ps["obstacle"]["tries"] = ps["tries"]
+                            tries_log.append(ps["tries"])
+                            bb.write("act", what="swipe", where=[ps["direction"], 212, int(H * 0.80)], why=ps["why"],
+                                     sent=1, tries=ps["tries"], landed=False, y_swipe=ps["y_swipe"])
+                            pending_swipe = None
+                elif elapsed_ms > 150:
+                    # M-31 C2: on the ground, while the barrier has not passed y 600, send up again
+                    # every 150 ms, up to 3 sends (a second up in the air does nothing)
+                    limit = 3
+                    can_resend = (ps["tries"] < limit and not in_air
+                                  and (ps["y_swipe"] is None or ps["y_swipe"] < 600))
                     if can_resend:
+                        frame_label = f"RESEND {ps['direction']}"
                         ps["tries"] += 1
                         ps["before"] = pos
                         ps["sent_at"] = time.time()
                         drag(ps["direction"])
-                    else:
+                    elif ps["tries"] >= limit or (ps["y_swipe"] is not None and ps["y_swipe"] >= 600) or elapsed_ms > 400:
                         ps["obstacle"]["landed"] = False
                         ps["obstacle"]["tries"] = ps["tries"]
                         tries_log.append(ps["tries"])
@@ -949,17 +976,13 @@ def main() -> int:
                         oy = first["y"]
                         # M-24 Step 3: fire when ttc is about 0.42 s (or, with no slope yet,
                         # when the barrier is close: y >= 560)
-                        if pb.get("trigger_mode", "ttc") == "early":
-                            early = max(340, int(480 - 3 * (t_frame - t_start)))
-                            fire = oy <= early
-                        else:
-                            fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 500)
+                        # M-31 C2: fire on distance, not on sight: ttc <= 0.60 s (0.2 s drag/stream
+                        # + 0.4 s jump), or with no slope yet when oy >= 500
+                        fire = (ttc is not None and ttc <= 0.60) or (ttc is None and oy >= 500)
                         # a jump or roll swipe does nothing while he is in the air: wait for landing,
-                        # except never hold back a jump for a barrier that is already close (M-29)
+                        # except never hold back a jump for a barrier that is already close
                         if fire and in_air and direction_guess_updown(first["kind"]) and oy < 520:
                             fire = False
-                        if fire and first["kind"] != "high" and (time.time() - last_up_time) < 0.7:
-                            fire = False                       # no second up-swipe within 700 ms
                         if fire:
                             if first["kind"] == "high":
                                 direction = "down"
@@ -971,6 +994,7 @@ def main() -> int:
                                 kind = "low barrier" if first["kind"] == "low" else "blocked->jump"
                                 why = f"{first['kind']} barrier jump at y {oy}"
                             drag(direction)
+                            frame_label = f"SEND {direction}"
                             if direction == "up":
                                 last_up_time = time.time()
                                 jump_times.append(last_up_time)
@@ -1048,8 +1072,11 @@ def main() -> int:
                 dd.mkdir(parents=True, exist_ok=True)
                 from PIL import ImageDraw
                 cut = gameover_at if gameover_at is not None else (recent_frames[-1][0] if recent_frames else 0)
-                pre = [f for f in recent_frames if f[0] <= cut][-15:]
-                for fi, (ft, fim, fpos, fstate) in enumerate(pre):
+                pre_all = [f for f in recent_frames if f[0] <= cut][-40:]
+                pre = pre_all[::2]                     # every second frame, about 1.8 s
+                # individual frames (for the probe) + contact sheet (M-31 A/E)
+                cells = []
+                for fi, (ft, fim, fpos, fstate, flabel) in enumerate(pre):
                     im2 = fim.copy()
                     dr = ImageDraw.Draw(im2)
                     if fpos is not None:
@@ -1057,8 +1084,31 @@ def main() -> int:
                         dr.line([(fpos[0], fpos[1] - 12), (fpos[0], fpos[1] + 12)], fill=(255, 0, 0), width=3)
                     if ground_y is not None:
                         dr.line([(0, ground_y), (im2.size[0], ground_y)], fill=(0, 255, 0), width=1)
-                    dr.text((8, 40), f"{fstate} y={None if fpos is None else round(fpos[1])}", fill=(255, 255, 0))
+                    ms_before = int((ft - cut) * 1000)
+                    lab = f"{flabel} {ms_before} ms {fstate}"
+                    dr.text((8, 40), lab, fill=(255, 255, 0))
                     im2.save(dd / f"{bb.run_id}_death_{fi:02d}.png")
+                    crop = im2.crop((0, 280, im2.size[0], 700))
+                    cw = 300
+                    ch = int(round(crop.height * cw / crop.width))
+                    crop = crop.resize((cw, ch))
+                    cd = ImageDraw.Draw(crop)
+                    cd.text((4, 2), lab, fill=(255, 255, 0))
+                    cells.append(crop)
+                if cells:
+                    per = 5
+                    rows = (len(cells) + per - 1) // per
+                    cell_h = cells[0].height
+                    sheet = Image.new("RGB", (300 * per, cell_h * rows), (20, 20, 20))
+                    for ci, cim in enumerate(cells):
+                        sheet.paste(cim, ((ci % per) * 300, (ci // per) * cell_h))
+                    fig_dir = ROOT / "docs" / "fleet" / "status" / "mac" / "figures"
+                    fig_dir.mkdir(parents=True, exist_ok=True)
+                    outp = fig_dir / f"death_{bb.run_id}.jpg"
+                    for q in (70, 60, 50, 40):
+                        sheet.save(outp, "JPEG", quality=q)
+                        if outp.stat().st_size <= 350_000:
+                            break
             except Exception:  # noqa: BLE001
                 pass
         print("  obstacles: " + ", ".join(
