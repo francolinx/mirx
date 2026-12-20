@@ -859,7 +859,7 @@ def main() -> int:
                              sent=1, tries=ps["tries"], landed=True, y_swipe=ps["y_swipe"],
                              ms_to_confirm=round(elapsed_ms, 1))
                     pending_swipe = None
-                elif elapsed_ms > 320:
+                elif elapsed_ms > (450 if ps["direction"] in ("left", "right") else 320):
                     limit = 3 if ps["direction"] in ("up", "down") else 2
                     can_resend = ps["tries"] < limit
                     if ps["direction"] in ("up", "down") and ps["y_swipe"] is not None and ps["y_swipe"] >= 545:
@@ -943,8 +943,8 @@ def main() -> int:
                         # M-24 Step 3: fire when ttc is about 0.42 s (or, with no slope yet,
                         # when the barrier is close: y >= 560)
                         if pb.get("trigger_mode", "ttc") == "early":
-                            early = max(300, int(560 - 4 * (t_frame - t_start)))
-                            fire = oy <= early + 120
+                            early = max(340, int(480 - 3 * (t_frame - t_start)))
+                            fire = oy <= early
                         else:
                             fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 500)
                         # a jump or roll swipe does nothing while he is in the air: wait for landing,

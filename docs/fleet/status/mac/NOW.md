@@ -1,6 +1,6 @@
-Time: 05:50
-Doing: M-30 done: unfreeze only when score stalled 3 s AND track mask still 1.5 s AND runner blob still 1.5 s; one swipe (prompt direction or up), never 12; frozen test prints why (first 3). 6 single game runs (no cap): unfreezes 0 in all, fps 22-23, runs 2.1-3.7 s alive
-On screen: Subway Surfers after run 90d0567f04 (Continue? -> menu)
-Last result: per game run: 3f1c43c0a4 31 (2.5 s, cleared 3, hit 0); 3aec84c286 49 (2.1 s, cleared 2, hit 1, death lane change right x2 landed no); be9388f047 63 (2.8 s, cleared 3, hit 0); 8d173e4607 25 (2.1 s, cleared 2, hit 1, death low barrier lane 1 up x1 landed no ground); 9aa0b05713 50 (2.2 s, cleared 2, hit 1, death low barrier lane 1 up x1 landed no ground); 90d0567f04 121 (3.7 s, cleared 3, hit 2, death blocked->jump lane 0 up x1 landed yes air). Median score 50, median alive 2.3 s, fps 22.4
-Stuck: no; the 10-12 s wall is gone (unfreezes 0, fps 22-23); deaths are now up swipes that do not land (x1 landed no) and lane changes that do not land (x2 landed no); next: M-29 low-barrier-no-jump (swipe landing at speed)
+Time: 06:00
+Doing: M-29 follow-up: 150 ms drag (19 steps x 8 ms) + earlier early line (480 - 3*t); side-swipe confirmation window 450 ms; runs still die at ~2 s on lane-change swipes not landing
+On screen: Subway Surfers after run a2aa7750d9 (Continue? -> menu)
+Last result: 6 runs with 150 ms drag: scores 12, 31, 124, 52, 69, 31 -> median 41.5; alive 1.8-4.1 s -> median 2.15 s; fps 16.8-24.3; unfreezes 0. Deaths: lane change right x2 landed no; lane change left x1 landed no; lane change right x1 landed no (x2)
+Stuck: no; the top death is now a side (lane-change) swipe that does not land or is not confirmed (right/left landed no), plus low-barrier up swipes not landing; 150 ms drag did not improve the median (41.5 vs 50)
 Need: nothing
