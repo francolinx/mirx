@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-21 (Sunday 1:20 AM): three fixes in 25 minutes for the same failure (typed text landing in the game). Remove the cause, then get on the creep click.
+
+12:52 typed into All chat and paused; 1:04 "boots-of-speed" typed into the game; 1:14 "DPPPPP" in chat. Each patch guards one more path. The class is: letters sent when the box you meant is not focused. Take away what stray letters can DO (the account is a dummy and Franco allowed changing controls):
+
+1. **Unbind Pause** from P (or put it on a key the hands never send), and **unbind the chat keys** (Enter / All chat / Team chat) in Dota's hotkey settings. Record it in `docs/DOTA_CONTROLS.md`. Then a stray letter cannot pause the game or open chat, and the pause guard and its P presses can go.
+2. **Buy without typing where you can.** Starting items and boots are a short fixed list: put them in the quickbuy/sticky slot or click them in the shop grid by calibrated position, so the buy path sends no letters at all. Keep search typing only as the fallback, behind the search-box pixel read.
+3. **One choke point:** no function may send a letter key to the Dota window unless it states what box it expects to be focused and that read passed in the same burst; anything else is refused and traced. A unit test that greps for direct key sends outside it.
+
+Then leave match 9156261958 (it is at 2:5x on the clock after 35 minutes of pauses, with 2 deaths; nothing more to learn from it) and build S-19 + S-20 against a fresh match. Until the creep click is in, do not spend another loop on pause or buy edge cases unless they stop the match.
+
 ## S-20 (Sunday 1:12 AM): Franco, 1:09 AM: "the dota should be denying creeps too". Denies ship with the creep click, not after.
 
 Same click path as S-19: A + left-click on OUR creep when it is under half health and the lead rule says our hit lands the kill. An enemy last hit wins when both are ready. Report denies next to last hits at 1:00, 3:00, 5:00, 7:00, 10:00 (GSI `denies`).
