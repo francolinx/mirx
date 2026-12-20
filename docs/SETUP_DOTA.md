@@ -240,3 +240,17 @@ and cost.
 ### Driving a replay to the minute before a death (prepared only, S-P10; NOT built)
 
 Dota's console has `demo_gototick <tick>`, which jumps a replay to a tick. A replay ticks 30 times a second (`REPLAY_TICKS_PER_SECOND = 30` in `scripts/linux/dota_clips.py`). The tick for a death at game second `t` is `round(t * 30)`; the minute before it is `round(max(0, t - 60) * 30)`. Example: a death at 4:10 (250 s) is tick 7500; 3:10 (190 s) is tick 5700. `dota_clips.tick_for_second` and `replay_tick_before_death` hold that arithmetic with a test (`tests/linux/test_dota_clips.py::test_replay_tick_arithmetic`). Nothing sends that command: typing in the game's console would mean sending keys to Dota while a replay plays, which is Franco's decision.
+
+## 6b. Letting the Linux agent act in Dota (local bot lobbies only, off by default)
+
+The Linux agent refuses Dota 2 by default. For local bot lobbies only, start it with the flag:
+
+```
+MIRX_DOTA_LOCAL_LOBBY=1 .venv/bin/python scripts/linux/dota_desktop.py shot --picture
+```
+
+or `LinuxAgent(allow_dota_local_lobby=True)`. With the flag on it attaches to the already-running
+Dota 2 window (`dota2` process), reads it through the picture lane and sends single keys, literal
+text and clicks inside that window only, after confirming the Dota window is active. It still
+refuses to launch Dota 2 or Steam, refuses system chords, and is refused again as soon as the flag
+is off. Never use it for matchmaking, public chats, the store or account screens.

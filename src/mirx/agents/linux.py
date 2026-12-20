@@ -347,7 +347,8 @@ class LinuxAgent:
     name = "linux"
     live_deadline_s = 6.0
 
-    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, router=None, live: bool | None = None):
+    def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, router=None, live: bool | None = None,
+                 allow_dota_local_lobby: bool | None = None):
         import sys
         if not sys.platform.startswith("linux"):
             raise RuntimeError("LinuxAgent runs only on Linux with AT-SPI (pyatspi) installed")
@@ -358,6 +359,13 @@ class LinuxAgent:
         self._refs: dict[str, tuple[int, object, str]] = {}
         self._active: int | None = None
         self._dialog_field: object | None = None
+        # Dota 2 local bot lobby target: OFF by default (MIRX_DOTA_LOCAL_LOBBY=1 turns it on).
+        # Dota is already running and is attached, never launched; see linux_dota.py.
+        from .linux_dota import dota_flag_enabled
+        self.allow_dota_local_lobby = (dota_flag_enabled() if allow_dota_local_lobby is None
+                                       else bool(allow_dota_local_lobby))
+        self._dota = None                        # linux_dota.DotaTarget once attached
+        self._dota_refs: dict[str, tuple[int, int]] = {}   # picture element ref -> (x, y)
         # Live mode (Franco's priority, 18 Dec): while a task runs, changed frames of our own active
         # window stream to Nexus continuously, newest frame only, on by default during tasks
         # (MIRX_LIVE=0 turns it off). Text observation stays the observation for these apps.
@@ -519,7 +527,11 @@ class LinuxAgent:
 
     def is_allowed(self, window_id: int) -> bool:
         """A window (identified by the pid of the process we launched) may be acted on only if
-        this agent launched it and the process behind it is still the allow-listed app."""
+        this agent launched it and the process behind it is still the allow-listed app. An attached
+        Dota 2 window is allowed only when the local-lobby flag is on and the process is dota2."""
+        if self._dota is not None and window_id == self._dota.pid:
+            from .linux_dota import is_dota_process
+            return self.allow_dota_local_lobby and is_dota_process(window_id)
         if window_id not in self.owned or self.owned[window_id] not in self.allowed_apps:
             return False
         exe = self._proc_exe(window_id)
@@ -527,6 +539,9 @@ class LinuxAgent:
 
     def launch(self, app: str) -> int:
         key = app.strip().lower()
+        if key in ("dota", "dota2", "dota 2"):
+            raise RuntimeError("refused: Mirx never starts Dota 2 or Steam; start a local bot lobby "
+                               "yourself and attach to its window")
         exe = ALLOWED_APPS.get(key)
         if not exe or exe not in self.allowed_apps:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
@@ -548,9 +563,82 @@ class LinuxAgent:
         self._kill_proc(proc)
         raise RuntimeError(f"launched {exe} but no window appeared")
 
+    # ---------- Dota 2 local bot lobby target (flag off by default) ----------
+
+    def attach_dota_local_lobby(self) -> dict:
+        """Attach to the one running Dota 2 window, only with the local-lobby flag on.
+        Local or private bot lobbies only; Mirx never starts Dota 2."""
+        if not self.allow_dota_local_lobby:
+            raise RuntimeError("refused: Dota 2 target is off by default (set MIRX_DOTA_LOCAL_LOBBY=1 "
+                               "for local bot lobbies only)")
+        if not os.environ.get("DISPLAY"):
+            raise RuntimeError("refused: no X11 display for the Dota 2 window")
+        from .linux_dota import DotaTarget, find_dota_window
+        w = find_dota_window()
+        if w is None:
+            raise RuntimeError("refused: no running Dota 2 game window found")
+        self._dota = DotaTarget(xid=w["xid"], pid=w["pid"], x=w["x"], y=w["y"], w=w["w"], h=w["h"],
+                                wm_class=w.get("wm_class", ""))
+        self._dota_refs = {}
+        return {"xid": w["xid"], "pid": w["pid"], "x": w["x"], "y": w["y"], "w": w["w"], "h": w["h"]}
+
+    def _dota_is_active(self) -> bool:
+        return self._dota is not None and self._dota.is_active()
+
+    def _observe_dota(self) -> dict:
+        """Picture lane for the Dota window: capture the window, ask `auto` for controls, keep the
+        picture element refs as (x, y) inside the window. Text comes from the picture call only."""
+        if not self.allow_dota_local_lobby or self._dota is None:
+            raise RuntimeError("refused: Dota 2 target is off")
+        png = self._dota.capture_png()
+        self._dota_refs = {}
+        if self.router is None:
+            return {"app": "Dota 2", "elements": {}, "picture": True,
+                    "text": "Dota 2 window captured (picture lane needs a router)"}
+        from .screenshot import observe_image
+        obs = observe_image(self.router, png, task_id="dota-local-lobby",
+                            hint="Dota 2 local bot lobby", label="dota picture")
+        for ref, label in list(obs.get("elements", {}).items()):
+            m = re.search(r"at\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)", label)
+            if m:
+                self._dota_refs[ref] = (int(m.group(1)), int(m.group(2)))
+        obs["picture"] = True
+        obs["window"] = {"w": self._dota.w, "h": self._dota.h}
+        return obs
+
+    def _act_dota(self, cmd: Command) -> None:
+        from .linux_dota import parse_point
+        if not self.allow_dota_local_lobby or self._dota is None:
+            raise RuntimeError("refused: Dota 2 target is off")
+        v = cmd.verb
+        if v == "press":
+            key = (cmd.target or "").strip()
+            if not chord_allowed(key, "linux"):
+                raise RuntimeError(f"refused: {key!r} would act outside the Dota window")
+            self._dota.press_key(key)
+        elif v == "type":
+            text = cmd.text or ""
+            self._dota.type_text(text)
+        elif v == "click":
+            target = (cmd.target or "").strip()
+            pt = None
+            if target in self._dota_refs:
+                pt = self._dota_refs[target]
+            else:
+                pt = parse_point(target)
+            if pt is None:
+                raise RuntimeError(f"refused: no Dota picture element or x,y coordinates in {target!r}")
+            self._dota.click(pt[0], pt[1])
+        elif v in ("send", "delete", "pay"):
+            raise RuntimeError(f"refused: {v!r} is not allowed in Dota")
+        else:
+            raise RuntimeError(f"linux Dota agent cannot do {v}")
+
     # ---------- observe / act ----------
 
     def observe(self) -> dict:
+        if self._dota is not None and (self._dota_is_active() or not self._alive_pids()):
+            return self._observe_dota()
         pids = self._alive_pids()
         if not pids:
             return {"app": "Desktop", "elements": {},
@@ -711,6 +799,12 @@ class LinuxAgent:
             raise RuntimeError("refused: the Linux agent has no browser; use the browser agent")
         if v == "press" and not chord_allowed(cmd.target or "", "linux"):
             raise RuntimeError(f"refused: {cmd.target!r} would act outside the launched window")
+        if self._dota is not None and v in ("click", "type", "press"):
+            # the Dota window (attached, flag on) is the target when it is the active window or
+            # nothing else this agent owns is open; every Dota action re-checks focus itself
+            if self._dota_is_active() or not self._alive_pids():
+                self._act_dota(cmd)
+                return
         pids = self._alive_pids()
         if not pids:
             raise RuntimeError('no window launched by this agent is open; use: open "gedit"')
@@ -887,3 +981,5 @@ class LinuxAgent:
         self._refs.clear()
         self._active = None
         self._dialog_field = None
+        self._dota = None
+        self._dota_refs = {}

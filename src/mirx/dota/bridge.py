@@ -35,7 +35,19 @@ DEFAULT_INTENT = "farm"
 
 SYSTEM = (
     "You advise a Dota 2 bot team in a LOCAL lobby. From the JSON state, pick exactly ONE intent from "
-    f"this list: {', '.join(INTENTS)}. Reply with only that word, nothing else.")
+    f"this list: {', '.join(INTENTS)}. Reply with only that word, nothing else.\n"
+    "Read the numbers in the state, not habit:\n"
+    "- push_lane: your team is ahead in heroes alive, hero kills or towers alive, or the lane front has "
+    "moved toward the enemy.\n"
+    "- defend: your team is behind in towers alive or heroes alive and needs to protect its lanes.\n"
+    "- group: most of your heroes are alive and the clock is past 8 minutes, or you just won a fight "
+    "and can take an objective together.\n"
+    "- attempt_objective: the enemy team is mostly dead (your side has two or more extra heroes alive) "
+    "or Roshan is up with a clear advantage.\n"
+    "- retreat: your team has fewer heroes alive than the enemy, or is behind in hero kills and levels.\n"
+    "- farm: the state is even or it is early game and no other intent clearly fits.\n"
+    "The state includes previous_intent. Change the intent when the numbers show the situation "
+    "changed; do not repeat the same intent out of habit.")
 
 
 def parse_intent(text: str) -> str | None:
@@ -176,10 +188,13 @@ class Strategist:
         latency = 0.0
         source, valid, answer = "fallback", False, ""
         res = None
+        with self.lock:
+            payload = dict(state) if isinstance(state, dict) else {}
+            payload["previous_intent"] = self.intent
         try:
             res = self.router.call("strategy", [
                 {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": json.dumps(state)},
+                {"role": "user", "content": json.dumps(payload)},
             ], task_id=self.task_id, label="team intent", max_tokens=8000, reasoning_effort="low")
             latency = time.perf_counter() - t0
             answer = res.text.strip().lower().strip(".!\"' ")
