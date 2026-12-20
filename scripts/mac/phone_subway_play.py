@@ -890,7 +890,11 @@ def main() -> int:
                         oy = first["y"]
                         # M-24 Step 3: fire when ttc is about 0.42 s (or, with no slope yet,
                         # when the barrier is close: y >= 560)
-                        fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 500)
+                        if pb.get("trigger_mode", "ttc") == "early":
+                            early = max(300, int(560 - 4 * (t_frame - t_start)))
+                            fire = oy <= early + 120
+                        else:
+                            fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 500)
                         if fire:
                             if first["kind"] == "high":
                                 direction = "down"
