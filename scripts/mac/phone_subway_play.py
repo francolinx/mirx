@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "src"))
 PLAYBOOK = ROOT / "docs" / "fleet" / "status" / "mac" / "subway_playbook.json"
 sys.path.insert(0, str(ROOT / "scripts" / "mac"))
 import subway_reader as SR  # noqa: E402  (M-33 reader rules, offline tested)
+import subway_decision as SD  # noqa: E402  (M-35 decision function, shared with the replay test)
 BENCH = ROOT / "docs" / "fleet" / "status" / "mac" / "GAME_BENCH.md"
 
 
@@ -723,6 +724,7 @@ def main() -> int:
         jump_times: list[float] = []
         last_up_time = -10.0
         lane_count = 1                                  # M-32 D1: lane by counting confirmed side moves
+        dec_hist: dict = {}                             # M-35 decide() history (per run)
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -932,109 +934,44 @@ def main() -> int:
                                  sent=1, tries=ps["tries"], landed=False, y_swipe=ps["y_swipe"])
                         pending_swipe = None
             if pending_swipe is None and t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
-                lane = lane_count                         # M-32 D1: the counted lane, not the cross
-                lanes = SR.read_lanes(im, W)
-                scores = {ln: lane_score(lanes[ln]) for ln in (0, 1, 2)}
-                # debug frame every ~3 s
-                if not hasattr(read_lanes, "_last_dbg") or t_frame - read_lanes._last_dbg > 3.0:
-                    read_lanes._last_dbg = t_frame
-                    try:
-                        dbg_dir = frames_dir / "debug"
-                        dbg_dir.mkdir(parents=True, exist_ok=True)
-                        draw_debug(png, lanes, lane, "plan", dbg_dir / f"{bb.run_id}_{int(t_frame - t_start):03d}.png")
-                    except Exception:  # noqa: BLE001
-                        pass
-                cur_score, cur_why = scores[lane]
-                obs_cur = lanes.get(lane) or []
-                # M-24 Step 3: time to contact from the perspective model u = 1/(y - VY)
-                VY_C, Y_CONTACT = 300.0, 640.0
-                ttc = None
-                if obs_cur:
-                    oy0 = obs_cur[0]["y"]
-                    tr = obs_track.setdefault(lane, [])
-                    if not tr or abs(tr[-1][1] - oy0) > 1 or t_frame - tr[-1][0] > 0.5:
-                        tr.append((t_frame, oy0))
-                    if len(tr) > 8:
-                        tr.pop(0)
-                    if len(tr) >= 2 and tr[-1][0] - tr[0][0] > 0.03:
-                        u_now = 1.0 / max(10.0, oy0 - VY_C)
-                        u_0 = 1.0 / max(10.0, tr[0][1] - VY_C)
-                        slope = (u_now - u_0) / (tr[-1][0] - tr[0][0])
-                        if slope < -1e-7:
-                            ttc = (u_now - 1.0 / (Y_CONTACT - VY_C)) / (-slope)
-                # lane first: when the obstacle in his lane is under ~1.2 s away and a neighbour
-                # lane is better and clear beside him
-                better = None
-                # M-32 D3: side moves only when a train / blocked obstacle is ahead in HIS lane,
-                # never leave lanes 0..2, no early lane change by score
-                blocked_ahead = bool(obs_cur) and obs_cur[0]["kind"] == "blocked"
-                # M-33: a train (blocked) is never jumped: side move when it is about 0.8 s away
-                train_due = blocked_ahead and (ttc is None or ttc <= 0.8)
-                # M-33 rule 5: nothing is sent in the first 2.0 s of a run
-                too_early = (t_frame - t_start) < 2.0
-                feet_y = (last_pos[1] if last_pos is not None else 740.0) + 60.0
-                if train_due and not too_early:
-                    for side, sl in (("left", lane - 1), ("right", lane + 1)):
-                        if 0 <= sl <= 2 and SR.lane_free_beside(im, sl, feet_y, W):
-                            if better is None or scores[sl][0] > scores[better[1]][0]:
-                                better = (side, sl)
-                if better is not None:
-                    side, sl = better
-                    direction = side
-                    drag(side)
-                    kind = "lane"
+                # M-35: the whole decision lives in subway_decision.decide(), shared with the replay test
+                lane = lane_count
+                lanes = SR.read_lanes(im, W, runner=pos)
+                dec_state = {"lane": lane, "run_start_t": 0.0, "runner": pos, "hist": dec_hist}
+                action, why_dec = SD.decide(im, t_frame - t_start, dec_state)
+                if action in ("left", "right"):
+                    sl = lane - 1 if action == "left" else lane + 1
+                    drag(action)
+                    frame_label = f"SEND {action}"
                     acts += 1
-                    pending = {"kind": kind, "action": direction, "tries": 1, "landed": False,
+                    pending = {"kind": "lane", "action": action, "tries": 1, "landed": False,
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": None,
                                "lane": lane, "ttc": None}
                     obstacles.append(pending)
-                    pending_swipe = {"direction": side, "tries": 1, "sent_at": time.time(), "before": pos,
-                                     "why": f"early lane change {side} -> lane {sl}", "y_swipe": None,
-                                     "obstacle": pending}
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
+                                     "why": f"decide: {why_dec}", "y_swipe": None, "obstacle": pending}
                     last_act = time.time()
-                    bb.write("gate", action="lane choice", verdict="allow",
-                             rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} -> {sl} ({side}); scores {[scores[i][0] for i in (0,1,2)]}")
-                else:
+                    bb.write("gate", action="decide side", verdict="allow", rule=f"lane {lane} -> {sl} ({action}): {why_dec}")
+                elif action in ("up", "down"):
                     obs = lanes.get(lane) or []
-                    if obs:
-                        first = obs[0]
-                        oy = first["y"]
-                        # M-24 Step 3: fire when ttc is about 0.42 s (or, with no slope yet,
-                        # when the barrier is close: y >= 560)
-                        # M-31 C2: fire on distance, not on sight: ttc <= 0.60 s (0.2 s drag/stream
-                        # + 0.4 s jump), or with no slope yet when oy >= 500
-                        fire = (ttc is not None and ttc <= 0.60) or (ttc is None and oy >= 500)
-                        # a jump or roll swipe does nothing while he is in the air: wait for landing,
-                        # except never hold back a jump for a barrier that is already close
-                        if fire and in_air and direction_guess_updown(first["kind"]) and oy < 520:
-                            fire = False
-                        if too_early:
-                            fire = False
-                        if fire:
-                            if first["kind"] == "high":
-                                direction = "down"
-                                kind = "high barrier"
-                                rolls_sent += 1
-                                why = f"high barrier roll at y {oy}"
-                            else:
-                                direction = "up"
-                                kind = "low barrier" if first["kind"] == "low" else "blocked->jump"
-                                why = f"{first['kind']} barrier jump at y {oy}"
-                            drag(direction)
-                            frame_label = f"SEND {direction}"
-                            if direction == "up":
-                                last_up_time = time.time()
-                                jump_times.append(last_up_time)
-                            acts += 1
-                            pending = {"kind": kind, "action": direction, "tries": 1, "landed": False,
-                                       "outcome": "unknown", "score": score_ref[0], "y_swipe": oy,
-                                       "lane": lane, "ttc": None if ttc is None else round(ttc, 2)}
-                            obstacles.append(pending)
-                            pending_swipe = {"direction": direction, "tries": 1, "sent_at": time.time(), "before": pos,
-                                             "why": why, "y_swipe": oy, "obstacle": pending}
-                            last_act = time.time()
-                            bb.write("gate", action="jump/roll", verdict="allow",
-                                     rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} stays ({cur_why}); {kind} {direction} ttc={ttc if ttc is None else round(ttc, 2)} y={oy}")
+                    oy = obs[0]["y"] if obs else None
+                    kind = "high barrier" if action == "down" else ("low barrier" if (obs and obs[0]["kind"] == "low") else "blocked->jump")
+                    if action == "down":
+                        rolls_sent += 1
+                    drag(action)
+                    frame_label = f"SEND {action}"
+                    if action == "up":
+                        last_up_time = time.time()
+                        jump_times.append(last_up_time)
+                    acts += 1
+                    pending = {"kind": kind, "action": action, "tries": 1, "landed": False,
+                               "outcome": "unknown", "score": score_ref[0], "y_swipe": oy,
+                               "lane": lane, "ttc": None}
+                    obstacles.append(pending)
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
+                                     "why": f"decide: {why_dec}", "y_swipe": oy, "obstacle": pending}
+                    last_act = time.time()
+                    bb.write("gate", action="decide jump/roll", verdict="allow", rule=f"lane {lane}: {why_dec}")
             t_end = time.perf_counter()
             if 61 <= frames_n <= 63:
                 tot = (t_end - t_frame) * 1000
@@ -1102,6 +1039,19 @@ def main() -> int:
                 cut = gameover_at if gameover_at is not None else (recent_frames[-1][0] if recent_frames else 0)
                 # M-32 C: window -4000 ms .. -1200 ms before the Continue? read, every 3rd frame
                 pre_all = [f for f in recent_frames if (cut - 4.0) <= f[0] <= (cut - 1.2)]
+                # M-35: full-size frames for the replay test (PNG + sidecar times, runs/ only)
+                import json as _json
+                times = []
+                for fi, fr in enumerate(pre_all):
+                    try:
+                        fr[1].save(dd / f"{bb.run_id}_death_{fi:02d}.png")
+                        times.append([fi, int((fr[0] - cut) * 1000)])
+                    except Exception:  # noqa: BLE001
+                        pass
+                try:
+                    (dd / f"{bb.run_id}_times.json").write_text(_json.dumps(times))
+                except Exception:  # noqa: BLE001
+                    pass
                 pre = pre_all[::3]
                 cells = []
                 for fi, (ft, fim, fpos, fstate, flabel, flane) in enumerate(pre):

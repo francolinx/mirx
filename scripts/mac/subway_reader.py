@@ -66,24 +66,76 @@ def lane_stats(px, lane, y0, y1, W=425.0):
     return crimson_rows, white / max(1, n), dark / max(1, n)
 
 
-def classify_lane(im, lane, W=425.0, y0=300, y1=640):
-    """'high' (roll), 'low' (jump), 'blocked' (train: side move) or 'clear', plus the top y."""
+SCAN_Y0, SCAN_Y1 = 325, 620          # M-35: sky/horizon (300-320) and his cap (>620) never count
+
+
+def _lane_of_x(x, W=425.0):
+    return 0 if x < W * 0.42 else (2 if x > W * 0.58 else 1)
+
+
+def lane_obstacle(im, lane, W=425.0, runner=None):
+    """Nearest obstacle in the lane as a dict(kind, top, bottom, y) or None.
+
+    M-35 rules: scan 300..620 only (the runner's cap / inspector at the bottom never count; the
+    runner blob's own rows are skipped too); a box that is mostly gold (a coin) is dropped;
+    kind is 'blocked' (dark >= 45%), 'high' (crimson+white, height > 0.6*(bottom-300) -> DOWN)
+    or 'low' (else -> UP)."""
     px = im.load()
-    crimson_rows, white, dark = lane_stats(px, lane, y0, y1, W)
-    if dark >= 0.45:
-        return "blocked", y0
-    if crimson_rows and white >= 0.12:
-        if len(crimson_rows) > 45:        # > 90 rows at step 2
-            return "high", crimson_rows[0]
-        return "low", crimson_rows[0]
-    return "clear", None
+    skip = None
+    if runner is not None:
+        rx, ry, rh = runner
+        if _lane_of_x(rx, W) == lane:
+            skip = (ry - rh - 55, ry + rh + 40)   # his cap sits above the yellow shirt blob
+    crimson_rows = []
+    n = dark = 0
+    row_stats = {}
+    for y in range(SCAN_Y0, SCAN_Y1, 2):
+        if skip is not None and skip[0] <= y <= skip[1]:
+            continue
+        x0, x1 = lane_bounds(lane, y, W)
+        if x1 - x0 < 4:
+            continue
+        rc = tot = wh = gd = 0
+        for x in range(x0, x1, 2):
+            r, g, b = px[x, y]
+            tot += 1
+            n += 1
+            if is_crimson(r, g, b):
+                rc += 1
+            if is_white(r, g, b):
+                wh += 1
+            if is_dark(r, g, b):
+                dark += 1
+            if is_gold(r, g, b):
+                gd += 1
+        row_stats[y] = (tot, wh, gd)
+        if tot and rc / tot >= 0.10:
+            crimson_rows.append(y)
+    if n == 0:
+        return None
+    if dark / n >= 0.45:
+        return {"kind": "blocked", "top": SCAN_Y0, "bottom": SCAN_Y1, "y": SCAN_Y0, "lane": lane}
+    if crimson_rows:
+        top, bottom = crimson_rows[0], crimson_rows[-1]
+        bt = bw = bg = 0
+        for y in crimson_rows:
+            t, w, g = row_stats.get(y, (0, 0, 0))
+            bt += t
+            bw += w
+            bg += g
+        # M-33 rule 2 / M-35: the barrier's own box must be >= 12% white; mostly gold = a coin
+        if bt and bw / bt >= 0.12 and bg / bt < 0.5:
+            height = bottom - top
+            kind = "high" if height > 0.6 * (bottom - 300) else "low"
+            return {"kind": kind, "top": top, "bottom": bottom, "y": bottom, "lane": lane}
+    return None
 
 
-def read_lanes(im, W=425.0):
+def read_lanes(im, W=425.0, runner=None):
     out = {}
     for lane in (0, 1, 2):
-        kind, y = classify_lane(im, lane, W)
-        out[lane] = [] if kind == "clear" else [{"kind": kind, "y": y, "lane": lane}]
+        ob = lane_obstacle(im, lane, W, runner=runner)
+        out[lane] = [] if ob is None else [ob]
     return out
 
 

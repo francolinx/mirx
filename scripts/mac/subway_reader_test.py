@@ -74,7 +74,7 @@ def main() -> int:
         details = []
         for f in files:
             im = Image.open(f).convert("RGB")
-            lanes = R.read_lanes(im)
+            lanes = R.read_lanes(im, runner=R.runner_pos(im))
             kinds = [lanes[ln][0]["kind"] if lanes[ln] else "none" for ln in (0, 1, 2)]
             if want == "none":
                 ok = all(k == "none" for k in kinds)

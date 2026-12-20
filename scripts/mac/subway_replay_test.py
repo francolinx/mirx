@@ -1,0 +1,151 @@
+"""M-35 decision replay test: feed saved death frames in order to subway_decision.decide().
+
+For each case prints per frame: per lane the nearest obstacle (kind, bottom y) or clear, the
+action, and a PASS/FAIL line against the expected answer.
+
+Frames: individual runs/subway/deaths/<run>_death_NN.png when present (old window, ~1.8 s before
+the Continue? read, ~90 ms apart), otherwise the tiles of docs/fleet/status/mac/figures/
+death_<run>.jpg (M-32 C window: -4000..-1200 ms, every 3rd frame, ~129 ms apart).
+"""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "mac"))
+
+import subway_decision as D  # noqa: E402
+import subway_reader as SR  # noqa: E402
+
+FIGURES = ROOT / "docs" / "fleet" / "status" / "mac" / "figures"
+DEATHS = ROOT / "runs" / "subway" / "deaths"
+
+
+def load_frames(rid):
+    """Return [(t_ms, PIL image)] in time order; 0 ms = the Continue? read."""
+    from PIL import Image
+    files = sorted(DEATHS.glob(f"{rid}_death_*.png"))
+    out = []
+    if files:
+        import json
+        side = DEATHS / f"{rid}_times.json"
+        times = None
+        if side.exists():
+            try:
+                times = {int(i): float(ms) for i, ms in json.loads(side.read_text())}
+            except Exception:  # noqa: BLE001
+                times = None
+        n = len(files)
+        for i, f in enumerate(files):
+            t_ms = times.get(i) if times else -(n - 1 - i) * 90.0
+            out.append((t_ms, Image.open(f).convert("RGB")))
+        return out
+    sheet = Image.open(FIGURES / f"death_{rid}.jpg").convert("RGB")
+    cw, per = 300, 5
+    rows = max(1, round(sheet.height / (420 * cw / 425.0)))
+    cell_h = sheet.height // rows
+    i = 0
+    for r in range(rows):
+        for c in range(per):
+            x, y = c * cw, r * cell_h
+            tile = sheet.crop((x, y, x + cw, y + cell_h))
+            lit = sum(1 for p in tile.getdata() if max(p) > 25)
+            if lit < 0.02 * tile.width * tile.height:
+                continue
+            tile = tile.resize((425, int(round(cell_h * 425 / cw))))
+            canvas = Image.new("RGB", (425, 936), (0, 0, 0))
+            canvas.paste(tile.crop((0, 0, 425, min(tile.height, 420))), (0, 280))
+            out.append((-4000.0 + i * 129.0, canvas))
+            i += 1
+    return out
+
+
+def run_case(rid, expected_fn, alive_s=6.0):
+    frames = load_frames(rid)
+    start_t = -float(alive_s)          # t = 0 ms is the Continue? read; run started alive_s earlier
+    state = {"lane": 1, "run_start_t": start_t, "runner": None, "hist": {}}
+    actions = []
+    print(f"\n=== {rid} ({len(frames)} frames) ===")
+    for t_ms, im in frames:
+        pos = SR.runner_pos(im)
+        state["runner"] = pos
+        t = t_ms / 1000.0
+        lanes = SR.read_lanes(im, runner=pos)
+        desc = " ".join(f"L{ln}:{'-' if not lanes[ln] else lanes[ln][0]['kind'][0].upper() + str(lanes[ln][0]['bottom'])}"
+                        for ln in (0, 1, 2))
+        action, why = D.decide(im, t, state)
+        if action in ("left", "right"):
+            state["lane"] = max(0, min(2, state["lane"] + (-1 if action == "left" else 1)))
+        if action != "none":
+            actions.append((t_ms, action))
+        print(f"  {t_ms:7.0f} ms  {desc}  -> {action:5s} ({why})")
+    ok, msg = expected_fn(actions)
+    print(f"  RESULT {rid}: {'PASS' if ok else 'FAIL'}  actions={[(int(a), b) for a, b in actions]}  {msg}")
+    return ok
+
+
+def exp_11e916982a(acts):
+    early = [a for t, a in acts if t < -2326]
+    ups = [t for t, a in acts if a == "up"]
+    sides = [a for _, a in acts if a in ("left", "right")]
+    ok = not early and any(-2000 <= t <= -1560 for t in ups) and not sides
+    return ok, f"early={early} ups={[int(u) for u in ups]}"
+
+
+def exp_4d59a4c92a(acts):
+    early = [a for t, a in acts if t < -2366]
+    rights = [t for t, a in acts if a == "right"]
+    lefts = [a for _, a in acts if a == "left"]
+    ok = not early and not lefts and any(-1830 <= t <= -1600 for t in rights)
+    return ok, f"early={early} rights={[int(r) for r in rights]} lefts={lefts}"
+
+
+def exp_8793427d9e(acts):
+    lefts = [t for t, a in acts if a == "left"]
+    ups = [a for _, a in acts if a == "up"]
+    ok = any(t <= -1670 for t in lefts) and not ups
+    return ok, f"lefts={[int(l) for l in lefts]} ups={ups}"
+
+
+def exp_a0e435de79(acts):
+    downs = [t for t, a in acts if a in ("down", "right")]
+    ups = [a for _, a in acts if a == "up"]
+    ok = any(t <= -1300 for t in downs) and not ups
+    return ok, f"downs={[int(d) for d in downs]} ups={ups}"
+
+
+def exp_none(acts):
+    return (not acts), f"actions={acts}"
+
+
+CASES = [
+    ("11e916982a", exp_11e916982a, 5.1),
+    ("4d59a4c92a", exp_4d59a4c92a, 4.4),
+    ("8793427d9e", exp_8793427d9e, 6.3),
+    ("a0e435de79", exp_a0e435de79, 6.6),
+    ("1b3c7a8974", exp_none, 3.6),
+    ("f7b269e6bf", exp_none, 2.5),
+]
+
+
+def main() -> int:
+    verbose = "--quiet" not in sys.argv
+    results = []
+    for rid, fn, alive_s in CASES:
+        if not verbose:
+            import io, contextlib
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                ok = run_case(rid, fn, alive_s)
+            line = [ln for ln in buf.getvalue().splitlines() if ln.startswith("  RESULT")][0]
+            print(line)
+        else:
+            ok = run_case(rid, fn, alive_s)
+        results.append((rid, ok))
+    print("\nSUMMARY:", " ".join(f"{r}:{'PASS' if ok else 'FAIL'}" for r, ok in results))
+    return 0 if all(ok for _, ok in results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,6 @@
-Time: 07:10
-Doing: M-34 B done: phone recovered (App Store page closed from App Switcher, Open tapped, game relaunched). Clean key test run ae48bbd684: Up (126, 30 ms) -> runner jumped (air frames 165-601 ms) and run still going at 1878 ms -> up now sent by key (hold 8 ms). Down (125, 30 ms) -> run ended 616 ms after the key: frames show a tall dark purple train in his lane (not the key) -> Down inconclusive, stays a drag; rerun Down next
-On screen: Subway Surfers after the key test (Continue? -> menu)
-Last result: Up: jumped, run went on (sheet keys_ae48bbd684_Up_30.jpg); Down: crashed into a train in his lane 0.6 s after the key (sheet keys_ae48bbd684_Down_30.jpg). Keys now: left 123, right 124, up 126 (hold 8 ms); down still a drag
-Stuck: no; next: rerun Down key test, then 6 single game runs with sheets (M-34 E)
+Time: 08:17
+Doing: M-35: decision moved into `scripts/mac/subway_decision.py` (decide(im, t, state) -> action, why), shared by the live loop and the new `scripts/mac/subway_replay_test.py`. Reader fixes: scan y 325..620 (sky/horizon and his cap excluded, cap rows skipped via the runner blob), gold boxes dropped, white fraction over the barrier's own box, high if height > 0.6*(bottom-300). Full-size PNG frames + times sidecar saved per run from now on. Live run c4b4c9f74c with decide(): score 130, 4.7 s alive, 25.9 fps, 2 actions (right lane move, high barrier down x3), cleared 2, hit 0
+On screen: Subway Surfers after run c4b4c9f74c (Continue? -> menu)
+Last result: replay test SUMMARY: 11e916982a FAIL (up at -1549 in window, then down at -1162: height rule borderline on JPEG tiles), 4d59a4c92a FAIL (no right; teal train read low at -1807 on tiles), 8793427d9e FAIL (old PNG frames are post-crash: dark Continue? screen reads blocked in all 3 lanes), a0e435de79 FAIL (left at -1530, down; frames read high in all lanes), 1b3c7a8974 PASS, f7b269e6bf PASS. Reader test still 10/10 x3 + 9/9
+Stuck: no; 4 of 6 replay cases have no usable full-size pre-crash frames (JPEG sheet tiles or old post-crash PNGs); new runs save 75 full-size frames + times (c4b4c9f74c); next: add the new runs as replay cases and re-check, then 6 runs
 Need: nothing
