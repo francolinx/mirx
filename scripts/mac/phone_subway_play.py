@@ -608,29 +608,24 @@ def main() -> int:
                  flicks=2 * tries if double else tries, landed=False, y_swipe=y_swipe)
         return False, tries, last_ms
 
-    def unfreeze(bb: Blackbox, score_ref: list) -> None:
-        """Score not moving while the screen animates: release the mouse, then cycle the four
-        swipes (3 tries each, 400 ms apart) until the score moves. Never restarts."""
+    def unfreeze_one(bb: Blackbox, score_ref: list, texts: str = "") -> None:
+        """M-30: only when the score has not risen for 3 s, the track mask has not moved for 1.5 s
+        and the runner blob has not moved: release the mouse and send ONE swipe in the direction
+        the prompt names (or one up swipe), then look again. Never a cycle of twelve."""
         release_mouse(bb)
+        low = (texts or "").lower()
+        direction = "up"
+        if "left" in low and ("swipe" in low or "arrow" in low):
+            direction = "left"
+        elif "right" in low and ("swipe" in low or "arrow" in low):
+            direction = "right"
+        elif "down" in low or "roll" in low:
+            direction = "down"
         before = score_ref[0]
-        attempts = 0
-        dbl = tuple(pb.get("double_flick_directions", ["up", "down"]))
-        for direction in ("up", "left", "right", "down"):
-            for _ in range(3):
-                attempts += 1
-                drag(direction)
-                if direction in dbl:
-                    time.sleep(float(pb.get("double_flick_ms", 60)) / 1000.0)
-                    drag(direction)
-                time.sleep(0.4)
-                sc = hud_score(OCR.ocr_items(cap()))
-                if sc is not None and sc != before:
-                    score_ref[0] = sc
-                    bb.write("gate", action=f"swipe {direction}", verdict="allow",
-                             rule=f"unfreeze: score {before} -> {sc} by {direction} after {attempts} tries")
-                    return
-        bb.write("gate", action="unfreeze cycle", verdict="refuse",
-                 rule=f"unfreeze: score stayed {before} after {attempts} tries (up/left/right/down x3)")
+        drag(direction)
+        bb.write("gate", action=f"unfreeze one swipe {direction}", verdict="allow",
+                 rule=f"unfreeze allowed (score stalled 3 s, track 1.5 s still, blob 1.5 s still); "
+                      f"one {direction} swipe at score {before}")
 
     results = []
     for run_no in range(1, args.runs + 1):
@@ -684,6 +679,13 @@ def main() -> int:
         obs_track: dict[int, list] = {}
         last_unfreeze = 0.0
         last_pos = None
+        last_score_rise_t = t_start
+        last_blob_move_t = t_start
+        last_track_t = t_start
+        track_sig = None
+        frozen_hits = 0
+        frozen_ms_now = 0.0
+        last_texts = ""
         gameover_at = None
         y_hist: list[tuple[float, float]] = []          # (t, runner y) last 1 s -> ground line
         recent_frames: list[tuple[float, object, object, str]] = []
@@ -765,38 +767,64 @@ def main() -> int:
                         best_score = max(best_score, sc)
                         bb.write("look", want="hud_score", how="local_text", found=True,
                                  box=[sc], latency_ms=int((t_frame - t_start) * 1000))
+                        if sc > score_ref[0]:
+                            last_score_rise_t = t_frame
                         score_ref[0] = sc
                         score_since = t_frame
                         if pending is not None:
                             pending["outcome"] = "cleared"
                             cleared += 1
                             pending = None
-                    elif (t_frame - score_since) * 1000 > float(pb.get("score_stall_ms", 1000)):
-                        if pending is not None:
-                            pending["outcome"] = "hit"
-                            hit += 1
-                            pending = None
-                        unfreezes += 1
-                        unfreeze(bb, score_ref)
-                        score_since = time.time()
-            # frozen picture (every frame, not only on an OCR update): tutorial gate / crash
-            if (frozen_since and (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900))
-                    and (t_frame - last_unfreeze) > 1.5):
-                last_unfreeze = t_frame
-                if pending is not None:
-                    pending["outcome"] = "hit"
-                    hit += 1
-                    pending = None
-                unfreezes += 1
-                unfreeze(bb, score_ref)
-                frozen_since = None
-                score_since = time.time()
+            # M-30: unfreeze only when the score has not risen for 3 s AND the track mask has not
+            # moved for 1.5 s AND the runner blob has not moved for 1.5 s; one swipe, then look
+            frozen_now = bool(frozen_since and (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900)))
+            score_stalled = (t_frame - last_score_rise_t) > 3.0
+            track_still = (t_frame - last_track_t) > 1.5
+            blob_still = (t_frame - last_blob_move_t) > 1.5
+            if (frozen_now or score_stalled) and (t_frame - last_unfreeze) > 2.0:
+                if frozen_now:
+                    frozen_ms_now = (t_frame - frozen_since) * 1000
+                allowed = score_stalled and track_still and blob_still
+                frozen_hits += 1
+                if frozen_hits <= 3:
+                    print(f"  frozen test #{frozen_hits}: frozen={frozen_now} score_stalled={score_stalled} "
+                          f"({t_frame - last_score_rise_t:.1f} s since score rose) track_still={track_still} "
+                          f"({t_frame - last_track_t:.1f} s) blob_still={blob_still} ({t_frame - last_blob_move_t:.1f} s) "
+                          f"allowed={allowed}", flush=True)
+                if allowed:
+                    last_unfreeze = t_frame
+                    if pending is not None:
+                        pending["outcome"] = "hit"
+                        hit += 1
+                        pending = None
+                    unfreezes += 1
+                    unfreeze_one(bb, score_ref, last_texts)
+                    frozen_since = None
+                    score_since = time.time()
+                    last_score_rise_t = time.time()
+            if items and ocr_at > last_ocr_at:
+                last_texts = " ".join(it["text"] for it in items)
             t_sw = time.perf_counter()
             pos = runner_pos(png, im=im)
             if pos is not None:
+                if last_pos is not None and (abs(pos[0] - last_pos[0]) > 5 or abs(pos[1] - last_pos[1]) > 5):
+                    last_blob_move_t = t_frame
                 runner_pos.last_x = pos[0]
                 last_pos = pos
                 y_hist.append((t_frame, pos[1]))
+            # M-30: full-size lane-region mask (sampled) to tell a still picture from an empty track
+            try:
+                pxm = im.load()
+                sig = bytes(1 if (pxm[x, y][0] > 165 and pxm[x, y][1] < 95 and pxm[x, y][2] < 95) else 0
+                            for y in range(420, 626, 10) for x in range(10, 416, 10))
+                if track_sig is None or sig != track_sig:
+                    if track_sig is not None:
+                        diff = sum(1 for a, b in zip(sig, track_sig) if a != b) / max(1, len(sig))
+                        if diff > 0.02:
+                            last_track_t = t_frame
+                    track_sig = sig
+            except Exception:  # noqa: BLE001
+                pass
             while y_hist and t_frame - y_hist[0][0] > 1.0:
                 y_hist.pop(0)
             ground_y = max((y for _t, y in y_hist), default=None)
@@ -999,7 +1027,7 @@ def main() -> int:
               f"rolls {rolls_worked}/{rolls_sent}, unfreezes {unfreezes}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
         death = next((o for o in reversed(obstacles) if o.get("outcome") == "hit"), None)
         if death is not None:
-            state = "air" if (last_pos is not None and last_pos[1] < 690) else "ground"
+            state = "air" if (last_pos is not None and ground_y is not None and last_pos[1] < ground_y - 45) else "ground"
             rx = f"{last_pos[0]:.0f}" if last_pos is not None else "?"
             ry = f"{last_pos[1]:.0f}" if last_pos is not None else "?"
             rl = lane_of(last_pos) if last_pos is not None else "?"
