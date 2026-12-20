@@ -218,6 +218,7 @@ def main() -> int:
                         obs.append({"kind": "low", "y": red_rows[0], "lane": lane})
                 elif dark > (n * 0.30) and dark >= 12:
                     obs.append({"kind": "blocked", "y": y0, "lane": lane})
+            obs.sort(key=lambda o: -o["y"])          # nearest first: obs[0] is closest to the runner
             out[lane] = obs
         return out
 
@@ -502,7 +503,7 @@ def main() -> int:
         return False
 
     def swipe_until_landed(direction, bb: Blackbox, why: str, max_tries: int | None = None,
-                           y_swipe: float | None = None) -> tuple[bool, int, float]:
+                           y_swipe: float | None = None, before_pos=None) -> tuple[bool, int, float]:
         """Send the drag; up/down are sent as two flicks back to back (~60 ms apart) by default
         (M-18: a second jump/roll in the air costs nothing; left/right stay single). If the sprite
         did not respond, resend at once, up to resend_tries."""
@@ -511,7 +512,7 @@ def main() -> int:
         limit = int(max_tries if max_tries is not None else pb.get("resend_tries", 3))
         double = direction in tuple(pb.get("double_flick_directions", ["up", "down"]))
         for attempt in range(1, limit + 1):
-            before = runner_pos(cap())
+            before = before_pos if (attempt == 1 and before_pos is not None) else runner_pos(cap())
             ms = drag(direction)
             last_ms = ms
             if double:
@@ -595,11 +596,14 @@ def main() -> int:
         prev_png = None
         frozen_since = None
         score_since = time.time()
+        last_ocr = 0.0
+        frames_n = 0
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
             png = cap()
             if png is None:
                 break
+            frames_n += 1
             if prev_png is not None and frame_distance(grey_grid(prev_png, 32), grey_grid(png, 32)) < 0.002:
                 frozen_since = frozen_since or t_frame
             else:
@@ -618,8 +622,9 @@ def main() -> int:
                     hud_saved = True
                     print(f"  hud frame saved: {bb.run_id}_hud.png, read {hud_score(items0)} from "
                           f"{[it['text'] for it in items0 if it['y'] < 0.2 * H]}", flush=True)
-            # score tracking, the tutorial gate rule and no-HUD (ad/menu) handling
-            if len(ring) % 5 == 0:
+            # score tracking, the tutorial gate rule and no-HUD (ad/menu) handling: on a 1 s clock
+            if t_frame - last_ocr >= 1.0:
+                last_ocr = t_frame
                 items = OCR.ocr_items(png)
                 sc = hud_score(items)
                 if sc is None:
@@ -698,7 +703,7 @@ def main() -> int:
                 if better is not None:
                     side, sl = better
                     ok, tries, ms = swipe_until_landed(side, bb, f"early lane change {side} -> lane {sl} (scores {[scores[i][0] for i in (0,1,2)]})",
-                                                       max_tries=2)
+                                                       max_tries=2, before_pos=pos)
                     kind, direction = "lane", side
                     acts += 1
                     tries_log.append(tries)
@@ -717,13 +722,13 @@ def main() -> int:
                         early = max(300, int(560 - 4 * (t_frame - t_start)))
                         if oy <= early + 120:
                             if first["kind"] == "high":
-                                ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll at y {oy}", y_swipe=oy)
+                                ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll at y {oy}", y_swipe=oy, before_pos=pos)
                                 kind, direction = "high barrier", "down"
                                 rolls_sent += 1
                                 if ok:
                                     rolls_worked += 1
                             else:
-                                ok, tries, ms = swipe_until_landed("up", bb, f"{first['kind']} barrier jump at y {oy}", y_swipe=oy)
+                                ok, tries, ms = swipe_until_landed("up", bb, f"{first['kind']} barrier jump at y {oy}", y_swipe=oy, before_pos=pos)
                                 kind, direction = "low barrier" if first["kind"] == "low" else "blocked->jump", "up"
                             acts += 1
                             tries_log.append(tries)
@@ -753,18 +758,19 @@ def main() -> int:
                     hit += 1
         rate = (score_total / alive_s) if alive_s > 0.05 else 0.0
         clean = rate >= 8.0
+        fps = frames_n / max(0.01, total)
         bb.write("result", ok=True,
                  reason=f"score {end_score} (total {score_total}, best {best_score}, resets {resets}) in {total:.1f} s "
-                        f"({alive_s:.1f} s alive, {rate:.1f}/s), {acts} actions, "
+                        f"({alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps), {acts} actions, "
                         f"tries {tries_log}, cleared {cleared}, hit {hit}, rolls {rolls_worked}/{rolls_sent}, "
                         f"unfreezes {unfreezes}, end {end_reason}",
                  total_ms=int(total * 1000), score=end_score, seconds=round(total, 1),
                  alive_s=round(alive_s, 1), score_per_s=round(rate, 1), clean=clean, acts=acts,
-                 tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
+                 fps=round(fps, 1), tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
                  unfreezes=unfreezes, obstacles=obstacles, end_reason=end_reason)
         bb.finish(True, f"score {end_score}")
         print(f"run {run_no}: score {end_score}, total {score_total}, best {best_score}, resets {resets}, "
-              f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s"
+              f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps"
               f"{'' if clean else ' NOT CLEAN'}, {acts} actions, cleared {cleared}, hit {hit}, "
               f"rolls {rolls_worked}/{rolls_sent}, unfreezes {unfreezes}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
         print("  obstacles: " + ", ".join(
@@ -785,8 +791,9 @@ def main() -> int:
     with BENCH.open("a", encoding="utf-8") as fh:
         for run_no, sc, secs, acts, tries_log, rid, cl, ht, rs, rw in results:
             existing += 1
+            drag_desc = f"drag {pb.get('drag_up_points')}pt/{pb.get('drag_steps')}x{pb.get('drag_step_ms')}ms/hold{pb.get('drag_hold_ms')}ms"
             fh.write(f"| {existing} | {time.strftime('%H:%M')} | {sc} | 0 | {secs} | {acts} | "
-                     f"{sum(tries_log)} | {cl} | {ht} | {rw}/{rs} | flick 160/5x6/5ms | {rid} |\n")
+                     f"{sum(tries_log)} | {cl} | {ht} | {rw}/{rs} | {drag_desc} | {rid} |\n")
     print("Result: PASS")
     return 0
 

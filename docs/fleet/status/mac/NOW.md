@@ -1,6 +1,6 @@
-Time: 04:21
-Doing: M-23: lane-aware direction recount at 150 ms / 120 pt / 700 ms gap, starting the drag at the runner's x: 11 ok of 18 printed (left 8/8 ok at 69-81 ms; right 3/10 ok, misses mostly right swipes from the left lane)
-On screen: Subway Surfers (menu or mid-run)
-Last result: 150 ms lane-aware: left swipes land nearly every time (69-81 ms); right swipes miss about 2 in 3 (the runner is usually in the left lane after a left swipe, start x = runner x)
-Stuck: right swipes from the left lane mostly do not register (7 of 10); next: miss diagnostics (ms since previous, mid-move, stutter), spacing 350/1000 ms, then B (continuous scroll with phases, keys) - the important one
+Time: 04:30
+Doing: M-24 Step 1 done (80 ms drag 130 pt, double flick off, OCR on a 1 s clock, nearest-first lanes, before_pos reused, fps in result); running 6 single game runs
+On screen: Subway Surfers after run ecb8a6af42 (menu)
+Last result: 9c7db886c4: single game run, score 227, 24.8 s alive, 9.1/s, 4.9 fps, cleared 2, hit 4, tries [1,2,1,1,1,1,2], game over; ecb8a6af42: 3 game runs, best 370, total 512, 42.8 s alive, 12.0/s, 6.0 fps, cleared 11, rolls 1/1, tries mostly 1-2
+Stuck: no; fps 4.9-6.0 (F3: PNG decodes per frame) and nearest-first jump at y 621/585 lands on the barrier (F5 trigger oy <= early+120 always true); next: runs 3-6, then M-24 Step 2 (numpy raw capture, OCR worker thread, 25 fps target)
 Need: nothing
