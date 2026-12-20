@@ -1,8 +1,8 @@
-Time: 07:35
-Doing: cards-only video runs/dota/review/franco_deaths_cards.mp4 built (15 cards, 12 s each, 2:59); next: replay clips to splice in — needs the Dota window (Watch tab/replay playback on his account; window activation was denied by the permission classifier earlier, so that step waits on approval while offline work continues); hands off, no matches
+Time: 07:36
+Doing: S-50: contact sheet of the 15 death cards committed to docs/fleet/status/spark/figures/death_cards.jpg (5 across, 640 px each, JPEG); cards-only video at runs/dota/review/franco_deaths_cards.mp4 (2:59); next: replay clips (needs the Dota window: Watch tab + replay playback on his account; window activation was denied by the classifier earlier)
 On screen: Dota window left alone
-Last result: no new note beyond S-49
+Last result: worked: contact sheet committed
 Stuck: no
-Franco review: deaths confirmed 15 of 15, cards written 15, clips recorded 0, video runs/dota/review/franco_deaths_cards.mp4 (cards only)
+Franco review: deaths confirmed 15 of 15, cards written 15, clips recorded 0, video /home/darkstar/mirx/runs/dota/review/franco_deaths_cards.mp4 (2:59, cards only; open it on the Spark at that full path)
 Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: 10/10 parsed, 15 deaths written up
-Need: Franco approves bringing the Dota window forward and playing the replays in the Watch tab (for the replay clips in the death video)
+Need: Franco approves bringing the Dota window forward and playing the replays in the Watch tab (for the replay clips)
