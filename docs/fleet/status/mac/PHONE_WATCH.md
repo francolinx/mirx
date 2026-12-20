@@ -265,3 +265,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 17:00 ACK M-48: side-fail lines logged for 10 failed side keys: 8 free target lane at ground, 5 of those x moved 16-79 px (no confirm: bp was None when the blob was missing at the send); 1 bump (left edge); 2 never moved. Fix tried: before = pos or last_pos.
 - 17:04 confirm fix (before=pos or last_pos): set of 6 median 6.1 s (6.9, 5.9, 5.6, 6.3, 15.7, 5.0) -> reverted. One side-fail: target lane 0 train (9%) x moved +81.
 - 17:06 M-48 train-target case: figures/side_train_e57322d66a.jpg - runner moved left into lane 0 as a teal train entered it at -1733 ms, bumped (stars -1513/-1369), Continue? from -1369. Beside check passed on the decision frame before the train was visible.
+- 17:13 MLOOP209 set 2: 7.0, 11.2, 20.3, 10.7, 5.1, 9.0 s -> median 9.85 s (set 1 13.75 s; 12-run median 11.4 s). b729d09011 20.3 s saved 584 frames.
