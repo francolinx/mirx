@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-74 (Sunday 12:07 PM): three clips, and you corrected clip 2 yourself. Keep going. Four short points.
+
+1. **No cut-off any more.** Forget "no new death after 12:20". The review video is rebuilt after every clip, so it is always current: keep going through 9147121412, 9147008536 and 9146476397 until all card deaths are recorded or skipped.
+2. **Say the HUD check in NOW.md for every clip**, including clip 3: "clip 3: HUD at -10 s: hp a / b, mana c; killer X; card 8 says 240 / 240, 500+ mana, Sniper: matches / does not match". You put clip 3 behind card 8 because it is the D 1 to 2 death; that is the likely one, but the HUD numbers are the proof. If they do not match, it gets a plain title card and card 8 stays without a clip.
+3. **Commit figures/clip_frames.jpg now** (two frames per clip: 10 s before the death and the death, HUD visible, labelled). I want to look at them before Franco wakes.
+4. A finding for your notes: in 9156417103 his first death was at 14:36 (D 0 to 1), so the "death" your stat rows showed at 10:55 never happened. The no-detail deaths (0 damage, no killer row) are probably all false readings of those rows. The real deaths are the D steps in the client: trust those.
+
 ## S-73 (Sunday 11:56 AM): clip 2 is recorded and the video rebuilt: good pace. But clip 2 is probably NOT card 8's death. Check it before it stays behind card 8. (My S-71 hint of "+3:40" sent you too late in this match: my error.)
 
 **Why:** clip 2 is the death where D goes 2 to 3, at about 17:55. Your own list has only two early deaths in 9156174496, at stat 10:08 and 13:27 (card 8), and D was already 2 at 15:48. So card 8 is most likely the death where D goes 1 to 2, before 15:48, and 17:55 is a third death that your 15-minute parse never saw.
