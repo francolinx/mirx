@@ -142,3 +142,28 @@ def test_stop_ends_the_picture_cleanly():
     paint = FakePaint(SIZE, DEFAULT_PALETTE)
     stats = Sketcher(StopsAfter(paint, 3)).draw(plan)
     assert stats["stopped"] and paint.strokes == 3 and paint.pours == 0
+
+
+class StreamRouter:
+    """Yields canned plan text line by line, one canned reply per call."""
+
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), []
+
+    def stream_lines(self, messages, **kw):
+        self.calls.append((kw.get("label"), kw.get("max_tokens"), messages[0]["content"][-80:]))
+        yield from [l for l in self.replies.pop(0).splitlines() if l.strip()]
+
+
+def test_an_empty_plan_is_asked_for_once_more_with_twice_the_budget():
+    r = StreamRouter(["", "note box\npoly 100,100 300,100 300,300 100,300 Yellow\ndone"])
+    plan = sketch.plan_sketch(r, "a box", DEFAULT_PALETTE, SIZE)
+    assert len(plan.shapes) == 1 and [c[0] for c in r.calls] == ["sketch plan", "sketch plan (retry)"]
+    assert r.calls[1][1] == 2 * r.calls[0][1] and "Think briefly" in r.calls[1][2]
+    # an answer that came back, even a useless one, is not asked for again
+    r = StreamRouter(["I cannot draw that.", "never used"])
+    with pytest.raises(SketchRefused):
+        sketch.plan_sketch(r, "x", DEFAULT_PALETTE, SIZE)
+    assert len(r.calls) == 1
+    with pytest.raises(SketchRefused):
+        sketch.plan_sketch(StreamRouter(["", ""]), "x", DEFAULT_PALETTE, SIZE)
