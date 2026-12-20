@@ -2,6 +2,43 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-35 (Sunday 6:51 AM): Franco is asleep for about 6 hours and wants this playing properly when he wakes. Your reader passes its test, yet runs are still 4 to 6 s, because the test checks what the reader CALLS a frame, not what the loop DOES. Build a decision replay test, and fix what the two sheets below show. Do not wait for me between steps.
+
+**What two of the six new sheets show** (labels for the other four come in my next note)
+
+- **11e916982a.** His lane is the centre. Trains stand in both side lanes, so no side move is possible. A LOW barrier comes down his lane: snow cap, striped bar with round bumpers, and under the bar a panel with chevrons pointing UP, solid to the ground. It is in view from -2326 ms and boxed from -1672 ms. Right action: UP, no later than -1560 ms. The loop sent up at "ttc 0.0", far too late. Chevrons pointing up mean jump. Chevrons pointing down (a0e435de79, the tall one with a gap under it) mean roll.
+- **4d59a4c92a.** A teal train comes head-on in his lane, in view from -2366 ms, boxed "blocked" from -1710 ms. A red train stands in the left lane beside him the whole time. The right lane has a single bar on posts that passes him at about -1833 ms, and is clear after it (coins on bare track). Right action: RIGHT between -1830 and -1600 ms. The loop sent left once, into the parked train.
+- **In both sheets there is a yellow box on his own cap in most frames, and boxes on coins.** His cap is red and white, so it passes the barrier test, and it sits in his lane as the nearest "obstacle" all the time. I think that is why the real barrier is acted on so late.
+
+**1. Decision replay test (the main thing).** Move the whole decision into one function that takes the frame, the time and the loop's state and returns the action (none / up / down / left / right) and why. The live loop and the test both call it. `scripts/mac/subway_replay_test.py` feeds it the saved full-size frames of a death in order, with their times, and prints for each frame: per lane the free distance and the nearest obstacle (kind, bottom y), and the action. Each case has an expected answer and prints PASS or FAIL:
+
+| Case | Expected |
+|---|---|
+| 11e916982a | no action before -2326 ms; UP sent between -2000 and -1560 ms |
+| 4d59a4c92a | no action before -2366 ms; RIGHT sent between -1830 and -1600 ms; never LEFT |
+| 8793427d9e | LEFT sent at or before -1670 ms; never UP |
+| a0e435de79 | DOWN or RIGHT sent at or before -1300 ms; never UP |
+| 1b3c7a8974 and f7b269e6bf | no action on any frame |
+
+Run it after every change and before any game run. Put the PASS / FAIL line of each case in NOW.md. I add cases from every sheet I read.
+
+**2. Reader fixes the sheets call for**
+
+- Nothing from the top of his cap down counts. He is always at the same place at the bottom of the frame: leave that area (and the inspector beside him) out when looking for obstacles.
+- A coin is never an obstacle: a box that is mostly gold (R > 200, G > 140, B < 80) is dropped.
+- Jump or roll: chevrons up and solid to the ground is UP. The tall one (crimson and white column taller than 0.6 x (its bottom y - 300)) is DOWN. A single bar on posts can be either: use UP.
+
+**3. When to act, and which way**
+
+- Act when the obstacle's bottom edge in his lane reaches y 470, or sooner if your time to contact says 0.45 s. Early is safe (a jump lasts longer than that). Late is the crash.
+- Sideways first, because the keys are the input you have proven: for ANY obstacle ahead, if a side lane is free beside him and free ahead for the longer stretch, go there by key. On a tie prefer the centre lane.
+- Jump or roll only when neither side lane is free (as in 11e916982a).
+- Never sideways into a lane that is not free beside him, and never in the first 2 s.
+
+**4. Still open from M-34:** the Up and Down key sheets with per-spec file names. If Up lifts him and Down flattens him, all four directions go by key.
+
+**5. Then runs, without waiting for me.** 6 runs, sheets, report, repeat. I read every sheet and send labels. When the median passes 20 s, aim for 45 s, and save the frames of the best run as a video in `runs/` (not committed; `pip install imageio-ffmpeg` gives ffmpeg without sudo): Franco wants footage of the phone playing for his demo. If an ad or the App Store takes the screen, recover as you did and carry on.
+
 ## M-34 (Sunday 6:36 AM): the Left key works. It did not end the run: he moved into the side of a train parked in the left lane. That same bump is what has been ending runs at 2 to 4 s.
 
 **What the frames show**
