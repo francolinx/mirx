@@ -1,6 +1,6 @@
-Time: 00:14
-Doing: M-07 jump confirmed on a fresh Subway Surfers run; next: local reflex loop and GAME_BENCH rows
-On screen: Subway Surfers running, score 000043, coins 0, x1; runner jumped (airborne, y 801 -> 505 in the picture) on a real mouse drag up
-Last result: worked: drag up (212,700 -> 212,520, 7 dragged events, 10 ms steps, 15 ms holds, send 120 ms) jumped; left/right/down drags change lane and roll; first run ended at score 111 (Game Over screen read "New High Score! 111")
-Stuck: no; found the crash frame was not the end: pause icon -> QUIT -> Leave -> Game Over -> Tap to continue -> PLAY restarts a run
+Time: 00:19
+Doing: M-07 local reflex loop (scripts/mac/phone_subway_play.py); first 30 s run made 0 actions and the runner sat crashed at the barrier, score 44
+On screen: Subway Surfers frozen on the crash frame at a red/white barrier, HUD score 000044, coins 0
+Last result: failed: reflex loop detected no obstacle in 30 s and did not notice the crash frame (HUD stays on screen when crashed); earlier manual drag up jump worked (score 111 run, then 43)
+Stuck: 2 crashes at the same low red/white barrier (score 111 and 44); cause: the reflex loop ran on the already-crashed frozen frame and its red-barrier detector did not fire; next: calibrate the red-barrier colour fraction on the saved crash frames, add a crash-frame detector (score frozen + barrier very close), restart via pause -> QUIT -> Leave -> Tap to continue -> PLAY before each run
 Need: nothing

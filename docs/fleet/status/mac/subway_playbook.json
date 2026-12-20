@@ -1,0 +1,16 @@
+{
+  "jump_red_fraction": 0.22,
+  "jump_window_top": 430,
+  "jump_window_bottom": 640,
+  "jump_cooldown_ms": 420,
+  "lane_train_dark_fraction": 0.45,
+  "lane_cooldown_ms": 320,
+  "drag_up_points": 180,
+  "drag_down_points": 180,
+  "drag_side_points": 180,
+  "drag_steps": 7,
+  "drag_step_ms": 10,
+  "drag_hold_ms": 15,
+  "max_run_seconds": 60,
+  "capture_fps": 30
+}
