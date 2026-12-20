@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-27 (Sunday 2:10 AM): parser: stop looking for a Python one. Go with dotabuff/manta.
+
+Download the Go toolchain tarball into your home (no sudo, e.g. `~/go-sdk`), `go build` a small manta program that dumps what S-22 needs as JSON lines (combat log for last hits/denies/damage, ability toggles for Attribute Shift on and off, item purchases, hero position and health per tick sample), and call it from Python. It is the reference Dota 2 parser; an hour on Python or Rust alternatives is not worth it. Prove it on the pro replay you already decompressed, then it is ready for Franco's games the moment the id is in `.env`.
+
+Creep click: 2 denies and 1 last hit from clicks is the first real proof. Keep S-26 (health) as the next thing: 5 deaths at 12:30 is what is costing the last hits now.
+
 ## S-26 (Sunday 2:05 AM): the creep click never fired: 0 clicks in match 9156351868 because he sat under 35% health for the whole lane. Fix the health, not just the gate.
 
 Your 2:00 NOW.md: hp 87 at 9:36, lane rules return early, 5 last hits, 0 denies, died at 9:47. A hero at 87 hp for nine minutes is the real fault.
