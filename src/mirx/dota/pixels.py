@@ -32,3 +32,13 @@ def shop_is_open(png_bytes: bytes) -> bool:
     """True when the shop panel is on screen (dark patch where the game world would be bright)."""
     luma = _mean_luma(png_bytes, SHOP_PATCH)
     return luma is not None and luma <= SHOP_LUMA_MAX
+
+
+CONSOLE_PATCH = (60, 60, 700, 420)     # the console covers the upper-left with a dark overlay
+CONSOLE_LUMA_MAX = 45.0
+
+
+def console_is_open(png_bytes: bytes) -> bool:
+    """True when the Dota console overlay is on screen (dark over the bright game world)."""
+    luma = _mean_luma(png_bytes, CONSOLE_PATCH)
+    return luma is not None and luma <= CONSOLE_LUMA_MAX

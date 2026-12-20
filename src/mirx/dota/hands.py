@@ -258,7 +258,13 @@ def buy_events(name: str, bindings: dict, shop_open: bool = False) -> list[dict]
     shop is already open (confirmed by a local pixel read) the leading Tab is left out, so the
     shop is not toggled shut and the letters never fall on the game's hotkeys."""
     shop = bindings.get("shop_toggle") or "tab"
-    ev: list[dict] = [] if shop_open else [{"key": shop}, {"wait_ms": 350}]
+    # Escape first closes any chat box or stray panel; the shop is opened only when the pixel read
+    # says it is closed; the search box is clicked at its cached spot so the letters cannot fall
+    # on the game's hotkeys or the chat (match 9156261958 typed into chat and paused the game)
+    ev: list[dict] = [{"key": "escape"}, {"wait_ms": 120}]
+    if not shop_open:
+        ev += [{"key": shop}, {"wait_ms": 450}]
+    ev += [{"click": [1320, 55], "button": 1}, {"wait_ms": 150}]
     for ch in str(name).lower():
         if ch.isalnum() or ch == " ":
             ev.append({"key": ch})

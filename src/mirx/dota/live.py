@@ -435,6 +435,16 @@ class LiveMatch:
         self._last_alive = hero_alive
         if self._camera_pending and self.hands_sender is not None and hero_alive:
             try:
+                from .pixels import console_is_open
+                ok_console = True
+                if self.hands_capture is not None:
+                    ok_console = console_is_open(self.hands_capture())
+                if not ok_console:
+                    self._camera_pending = False      # do not type blind; the rescue/watchdog covers the camera
+                    if self.box is not None:
+                        self.box.line("gate", action="camera", verdict="refuse",
+                                      rule="console not confirmed open by local pixel read")
+                    raise RuntimeError("console not confirmed open")
                 n = self.hands_sender(camera_lock_events())
                 self._camera_pending = False
                 rec = {"kind": "camera", "at": round(time.time(), 3), "sent": bool(n),
