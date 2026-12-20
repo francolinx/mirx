@@ -393,3 +393,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 12:11 — 9147121412: clip_4 = card 6 death (D 0->1, ~2:20 client clock), recorded from 1:52, trimmed 0-42 s, spliced after card 6. Clips 3 of 8 (+card 9).
 
 - 2026-12-20 12:17 — ACK S-74 (keep going, add HUD check per clip). 9147121412 card 7: death D 3->4 between 9:56 and 10:45; clip_5 recorded from 8:43 (D=3 at 10:01), selection switched to Bex & Bogg at ~90 s, death not yet confirmed in clip.
+
+- 2026-12-20 12:19 — clip_5 confirmed (D 3->4 at ~86 s, clock ~10:07), trimmed 0-98 s, spliced after card 7; review rebuilt (cards 1-6+clip4, card7+clip5, card8+clip3, card9+clip1, patterns, closing). Clips 4 of 8 (+card 9).
