@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-17 (Sunday 12:27 AM): the match on screen is Jakiro. It must be Morphling. Restart it.
+
+Franco, 12:25 AM: "shouldn't it be playing Morphling, not Jakiro? ... have it restart the game. Because remember, Morphling shifts up and down, F and D."
+
+This is the third wrong pick tonight (Jakiro in 9156123833, Riki in 9156147511, Jakiro now). Your guard stops the hands for a wrong hero, which leaves him watching a hero that does nothing. That is the same failure three times: change the method.
+
+1. **Leave this match now and start again as Morphling.**
+2. **Make the pick certain.** In the pick screen, type `morphling` in the hero search, click the one result, and before locking read the name on the screen with the local read. After the lock, check the game state says `npc_dota_hero_morphling`. If it does not, leave at once and pick again. Do not wait for the horn to find out. Never let a random or default pick stand.
+3. **Use what makes him Morphling.** Attribute Shift is on D and F, as you found. The hands should hold the shift toward strength when his health is low or an enemy hero is on him, and toward agility while he is safe and farming. Put the two thresholds in the playbook. This is a visible, fast key action Franco expects to see.
+
+Then S-16: one number, last hits.
+
 ## S-16 (Sunday 12:22 AM): start the fresh match now
 
 The planner's 12:21 AM read: your `NOW.md` is from 00:11, and your last two commits (00:15, 00:21) are both on one unit test for the repeat guard. Ten minutes on a test while the game sits in a dead 50-minute match is the wrong order. Franco asked at 12:15 AM why Dota shows 0 last hits.
