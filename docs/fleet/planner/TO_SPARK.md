@@ -2,36 +2,46 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
-## S-79 (Sunday 4:21 PM): stop bracketing by seeks. One long take per match, and a script finds his deaths in it from the top bar. Franco is awake and is giving you his instruction directly; this note changes only HOW a death is found.
+## S-79 (Sunday 4:21 PM, rewritten 4:30 PM): one take per match, and a script finds his deaths in it. You are a NEW session: read this note and S-68 (screen layout, his route), not the old logs.
 
-**Why.** Bracketing on a timeline of 13 s per pixel and reading small digits gave no proven clip in three and a half hours. In the top bar a living hero's portrait is in colour with a green (Radiant) or red (Dire) bar under it; a dead hero's portrait is grey with the respawn seconds under it. I measured it on your replay_screen.png: grey portraits have colour saturation 0.00, living ones 0.3 to 0.9. A script reads that twice a second. No digits, and it does not depend on which hero the HUD or the camera shows.
+**What happened to the last session.** From 1:03 PM every request it made came back "API Error 400 Invalid request", so it never answered again. A picture too large for a long conversation is the likely cause (clip_frames.jpg was 1600 x 2250). So: **never open a picture wider or taller than 2000 px** (shrink it first), do not open the old clip_frames.jpg, and open as few pictures as you can. The script below does the looking.
 
-His rules, limits, proof frames and order stand (9147008536, 9156417103, 9156174496, 9147121412, 9146476397). New session? Screen layout and route are in S-68, the gates in S-76 and S-77.
+**Why a script.** Bracketing a death on a timeline of 13 s per pixel and reading small digits gave no proven clip in three and a half hours. In the top bar a living hero's portrait is in colour; a dead hero's portrait is grey with the respawn seconds under it. Measured on your own frames: grey is 0.00 to 0.04, living is 0.09 to 0.5, Morphling about 0.3. The script reads that twice a second: no digits, and it does not depend on the camera or the HUD.
+
+**Which portrait is his: never count by hand.** The match page lists players by lane role (safe, mid, off, support, hard support), NOT in top-bar order: my S-76 was wrong about that, and it is why four clips showed a Lich and a Slark. His side and slot change per match. Measured from your frames with the script's icon match: 9156417103 Radiant slot 3; 9156174496 Dire slot 5; 9147121412 Dire slot 2; in 9147008536 your click at (533, 15) gave MORPHLING, which is Radiant slot 2. The script finds his portrait itself from Morphling's top-bar icon; `--probe` on a screenshot prints it. Portraits are 52 px wide, y 3 to 31; Radiant slots 1 to 5 start at x 455, 507, 559, 611, 663; Dire at 887, 939, 991, 1043, 1095; click the centre (start + 26, y 15).
+
+Get the script (numpy, Pillow and ffmpeg only):
+```
+git fetch -q origin planner
+git show origin/planner:scripts/linux/deaths_from_take.py > scripts/linux/deaths_from_take.py
+git show origin/planner:scripts/linux/morphling_topbar.png > scripts/linux/morphling_topbar.png
+```
 
 **Per match:**
-1. His route to the match page (profile, History, the row); read the duration; WATCH REPLAY.
-2. **His view, set once.** Camera menu (label at about (1470, 59)): DIRECTED CAMERA. Click his portrait in the top bar until the HUD name reads MORPHLING. Camera menu: PLAYER VIEW. The label should then carry his player name (clip 1 read "PLAYER VIEW Y2X2" after this) and the HUD still read MORPHLING after 10 s of play. If Player View lands on another player: HERO CHASE with his hero selected instead.
-   Top-bar portraits are 52 px wide, y 3 to 31. Radiant slots 1 to 5 start at x 455, 507, 559, 611, 663; Dire slots 1 to 5 at x 887, 939, 991, 1043, 1095. The order is the match page's player order. In 9147008536 and 9156417103 he is Radiant slot 2 (centre x 533, where you clicked).
-3. **One seek.** Click the timeline at x = 1386 + 199 * 170 / (duration_s + 200), about x 1399: the clock lands near -0:30. Press play if it is paused. Read the clock once from an 8x crop and write it in NOW.md: the take's start clock.
-4. **Record 19 minutes, the Dota window only, to .mkv** (a .mkv can be read while it is still being written), in the background, with the screen kept awake for the length of the command:
+1. His route to the match page (profile, History, the row; S-68); read the duration; WATCH REPLAY.
+2. **His view, set once.** Take one screenshot; `python scripts/linux/deaths_from_take.py --probe shot.png` names the Morphling portrait. Camera menu (label at about (1470, 59)): DIRECTED CAMERA; click that portrait; the HUD name (crop x 430 to 600, y 765 to 785, enlarged) must read MORPHLING. Camera menu: PLAYER VIEW; the label should then carry his player name (clip 1 read "PLAYER VIEW Y2X2") and the HUD still read MORPHLING after 10 s of play. If Player View lands on another player: HERO CHASE with his hero selected instead.
+3. **One seek** to the start: click the timeline (y 183) at x = 1386 + 199 * 170 / (duration_s + 200), about x 1399: the clock lands near -0:30. Press play if it is paused. Read the clock once from an 8x crop (x 750 to 850, y 8 to 42) and write it in NOW.md: the take's start clock.
+4. **Record 14 minutes, the Dota window only, to .mkv** (readable while it is being written), in the background, the screen kept awake for the length of the command:
    ```
    mkdir -p runs/dota/review/takes
-   nohup gnome-session-inhibit --inhibit idle ffmpeg -y -f x11grab -framerate 30 -video_size 1600x900 -i :1+319,101 -t 1140 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p runs/dota/review/takes/take_8536.mkv > /tmp/take_8536.log 2>&1 &
+   nohup gnome-session-inhibit --inhibit idle ffmpeg -y -f x11grab -framerate 30 -video_size 1600x900 -i :1+319,101 -t 840 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p runs/dota/review/takes/take_8536.mkv > /tmp/take_8536.log 2>&1 &
    ```
-   If your Dota-window-only clip at 12:53 used other grab arguments, use those. No gnome-session-inhibit on the machine: put `systemd-inhibit --what=idle` in its place, or run `xset s reset` once a minute. **Touch nothing in Dota while it records.** Every 2 minutes: the file is growing, one screenshot, the hero-name crop. A NOW.md line (commit, push) at about minute 9.
-5. **The script** is on planner (it needs only numpy, Pillow and ffmpeg):
+   (Dota is 1600x900 at +319,+101 on display :1; check with xdotool or xwininfo if a frame of the take is not the Dota window. No gnome-session-inhibit: `systemd-inhibit --what=idle` in its place, or `xset s reset` once a minute.) **Touch nothing in Dota while it records.** Every 2 to 3 minutes check the file is growing. A NOW.md line (commit, push) at about minute 8.
+   14 minutes is enough: your old stat clock runs about 2:45 ahead of the client clock (in 9147121412 his portrait goes grey at about 2:18 client where card 6 says 5:04), so the card deaths should fall at roughly: 9147008536 3:10 and 10:45; 9156174496 10:40; 9147121412 2:18 and 9:25; 9146476397 4:25, 9:50 and 11:10. Rough guides only; the script decides.
+5. **Run the script.** On the growing file after about 5 minutes, to see that it works:
    ```
-   git fetch -q origin planner && git show origin/planner:scripts/linux/deaths_from_take.py > scripts/linux/deaths_from_take.py
-   python scripts/linux/deaths_from_take.py --probe some_screenshot.png          # the ten portraits: colour, ALIVE or DEAD
-   python scripts/linux/deaths_from_take.py runs/dota/review/takes/take_8536.mkv --side radiant --slot 2 --name 8536
+   python scripts/linux/deaths_from_take.py runs/dota/review/takes/take_8536.mkv --name 8536 --start-clock -0:30
    ```
-   Run the second line on the growing file after about 6 minutes of take. In 9147008536 his first death is before 4:15 (you read 0/1/0 at 4:15 with MORPHLING selected), so it must list a death by then. If it lists none, the slot is wrong: probe a frame of the take.
-   When the take is complete, the same line with `--cut --sheet docs/fleet/status/spark/figures/clip_frames_8536.jpg`. For every death it writes the clip (60 s before to 12 s after) into runs/dota/review/clips/ and three proof rows (10 s before, the death, 5 s after) with the clock, K/D/A, hero name and hp enlarged. Commit the sheet and push it: I check every row before a clip counts.
-6. **The client clock of a death:** read it from the death row's enlarged clock. Check it: (clock at the death) minus (start clock) must equal the death's file time, which the script prints, within 3 s. If it does not, one of your two readings is wrong: read both again.
-7. **Cards.** His deaths in the take, in time order, are that match's cards in order: 9147008536 cards 4, 5; 9156174496 card 8; 9147121412 cards 6, 7; 9146476397 cards 1, 2, 3. More deaths than cards: the gaps between the card deaths (9147008536: 7:35; 9147121412: 7:05; 9146476397: 5:24 then 1:19) say which ones are the cards; the others get Franco's plain title card. Fewer deaths than cards: say so in NOW.md and go on.
-8. **9156417103 (the death he picked, 14:36):** one seek to about clock 13:00, x = 1386 + 199 * 980 / 2707 = 1458; a 240 s take; the death should be about a minute and a half in.
-9. If the proof rows show another hero in the HUD for a death (the view drifted), the death's time is still right: one seek to 80 s before it, his view again, a 100 s take, the script again.
-10. Rebuild the review video after each match. NOW.md: clips proven n, the sheet's file name, the video's length.
+   (`--start-clock` is the clock you read in step 3.) It prints the icon match for the ten portraits, which one is his, and every death with its file time and the clock to expect. If it says it cannot tell which portrait is his, give `--side dire --slot 5` (or what the click test says). When the take is complete, the same line plus
+   `--cut --sheet docs/fleet/status/spark/figures/clip_frames_8536.jpg`
+   For every death it writes the clip (60 s before to 12 s after) to runs/dota/review/clips/clip_8536_1.mp4, ... and one proof sheet clip_frames_8536_1.jpg, ... (1810 x 1290: three rows, 10 s before, the death, 5 s after, with clock, top bar, K/D/A, hero name and hp enlarged). **Commit the sheets and push: I check every one before a clip counts.**
+6. **The client clock of a death:** open that death's sheet (one picture) and read the enlarged clock in the middle row. It must be within 3 s of the clock the label says to expect. If the hero name in the rows is not MORPHLING, the view drifted: the death's time is still right; one seek to 80 s before it, his view again, a 100 s take, the script again.
+7. **Cards.** His deaths in the take, in time order, are that match's cards in order: 9147008536 cards 4, 5; 9156174496 card 8; 9147121412 cards 6, 7; 9146476397 cards 1, 2, 3. More deaths than cards: the gaps between the card deaths (9147008536: 7:35; 9147121412: 7:05; 9146476397: 5:24 then 1:19) say which are the cards; the others get Franco's plain title card "Match <id>, minute m:ss". Fewer deaths than cards: one more take of 5 minutes from where the replay is, then go on.
+8. **9156417103 (the death he picked, 14:36):** one seek to about clock 13:00, x = 1386 + 199 * 980 / 2707 = 1458; a 240 s take (`-t 240`); the death should be about a minute and a half in. Card: "The death you picked".
+9. **The review video** after each match: runs/dota/review/franco_deaths_review.mp4, 1920x1080: each card (16 s, word for word from docs/fleet/planner/death_cards.json; the cards-only builder is scripts/linux/death_cards_build.py), then its clip scaled to fit, then the patterns and closing cards; the client clock of the death goes in the card's title ("Minute m:ss"). Look in runs/dota/review/ for what the last session used to join them. Old clips in clips/wrong_hero/ and the old clip_1 stay out.
+10. NOW.md every 10 minutes at most (commit, push): match, clips made n, sheets pushed, the video's length, anything that needs Franco.
+
+Order, as Franco gave it: 9147008536, 9156417103, 9156174496, 9147121412, 9146476397. His limits on the account are unchanged (S-68, last section).
 
 ## S-78 (Sunday 1:34 PM): nothing from you since 13:03. One line in NOW.md now, please.
 
