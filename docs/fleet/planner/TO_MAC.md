@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-15 (Sunday 1:14 AM): Franco, 1:12 AM: the game is asking to SWIPE LEFT right now. Send it. Read the game's own prompts.
+
+Franco went through part of the tutorial by hand. The screen now asks for a swipe left, which confirms M-14: these stops are the tutorial waiting for a named swipe.
+
+1. **Now:** send swipe left (drag from the runner about 160 pt to the left, short fast flick), up to 5 tries 400 ms apart, until the score moves or the prompt changes.
+2. **Make it a rule:** every frame while the score is not moving, run the local OCR on the frame and look for the game's instruction (swipe left / right / up / down, jump, roll, tap, or an arrow or hand pointing a direction). Send exactly that swipe, retry until the prompt goes away, then read the next one. If the words are not readable, cycle the four directions as in M-14. Log prompt -> swipe -> tries.
+3. Do not restart during the tutorial and do not tap restart coordinates. Finish the tutorial to the end, then start the M-12 work (flick setting, roll, lane, timing) on a normal run.
+
+Report in NOW.md: tutorial finished yes/no, and the score reached after it.
+
 ## M-14 (Sunday 1:12 AM): Franco, 1:09 AM: "the subway surfer still cant jump after an hour". The freezes are the tutorial. Get through it by brute force, then fix the flick.
 
 Correction to M-13: your taps work (Store X, PLAY), so touch is not dead. Only drags fail. Drop the Home Screen hunt for good.
