@@ -264,7 +264,7 @@ def main() -> int:
                 # the dark check looks at the lane centre only (train walls sit at the lane edges)
                 dcx0 = x0 + int((x1 - x0) * 0.25)
                 dcx1 = x1 - int((x1 - x0) * 0.25)
-                for y in range(y0, y1, 6):
+                for y in range(y0, y1, 2):
                     rc = 0
                     for x in range(x0, x1, 4):
                         r, g, b = px[x, y]
@@ -277,11 +277,12 @@ def main() -> int:
                         r, g, b = px[x, y]
                         if is_dark(r, g, b):
                             dark += 1
-                    if rc >= max(2, int((x1 - x0) / 4 * 0.30)):
+                    need = 1 if (x1 - x0) < 28 else max(2, int((x1 - x0) / 4 * 0.30))
+                    if rc >= need:
                         red_rows.append(y)
                 if red_rows:
-                    height = red_rows[-1] - red_rows[0] + 6
-                    if len(red_rows) >= 12:
+                    height = red_rows[-1] - red_rows[0] + 2
+                    if len(red_rows) >= 36:
                         obs.append({"kind": "blocked", "y": red_rows[0], "lane": lane})
                     elif height <= 36:
                         obs.append({"kind": "low", "y": red_rows[0], "lane": lane})
@@ -844,11 +845,11 @@ def main() -> int:
                 if obs_cur:
                     oy0 = obs_cur[0]["y"]
                     tr = obs_track.setdefault(lane, [])
-                    if not tr or abs(tr[-1][1] - oy0) > 3 or t_frame - tr[-1][0] > 0.5:
+                    if not tr or abs(tr[-1][1] - oy0) > 1 or t_frame - tr[-1][0] > 0.5:
                         tr.append((t_frame, oy0))
                     if len(tr) > 8:
                         tr.pop(0)
-                    if len(tr) >= 3 and tr[-1][0] - tr[0][0] > 0.05:
+                    if len(tr) >= 2 and tr[-1][0] - tr[0][0] > 0.03:
                         u_now = 1.0 / max(10.0, oy0 - VY_C)
                         u_0 = 1.0 / max(10.0, tr[0][1] - VY_C)
                         slope = (u_now - u_0) / (tr[-1][0] - tr[0][0])
@@ -885,7 +886,7 @@ def main() -> int:
                         oy = first["y"]
                         # M-24 Step 3: fire when ttc is about 0.42 s (or, with no slope yet,
                         # when the barrier is close: y >= 560)
-                        fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 560)
+                        fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 500)
                         if fire:
                             if first["kind"] == "high":
                                 direction = "down"
