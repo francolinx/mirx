@@ -277,3 +277,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 07:49 — Cycle check: no new notes; cards rebuilt, clips wait on approval.
 
 - 2026-12-20 07:54 — Cycle check: no new notes; clips wait on approval.
+
+- 2026-12-20 — ACK S-52: cards rebuilt per death (story line + data-picked advice capped at 2 cards per line); 6 no-combat-log deaths moved to one closing card; 9 + 1 cards, new video and sheet (9e4fcfe).
