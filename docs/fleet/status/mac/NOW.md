@@ -1,6 +1,6 @@
-Time: 07:04
-Doing: M-34 A done (left and right via keys, hold 8 ms, left_via_key + right_via_key on), C done (side move only when the target lane beside him is >= 45% ground: lavender hue 215-275/sat 0.18-0.55/v>=0.60 or plank brown hue 10-40/sat 0.35-0.85/v 0.30-0.75), E offline test passed on all four: a0e435de79 high 10/10, 8793427d9e blocked 10/10, 1b3c7a8974 none 10/10, f7b269e6bf none 9/9 (tiles from its sheet)
-On screen: App Store page for Block Blast! (an ad opened it; Get not tapped) - the phone is not yet back on Subway Surfers
-Last result: B (Up/Down key rerun with per-spec sheet names) failed to start: the phone was on the Block Blast App Store page; my App Switcher tap hit the App Store card. Next: press home, open Subway Surfers again (App Store page Open or App Switcher card), run Up/Down key test, then 6 runs
-Stuck: no; phone recovery needed after the ad-opened App Store page
+Time: 07:10
+Doing: M-34 B done: phone recovered (App Store page closed from App Switcher, Open tapped, game relaunched). Clean key test run ae48bbd684: Up (126, 30 ms) -> runner jumped (air frames 165-601 ms) and run still going at 1878 ms -> up now sent by key (hold 8 ms). Down (125, 30 ms) -> run ended 616 ms after the key: frames show a tall dark purple train in his lane (not the key) -> Down inconclusive, stays a drag; rerun Down next
+On screen: Subway Surfers after the key test (Continue? -> menu)
+Last result: Up: jumped, run went on (sheet keys_ae48bbd684_Up_30.jpg); Down: crashed into a train in his lane 0.6 s after the key (sheet keys_ae48bbd684_Down_30.jpg). Keys now: left 123, right 124, up 126 (hold 8 ms); down still a drag
+Stuck: no; next: rerun Down key test, then 6 single game runs with sheets (M-34 E)
 Need: nothing

@@ -145,6 +145,14 @@ def main() -> int:
             t0 = time.perf_counter()
             backend.hardware_key(pid, 124, 0, owned=True, hold_ms=hold)
             return (time.perf_counter() - t0) * 1000.0
+        if direction == "up" and pb.get("up_via_key", False):
+            t0 = time.perf_counter()
+            backend.hardware_key(pid, 126, 0, owned=True, hold_ms=hold)
+            return (time.perf_counter() - t0) * 1000.0
+        if direction == "down" and pb.get("down_via_key", False):
+            t0 = time.perf_counter()
+            backend.hardware_key(pid, 125, 0, owned=True, hold_ms=hold)
+            return (time.perf_counter() - t0) * 1000.0
         y0 = H * float(pb.get("drag_start_y_fraction", 0.80))
         x0 = W * 0.5
         pts = float(pb.get({"up": "drag_up_points", "down": "drag_down_points"}.get(direction, "drag_side_points"), 160))

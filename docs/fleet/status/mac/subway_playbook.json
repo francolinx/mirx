@@ -28,5 +28,6 @@
   "trigger_mode": "early",
   "left_via_key": true,
   "right_via_key": true,
-  "key_hold_ms": 8
+  "key_hold_ms": 8,
+  "up_via_key": true
 }
