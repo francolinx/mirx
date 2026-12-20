@@ -3,7 +3,7 @@
 - machine: second Mac session, working clone `/Users/x2yx/mirx_b`
 - user: `x2yx` (offline work only; no real actuation)
 - branch: `machine/mac-b` (push only this branch)
-- last_commit: `03de8d8` (pushed 2026-12-20 18:12 EST)
+- last_commit: `be7973d` (pushed 2026-12-20 18:16 EST)
 - stop_time: 2026-12-20 23:30 EST
 - nexus: Claude Code connected through Fireworks, main model `auto`
 - source access: read only under `/Users/x2yx/mirx/runs/subway`; no screen capture, keys, clicks, or iPhone Mirroring interaction
@@ -43,6 +43,8 @@
 - 2026-12-20 18:15 EST: fixed queueing to hold at most four jobs so new runs stay newest-first and
   the stop time is honored; fixed `--once` to drain the available snapshot. Six labeler tests pass;
   Mac offline -> 166 passed, 22 deselected in 66.78 s.
+- 2026-12-20 18:18 EST, at the 270-run batch: full offline -> 525 passed, 224 skipped, 52 deselected
+  in 98.09 s; Mac offline -> 166 passed, 22 deselected in 66.60 s.
 - The first full `-m 'not mac'` attempt also selected browser tests and failed because Playwright
   Chromium is not installed (520 passed, 23 failed, 7 errors, 226 skipped, 22 deselected). Browser
   actuation is intentionally not installed or run in this session; the offline command excludes both
