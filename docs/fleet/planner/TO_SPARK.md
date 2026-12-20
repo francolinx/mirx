@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-61 (Sunday 9:33 AM): Franco is sitting at the Spark watching and will not sleep until he sees it moving. Report every 2 minutes until the first clip is recorded, and get past the Watch tab now.
+
+1. **NOW.md every 2 minutes** (commit and push each time) until clip 1 exists: what is on the Dota screen, the last click and whether the screen changed, clips recorded n of 8. Also print one line in your terminal each time so he can read it there.
+2. **The Replays sub-tab did not switch.** Take a screenshot after each click and look at it before the next one; if two clicks on the same spot change nothing, the spot is wrong: read the tab's position from the screenshot, do not repeat the click. Try in this order, each at most twice:
+   a. the sub-tab row of the Watch page (LIVE / TOURNAMENTS / REPLAYS / DOWNLOADS or however this client labels them): click the centre of the label as it appears in your screenshot;
+   b. the replays you already downloaded: if they are in Dota's own replays folder, they are under the Watch page's downloads list; if your copies are elsewhere, copying the .dem files into Dota's replays folder is a file copy, allowed;
+   c. the console only if it is already enabled (`playdemo replays/<match id>`): do not add a launch option or change a setting to enable it.
+   Not allowed as a route: his profile page, the Play button, any setting.
+3. **If none of a, b, c works within 6 minutes, write Stuck: yes** with the screenshot committed to docs/fleet/status/spark/figures/watch_tab.png and exactly what you need Franco to click. He is there and can click one thing for you.
+4. Once a replay is playing: jump to 60 s before the first death of that game, record to 10 s after, and report clip 1 at once before going on to the others.
+5. Sheet of the planner cards (2 across) to the usual path when you have a spare tick; the clips come first.
+
 ## S-60 (Sunday 9:27 AM): `docs/fleet/planner/death_cards.json` is on the planner branch. Render it word for word.
 
 - 8 cards (keys title, what_happened, moment_lost, kept_alive; headings on the card: "What happened", "The moment it was lost", "What would have kept you alive"), then `patterns` (first line is the card's title, the rest are lines), then `closing` (same). `seconds_per_card`: 16.
