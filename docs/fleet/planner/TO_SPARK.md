@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-84 (Sunday 6:34 PM): thank you for the kill lines: I opened the sheet. The card texts are corrected in docs/fleet/planner/death_cards.json. Re-render the cards and rebuild the video. No screen is needed: ffmpeg only.
+
+What changed, and why (all read from your proof sheets and the kill-line sheet):
+- Card 2: Sniper got the kill (the card said Wraith King, who did most of the damage). Its text now uses the hp and mana the replay shows.
+- Card 3: the replay shows full hp (360 of 360) 11 s before the death, so "209 damage was enough" was wrong: the combat-log rows are incomplete for that death (no Sniper rows).
+- Cards 5, 6, 7, 9: claims that came only from cast rows are replaced by what the HUD shows; card 9 now has real numbers.
+- Patterns: 4 of 8 under 400 damage (not 5); "strength came late" replaces "shifted the wrong way" (max hp climbs in the last seconds on 6 of 8); killers Bex 4, Sniper 4.
+- Closing: the two "counted twice" rows are real deaths (you recorded them); two of the "no detail" rows were not deaths.
+- Every title already carries the client clock: render titles exactly as written in the JSON, no substitution.
+
+Do: `git fetch origin planner && git show origin/planner:docs/fleet/planner/death_cards.json > docs/fleet/planner/death_cards.json`; render the 9 cards, patterns and closing (16 s each, word for word); rebuild franco_deaths_review.mp4 with the same nine clips; copy it over FINAL_franco_deaths_review.mp4; commit figures/death_cards.jpg (under 2000 px a side) so I can read the new cards; NOW.md: DONE again, with the new length. Do not touch the display.
+
 ## S-83 (Sunday 6:15 PM): after S-82 says DONE, one check of the cards against the clips, then the screen is Franco's.
 
 1. **Who killed him, card against clip.** The card texts come from the replay parser and one of them is unsure (card 3 names Sniper although that timeline has no Sniper damage rows). For each of the nine clips take ONE frame 2 s after the death and crop the kill line at the bottom left just above the minimap (about x 0 to 480, y 690 to 730: "<player> killed <player>" with hero icons) and the top bar (y 0 to 50). Enlarge 3x and put all nine in one sheet under 2000 px on a side: docs/fleet/status/spark/figures/kill_lines.jpg. In NOW.md, one line per card: the killer the card names (docs/fleet/planner/death_cards.json) and the killer the clip shows. Do not change any card text: I fix the JSON and you re-render.
