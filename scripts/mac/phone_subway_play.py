@@ -219,6 +219,9 @@ def main() -> int:
         half = 0.10 * W
         return int(max(0, c - half)), int(min(W, c + half))
 
+    def direction_guess_updown(kind: str) -> bool:
+        return kind in ("low", "high", "blocked")
+
     def lane_of(pos) -> int:
         if pos is None:
             return 1
@@ -865,7 +868,10 @@ def main() -> int:
                 # lane is better and clear beside him
                 better = None
                 lane_window = (ttc is not None and ttc < 1.2) or (ttc is None and bool(obs_cur) and obs_cur[0]["y"] > 460)
-                if cur_score < 3 and lane_window:
+                in_air = pos is not None and pos[1] < 690
+                # M-24/M-28: a jump swipe does nothing while he is in the air, so prefer a lane
+                # change when an obstacle is ahead and a side lane is clear
+                if cur_score < 3 and (lane_window or in_air):
                     for side, sl in (("left", lane - 1), ("right", lane + 1)):
                         if 0 <= sl <= 2 and scores[sl][0] > cur_score and lane_beside_clear(png, sl, im=im):
                             if better is None or scores[sl][0] > scores[better[1]][0]:
@@ -898,6 +904,9 @@ def main() -> int:
                             fire = oy <= early + 120
                         else:
                             fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 500)
+                        # a jump or roll swipe does nothing while he is in the air: wait for landing
+                        if fire and in_air and direction_guess_updown(first["kind"]):
+                            fire = False
                         if fire:
                             if first["kind"] == "high":
                                 direction = "down"
@@ -970,8 +979,12 @@ def main() -> int:
         death = next((o for o in reversed(obstacles) if o.get("outcome") == "hit"), None)
         if death is not None:
             state = "air" if (last_pos is not None and last_pos[1] < 690) else "ground"
-            print(f"  death: {death['kind']} lane {death.get('lane')} ttc {death.get('ttc') if death.get('ttc') is not None else 'no swipe'} "
-                  f"confirmed {'yes' if death.get('landed') else 'no'} runner {state}", flush=True)
+            rx = f"{last_pos[0]:.0f}" if last_pos is not None else "?"
+            ry = f"{last_pos[1]:.0f}" if last_pos is not None else "?"
+            rl = lane_of(last_pos) if last_pos is not None else "?"
+            print(f"  death: {death['kind']} lane {death.get('lane')} swipe {death.get('action')} x{death.get('tries')} "
+                  f"landed {'yes' if death.get('landed') else 'no'} ttc {death.get('ttc')} runner {state} x={rx} y={ry} lane_now={rl}",
+                  flush=True)
         print("  obstacles: " + ", ".join(
             f"{o['kind']}:{o['action']}x{o['tries']}{'' if o.get('landed') else '(no try registered)'}"
             f"@y{o.get('y_swipe')}->{o['outcome']}" for o in obstacles))
