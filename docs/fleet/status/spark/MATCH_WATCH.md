@@ -297,3 +297,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 08:23 — Cycle check: no new notes; clips wait on approval.
 
 - 2026-12-20 08:27 — Cycle check: no new notes; clips wait on approval.
+
+- 2026-12-20 08:28 — ACK S-55: cards rebuilt (numbering, wrapped killer line, plain names, rounded numbers, hp-gain arithmetic) — 730fc70.
