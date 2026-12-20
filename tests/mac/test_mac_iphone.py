@@ -305,6 +305,7 @@ def test_phone_app_proof_reads_each_allowed_apps_own_screen():
     assert I.phone_app_proof("Calculator", [{"text": "\u0410C"}, {"text": "%"}, {"text": "+/-"}])
     assert I.phone_app_proof("Weather", [{"text": "Conditions"}, {"text": "35°"}])
     assert I.phone_app_proof("Maps", [{"text": "Apple Maps"}, {"text": "Places"}])
+    assert I.phone_app_proof("App Store", [{"text": "Today"}, {"text": "Games"}, {"text": "Apps"}, {"text": "Search"}])
     home = [{"text": "Settings"}, {"text": "Clock"}, {"text": "Weather"}, {"text": "Photos"}]
     assert not any(I.phone_app_proof(a, home) for a in ("Clock", "Calculator", "Weather", "Maps"))
 
@@ -342,10 +343,11 @@ def test_session_refuses_apps_outside_tonights_allowed_four():
     s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
                               ocr_fn=lambda png: [], locate_fn=lambda png, t: (100.0, 100.0, 200.0, 400.0))
     s.discover()
-    for name in ("Notes", "Settings", "App Store", "Photos"):
+    for name in ("Notes", "Settings", "Photos", "Gmail"):
         with pytest.raises(RuntimeError, match="refused"):
             s.act(parse(f'open "{name}"'))
-    assert I.PHONE_SESSION_APPS == ("Clock", "Calculator", "Weather", "Maps")
+    assert I.PHONE_SESSION_APPS[:4] == ("Clock", "Calculator", "Weather", "Maps")
+    assert "App Store" in I.PHONE_SESSION_APPS
     s.close()
 
 

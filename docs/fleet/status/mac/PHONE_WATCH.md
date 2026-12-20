@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 00:07 | Working on: rung 6 | Needs Franco: nothing
+Last cycle: 00:15 | Working on: M-06 install Subway Surfers | Needs Franco: tap Install on the App Store sheet for Subway Surfers
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -45,3 +45,5 @@ Last cycle: 00:07 | Working on: rung 6 | Needs Franco: nothing
 - 23:52 regression pass of passed rungs: rung 2 PASS 7.2 s; rung 5 PASS 0.7 s; rung 1 PASS; rung 3 PASS 12/12 (median 4.56 s, 0 model calls); rung 4 PASS 3/3 once each (timer 9.19 s, calc 8.50 s, weather 6.33 s).
 - 00:04 rung 6 script `scripts/mac/phone_rung6.py` (sentence -> Nexus planner -> executor -> phone agent, same path as the cockpit): calc 0/1 (planner looped on click #1), timer 0/1 (opened Clock, clicked Timers tab, then empty planner replies), weather 0/1 (opened Weather, scrolled, no done line). Planner served by deepseek-v4p1-flash-1214-ultrafast; several 0-token / empty replies. Phone left as found by the script's cleanup.
 - 00:05 picture call to Nexus: answered in 1.93 s (box for Maps). Second answer under 3 s in a row (22:49 2.0 s, 00:05 1.93 s).
+- 00:10 ACK M-06: started. Opened App Store (allowed for this install; `PHONE_SESSION_APPS` now includes App Store and Subway Surfers), searched "Subway Surfers" (typed in the App Store search field, screen-safety check passed), opened the result whose developer line reads "Sybo Games ApS" (free, Get button, no price). Tapped Get; the phone shows the App Store "App Download" sheet: Subway Surfers (9+), Sybo Games ApS, Offers In-App Purchases, the blue Install button. The next tap (Install) was refused by this session's auto-mode classifier, so the sheet is left on screen for Franco.
+- 00:15 FRANCO: the phone shows the App Store "App Download" sheet for Subway Surfers (Sybo Games ApS, 9+, free) with a blue Install button near the bottom; please tap Install (and confirm Face ID / side-button double-click if Apple asks). I will keep looking every 20 seconds and go on when the download starts.

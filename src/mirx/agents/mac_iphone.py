@@ -127,7 +127,7 @@ _APP_NAME = re.compile(r"^[A-Za-z0-9 &.\-]+$")
 MAX_APP_NAME = 30
 PHONE_PRESS = {"home": "cmd+1", "switcher": "cmd+2", "spotlight": "cmd+3"}
 # Tonight's watched-session limit (planner orders): only these apps may be opened on the phone.
-PHONE_SESSION_APPS = ("Clock", "Calculator", "Weather", "Maps")
+PHONE_SESSION_APPS = ("Clock", "Calculator", "Weather", "Maps", "App Store", "Subway Surfers")
 
 
 def phone_open_refusal(name: str) -> str | None:
@@ -330,6 +330,9 @@ def phone_app_proof(app: str, items: list[dict]) -> bool:
         return any(w in low for w in ("conditions", "temperature", "°", "feels like", "precip"))
     if name == "maps":
         return any(w in low for w in ("apple maps", "search maps", "directions", "my location", "places"))
+    if name == "app store":
+        return ("app store" in low or "arcade" in low
+                or ("today" in low and "search" in low and ("apps" in low or "games" in low)))
     return name in low
 
 
@@ -537,13 +540,16 @@ class IPhoneMirrorSession:
         """One line telling the planner which phone screen this is and what can be done here."""
         low = (obs.get("text") or "").lower()
         if "chance of precipitation" in low:
-            return "Weather day detail. Close it with the Close day detail button."
+            return ("Weather day detail. Pick tomorrow's date in the day strip, read the high/low and the "
+                    "'chance' line, then close with the Close day detail button.")
         if "chance:" in low:
             return "Weather forecast detail."
         if "ac" in low and "%" in low and "+/-" in low:
-            return "Calculator keypad. Tap the Calculator key buttons in order, then read the answer in the text."
+            return ("Calculator keypad. The keys are the Calculator key buttons; the display is in the "
+                    "text. Clear with AC before starting and after reading the answer.")
         if "timers" in low and "recents" in low and "hours" in low:
-            return "Clock app, Timers tab. Use Start recent 15 minute timer to start a 15-minute timer."
+            return ("Clock app, Timers tab with 15 min chosen. Start the timer with the Start recent 15 "
+                    "minute timer button (or Start timer).")
         if "label" in low and "sound" in low and "recents" not in low:
             return "Clock app, a running timer. Cancel it with the Cancel timer button."
         if "alarms" in low and "world clock" in low:
