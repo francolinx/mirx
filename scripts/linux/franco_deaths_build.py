@@ -25,6 +25,11 @@ def main():
             elif r.get("k") == "morph_stat": stats.append(r)
             elif r.get("k") == "toggle": togg.append(r)
         stats.sort(key=lambda s: s["ts"])
+        # dedupe: several entity updates can share a ts; keep the last row per ts (hp 0 only once per death)
+        ded = {}
+        for st in stats:
+            ded[round(st["ts"], 1)] = st
+        stats = [ded[k] for k in sorted(ded)]
         zeros = [stats[i]["ts"] for i in range(1, len(stats)) if (stats[i]["f"].get("m_iHealth") or 0) == 0 and (stats[i-1]["f"].get("m_iHealth") or 0) > 0]
         def hp_at(ts):
             return min(stats, key=lambda s: abs(s["ts"] - ts))["f"].get("m_iHealth") or 0
