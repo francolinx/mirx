@@ -12,7 +12,7 @@ the hotkey, since a muted microphone cannot hear "unmute"), "quit" (or right-cli
 task for the sandbox apps
 (Notepad, Calculator, Paint), which goes to the normal planner through Nexus `auto` and the policy
 gate. Speech to text is Whisper running on this laptop (faster-whisper), transcription only: audio
-never leaves the machine, and while muted none is kept. Touching the mouse or keyboard pauses a picture; stop (button, Ctrl+Alt+S or the word) ends
+never leaves the machine, and while muted the microphone is closed. Touching the mouse or keyboard pauses a picture; stop (button, Ctrl+Alt+S or the word) ends
 the task. Everything is logged under runs/voice/<time>/ (ledger.jsonl, voice.jsonl, the pictures).
 """
 
@@ -289,14 +289,15 @@ def main() -> int:
             print("RESULT " + json.dumps(bar.results, default=str), flush=True)
             bar.close(linger=args.keep if bar.results and not args.hear_only else 1.5)
             return 0 if bar.results and all(r.get("ok", True) for r in bar.results) else 1
-        listener = Listener(bar.on_segment, is_muted=lambda: bar.ov.muted, on_hearing=bar.on_hearing)
+        def mic_error(text: str) -> None:
+            bar.log(kind="mic_error", error=text[:200])
+            bar.ov.state("No microphone", text[:60], "error")
+            bar.ov.note("The microphone could not be opened. Check that a recording device is on and that "
+                        "desktop apps may use the microphone.", None, 6000)
+
+        listener = Listener(bar.on_segment, is_muted=lambda: bar.ov.muted, on_hearing=bar.on_hearing,
+                            on_error=mic_error)
         listener.start()
-        time.sleep(0.5)
-        if listener.error:
-            bar.ov.state("No microphone", listener.error[:60], "error")
-            print("ERROR " + listener.error, flush=True)
-            bar.close(linger=4.0)
-            return 1
         print("READY " + json.dumps({"muted": bar.ov.muted, "log": str(bar.out)}), flush=True)
         while not bar.quit.is_set() and not bar.ov.quit.is_set() and bar.ov.alive and listener.is_alive():
             time.sleep(0.25)

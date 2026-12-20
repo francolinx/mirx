@@ -6,7 +6,7 @@ Whisper (faster-whisper, `pip install faster-whisper`; model base.en unless MIRX
 otherwise), so audio never leaves the laptop. Fireworks' hosted Whisper is refused for a Nexus-plan
 key (403), which is why the local helper is the default. Transcription only: what to DO with the
 words is decided by the small grammar below (stop, mute, quit, draw: no model) or by the planner
-through Nexus `auto`, never here. While muted, audio is dropped at the source: nothing is kept.
+through Nexus `auto`, never here. While muted, the microphone is closed: nothing is read or kept.
 """
 
 from __future__ import annotations
@@ -306,48 +306,63 @@ class Mic:
 
 class Listener(threading.Thread):
     """Reads the microphone and calls `on_segment(pcm, t_end)` for each finished stretch of speech.
-    `is_muted()` is asked for every block: while it is true the block is dropped and nothing builds up."""
+    While `is_muted()` is true the microphone is CLOSED (Windows shows no microphone in use) and
+    nothing builds up; it is opened again on unmute. `on_error(text)` is told when it cannot be opened."""
 
-    def __init__(self, on_segment, is_muted=None, on_hearing=None, **segmenter):
+    def __init__(self, on_segment, is_muted=None, on_hearing=None, on_error=None, **segmenter):
         super().__init__(name="mirx-mic", daemon=True)
         self.on_segment, self.is_muted, self.on_hearing = on_segment, is_muted or (lambda: False), on_hearing
+        self.on_error = on_error
         self.seg = Segmenter(**segmenter)
         self.error: str | None = None
         self.level = 0.0
         self.blocks = 0
+        self.mic_open = False
         self._stop_evt = threading.Event()
 
     def stop(self) -> None:
         self._stop_evt.set()
 
+    def _tell(self, fn, *args) -> None:
+        if fn is not None:
+            try:
+                fn(*args)
+            except Exception:  # noqa: BLE001 - a callback never ends the listener
+                pass
+
     def run(self) -> None:
-        try:
-            mic = Mic().start()
-        except Exception as exc:  # noqa: BLE001 - no microphone: say so and end
-            self.error = str(exc)
-            return
-        was = False
+        mic, was = None, False
         try:
             while not self._stop_evt.is_set():
-                for block in mic.read(0.2):
-                    if self.is_muted():
-                        if self.seg.speaking or self.seg.ring:
-                            self.seg.reset()
-                        self.level = 0.0
+                if self.is_muted():
+                    if mic is not None:
+                        mic.close()
+                        mic, self.mic_open = None, False
+                        self.seg.reset()
+                        self.level, was = 0.0, False
+                    time.sleep(0.1)
+                    continue
+                if mic is None:
+                    try:
+                        mic = Mic().start()
+                        self.mic_open, self.error = True, None
+                    except Exception as exc:  # noqa: BLE001 - no microphone: say so, try again later
+                        mic = None
+                        if self.error != str(exc):
+                            self.error = str(exc)
+                            self._tell(self.on_error, self.error)
+                        time.sleep(1.5)
                         continue
+                for block in mic.read(0.2):
                     self.blocks += 1
                     done = self.seg.feed(block)
                     self.level = self.seg.level
-                    if self.on_hearing is not None and self.seg.speaking != was:
+                    if self.seg.speaking != was:
                         was = self.seg.speaking
-                        try:
-                            self.on_hearing(was)
-                        except Exception:  # noqa: BLE001
-                            pass
+                        self._tell(self.on_hearing, was)
                     if done is not None:
-                        try:
-                            self.on_segment(done, time.time())
-                        except Exception:  # noqa: BLE001 - one bad segment never ends the listener
-                            pass
+                        self._tell(self.on_segment, done, time.time())
         finally:
-            mic.close()
+            if mic is not None:
+                mic.close()
+            self.mic_open = False
