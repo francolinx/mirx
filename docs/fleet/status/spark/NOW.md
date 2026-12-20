@@ -1,7 +1,7 @@
-Time: 13:03
-Doing: 9147008536: after seek+play 3 s the selected hero had reset to TINY (gate caught it); clicked Morphling portrait (533,15) -> hero crop MORPHLING, K/D/A 0/1/0 at clock 4:15 -> his first death (card 4, stat 5:56) is before 4:15 client clock; rule: after every seek/play re-click (533,15) and read the hero-name crop before trusting K/D/A. Next: seek ~2:00 (x=1413), play 2 s, pause, click 533,15, read clock+D to bracket D 0->1; record from 60 s before with MORPHLING confirmed
-On screen: replay 9147008536 paused 4:15, MORPHLING selected
-Last result: worked: gate in use (caught Tiny), MORPHLING 0/1/0 at 4:15
+Time: 16:43
+Doing: S-79 method, new session. Match 9147008536 (cards 4, 5): 14-min take recording since 16:41:45 to runs/dota/review/takes/take_8536.mkv; take start clock 0:20 (read from frame 0, 8x crop). View: Hero Chase on Morphling (Player View landed on Shushinas/Lion, so Hero Chase per S-79); probe: Radiant slot 2, icon 1.00; HUD name MORPHLING.
+On screen: replay 9147008536 playing at 1x, nothing touched while recording
+Last result: worked: route -> Watch Replay -> Morphling found by probe -> MORPHLING confirmed
 Stuck: no
-Franco review: cards 9 of 9 rendered, clips recorded 1 of 8 (+card 9 clip)
+Franco review: clips made 0 (new method), video unchanged (old build with clip_1 only)
 Need: nothing
