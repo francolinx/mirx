@@ -130,15 +130,32 @@ def main() -> int:
                 bands.append(cur)
                 cur = [y]
         bands.append(cur)
-        band = bands[-1]
-        y0, y1 = band[0], band[-1]
-        xs = []
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1):
-                r, g, bl = px[x, y]
-                if r > 200 and g > 200 and bl < 140:
-                    xs.append(x)
-        return (sum(xs) / len(xs), (y0 + y1) / 2.0, y1 - y0 + 1)
+        # M-26: a coin is a large yellow disc; the runner's shirt blob is small (<= 65 px wide,
+        # <= 30 rows). Drop big blobs and prefer the candidate nearest the last known runner x.
+        cands = []
+        for band in bands:
+            y0, y1 = band[0], band[-1]
+            xs = []
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1):
+                    r, g, bl = px[x, y]
+                    if r > 200 and g > 200 and bl < 140:
+                        xs.append(x)
+            if not xs:
+                continue
+            wd = max(xs) - min(xs)
+            ht = y1 - y0 + 1
+            if wd > 65 or ht > 30:
+                continue
+            cands.append((sum(xs) / len(xs), (y0 + y1) / 2.0, ht))
+        if not cands:
+            return None
+        last_x = getattr(runner_pos, "last_x", None)
+        if last_x is not None:
+            cands.sort(key=lambda c: abs(c[0] - last_x))
+        else:
+            cands.sort(key=lambda c: -c[1])
+        return cands[0]
 
     def lane_x(lane: int) -> tuple[int, int]:
         """x range of a lane in the obstacle window (0 left, 1 centre, 2 right)."""
@@ -683,6 +700,8 @@ def main() -> int:
                     score_since = time.time()
             if t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
                 pos = runner_pos(png)
+                if pos is not None:
+                    runner_pos.last_x = pos[0]
                 lane = lane_of(pos)
                 lanes = read_lanes(png)
                 scores = {ln: lane_score(lanes[ln]) for ln in (0, 1, 2)}
