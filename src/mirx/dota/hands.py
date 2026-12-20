@@ -32,6 +32,24 @@ LOW_HP = 0.35                 # pull back under this health fraction
 SHIFT_STR_HP = 0.50           # Morphling Attribute Shift: toward strength under this health fraction
 SHIFT_ENEMY_NEAR = 900        # ... or when a visible enemy hero is within this distance
 SHIFT_AGI_HP = 0.70           # back toward agility at or above this health with no enemy near
+# S-28 shift loop
+SHIFT_SAFE_ENEMY = 1200       # no enemy hero within this and not under their tower and hp > 60%: agility
+SHIFT_SAFE_HP = 0.60
+SHIFT_THREAT_HP = 0.50        # under this, or enemy within 900, or under their tower: strength
+SHIFT_TOWER = 1100
+# S-28 kills
+WAVEFORM_RANGE = 700
+KILL_BURST_FRAC = 0.90        # go when their hp is under this share of my burst
+KILL_SECOND_ENEMY = 900       # abort when a second enemy hero is this close to the target
+KILL_ABORT_HP = 0.30
+KILL_STR_HP = 0.40
+WAVEFORM_DMG = {1: 100, 2: 175, 3: 250, 4: 325}
+ADAPTIVE_DMG = {1: 70, 2: 140, 3: 210, 4: 280}
+HARASS_COOLDOWN = 5.0
+# S-28 jungle (own side camps; never the enemy jungle before level 8)
+JUNGLE_CAMPS = {"radiant": [(-4000.0, -1500.0), (-3500.0, -2500.0), (-2500.0, -3500.0), (-1500.0, -4200.0)],
+                "dire": [(4000.0, 1500.0), (3500.0, 2500.0), (2500.0, 3500.0), (1500.0, 4200.0)]}
+JUNGLE_FROM_MIN = 7.0
 HIGH_HP = 0.70                # go back in above this one
 REACH_MARGIN = 150            # a creep is in reach inside attack_range + this
 STEP_BACK = 550               # how far behind himself he steps out
@@ -355,6 +373,10 @@ class Hands:
         self.landed: set[str] = set()             # items seen in `items` after a buy: never re-bought
         self.shift_mode: str | None = None        # "str" | "agi": Attribute Shift direction sent
         self._heal_at = 0.0
+        self.shift_seconds: dict[str, float] = {"agi": 0.0, "str": 0.0, "none": 0.0}
+        self._last_clock: float | None = None
+        self.kill: dict | None = None             # active kill attempt: target, until, x, y, est, their_hp
+        self.kills: list[dict] = []               # finished attempts (target, est, their_hp, result, clock)
         self.gave_up: set[str] = set()            # parts the rescue could not buy: not retried again
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
@@ -496,14 +518,108 @@ class Hands:
                         actions.append({"kind": "heal", "how": "faerie_fire", "key": key,
                                         "hp": hhp, "hp_frac": round(hp_frac, 3)})
                     break
+        # S-28 shift loop: safe (no enemy hero within 1200, not under their tower, hp > 60%):
+        # agility; threatened (enemy within 900, under their tower, hp < 50%): strength; else keep
+        clock = clock_now(post)
+        if self._last_clock is not None and clock > self._last_clock and clock - self._last_clock < 5.0:
+            self.shift_seconds[self.shift_mode or "none"] += clock - self._last_clock
+        self._last_clock = clock
+        enemy_dmin = None
+        for r in rows or []:
+            if r.get("team") != enemy_side or not r.get("visible", True):
+                continue
+            rx, ry = r.get("x"), r.get("y")
+            if isinstance(rx, (int, float)) and isinstance(ry, (int, float)) and isinstance(hx, (int, float)):
+                d = _dist(hx, hy, rx, ry)
+                enemy_dmin = d if enemy_dmin is None else min(enemy_dmin, d)
+        under_tower = False
+        if isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
+            for t in towers or []:
+                if t.get("team") != enemy_side:
+                    continue
+                tx, ty = t.get("x"), t.get("y")
+                if isinstance(tx, (int, float)) and isinstance(ty, (int, float)) and _dist(hx, hy, tx, ty) <= SHIFT_TOWER:
+                    under_tower = True
+                    break
+        threatened = (enemy_dmin is not None and enemy_dmin <= SHIFT_ENEMY_NEAR) or under_tower or hp_frac < SHIFT_THREAT_HP
+        safe = ((enemy_dmin is None or enemy_dmin > SHIFT_SAFE_ENEMY) and not under_tower
+                and hp_frac > SHIFT_SAFE_HP)
         if levels.get("morphling_morph", 0) > 0:
-            want = "str" if (hp_frac < SHIFT_STR_HP or near) else ("agi" if hp_frac >= SHIFT_AGI_HP else None)
+            want = "str" if threatened else ("agi" if safe else None)
             if want is not None and want != self.shift_mode:
                 keys = self.bindings.get("ability_keys") or {}
                 key = keys.get("morphling_morph_str" if want == "str" else "morphling_morph_agi")
                 if key:
                     self.shift_mode = want
-                    actions.append({"kind": "shift", "shift": want, "key": key})
+                    actions.append({"kind": "shift", "shift": want, "key": key,
+                                    "hp": hhp, "enemy_d": None if enemy_dmin is None else int(enemy_dmin)})
+        # S-28 kills (full mode): burst = Waveform + Adaptive Strike (agi) + 3 attacks at current damage
+        if self.mode == MODE_FULL and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
+            vis_enemies = []
+            for r in rows or []:
+                if r.get("team") != enemy_side or not r.get("visible", True):
+                    continue
+                rx, ry = r.get("x"), r.get("y")
+                if isinstance(rx, (int, float)) and isinstance(ry, (int, float)) and r.get("alive", True):
+                    vis_enemies.append(r)
+            if self.kill is not None:
+                k = self.kill
+                tgt = next((r for r in vis_enemies if r.get("hero") == k["target"]), None)
+                others = [r for r in vis_enemies if r.get("hero") != k["target"]
+                          and _dist(r["x"], r["y"], k["x"], k["y"]) <= KILL_SECOND_ENEMY]
+                if tgt is None:
+                    self.kills.append({**{kk: k[kk] for kk in ("target", "est", "their_hp", "clock")}, "result": "target gone"})
+                    self.kill = None
+                elif hp_frac < KILL_ABORT_HP or others or clock > k["until"]:
+                    self.kills.append({**{kk: k[kk] for kk in ("target", "est", "their_hp", "clock")},
+                                       "result": ("hp low" if hp_frac < KILL_ABORT_HP else ("second hero" if others else "timeout"))})
+                    self.kill = None
+                    actions.append({"kind": "wave_away"})
+                else:
+                    self.kill["x"], self.kill["y"] = tgt["x"], tgt["y"]
+                    actions.append({"kind": "attack_hero", "wx": tgt["x"], "wy": tgt["y"], "hero": k["target"]})
+                return actions
+            if not threatened or (hp_frac >= KILL_STR_HP):
+                wf_lvl = levels.get("morphling_waveform", 0)
+                ad_lvl = levels.get("morphling_adaptive_strike_agi", 0)
+                burst = WAVEFORM_DMG.get(wf_lvl, 0) + ADAPTIVE_DMG.get(ad_lvl, 0) + 3 * (hero.get("attack_damage") or 60)
+                keys = self.bindings.get("ability_keys") or {}
+                wkey, akey = keys.get("morphling_waveform"), keys.get("morphling_adaptive_strike_agi")
+                if wkey and akey and wf_lvl > 0:
+                    for r in vis_enemies:
+                        d = _dist(hx, hy, r["x"], r["y"])
+                        if d > WAVEFORM_RANGE:
+                            continue
+                        thp = r.get("health") or 0
+                        if thp > KILL_BURST_FRAC * burst:
+                            continue
+                        # their tower covers them? (within 1100 of a live enemy tower)
+                        covered = any(t.get("team") == enemy_side and isinstance(t.get("x"), (int, float))
+                                      and _dist(r["x"], r["y"], t["x"], t["y"]) <= SHIFT_TOWER for t in (towers or []))
+                        if covered and not (int(hero.get("level") or 0) >= 6 and hp_frac > 0.70):
+                            continue
+                        if any(o is not r and _dist(o["x"], o["y"], r["x"], r["y"]) <= KILL_SECOND_ENEMY for o in vis_enemies):
+                            continue
+                        if hp_frac < KILL_ABORT_HP:
+                            continue
+                        self.kill = {"target": r.get("hero"), "until": clock + 6.0, "x": r["x"], "y": r["y"],
+                                     "est": burst, "their_hp": thp, "clock": clock}
+                        return actions + [{"kind": "kill", "target": r.get("hero"), "wx": r["x"], "wy": r["y"],
+                                           "wave_key": wkey, "adapt_key": akey, "est": burst, "their_hp": thp}]
+        # S-28 jungle walk: after minute 7 or with boots, wave dead, safe: walk to nearest own camp
+        if self.mode == MODE_FULL and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
+            has_boots = "item_boots" in item_names(post)
+            lane_creeps = [c for c in (feed or {}).get("creeps", []) if c.get("side") == "enemy"
+                           and _dist(hx, hy, c["x"], c["y"]) <= 900]
+            if (clock / 60.0 >= JUNGLE_FROM_MIN or has_boots) and not lane_creeps and hp_frac > 0.60 \
+                    and (enemy_dmin is None or enemy_dmin > 1500) and not under_tower:
+                camps = JUNGLE_CAMPS.get(self.side, JUNGLE_CAMPS["radiant"])
+                camp = min(camps, key=lambda c: _dist(hx, hy, c[0], c[1]))
+                if _dist(hx, hy, camp[0], camp[1]) > 500:
+                    lastj = self.lane_state.get("last_jungle_clock")
+                    if lastj is None or clock - lastj >= 6.0:
+                        self.lane_state["last_jungle_clock"] = clock
+                        return actions + [{"kind": "walk", "wx": camp[0], "wy": camp[1], "jungle": True}]
         # 0c lane (full mode only: assist leaves the mouse to Franco)
         if self.mode == MODE_FULL:
             hx, hy = (h_x_y(feed) if feed else (None, None))

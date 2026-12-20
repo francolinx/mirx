@@ -229,16 +229,18 @@ def test_attribute_shift_toward_strength_when_hurt_or_enemy_near_and_back_to_agi
     post = _post(level=2, abilities=morph1)
     post["hero"]["health"], post["hero"]["max_health"] = 150, 520        # 29% health
     post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0
+    def shifts(acts):
+        return [(a.get("shift"), a.get("key")) for a in acts if a.get("kind") == "shift"]
     acts = h.step(post, None, rows=[])
-    assert {"kind": "shift", "shift": "str", "key": "f"} in acts
+    assert ("str", "f") in shifts(acts)
     # healthy and no enemy near: back to agility, and not repeated
     post["hero"]["health"] = 500
     acts2 = h.step(post, None, rows=[])
-    assert {"kind": "shift", "shift": "agi", "key": "d"} in acts2
-    assert not any(a.get("kind") == "shift" for a in h.step(post, None, rows=[]))
+    assert ("agi", "d") in shifts(acts2)
+    assert not shifts(h.step(post, None, rows=[]))
     # healthy but an enemy hero is within 900: strength
     rows = [{"team": "dire", "hero": "npc_dota_hero_drow_ranger", "visible": True, "x": 300, "y": 100}]
-    assert {"kind": "shift", "shift": "str", "key": "f"} in h.step(post, None, rows=rows)
+    assert ("str", "f") in shifts(h.step(post, None, rows=rows))
 
 
 def test_steps_out_of_an_enemy_tower_radius_without_our_wave():
@@ -289,3 +291,32 @@ def test_heals_with_faerie_fire_under_25_percent_with_an_enemy_hero_near(monkeyp
     assert {"kind": "heal", "how": "faerie_fire", "key": "z", "hp": 100, "hp_frac": 0.192} in acts
     clock[0] += 1
     assert not any(a.get("kind") == "heal" for a in h.step(post, None, rows=rows))   # 5 s cooldown
+
+
+def _kill_bind():
+    return dict(BIND, ability_keys={"morphling_waveform": "q", "morphling_adaptive_strike_agi": "w",
+                                    "morphling_morph": "d", "morphling_morph_agi": "d",
+                                    "morphling_morph_str": "f", "morphling_replicate": "r"})
+
+
+def test_kill_rule_goes_when_enemy_hp_is_under_the_burst_estimate():
+    ab = {"a": {"name": "morphling_waveform", "level": 2}, "b": {"name": "morphling_adaptive_strike_agi", "level": 1},
+          "c": {"name": "morphling_morph_agi", "level": 1}, "d": {"name": "morphling_morph_str", "level": 1}}
+    h = H.Hands(mode=H.MODE_FULL, bindings=_kill_bind(), skill_order=[])
+    post = _post(level=5, abilities=ab)
+    post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0
+    post["hero"]["health"] = 900
+    post["hero"]["max_health"] = 1000
+    post["map"] = {"clock_time": 300}
+    feed = _feed(300, creeps=[])
+    # burst = 175 + 70 + 3*60 = 425; enemy at 350 hp (82%) within 700: go
+    rows = [{"team": "dire", "hero": "npc_dota_hero_nevermore", "visible": True, "alive": True,
+             "x": 400, "y": 0, "health": 350, "max_health": 700, "level": 5}]
+    acts = h.step(post, feed, rows=rows, towers=[])
+    k = [a for a in acts if a.get("kind") == "kill"]
+    assert k and k[0]["target"] == "npc_dota_hero_nevermore" and k[0]["est"] == 425
+    # second enemy hero within 900 of the target: no kill
+    h2 = H.Hands(mode=H.MODE_FULL, bindings=_kill_bind(), skill_order=[])
+    rows2 = rows + [{"team": "dire", "hero": "npc_dota_hero_drow_ranger", "visible": True, "alive": True,
+                     "x": 500, "y": 100, "health": 600, "max_health": 700, "level": 5}]
+    assert not [a for a in h2.step(post, feed, rows=rows2, towers=[]) if a.get("kind") == "kill"]

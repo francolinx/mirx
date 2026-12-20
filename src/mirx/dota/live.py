@@ -429,6 +429,11 @@ class LiveMatch:
                     elif p["kind"] == "deny" and int(((post.get("player") or {}).get("denies")) or 0) > p.get("before", 0):
                         seen = True
                         p["action"]["hit"] = True
+                    elif p["kind"] == "kill":
+                        trow = next((r for r in (self.team or []) if r.get("hero") == p.get("target")), None)
+                        if trow is not None and trow.get("alive") is False:
+                            seen = True
+                            p["action"]["killed"] = True
                     elif p["kind"] == "heal":
                         hp_now = (post.get("hero") or {}).get("health")
                         if isinstance(hp_now, (int, float)):
@@ -539,6 +544,54 @@ class LiveMatch:
                             if rec["sent"]:
                                 self._hands_pending.append({"kind": "buy", "item": a.get("item"),
                                                             "sent_at": time.time(), "action": rec})
+                    except Exception as exc:  # noqa: BLE001
+                        rec["reason"] = f"{type(exc).__name__}: {exc}"
+                else:
+                    rec["reason"] = "no sender attached"
+            elif a.get("kind") in ("kill", "attack_hero", "wave_away"):
+                sm = self._screen_map()
+                hx, hy = (feed or {}).get("hero", {}).get("x"), (feed or {}).get("hero", {}).get("y")
+                if sm is None or hx is None or hy is None:
+                    rec.update({"reason": "no near-hero screen calibration yet"})
+                elif self.hands_sender is not None:
+                    try:
+                        aff = sm["affine"]
+
+                        def scr(wx, wy):
+                            dx, dy = wx - hx, wy - hy
+                            return (int(round(aff[0] * dx + aff[1] * dy + aff[2])),
+                                    int(round(aff[3] * dx + aff[4] * dy + aff[5])))
+
+                        if a["kind"] == "kill":
+                            px, py = scr(a["wx"], a["wy"])
+                            events = [{"move": [px, py]}, {"wait_ms": 60}, {"key": a["wave_key"]},
+                                      {"wait_ms": 60}, {"click": [px, py], "button": 1}, {"wait_ms": 80},
+                                      {"move": [px, py]}, {"wait_ms": 40}, {"key": a["adapt_key"]},
+                                      {"wait_ms": 60}, {"click": [px, py], "button": 1}, {"wait_ms": 60},
+                                      {"click": [px, py], "button": 3}]
+                            rec.update({"target": a.get("target"), "their_hp": a.get("their_hp"),
+                                        "est": a.get("est"), "px": px, "py": py})
+                            n = self.hands_sender(events)
+                            rec["sent"] = bool(n)
+                            rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
+                            if rec["sent"]:
+                                self._hands_pending.append({"kind": "kill", "target": a.get("target"),
+                                                            "sent_at": time.time(), "action": rec})
+                        elif a["kind"] == "attack_hero":
+                            px, py = scr(a["wx"], a["wy"])
+                            events = [{"move": [px, py]}, {"wait_ms": 50}, {"click": [px, py], "button": 3}]
+                            rec.update({"target": a.get("hero"), "px": px, "py": py})
+                            n = self.hands_sender(events)
+                            rec["sent"] = bool(n)
+                            rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
+                        else:   # wave_away: Waveform toward our fountain
+                            fx, fy = deaths_mod_fountain(self.side)
+                            px, py = scr(hx + (fx - hx) * 0.35, hy + (fy - hy) * 0.35)
+                            wkey = ((self.hands.bindings.get("ability_keys") or {}).get("morphling_waveform")) or "q"
+                            events = [{"key": wkey}, {"wait_ms": 60}, {"click": [px, py], "button": 1}]
+                            n = self.hands_sender(events)
+                            rec["sent"] = bool(n)
+                            rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
                     except Exception as exc:  # noqa: BLE001
                         rec["reason"] = f"{type(exc).__name__}: {exc}"
                 else:
@@ -862,6 +915,7 @@ class LiveMatch:
                     "stuck": self.hands.stuck, "rescues": list(self.rescues),
                     "watchdog": self.watchdog, "minimap": self._minimap_map() is not None,
                     "screen": self._screen_map() is not None,
+                    "shift_seconds": dict(self.hands.shift_seconds), "kills": list(self.hands.kills),
                     "blackbox_run": (self.box.run_id if self.box is not None else None)}
 
     def _save_first_post(self, post: dict) -> None:
