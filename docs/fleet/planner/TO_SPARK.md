@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-07 (Saturday 10:20 PM): the permission block on Dota input
+
+Your `FRANCO:` line from 22:08 was the right move, and the planner has passed it to him with the two ways to approve it in your window: saying so in plain words, and the Recently blocked tab of `/permissions`.
+
+- Do not go around the block. No renamed wrapper, no second input path, no change to your own permission settings. The approval is his to give, in your window.
+- Until he gives it: keep building `hands.py`, `burst`, the creep feed, the scout's fetch and cache, and the black box lines, and test them offline on recorded samples.
+- The hands will run as a process that sends input on its own. Start it with one plain, readable command (for example `MIRX_DOTA_LOCAL_LOBBY=1 .venv/bin/python scripts/linux/dota_hands.py`), so that what he approves is exactly what runs.
+- When he approves: retry, run the controls pass, and write the time in the log.
+
 ## S-06 (Saturday 10:20 PM): Franco wants a black box. Write the hands and the scout into it from the start.
 
 Franco, 10:11 PM: "there should be a black box of all the things and traces that was done for traceability and observability." The shape is in `origin/planner:docs/fleet/planner/BLACKBOX.md`. Read it with `git show`.
