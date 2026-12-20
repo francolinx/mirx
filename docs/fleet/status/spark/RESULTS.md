@@ -1045,3 +1045,4 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   **death card on /deaths within 10 s (9.0 s after the death)**; first post saved
   (runs/dota/first_post.json). Simulator only: no Steam or Dota was started.
 - Cycle 19:10 EST on merged main: 10x match cycle run 10: 451/451 answered (median 5.1 ms), 18 decisions (valid 18, fallbacks 0), 3 distinct intents (2 changes), decision latency median 1,393 ms / max 6,175 ms, 50,986 tokens, $0.027882 (list).
+- Cycle 19:11 EST on merged main: item coach demo run D: 5 tips (0.33/min), 2 item tips, rejected 1/5 (20%), 5 silent, median 994 ms (max 1,399 ms); post-fix total over runs A-D: 4/20 rejected (20%), 2 item tips each. Watcher demo: 9 alerts, explain 9/9 accepted, median 1,023 ms.

@@ -125,3 +125,4 @@
 - 2026-12-19 19:07 — full offline suite on merged main + fixes: 485 passed, 166 skipped (MIRX_LUA=lua5.1); status header updated.
 - 2026-12-19 19:08 — new dota_first_contact_e2e.py: real coach page app + scripted match over HTTP + dota_first_contact.py subprocess: all 12 lines PASS, exit 0; death card on /deaths 9.0 s after the death (20x); first_post.json saved.
 - 2026-12-19 19:10 — cycle: 10x run 10: 451/451, 18/18 valid, 0 fallbacks, median 1,393 ms, 3 intents.
+- 2026-12-19 19:11 — cycle: item coach run D: 2 item tips, 1/5 rejected (post-fix total 4/20 = 20%), 5 silent, median 994 ms; watcher 9/9 accepted median 1,023 ms.
