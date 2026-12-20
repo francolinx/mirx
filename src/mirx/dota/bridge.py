@@ -325,6 +325,7 @@ class Strategist:
                 "last_request_age_s": (None if self.last_request_at is None
                                        else round(max(0.0, now - self.last_request_at), 2)),
                 "last_intent_delivered": self.last_delivered,
+                "latest_state": dict(self.latest_state) if isinstance(self.latest_state, dict) else None,
                 "decider": "Franco" if self.override_intent is not None and now < self.override_until else "Nexus",
                 "override_active": self.override_intent is not None and now < self.override_until,
                 "override_intent": self.override_intent if now < self.override_until else None,

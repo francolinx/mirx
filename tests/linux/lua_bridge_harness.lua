@@ -306,9 +306,10 @@ fire_oldest(table_result("group", 6))
 local moves_before_group = #moves
 near(UpdateRoamDesire()[1], 1.0, "group applied after late-callback test")
 eq(#moves, moves_before_group + 1, "group issues a move order toward the first team member")
-near(UpdatePushLaneDesires()[1], 0.0, "group lowers push lane desire")
-near(UpdateFarmLaneDesires()[1], 0.0, "group lowers farm lane desire")
-near(UpdateDefendLaneDesires()[1], 0.0, "group lowers defend lane desire")
+near(UpdatePushLaneDesires()[1], 0.0, "group lowers push top desire")
+near(UpdatePushLaneDesires()[2], 1.0, "group sends push to mid lane")
+near(UpdateFarmLaneDesires()[2], 1.0, "group sends farm to mid lane")
+near(UpdateDefendLaneDesires()[2], 1.0, "group sends defend to mid lane")
 near(UpdateRoshanDesire(), 0.0, "group lowers roshan desire")
 
 -- 7. Stale seq (older or equal) is dropped

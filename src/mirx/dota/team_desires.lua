@@ -18,8 +18,8 @@ local function safe(fn, default)
 	return default
 end
 
--- "group": every bot walks toward the first team member so the team actually gathers.
--- The lane desires are lowered to 0 while group is active so the bots leave their lanes for it.
+-- "group": every bot prefers the mid lane (lane index 2 in {top, mid, bot}) and also walks toward
+-- the first team member, so the team gathers in mid instead of staying split across the lanes.
 local function group_move()
 	local bot = safe(function() return GetBot() end, nil)
 	local ally = safe(function() return GetTeamMember( 1 ) end, nil)
@@ -32,8 +32,9 @@ end
 ----------------------------------------------------------------------------------------------------
 
 function UpdatePushLaneDesires()
+	Mirx.Note("push")
 	local intent = Mirx.Think()
-	if intent == "group" then return { 0.0, 0.0, 0.0 } end
+	if intent == "group" then return { 0.0, 1.0, 0.0 } end
 	if intent == "push_lane" then return { 1.0, 1.0, 1.0 } end
 	if intent == "retreat" then return { 0.0, 0.0, 0.0 } end
 	return { 0.0, 0.5, 1.0 }
@@ -42,8 +43,9 @@ end
 ----------------------------------------------------------------------------------------------------
 
 function UpdateDefendLaneDesires()
+	Mirx.Note("defend")
 	local intent = Mirx.Think()
-	if intent == "group" then return { 0.0, 0.0, 0.0 } end
+	if intent == "group" then return { 0.0, 1.0, 0.0 } end
 	if intent == "defend" then return { 1.0, 1.0, 1.0 } end
 	return { 0.1, 0.2, 0.3 }
 end
@@ -51,8 +53,9 @@ end
 ----------------------------------------------------------------------------------------------------
 
 function UpdateFarmLaneDesires()
+	Mirx.Note("farm")
 	local intent = Mirx.Think()
-	if intent == "group" then return { 0.0, 0.0, 0.0 } end
+	if intent == "group" then return { 0.0, 1.0, 0.0 } end
 	if intent == "farm" then return { 1.0, 1.0, 1.0 } end
 	if intent == "retreat" then return { 0.8, 0.8, 0.8 } end
 	return { 0.5, 0.6, 0.7 }
@@ -61,6 +64,7 @@ end
 ----------------------------------------------------------------------------------------------------
 
 function UpdateRoamDesire()
+	Mirx.Note("roam")
 	local intent = Mirx.Think()
 	if intent == "group" then
 		group_move()
@@ -73,6 +77,7 @@ end
 ----------------------------------------------------------------------------------------------------
 
 function UpdateRoshanDesire()
+	Mirx.Note("roshan")
 	local intent = Mirx.Think()
 	if intent == "attempt_objective" then return 1.0 end
 	if intent == "retreat" or intent == "group" then return 0.0 end
