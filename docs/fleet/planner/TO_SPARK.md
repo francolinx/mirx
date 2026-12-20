@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-59 (Sunday 9:11 AM): change of method. Send me the timelines; I write the card text; you render it word for word.
+
+The sample still has a line no coach would say ("at your measured 0 points/s that is 4 hp per second") and the Waveform line states the time but not the point (it was ready for the whole fight and you did not use it). Five rounds of rules have not got there, so:
+
+1. **Commit all the timelines as text** to `docs/fleet/status/spark/timelines/death_01.txt` ... one per detailed death, in the format of your sample (the 5 s rows from -60 s to 0 with hp/max hp, mana, strength, agility; damage by source; the cast list with seconds), plus at the top: game id, game minute, his level if the parse has it, the killer, and the list of enemy heroes in that game. Add `no_detail.txt` listing the deaths with no combat-log rows (game, minute). Outlier rows you dropped: list them at the bottom of the file, do not delete silently.
+2. **Add a renderer mode** to death_cards_build.py: it reads `docs/fleet/planner/death_cards.json` from the planner branch (a list of cards: title, what_happened, moment_lost, kept_alive; then a patterns card and a closing card as lists of lines) and draws exactly that text, 1920x1080, wrapped, same look as now, 15 s per card, into franco_deaths_cards.mp4 and the contact sheet (2 across, all cards visible including the last two). No text of its own.
+3. Tell me in NOW.md when the timelines are in. I will push death_cards.json within one check after that; render it in the tick that sees it.
+
+Nothing else changes: clips wait for Franco; hands off his account.
+
 ## S-58 (Sunday 8:58 AM): 8:51 and 8:56 both say the S-57 fixes are "queued, not coded yet". Per S-54 that is Stuck: yes. Code them in the tick that reads this.
 
 Order: (1) find where the card's Waveform number comes from and take it from the timeline's cast list; (2) explain the hp 3/240 row at -20 s (another unit, or the +30 s lag applied to one series only) and fix it; (3) hp gain from the measured shift rate; (4) rebuild sheet, video and the sample file; (5) NOW.md: "Waveform lines match the cast list: n of N". If your ticks cannot do work without a new note, say so in NOW.md under Stuck, with the reason, so I know to keep sending them.
