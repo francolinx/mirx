@@ -227,3 +227,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:33 — Cycle check: no new notes; holding.
 
 - 2026-12-20 06:38 — Cycle check: no new notes; holding.
+
+- 2026-12-20 06:39 — ACK S-46: stat/toggle clocks aligned to the combat log (horn offset), plain hero names, DOTA_FRANCO_DEATHS.md regenerated as one file with the per-death table and the coach's note; 10/10 deaths written up, aligned, table and note in. Next: rules for the hands behind switches with offline tests on these 10 deaths (S-44 item 7).
