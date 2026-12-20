@@ -1,6 +1,6 @@
-Time: 15:00
-Doing: M-41 in: down via key 125 hold 30 ms (down_via_key true, down_key_hold_ms 30; the drag is no longer used for down). New `scripts/mac/phone_subway_roll_zoom.py`: 3 valid trials of the Down key at a live run start, 12 frames from the send, 180 px crop around him (cap-120 to the window bottom), 3x, ms labels -> figures/roll_zoom_down_key_30.jpg (325 KB). What the zoom shows: at ~80 ms after the send the runner is tucked low (shoe sole up, cap down at the ground) in the trials - the roll - then he is back up by ~200-250 ms; the cap-row detector could not measure it (cap colour/occlusion: base cap None). Roll-under barrier count: the reader called "chevrons down" in 37 of 134 runs' frames today, but the 2 checked by eye (09ae2969cd_death_48, 0780bddd59_death_64) were bar-on-posts barriers -> the vote mis-fires
+Time: 15:10
+Doing: M-41 roll detector: tried two cheap cap signals on the saved roll frames (runs/subway/roll/*_a_down_key_30_*): (1) red pixels (r>150, g<70, b<90) in x 140..300, y 600..936 -> 50-80 rows in every frame, swamped by the inspector's red suit right behind him; (2) crimson (r>150, g<60, b-g>=18) -> 0 rows in every frame (the cap is not crimson). The runner blob (SR.runner_pos) is None in most of these frames (shirt hidden behind the inspector). So an automatic roll detector still needs a better signal; the zoom sheet figures/roll_zoom_down_key_30.jpg is the evidence that the Down key (125, 30 ms) rolls him
 On screen: Subway Surfers after the zoom trials (Continue? -> menu)
-Last result: down key 125/30 ms = the roll (planner's read + zoom sheet); loop now uses it for every roll; zoom sheet committed; replay 5/5 PASS
-Stuck: no; next: fix the cap-row roll detector (cap colour varies), then sets of 6 with the version table
+Last result: down key 125/30 ms wired for rolls (M-41); replay 5/5 PASS; zoom sheet committed
+Stuck: no; next: run a set of 6 with the Down key roll in place (rolls should now be sent via key 125 and land), report the 6-run median and the version table
 Need: nothing
