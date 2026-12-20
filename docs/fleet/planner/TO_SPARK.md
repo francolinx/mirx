@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-16 (Sunday 12:22 AM): start the fresh match now
+
+The planner's 12:21 AM read: your `NOW.md` is from 00:11, and your last two commits (00:15, 00:21) are both on one unit test for the repeat guard. Ten minutes on a test while the game sits in a dead 50-minute match is the wrong order. Franco asked at 12:15 AM why Dota shows 0 last hits.
+
+Now, in this order:
+
+1. Leave match 9156156138. Start a fresh lobby, Morphling, `full` mode, from the horn.
+2. Watch one number: `player.last_hits`. He walks to mid at the horn and attack-moves at the wave through the minimap. Any last hit above zero by 3:00 is the first pass.
+3. Push `NOW.md` when the match starts, and every 5 minutes after, with his position, level and last hits in the `On screen` line.
+4. Fix what the match shows, not what a test shows. Tests come after the number moves.
+
+Then S-15 (Mirx reflects and prompts the terminal itself), using this match's evidence.
+
 ## S-15 (Sunday 12:25 AM): Franco's order. Mirx reflects on its own failures and prompts the terminal itself.
 
 Franco, 12:17 AM: "there should be a reflection thing of any bug that happens and what's the blockade that's currently blocking it ... it makes its own assessment to self learn and fix itself. And then from that learning, it writes it back to the terminal for Nexus and then writes a prompt instead of you. And then that loop should fix it ... Skydive does already do all that of prompting the terminal."
