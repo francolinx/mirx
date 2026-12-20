@@ -38,10 +38,15 @@ TRACK_Y0 = 246.0       # M-36 follow-up: measured track width ~ 0.767 * (y - 246
 TRACK_SLOPE = 0.767     # 202 px at y 510 on c4b4c9f74c); centre ~0.48 W
 
 
+TRACK_SHIFT = 0.0       # lateral camera shift of the track centre, px per row below TRACK_Y0
+                        # (set from the runner's x and his counted lane; 0 = track centred)
+
+
 def lane_bounds(lane, y, W=425.0):
-    """Lane column at row y from the measured track geometry: the track is split in thirds."""
+    """Lane column at row y from the measured track geometry: the track is split in thirds; the
+    track centre line runs from the vanishing point (0.48 W, 246) through the shifted centre."""
     tw = max(6.0, TRACK_SLOPE * (y - TRACK_Y0))
-    cx = 0.48 * W + (lane - 1) * tw / 3.0
+    cx = 0.48 * W + TRACK_SHIFT * (y - TRACK_Y0) + (lane - 1) * tw / 3.0
     hw = tw / 6.0
     return int(max(0, cx - hw)), int(min(W, cx + hw))
 

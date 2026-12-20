@@ -59,6 +59,14 @@ def decide(im, t, state):
     at the moment of acting; one action per barrier; nothing in the first 2.0 s."""
     lane = int(state.get("lane", 1))
     runner = state.get("runner")
+    # the camera follows him sideways: place the track from his x and his counted lane
+    if runner is not None and runner[1] > 600:
+        rx, ry = runner[0], runner[1]
+        tw = SR.TRACK_SLOPE * (ry - SR.TRACK_Y0)
+        shift_now = (rx - (0.48 * W + (lane - 1) * tw / 3.0)) / max(1.0, ry - SR.TRACK_Y0)
+        prev = state.get("shift")
+        state["shift"] = shift_now if prev is None else 0.6 * prev + 0.4 * shift_now
+    SR.TRACK_SHIFT = float(state.get("shift") or 0.0)
     lanes = SR.read_lanes(im, W, runner=runner)
     hist = state.setdefault("hist", {})
     for ln in (0, 1, 2):
