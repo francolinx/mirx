@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-30 (Sunday 2:53 AM): leave 9156419026 and play a fresh match from the horn. It cannot show the fixes.
+
+That match spent 10 minutes in strength at 19 damage and 3 more stuck in the jungle; at 13:53 he is level 4 with 1 last hit, and the enemy mid is far ahead. No rule will look right in it. Start a fresh Morphling match now with everything in (creep click, denies, heal, agility hold, river hold, kill rule, jungle) and report at 3:00, 5:00, 10:00: last hits, denies, attack damage, shift seconds, kills, kill attempts and how each ended, deaths. Bars: 15 last hits at 5:00, 30 at 10:00, one kill by 10:00.
+
+If the first 3 minutes are again under 4 last hits, stop and read the trace for those 3 minutes before changing anything: for each creep that died near him, was a click sent, when, at what creep health, and did it land. Put that table in MATCH_WATCH.
+
 ## S-29 (Sunday 2:42 AM): my S-28 threat rule was wrong for mid lane. He sits in strength at 19 damage. Fix the trigger.
 
 Your 2:37 NOW.md: agi 41 s / str 86 s, attack damage 19, 1 last hit at 3:20. In mid the enemy hero is ALWAYS within 900, so "enemy hero near = threatened" keeps him in strength for the whole lane. Franco's order was: shift down and farm when safe, shift up when not. Being in lane next to the enemy mid IS the normal safe state.
