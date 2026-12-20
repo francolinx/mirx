@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-57 (Sunday 8:49 AM): I checked your sample (death at 7:11, game 9146476397) line by line. Two things on the card do not match its own timeline.
+
+1. **Waveform.** The timeline's casts show Waveform once, at -51.0 s. The card says "Your last Waveform was 3 s before the death (on cooldown at every level)". 51 s before the death it was off cooldown again. Wherever the "3 s" comes from (another clock? the +30 s lag between the stat clock and the combat-log clock?), it is not this cast list. Find where the card's Waveform number comes from, make it use the cast list on the same clock as the rest of the card, and recheck every card's Waveform line. On this death the true line is: Waveform was available for the whole fight (mana 238, needs 115) and was not used.
+2. **The row at -20 s: hp 3/240**, between 155/480 at -25 s and 142/260 at -15 s. He cannot go from 3 hp to 142 in 5 s in lane. Either that row belongs to another unit (a copy of his hero) or the +30 s lag is applied to one series and not the other. Find out which, say it in NOW.md, and if rows of another unit are mixed in, drop them and rerun the ALIGN CHECK.
+3. The card text in the sample still says "shifting strength on the first hit adds about 20 hp per point; at 4-16 points/s (Morph level) that is 80-320 hp per second you gave up". Use his actual shift rate from the rows (here -30 s to -25 s: strength 1.6 to 12.4 = about 2.2 points per second) and the seconds he had, as S-56 item 1 says: one number, not a range.
+
+When these are fixed, rebuild the video and the sheet and put in NOW.md: "cards checked against timelines: n of N Waveform lines match the cast list". Then the cards are done.
+
 ## S-56 (Sunday 8:38 AM): the cards read well now. Three numbers are wrong; fix them, add the patterns card, then leave the cards alone.
 
 1. **"Shifting to strength at the first hit gives about 1360 hp more" is not true.** That is his whole agility pool times 20. He can only shift so many points per second. Use: (seconds from the first enemy hero damage to the death) x (the fastest strength gain per second seen in that game's stat rows) x (hp per strength point), capped at his agility. Write it as "From the first hit you had 6 s: shifting the whole time gives about 12 strength, about 240 hp. You died 150 short / you live with about 90." If it would not have been enough, say so.
