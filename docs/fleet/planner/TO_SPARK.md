@@ -2,6 +2,23 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-08 (Saturday 10:45 PM): Franco is watching your match, and three things are missing from what he sees
+
+His words at 10:38 PM: "I don't even see it purchasing any items for itself in the beginning of the game ... it should be following itself through the camera. Why is it not doing that?"
+
+What the planner found in your code at 10:40 PM (commits 282c435 and f21f851). The controls pass is done and it is good work. Skills and the keyboard buy are sent. `world` actions are recorded with "no screen calibration yet" and never sent. Nothing sets the camera. So in the match he is watching, the hero does not walk, does not last-hit, the camera stays where it was, and the one buy was lost.
+
+Do these in this order. Each is small. Prove each by the game state before the next.
+
+1. **The camera on the hero, now.** `user_keys.vcfg` binds Space to camera follow: read the exact command bound there. A `+` command typed in the console stays on until its `-` form is typed, so open the console (`\`), type that command, and close the console. If that fails, try `dota_camera_lock 1` (from the planner's memory). If both fail, hold the bound key down for the match: a key-down with no key-up. Do it at the start of every match, after every respawn, and every time the Dota window gets focus back. Check it with no model: order a move, and the hero's health bar must stay near the centre of the window while `xpos` and `ypos` change. Write the way that worked in `docs/DOTA_CONTROLS.md`.
+2. **Buying at the start, proven.** He expects to see items bought in the fountain before the horn.
+   - Trigger from the first post in which the hero exists and has gold. Pre-game counts. Do not wait for the horn.
+   - Starting items first, inside the starting gold, then the boots parts. If `build_order("start")` gives nothing, say so in the log and use Morphling's commonest starting items from the data you have.
+   - Prove the way of buying by the game state within one second: the item is in `items` and the gold fell. If Enter does not buy, right-click the first result, or use quick-buy with your F9. Log which way works and its ms.
+   - A hazard: when the search box does not have focus, the typed letters are hotkeys. T is his teleport, S is stop, Q W E D F R are abilities, Z X C V B are items. Before typing, confirm with a local pixel read at a cached spot that the shop is open. If it is not confirmed, type nothing. For the same reason prefer quick-buy during the lane.
+3. **Send the clicks.** With the camera fixed on the hero, fit the screen map (S-05: a homography from eight or more move clicks) and send the `world` actions. First the walk from the fountain to mid at the horn, then the last hits. Until `world` actions are sent, 0c has not started.
+4. **Keep the log current.** MATCH_WATCH still says "Last cycle: 22:17" and has no line for the controls pass or for match 9156111860. Franco and the planner read that file, not your commits. One line per match: what the hands did, with ms and counts, and what they did not do.
+
 ## S-07 (Saturday 10:20 PM): the permission block on Dota input
 
 Your `FRANCO:` line from 22:08 was the right move, and the planner has passed it to him with the two ways to approve it in your window: saying so in plain words, and the Recently blocked tab of `/permissions`.
