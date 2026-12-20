@@ -67,12 +67,13 @@ def parse_intent(text: str) -> str | None:
 class Strategist:
     def __init__(self, router: Router, ledger: Ledger, min_interval_s: float = 10.0, task_id: str = "dota-bridge",
                  intent_file: str | Path | None = None, override_log: str | Path | None = None,
-                 override_seconds: float = 45.0):
+                 override_seconds: float = 45.0, worker_timeout_s: float = 20.0):
         self.router, self.ledger = router, ledger
         self.min_interval_s, self.task_id = min_interval_s, task_id
         self.intent_file = Path(intent_file) if intent_file else None
         self.override_log = Path(override_log) if override_log else None
         self.override_seconds = float(override_seconds)
+        self.worker_timeout_s = float(worker_timeout_s)
         self.override_intent: str | None = None
         self.override_until: float = 0.0
         self.override_gen = 0
@@ -94,6 +95,8 @@ class Strategist:
         self.latest_state: dict | None = None
         self.last_delivered: dict | None = None
         self._worker: threading.Thread | None = None
+        self._worker_token = 0
+        self._worker_started_at: float | None = None
 
     def _write_intent_file(self, decision: dict) -> None:
         # The latest intent on disk, for tooling and the console; the Lua bridge uses HTTP only.
@@ -178,7 +181,7 @@ class Strategist:
         now = time.time() if now is None else now
         return round(max(0.0, now - self.decided_at), 3)
 
-    def _run_decision(self, state: dict, gen: int | None = None) -> dict:
+    def _run_decision(self, state: dict, gen: int | None = None, token: int | None = None) -> dict:
         """One real decision: Nexus call or fallback. Never called with self.lock held."""
         if gen is None:
             with self.lock:
@@ -209,8 +212,8 @@ class Strategist:
             self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
                                note=f"strategy call failed ({type(exc).__name__}); keeping {self.intent}")
         with self.lock:
-            if gen != self.override_gen:
-                return self._snapshot(time.time())      # a captain override arrived; drop the model answer
+            if gen != self.override_gen or (token is not None and token != self._worker_token):
+                return self._snapshot(time.time())      # override arrived or call abandoned: drop the answer
             self.last_latency_s = round(latency, 3)
             if source == "model":
                 self.latencies.append(self.last_latency_s)
@@ -264,13 +267,14 @@ class Strategist:
                 "override_remaining_s": self.override_remaining(now),
                 "override_intent": self.override_intent if active else None}
 
-    def _worker_run(self, state: dict, gen: int | None = None) -> None:
+    def _worker_run(self, state: dict, gen: int | None = None, token: int | None = None) -> None:
         try:
-            self._run_decision(state, gen)
+            self._run_decision(state, gen, token)
         finally:
             with self.lock:
                 if threading.current_thread() is self._worker:
                     self._worker = None
+                    self._worker_started_at = None
 
     def request_intent(self, state: dict) -> dict:
         """Answer at once from the last decision; decide in the background when due."""
@@ -289,10 +293,23 @@ class Strategist:
                 return self._snapshot(now)              # captain call wins; no model call
             due = self.last_call_at is None or now - self.last_call_at >= self.min_interval_s
             busy = self._worker is not None and self._worker.is_alive()
+            if busy and self._worker_started_at is not None and now - self._worker_started_at >= self.worker_timeout_s:
+                # a hung model call must never stop the strategy for the rest of the match
+                self.fallbacks += 1
+                self._worker_token += 1
+                self._worker = None
+                self._worker_started_at = None
+                busy = False
+                self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
+                                   note=f"strategy call timed out after {self.worker_timeout_s:g} s; "
+                                        f"keeping {self.intent}")
             if due and not busy:
                 self.last_call_at = now
                 self.calls += 1
-                self._worker = threading.Thread(target=self._worker_run, args=(state, self.override_gen),
+                self._worker_token += 1
+                token = self._worker_token
+                self._worker_started_at = now
+                self._worker = threading.Thread(target=self._worker_run, args=(state, self.override_gen, token),
                                                 daemon=True, name="mirx-strategist")
                 self._worker.start()
             return self._snapshot(now)

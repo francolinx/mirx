@@ -65,3 +65,33 @@ def test_every_model_call_carries_the_previous_intent(tmp_path):
     state = {"clock": 700}
     strat.decide(state)
     assert "previous_intent" not in state
+
+
+def test_hung_strategy_call_is_abandoned_and_a_later_answer_wins(tmp_path):
+    import threading
+    import time
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    release_first = threading.Event()
+    calls = {"n": 0}
+
+    class SlowThenFast:
+        def call(self, kind, messages, **kw):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                release_first.wait(5.0)
+                return FakeResult("retreat")
+            return FakeResult("group")
+
+    strat = bridge.Strategist(SlowThenFast(), led, min_interval_s=0.0, task_id="dota-test",
+                              worker_timeout_s=0.15)
+    strat.request_intent({"clock": 100})
+    time.sleep(0.25)                                  # first call is stuck past the timeout
+    strat.request_intent({"clock": 105})              # abandons it and starts a new call
+    assert strat.wait_idle(2.0)
+    assert strat.intent == "group"
+    release_first.set()                               # the abandoned answer arrives late: dropped
+    time.sleep(0.1)
+    assert strat.intent == "group"
+    assert strat.fallbacks == 1
+    assert any("timed out" in (r.get("note") or "") for r in
+               [json.loads(x) for x in (tmp_path / "l.jsonl").read_text().splitlines() if x.strip()])
