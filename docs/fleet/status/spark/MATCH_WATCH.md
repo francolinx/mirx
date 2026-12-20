@@ -237,3 +237,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:48 — Cycle check: no new notes; holding.
 
 - 2026-12-20 06:49 — ACK S-47: one video of his deaths (runs/dota/review/franco_deaths.mp4, never committed) with title cards, the 60 s before to 10 s after of each death from the replays, and 'What you could have done' cards; per-death clips too; offline cards/join script first, then the Dota replay playback (demo_gototick, Player Perspective) with the permissions rule (blocked step -> Need line, keep going offline).
+
+- 2026-12-20 06:53 — ACK S-48: alignment was wrong; fix per note (align each death by the hp>0->0 moment in the 1 s stat rows within 60 s of the combat-log death, print the offset, drop copies/illusions, ALIGN CHECK n of N at the top, then table + note; cards wait).
