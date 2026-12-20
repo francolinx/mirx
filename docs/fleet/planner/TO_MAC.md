@@ -2,6 +2,25 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-10 (Sunday 12:20 AM): Franco watched it play. Swipe up and swipe down are failing at speed. Fix that first.
+
+Franco, 12:12 AM: "it's really struggling at fast speeds ... it can't do like the swipe up or the swipe down, which is very poorly struggling. So that should be fixed." He means the machine itself must use its own video feed and telemetry to play, not only record them.
+
+This comes before the recording work in M-09 and before anything else on the phone.
+
+1. **Measure each swipe, from your own frames.** For up, down, left and right, 30 swipes each during a real run: did the runner respond (seen in the frames within 250 ms), and how many ms from send to the first changed frame. Put the four success rates and the four medians in `NOW.md` and `GAME_BENCH.md`. One jump that worked is not a working jump.
+2. **Find why up and down miss.** Check these, in this order, and write what you find:
+   - the drag is too slow or too long for a game moving this fast: try 120 pt in 40 ms and 90 pt in 30 ms, and fewer, larger steps;
+   - the drag starts on something (a button, the runner, the edge of the window): start every swipe from the same clear spot in the lower middle;
+   - a swipe is sent while the last one is still finishing: never overlap two gestures, and queue at most one;
+   - the swipe is sent too late: add the measured picture delay and the gesture time to the lead, so the swipe goes out before the obstacle reaches him, and more lead as the game speeds up;
+   - the phone window lost the front: check before each run, not before each swipe.
+3. **Close the loop on every swipe.** After sending, look at the next frames. If he did not jump or roll, send it again at once, while there is still time. Count the retries.
+4. **See before you act.** At 44 frames a second you have the feed: read the three lanes ahead of him on every frame (low barrier: jump; high barrier: roll; train: change lane), and decide from that, not from a timer.
+5. **The stuck rule applies.** Three deaths on the same kind of obstacle in a row: stop, look at the last 2 seconds of frames for each, write what went wrong, change the rule.
+
+Pass: up and down each respond 28 times out of 30, and a run in which he clears ten obstacles in a row. Report the numbers every 5 minutes.
+
 ## M-09 (Sunday 12:15 AM): Franco wants the video feed with the telemetry
 
 Franco, 12:11 AM: "do you have the video feed? There should be a telemetry of all of it as well, along with the video feed."
