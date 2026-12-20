@@ -202,6 +202,10 @@ def main() -> int:
                     session.click(mx[0], mx[1])
                     time.sleep(0.9)
                 continue
+            res = _find(items, r"^RESUME$")
+            if res is not None:
+                _tap_item(res, 1.0)
+                continue
             if any(k in texts for k in ("open store", "install", "play now", "monopoly", "temu", "kingshot",
                                         "magic sort", "60/60", "drag to move", "ad watched")):
                 kill_and_relaunch()
@@ -236,8 +240,12 @@ def main() -> int:
 
     def swipe(distance, duration_ms, hold_ms, direction):
         steps = max(1, int(round(duration_ms / 8.0)))
-        y0 = H * 0.80
+        y0 = min(H * 0.80, H - distance - 8)
         x0 = W * 0.5
+        if direction == "left":
+            x0 = max(x0, distance + 8)
+        elif direction == "right":
+            x0 = min(x0, W - distance - 8)
         dx, dy = {"left": (-distance, 0), "right": (distance, 0), "up": (0, -distance), "down": (0, distance)}[direction]
         t0 = time.perf_counter()
         backend.hardware_drag(pid, w["x"] + x0, w["y"] + y0, w["x"] + x0 + dx, w["y"] + y0 + dy,
