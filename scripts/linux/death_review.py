@@ -45,10 +45,24 @@ def main():
                 dmg[src] = dmg.get(src, 0) + int(r.get("value", 0))
             if r.get("type") == "DOTA_COMBATLOG_ABILITY" and "morphling" in r.get("attacker", ""):
                 casts.append((round(ts - t0, 1), (r.get("inflictor") or "").replace("morphling_", "")))
-        for s in stats:
-            if tlo <= s["ts"] <= thi:
-                f = s["f"]
-                out.append(f"- {s['ts']-t0:+5.1f} s: hp {f.get('m_iHealth')}/{f.get('m_iMaxHealth')}, mana {f.get('m_flMana')}, agility {f.get('m_flAgility')}, strength {f.get('m_flStrength')}, level {f.get('m_iCurrentLevel')}")
+        # S-44: a row every 5 s from 60 s before the death to the death: stats from the nearest
+        # morph_stat row (marked ~ when more than 5 s away) and what happened in that 5 s window
+        def nearest_stat(ts):
+            return min(stats, key=lambda s: abs(s["ts"] - ts)) if stats else None
+        for k in range(-60, 1, 5):
+            ts = t0 + k
+            st = nearest_stat(ts)
+            f = st["f"] if st else {}
+            mark = "" if st and abs(st["ts"] - ts) <= 5 else "~"
+            wlo, whi = ts - 5, ts
+            casts_w = [c[1] for c in casts if wlo < t0 + c[0] <= whi]
+            togg_w = [f"{'on' if t.get('on') else 'off'} {t['class'].replace('CDOTA_Ability_Morphling_','')}" for t in togg if wlo <= t["ts"] <= whi]
+            dmg_w = {}
+            for r in cl:
+                if r.get("type") == "DOTA_COMBATLOG_DAMAGE" and "morphling" in r.get("target", "") and wlo <= r.get("ts", 0) <= whi:
+                    src = (r.get("attacker") or r.get("inflictor") or "?").replace("npc_dota_hero_", "").replace("npc_dota_creep_", "creep_")
+                    dmg_w[src] = dmg_w.get(src, 0) + int(r.get("value", 0))
+            out.append(f"- {k:+3d} s: hp {mark}{f.get('m_iHealth')}/{f.get('m_iMaxHealth')}, mana {f.get('m_flMana')}, str {f.get('m_flStrength')}, agi {f.get('m_flAgility')}; casts {casts_w}; toggles {togg_w}; damage {', '.join(f'{k2} {v}' for k2, v in dmg_w.items()) or 'none'}")
         out.append(f"- Ability casts in the 60 s before (s, ability): {casts[-8:]}")
         out.append(f"- Damage taken in the 60 s before by source: " + ", ".join(f"{k} {v}" for k, v in sorted(dmg.items(), key=lambda x: -x[1])[:6]))
         wf = [c for c in casts if c[1] == "waveform"]
@@ -78,6 +92,9 @@ def main():
                        ", ".join(f"{k} {v}" for k, v in gains.items()) + f" points (Morph level unknown in the dump); observed hp per strength point {hp_ratio if hp_ratio is not None else 'n/a'} (change in max hp over change in strength between the first and last stat rows); total damage taken in the 60 s {total_taken}. Strength toggles in the 60 s: [{toggles_txt}].")
         out.append("3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from " +
                    (", ".join(f"{k}" for k, v in sorted(dmg.items(), key=lambda x: -x[1])[:2]) or "unknown") + " — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).")
+        burst3 = sum(int(r.get("value", 0)) for r in cl if r.get("type") == "DOTA_COMBATLOG_DAMAGE" and "morphling" in r.get("target", "") and t0 - 3 <= r.get("ts", 0) <= t0)
+        maxhp_now = (nearest_stat(t0) or {}).get("f", {}).get("m_iMaxHealth") or 0
+        out.append(f"4. Strength floor vs the last 3 s burst: damage in the last 3 s {burst3}; max hp at the death {maxhp_now} -> he would have needed {maxhp_now + burst3} max hp (about {round((maxhp_now + burst3) / max(1, maxhp_now), 2)}x his pool), i.e. strength above his pool at the death; check whether his Morph level allowed that shift in the seconds he had (option 2).")
         after = [r for r in cl if t0 < r.get("ts", 0) <= thi and r.get("type") in ("DOTA_COMBATLOG_DEATH", "DOTA_COMBATLOG_ABILITY")]
         out.append("### What happened in the 10 s after")
         out.append("- " + ("; ".join(f"{r['ts']-t0:+.1f} s {r.get('type','').replace('DOTA_COMBATLOG_','')} {(r.get('attacker') or '').replace('npc_dota_hero_','')} -> {(r.get('target') or '').replace('npc_dota_hero_','')}" for r in after[:6]) or "no combat log entries"))

@@ -4,37 +4,76 @@ Horn at replay ts 269 s. Morphling deaths after the horn: #1 tick 12904 clock 3.
 
 ## Death 1 — clock 3.19 min (192 s after the horn), killed by sniper
 ### As-is (second by second, from the data)
-- -51.0 s: hp 1/260, mana 167.93765, agility 68.6, strength 1.3999987, level 4
+- -60 s: hp ~1/260, mana 167.93765, str 1.3999987, agi 68.6; casts []; toggles ['on Morph_Str']; damage creep_goodguys_ranged 15
+- -55 s: hp 1/260, mana 167.93765, str 1.3999987, agi 68.6; casts ['morph_agi', 'morph_agi']; toggles ['off Morph_Str', 'on Morph_Str']; damage creep_goodguys_ranged 7
+- -50 s: hp 1/260, mana 167.93765, str 1.3999987, agi 68.6; casts []; toggles ['off Morph_Str', 'on Morph_Agi']; damage none
+- -45 s: hp ~1/260, mana 167.93765, str 1.3999987, agi 68.6; casts []; toggles ['off Morph_Agi', 'on Morph_Str', 'off Morph_Str']; damage none
+- -40 s: hp ~1/260, mana 167.93765, str 1.3999987, agi 68.6; casts []; toggles []; damage sniper 44
+- -35 s: hp ~1/260, mana 167.93765, str 1.3999987, agi 68.6; casts []; toggles []; damage none
+- -30 s: hp ~1/260, mana 167.93765, str 1.3999987, agi 68.6; casts []; toggles []; damage none
+- -25 s: hp ~1/260, mana 167.93765, str 1.3999987, agi 68.6; casts ['morph_str', 'morph_str', 'waveform', 'morph_str']; toggles []; damage sniper 120, creep_goodguys_ranged 14
+- -20 s: hp ~1/260, mana 167.93765, str 1.3999987, agi 68.6; casts ['morph_str', 'morph_agi']; toggles []; damage sniper 33
+- -15 s: hp ~215/420, mana 230.00021, str 9.399999, agi 60.6; casts ['morph_agi', 'morph_str']; toggles []; damage none
+- -10 s: hp ~215/420, mana 230.00021, str 9.399999, agi 60.6; casts ['morph_str']; toggles []; damage none
+-  -5 s: hp ~215/420, mana 230.00021, str 9.399999, agi 60.6; casts []; toggles []; damage none
+-  +0 s: hp ~215/420, mana 230.00021, str 9.399999, agi 60.6; casts ['waveform', 'adaptive_strike_agi']; toggles []; damage creep_goodguys_ranged 14, sniper 129, creep_goodguys_melee 19
 - Ability casts in the 60 s before (s, ability): [(-26.2, 'morph_str'), (-24.1, 'morph_str'), (-23.3, 'morph_agi'), (-15.4, 'morph_agi'), (-15.1, 'morph_str'), (-14.7, 'morph_str'), (-2.9, 'waveform'), (-1.2, 'adaptive_strike_agi')]
 - Damage taken in the 60 s before by source: sniper 326, creep_goodguys_ranged 35, creep_goodguys_melee 19
 ### To-be options (each checked against the data)
 1. Waveform as the exit: last Waveform was 2.9 s before the death; cooldown by level (docs/DOTA_MORPH_ABILITIES.md, OpenDota constants morphling_waveform cd): L1 21 s, L2 18 s, L3 15 s, L4 12 s -> on cooldown at every level (Waveform level at that moment is not in the dump; unknown); mana at the death (nearest morph_stat row) 230.00021 vs 115 needed (OpenDota constants /api/constants/abilities morphling_waveform mc 115).
 2. Shift to strength at the first enemy hero damage (43.6 s before the death): points = seconds / 0.1 s * Morph Rate (4/8/12/16 per tick at level 1-4, docs/DOTA_MORPH_ABILITIES.md) -> L1 1744, L2 3488, L3 5232, L4 6976 points (Morph level unknown in the dump); observed hp per strength point 21.3 (change in max hp over change in strength between the first and last stat rows); total damage taken in the 60 s 380. Strength toggles in the 60 s: [-59.9s off Morph_Str, -56.6s on Morph_Str, -54.5s off Morph_Str, -53.7s on Morph_Agi, -45.8s off Morph_Agi, -45.5s on Morph_Str, -45.1s off Morph_Str].
 3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from sniper, creep_goodguys_ranged — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).
+4. Strength floor vs the last 3 s burst: damage in the last 3 s 162; max hp at the death 420 -> he would have needed 582 max hp (about 1.39x his pool), i.e. strength above his pool at the death; check whether his Morph level allowed that shift in the seconds he had (option 2).
 ### What happened in the 10 s after
 - +0.3 s DEATH silencer -> rubick; +0.5 s DEATH npc_dota_creep_goodguys_ranged -> npc_dota_creep_badguys_melee; +1.2 s DEATH npc_dota_unit_tombstone1 -> npc_dota_unit_tombstone1; +1.2 s DEATH npc_dota_unit_undying_zombie_torso -> npc_dota_unit_undying_zombie_torso; +1.2 s DEATH npc_dota_unit_undying_zombie_torso -> npc_dota_unit_undying_zombie_torso; +1.2 s DEATH npc_dota_unit_undying_zombie_torso -> npc_dota_unit_undying_zombie_torso
 
 ## Death 2 — clock 8.39 min (503 s after the horn), killed by sniper
 ### As-is (second by second, from the data)
-- -21.4 s: hp 130/1100, mana 1.062501, agility 47.199997, strength 43.799995, level 7
+- -60 s: hp ~276/440, mana 179.87517, str 9.999996, agi 74; casts []; toggles []; damage none
+- -55 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts []; toggles []; damage none
+- -50 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts []; toggles []; damage none
+- -45 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts ['morph_agi', 'morph_agi', 'morph_agi']; toggles ['on Morph_Str']; damage none
+- -40 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts ['morph_agi']; toggles ['on Morph_Agi', 'off Morph_Str']; damage none
+- -35 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts []; toggles ['off Morph_Agi']; damage creep_goodguys_melee 9, creep_goodguys_ranged 18
+- -30 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts []; toggles ['on Morph_Str', 'off Morph_Str']; damage none
+- -25 s: hp 130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts ['morph_str', 'waveform']; toggles ['on Morph_Str']; damage skeleton_king 248
+- -20 s: hp 130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts ['morph_agi']; toggles []; damage skeleton_king 29
+- -15 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts ['morph_agi', 'morph_str', 'morph_str']; toggles ['off Morph_Str']; damage none
+- -10 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts ['morph_str', 'waveform']; toggles []; damage creep_goodguys_melee 25, creep_goodguys_ranged 19, sniper 131
+-  -5 s: hp ~130/1100, mana 1.062501, str 43.799995, agi 47.199997; casts ['adaptive_strike_agi']; toggles []; damage skeleton_king 227, sniper 240
+-  +0 s: hp ~1200/1200, mana 441.00043, str 48.799995, agi 42.199997; casts []; toggles []; damage sniper 395, skeleton_king 169
 - Ability casts in the 60 s before (s, ability): [(-25.9, 'waveform'), (-24.6, 'morph_agi'), (-19.3, 'morph_agi'), (-16.9, 'morph_str'), (-16.3, 'morph_str'), (-11.0, 'morph_str'), (-10.0, 'waveform'), (-9.1, 'adaptive_strike_agi')]
 - Damage taken in the 60 s before by source: skeleton_king 673, sniper 667, creep_goodguys_ranged 37, creep_goodguys_melee 34
 ### To-be options (each checked against the data)
 1. Waveform as the exit: last Waveform was 10.0 s before the death; cooldown by level (docs/DOTA_MORPH_ABILITIES.md, OpenDota constants morphling_waveform cd): L1 21 s, L2 18 s, L3 15 s, L4 12 s -> on cooldown at every level (Waveform level at that moment is not in the dump; unknown); mana at the death (nearest morph_stat row) 441.00043 vs 115 needed (OpenDota constants /api/constants/abilities morphling_waveform mc 115).
 2. Shift to strength at the first enemy hero damage (27.6 s before the death): points = seconds / 0.1 s * Morph Rate (4/8/12/16 per tick at level 1-4, docs/DOTA_MORPH_ABILITIES.md) -> L1 1104, L2 2208, L3 3312, L4 4416 points (Morph level unknown in the dump); observed hp per strength point 21.3 (change in max hp over change in strength between the first and last stat rows); total damage taken in the 60 s 1411. Strength toggles in the 60 s: [-46.0s on Morph_Str, -42.4s on Morph_Agi, -42.4s off Morph_Str, -37.2s off Morph_Agi, -34.7s on Morph_Str, -34.2s off Morph_Str, -28.8s on Morph_Str, -17.8s off Morph_Str].
 3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from skeleton_king, sniper — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).
+4. Strength floor vs the last 3 s burst: damage in the last 3 s 252; max hp at the death 1200 -> he would have needed 1452 max hp (about 1.21x his pool), i.e. strength above his pool at the death; check whether his Morph level allowed that shift in the seconds he had (option 2).
 ### What happened in the 10 s after
 - +0.3 s DEATH npc_dota_creep_badguys_ranged -> npc_dota_creep_goodguys_melee; +1.0 s DEATH npc_dota_goodguys_tower1_bot -> npc_dota_creep_badguys_melee; +2.3 s DEATH npc_dota_creep_goodguys_ranged -> npc_dota_creep_badguys_melee; +2.4 s DEATH sniper -> npc_dota_creep_badguys_melee; +4.4 s DEATH viper -> npc_dota_creep_badguys_melee; +4.7 s DEATH sniper -> npc_dota_creep_badguys_melee
 
 ## Death 3 — clock 9.71 min (583 s after the horn), killed by sniper
 ### As-is (second by second, from the data)
-- -32.3 s: hp 240/240, mana 369.00037, agility 90.2, strength 0.7999954, level 7
+- -60 s: hp ~1200/1200, mana 441.00043, str 48.799995, agi 42.199997; casts []; toggles []; damage none
+- -55 s: hp ~1200/1200, mana 441.00043, str 48.799995, agi 42.199997; casts []; toggles []; damage none
+- -50 s: hp ~1200/1200, mana 441.00043, str 48.799995, agi 42.199997; casts []; toggles []; damage none
+- -45 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts ['morph_agi']; toggles ['off Waveform', 'off Morph_Agi', 'on Morph_Str']; damage none
+- -40 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts ['waveform']; toggles ['off Morph_Str', 'on Morph_Agi']; damage creep_goodguys_ranged 13, creep_goodguys_melee 9
+- -35 s: hp 240/240, mana 369.00037, str 0.7999954, agi 90.2; casts []; toggles ['off Morph_Agi']; damage creep_goodguys_ranged 13
+- -30 s: hp 240/240, mana 369.00037, str 0.7999954, agi 90.2; casts []; toggles []; damage none
+- -25 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts ['morph_str', 'morph_str']; toggles ['on Morph_Str', 'off Morph_Str', 'on Morph_Str', 'off Morph_Str']; damage rubick 174
+- -20 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts ['morph_agi', 'morph_agi']; toggles ['on Morph_Str']; damage none
+- -15 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts []; toggles ['off Morph_Str']; damage none
+- -10 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts ['morph_str', 'morph_str', 'morph_str']; toggles []; damage none
+-  -5 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts ['morph_str', 'waveform']; toggles []; damage creep_goodguys_melee 8
+-  +0 s: hp ~240/240, mana 369.00037, str 0.7999954, agi 90.2; casts ['morph_str']; toggles []; damage rubick 375, sniper 298, skeleton_king 197
 - Ability casts in the 60 s before (s, ability): [(-23.1, 'morph_agi'), (-20.6, 'morph_agi'), (-11.8, 'morph_str'), (-11.4, 'morph_str'), (-10.5, 'morph_str'), (-9.9, 'morph_str'), (-5.9, 'waveform'), (-3.1, 'morph_str')]
 - Damage taken in the 60 s before by source: rubick 549, sniper 298, skeleton_king 197, creep_goodguys_ranged 26, creep_goodguys_melee 17
 ### To-be options (each checked against the data)
 1. Waveform as the exit: last Waveform was 5.9 s before the death; cooldown by level (docs/DOTA_MORPH_ABILITIES.md, OpenDota constants morphling_waveform cd): L1 21 s, L2 18 s, L3 15 s, L4 12 s -> on cooldown at every level (Waveform level at that moment is not in the dump; unknown); mana at the death (nearest morph_stat row) 369.00037 vs 115 needed (OpenDota constants /api/constants/abilities morphling_waveform mc 115).
 2. Shift to strength at the first enemy hero damage (29.1 s before the death): points = seconds / 0.1 s * Morph Rate (4/8/12/16 per tick at level 1-4, docs/DOTA_MORPH_ABILITIES.md) -> L1 1165, L2 2331, L3 3496, L4 4661 points (Morph level unknown in the dump); observed hp per strength point 21.3 (change in max hp over change in strength between the first and last stat rows); total damage taken in the 60 s 1087. Strength toggles in the 60 s: [-47.1s off Waveform, -47.1s off Morph_Agi, -47.1s on Morph_Str, -44.5s off Morph_Str, -40.9s on Morph_Agi, -38.4s off Morph_Agi, -29.6s on Morph_Str, -29.3s off Morph_Str, -28.3s on Morph_Str, -27.7s off Morph_Str, -20.9s on Morph_Str, -17.8s off Morph_Str].
 3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from rubick, sniper — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).
+4. Strength floor vs the last 3 s burst: damage in the last 3 s 696; max hp at the death 240 -> he would have needed 936 max hp (about 3.9x his pool), i.e. strength above his pool at the death; check whether his Morph level allowed that shift in the seconds he had (option 2).
 ### What happened in the 10 s after
 - +1.4 s DEATH npc_dota_creep_goodguys_ranged -> npc_dota_creep_badguys_flagbearer; +2.5 s DEATH phantom_assassin -> npc_dota_dark_troll_warlord_skeleton_warrior; +2.8 s DEATH npc_dota_creep_goodguys_melee -> npc_dota_creep_badguys_flagbearer; +3.8 s DEATH npc_dota_creep_badguys_melee -> npc_dota_creep_goodguys_melee; +3.9 s DEATH npc_dota_creep_badguys_ranged -> npc_dota_creep_goodguys_melee; +4.8 s ABILITY zuus -> npc_dota_lantern
 
