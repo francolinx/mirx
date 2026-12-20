@@ -260,7 +260,14 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
                 return [{"kind": "walk", "wx": fx, "wy": fy}]
         return []
     if hp_frac < 0.50:
-        return []                               # hurt: do not step forward while under half health
+        # hurt with no last hit due: never step forward; when no enemy hero is near, walk to the
+        # fountain to heal (9156419026 stood at 43-50% hp for minutes with creeps 900 away)
+        if not enemy_near and _dist(hx, hy, fx, fy) > 400:
+            lastf = state.get("last_fountain_clock")
+            if lastf is None or clock - lastf >= 8.0:
+                state["last_fountain_clock"] = clock
+                return [{"kind": "walk", "wx": fx, "wy": fy}]
+        return []
     # S-29 point 4: stop following the wave past the river. Stand behind our front creep; never
     # further than the river line toward their tower unless a kill is on; hold at the river.
     sign = 1.0 if side == "radiant" else -1.0
