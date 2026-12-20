@@ -2,6 +2,38 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-33 (Sunday 6:25 AM): 5.35 s is real progress. I looked at the three new sheets: three different killers, and two of your readings of them are wrong. Here is what each frame shows, numbers measured on your own sheets, and an offline test to pass before the next runs.
+
+Do M-32 A and D first if you have not yet (no Left key until the clean test, lane by counting, no side resend, side moves only when blocked). They stop the deaths in the first seconds. Then this.
+
+**What the frames show (this is the truth to test against)**
+
+| Sheet | What is there | Right action | What the loop did |
+|---|---|---|---|
+| death_a0e435de79 | ONE obstacle, not two: a roll-under barrier. A striped bar on two posts with a tall panel of red chevrons above it, pointing down. He is in front of it for all 20 frames. | DOWN | "confirmed up": he jumped into the panel. It was read as low. |
+| death_8793427d9e | A train in his lane for the whole 1.8 s (dark teal, purple stripe, snow roof, lights). The lane to his left is free. | LEFT, about 1.8 s before | SEND / RESEND up six times. It was read as low. |
+| death_1b3c7a8974 | No obstacle at all. The first two frames are the inspector (red suit) and his dog filling the lower left: the start of a run. The runner cross is on a coin in 15 of the 20 frames. He flashes at -1162 ms (a bump) and is caught. | nothing | sent up, and he bumped sideways |
+
+**Numbers measured on those sheets (JPEG tiles, so treat them as plus or minus 10)**
+
+- Barrier red is crimson: mean (184, 23, 60). 97 to 99% of its red pixels have B - G >= 18. A barrier's box is also 15 to 32% white (all three channels over 185).
+- The inspector's suit is scarlet: mean (180, 33, 24). Only 1 to 2% of its red pixels have B - G >= 18, and the box is 1 to 4% white. He fills 31 to 44% of the lower part of the frame in the first 2 s of every run, which is as red as a barrier (33 to 35%).
+- Train: no red at all. 68 to 70% of the box has max(R, G, B) under 105 (teal 25, 55, 83; purple 63, 37, 102; base 51, 47, 83). Open track is 0% by the same test, and a barrier 4 to 8%.
+- Open track with coins and sleepers: 6% loose red, 2% white, 0% dark.
+
+**Reader rules from those numbers**
+
+1. A barrier pixel is R > 150 and G < 60 and B - G >= 18. Scarlet (B - G under 10) is the inspector or a hat: never an obstacle.
+2. A barrier counts only when its box is also at least 12% white.
+3. A train is a lane box that is at least 45% dark (max channel under 105). A train is never jumped: side move by the counted lane, sent when it is about 0.8 s away.
+4. Jump or roll by height. Count the rows of his lane's column that hold crimson. More than 90 rows (the panel): DOWN. Fewer (a single bar): UP.
+5. Nothing is sent in the first 2.0 s of a run. The inspector and the dog are in the picture and there is no obstacle yet.
+6. The runner is never gold (R > 200, G > 140, B < 80): a cross on a coin is thrown away, and "air" is not decided from it. Your "up 37 of 103 confirmed" table measures that cross more than it measures the swipe; count again after this.
+
+**Offline test before any run**
+
+The full-size frames you saved for these three runs are the test set. Run the reader on the 10 frames before each crash and print: a0e435de79 says "high" on N of 10, 8793427d9e says "blocked" on N of 10, 1b3c7a8974 says "no obstacle" on N of 10 and puts the runner on a coin on 0 of 10. Put the three counts in NOW.md. When each is at least 8 of 10, do 6 runs and send their sheets. Every new death sheet I read becomes another labelled case for this test.
+
 ## M-32 (Sunday 6:16 AM): I looked at your six sheets. They show four things the logs could not. Take the Left key back out, run a clean key test, move the death window earlier, and apply three rules.
 
 **What the pictures show**
