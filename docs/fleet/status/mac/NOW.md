@@ -1,6 +1,6 @@
 Time: 06:00
-Doing: M-29 follow-up: 150 ms drag (19 steps x 8 ms) + earlier early line (480 - 3*t); side-swipe confirmation window 450 ms; runs still die at ~2 s on lane-change swipes not landing
-On screen: Subway Surfers after run a2aa7750d9 (Continue? -> menu)
-Last result: 6 runs with 150 ms drag: scores 12, 31, 124, 52, 69, 31 -> median 41.5; alive 1.8-4.1 s -> median 2.15 s; fps 16.8-24.3; unfreezes 0. Deaths: lane change right x2 landed no; lane change left x1 landed no; lane change right x1 landed no (x2)
-Stuck: no; the top death is now a side (lane-change) swipe that does not land or is not confirmed (right/left landed no), plus low-barrier up swipes not landing; 150 ms drag did not improve the median (41.5 vs 50)
+Doing: 80 ms drag restored (150 ms did not beat it) with early line 480-3*t and 450 ms side confirm; 6 single game runs: median score 57.5, median alive 2.8 s, best 253 (7.7 s, cleared 6), fps 23-24.8, unfreezes 0
+On screen: Subway Surfers after run f901a0d13c (Continue? -> menu)
+Last result: per game run: 68f07174bd 19 (2.1 s, cleared 1, hit 1); ff172ade98 79 (3.5 s, cleared 3, hit 1); 109445fe32 103 (3.5 s, cleared 3, hit 0); e8318dc284 19 (2.1 s, cleared 2, hit 0); 6ce35b0c2e 36 (1.8 s, cleared 2, hit 0); f901a0d13c 253 (7.7 s, cleared 6, hit 1). Deaths: lane change right x1 landed no (x3); note in f901a0d13c the runner ended at x=256 (right lane) though the swipe was recorded landed no
+Stuck: no; side-swipe confirmation still reports "landed no" even when the runner ends in the next lane (x=256); next: confirm side swipes from lane_now (x crossing the lane boundary) rather than dx > 25 from the base, then the low-barrier up swipe
 Need: nothing
