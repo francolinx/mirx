@@ -43,11 +43,13 @@ def main() -> int:
     try:
         from mirx.agents import mac_ax as AX
         from mirx.agents import mac_iphone as I
-        from mirx.agents.frames import grey_grid
+        from mirx.agents.frames import frame_distance, grey_grid
     except Exception as exc:  # noqa: BLE001
         print(f"FAIL: imports ({exc})")
         return 2
 
+    from mirx.blackbox import Blackbox
+    bb = Blackbox(f"iphone_first_contact {args.target} {args.app}", source="script", target="phone")
     results = []
 
     def report(ok, name, detail=""):
@@ -63,15 +65,45 @@ def main() -> int:
     if not ok_window:
         print("Result: FAIL (no iPhone Mirroring window found)")
         return 1
-    w = max(wins, key=lambda x: float(x["w"]) * float(x["h"]))
+    captured = {}
+
+    def capture_window(window_id):
+        if window_id not in captured:
+            captured[window_id] = backend.capture_window(window_id)
+        return captured[window_id]
+
+    w = I.pick_phone_window(wins, capturable=capture_window)
+    if w is None:
+        report(False, "the mirrored phone window can be captured",
+               "no iPhone Mirroring window returned a picture (grant Screen Recording to this Python)")
+        print("Result: FAIL")
+        return 1
     wid = int(w["id"])
     frame = (float(w["x"]), float(w["y"]), float(w["w"]), float(w["h"]))
     report(frame[2] > 0 and frame[3] > 0, "window frame and scale readable",
            f"frame {frame[2]:.0f}x{frame[3]:.0f} points at ({frame[0]:.0f},{frame[1]:.0f}); "
            f"display scale {_scale()}")
 
+    # bring the owned mirrored window to the front ourselves, then check it really is frontmost
+    pid = int(w["pid"])
+    end = time.time() + 1.5
+    while time.time() < end and backend.front_pid() != pid:
+        backend.activate(pid)
+        time.sleep(0.05)
+    report(backend.front_pid() == pid, "iPhone Mirroring is the front app",
+           f"pid {pid}" if backend.front_pid() == pid else f"front pid is {backend.front_pid()}")
+
+    watch_dir = ROOT / "runs" / "phone_watch"
+    watch_dir.mkdir(parents=True, exist_ok=True)
+
+    def save(name, png):
+        if not png:
+            return
+        (watch_dir / f"{time.strftime('%H%M%S')}_{name}.png").write_bytes(png)
+
     session = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
-                                    observe_fn=lambda *a, **k: {"app": "iPhone", "elements": {}, "text": ""})
+                                    observe_fn=lambda *a, **k: {"app": "iPhone", "elements": {}, "text": ""},
+                                    locate_fn=_locate_target)
     session.discover()
     session.last_window = wid
 
@@ -79,17 +111,28 @@ def main() -> int:
         return backend.capture_window(wid)
 
     def changed(before_png, after_png):
+        # a live Home Screen widget (the Clock hand, the battery/time in the status bar) changes a
+        # few pixels every second, so compare by mean distance, not exact grid equality
         try:
-            return grey_grid(before_png, 32) != grey_grid(after_png, 32)
+            return frame_distance(grey_grid(before_png, 32), grey_grid(after_png, 32)) >= 0.01
         except Exception:  # noqa: BLE001
             return before_png != after_png
 
-    home_png = capture()
-    if home_png is None:
+    initial_png = captured.get(wid) or capture()
+    save("rung1_initial", initial_png)
+    if initial_png is None:
         report(False, "picture capture (Screen Recording permission)",
                "grant Screen Recording to this Python in System Settings")
         print("Result: FAIL")
         return 1
+    # start from the Home Screen whatever screen the phone was left on (an app, App Switcher, page 2)
+    try:
+        session.act(I.Command("press", "home", None, "press home"))
+        time.sleep(0.5)
+    except Exception as exc:  # noqa: BLE001
+        report(False, "press home reaches the Home Screen", f"{type(exc).__name__}: {exc}")
+    home_png = capture()
+    save("rung1_home", home_png)
 
     # 3. five approved taps on a harmless target each change the picture within 1.5 s (checkpoint 2:
     #    five of five)
@@ -111,11 +154,26 @@ def main() -> int:
             hits, times, last_err = 0, [], ""
             for _ in range(5):
                 try:
-                    session.act(I.Command("press", "home", None, "press home"))
-                    time.sleep(0.35)
-                    home_now = capture()
-                    found = _locate_target(home_now, args.target)
-                    pt = ((found[0] * frame[2] / found[2], found[1] * frame[3] / found[3]) if found else point)
+                    pt = None
+                    for _attempt in range(2):
+                        session.act(I.Command("press", "home", None, "press home"))
+                        time.sleep(0.5)
+                        home_now = capture()
+                        prev = home_now
+                        for _ in range(6):          # wait for the Home Screen animation to settle
+                            time.sleep(0.12)
+                            cur = capture()
+                            if cur is not None and prev is not None and not changed(prev, cur):
+                                home_now = cur
+                                break
+                            prev = cur if cur is not None else prev
+                        home_now = home_now or capture()
+                        pt = _point_on_picture(home_now, args.target, frame)
+                        if pt is not None:
+                            break                   # only tap when the label is on the screen now
+                    if pt is None:
+                        last_err = f"{args.target!r} label not on the Home Screen; tap skipped"
+                        continue
                     before = capture()
                     t0 = time.perf_counter()
                     session.click(pt[0], pt[1])                 # hardware-level click
@@ -141,6 +199,7 @@ def main() -> int:
         session.act(I.Command("press", "home", None, "press home"))
         time.sleep(0.4)
         after_home = capture()
+        save("rung1_after_home", after_home)
         ok = after_home is not None and home_png is not None and not changed(home_png, after_home)
         report(ok, "press home returns to the Home Screen",
                "picture matches the Home Screen" if ok else "picture differs from the initial Home Screen")
@@ -161,6 +220,7 @@ def main() -> int:
                 time.sleep(0.1)
                 after = capture()
                 if after is not None and before is not None and changed(before, after):
+                    save(f"rung1_open_{app_name.lower()}", after)
                     app_hits += 1
                     break
     except Exception as exc:  # noqa: BLE001
@@ -171,14 +231,24 @@ def main() -> int:
     # 5a. one approved swipe (scroll down, the hardware drag from the lower to the upper middle of
     #     the window) moves the list on that app's screen
     try:
+        time.sleep(0.8)                         # let the freshly opened app finish drawing
         before = capture()
+        prev = before
+        for _ in range(8):
+            time.sleep(0.1)
+            cur = capture()
+            if cur is not None and prev is not None and not changed(prev, cur):
+                before = cur
+                break
+            prev = cur or prev
         t0 = time.perf_counter()
         session.act(I.Command("scroll", "down", None, "scroll down"))
         moved = False
-        while time.perf_counter() - t0 < 1.5:
+        while time.perf_counter() - t0 < 2.5:
             time.sleep(0.05)
             after = capture()
             if after is not None and before is not None and changed(before, after):
+                save(f"rung1_swipe_{app_name.lower()}", after)
                 moved = True
                 break
         report(moved, f"one approved swipe moves the list on {app_name}",
@@ -222,8 +292,28 @@ def main() -> int:
     except Exception:  # noqa: BLE001
         pass
     ok_all = all(results)
+    bb.finish(bool(ok_all), "script run")
     print("Result: PASS" if ok_all else "Result: FAIL")
+    print(f"Run id: {bb.run_id}")
     return 0 if ok_all else 1
+
+
+def _point_on_picture(png, target, frame):
+    """Window-relative point of the target app icon on THIS picture, read by local OCR (no model
+    call): the label centre x and the icon just above it. None when the label is not there."""
+    try:
+        from mirx.agents import mac_ocr as OCR
+        it = OCR.find_text(OCR.ocr_items(png), target)
+        if it is None:
+            return None
+        cx = float(it["x"]) + float(it["w"]) / 2.0
+        cy = float(it["y"]) - 3.0 * float(it["h"])
+        from io import BytesIO
+        from PIL import Image
+        w, h = Image.open(BytesIO(png)).size
+        return cx * frame[2] / w, cy * frame[3] / h
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _scale():
@@ -234,26 +324,40 @@ def _scale():
         return None
 
 
-def _locate_target(png: bytes, target: str):
-    """Point (window-relative, points) of the target app icon on the Home Screen picture.
-    Uses Nexus auto (locate prompt, generous token budget) only to pick the harmless tap point."""
-    try:
-        from io import BytesIO
-        from PIL import Image
+_ROUTER = None
+
+
+def _router():
+    global _ROUTER
+    if _ROUTER is None:
         from mirx.env import load_dotenv
         from mirx.ledger import Ledger
         from mirx.router import Router
-        from mirx.agents import screenshot as S
         load_dotenv()
-        router = Router(Ledger(ROOT / "runs" / "iphone_first_contact.jsonl", machine="mac"))
-        b64 = base64.b64encode(png).decode()
-        msgs = [{"role": "system", "content": S.LOCATE_SYSTEM},
-                {"role": "user", "content": [
-                    {"type": "text", "text": f"Find: {target}"},
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}]
-        ans = router.stream_json(msgs, S._candidate, task_id="iphone_first_contact", label="locate",
-                                 deadline_s=8.0, max_tokens=900, reasoning_effort="low")
+        led = Ledger(ROOT / "runs" / "iphone_first_contact.jsonl", machine="mac")
+        from mirx import blackbox as _bb
+        _bb.attach_ledger(led)
+        _ROUTER = Router(led)
+    return _ROUTER
+
+
+def _locate_target(png: bytes, target: str):
+    """Point (PNG pixels + picture size) of the target app icon on the Home Screen picture.
+    Local OCR reads the label under the icon first (no model call); only when it cannot decide is
+    one picture call sent to Nexus with a 4 second deadline."""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        from mirx.agents import mac_ocr as OCR
         size = Image.open(BytesIO(png)).size
+        it = OCR.find_text(OCR.ocr_items(png), target)
+        if it is not None:
+            cx = float(it["x"]) + float(it["w"]) / 2.0
+            cy = float(it["y"]) - 3.0 * float(it["h"])       # the icon sits right above its label
+            return cx, cy, float(size[0]), float(size[1])
+        from mirx.agents import screenshot as S
+        ans = S.locate(_router(), png, f'the app icon labeled "{target}" on the Home Screen',
+                       task_id="iphone_first_contact", deadline_s=4.0)
         pt = S.point_px(ans or {"not_found": True}, size)
         if pt is None:
             return None

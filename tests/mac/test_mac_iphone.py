@@ -218,3 +218,155 @@ def test_discover_prefers_the_largest_mirroring_window():
     assert list(owned)[0] == 602
     assert s.observe() is not None and s.last_window == 602
     s.close()
+
+
+# ---------- picking the real phone window among helper panels ----------
+
+def test_pick_phone_window_skips_wide_helpers_and_uncapturable_windows():
+    """Franco's Mac lists 7 iPhone Mirroring windows; the 640x662 Welcome helper is larger by area
+    and cannot be captured, the phone is the tall 425x936 window. The pick is phone-shaped and
+    capturable, and the session orders it first."""
+    wins = [
+        {"id": 124, "pid": 777, "owner": "iPhone Mirroring", "name": "", "layer": 0,
+         "x": 0.0, "y": 0.0, "w": 1920.0, "h": 30.0},
+        {"id": 136, "pid": 777, "owner": "iPhone Mirroring", "name": "", "layer": 0,
+         "x": 0.0, "y": 580.0, "w": 64.0, "h": 64.0},
+        {"id": 131, "pid": 777, "owner": "iPhone Mirroring", "name": "iPhone Mirroring", "layer": 0,
+         "x": 635.0, "y": 45.0, "w": 425.0, "h": 936.0},
+        {"id": 130, "pid": 777, "owner": "iPhone Mirroring", "name": "Welcome to iPhone Mirroring",
+         "layer": 0, "x": 640.0, "y": 184.0, "w": 640.0, "h": 662.0},
+    ]
+    assert I.pick_phone_window(wins)["id"] == 131
+    assert I.pick_phone_window(wins, capturable=lambda wid: None if wid == 131 else b"png")["id"] == 130
+    assert I.pick_phone_window(wins, capturable=lambda wid: None) is None
+    s, _, _ = session(backend=MirrorBackend(windows=wins))
+    assert list(s.discover()) == [131, 130, 136, 124]
+
+
+# ---------- rung 2: same-screen compare and View menu shortcuts ----------
+
+def test_same_screen_ignores_a_live_widget_tick_but_sees_a_new_screen():
+    white, black = png_header(200, 400, (255, 255, 255)), png_header(200, 400, (0, 0, 0))
+    near = png_header(200, 400, (253, 253, 253))
+    assert I.same_screen(white, near)
+    assert not I.same_screen(white, black)
+    assert not I.same_screen(None, white)
+
+
+def test_view_menu_shortcut_reader_is_safe_without_accessibility():
+    assert I.phone_view_menu_shortcuts(-1) == {} or isinstance(I.phone_view_menu_shortcuts(-1), dict)
+
+
+def test_locate_phone_icon_takes_the_first_real_answer_among_racers(monkeypatch):
+    """One hanging racer must not hide a fast one: the first non-not_found answer wins."""
+    import threading
+    import time
+    from mirx.agents import screenshot as S
+
+    import itertools
+    counter = itertools.count()
+
+    def fake_locate(router, png, target, *, task_id=None, deadline_s=None):
+        if next(counter) == 0:
+            time.sleep(5)                          # hangs past the others
+            return {"not_found": True}
+        time.sleep(0.05)
+        return {"x": 400, "y": 400}
+
+    monkeypatch.setattr(S, "locate", fake_locate)
+    t0 = time.time()
+    ans = I.locate_phone_icon(object(), png_header(10, 10), "Clock", deadline_s=2.0, racers=2)
+    assert ans == {"x": 400, "y": 400} and time.time() - t0 < 1.0
+
+
+def test_locate_phone_icon_returns_not_found_when_every_racer_says_so(monkeypatch):
+    from mirx.agents import screenshot as S
+    monkeypatch.setattr(S, "locate", lambda *a, **k: {"not_found": True})
+    assert I.locate_phone_icon(object(), png_header(10, 10), "Clock", deadline_s=2.0, racers=2) == {"not_found": True}
+
+
+# ---------- rung 7: special phone screens named, not failed blind ----------
+
+def test_phone_screen_state_names_banner_in_use_disconnected_and_dimmed():
+    assert I.phone_screen_state("Home Screen with Weather and Clock icons") == "ok"
+    assert I.phone_screen_state("A notification banner covers the top of the screen") == "banner"
+    assert I.phone_screen_state("iPhone in Use: continue on your iPhone") == "iphone_in_use"
+    assert I.phone_screen_state("The phone is disconnected") == "disconnected"
+    assert I.phone_screen_state("The screen is dimmed") == "dimmed"
+    assert I.phone_screen_state("") == "ok"
+    s, backend, calls = session(obs={"app": "iPhone", "elements": {}, "text": "iPhone in Use"})
+    obs = s.observe()
+    assert obs["state"] == "iphone_in_use" and "iPhone is in use" in obs["text"]
+
+
+def test_phone_app_proof_reads_each_allowed_apps_own_screen():
+    assert I.phone_app_proof("Clock", [{"text": "Alarms"}, {"text": "Other"}])
+    assert I.phone_app_proof("Calculator", [{"text": "AC"}, {"text": "%"}, {"text": "="}])
+    assert I.phone_app_proof("Calculator", [{"text": "\u0410C"}, {"text": "%"}, {"text": "+/-"}])
+    assert I.phone_app_proof("Weather", [{"text": "Conditions"}, {"text": "35°"}])
+    assert I.phone_app_proof("Maps", [{"text": "Apple Maps"}, {"text": "Places"}])
+    assert I.phone_app_proof("App Store", [{"text": "Today"}, {"text": "Games"}, {"text": "Apps"}, {"text": "Search"}])
+    home = [{"text": "Settings"}, {"text": "Clock"}, {"text": "Weather"}, {"text": "Photos"}]
+    assert not any(I.phone_app_proof(a, home) for a in ("Clock", "Calculator", "Weather", "Maps"))
+
+
+def test_phone_ocr_observation_lists_text_and_icon_buttons():
+    items = [
+        {"text": "Timers", "x": 60, "y": 170, "w": 40, "h": 20},
+        {"text": "O hours", "x": 80, "y": 330, "w": 70, "h": 20},
+        {"text": "Recents", "x": 60, "y": 730, "w": 50, "h": 15},
+        {"text": "15:00", "x": 60, "y": 785, "w": 90, "h": 30},
+    ]
+    obs = I.phone_ocr_observation(items, 425, 936)
+    labels = list(obs["elements"].values())
+    assert any(l.startswith("Text: Timers at (80,180)") for l in labels)
+    assert any("Button: Start timer at (355,528)" in l for l in labels)
+    assert any("Start recent 15 minute timer" in l for l in labels)
+    calc = I.phone_ocr_observation([{"text": "AC", "x": 140, "y": 420, "w": 50, "h": 30},
+                                    {"text": "%", "x": 230, "y": 410, "w": 50, "h": 40},
+                                    {"text": "+/-", "x": 48, "y": 806, "w": 38, "h": 34}], 425, 936)
+    assert any("Calculator key =" in l for l in calc["elements"].values())
+
+
+def test_observe_reads_the_screen_locally_when_no_observe_fn_is_given():
+    backend = MirrorBackend()
+    s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                              ocr_fn=lambda png: [{"text": "Settings", "x": 46, "y": 404, "w": 52, "h": 14},
+                                                  {"text": "Clock", "x": 148, "y": 404, "w": 36, "h": 14}])
+    obs = s.observe()
+    assert s.model_calls == 0 and obs["picture"] is True and "Clock" in obs["text"]
+    assert any("Text: Clock at (166,411)" in l for l in obs["elements"].values())
+
+
+def test_session_refuses_apps_outside_tonights_allowed_four():
+    backend = MirrorBackend()
+    s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                              ocr_fn=lambda png: [], locate_fn=lambda png, t: (100.0, 100.0, 200.0, 400.0))
+    s.discover()
+    for name in ("Notes", "Settings", "Photos", "Gmail"):
+        with pytest.raises(RuntimeError, match="refused"):
+            s.act(parse(f'open "{name}"'))
+    assert I.PHONE_SESSION_APPS[:4] == ("Clock", "Calculator", "Weather", "Maps")
+    assert "App Store" in I.PHONE_SESSION_APPS
+    s.close()
+
+
+def test_observation_hides_app_icons_outside_the_allowed_four():
+    backend = MirrorBackend()
+    items = [{"text": "Notes", "x": 240, "y": 404, "w": 40, "h": 13},
+             {"text": "Clock", "x": 148, "y": 404, "w": 36, "h": 13},
+             {"text": "Search", "x": 185, "y": 764, "w": 56, "h": 15}]
+    s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                              ocr_fn=lambda png: items)
+    obs = I.phone_ocr_observation(items, 425, 936, allowed_apps=("Clock", "Notes"))
+    labels = list(obs["elements"].values())
+    assert any("Button: Clock (app icon)" in l for l in labels)
+    assert any("Notes (app icon)" in l for l in labels)
+    small = [{"text": "Notes", "x": 120, "y": 200, "w": 20, "h": 6},
+             {"text": "Clock", "x": 74, "y": 200, "w": 18, "h": 6},
+             {"text": "Search", "x": 92, "y": 380, "w": 28, "h": 7}]
+    s2 = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                               ocr_fn=lambda png: small)
+    kept = list(s2.observe()["elements"].values())
+    assert any("Clock (app icon)" in l for l in kept)
+    assert not any("Notes" in l for l in kept)

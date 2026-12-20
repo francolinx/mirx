@@ -114,6 +114,10 @@ def chord_key(keys: str) -> tuple[int, int] | None:
     return None if keycode is None else (keycode, flags)
 
 
+class HumanTakeover(RuntimeError):
+    """M-43: a person moved the pointer or used the keyboard; the agent must back off at once."""
+
+
 class PyObjCBackend:
     """Thin wrapper around ApplicationServices / Quartz / AppKit. macOS only."""
 
@@ -122,6 +126,45 @@ class PyObjCBackend:
         import ApplicationServices as AS
         import Quartz as Q
         self.AppKit, self.AS, self.Q = AppKit, AS, Q
+        # M-43/M-44 hands-off guard: the repo's own MacTakeoverWatch (mac_takeover.py) watches for
+        # a person's untagged mouse/keyboard event; it ignores Mirx's own tagged events.
+        from .mac_takeover import MacTakeoverWatch
+        self.takeover = MacTakeoverWatch().start()
+        self._takeover_override = None       # tests: a stand-in with touched() / clear()
+        self.human_quiet_s: float = 5.0
+
+    # ---------- M-43/M-44 hands-off guard ----------
+    def human_detected(self) -> bool:
+        """True when the person touched the mouse or keyboard (MacTakeoverWatch.touched())."""
+        w = self._takeover_override if self._takeover_override is not None else self.takeover
+        try:
+            return bool(w.touched())
+        except Exception:
+            return False
+
+    def _note_agent_input(self, pointer: tuple[float, float] | None = None) -> None:
+        return None                          # the watch ignores Mirx's own tagged events
+
+    def guard_input(self) -> None:
+        """M-43: raise HumanTakeover (send nothing) when the person has taken the mouse/keyboard."""
+        if self.human_detected():
+            raise HumanTakeover("human has the mouse/keyboard")
+
+    def wait_for_human(self, quiet_s: float | None = None) -> None:
+        """Stay passive until the person has been still for quiet_s seconds (default 5 s)."""
+        w = self._takeover_override if self._takeover_override is not None else self.takeover
+        quiet = self.human_quiet_s if quiet_s is None else float(quiet_s)
+        last = time.time()
+        while True:
+            if self.human_detected():
+                last = time.time()
+                try:
+                    w.clear()
+                except Exception:
+                    pass
+            elif time.time() - last >= quiet:
+                return
+            time.sleep(0.2)
 
     # ---------- permissions ----------
     def trusted(self) -> bool:
@@ -351,6 +394,29 @@ class PyObjCBackend:
         except Exception:
             return None
 
+    def capture_window_image(self, window_id: int):
+        """Raw pixels of one window as a PIL RGBA image (no PNG encode), nominal resolution
+        (1 pixel = 1 point). None on failure. Used by the game loop (M-24 Step 2)."""
+        try:
+            from PIL import Image
+            Q = self.Q
+            opts = Q.kCGWindowImageBoundsIgnoreFraming | getattr(Q, "kCGWindowImageNominalResolution", 1 << 4)
+            img = Q.CGWindowListCreateImage(Q.CGRectNull, Q.kCGWindowListOptionIncludingWindow,
+                                            int(window_id), opts)
+            if img is None:
+                return None
+            w = int(Q.CGImageGetWidth(img))
+            h = int(Q.CGImageGetHeight(img))
+            bpr = int(Q.CGImageGetBytesPerRow(img))
+            provider = Q.CGImageGetDataProvider(img)
+            data = Q.CGDataProviderCopyData(provider) if provider is not None else None
+            if data is None:
+                return None
+            raw = bytes(data)
+            return Image.frombuffer("RGBA", (w, h), raw, "raw", "BGRA", bpr, 1)
+        except Exception:  # noqa: BLE001
+            return None
+
     # ---------- events (posted to the owned process only) ----------
     def _tag(self, ev) -> None:
         """Mark an event Mirx posts so takeover detection can ignore it."""
@@ -419,6 +485,7 @@ class PyObjCBackend:
             self._tag(ev)
             return ev
 
+        self.guard_input()
         move = make(Q.kCGEventMouseMoved)
         if move is not None:
             Q.CGEventPost(tap, move)
@@ -431,6 +498,7 @@ class PyObjCBackend:
         up = make(Q.kCGEventLeftMouseUp)        # built after the hold: its timestamp is now
         if up is not None:
             Q.CGEventPost(tap, up)
+        self._note_agent_input((x, y))
 
     def hardware_drag(self, pid: int, x1: float, y1: float, x2: float, y2: float, *, frame=None,
                       owned: bool = True, hold_ms: int = DEFAULT_HOLD_MS,
@@ -458,9 +526,15 @@ class PyObjCBackend:
 
         def make(kind, x, y):
             ev = Q.CGEventCreateMouseEvent(None, kind, (float(x), float(y)), button)
+            try:
+                if kind != Q.kCGEventMouseMoved:
+                    Q.CGEventSetIntegerValueField(ev, Q.kCGMouseEventClickState, 1)
+            except Exception:  # noqa: BLE001 - click state is best effort
+                pass
             self._tag(ev)
             return ev
 
+        self.guard_input()
         move = make(Q.kCGEventMouseMoved, x1, y1)
         if move is not None:
             Q.CGEventPost(tap, move)
@@ -468,19 +542,80 @@ class PyObjCBackend:
         down = make(Q.kCGEventLeftMouseDown, x1, y1)
         if down is None:
             raise RuntimeError("refused: could not build the mouse-down event")
-        Q.CGEventPost(tap, down)
-        time.sleep(max(0.0, hold_ms / 1000.0))
-        n = max(1, int(steps))
-        for i in range(1, n + 1):
-            ev = make(Q.kCGEventLeftMouseDragged, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
-            if ev is not None:
-                Q.CGEventPost(tap, ev)
-            if step_ms:
-                time.sleep(step_ms / 1000.0)
-        time.sleep(max(0.0, hold_ms / 1000.0))
-        up = make(Q.kCGEventLeftMouseUp, x2, y2)        # built after the hold: its timestamp is now
+        released = False
+        try:
+            Q.CGEventPost(tap, down)
+            time.sleep(max(0.0, hold_ms / 1000.0))
+            n = max(1, int(steps))
+            for i in range(1, n + 1):
+                ev = make(Q.kCGEventLeftMouseDragged, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
+                if ev is not None:
+                    Q.CGEventPost(tap, ev)
+                if step_ms:
+                    time.sleep(step_ms / 1000.0)
+            time.sleep(max(0.0, hold_ms / 1000.0))
+            up = make(Q.kCGEventLeftMouseUp, x2, y2)        # built after the hold: its timestamp is now
+            if up is not None:
+                Q.CGEventPost(tap, up)
+                released = True
+        finally:
+            if not released:                               # a held button swallows every later tap
+                try:
+                    up = make(Q.kCGEventLeftMouseUp, x2, y2)
+                    if up is not None:
+                        Q.CGEventPost(tap, up)
+                except Exception:  # noqa: BLE001
+                    pass
+        self._note_agent_input((x2, y2))
+
+    def release_mouse(self, pid: int, x: float, y: float, *, frame=None, owned: bool = True) -> None:
+        """Post a plain left-mouse-up at (x, y) to release a button that a cut-short drag left held
+        (M-13: a held button swallows every later tap). Same refusal table as the click."""
+        reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        Q = self.Q
+        up = Q.CGEventCreateMouseEvent(None, Q.kCGEventLeftMouseUp, (float(x), float(y)), Q.kCGMouseButtonLeft)
         if up is not None:
-            Q.CGEventPost(tap, up)
+            self._tag(up)
+            Q.CGEventPost(Q.kCGHIDEventTap, up)
+
+    def hardware_scroll(self, pid: int, x: float, y: float, dy: int, *, frame=None, owned: bool = True,
+                        steps: int = 6, step_dy: int = 40, step_ms: int = 30) -> None:
+        """A scroll-wheel scroll at global point (x, y) inside the owned window. iPhone Mirroring
+        turns a trackpad or wheel scroll into a touch scroll; a mouse drag does not scroll lists on
+        the phone. dy < 0 scrolls down (shows lower items), dy > 0 scrolls up. Same refusal table
+        as the hardware click: owned window, the owned app is the front app, point inside the frame.
+        Every event carries MIRX_EVENT_TAG."""
+        reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason == "the owned app is not the front app":
+            end = time.time() + 1.5
+            while time.time() < end and self.front_pid() != int(pid):
+                self.activate(pid)
+                time.sleep(0.05)
+            reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        Q = self.Q
+        tap = Q.kCGHIDEventTap
+        self.guard_input()
+        move = Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, (float(x), float(y)), Q.kCGMouseButtonLeft)
+        if move is not None:
+            self._tag(move)
+            Q.CGEventPost(tap, move)
+        time.sleep(0.03)
+        n = max(1, int(steps))
+        direction = -1 if dy < 0 else 1
+        for _ in range(n):
+            ev = Q.CGEventCreateScrollWheelEvent(None, Q.kCGScrollEventUnitPixel, 1,
+                                                 direction * int(step_dy))
+            if ev is None:
+                continue
+            Q.CGEventSetLocation(ev, (float(x), float(y)))
+            self._tag(ev)
+            Q.CGEventPost(tap, ev)
+            time.sleep(max(0.0, step_ms / 1000.0))
+        self._note_agent_input((x, y))
 
     def hardware_key(self, pid: int, keycode: int, flags: int = 0, *, owned: bool = True,
                      hold_ms: int = 30) -> None:
@@ -498,6 +633,7 @@ class PyObjCBackend:
             raise RuntimeError(f"refused: {reason}")
         Q = self.Q
         tap = Q.kCGHIDEventTap
+        self.guard_input()
         for down in (True, False):
             ev = Q.CGEventCreateKeyboardEvent(None, int(keycode), down)
             if ev is None:
@@ -511,3 +647,4 @@ class PyObjCBackend:
                 time.sleep(max(0.0, hold_ms / 1000.0))
             else:
                 time.sleep(0.01)
+        self._note_agent_input()
