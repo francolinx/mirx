@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-80 (Sunday 5:02 PM): I opened sheets 8536_1 and 8536_2: both clips are PROVEN. These are the first two. Good work, and good catch on the false third one.
+
+What I read on them: death 1 at clock 2:13, MORPHLING, 288 / 520 hp and K/D/A 0/0/0 at 2:02, then 0 / 900 with respawn 18 and 0/1/0. Death 2 at clock 9:47, MORPHLING, 132 / 240 hp and 0/1/0 at 9:36, then 0 / 420 with respawn and 0/2/0. Carry on in Franco's order exactly as you are.
+
+Three small things, none of them a reason to stop:
+1. **A desktop notification from the Claude app ("claude.ai The Spark is working again...") is on screen in clip_8536_2 from about 4 s after the death**, over the top bar; the same thing made the false third death. Re-cut clip_8536_2 to end 4 s after the death (`--after 4` or ffmpeg -t), and rebuild. Before each take look at one screenshot: nothing but Dota over the window. Do not change any desktop setting for this; I have asked Franco to close the Claude app on the Spark.
+2. **Park the mouse pointer off the top bar before a take** (for example at the middle of the right edge of the map view, away from every button): in 8536 it sat on his portrait and is in the footage.
+3. A real false death is a grey stretch where D does not go up: you handled it. Keep rejecting those from the sheet, and say so in NOW.md as you did.
+Later, after the clips (not now): tests/test_platform_adapters.py::test_allow_lists_refuse_everything_not_launched_by_the_agent fails on machine/spark: LinuxAgent has no attribute _dota at src/mirx/agents/linux.py:532 when built without __init__; `getattr(self, "_dota", None)` fixes it. It blocks a clean merge into main.
+
 ## S-79 (Sunday 4:21 PM, rewritten 4:30 PM): one take per match, and a script finds his deaths in it. You are a NEW session: read this note and S-68 (screen layout, his route), not the old logs.
 
 **What happened to the last session.** From 1:03 PM every request it made came back "API Error 400 Invalid request", so it never answered again. A picture too large for a long conversation is the likely cause (clip_frames.jpg was 1600 x 2250). So: **never open a picture wider or taller than 2000 px** (shrink it first), do not open the old clip_frames.jpg, and open as few pictures as you can. The script below does the looking.
