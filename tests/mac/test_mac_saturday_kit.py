@@ -47,7 +47,7 @@ def test_blackbox_view_renders_a_run_and_the_index(tmp_path):
 def test_probe_scripts_compile_and_document_their_shims():
     for name in ("click_probe.py", "key_probe.py", "picture_probe.py", "picture_lane_probe.py", "takeover_pause_probe.py",
                  "iphone_first_contact.py", "click_window.py", "grid_window.py", "phone_rung2.py",
-                 "phone_rung5.py", "phone_rung3.py", "phone_rung4.py", "phone_rung6.py"):
+                 "phone_rung5.py", "phone_rung3.py", "phone_rung4.py", "phone_rung6.py", "phone_m06_install.py"):
         path = ROOT / "scripts/mac" / name
         r = subprocess.run([sys.executable, "-m", "py_compile", str(path)], capture_output=True, text=True)
         assert r.returncode == 0, (name, r.stderr)

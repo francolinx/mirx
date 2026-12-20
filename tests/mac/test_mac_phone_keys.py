@@ -265,3 +265,45 @@ def test_open_reuses_the_icon_point_when_the_home_picture_is_unchanged():
     s.act(parse('open "Weather"'))
     assert len(calls) == 1 and len(backend.hw_clicks) == 2     # second open: no model call
     s.close()
+
+
+# ---------- rescue path (M-04): the model acts when the local read cannot find the target ----------
+
+def test_open_rescue_taps_until_a_local_read_proves_the_app():
+    backend = IconBackend()
+    s = icon_session(backend, locate_fn=lambda png, t: None)
+    s.router = object()
+    goals = []
+
+    def rescue(png, goal, seen):
+        goals.append(goal)
+        return {"action": "tap", "x": 500, "y": 500}
+
+    s.rescue_fn = rescue
+    s.act(parse('open "Weather"'))
+    assert goals == ["open the app Weather"]
+    assert backend.hw_clicks and s.last_rescue["ok"] is True
+    s.close()
+
+
+def test_open_rescue_is_bounded_and_fails_with_a_clear_error():
+    backend = IconBackend()
+    s = icon_session(backend, locate_fn=lambda png, t: None)
+    s.router = object()
+    s.rescue_fn = lambda png, goal, seen: {"action": "scroll", "direction": "down"}
+    with pytest.raises(RuntimeError, match="could not open"):
+        s.act(parse('open "Weather"'))
+    assert s.last_rescue["ok"] is False and len(s.last_rescue["steps"]) == I.RESCUE_MAX_STEPS
+    s.close()
+
+
+def test_rescue_never_runs_for_a_refused_app():
+    backend = IconBackend()
+    s = icon_session(backend, locate_fn=lambda png, t: None)
+    s.router = object()
+    called = []
+    s.rescue_fn = lambda png, goal, seen: (called.append(goal) or {"action": "fail"})
+    with pytest.raises(RuntimeError, match="refused"):
+        s.act(parse('open "Wallet"'))
+    assert called == []
+    s.close()
