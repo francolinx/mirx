@@ -1,6 +1,61 @@
 # spark results
 
-## Loop cycle (2026-12-19 17:50-17:55 EST, spark-23a1, simulator only): 10x Morphling match, fallbacks 2 -> 0
+> Note (2026-12-19 18:16): the P6 point 3, 5 and 6 sections below were measured on the Spark's
+> own P6 implementation. The hub built P6 points 3/4/5/6/7 on `main` in parallel (ce83a3e, H17-H19)
+> and the merge kept the hub's code; those sections are kept as the Spark's independent measurements
+> (same targets met: 40/40 reviews accepted, 7 item calls <= 8, no coordinates in watcher lines).
+> Spark measurements of the merged `main` code follow after the merge.
+
+## Merged main (d2ea290, hub P6 + H17) measured on the Spark (2026-12-19 18:15-18:30 EST, spark-23a1, simulator only)
+
+All commands run from the repo root on `machine/spark` at 325468c (merged `origin/main` d2ea290),
+live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`; `--no-write` keeps hub-owned
+`docs/RESULTS.md` untouched.
+
+- **P7 live replay** (`.venv/bin/python scripts/linux/dota_live_replay.py --no-write`,
+  18:15-18:26): with feed 20x x3: 901 lines, 4 windows, **4/4 reviews accepted each run**; /gsi
+  median 2.8 ms, worst 206.2 / 38.4 / 16.5 ms; wall 56.3-56.7 s. Real speed first 5 min: 263 lines,
+  1 window, 1/1 accepted, **death 4:10 -> card 7.5 s** (under the 10 s aim, with the hub's separate
+  review worker queue). No `/team`: 901 lines, 4 windows, 4/4 accepted, not-available line present,
+  no tracebacks. Mirrored Dire: 4 windows, 4/4 accepted, zones own side of mid / river / enemy side
+  of mid x2. /gsi median across cases 2.7-3.0 ms.
+- **10x match cycle** (`.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write`,
+  18:26): 451/451 bot requests answered at once, median answer 5.8 ms; 18 decisions, **valid 18,
+  fallbacks 0**; 4 distinct intents (6 changes); decision latency median 1,387 ms, max 6,889 ms;
+  52,736 tokens, $0.035763 (list); 9 watcher alerts with place names in the alert text.
+- **Watcher** (`.venv/bin/python scripts/linux/dota_watcher_demo.py --no-write`, 18:27): 9 alerts,
+  **explain 9/9 accepted**, median 956 ms, no coordinates in any line (alert line same second, 0 ms).
+- **Item coach** (`.venv/bin/python scripts/linux/dota_item_coach_demo.py --no-write`, 18:28): 10
+  tips in 15 min (0.67/min), of which **2 item tips** (<= 8), rejected 3/10 (30%), 0 silent, median
+  1,064 ms from cause second to tip (max 1,200 ms).
+- **Death review, 10 runs** (`.venv/bin/python scripts/linux/dota_deaths_demo.py --runs 10
+  --no-write`, 18:28-18:30): **40/40 reviews accepted**, 0 rejected, pattern 10/10; per-run median
+  2,096-2,886 ms a review; 18,610-25,653 tokens per run.
+- **Simulator e2e** (`.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`):
+  **DOTA BRIDGE E2E: PASS**.
+- Full offline suite on the merged tree: **483 passed, 166 skipped** (`MIRX_LUA=~/.local/bin/lua5.1
+  .venv/bin/python -m pytest -q tests`, 18:16 EST).
+
+## P7 live replay after P6 changes (2026-12-19 18:01-18:11 EST, spark-23a1, simulator only)
+
+Command: `.venv/bin/python scripts/linux/dota_live_replay.py --no-write` (live `auto` for reviews;
+scripted match in the game's post shape posted through the coach page's real HTTP routes `/gsi` and
+`/team` on an in-process TestClient; not port 8780). Confirms the P7 live path still works with the
+new item coach (P6 point 6) and death-review prompt (P6 point 3):
+
+| Case | samples.jsonl lines | Windows | Reviews accepted | Not-available line | /gsi median ms | /gsi worst ms | Wall s | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| with feed, 20x, run 1 | 901 | 4 | 4/4 | no | 4.5 | 170.7 | 53.6 | - |
+| with feed, 20x, run 2 | 901 | 4 | 4/4 | no | 4.6 | 167.1 | 53.2 | - |
+| with feed, 20x, run 3 | 901 | 4 | 4/4 | no | 4.5 | 187.6 | 53.1 | - |
+| with feed, real speed, first 5 min | 263 | 1 | 1/1 | no | 4.9 | 185.4 | 265.5 | death 4:10 -> card in 15.8 s |
+| no /team post, 20x | 901 | 4 | 4/4 | yes | 4.9 | 178.6 | 50.8 | no Traceback |
+| mirrored as Dire, with feed, 20x | 901 | 4 | 4/4 | no | 4.8 | 183.7 | 54.7 | zones own side of mid / river / enemy side of mid x2 |
+
+The real-speed card at 15.8 s is the 5 s game-clock window plus the review call(s) (two attempts
+if the first is rejected); the under-10 s aim is still not met (hub measured 16.7 s in P7).
+
+## Loop cycle (2026-12-19 17:49-17:51 EST, spark-23a1, simulator only): 10x Morphling match, fallbacks 2 -> 0
 
 Command: `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write` (live `auto`).
 - Before: 451/451 bot requests answered (median 5.2 ms), 19 decisions, **valid 17, fallbacks 2**
@@ -14,7 +69,7 @@ Command: `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-wri
 ## P6 point 3: death review wording, 10-run measurement (2026-12-19, spark-23a1, simulator only)
 
 Command: `.venv/bin/python scripts/linux/dota_deaths_demo.py --runs 10 --no-write` (2026-12-19
-17:47-17:50 EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`). Simulator only: the
+17:42-17:45 EST, live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`). Simulator only: the
 scripted Morphling mid fixture (4 windows from 5 deaths, 12:00 and 12:40 shared), 1 `auto` call per
 window + 1 pattern call per run, validator-checked with one retry.
 
@@ -37,6 +92,14 @@ Sven low` at 2:30 (t=150, scripted Axe + low Sven 150-165 s), `back` at 235/508/
 (back_low_hp), 500 (back_side), 705/745 (back_closing). Nothing fires while he is dead
 (`tests/test_dota_watcher.py::test_nothing_fires_while_he_is_dead`); each detector at most once in
 30 s; tests 10 passed.
+
+`scripts/linux/dota_watcher_demo.py --no-write` (2026-12-19 18:02 EST, live `auto`): first pass
+9/9 explains accepted (median 863 ms) but two lines put raw coordinates in a sentence ("Mirana at
+1401,1101", "Sven at 1453,1273"). Fix: `explain_alert` leaves x/y/last_x/last_y out of the facts
+the model sees (so the validator rejects any coordinate it invents) and the prompt says to name the
+place instead. Rerun: **9/9 explains accepted, median 988 ms**, no coordinates in any line; the
+alert line itself is built in code in the same second (0 ms). New test
+`tests/linux/test_dota_watcher_p6.py` (payload has no coordinates; a coordinate line is rejected).
 
 ## P6 point 6: item coach build order and next-item tips (2026-12-19, spark-23a1, simulator only)
 
@@ -65,7 +128,7 @@ sample a second, at most one tip every 20 s.
   suggested twice unless his gold fell below its cost and came back (validator + `already_suggested`);
   the opponent is left out unless at least 3 sampled games exist against that hero (fixture enemy mid
   Lina: omitted; Earth Spirit N=7: included); "affordable" never fires below cost.
-- Tests: `tests/linux/test_dota_item_coach_p6.py` 8 passed + `tests/test_dota_item_coach.py` 8 passed
+- Tests: `tests/linux/test_dota_item_coach_p6.py` 7 passed + `tests/test_dota_item_coach.py` 8 passed
   (one assertion in the hub test updated for the opponent rule; REQUESTS #11).
 
 ## After-the-list loop cycles (2026-12-19, spark-23a1)
@@ -886,3 +949,120 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   from 108) and Axe next to Morphling with Sven at 30% health 150-165 s (go from 150). `gsi_sim.morphling_mid_samples`
   reads them as data; `tests/test_dota_watcher.py` checks the exact first times (missing 108, go 150,
   "go, Axe has Sven low") and that every detector still fires at most once in 30 s. Watcher tests 10 passed.
+
+## Loop cycles on merged main (2026-12-19 18:31-18:33 EST, spark-23a1, simulator only)
+
+- Lua harness fuzz on Lua 5.1, seeds 12345 / 54321 / 90210 x 500 steps: **LUA BRIDGE OK** each
+  (295-310 HTTP requests, 10-11 chat lines, 2 mode files, team feed checked).
+- `.venv/bin/python scripts/linux/dota_match_cycle.py --speed 10 --no-write` (live `auto`):
+  451/451 bot requests answered at once (median 5.7 ms); 19 decisions, **valid 19, fallbacks 0**;
+  3 distinct intents (6 changes); decision latency median 1,363 ms, max 4,774 ms; 49,747 tokens,
+  $0.023233 (list); 9 watcher alerts with place names.
+- `.venv/bin/python scripts/linux/dota_sim_e2e.py --port 18781 --ticks 12 --tick 2.0` (with captain
+  override, live `auto`, 18:33 EST): **DOTA BRIDGE E2E: PASS**; 5 decisions (4 model 1.019-1.164 s,
+  1 captain override `group` at 690 s), 0 fallbacks; dire towers 9 -> 7.
+- Cycle 18:35 EST on merged main: item coach demo run 2: 5 tips (0.33/min), 2 item tips, rejected
+  2/5 (40%), 5 silent, median 1,001 ms (max 1,117 ms); 10x match cycle run 3: 451/451 answered,
+  19 decisions (valid 19, fallbacks 0), 4 distinct intents (3 changes), decision latency median
+  1,543 ms / max 4,541 ms, 50,568 tokens, $0.022824 (list).
+- Cycle 18:37 EST on merged main: 10x match cycle run 4: 451/451 answered (median 5.9 ms), 19
+  decisions (valid 19, fallbacks 0), 3 distinct intents (3 changes), decision latency median
+  1,575 ms / max 5,020 ms, 49,892 tokens, $0.023197 (list).
+- Second 10-run death review on merged main (18:37-18:39 EST, `dota_deaths_demo.py --runs 10
+  --no-write`, live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (two sessions on
+  merged main: 80/80 accepted).
+- Cycle 18:40 EST on merged main: watcher demo: 9 alerts, explain 9/9 accepted, median 922 ms;
+  item coach demo run 3: 10 tips (0.67/min), 2 item tips, rejected 5/10 (50%), 0 silent, median
+  983 ms (max 1,397 ms); Lua fuzz seed 777001 x 500: LUA BRIDGE OK (296 requests, 10 chat lines).
+- Cycle 18:42 EST on merged main: 10x match cycle run 5: 451/451 answered (median 5.5 ms), 18
+  decisions (valid 18, fallbacks 0), 4 distinct intents (6 changes), decision latency median
+  1,428 ms / max 5,185 ms, 50,036 tokens, $0.02468 (list).
+- Cycle 18:43 EST on merged main: `dota_sim_e2e.py --port 18782 --ticks 30 --tick 2.0` (captain
+  override, live `auto`): **DOTA BRIDGE E2E: PASS**; 11 decisions (10 model 0.875-1.534 s, 1 captain
+  override), 0 fallbacks.
+- Cycle 18:45 EST on merged main: 10x match cycle run 6: 451/451 answered (median 5.6 ms), 18
+  decisions (valid 18, fallbacks 0), 2 distinct intents (5 changes), decision latency median
+  1,535 ms / max 5,337 ms, 47,787 tokens, $0.022941 (list).
+- Cycle 18:46 EST on merged main: item coach demo run 4: 6 tips (0.40/min), 2 item tips, rejected
+  4/6 (67%), 4 silent, median 975 ms (max 1,071 ms); watcher demo: 9 alerts, explain 9/9 accepted,
+  median 1,022 ms; Lua fuzz seeds 31415 and 27182 x 500: LUA BRIDGE OK (303 and 319 requests).
+- Cycle 18:48 EST on merged main: 10x match cycle run 7: 451/451 answered (median 5.7 ms), 19
+  decisions (valid 19, fallbacks 0), 4 distinct intents (9 changes), decision latency median
+  1,310 ms / max 5,048 ms, 50,169 tokens, $0.023279 (list).
+- Third 10-run death review on merged main (18:49 EST, `dota_deaths_demo.py --runs 10 --no-write`,
+  live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (three sessions on merged
+  main: 120/120 accepted).
+- Item coach on merged main, rejection-rate fix (18:52 EST): rejections on the fixture were all
+  "affordable below cost" where the tip named the next item or component correctly but also named
+  its build target (e.g. "You can afford Blade of Alacrity; it builds into Yasha" with gold 1146 and
+  Yasha costing 2000); the validator's affordable check now skips a parent named only as builds_into,
+  and the prompt says to use afford only for can_afford items and never to name items outside
+  allowed_items/builds_into. Two runs after the fix: run A 4 tips kept, **0/4 rejected**, 6 silent,
+  2 item tips, median 926 ms (max 1,135 ms); run B 5 tips kept, **1/5 rejected (20%)**, 5 silent,
+  2 item tips, median 1,292 ms (max 1,830 ms). Before the fix: 9-10 tips, 3/10-5/9 rejected
+  (30-67%), 0-1 silent, 2 item tips, median 900-1,064 ms. New test
+  `tests/linux/test_dota_item_coach_afford.py` (2 checks); tests/test_dota_item_coach.py 13 passed.
+- Cycle 18:54 EST on merged main (after the item-coach affordable-check fix): 10x match cycle run 8:
+  451/451 answered (median 5.9 ms), 19 decisions (valid 19, fallbacks 0), 3 distinct intents (7
+  changes), decision latency median 1,642 ms / max 3,441 ms, 48,820 tokens, $0.020726 (list).
+- Cycle 18:55 EST on merged main: item coach demo run C (after the fix): 6 tips (0.40/min), 2 item
+  tips, rejected 2/6 (33%), 4 silent, median 1,090 ms (max 1,610 ms); post-fix total over runs A/B/C:
+  **3/15 rejected (20%)**, 2 item tips each, median 926-1,292 ms. Watcher demo: 9 alerts, explain
+  **8/9 accepted**, median 988 ms. Lua fuzz seed 8675309 x 500: LUA BRIDGE OK (310 requests).
+- Cycle 18:57 EST on merged main: watcher demo rerun: 9 alerts, **explain 9/9 accepted**, median
+  973 ms; fourth 10-run death review: **40/40 accepted, 0 rejected, pattern 10/10** (four sessions on
+  merged main: 160/160 accepted).
+- Cycle 18:59 EST on merged main: `dota_start.py --sim --ticks 8 --tick 2.0`: **DOTA BRIDGE E2E:
+  PASS**; 10x match cycle run 9: 451/451 answered (median 4.9 ms), 19 decisions (valid 19, fallbacks
+  0), 2 distinct intents (2 changes), decision latency median 1,309 ms / max 3,707 ms, 46,710
+  tokens, $0.018194 (list).
+- Linux lane on merged main (19:03 EST): heldout first run **1/2** (l04 passed; l05 FAIL "refused: the
+  launched window does not have focus" at `press ctrl+shift+s` after the file dialog closed).
+  Root cause: AT-SPI `grabFocus` does not raise the window under GNOME/Mutter, so after clicking
+  Open in gedit's dialog the window was left inactive. Fix: `_x11_activate_pid(pid)` in
+  `src/mirx/agents/linux.py` sends `_NET_ACTIVE_WINDOW` to the window manager for a top-level
+  window whose `_NET_WM_PID` is exactly our launched pid (fails closed, X11 only), called from
+  `_focus_owned`. After the fix: **l04 PASS (5,991 tok / 10.63 s), l05 PASS (11,477 tok / 15.3 s);
+  heldout 2/2**, tokens/task 8,734, median wall 12.96 s, $0.003386 (list). New marked regression
+  test `tests/linux/test_linux_desktop.py::test_window_becomes_active_again_after_the_open_dialog_closes`
+  passed (1 passed, 7 deselected).
+- Linux heldout second run after the X11 focus fix (19:04 EST): **2/2** (l04 4,212 tok / 8.21 s;
+  l05 9,026 tok / 15.03 s; tokens/task 6,619; median wall 11.62 s; $0.002895 list).
+- After the X11 focus fix (19:05 EST): conformance Linux **8 passed in 21.28 s**;
+  `tests/linux/test_linux_desktop.py` + `tests/linux/test_linux_live.py` **19 passed in 30.31 s**
+  (real gedit/gnome-calculator windows launched and closed by the agent).
+- Saturday first-contact kit end to end on the simulator (19:08 EST, new script
+  `scripts/linux/dota_first_contact_e2e.py`, port 18790, live `auto` for the one review): the real
+  coach page app (coach_page.build_app + live.LiveMatch + Strategist) received the scripted match
+  through /gsi, /team and /intent at 20x up to 4:10 (card on /status after 16.3 s wall), then
+  `dota_first_contact.py --url http://127.0.0.1:18790` ran while the next 9 seconds arrived at real
+  speed. **All 12 lines PASS, exit code 0**: service up; game state arriving (posts 260, last
+  2.33 s ago); bots asking (65 requests, 65 req/min); intent delivered (farm seq 3, model, 5.0 s ago);
+  his hero and side (npc_dota_hero_morphling on radiant); one sample a second being written
+  (260 lines, +5 in 5 s); recorder running (samples.jsonl 265 lines); team feed rows 10 of 10; team
+  feed fields (identity/status/human row/ally stats/enemy vision seen, enemy last seen not seen -
+  the scripted unseen moment is at 9:20, after the 4:10 stop); death card shown (newest death 4:10);
+  **death card on /deaths within 10 s (9.0 s after the death)**; first post saved
+  (runs/dota/first_post.json). Simulator only: no Steam or Dota was started.
+- Cycle 19:10 EST on merged main: 10x match cycle run 10: 451/451 answered (median 5.1 ms), 18 decisions (valid 18, fallbacks 0), 3 distinct intents (2 changes), decision latency median 1,393 ms / max 6,175 ms, 50,986 tokens, $0.027882 (list).
+- Cycle 19:11 EST on merged main: item coach demo run D: 5 tips (0.33/min), 2 item tips, rejected 1/5 (20%), 5 silent, median 994 ms (max 1,399 ms); post-fix total over runs A-D: 4/20 rejected (20%), 2 item tips each. Watcher demo: 9 alerts, explain 9/9 accepted, median 1,023 ms.
+- Fifth 10-run death review on merged main (19:13 EST, `dota_deaths_demo.py --runs 10 --no-write`, live `auto`): **38/40 reviews accepted, 2 rejected; pattern 10/10** (meets the >= 38/40 target; five sessions on merged main total **198/200 accepted, 99%**).
+- Cycle 19:15 EST on merged main: 10x match cycle run 11: 451/451 answered (median 4.5 ms), 18 decisions (valid 18, fallbacks 0), 2 distinct intents (6 changes), decision latency median 1,408 ms / max 7,320 ms, 48,069 tokens, $0.023267 (list). SETUP_DOTA.md notes the first-contact e2e proof.
+- S-P9 clip cutting safeguard (19:16 EST): if the recording folder has no samples.jsonl/deaths (recorder started before the first post, so the live match named its own folder; in a local lobby matchid 0 the live name is live-<date>-<time>), dota_clips.py now finds the sibling match folder whose first sample wall clock is closest to the recording's first frame and inside its span, or takes --match-data <folder>. Clips still go into the recording folder. New test tests/linux/test_dota_clips.py::test_find_match_data_when_recorder_started_before_the_first_post; tests/linux/test_dota_clips.py 9 passed.
+- Cycle 19:18 EST on merged main: 10x match cycle run 12: 451/451 answered (median 5.0 ms), 19 decisions (valid 19, fallbacks 0), 2 distinct intents (2 changes), decision latency median 1,282 ms / max 4,578 ms, 43,946 tokens, $0.015614 (list). SETUP_DOTA notes the clip folder fallback.
+- Cycle 19:19 EST on merged main: item coach demo run E: 6 tips (0.40/min), 2 item tips, rejected 2/6 (33%), 4 silent, median 1,007 ms (max 2,228 ms); post-fix total over runs A-E: 6/26 rejected (23%), 2 item tips each. Watcher demo: 9 alerts, explain 9/9 accepted, median 1,051 ms. Lua fuzz seed 112358 x 500: LUA BRIDGE OK (325 requests).
+- Sixth 10-run death review on merged main (19:21 EST, `dota_deaths_demo.py --runs 10 --no-write`, live `auto`): **39/40 reviews accepted, 1 rejected; pattern 10/10** (meets >= 38/40; six sessions total **237/240 accepted, 99%**).
+- Cycle 19:23 EST on merged main: 10x match cycle run 13: 451/451 answered (median 5.5 ms), 19 decisions (valid 19, fallbacks 0), 4 distinct intents (6 changes), decision latency median 1,466 ms / max 4,954 ms, 54,782 tokens, $0.028619 (list).
+- Final Linux heldout run on the final tree (19:26 EST): **2/2** (l04 2,822 tok / 9.81 s; l05 13,628 tok / 23.84 s; tokens/task 8,225; median wall 16.82 s; $0.003487 list).
+- Final marked tests on the final tree (19:27 EST): conformance Linux **8 passed in 21.80 s**; tests/linux/test_linux_desktop.py + test_linux_live.py **19 passed in 30.71 s**.
+- Cycle 19:29 EST on merged main: 10x match cycle run 14: 451/451 answered (median 5.3 ms), 19 decisions (valid 19, fallbacks 0), 3 distinct intents (2 changes), decision latency median 1,370 ms / max 4,480 ms, 48,443 tokens, $0.021025 (list). Item coach demo run F: 5 tips (0.33/min), 2 item tips, rejected 1/5 (20%), 5 silent, median 925 ms (max 1,340 ms); post-fix total over runs A-F: 7/31 rejected (23%), 2 item tips each.
+- Cycle 19:31 EST on merged main: 10x match cycle run 15: 451/451 answered (median 5.3 ms), 18 decisions (valid 18, fallbacks 0), 4 distinct intents (4 changes), decision latency median 1,659 ms / max 5,817 ms, 52,156 tokens, $0.028457 (list). Watcher demo: 9 alerts, explain 9/9 accepted, median 1,024 ms.
+- Cycle 19:32 EST on merged main: first-contact e2e rerun: all lines PASS, exit 0, death card on /deaths 9.0 s after the death; item coach demo run G: 4 tips (0.27/min), 2 item tips, rejected 0/4 (0%), 6 silent, median 1,040 ms (max 1,269 ms); post-fix total over runs A-G: 7/35 rejected (20%), 2 item tips each.
+- Cycle 19:34 EST on merged main: 10x match cycle run 16: 451/451 answered (median 5.2 ms), 18 decisions (valid 18, fallbacks 0), 3 distinct intents (4 changes), decision latency median 1,379 ms / max 5,300 ms, 48,598 tokens, $0.022921 (list). Lua fuzz seeds 161803 and 271828 x 500: LUA BRIDGE OK (307 and 303 requests).
+- Seventh 10-run death review on merged main (19:36 EST, `dota_deaths_demo.py --runs 10 --no-write`, live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (seven sessions total **277/280 accepted, 98.9%**).
+- Cycle 19:38 EST on merged main: 10x match cycle run 17: 451/451 answered (median 5.1 ms), 18 decisions (valid 18, fallbacks 0), 3 distinct intents (2 changes), decision latency median 1,533 ms / max 9,282 ms, 47,484 tokens, $0.021618 (list). dota_sim_e2e.py 12 ticks with captain: DOTA BRIDGE E2E: PASS.
+- Cycle 19:41 EST on merged main: 10x match cycle run 18: 451/451 answered (median 4.1 ms), 19 decisions (valid 19, fallbacks 0), 3 distinct intents (5 changes), decision latency median 1,501 ms / max 3,597 ms, 45,805 tokens, $0.017108 (list). Item coach demo run H: 5 tips (0.33/min), 2 item tips, rejected 1/5 (20%), 5 silent, median 1,106 ms (max 1,518 ms); post-fix total over runs A-H: 8/40 rejected (20%), 2 item tips each.
+- Cycle 19:43 EST on merged main: 10x match cycle run 19: 451/451 answered (median 3.9 ms), 19 decisions (valid 19, fallbacks 0), 2 distinct intents (2 changes), decision latency median 1,455 ms / max 4,742 ms, 48,683 tokens, $0.021932 (list). Watcher demo: 9 alerts, explain 9/9 accepted, median 1,107 ms.
+- Eighth 10-run death review on merged main (19:45 EST, `dota_deaths_demo.py --runs 10 --no-write`, live `auto`): **40/40 reviews accepted, 0 rejected; pattern 10/10** (eight sessions total **317/320 accepted, 99.1%**).
+- Cycle 19:46 EST on merged main: 10x match cycle run 20: 451/451 answered (median 3.8 ms), 18 decisions (valid 18, fallbacks 0), 3 distinct intents (3 changes), decision latency median 1,588 ms / max 6,726 ms, 49,893 tokens, $0.025932 (list).
+- Cycle 19:48 EST on merged main: 10x match cycle run 21: 451/451 answered (median 3.9 ms), 19 decisions (valid 19, fallbacks 0), 3 distinct intents (4 changes), decision latency median 1,274 ms / max 3,103 ms, 43,921 tokens, $0.014848 (list).

@@ -94,5 +94,60 @@
 - 2026-12-19 17:32 — merged origin/main H16 (live Dota shape fixes); full offline suite 473 passed, 166 skipped (MIRX_LUA=lua5.1); dota set 51 passed; branch machine/spark pushed through ad8f96f + merge.
 - 2026-12-19 17:38 — P6 point 6 item coach DONE (build order a phase, next-item/component tips with cause check, repeat rule, opponent >=3 games, live.py tracker); fixture 7 item calls, 4/12 rejected, 2 silent, median 853 ms; 15 tests passed.
 - 2026-12-19 17:52 — P6 point 3 death review: prompt fix for display names (Town Portal Scroll, Waveform) and mm:ss moment; 10 runs 40/40 accepted (was 36/40); P6 point 5 fixture watcher verified (missing 108, go 150); P6 point 7 docs updated.
-- 2026-12-19 17:55 — 10x match cycle: 451/451 answered, 19/19 valid, 0 fallbacks after raising bridge strategy max_tokens 4000 -> 8000 (two empty replies had hit the 4000 cap); median 1,450 ms.
-- 2026-12-19 17:56 — Linux heldout: first run 0/2 (transient focus refusal while Steam Settings held the desktop focus; our own launched gedit did take focus on a direct check), rerun 2/2 (6,012 tok/task, median 11.56 s); added bounded grabFocus retries in LinuxAgent._focus_owned; rerun 2/2 (10,004 tok/task, median 17.62 s).
+- 2026-12-19 17:51 — 10x match cycle: 451/451 answered, 19/19 valid, 0 fallbacks after raising bridge strategy max_tokens 4000 -> 8000 (two empty replies had hit the 4000 cap); median 1,450 ms.
+- 2026-12-19 17:53 — Linux heldout: first run 0/2 (transient focus refusal while Steam Settings held the desktop focus; our own launched gedit did take focus on a direct check), rerun 2/2 (6,012 tok/task, median 11.56 s); added bounded grabFocus retries in LinuxAgent._focus_owned; rerun 2/2 (10,004 tok/task, median 17.62 s).
+- 2026-12-19 18:02 — first-contact success line now says 'All checks PASS' (was 'All four checks PASS' after P7 added lines); test updated; 9 passed. Note: Steam is open on the desktop (active window Steam Settings), so no more gedit-launching Linux desktop tests while it is open; live replay runs in-process on TestClient.
+- 2026-12-19 18:03 — P6 point 5 watcher explain fix: x/y/last_x/last_y removed from the explain payload + prompt says no coordinates; rerun 9/9 accepted, median 988 ms, no coordinates in lines; new test_dota_watcher_p6.py 2 passed.
+- 2026-12-19 18:07 — full offline suite 483 passed, 166 skipped (MIRX_LUA=lua5.1); docstrings and status test counts corrected.
+- 2026-12-19 18:11 — P7 live replay rerun PASS with P6 changes: 20x 3 runs 901 lines/4 windows/4-of-4 accepted each (/gsi median 4.5-4.6 ms, worst 167-188 ms); real-speed first 5 min 1/1, death 4:10 -> card 15.8 s; no-feed 4/4 with not-available line and no traceback; mirrored Dire 4/4 zones flipped.
+- 2026-12-19 18:13 — merged origin/main d2ea290 (hub H17-H19: own death-review worker queue, P6 points 3/5/6/4/7 on main, docs/RESULTS, answers #10/#11); only watcher.py conflicted: kept main wording rules + our coordinate-free payload; full suite 483 passed, 166 skipped.
+- 2026-12-19 18:30 — merged-main measurements on Spark: live replay all cases pass (4/4 each, /gsi median 2.8 ms, real-speed death 4:10 -> card 7.5 s); 10x cycle 451/451, 18/18 valid, 0 fallbacks, median 1,387 ms; watcher 9/9 explains accepted median 956 ms no coordinates; item coach 2 item tips, 3/10 rejected, median 1,064 ms; death review 10 runs 40/40 accepted, pattern 10/10; dota_start --sim PASS.
+- 2026-12-19 18:32 — merged main: Lua fuzz 3 seeds OK; 10x cycle run 2: 451/451 answered (5.7 ms), 19/19 valid, 0 fallbacks, median 1,363 ms, max 4,774 ms, 3 intents.
+- 2026-12-19 18:33 — merged main: dota_sim_e2e 12 ticks with captain PASS (5 decisions, 4 model 1.02-1.16 s, 1 captain override, 0 fallbacks, dire towers 9 -> 7).
+- 2026-12-19 18:35 — cycle: item coach run 2: 5 tips, 2 item tips, 2/5 rejected, 5 silent, median 1,001 ms; 10x cycle run 3: 451/451, 19/19 valid, 0 fallbacks, median 1,543 ms.
+- 2026-12-19 18:37 — cycle: 10x cycle run 4: 451/451, 19/19 valid, 0 fallbacks, median 1,575 ms, max 5,020 ms, 3 intents.
+- 2026-12-19 18:39 — second 10-run death review on merged main: 40/40 accepted, pattern 10/10 (80/80 across two sessions).
+- 2026-12-19 18:40 — cycle: watcher 9/9 explains accepted median 922 ms; item coach run 3: 2 item tips, 5/10 rejected, median 983 ms; Lua fuzz seed 777001 OK.
+- 2026-12-19 18:42 — cycle: 10x cycle run 5: 451/451, 18/18 valid, 0 fallbacks, median 1,428 ms, 4 intents.
+- 2026-12-19 18:43 — 30-tick sim e2e PASS (11 decisions, 10 model 0.88-1.53 s, 1 captain, 0 fallbacks); Needs Franco #2 updated (main d2ea290 has everything).
+- 18:43 — corrected heartbeat/results/decisions timestamps to the system clock (they had been written 20+ minutes ahead); no code change.
+- 2026-12-19 18:45 — cycle: 10x cycle run 6: 451/451, 18/18 valid, 0 fallbacks, median 1,535 ms, 2 intents.
+- 2026-12-19 18:48 — cycle: item coach run 4 (2 item tips, 4/6 rejected, 4 silent, 975 ms); watcher 9/9 1,022 ms; Lua fuzz x2 OK; 10x run 7: 451/451, 19/19 valid, 0 fallbacks, median 1,310 ms, 4 intents.
+- 2026-12-19 18:49 — third 10-run death review on merged main: 40/40 accepted, pattern 10/10 (120/120 across three sessions).
+- 2026-12-19 18:52 — item coach fix on main code: affordable check skips builds-into parent mentions + prompt only uses afford for can_afford items/only names allowed items; rejection rate 30-67% -> 0% and 20% over two runs (2 item tips each, 5-6 silent, median 926-1,292 ms); new test file 1 test, test_dota_item_coach 13 passed.
+- 2026-12-19 18:54 — cycle: 10x run 8 after item-coach fix: 451/451, 19/19 valid, 0 fallbacks, median 1,642 ms, 3 intents; live/item tests 21 passed.
+- 2026-12-19 18:55 — cycle: item coach run C: 2 item tips, 2/6 rejected (post-fix total 3/15 = 20%), 4 silent, median 1,090 ms; watcher 8/9 explains accepted median 988 ms; Lua fuzz seed 8675309 OK.
+- 2026-12-19 18:57 — watcher rerun 9/9 accepted median 973 ms; fourth 10-run death review 40/40 accepted (160/160 over four sessions).
+- 2026-12-19 18:59 — cycle: dota_start --sim PASS; 10x run 9: 451/451, 19/19 valid, 0 fallbacks, median 1,309 ms, 2 intents.
+- 2026-12-19 19:03 — Linux lane fix: _x11_activate_pid (EWMH _NET_ACTIVE_WINDOW, only windows whose _NET_WM_PID == our launched pid, X11 only) called from _focus_owned; l05 had failed after the Open dialog closed because grabFocus does not raise the window under GNOME. Heldout 1/2 -> 2/2 (l04 10.63 s, l05 15.3 s, median 12.96 s); new marked regression test passed.
+- 2026-12-19 19:04 — heldout second run after X11 focus fix: 2/2 (l04 8.21 s, l05 15.03 s, median 11.62 s).
+- 2026-12-19 19:05 — after X11 focus fix: conformance Linux 8 passed (21.28 s); marked linux desktop+live 19 passed (30.31 s).
+- 2026-12-19 19:07 — full offline suite on merged main + fixes: 485 passed, 166 skipped (MIRX_LUA=lua5.1); status header updated.
+- 2026-12-19 19:08 — new dota_first_contact_e2e.py: real coach page app + scripted match over HTTP + dota_first_contact.py subprocess: all 12 lines PASS, exit 0; death card on /deaths 9.0 s after the death (20x); first_post.json saved.
+- 2026-12-19 19:10 — cycle: 10x run 10: 451/451, 18/18 valid, 0 fallbacks, median 1,393 ms, 3 intents.
+- 2026-12-19 19:11 — cycle: item coach run D: 2 item tips, 1/5 rejected (post-fix total 4/20 = 20%), 5 silent, median 994 ms; watcher 9/9 accepted median 1,023 ms.
+- 2026-12-19 19:13 — fifth 10-run death review: 38/40 accepted (2 rejected), pattern 10/10; five sessions total 198/200 (99%).
+- 2026-12-19 19:15 — cycle: 10x run 11: 451/451, 18/18 valid, 0 fallbacks, median 1,408 ms, 2 intents; SETUP_DOTA notes first-contact e2e proof.
+- 2026-12-19 19:16 — S-P9 safeguard: dota_clips finds match data in the sibling folder closest to the recording start (or --match-data); test added, clips tests 9 passed.
+- 2026-12-19 19:18 — cycle: 10x run 12: 451/451, 19/19 valid, 0 fallbacks, median 1,282 ms, 2 intents; SETUP_DOTA clip-folder note.
+- 2026-12-19 19:19 — cycle: item coach run E: 2 item tips, 2/6 rejected (post-fix 6/26 = 23%), 4 silent, median 1,007 ms; watcher 9/9 median 1,051 ms; Lua fuzz seed 112358 OK.
+- 2026-12-19 19:21 — sixth 10-run death review: 39/40 accepted (1 rejected), pattern 10/10; six sessions total 237/240 (99%).
+- 2026-12-19 19:23 — cycle: 10x run 13: 451/451, 19/19 valid, 0 fallbacks, median 1,466 ms, 4 intents.
+- 2026-12-19 19:25 — final full offline suite: 486 passed, 166 skipped (MIRX_LUA=lua5.1).
+- 2026-12-19 19:26 — final heldout Linux run: 2/2 (l04 9.81 s, l05 23.84 s, median 16.82 s).
+- 2026-12-19 19:27 — final marked tests: conformance Linux 8 passed (21.80 s); linux desktop+live 19 passed (30.71 s).
+- 2026-12-19 19:29 — cycle: 10x run 14: 451/451, 19/19 valid, 0 fallbacks, median 1,370 ms, 3 intents; item coach run F: 2 item tips, 1/5 rejected (post-fix 7/31 = 23%), 5 silent, median 925 ms.
+- 2026-12-19 19:29 — final status/resume note written (branch affe0b6, full suite 486 passed, heldout 2/2, conformance 8, marked 19, first-contact e2e 12/12).
+- 2026-12-19 19:31 — cycle: 10x run 15: 451/451, 18/18 valid, 0 fallbacks, median 1,659 ms, 4 intents; watcher 9/9 median 1,024 ms.
+- 2026-12-19 19:32 — cycle: first-contact e2e rerun all PASS exit 0 (/deaths 9.0 s); item coach run G: 2 item tips, 0/4 rejected (post-fix 7/35 = 20%), 6 silent, median 1,040 ms.
+- 2026-12-19 19:34 — cycle: 10x run 16: 451/451, 18/18 valid, 0 fallbacks, median 1,379 ms, 3 intents; Lua fuzz seeds 161803/271828 OK.
+- 2026-12-19 19:36 — seventh 10-run death review: 40/40 accepted, pattern 10/10; seven sessions total 277/280 (98.9%).
+- 2026-12-19 19:38 — cycle: 10x run 17: 451/451, 18/18 valid, 0 fallbacks, median 1,533 ms, 3 intents; sim e2e 12 ticks PASS.
+- 2026-12-19 19:41 — cycle: 10x run 18: 451/451, 19/19 valid, 0 fallbacks, median 1,501 ms, 3 intents; item coach run H: 2 item tips, 1/5 rejected (post-fix 8/40 = 20%), 5 silent, median 1,106 ms.
+- 2026-12-19 19:43 — cycle: 10x run 19: 451/451, 19/19 valid, 0 fallbacks, median 1,455 ms, 2 intents; watcher 9/9 median 1,107 ms.
+- 2026-12-19 19:45 — eighth 10-run death review: 40/40 accepted, pattern 10/10; eight sessions total 317/320 (99.1%).
+- 2026-12-19 19:46 — cycle: 10x run 20: 451/451, 18/18 valid, 0 fallbacks, median 1,588 ms, 3 intents. Tree clean, branch machine/spark pushed; 20 cycles this session all 0 fallbacks, 451/451 answered. Feature freeze at 20:00: fixes/measurements/docs only.
+- 2026-12-19 19:48 — cycle: 10x run 21: 451/451, 19/19 valid, 0 fallbacks, median 1,274 ms, 3 intents. 21 cycles this session, all 0 fallbacks.
+- 2026-12-19 19:50 — cycle: 10x run 22: 451/451, 19/19 valid, 0 fallbacks, median 1,352 ms, 2 intents, 9 watcher alerts.
+- 2026-12-19 19:52 — cycle: 10x run 23: 451/451, 18/18 valid, 0 fallbacks, median 1,579 ms, 3 intents, 9 alerts; Lua fuzz seeds 314159/271828.
+- 2026-12-19 19:54 — cycle: 10x run 24: 451/451, 16/16 valid, 0 fallbacks, median 1,499 ms, 4 intents; Lua fuzz seeds 314159/271828 OK (correct invocation: lua_bridge_harness.lua src/mirx/dota <seed>).

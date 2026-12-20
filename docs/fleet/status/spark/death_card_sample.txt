@@ -1,0 +1,21 @@
+death 3 game 9146476397 stat-clock 431 s (combat-log row 461 s, lag +30 s)
+-60s hp 106/240 mana 272 str 0.6 agi 62.4
+-55s hp 115/240 mana 278 str 0.6 agi 62.4
+-50s hp 124/240 mana 285 str 0.6 agi 62.4
+-45s hp 133/240 mana 291 str 0.6 agi 62.4
+-40s hp 97/240 mana 297 str 0.6 agi 62.4
+-35s hp 106/240 mana 303 str 0.6 agi 62.4
+-30s hp 133/260 mana 307 str 1.6 agi 61.4
+-25s hp 155/480 mana 190 str 12.4 agi 57.6
+-20s hp 3/240 mana 167 str 0.4 agi 69.6
+-15s hp 142/260 mana 232 str 1.4 agi 68.6
+-10s hp 150/260 mana 238 str 1.4 agi 68.6
+ -5s hp 156/260 mana 245 str 1.4 agi 68.6
+ +0s hp 0/260 mana 96 str 1.4 agi 68.6
+damage in 60 s by source: sniper 541, creep_goodguys_ranged 36, creep_goodguys_melee 11
+casts: [(-51.0, 'waveform'), (-48.5, 'morph_str'), (-45.9, 'morph_str'), (-44.7, 'morph_agi'), (-36.5, 'morph_agi'), (-28.7, 'morph_agi'), (-28.0, 'morph_agi'), (-0.4, 'morph_str')]
+
+--- card text ---
+card 1: At -10 s you had 150/260 hp, 238 mana, strength 1, agility 69. In the last 60 s: Sniper 541, lane creeps 47. Your casts: shifted to agility at -29 s, shifted to agility at -28 s, shifted to strength at -0 s.
+- Strength was 1: shifting strength on the first hit adds about 20 hp per point; at your measured 0 points/s that is 4 hp per second
+- Your last Waveform was 51 s before the death (cooldown 12-21 s by level)

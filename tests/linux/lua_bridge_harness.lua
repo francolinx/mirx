@@ -34,6 +34,10 @@ local send_mode = "ok"              -- "ok" | "throws"
 
 TEAM_RADIANT, TEAM_DIRE = 2, 3
 LANE_MID = 1
+-- Tower ids as the bot script sees them (TOWER_TOP_1 .. TOWER_BOT_3).
+TOWER_TOP_1, TOWER_TOP_2, TOWER_TOP_3 = 1, 2, 3
+TOWER_MID_1, TOWER_MID_2, TOWER_MID_3 = 4, 5, 6
+TOWER_BOT_1, TOWER_BOT_2, TOWER_BOT_3 = 7, 8, 9
 DotaTime = function() return now end
 GameTime = function() return now end
 RealTime = function() return now end
@@ -46,7 +50,9 @@ GetTeamPlayers = function(t)
 end
 IsHeroAlive = function(id) return heroes_alive[id] == true end
 GetTower = function(t, i)
-    return { IsAlive = function() return i <= (tower_count[t] or 0) end }
+    if tower_throws then error("forced GetTower failure", 0) end
+    return { IsAlive = function() return i <= (tower_count[t] or 0) end,
+             GetLocation = function() return { x = (t == 2 and -4000 or 4000) + i * 100, y = i * 200 } end }
 end
 GetBarracks = function(t, i)
     return { IsAlive = function() return i <= (barracks_count[t] or 0) end }
@@ -72,12 +78,21 @@ local function make_hero_unit(pid, opts)
     return {
         GetPlayerID = function() return pid end,
         GetUnitName = function() return opts.name or HERO_BY_ID[pid] or "npc_dota_hero_axe" end,
-        GetLocation = function() return { x = x, y = y, z = 0, who = opts.who } end,
+        GetLocation = function()
+            if opts.loc then return opts.loc() end
+            return { x = x, y = y, z = 0, who = opts.who }
+        end,
         GetHealth = function() return hp end,
         GetMaxHealth = function() return opts.max_hp or 900 end,
         GetLevel = function() return opts.level or 3 end,
         GetNetWorth = function() return opts.net_worth or 1500 end,
         IsAlive = function() return opts.alive ~= false end,
+        GetAttackDamage = function() return opts.damage or 60 end,
+        GetAttackRange = function() return opts.range or 500 end,
+        GetAttackPoint = function() return opts.point or 0.3 end,
+        GetSecondsPerAttack = function() return opts.spa or 1.5 end,
+        GetAttackProjectileSpeed = function() return opts.proj or 1150 end,
+        GetActualIncomingDamage = function(self, dmg, dtype) return opts.incoming or dmg end,
     }
 end
 GetTeamMember = function(n)
@@ -90,14 +105,37 @@ IsPlayerBot = function(pid) return pid ~= 3 end
 GetSelectedHeroName = function(pid) if pid == 3 then return "" end return HERO_BY_ID[pid] or "" end
 GetHeroDeaths = function(pid) return pid % 3 end
 GetHeroAssists = function(pid) return pid % 2 end
+local creep_units_enemy = {}
+local creep_units_ally = {}
+local creep_list_throws = false
 GetUnitList = function(kind)
     local out = {}
+    if creep_list_throws and (kind == UNIT_LIST_ENEMY_CREEPS or kind == UNIT_LIST_ALLIED_CREEPS) then
+        error("forced creep list failure", 0)
+    end
     if kind == UNIT_LIST_ENEMY_HEROES then
         for _, u in pairs(enemy_units) do out[#out + 1] = u end
+    elseif kind == UNIT_LIST_ENEMY_CREEPS then
+        for _, u in ipairs(creep_units_enemy) do out[#out + 1] = u end
+    elseif kind == UNIT_LIST_ALLIED_CREEPS then
+        for _, u in ipairs(creep_units_ally) do out[#out + 1] = u end
     end
     return out
 end
 UNIT_LIST_ENEMY_HEROES = 64
+UNIT_LIST_ENEMY_CREEPS = 9
+UNIT_LIST_ALLIED_CREEPS = 3
+DAMAGE_TYPE_PHYSICAL = 1
+local function make_creep(x, y, hp, opts)
+    opts = opts or {}
+    return {
+        GetLocation = function() return { x = x, y = y } end,
+        GetHealth = function() return hp end,
+        GetMaxHealth = function() return opts.max_hp or 550 end,
+        GetUnitName = function() return opts.name or "npc_dota_creep_badguys_melee" end,
+        GetActualIncomingDamage = function(self, dmg, dtype) return opts.incoming or dmg end,
+    }
+end
 GetHeroLastSeenInfo = function(pid)
     local e = last_seen[pid]
     if e then
@@ -194,6 +232,7 @@ end
 dofile(dir .. "/team_desires.lua")
 local Mirx = require(GetScriptDirectory() .. "/strategy_bridge")
 Mirx.SetTeamFeed(false)                   -- old sections 1-17 test the intent stream only
+Mirx.SetCreepFeed(false)                  -- rung 0 creep feed is tested in section 18e only
 
 local function eq(a, b, what)
     if a ~= b then error(string.format("%s: got %s, want %s", what, tostring(a), tostring(b))) end
@@ -300,7 +339,14 @@ near(UpdateDefendLaneDesires()[1], 1.0, "late callback ignored")
 -- the new request's callback applies
 now = 156.5
 fire_oldest(table_result("group", 6))
+local moves_before_group = #moves
 near(UpdateRoamDesire()[1], 1.0, "group applied after late-callback test")
+eq(#moves, moves_before_group + 1, "group issues a move order toward the first team member")
+near(UpdatePushLaneDesires()[1], 0.0, "group lowers push top desire")
+near(UpdatePushLaneDesires()[2], 1.0, "group sends push to mid lane")
+near(UpdateFarmLaneDesires()[2], 1.0, "group sends farm to mid lane")
+near(UpdateDefendLaneDesires()[2], 1.0, "group sends defend to mid lane")
+near(UpdateRoshanDesire(), 0.0, "group lowers roshan desire")
 
 -- 7. Stale seq (older or equal) is dropped
 now = 160
@@ -411,6 +457,7 @@ now = 311
 fire_oldest(table_result("farm", 13))
 DotaTime, GameTime, RealTime = nil, nil, nil
 local fresh_bridge = loadfile(dir .. "/strategy_bridge.lua")()
+fresh_bridge.SetCreepFeed(false)          -- section 14 tests the intent clock only
 fresh_bridge.Think()
 has(requests[#requests].body, '"clock":0', "no clock -> 0")
 DotaTime, GameTime, RealTime = real_dota, real_game, real_real
@@ -592,7 +639,7 @@ eq(row_count, 10, "ten rows in the team table")
 has(r.body, '"player_id":2,"team":"radiant","hero":"npc_dota_hero_void_spirit","bot":true,"human":false,"alive":true,"level":3,"kills":2,"deaths":2,"assists":0,"x":10,"y":20,"health":100,"max_health":700,"net_worth":1200', "ally row with coords, health and net worth")
 has(r.body, '"player_id":3,"team":"radiant","bot":false,"human":true', "human row")
 has(r.body, '"player_id":3,"team":"radiant","bot":false,"human":true,"alive":true,"level":4,"kills":3,"deaths":0,"assists":1,"x":20,"y":40,"health":200,"max_health":700,"net_worth":1200,"hero":"npc_dota_hero_axe"', "human hero falls back to the unit name")
-has(r.body, '"player_id":7,"team":"dire","hero":"npc_dota_hero_drow_ranger","bot":true,"human":false,"alive":true,"level":3,"kills":3,"deaths":1,"assists":1,"x":700,"y":-300,"health":400,"max_health":800,"visible":true,"last_seen_s":null,"last_x":null,"last_y":null', "visible enemy row")
+has(r.body, '"player_id":7,"team":"dire","hero":"npc_dota_hero_drow_ranger","bot":true,"human":false,"alive":true,"level":3,"kills":3,"deaths":1,"assists":1,"x":700,"y":-300,"health":400,"max_health":800,"net_worth":1500,"visible":true,"last_seen_s":null,"last_x":null,"last_y":null', "visible enemy row")
 has(r.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"visible":false,"last_seen_s":7.5,"last_x":-100,"last_y":200', "unseen enemy row")
 has(r.body, '"player_id":11,"team":"dire","hero":"npc_dota_hero_nevermore","bot":true,"human":false,"alive":false,"level":2,"kills":3,"deaths":2,"assists":1,"visible":false,"last_seen_s":null,"last_x":null,"last_y":null', "never-seen enemy row has nulls")
 
@@ -613,7 +660,7 @@ fire_all_team()
 now = 200002.2
 UpdateFarmLaneDesires()
 local r2 = team_requests()[#team_requests()]
-has(r2.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"x":-90,"y":210,"health":300,"max_health":700,"visible":true,"last_seen_s":9.7,"last_x":-100,"last_y":200', "returning enemy keeps the unseen time")
+has(r2.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"x":-90,"y":210,"health":300,"max_health":700,"net_worth":1500,"visible":true,"last_seen_s":9.7,"last_x":-100,"last_y":200', "returning enemy keeps the unseen time")
 
 -- getter missing: fields left out, never raises
 local saved_team = { GetHeroDeaths, GetHeroAssists, GetHeroLastSeenInfo, GetSelectedHeroName,
@@ -669,6 +716,218 @@ assert(pcall(UpdateFarmLaneDesires), "no transport never raises with the team fe
 eq(#team_requests(), n_t2, "no request without a transport")
 mode_remote, mode_local = "function", "function"
 GetUnitList = real_get_unit_list
+
+-- 18b. Real-game guard: a team feed error never raises out of Think, prints one [Mirx] line, and
+-- the intent requests keep going whatever the feed does.
+local function count_intent()
+    local n = 0
+    for _, r in ipairs(requests) do
+        if not (r.body and string.find(r.body, '"kind":"team"', 1, true)) then n = n + 1 end
+    end
+    return n
+end
+local function count_logs(needle)
+    local n = 0
+    for _, line in ipairs(logs) do
+        if string.find(line, needle, 1, true) then n = n + 1 end
+    end
+    return n
+end
+team, bot_id = 2, 2
+mode_remote, mode_local, send_mode = "function", "function", "ok"
+Mirx.SetTeamFeed(true)
+clear_pending()
+now = 210000
+UpdateFarmLaneDesires()
+fire_all({ StatusCode = 200, Body = '{"intent":"farm","seq":50000,"age_s":0.1}' })
+now = 210001.5
+local errs_before = count_logs("[Mirx] team feed error:")
+local t_before = #team_requests()
+local i_before = count_intent()
+local real_ipairs = ipairs
+ipairs = function() error("forced team feed failure", 0) end
+assert(pcall(UpdateFarmLaneDesires), "team feed error must not escape Think")
+ipairs = real_ipairs
+eq(count_intent(), i_before, "intent not due inside its interval")
+eq(#team_requests(), t_before, "no team request while build_team_rows throws")
+eq(count_logs("[Mirx] team feed error:") , errs_before + 1, "one [Mirx] team feed error line")
+local saw_text = false
+for _, line in ipairs(logs) do
+    if string.find(line, "forced team feed failure", 1, true) then saw_text = true end
+end
+assert(saw_text, "error line carries the error text")
+eq(Mirx.Current(), "farm", "intent kept across a team feed error")
+-- feed still broken when the next intent is due: the intent request still goes out, and the same
+-- error inside 10 s does not spam the console
+ipairs = function() error("forced team feed failure", 0) end
+now = 210010
+UpdateFarmLaneDesires()
+ipairs = real_ipairs
+eq(count_intent(), i_before + 1, "intent request still sent while the team feed throws")
+eq(count_logs("[Mirx] team feed error:"), errs_before + 1, "same error within 10 s not repeated")
+fire_all({ StatusCode = 200, Body = '{"intent":"push_lane","seq":50001,"age_s":0.1}' })
+eq(Mirx.Current(), "push_lane", "intent applied while the team feed is broken")
+-- after 10 s the same error prints again (rate limit, not silence forever)
+ipairs = function() error("forced team feed failure", 0) end
+now = 210020.5
+UpdateFarmLaneDesires()
+ipairs = real_ipairs
+eq(count_logs("[Mirx] team feed error:"), errs_before + 2, "error printed again after 10 s")
+-- feed recovers: a new team request goes out and one [Mirx] line says it is healthy again
+local t_after = #team_requests()
+now = 210021.5
+UpdateFarmLaneDesires()
+eq(#team_requests(), t_after + 1, "team feed resumes after the error clears")
+eq(count_logs("[Mirx] team feed ok again"), 1, "one recovery line")
+fire_all_team()
+clear_pending()
+
+-- 18c. Real game 19 Dec: GetLocation() returns a userdata Vector (type() == "userdata"), not a
+-- table, so every x/y/last_x/last_y was missing; and the team table that arrived last had no
+-- net_worth for the other team's rows. Both must be filled now.
+local function ud_vector(x, y)
+    local ud = newproxy(true)
+    getmetatable(ud).__index = function(_, k)
+        if k == "x" then return x elseif k == "y" then return y end
+        return nil
+    end
+    return ud
+end
+team, bot_id = 2, 2
+mode_remote, mode_local, send_mode = "function", "function", "ok"
+Mirx.SetTeamFeed(true)
+clear_pending()
+enemy_units = { [7] = make_hero_unit(7, { loc = function() return ud_vector(700, -300) end,
+                                          hp = 400, max_hp = 800, net_worth = 3333 }) }
+last_seen = { [9] = { location = ud_vector(-100, 200), time_since_seen = 7.5 } }
+local real_gtm = GetTeamMember
+GetTeamMember = function(n)
+    if n == 2 then return make_hero_unit(3, { loc = function() return ud_vector(11, 22) end,
+                                              hp = 300, max_hp = 600, net_worth = 1800 }) end
+    return real_gtm(n)
+end
+now = 220000
+UpdateFarmLaneDesires()
+local r_ud = team_requests()[#team_requests()]
+has(r_ud.body, '"player_id":7,"team":"dire","hero":"npc_dota_hero_drow_ranger","bot":true,"human":false,"alive":true,"level":3,"kills":3,"deaths":1,"assists":1,"x":700,"y":-300,"health":400,"max_health":800,"net_worth":3333,"visible":true', "userdata Vector gives x/y and visible enemies carry net_worth")
+has(r_ud.body, '"player_id":9,"team":"dire","hero":"npc_dota_hero_juggernaut","bot":true,"human":false,"alive":true,"level":5,"kills":1,"deaths":0,"assists":1,"visible":false,"last_seen_s":7.5,"last_x":-100,"last_y":200', "userdata Vector gives last_x/last_y")
+has(r_ud.body, '"player_id":3,"team":"radiant","bot":false,"human":true,"alive":true,"level":4,"kills":3,"deaths":0,"assists":1,"x":11,"y":22,"health":300,"max_health":600,"net_worth":1800', "ally userdata Vector gives x/y/health/net_worth")
+GetTeamMember = real_gtm
+fire_all_team()
+clear_pending()
+
+-- 18d. Rung 2: real tower landmarks sent once with the team body; GetTower errors never break
+-- the feed, and a dead or missing tower is left out.
+tower_count = { [2] = 3, [3] = 1 }        -- radiant TOP_1..3 (ids 1,2,3), dire TOP_1 (id 1)
+tower_throws = false
+clear_pending()
+now = 200100
+UpdateFarmLaneDesires()
+local tr2 = team_requests()
+local r2 = tr2[#tr2]
+has(r2.body, '"towers":[', "towers array in the team body")
+has(r2.body, '{"team":"radiant","tier":"tier1","lane":"top","x":-3900,"y":200}', "radiant top tier-1 tower position")
+has(r2.body, '{"team":"radiant","tier":"tier3","lane":"top","x":-3700,"y":600}', "radiant top tier-3 tower position (id 3)")
+has(r2.body, '{"team":"dire","tier":"tier1","lane":"top","x":4100,"y":200}', "dire top tier-1 tower position")
+local _, ntowers = string.gsub(r2.body, '{"team":"', "")
+eq(ntowers, 4, "only alive towers are sent (3 radiant + 1 dire)")
+has(r2.body, '"rows":[', "rows still in the body with towers")
+fire_all_team()
+tower_throws = true
+now = 200102
+UpdateFarmLaneDesires()
+local tr3 = team_requests()
+local r3 = tr3[#tr3]
+has(r3.body, '"rows":[', "team body still sent when GetTower throws")
+has(r3.body, '"towers":[', "cached towers kept when GetTower throws")
+tower_throws = false
+
+-- 18e. Rung 0: the creep feed, ten a second, creeps within 1500 of the human hero (pid 3,
+-- GetTeamMember(2) at (20,40)), kill_now from the game's own armour math, 12 at most.
+local function creep_requests()
+    local out = {}
+    for _, r in ipairs(requests) do
+        if r.url == "http://127.0.0.1:8780/creeps" then out[#out + 1] = r end
+    end
+    return out
+end
+creep_units_enemy = {
+    make_creep(300, 40, 40),                                  -- 280 away, dies to one 60 hit
+    make_creep(600, 40, 200),                                 -- 580 away, survives one hit
+    make_creep(5000, 5000, 10),                               -- far outside 1500: left out
+}
+creep_units_ally = { make_creep(-200, 40, 300) }
+Mirx.SetCreepFeed(true)
+clear_pending()
+now = 200200.0
+UpdateFarmLaneDesires()
+local cr = creep_requests()
+eq(#cr, 1, "one creep request sent")
+local c1 = cr[#cr]
+eq(c1.headers["X-Bot-Token"], "mirx-bot", "creep token header")
+has(c1.body, '"kind":"creeps"', "creep body kind")
+has(c1.body, '"clock":200200.00', "creep clock")
+has(c1.body, '"hero":{"x":20,"y":40,"health":200,"max_health":700', "hero position and health")
+has(c1.body, '"attack_damage":60', "hero attack damage")
+has(c1.body, '"attack_range":500', "hero attack range")
+has(c1.body, '"attack_point":0.3', "hero attack point")
+has(c1.body, '"seconds_per_attack":1.5', "hero seconds per attack")
+has(c1.body, '"projectile_speed":1150', "hero projectile speed")
+has(c1.body, '{"side":"enemy","x":300,"y":40,"dist":280,"health":40,"max_health":550,"unit":"npc_dota_creep_badguys_melee","kill_now":true,"incoming":60}', "enemy creep kill_now true")
+has(c1.body, '"x":600,"y":40,"dist":580,"health":200,"max_health":550', "second enemy creep")
+has(c1.body, '"kill_now":false,"incoming":60', "enemy creep that survives one hit")
+has(c1.body, '{"side":"ally","x":-200,"y":40,"dist":220,"health":300', "ally creep")
+has(c1.body, '"dist":220', "nearest creep first")
+local _, ncreep = string.gsub(c1.body, '"side":"', "")
+eq(ncreep, 3, "far creep left out, three kept")
+-- ten a second: 0.05 s later no new request; 0.11 s later one
+now = 200200.05
+UpdateFarmLaneDesires()
+eq(#creep_requests(), 1, "no creep request inside 0.1 s")
+-- the first reply lands; 0.12 s after the first post the next one goes out
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+now = 200200.12
+UpdateFarmLaneDesires()
+eq(#creep_requests(), 2, "next creep request after 0.1 s")
+-- 12 at most: 20 creeps in reach
+local many = {}
+for i = 1, 20 do many[#many + 1] = make_creep(100 + i * 10, 40, 100) end
+creep_units_enemy = many
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+now = 200200.30
+UpdateFarmLaneDesires()
+local cr2 = creep_requests()
+local _, nmany = string.gsub(cr2[#cr2].body, '"side":"', "")
+eq(nmany, 12, "at most 12 creeps in a post")
+-- a throwing GetUnitList for creeps never breaks Think: intent and team streams still work
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+creep_list_throws = true
+now = 200200.50
+UpdateFarmLaneDesires()
+creep_list_throws = false
+local cr3 = creep_requests()
+has(cr3[#cr3].body, '"creeps":[]', "a throwing creep list sends an empty creep list, never breaks Think")
+eq(count_logs("[Mirx] creep feed error:"), 0, "a guarded creep getter prints no error line")
+creep_units_enemy = {}
+creep_units_ally = {}
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+Mirx.SetCreepFeed(false)
 
 -- 19. Timing: one Think with the team feed on vs off (stub getters, callback each step)
 team, bot_id = 2, 2

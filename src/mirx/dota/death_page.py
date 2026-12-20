@@ -1,6 +1,6 @@
 """S-P5 (P5, simulator only): the /deaths page. One card per death window, in order: a small map drawn
 here from the coordinates (his path for the 60 seconds, enemy sightings, allies; lines and dots, no
-game art), a health line, the facts, the review (or "no review (rejected)"), and the clip when one
+game art), a health line, the facts, the review (or "no review this time" when rejected), and the clip when one
 exists. No external requests."""
 
 from __future__ import annotations
@@ -21,6 +21,15 @@ def _xy(x: float, y: float) -> tuple[float, float]:
     return (round((float(x) + 6000) / 12000 * MAP, 1), round((6000 - float(y)) / 12000 * MAP, 1))
 
 
+def _row_xy(r: dict):
+    """Mapped (x, y) when the row has numeric coordinates; None when it does not (a real-game
+    feed can lack them; the row is skipped instead of raising)."""
+    x, y = r.get("x"), r.get("y")
+    if isinstance(x, (int, float)) and isinstance(y, (int, float)) and not isinstance(x, bool) and not isinstance(y, bool):
+        return _xy(x, y)
+    return None
+
+
 def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: str,
                  side: str = "radiant") -> str:
     """His path, the enemy sightings and the allies for the window, drawn from the samples."""
@@ -37,7 +46,9 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     path = []
     for s in in_win:
         me = _franco(s, hero, side)
-        path.append(_xy(me["x"], me["y"]))
+        p = _row_xy(me)
+        if p is not None:
+            path.append(p)
     if path:
         pts = " ".join(f"{x},{y}" for x, y in path)
         parts.append(f'<polyline points="{pts}" fill="none" stroke="#38bdf8" stroke-width="2"/>')
@@ -48,20 +59,26 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     at = next((s for s in samples if int(s["clock"]) == death_t), None)
     if at:
         for r in at["team"]:
-            if r["team"] == side and r.get("hero") != hero:
-                x, y = _xy(r["x"], r["y"])
-                parts.append(f'<circle cx="{x}" cy="{y}" r="3" fill="#22c55e"><title>{html.escape(r["hero"])}'
+            if r.get("team") == side and r.get("hero") != hero:
+                p = _row_xy(r)
+                if p is None:
+                    continue
+                x, y = p
+                parts.append(f'<circle cx="{x}" cy="{y}" r="3" fill="#22c55e"><title>{html.escape(_short(r["hero"]))}'
                              f' (ally)</title></circle>')
     # enemy sightings through the window (dots), and last-seen marks (x)
     seen_dots = set()
     for s in in_win:
         for r in s["team"]:
-            if r["team"] == enemy_side and r.get("visible"):
-                x, y = _xy(r["x"], r["y"])
-                key = (r["hero"], int(x // 4), int(y // 4))
+            if r.get("team") == enemy_side and r.get("visible"):
+                p = _row_xy(r)
+                if p is None:
+                    continue
+                x, y = p
+                key = (r.get("hero"), int(x // 4), int(y // 4))
                 if key not in seen_dots:
                     seen_dots.add(key)
-                    parts.append(f'<circle cx="{x}" cy="{y}" r="2.5" fill="#f97316"><title>{html.escape(r["hero"])}'
+                    parts.append(f'<circle cx="{x}" cy="{y}" r="2.5" fill="#f97316"><title>{html.escape(_short(r["hero"]))}'
                                  f' seen at {clock(s["clock"])}</title></circle>')
     for f in facts_list:
         for u in f.get("unseen_before_arrival") or []:
@@ -95,7 +112,9 @@ def _short(h: str | None) -> str:
 def facts_html(f: dict) -> str:
     within = f.get("enemies_within_1200") or {}
     rows = [
-        ("Where", f"{f.get('zone')} (x={f.get('x')}, y={f.get('y')}; zone table approximate)"),
+        ("Where", (f"{f.get('place')} (x={f.get('x')}, y={f.get('y')}; nearest tower landmark)"
+                   if f.get("place") else
+                   f"{f.get('zone')} (x={f.get('x')}, y={f.get('y')}; zone table approximate)")),
         ("Killer", _coach.display_hero(f.get("killer")) if f.get("killer") != "no enemy hero near" else "no enemy hero near"),
         ("Enemies within 1200 at 10 / 5 / 0 s", " / ".join(str((within.get(k) or {}).get("count", "-")) for k in ("10", "5", "0"))),
         ("Allies within 1500 at 10 / 0 s", f"{len((f.get('allies_within_1500') or {}).get('10', []))} / "
@@ -178,5 +197,5 @@ def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title><style>{style}</style></head>"
             f"<body>{banner}<main><h1>Deaths - {html.escape(match_id or d.name)}</h1>"
             f"<div class='meta'>Facts computed in code from the per-second samples and the team feed (simulator only); "
-            f"zone table approximate; the review is one Nexus `auto` call per death window, checked by the fact validator.</div>"
+            f"place from the nearest tower landmark sent by the bot script, else the approximate zone table; the review is one Nexus `auto` call per death window, checked by the fact validator.</div>"
             + "".join(cards) + pat_html + "</main></body></html>")

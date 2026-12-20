@@ -4,7 +4,7 @@ These are the steps for Franco on the DGX Spark (Linux, user `darkstar`). Nothin
 matchmaking or plays against people. Mirx never starts Steam or Dota 2; you do, in a **local lobby
 with bots**. Steps marked **[you]** are the ones only you can do with the game open.
 
-What was tested on 2026-12-18/19 without the game: the whole loop on the simulator
+What was tested on 2026-12-18/19 without the game: `scripts/linux/dota_first_contact_e2e.py` (real coach page app + scripted match over /gsi, /team and /intent, then `dota_first_contact.py` as a subprocess: all 12 lines PASS, death card on /deaths 9.0 s after the death, exit 0, simulator only), the whole loop on the simulator
 (`scripts/linux/dota_start.py --sim`, `scripts/linux/dota_sim_e2e.py`), the Lua files in a harness
 with the game's asynchronous request objects on Lua 5.1.5 (`tests/linux/lua_bridge_harness.lua`),
 `dota_install.py --check/--apply/--undo` on a temporary fake game tree, the coach page in
@@ -137,6 +137,8 @@ and the Dota console shows lines starting with `[Mirx]` for every decision.
 | Bots never ask (page Bots "not connected", FAIL line 3) | Bot script not loaded (lobby bot script not "Local Dev Script" or `bots/` folder incomplete) | In lobby Edit set both teams to `Local Dev Script`; run `dota_install.py --check`; in the Dota console look for lines starting with `[Mirx]` and paste them to the Spark builder |
 | Bots ask but nothing changes on the map (Bots connected, intent changes, game looks the same) | Team desires not reaching Valve's default bots | Next step is the stronger mode-desire files (S-N07, shipped off until Saturday shows whether they are needed); tell the Spark builder |
 | Bots ask but no `[Mirx]` console line appears | Reply not accepted (token mismatch, or the request object returned non-200) | Rerun `dota_install.py --apply` so the bot token matches `.env`; check the page's Strategy decisions table |
+| Bots asked during the pre-game then stopped after heroes spawned; no `/team` post arrived | A team feed error (now caught): the feed runs in its own `pcall`, the intent stream keeps going | In the Dota console look for `[Mirx] team feed error: <text>` and paste that line to the Spark builder; `[Mirx] team feed ok again` means it recovered |
+| A bot hero was picked for your slot in hero selection (e.g. Anti-Mage) | Valve's example `hero_selection.lua` picks for every slot, including humans | Rerun `dota_install.py --apply`: Mirx's `hero_selection.lua` calls `SelectHero` only where `IsPlayerBot(id)` is true, so your slot stays open for Morphling |
 
 ## What the bot script does
 
@@ -151,6 +153,12 @@ and the Dota console shows lines starting with `[Mirx]` for every decision.
 - The state comes from real Valve bot API names only (`DotaTime`, `GameTime`, `RealTime`,
   `GetTeamPlayers`, `IsHeroAlive`, `GetHeroLevel`, `GetHeroKills`, `GetTower`, `GetBarracks`,
   `GetLaneFrontAmount`, `GetRoshanKillTime`), each inside `pcall`.
+- Every request stream runs in its own `pcall` inside `Think`: a failure in the team feed prints
+  one `[Mirx] team feed error: <text>` line (at most once every 10 s of game clock, then
+  `[Mirx] team feed ok again` when it recovers) and never stops the intent requests or the bot script.
+- `hero_selection.lua` replaces Valve's example file of the same name with the same roster, but
+  calls `SelectHero` only for slots where `IsPlayerBot(id)` is true: a human player's slot is left
+  open so the player picks their own hero (Morphling mid).
 - `team_desires.lua` replaces the example file of the same name and maps each intent:
 
 | Mirx intent | Bot behaviour in `team_desires.lua` |
@@ -220,15 +228,34 @@ and cost.
 - **With no bot feed** the team table is your own row from the post only; the facts say `enemy positions: not available (bot feed not connected)`, no enemy hero is named and the watcher detectors that need other heroes stay silent. Everything else (samples, windows, facts, review, card, low-health back alert) works.
 - `dota_first_contact.py` prints PASS/FAIL/WARN for: service up, game state arriving, bots asking, intent delivered, his hero and side as read from the game, one sample a second being written, the recorder file, the team feed (`rows N of 10` or WARN) and its field groups seen/not seen, the death card (armed / shown), **the two-minute death test** (his death card on `/deaths` within 10 seconds of the death; walk under the enemy tower once and check this line is PASS), and the first post saved to `runs/dota/first_post.json`.
 - **P6 (day session, 19 Dec):** the death review speaks to you in plain words with display names and no coordinates or field names; watcher alerts name the place and stay silent while you are dead; the item coach follows one build order a phase from the sampled games (next item or its components, no repeats, opponent only with 3+ sampled games); scripted deaths fall over 6 s; the death review has its own worker so tips and explains never queue ahead of it.
-- Still simulator only: the scripted Morphling match, the death-review and item-coach measurements, the 10x cycle and the Lua harness (never run inside the game). On the Spark: merge `main` before starting `dota_start.py`; the Lua half of S-P2 (the team feed in `strategy_bridge.lua`, sent to `POST /team` or `/` with `kind: "team"`) is in the repo now; S-P9 (screen recording) remains the Spark's.
+- Still simulator only: the scripted Morphling match, the death-review and item-coach measurements, the 10x cycle and the Lua harness (never run inside the game). On the Spark: merge `main` before starting `dota_start.py`; the Lua half of S-P2 (the team feed in `strategy_bridge.lua`, sent to `POST /team` or `/` with `kind: "team"`) is in the repo now; S-P9 (screen recording and clips) is merged (section below).
 
 
 ## Recording the death clips (S-P9, Spark)
 
 1. Before the game (or right after the horn): `.venv/bin/python scripts/linux/match_record.py start` — it takes the match id from the coach page when one is running, else names the folder `desktop-<date>-<time>`; pass `--match <id>` to choose. It prints the file and the wall-clock time of the first frame (written to `runs/dota/<match>/screen.json`). This Spark has no ffmpeg, so the file is `screen.webm` (GStreamer VP8, 1280x720, 10 fps); with ffmpeg installed it is `screen.mp4` (H.264). Nothing is installed with sudo; `sudo apt install ffmpeg` is the one command if Franco wants MP4.
 2. Play the match. Stop afterwards: `.venv/bin/python scripts/linux/match_record.py stop`.
-3. Cut the clips and the reel: `.venv/bin/python scripts/linux/dota_clips.py <match>` writes `death_<n>.webm`, `death_<n>.vtt`, `title_<n>.png/.webm`, `deaths_reel.webm` and `clips.json` in `runs/dota/<match>/`. Another recorder's file works too: `--video <file> --started-at <ISO time of the first frame>`; this Spark's GStreamer decodes VP8/VP9/Theora WebM/MKV (no H.264 decoder: convert to WebM with ffmpeg first, or install ffmpeg).
+3. Cut the clips and the reel: `.venv/bin/python scripts/linux/dota_clips.py <match>` (if the recorder was started before the first post and landed in `desktop-<date>-<time>`, pass the live match folder as `<match>` or add `--match-data <live-match-folder>`; dota_clips also finds it automatically by first-sample time) writes `death_<n>.webm`, `death_<n>.vtt`, `title_<n>.png/.webm`, `deaths_reel.webm` and `clips.json` in `runs/dota/<match>/`. Another recorder's file works too: `--video <file> --started-at <ISO time of the first frame>`; this Spark's GStreamer decodes VP8/VP9/Theora WebM/MKV (no H.264 decoder: convert to WebM with ffmpeg first, or install ffmpeg).
 
 ### Driving a replay to the minute before a death (prepared only, S-P10; NOT built)
 
 Dota's console has `demo_gototick <tick>`, which jumps a replay to a tick. A replay ticks 30 times a second (`REPLAY_TICKS_PER_SECOND = 30` in `scripts/linux/dota_clips.py`). The tick for a death at game second `t` is `round(t * 30)`; the minute before it is `round(max(0, t - 60) * 30)`. Example: a death at 4:10 (250 s) is tick 7500; 3:10 (190 s) is tick 5700. `dota_clips.tick_for_second` and `replay_tick_before_death` hold that arithmetic with a test (`tests/linux/test_dota_clips.py::test_replay_tick_arithmetic`). Nothing sends that command: typing in the game's console would mean sending keys to Dota while a replay plays, which is Franco's decision.
+
+## 6b. Letting the Linux agent act in Dota (local bot lobbies only, off by default)
+
+The Linux agent refuses Dota 2 by default. For local bot lobbies only, start it with the flag:
+
+```
+MIRX_DOTA_LOCAL_LOBBY=1 .venv/bin/python scripts/linux/dota_desktop.py shot --picture
+```
+
+or `LinuxAgent(allow_dota_local_lobby=True)`. With the flag on it attaches to the already-running
+Dota 2 window (`dota2` process), reads it through the picture lane and sends single keys, literal
+text and clicks inside that window only, after confirming the Dota window is active. It still
+refuses to launch Dota 2 or Steam, refuses system chords, and is refused again as soon as the flag
+is off. Never use it for matchmaking, public chats, the store or account screens.
+
+`dota_install.py --apply` also writes `ability_item_usage_generic.lua`: while the strategist or the
+captain picks `group`, each bot walks to the first team member (so the team actually gathers);
+every call is inside `pcall` and it does nothing for any other intent. `strategy_bridge.lua` adds
+`desire_calls` and `diag` fields to the intent state for debugging (`/status` `bot.latest_state`).

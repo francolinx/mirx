@@ -33,3 +33,25 @@ def test_lua_bridge_and_team_desires_harness():
                        capture_output=True, text=True, timeout=20)
     assert r.returncode == 0, r.stderr
     assert "LUA BRIDGE OK" in r.stdout
+
+
+def test_lua_hero_selection_harness():
+    lua = lua_binary()
+    if not lua:
+        pytest.skip("no Lua interpreter (set MIRX_LUA to run the Lua bridge harness)")
+    harness = ROOT / "tests" / "linux" / "lua_hero_selection_harness.lua"
+    r = subprocess.run([lua, str(harness), str(ROOT / "src" / "mirx" / "dota")],
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0, r.stderr
+    assert "HERO SELECTION OK" in r.stdout
+
+
+def test_lua_ability_hook_harness():
+    lua = lua_binary()
+    if not lua:
+        pytest.skip("no Lua interpreter (set MIRX_LUA to run the Lua ability harness)")
+    harness = ROOT / "tests" / "linux" / "lua_ability_harness.lua"
+    r = subprocess.run([lua, str(harness), str(ROOT / "src" / "mirx" / "dota")],
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0, r.stderr
+    assert "ABILITY HOOK OK" in r.stdout
