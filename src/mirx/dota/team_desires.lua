@@ -24,9 +24,18 @@ local function group_move()
 	local bot = safe(function() return GetBot() end, nil)
 	local ally = safe(function() return GetTeamMember( 1 ) end, nil)
 	local loc = ally ~= nil and safe(function() return ally:GetLocation() end, nil) or nil
-	if bot ~= nil and loc ~= nil then
-		safe(function() bot:Action_MoveToLocation( loc ) end, nil)
+	if loc == nil then
+		local lane = safe(function() return rawget(_G, "LANE_MID") end, nil) or 1
+		loc = safe(function() return GetLocationAlongLane( lane, 0.5 ) end, nil)
 	end
+	local moved = false
+	if bot ~= nil and loc ~= nil then
+		moved = safe(function() bot:Action_MoveToLocation( loc ) end, false) ~= false
+	end
+	safe(function() Mirx.Diag("grp_bot", bot ~= nil and 1 or 0) end, nil)
+	safe(function() Mirx.Diag("grp_ally", ally ~= nil and 1 or 0) end, nil)
+	safe(function() Mirx.Diag("grp_loc", loc ~= nil and 1 or 0) end, nil)
+	safe(function() Mirx.Diag("grp_moved", moved and 1 or 0) end, nil)
 end
 
 ----------------------------------------------------------------------------------------------------

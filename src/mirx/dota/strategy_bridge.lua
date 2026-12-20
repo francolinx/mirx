@@ -51,6 +51,7 @@ local team_req_id = 0
 local last_team_call = -1000
 local enemy_memory = {}                   -- player_id -> {x, y, unseen_since}
 local desire_calls = {}                   -- desire function name -> calls (diagnostics in the state)
+local diag = {}                           -- last values from team_desires (diagnostics in the state)
 
 local function safe(fn, default)
     local ok, value = pcall(fn)
@@ -150,20 +151,30 @@ local function desire_calls_text()
     return table.concat(parts, ",")
 end
 
+local function diag_text()
+    local names = {}
+    for name, _ in pairs(diag) do names[#names + 1] = name end
+    table.sort(names)
+    local parts = {}
+    for i = 1, #names do parts[#parts + 1] = names[i] .. "=" .. tostring(diag[names[i]]) end
+    return table.concat(parts, ",")
+end
+
 local function build_body(state)
     return string.format(
         '{"token":"%s","clock":%d,"team":"%s","heroes_alive_radiant":%d,"heroes_alive_dire":%d,' ..
         '"towers_alive_radiant":%d,"towers_alive_dire":%d,"barracks_alive_radiant":%d,' ..
         '"barracks_alive_dire":%d,"lane_front_mid_radiant":%d,"lane_front_mid_dire":%d,' ..
         '"roshan_kill_time":%d,"hero_kills_radiant":%d,"hero_kills_dire":%d,' ..
-        '"hero_levels_radiant":%d,"hero_levels_dire":%d,"desire_calls":"%s"}',
+        '"hero_levels_radiant":%d,"hero_levels_dire":%d,"desire_calls":"%s","diag":"%s"}',
         json_escape(BRIDGE_TOKEN), state.clock, json_escape(state.team),
         state.heroes_alive_radiant, state.heroes_alive_dire,
         state.towers_alive_radiant, state.towers_alive_dire,
         state.barracks_alive_radiant, state.barracks_alive_dire,
         state.lane_front_mid_radiant, state.lane_front_mid_dire,
         state.roshan_kill_time, state.hero_kills_radiant, state.hero_kills_dire,
-        state.hero_levels_radiant, state.hero_levels_dire, json_escape(desire_calls_text()))
+        state.hero_levels_radiant, state.hero_levels_dire, json_escape(desire_calls_text()),
+        json_escape(diag_text()))
 end
 
 -- team_desires.lua calls this before each Think so the state shows which desire functions the game
@@ -171,6 +182,10 @@ end
 function M.Note(name)
     name = tostring(name or "?")
     desire_calls[name] = (desire_calls[name] or 0) + 1
+end
+
+function M.Diag(key, value)
+    diag[tostring(key or "?")] = tostring(value)
 end
 
 -- First team bot (lowest player id on its team) says the intent in team chat, rate limited.
