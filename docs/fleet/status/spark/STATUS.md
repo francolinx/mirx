@@ -5,7 +5,7 @@ branch: machine/spark
 last_commit: see git log (machine/spark 325468c at 18:13 EST: merged origin/main d2ea290 H17-H19; hub owns P6 points 3/4/5/6/7 on main; Spark keeps S-P2, S-P9, S-P10 kit, Linux focus retry, bridge max_tokens 8000)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 485 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 19:07 EST, merged main d2ea290 + item-coach affordable fix + Linux X11 focus fix)
+tests_offline: 486 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 19:25 EST, final tree: merged main d2ea290 + item-coach affordable fix + Linux X11 focus fix + dota_clips folder fallback)
 tests_marked: conformance Linux 8 passed (21.28 s); tests/linux/test_linux_desktop.py + test_linux_live.py 19 passed (30.31 s); heldout Linux 2/2 twice after the X11 focus fix (18:03-18:04: median wall 12.96 s and 11.62 s); dota P6 sets 39 passed
 ready_to_merge: yes
 requests_open: 0 (#10 and #11 answered by hub 032d920; P6 point 6 superseded by hub code on main)
