@@ -218,3 +218,26 @@ def test_discover_prefers_the_largest_mirroring_window():
     assert list(owned)[0] == 602
     assert s.observe() is not None and s.last_window == 602
     s.close()
+
+
+# ---------- picking the real phone window among helper panels ----------
+
+def test_pick_phone_window_skips_wide_helpers_and_uncapturable_windows():
+    """Franco's Mac lists 7 iPhone Mirroring windows; the 640x662 Welcome helper is larger by area
+    and cannot be captured, the phone is the tall 425x936 window. The pick is phone-shaped and
+    capturable, and the session orders it first."""
+    wins = [
+        {"id": 124, "pid": 777, "owner": "iPhone Mirroring", "name": "", "layer": 0,
+         "x": 0.0, "y": 0.0, "w": 1920.0, "h": 30.0},
+        {"id": 136, "pid": 777, "owner": "iPhone Mirroring", "name": "", "layer": 0,
+         "x": 0.0, "y": 580.0, "w": 64.0, "h": 64.0},
+        {"id": 131, "pid": 777, "owner": "iPhone Mirroring", "name": "iPhone Mirroring", "layer": 0,
+         "x": 635.0, "y": 45.0, "w": 425.0, "h": 936.0},
+        {"id": 130, "pid": 777, "owner": "iPhone Mirroring", "name": "Welcome to iPhone Mirroring",
+         "layer": 0, "x": 640.0, "y": 184.0, "w": 640.0, "h": 662.0},
+    ]
+    assert I.pick_phone_window(wins)["id"] == 131
+    assert I.pick_phone_window(wins, capturable=lambda wid: None if wid == 131 else b"png")["id"] == 130
+    assert I.pick_phone_window(wins, capturable=lambda wid: None) is None
+    s, _, _ = session(backend=MirrorBackend(windows=wins))
+    assert list(s.discover()) == [131, 130, 136, 124]

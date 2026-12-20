@@ -63,7 +63,19 @@ def main() -> int:
     if not ok_window:
         print("Result: FAIL (no iPhone Mirroring window found)")
         return 1
-    w = max(wins, key=lambda x: float(x["w"]) * float(x["h"]))
+    captured = {}
+
+    def capture_window(window_id):
+        if window_id not in captured:
+            captured[window_id] = backend.capture_window(window_id)
+        return captured[window_id]
+
+    w = I.pick_phone_window(wins, capturable=capture_window)
+    if w is None:
+        report(False, "the mirrored phone window can be captured",
+               "no iPhone Mirroring window returned a picture (grant Screen Recording to this Python)")
+        print("Result: FAIL")
+        return 1
     wid = int(w["id"])
     frame = (float(w["x"]), float(w["y"]), float(w["w"]), float(w["h"]))
     report(frame[2] > 0 and frame[3] > 0, "window frame and scale readable",
@@ -84,7 +96,7 @@ def main() -> int:
         except Exception:  # noqa: BLE001
             return before_png != after_png
 
-    home_png = capture()
+    home_png = captured.get(wid) or capture()
     if home_png is None:
         report(False, "picture capture (Screen Recording permission)",
                "grant Screen Recording to this Python in System Settings")

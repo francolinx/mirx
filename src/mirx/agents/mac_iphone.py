@@ -162,6 +162,34 @@ def confirm_iphone_mirror(input_fn=None, print_fn=print, is_tty=None) -> bool:
     return typed.strip() == PHRASE
 
 
+MIN_PHONE_ASPECT = 1.5
+
+
+def phone_window_candidates(wins: list[dict]) -> list[dict]:
+    """The iPhone Mirroring windows ordered so the mirrored phone comes first. The phone is a
+    tall portrait window (425x936 on Franco's Mac); helper panels are wide or squat (the 640x662
+    'Welcome to iPhone Mirroring' panel, 1920x30 menu strips, a 64x64 tile), so phone-shaped
+    windows (height/width >= 1.5) come first, largest area first, then the rest by height/width."""
+    def ratio(w):
+        return float(w["h"]) / max(1.0, float(w["w"]))
+
+    def area(w):
+        return float(w["w"]) * float(w["h"])
+
+    shaped = sorted((w for w in wins if ratio(w) >= MIN_PHONE_ASPECT), key=area, reverse=True)
+    rest = sorted((w for w in wins if ratio(w) < MIN_PHONE_ASPECT), key=ratio, reverse=True)
+    return shaped + rest
+
+
+def pick_phone_window(wins: list[dict], capturable=None) -> dict | None:
+    """The mirrored phone window: the largest phone-shaped window that can be captured (when a
+    `capturable(window_id) -> bytes | None` check is given), else the best candidate by shape."""
+    for w in phone_window_candidates(wins):
+        if capturable is None or capturable(int(w["id"])) is not None:
+            return w
+    return None
+
+
 def owned_iphone_windows(cg_windows: list[dict], bundle_of_pid) -> list[dict]:
     """The iPhone Mirroring windows from a CG window list (a fake list in tests), matched by the
     bundle id of the process that owns them."""
@@ -229,8 +257,9 @@ class IPhoneMirrorSession:
         owned = {int(w["id"]): {"pid": int(w["pid"]), "x": float(w["x"]), "y": float(w["y"]),
                                 "w": float(w["w"]), "h": float(w["h"]),
                                 "label": str(w.get("name") or "iPhone Mirroring")} for w in wins}
-        # largest first: the mirrored phone window is the big one (small helper panels come later)
-        self.owned = dict(sorted(owned.items(), key=lambda kv: kv[1]["w"] * kv[1]["h"], reverse=True))
+        # the mirrored phone is the tall portrait window; helper panels come after it
+        order = [int(w["id"]) for w in phone_window_candidates(wins)]
+        self.owned = {wid: owned[wid] for wid in order if wid in owned}
         return dict(self.owned)
 
     def is_allowed(self, window_id: int) -> bool:
