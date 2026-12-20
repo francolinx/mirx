@@ -125,7 +125,8 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
             if overlay is None:
                 return
             where = (left + cw + 16, top + int(at[1] * ch / h)) if at else None
-            overlay.note(text, where, ms=6000 if kind in ("fix", "stop", "pause") else 3200)
+            target = (left + int(at[0] * cw / w), top + int(at[1] * ch / h)) if at else None   # ring on the shape
+            overlay.note(text, where, ms=6000 if kind in ("fix", "stop", "pause") else 3200, target=target)
             overlay.state("Paused" if kind == "pause" else "Working", text, "paused" if kind == "pause" else "working")
 
         def before_capture():

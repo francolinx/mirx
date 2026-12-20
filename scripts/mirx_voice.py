@@ -97,9 +97,10 @@ class VoiceBar:
         if self.busy.is_set():
             return
         if self.ov.muted:
-            self.ov.state("Muted", "click the microphone or press Ctrl+Alt+M", "muted")
+            hint = "Ctrl+Alt+M to unmute" if self.ov.hotkeys.get("mute", True) else "click the mic to unmute"
+            self.ov.state("Muted", hint, "muted", detail_ms=3000)      # the hint goes away; the word stays
         else:
-            self.ov.state("Listening", 'say "draw a monkey" or "stop"', "listening")
+            self.ov.state("Listening", 'say "draw a monkey" or "stop"', "listening", detail_ms=5000)
 
     def on_event(self, ev: dict) -> None:
         if ev.get("event") == "mute":

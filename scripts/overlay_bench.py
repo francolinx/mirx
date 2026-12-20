@@ -28,7 +28,23 @@ from mirx.overlay import Overlay  # noqa: E402
 u = ctypes.windll.user32 if sys.platform == "win32" else None
 
 
+STRIP_PID = [0]
+
+
+def on_strip(x: int, y: int) -> bool:
+    """True when the window under this point belongs to the strip: a click is never sent anywhere else."""
+    from ctypes import wintypes
+    u.WindowFromPoint.restype = wintypes.HWND
+    u.WindowFromPoint.argtypes = [wintypes.POINT]
+    hwnd = u.WindowFromPoint(wintypes.POINT(int(x), int(y)))
+    pid = wintypes.DWORD(0)
+    u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    return bool(STRIP_PID[0]) and pid.value == STRIP_PID[0]
+
+
 def click(x: int, y: int) -> float:
+    if not on_strip(x, y):
+        raise RuntimeError("the strip is not under the click point")
     u.SetCursorPos(int(x), int(y))
     time.sleep(0.03)
     t = time.perf_counter()
@@ -91,8 +107,14 @@ def main() -> int:
         print("RESULT " + json.dumps({"error": "the strip did not say where it is"}))
         ov.close()
         return 1
-    out: dict = {"geometry": {k: geo.get(k) for k in ("pill", "mic", "stop", "close")}}
-    saved_cursor = ctypes.wintypes.POINT() if hasattr(ctypes, "wintypes") else None
+    STRIP_PID[0] = int(geo.get("pid") or 0)
+    hot = geo.get("hotkeys") or {}
+    out: dict = {"geometry": {k: geo.get(k) for k in ("pill", "mic", "stop", "close")}, "hotkeys": hot}
+    if not all(on_strip(geo[k][0], geo[k][1]) for k in ("mic", "stop", "close") if geo.get(k)):
+        print("RESULT " + json.dumps({**out, "error": "the strip is not the top window at its own buttons"}))
+        ov.close()
+        return 1
+    saved_cursor = None
     try:
         from ctypes import wintypes
         saved_cursor = wintypes.POINT()
@@ -127,10 +149,28 @@ def main() -> int:
     rows = []
     mx, my, _r = geo["mic"]
     rows.append(run("click microphone", lambda: click(mx, my), "mute"))
-    rows.append(run("Ctrl+Alt+M", lambda: chord(0x4D), "mute"))
+    if hot.get("mute"):                        # a chord is only pressed when the strip holds that hotkey
+        rows.append(run("Ctrl+Alt+M", lambda: chord(0x4D), "mute"))
     sx, sy, _r = geo["stop"]
     rows.append(run("click stop", lambda: click(sx, sy), "stop"))
-    rows.append(run("Ctrl+Alt+S", lambda: chord(0x53), "stop"))
+    if hot.get("stop"):
+        rows.append(run("Ctrl+Alt+S", lambda: chord(0x53), "stop"))
+    # the hint goes away by itself and the strip gets shorter
+    ov.set_muted(True)
+    ov.state("Muted", "Ctrl+Alt+M to unmute", "muted", detail_ms=1200)
+    time.sleep(0.3)
+    w_hint = (ov.where() or {}).get("pill", [0, 0, 0, 0])[2]
+    time.sleep(1.4)
+    w_short = (ov.where() or {}).get("pill", [0, 0, 0, 0])[2]
+    out["muted_width_px"] = {"with_hint": w_hint, "after_hint": w_short}
+    geo = ov.where() or geo
+    mx, my, _r = geo["mic"]
+    # a note that points at a thing: ring on the target, note beside it
+    px, py, pw, ph = geo["pill"]
+    ov.note("This is where I am working.", None, 2500, target=(px + pw // 2, py - 300))
+    time.sleep(0.5)
+    g2 = ov.where() or {}
+    out["pointer_note"] = {"note": g2.get("note"), "ring": g2.get("ring"), "target": [px + pw // 2, py - 300]}
     # two clicks 70 ms apart: a double click must not leave the microphone in the wrong state
     before = bool(ov.muted)
     n0 = len(events)
@@ -146,12 +186,13 @@ def main() -> int:
             import mss.tools
             x, y, w, h = geo["pill"]
             with mss.mss() as sct:
-                img = sct.grab({"left": max(0, x - 60), "top": max(0, y - 140), "width": w + 120, "height": h + 200})
+                img = sct.grab({"left": max(0, x - 200), "top": max(0, y - 380), "width": w + 400, "height": h + 420})
                 Path(args.shot).parent.mkdir(parents=True, exist_ok=True)
                 mss.tools.to_png(img.rgb, img.size, output=args.shot)
             out["shot"] = args.shot
         except Exception as exc:  # noqa: BLE001
             out["shot_error"] = f"{type(exc).__name__}: {exc}"[:160]
+    geo = ov.where() or geo
     if geo.get("close"):
         cx, cy, _r = geo["close"]
         n0 = len(events)

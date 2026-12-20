@@ -27,7 +27,9 @@ class FakeOverlay:
     def set_muted(self, on: bool) -> None:
         self.muted = bool(on)
 
-    def state(self, title, sub="", kind="") -> None:
+    hotkeys: dict = {}
+
+    def state(self, title, sub="", kind="", detail_ms=0) -> None:
         self.states.append(title)
 
     def note(self, text, where=None, ms=0) -> None:

@@ -1,19 +1,24 @@
 """On-screen overlay for the Windows laptop: the strip you watch while Mirx works.
 
-A small always-on-top pill at the top of the screen says what Mirx is doing and carries two buttons:
-the microphone (mute / unmute; also Ctrl+Alt+M) and stop (also Ctrl+Alt+S). Notes appear beside the
-place the agent is working. The pill can be dragged; a right-click closes it; MIRX_OVERLAY_POS=bottom
-starts it at the bottom. Neither the pill nor a note ever takes the keyboard focus, and notes let
-mouse clicks through, so they cannot get in the way of the agent's own mouse.
+A small always-on-top pill at the top of the screen says what Mirx is doing and carries three buttons:
+the microphone (mute / unmute; also Ctrl+Alt+M), stop (also Ctrl+Alt+S) and close (the X; a right-click
+on the pill closes it too). The pill is see-through dark glass and only as wide as its words. Notes
+appear beside the place the agent is working; a note with a target also draws a ring on the target and
+a pointer towards it. The pill can be dragged; MIRX_OVERLAY_POS=bottom starts it at the bottom.
+Neither the pill nor a note ever takes the keyboard focus, and notes and rings let mouse clicks
+through, so they cannot get in the way of the agent's own mouse.
 
 The overlay is its own process (`python -m mirx.overlay --serve`): JSON lines in on stdin, events
 out on stdout. `Overlay` is the client the rest of Mirx uses; off Windows, or with no display, it
 does nothing.
 
-    in:   {"op": "state", "text": "Working", "detail": "Outlining the head", "mode": "working"}
-          {"op": "note", "text": "...", "x": 1500, "y": 640, "ms": 3500}     (screen pixels)
+    in:   {"op": "state", "text": "Working", "detail": "Outlining the head", "mode": "working", "detail_ms": 0}
+          {"op": "note", "text": "...", "x": 1500, "y": 640, "ms": 3500, "tx": 900, "ty": 600}   (screen pixels;
+                                                              tx, ty: the thing the note is about)
           {"op": "hide"}   {"op": "mute", "on": true}   {"op": "avoid", "x": .., "y": .., "w": .., "h": ..}   {"op": "quit"}
-    out:  {"event": "ready"}   {"event": "mute", "on": true}   {"event": "stop"}   {"event": "quit"}
+          {"op": "where"}
+    out:  {"event": "ready", "pid": 1234}   {"event": "hotkeys", "mute": true, "stop": true}
+          {"event": "mute", "on": true}   {"event": "stop"}   {"event": "quit"}   {"event": "geometry", ...}
 """
 
 from __future__ import annotations
@@ -42,6 +47,8 @@ class Overlay:
         self.quit = threading.Event()          # the strip was closed (right-click on it)
         self.ready = threading.Event()
         self.geometry: dict | None = None      # the last answer to where()
+        self.pid: int | None = None            # the overlay's own process (not the venv launcher)
+        self.hotkeys: dict = {}                # {"mute": bool, "stop": bool}: which hotkeys Windows gave us
         self._geo = threading.Event()
         self.on_event = on_event
         self.proc = None
@@ -74,7 +81,10 @@ class Overlay:
                     continue
                 kind = ev.get("event")
                 if kind == "ready":
+                    self.pid = ev.get("pid")
                     self.ready.set()
+                elif kind == "hotkeys":
+                    self.hotkeys = {"mute": bool(ev.get("mute")), "stop": bool(ev.get("stop"))}
                 elif kind == "mute":
                     self.muted = bool(ev.get("on"))
                 elif kind == "stop":
@@ -102,13 +112,20 @@ class Overlay:
         except Exception:  # noqa: BLE001
             pass
 
-    def state(self, text: str, detail: str = "", mode: str = "working") -> None:
-        self._send({"op": "state", "text": str(text)[:40], "detail": str(detail)[:80], "mode": mode})
+    def state(self, text: str, detail: str = "", mode: str = "working", detail_ms: int = 0) -> None:
+        """detail_ms > 0: the detail (a hint) goes away by itself after that long."""
+        self._send({"op": "state", "text": str(text)[:40], "detail": str(detail)[:80], "mode": mode,
+                    "detail_ms": int(detail_ms)})
 
-    def note(self, text: str, at: tuple[int, int] | None = None, ms: int = 3500) -> None:
+    def note(self, text: str, at: tuple[int, int] | None = None, ms: int = 3500,
+             target: tuple[int, int] | None = None) -> None:
+        """at: where the note goes. target: the thing it is about; a ring is drawn there and the note
+        points at it (with no `at`, the note sits beside the ring)."""
         msg = {"op": "note", "text": str(text)[:220], "ms": int(ms)}
         if at is not None:
             msg["x"], msg["y"] = int(at[0]), int(at[1])
+        if target is not None:
+            msg["tx"], msg["ty"] = int(target[0]), int(target[1])
         self._send(msg)
 
     def hide(self) -> None:
@@ -179,8 +196,9 @@ def _hotkeys(q: "queue.Queue") -> None:
     from ctypes import wintypes
     u = ctypes.windll.user32
     mods = 0x0002 | 0x0001 | 0x4000                    # Ctrl + Alt, no auto-repeat
-    u.RegisterHotKey(None, 1, mods, 0x4D)              # M: mute / unmute
-    u.RegisterHotKey(None, 2, mods, 0x53)              # S: stop
+    ok_m = bool(u.RegisterHotKey(None, 1, mods, 0x4D))  # M: mute / unmute
+    ok_s = bool(u.RegisterHotKey(None, 2, mods, 0x53))  # S: stop
+    q.put({"op": "_hotreg", "mute": ok_m, "stop": ok_s})  # false: another program holds that key
     msg = wintypes.MSG()
     while u.GetMessageW(ctypes.byref(msg), None, 0, 0) != 0:
         if msg.message == 0x0312:
@@ -219,68 +237,106 @@ def serve() -> int:
             pass
 
     # ----- the pill -----
-    PW, PH = S(430), S(46)
-    px, py = (sw - PW) // 2, S(8)
+    GLASS, EDGE, BTN, ACCENT = "#17181c", "#6b7280", "#34363d", "#60a5fa"
+    PWMAX, PWMIN, PH = S(430), S(150), S(40)
+    br, BSTEP, BAREA = S(12), S(31), S(104)            # button radius, spacing, room for the three
+    my = PH // 2
+    py = S(8)
     if os.environ.get("MIRX_OVERLAY_POS", "top").lower() == "bottom":      # e.g. when another strip owns the top
         py = sh - S(48) - PH - S(10)
-    root.geometry(f"{PW}x{PH}+{px}+{py}")
-    cv = tk.Canvas(root, width=PW, height=PH, bg=KEY, highlightthickness=0, bd=0)
+    st = {"muted": False, "mode": "idle", "drag": None, "w": PWMIN, "cx": sw // 2, "text": "Mirx", "detail": "",
+          "wmode": None, "clear_job": None, "hot": {"mute": False, "stop": False}}
+    root.geometry(f"{PWMIN}x{PH}+{sw // 2 - PWMIN // 2}+{py}")
+    try:
+        root.attributes("-alpha", float(os.environ.get("MIRX_OVERLAY_ALPHA", "0.86")))   # see-through glass
+    except (tk.TclError, ValueError):
+        pass
+    cv = tk.Canvas(root, width=PWMAX, height=PH, bg=KEY, highlightthickness=0, bd=0)
     cv.pack()
-    _round_rect(cv, 1, 1, PW - 1, PH - 1, S(22), fill="#1f1f23", outline="#3f3f46", tags=("body",))
-    dot = cv.create_oval(S(16), PH // 2 - S(6), S(28), PH // 2 + S(6), fill=MODES["idle"], outline="")
-    t_state = cv.create_text(S(38), PH // 2, anchor="w", text="Mirx", fill="#ffffff", font=f_state, tags=("body",))
-    t_detail = cv.create_text(S(38), PH // 2, anchor="w", text="", fill="#a1a1aa", font=f_detail, tags=("body",))
-    # microphone button
-    mx, my, br = PW - S(74), PH // 2, S(15)
-    mic_bg = cv.create_oval(mx - br, my - br, mx + br, my + br, fill="#3f3f46", outline="", tags=("mic",))
-    cv.create_oval(mx - S(4), my - S(9), mx + S(4), my + S(3), fill="#ffffff", outline="", tags=("mic",))
-    cv.create_arc(mx - S(7), my - S(6), mx + S(7), my + S(7), start=180, extent=180, style="arc",
-                  outline="#ffffff", width=max(1, S(2)), tags=("mic",))
-    cv.create_line(mx, my + S(7), mx, my + S(11), fill="#ffffff", width=max(1, S(2)), tags=("mic",))
-    slash = cv.create_line(mx - S(9), my - S(9), mx + S(9), my + S(9), fill="#ffffff", width=max(2, S(3)),
-                           state="hidden", tags=("mic",))
-    # stop button
-    qx = PW - S(32)
-    cv.create_oval(qx - br, my - br, qx + br, my + br, fill="#3f3f46", outline="", tags=("stop",))
-    cv.create_rectangle(qx - S(5), my - S(5), qx + S(5), my + S(5), fill="#ffffff", outline="", tags=("stop",))
 
-    st = {"muted": False, "mode": "idle", "drag": None}
+    def bx(name: str) -> int:
+        return st["w"] - S(22) - BSTEP * {"close": 0, "stop": 1, "mic": 2}[name]
 
-    def set_state(text: str, detail: str, mode: str) -> None:
-        st["mode"] = mode
-        cv.itemconfigure(dot, fill=MODES["muted"] if st["muted"] and mode in ("listening", "idle") else
-                         MODES.get(mode, MODES["idle"]))
-        cv.itemconfigure(t_state, text=text)
-        x2 = cv.bbox(t_state)[2] if text else S(38)
-        room = max(0, (PW - S(98)) - (x2 + S(10)))
+    def draw() -> None:
+        """Lay the pill out again: only as wide as its words, buttons at the right end."""
+        text, detail, mode = st["text"], st["detail"], st["mode"]
+        ws = f_state.measure(text)
+        need = S(34) + ws + ((S(10) + f_detail.measure(detail)) if detail else 0) + S(10) + BAREA
+        w = min(PWMAX, max(PWMIN, need))
+        if st["wmode"] == (mode, text) and w < st["w"]:
+            w = st["w"]                                  # same state: never shrink under changing words
+        st["wmode"] = (mode, text)
+        if w != st["w"]:
+            st["w"] = w
+            root.geometry(f"{w}x{PH}+{min(max(0, st['cx'] - w // 2), sw - w)}+{root.winfo_y()}")
+        cv.delete("all")
+        _round_rect(cv, 1, 1, w - 1, PH - 1, PH // 2, fill=GLASS, outline=EDGE, tags=("body",))
+        cv.create_line(PH // 2, 2, w - PH // 2, 2, fill="#9ca3af", tags=("body",))       # the light top edge
+        colour = MODES["muted"] if st["muted"] and mode in ("listening", "idle", "muted") else MODES.get(mode, MODES["idle"])
+        cv.create_oval(S(14), my - S(5), S(24), my + S(5), fill=colour, outline="", tags=("body",))
+        cv.create_text(S(34), my, anchor="w", text=text, fill="#ffffff", font=f_state, tags=("body",))
+        room = max(0, (w - BAREA - S(10)) - (S(34) + ws + S(10)))
         shown = detail
         while shown and f_detail.measure(shown) > room:
             shown = shown[:-2]
-        cv.coords(t_detail, x2 + S(10), PH // 2 + S(1))
-        cv.itemconfigure(t_detail, text=shown if shown == detail else (shown[:-1] + "…" if shown else ""))
+        if shown != detail:
+            shown = shown[:-1] + "…" if shown else ""
+        cv.create_text(S(34) + ws + S(10), my + S(1), anchor="w", text=shown, fill="#c4c4cc", font=f_detail,
+                       tags=("body",))
+        lw = max(1, S(2))
+        mx = bx("mic")
+        cv.create_oval(mx - br, my - br, mx + br, my + br, fill="#dc2626" if st["muted"] else BTN, outline="", tags=("mic",))
+        cv.create_oval(mx - S(3), my - S(7), mx + S(3), my + S(2), fill="#ffffff", outline="", tags=("mic",))
+        cv.create_arc(mx - S(6), my - S(5), mx + S(6), my + S(5), start=180, extent=180, style="arc",
+                      outline="#ffffff", width=lw, tags=("mic",))
+        cv.create_line(mx, my + S(5), mx, my + S(8), fill="#ffffff", width=lw, tags=("mic",))
+        if st["muted"]:
+            cv.create_line(mx - S(7), my - S(7), mx + S(7), my + S(7), fill="#ffffff", width=max(2, S(2)), tags=("mic",))
+        qx = bx("stop")
+        cv.create_oval(qx - br, my - br, qx + br, my + br, fill=BTN, outline="", tags=("stop",))
+        cv.create_rectangle(qx - S(4), my - S(4), qx + S(4), my + S(4), fill="#ffffff", outline="", tags=("stop",))
+        cx = bx("close")
+        cv.create_oval(cx - br, my - br, cx + br, my + br, fill=BTN, outline="", tags=("close",))
+        cv.create_line(cx - S(4), my - S(4), cx + S(4), my + S(4), fill="#ffffff", width=lw, tags=("close",))
+        cv.create_line(cx - S(4), my + S(4), cx + S(4), my - S(4), fill="#ffffff", width=lw, tags=("close",))
+
+    def clear_detail() -> None:
+        st["clear_job"] = None
+        st["detail"] = ""
+        st["wmode"] = None
+        draw()
+
+    def set_state(text: str, detail: str, mode: str, detail_ms: int = 0) -> None:
+        if st["clear_job"] is not None:
+            root.after_cancel(st["clear_job"])
+            st["clear_job"] = None
+        st["text"], st["detail"], st["mode"] = text, detail, mode
+        draw()
+        if detail and detail_ms > 0:
+            st["clear_job"] = root.after(int(detail_ms), clear_detail)
 
     def set_muted(on: bool, tell: bool) -> None:
         st["muted"] = bool(on)
-        cv.itemconfigure(mic_bg, fill="#dc2626" if on else "#3f3f46")
-        cv.itemconfigure(slash, state="normal" if on else "hidden")
-        if st["mode"] in ("listening", "idle", "muted"):
-            cv.itemconfigure(dot, fill=MODES["muted"] if on else MODES.get(st["mode"], MODES["idle"]))
+        draw()
         if tell:
             emit({"event": "mute", "on": bool(on)})
 
     cv.tag_bind("mic", "<Button-1>", lambda e: set_muted(not st["muted"], True))
     cv.tag_bind("stop", "<Button-1>", lambda e: emit({"event": "stop"}))
+    cv.tag_bind("close", "<Button-1>", lambda e: emit({"event": "quit"}))
 
     def drag_start(e):
         st["drag"] = (e.x_root - root.winfo_x(), e.y_root - root.winfo_y())
 
     def drag_move(e):
         if st["drag"]:
-            root.geometry(f"+{e.x_root - st['drag'][0]}+{e.y_root - st['drag'][1]}")
+            nx = e.x_root - st["drag"][0]
+            root.geometry(f"+{nx}+{e.y_root - st['drag'][1]}")
+            st["cx"] = nx + st["w"] // 2
 
     cv.tag_bind("body", "<Button-1>", drag_start)
     cv.tag_bind("body", "<B1-Motion>", drag_move)
-    cv.bind("<Button-3>", lambda e: emit({"event": "quit"}))     # right-click closes the strip
+    cv.bind("<Button-3>", lambda e: emit({"event": "quit"}))     # right-click closes the strip too
 
     # ----- the note bubble -----
     bub = tk.Toplevel(root)
@@ -292,33 +348,80 @@ def serve() -> int:
         bub.attributes("-transparentcolor", KEY)
     except tk.TclError:
         pass
+    try:
+        bub.attributes("-alpha", 0.94)
+    except tk.TclError:
+        pass
     bcv = tk.Canvas(bub, bg=KEY, highlightthickness=0, bd=0)
     bcv.pack()
-    note = {"shown_at": 0.0, "pending": None, "hide_job": None, "styled": False}
+    RR = S(24)                                          # the ring's radius
+    ring = tk.Toplevel(root)
+    ring.withdraw()
+    ring.overrideredirect(True)
+    ring.attributes("-topmost", True)
+    ring.configure(bg=KEY)
+    try:
+        ring.attributes("-transparentcolor", KEY)
+    except tk.TclError:
+        pass
+    rcv = tk.Canvas(ring, width=2 * RR + S(8), height=2 * RR + S(8), bg=KEY, highlightthickness=0, bd=0)
+    rcv.pack()
+    rcv.create_oval(S(4), S(4), 2 * RR + S(4), 2 * RR + S(4), outline=ACCENT, width=max(2, S(3)))
+    rcv.create_oval(RR + S(1), RR + S(1), RR + S(7), RR + S(7), fill=ACCENT, outline="")
+    note = {"shown_at": 0.0, "pending": None, "hide_job": None, "styled": False, "ring_styled": False}
 
-    def show_note(text: str, x, y, ms: int) -> None:
-        pad, wrap = S(14), S(250)
+    def show_note(text: str, x, y, ms: int, tx=None, ty=None) -> None:
+        pad, wrap, tail = S(12), S(250), S(10)
+        aimed = tx is not None and ty is not None
         bcv.delete("all")
-        tid = bcv.create_text(pad, pad, anchor="nw", text=text, fill="#111111", font=f_note, width=wrap)
+        tid = bcv.create_text(0, 0, anchor="nw", text=text, fill="#ffffff", font=f_note, width=wrap)
         x1, y1, x2, y2 = bcv.bbox(tid)
         bw, bh = (x2 - x1) + 2 * pad, (y2 - y1) + 2 * pad
-        bcv.configure(width=bw, height=bh)
-        box = _round_rect(bcv, 1, 1, bw - 1, bh - 1, S(16), fill="#ffffff", outline="#d4d4d8")
-        bcv.tag_lower(box)
         if x is None or y is None:
-            gx = root.winfo_x() + (PW - bw) // 2
-            gy = root.winfo_y() + PH + S(10) if root.winfo_y() < sh // 2 else root.winfo_y() - bh - S(10)
+            if aimed:                                   # beside the ring: right of it, or left when there is no room
+                gx = int(tx) + RR + S(8)
+                if gx + bw + tail > sw - S(4):
+                    gx = int(tx) - RR - S(8) - bw - tail
+                gy = int(ty) - bh // 2
+            else:
+                gx = root.winfo_x() + (st["w"] - bw) // 2
+                gy = root.winfo_y() + PH + S(10) if root.winfo_y() < sh // 2 else root.winfo_y() - bh - S(10)
         else:
             gx, gy = int(x), int(y) - bh // 2
-        gx = min(max(S(4), gx), sw - bw - S(4))
+        side = None
+        if aimed:
+            side = "left" if int(tx) < gx + bw // 2 else "right"
+        tw = bw + (tail if side else 0)
+        gx = min(max(S(4), gx), sw - tw - S(4))
         gy = min(max(S(4), gy), sh - bh - S(48))
-        bub.geometry(f"{bw}x{bh}+{gx}+{gy}")
+        ox = tail if side == "left" else 0
+        bcv.configure(width=tw, height=bh)
+        bcv.coords(tid, ox + pad, pad)
+        box = _round_rect(bcv, ox + 1, 1, ox + bw - 1, bh - 1, S(14), fill=GLASS, outline=EDGE)
+        bcv.tag_lower(box)
+        if side:                                        # the pointer, at the target's height
+            ay = min(max(S(16), int(ty) - gy), bh - S(16))
+            if side == "left":
+                bcv.create_polygon(ox + 2, ay - S(7), 0, ay, ox + 2, ay + S(7), fill=GLASS, outline=EDGE)
+            else:
+                bcv.create_polygon(bw - 2, ay - S(7), bw + tail, ay, bw - 2, ay + S(7), fill=GLASS, outline=EDGE)
+        bub.geometry(f"{tw}x{bh}+{gx}+{gy}")
         bub.deiconify()
         bub.lift()
         if not note["styled"]:
             bub.update_idletasks()
             _win_style(bub, click_through=True)
             note["styled"] = True
+        if aimed:
+            ring.geometry(f"+{int(tx) - RR - S(4)}+{int(ty) - RR - S(4)}")
+            ring.deiconify()
+            ring.lift()
+            if not note["ring_styled"]:
+                ring.update_idletasks()
+                _win_style(ring, click_through=True)
+                note["ring_styled"] = True
+        else:
+            ring.withdraw()
         note["shown_at"] = time.time()
         if note["hide_job"] is not None:
             root.after_cancel(note["hide_job"])
@@ -328,21 +431,22 @@ def serve() -> int:
         note["hide_job"] = None
         note["pending"] = None
         bub.withdraw()
+        ring.withdraw()
 
     def flush_pending() -> None:
         p, note["pending"] = note["pending"], None
         if p:
             show_note(*p)
 
-    def want_note(text: str, x, y, ms: int) -> None:
+    def want_note(text: str, x, y, ms: int, tx=None, ty=None) -> None:
         wait = MIN_DWELL_MS - (time.time() - note["shown_at"]) * 1000.0
         if bub.state() != "withdrawn" and wait > 0:
             first = note["pending"] is None
-            note["pending"] = (text, x, y, ms)           # only the newest waiting note is kept
+            note["pending"] = (text, x, y, ms, tx, ty)   # only the newest waiting note is kept
             if first:
                 root.after(int(wait) + 5, flush_pending)
         else:
-            show_note(text, x, y, ms)
+            show_note(text, x, y, ms, tx, ty)
 
     # ----- input -----
     q: "queue.Queue" = queue.Queue()
@@ -369,9 +473,11 @@ def serve() -> int:
                 m = q.get_nowait()
                 op = m.get("op")
                 if op == "state":
-                    set_state(str(m.get("text") or ""), str(m.get("detail") or ""), str(m.get("mode") or "working"))
+                    set_state(str(m.get("text") or ""), str(m.get("detail") or ""), str(m.get("mode") or "working"),
+                              int(m.get("detail_ms") or 0))
                 elif op == "note":
-                    want_note(str(m.get("text") or ""), m.get("x"), m.get("y"), int(m.get("ms") or 3500))
+                    want_note(str(m.get("text") or ""), m.get("x"), m.get("y"), int(m.get("ms") or 3500),
+                              m.get("tx"), m.get("ty"))
                 elif op == "hide":
                     if note["hide_job"] is not None:
                         root.after_cancel(note["hide_job"])
@@ -381,14 +487,22 @@ def serve() -> int:
                 elif op == "avoid":
                     ax, ay, aw, ah = (int(m.get(k) or 0) for k in ("x", "y", "w", "h"))
                     wx, wy = root.winfo_x(), root.winfo_y()
-                    if wx < ax + aw and wx + PW > ax and wy < ay + ah and wy + PH > ay:
+                    if wx < ax + aw and wx + st["w"] > ax and wy < ay + ah and wy + PH > ay:
                         below, above = ay + ah + S(10), ay - PH - S(10)
                         ny = below if below + PH <= sh - S(48) else (above if above >= 0 else sh - S(48) - PH - S(10))
                         root.geometry(f"+{wx}+{ny}")
                 elif op == "where":
                     rx, ry = root.winfo_rootx(), root.winfo_rooty()
-                    emit({"event": "geometry", "pill": [rx, ry, PW, PH], "mic": [rx + mx, ry + my, br],
-                          "stop": [rx + qx, ry + my, br], "muted": st["muted"]})
+                    emit({"event": "geometry", "pill": [rx, ry, st["w"], PH], "mic": [rx + bx("mic"), ry + my, br],
+                          "stop": [rx + bx("stop"), ry + my, br], "close": [rx + bx("close"), ry + my, br],
+                          "muted": st["muted"], "hotkeys": st["hot"], "pid": os.getpid(),
+                          "note": None if bub.state() == "withdrawn" else
+                          [bub.winfo_rootx(), bub.winfo_rooty(), bub.winfo_width(), bub.winfo_height()],
+                          "ring": None if ring.state() == "withdrawn" else
+                          [ring.winfo_rootx() + RR + S(4), ring.winfo_rooty() + RR + S(4), RR]})
+                elif op == "_hotreg":
+                    st["hot"] = {"mute": bool(m.get("mute")), "stop": bool(m.get("stop"))}
+                    emit({"event": "hotkeys", **st["hot"]})
                 elif op == "_hot":
                     if m.get("id") == 1:
                         set_muted(not st["muted"], True)
@@ -404,7 +518,7 @@ def serve() -> int:
     root.update_idletasks()
     _win_style(root, click_through=False)
     set_state("Mirx", "", "idle")
-    emit({"event": "ready"})
+    emit({"event": "ready", "pid": os.getpid()})
     root.after(25, poll)
     root.mainloop()
     return 0
