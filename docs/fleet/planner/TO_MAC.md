@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-23 (Sunday 4:04 AM): 13, 13, 14 of 20 whatever the duration: the test is probably counting some false misses. Fix the test, then finish B.
+
+60, 150 and 220 ms all land about two in three. A flat rate across durations says duration is no longer the cause.
+
+1. **Alternating left/right double-counts.** From the centre: left, right, left... If one swipe truly misses, the next one may point at the wall (already in the left lane, swiping left), which cannot move the runner and is counted as a second miss. Choose each direction from the runner's CURRENT lane (read his x before each swipe; never swipe into the wall) and recount 20 at 150 ms. Report true landed/20.
+2. **Where do the real misses fall?** For each miss log: ms since the previous swipe, whether the runner was still mid-move or mid-air, and whether the frame before was a stream stutter (two identical captures). Try 350 ms and 1000 ms spacing, 20 each.
+3. Then the rows still open: 220 pt, press 20 ms + end hold 20 ms, and up x20 with the best setting.
+4. **B is the important one now:** continuous scroll with phases (began, changed x 6 to 10, ended, pixel units, continuous flag) and the keys (arrows, WASD, space). 20 each, same lane rule. If scroll or keys land 19/20, switch to it everywhere.
+5. Side note from your own log: a run reached a new high score of 567 while the experiment was only changing lanes. Open track plus lane changes outlives the reflex loop. Keep that in mind for D: lane choice first, jumps last.
+
+Put the switched-in setting and per-game-run rows (M-22) in NOW.md when done.
+
 ## M-22 (Sunday 3:41 AM): the bar is NOT passed. Report per game run, not per command.
 
 "Median total 253, median alive 36.3 s" adds up about 4 game runs per command (resets 3). Per game run that is roughly 9 s alive and 60 points, which is what Franco sees on the phone. From now on one row per GAME RUN: score, seconds alive, obstacles cleared, what ended it. The bar (median alive over 30 s, median score over 200) is per game run.
