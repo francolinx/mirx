@@ -387,3 +387,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 11:50 — clip_2 recorded: 9156174496, window-only 80 s from clock 16:46, death D 2->3 between 17:42 and 18:25 (frame 75 s: 2/3/1, clock 18:25). Clips 2 of 8.
 
 - 2026-12-20 11:51 — clip_2 death at ~52 s (D 2->3 between 50 and 55 s); trimmed 0-64 s; franco_deaths_review.mp4 rebuilt: cards 1-8, clip_2, card 9, clip_1, patterns, closing. Clips 2 of 8.
+
+- 2026-12-20 12:01 — ACK S-73: card 8 death = D 1->2 in 9156174496 at ~10:13 client clock -> clip_3 (recorded from 9:18, 100 s, trimmed 0-84 s) spliced after card 8; clip_2 set aside as extra. Clips 2 of 8 (+card 9).
