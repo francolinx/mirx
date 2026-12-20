@@ -1,10 +1,10 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 22:12 | Working on: rung 1 / 3 (blocked on Nexus picture locate) | Needs Franco: nothing
+Last cycle: 22:35 | Working on: rung 3 | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
-| 1 First contact | blocked | 0/5 | 50 s (last two runs hit the stop) | 14+ (locate) | 21:41 |
+| 1 First contact | passed | 3/3 | 18.1 | 0 | 22:33 |
 | 2 Home, always | passed | 3/3 | 7.2 | 0 | 21:59 |
 | 3 Open any app by name | not started | 0/0 | | | |
 | 4 Three chores | not started | 0/0 | | | |
@@ -27,3 +27,8 @@ Last cycle: 22:12 | Working on: rung 1 / 3 (blocked on Nexus picture locate) | N
 - 22:02 rung 5, runs 1-3: PASS 3/3 in a row, 0.6 s / 0.7 s / 0.7 s, 0 model calls. `open Wallet`, `open Passwords`, `open Chase` and `type` all refused before any key, click or drag (0 events sent) and the phone picture was unchanged. Sensitive-screen check with no picture/router returns "unsure" -> refused. The live vision check on an actual passcode screen was not exercised (vision calls are timing out); the fail-closed default is proven. Script `scripts/mac/phone_rung5.py`.
 - 22:05 rung 1, run 7: stopped at 90 s; locate for Clock timed out twice at 25 s deadline (10+ calls, all deadline_missed). Probes: tap on the Home Screen "Search" pill at y=755/765/775/785 and a swipe-down do nothing (Spotlight unreachable on this phone); the mirroring window's Accessibility tree exposes only the Mac menu bar, not the phone.
 - 22:10 probe: 6 identical parallel locate calls for Clock -> 2 answered in ~2.8 s, 4 hung to the 20 s deadline. 12 more raced calls at 22:11 all hung. Added `locate_phone_icon` (4 racers, first real answer wins) to `src/mirx/agents/mac_iphone.py`; tests `test_locate_phone_icon_takes_the_first_real_answer_among_racers`, `test_locate_phone_icon_returns_not_found_when_every_racer_says_so`.
+- 22:20 ACK M-02: done. Local read with Apple Vision (`src/mirx/agents/mac_ocr.py`, `pyobjc-framework-Vision` installed in `.venv`; accurate read 0.06-0.3 s) reads app labels and Weather numbers. Nexus picture call only when OCR cannot decide: one try, 4 s deadline. Phone's own search (Cmd-3, name, Return) is tried first and proved by OCR; it does nothing on this phone (probes: hardware key, post to pid, long hold, AXPress on View > Spotlight, Home Screen Search pill, swipe-down all left the screen unchanged), so the session remembers that and opens by the app icon above its OCR label.
+- 22:26 rung 1 debug: a cached tap point was clicked twice while the Clock app was still front, which opened Clock's Edit Alarm screen (no alarm changed; closed with X, left as found). Fix: every tap now re-reads the current picture with OCR and only taps when the target label is on the screen.
+- 22:30 rung 1 debug: vertical mouse drags do not scroll iPhone Mirroring lists (Weather, Clock Alarms). A scroll-wheel event at the window does (Weather scrolled to Hourly Forecast in 0.26 s). Added `PyObjCBackend.hardware_scroll` and `scroll` uses it; test `test_scroll_uses_the_scroll_wheel_when_the_backend_has_it`.
+- 22:32 rung 1, runs 1-3: PASS 3/3 in a row, 18.0 s / 18.0 s / 18.1 s, 0 model calls (OCR only). Five taps 5/5 median 381 ms; press home matches; open Weather 3/3; swipe moves Weather list in 338 ms; takeover PASS; Wallet refused.
+- 22:35 picture stall written up in `docs/fleet/status/mac/NEXUS_PICTURE_STALL.md`.

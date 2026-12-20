@@ -283,3 +283,17 @@ def test_locate_phone_icon_returns_not_found_when_every_racer_says_so(monkeypatc
     from mirx.agents import screenshot as S
     monkeypatch.setattr(S, "locate", lambda *a, **k: {"not_found": True})
     assert I.locate_phone_icon(object(), png_header(10, 10), "Clock", deadline_s=2.0, racers=2) == {"not_found": True}
+
+
+# ---------- rung 7: special phone screens named, not failed blind ----------
+
+def test_phone_screen_state_names_banner_in_use_disconnected_and_dimmed():
+    assert I.phone_screen_state("Home Screen with Weather and Clock icons") == "ok"
+    assert I.phone_screen_state("A notification banner covers the top of the screen") == "banner"
+    assert I.phone_screen_state("iPhone in Use: continue on your iPhone") == "iphone_in_use"
+    assert I.phone_screen_state("The phone is disconnected") == "disconnected"
+    assert I.phone_screen_state("The screen is dimmed") == "dimmed"
+    assert I.phone_screen_state("") == "ok"
+    s, backend, calls = session(obs={"app": "iPhone", "elements": {}, "text": "iPhone in Use"})
+    obs = s.observe()
+    assert obs["state"] == "iphone_in_use" and "iPhone is in use" in obs["text"]

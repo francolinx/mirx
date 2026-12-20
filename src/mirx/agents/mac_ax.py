@@ -482,6 +482,41 @@ class PyObjCBackend:
         if up is not None:
             Q.CGEventPost(tap, up)
 
+    def hardware_scroll(self, pid: int, x: float, y: float, dy: int, *, frame=None, owned: bool = True,
+                        steps: int = 6, step_dy: int = 40, step_ms: int = 30) -> None:
+        """A scroll-wheel scroll at global point (x, y) inside the owned window. iPhone Mirroring
+        turns a trackpad or wheel scroll into a touch scroll; a mouse drag does not scroll lists on
+        the phone. dy < 0 scrolls down (shows lower items), dy > 0 scrolls up. Same refusal table
+        as the hardware click: owned window, the owned app is the front app, point inside the frame.
+        Every event carries MIRX_EVENT_TAG."""
+        reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason == "the owned app is not the front app":
+            end = time.time() + 1.5
+            while time.time() < end and self.front_pid() != int(pid):
+                self.activate(pid)
+                time.sleep(0.05)
+            reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        Q = self.Q
+        tap = Q.kCGHIDEventTap
+        move = Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, (float(x), float(y)), Q.kCGMouseButtonLeft)
+        if move is not None:
+            self._tag(move)
+            Q.CGEventPost(tap, move)
+        time.sleep(0.03)
+        n = max(1, int(steps))
+        direction = -1 if dy < 0 else 1
+        for _ in range(n):
+            ev = Q.CGEventCreateScrollWheelEvent(None, Q.kCGScrollEventUnitPixel, 1,
+                                                 direction * int(step_dy))
+            if ev is None:
+                continue
+            Q.CGEventSetLocation(ev, (float(x), float(y)))
+            self._tag(ev)
+            Q.CGEventPost(tap, ev)
+            time.sleep(max(0.0, step_ms / 1000.0))
+
     def hardware_key(self, pid: int, keycode: int, flags: int = 0, *, owned: bool = True,
                      hold_ms: int = 30) -> None:
         """Part F2: a hardware-level key press (down, short hold, up) at kCGHIDEventTap, only when

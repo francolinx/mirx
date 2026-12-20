@@ -206,6 +206,30 @@ def owned_iphone_windows(cg_windows: list[dict], bundle_of_pid) -> list[dict]:
     return out
 
 
+PHONE_SCREEN_STATES = ("ok", "banner", "iphone_in_use", "disconnected", "dimmed")
+PHONE_SCREEN_NOTES = {
+    "banner": "A notification banner is on the screen; it is not part of the app (do not read it aloud).",
+    "iphone_in_use": "The screen says the iPhone is in use; wait until the phone is free, then look again.",
+    "disconnected": "The phone is disconnected from iPhone Mirroring; stop and ask Franco to reconnect it.",
+    "dimmed": "The screen is dimmed; one tap on an empty area wakes it, then look again.",
+}
+
+
+def phone_screen_state(text: str | None) -> str:
+    """Name a special mirrored-phone screen from the observation text: a notification banner,
+    "iPhone in Use", a disconnected phone, or a dimmed screen; "ok" for an ordinary screen."""
+    low = (text or "").lower()
+    if "iphone in use" in low or "iphone is in use" in low:
+        return "iphone_in_use"
+    if "disconnected" in low or "not connected" in low or "no phone" in low or "connection lost" in low:
+        return "disconnected"
+    if "notification" in low and ("banner" in low or "alert" in low or "preview" in low):
+        return "banner"
+    if "dimmed" in low or "screen is dark" in low or "screen is off" in low or "screen is black" in low:
+        return "dimmed"
+    return "ok"
+
+
 def same_screen(a: bytes | None, b: bytes | None, threshold: float = 0.01) -> bool:
     """True when two pictures of the mirrored phone show the same screen. Mean grid distance below
     `threshold`: a live Home Screen widget (the Clock hand, the status-bar time) changes a few
@@ -219,8 +243,24 @@ def same_screen(a: bytes | None, b: bytes | None, threshold: float = 0.01) -> bo
         return a == b
 
 
+def phone_app_proof(app: str, items: list[dict]) -> bool:
+    """True when the local text read of the picture shows that `app` is the open app (its own
+    screen text), not the Home Screen."""
+    low = " ".join(str(i.get("text", "")).lower() for i in items or [])
+    name = (app or "").strip().lower()
+    if name == "clock":
+        return any(w in low for w in ("world clock", "alarms", "stopwatch", "timers"))
+    if name == "calculator":
+        return sum(1 for w in ("ac", "%", "÷", "×", "+", "=") if w in low) >= 2 or "calculator" in low
+    if name == "weather":
+        return any(w in low for w in ("conditions", "temperature", "°", "feels like", "precip"))
+    if name == "maps":
+        return any(w in low for w in ("search maps", "directions", "my location"))
+    return name in low
+
+
 def locate_phone_icon(router, png: bytes, target: str, *, task_id: str = "phone locate",
-                      deadline_s: float = 20.0, racers: int = 4) -> dict:
+                      deadline_s: float = 20.0, racers: int = 6) -> dict:
     """Ask Nexus `auto` where the named target is on one phone picture (screenshot.locate).
     The gateway sometimes leaves a picture call hanging until its deadline, so up to `racers`
     independent calls are made at once and the first real answer (not not_found) wins. Returns
@@ -328,7 +368,7 @@ class IPhoneMirrorSession:
 
     def __init__(self, backend, router=None, *, allow_iphone_mirror: bool = False, confirmed: bool = False,
                  observe_fn=None, capture_fn=None, allow_phone_typing: bool = False,
-                 typing_confirmed: bool = False, locate_fn=None):
+                 typing_confirmed: bool = False, locate_fn=None, ocr_fn=None):
         if not (allow_iphone_mirror and confirmed):
             raise RuntimeError("refused: iPhone Mirroring needs --allow-iphone-mirror and the typed confirmation "
                                "phrase at the keyboard")
@@ -339,6 +379,7 @@ class IPhoneMirrorSession:
         self.allow_phone_typing = bool(allow_phone_typing and typing_confirmed)
         self.observe_fn = observe_fn
         self.locate_fn = locate_fn            # (png, target) -> (px, py, w, h) | None, or None for router locate
+        self.ocr_fn = ocr_fn                  # png -> [{"text", ...}], or None for mac_ocr.ocr_items
         self.capture_fn = capture_fn or backend.capture_window
         self.owned: dict[int, dict] = {}          # window id -> {"pid", "x", "y", "w", "h", "label"}
         self.last_observation: dict | None = None
@@ -348,10 +389,17 @@ class IPhoneMirrorSession:
         self.model_calls = 0
         self.locate_calls = 0
         self._icon_cache: dict[str, tuple[bytes, tuple]] = {}   # app name -> (home picture, point)
+        self._spotlight_works: bool | None = None              # None: not tried yet; False: skip it
 
     @property
     def typing_enabled(self) -> bool:
         return bool(self.allow_phone_typing)
+
+    def _ocr(self, png: bytes) -> list[dict]:
+        if self.ocr_fn is not None:
+            return self.ocr_fn(png)
+        from . import mac_ocr as OCR
+        return OCR.ocr_items(png)
 
     # ---------- ownership ----------
     def discover(self) -> dict[int, dict]:
@@ -393,6 +441,10 @@ class IPhoneMirrorSession:
         obs = dict(obs)
         obs["elements"] = {r: l for r, l in (obs.get("elements") or {}).items() if not phone_app_forbidden(l)}
         obs["picture"] = True
+        state = phone_screen_state(obs.get("text"))
+        obs["state"] = state
+        if state != "ok":
+            obs["text"] = ((obs.get("text") or "").strip() + " " + PHONE_SCREEN_NOTES[state]).strip()
         self.last_observation = obs
         return obs
 
@@ -452,6 +504,12 @@ class IPhoneMirrorSession:
             raise RuntimeError(f"refused: scroll on the phone only goes up or down, not {direction!r}")
         w = self._owned_target()
         cx = w["w"] / 2.0
+        hs = getattr(self.backend, "hardware_scroll", None)
+        if hs is not None:
+            # a wheel scroll is what iPhone Mirroring turns into a touch scroll; a drag does not scroll
+            hs(int(w["pid"]), w["x"] + cx, w["y"] + w["h"] * 0.5, -240 if d == "down" else 240,
+               frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+            return
         lo, hi = w["h"] * 0.28, w["h"] * 0.72
         if d == "down":
             self.swipe(cx, hi, cx, lo)
@@ -538,7 +596,21 @@ class IPhoneMirrorSession:
 
     def _locate_icon(self, png: bytes, target: str) -> tuple[float, float, float, float] | None:
         """Where the named app icon is on this Home Screen picture, in PNG pixels:
-        (x, y, picture_width, picture_height), or None."""
+        (x, y, picture_width, picture_height), or None. Local OCR reads the label under the icon
+        first (no model call); only when it cannot decide is one picture call sent to Nexus with a
+        4 second deadline."""
+        from . import mac_ocr as OCR
+        size = _png_size(png)
+        if size is None:
+            return None
+        try:
+            it = OCR.find_text(self._ocr(png), target)
+            if it is not None:
+                cx = float(it["x"]) + float(it["w"]) / 2.0
+                cy = float(it["y"]) - 3.0 * float(it["h"])     # the icon sits right above its label
+                return cx, cy, float(size[0]), float(size[1])
+        except Exception:  # noqa: BLE001 - a failed local read falls through to the picture call
+            pass
         self.locate_calls += 1
         try:
             if self.locate_fn is not None:
@@ -547,27 +619,45 @@ class IPhoneMirrorSession:
                     return None
                 if len(got) >= 4:
                     return float(got[0]), float(got[1]), float(got[2]), float(got[3])
-                size = _png_size(png) or (1, 1)
                 return float(got[0]), float(got[1]), float(size[0]), float(size[1])
             if self.router is None:
                 return None
-            from .screenshot import point_px
-            ans = locate_phone_icon(self.router, png, f'the app icon labeled "{target}" on the Home Screen',
-                                    task_id="phone open", deadline_s=20.0, racers=4)
-            size = _png_size(png)
-            if size is None:
-                return None
+            from .screenshot import locate, point_px
+            ans = locate(self.router, png, f'the app icon labeled "{target}" on the Home Screen',
+                         task_id="phone open", deadline_s=4.0)
             pt = point_px(ans or {"not_found": True}, size)
             return (float(pt[0]), float(pt[1]), float(size[0]), float(size[1])) if pt else None
         except Exception:  # noqa: BLE001 - an unreadable locate is "not found here"
             return None
 
-    def _open_app(self, name: str) -> None:
-        """Open an app by name: press home, find its icon in the picture on the Home Screen pages
-        (swiping left for the next page), and tap it. If the icon is not found, fall back to the
-        phone's Spotlight (Command-3), the name typed key by key, Return. Refused before any key
-        or tap is sent for forbidden, too-long or malformed names."""
+    def _spotlight_open(self, name: str, w: dict) -> bool:
+        """The phone's own search: Command-3 (Spotlight), the app name typed key by key, Return.
+        Returns True only when the local text read of the screen then shows the app is open."""
         from .mac_ax import text_key
+        if not chord_allowed("cmd+3", "iphone") or not chord_allowed("return", "iphone"):
+            return False
+        keys = []
+        for ch in name:
+            tk = text_key(ch)
+            if tk is None:
+                return False
+            keys.append(tk)
+        self._press("cmd+3")
+        time.sleep(0.25)
+        for kc, flags in keys:
+            self._send_key(kc, flags)
+            time.sleep(0.02)
+        self._press("return")
+        time.sleep(0.35)
+        png = self._settle(1.0)
+        return png is not None and phone_app_proof(name, self._ocr(png))
+
+    def _open_app(self, name: str) -> None:
+        """Open an app by name and prove it with the local text read. First the phone's own search
+        (Command-3, the name, Return); if the screen does not show the app, press home, find the
+        app's label with local OCR (one 4 s Nexus picture call only if OCR cannot decide) and tap
+        the icon above it, swiping left through the Home Screen pages. Refused before any key or
+        tap is sent for forbidden, too-long or malformed names."""
         reason = phone_open_refusal(name)
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
@@ -575,7 +665,14 @@ class IPhoneMirrorSession:
         if self.last_window not in self.owned:
             self.last_window = next(iter(self.owned), None)
         self._press("home")
-        time.sleep(0.45)
+        time.sleep(0.4)
+        if self._spotlight_works is not False:
+            if self._spotlight_open(name, w):
+                self._spotlight_works = True
+                return
+            self._spotlight_works = False          # the phone's search did nothing: use the icons
+            self._press("home")
+            time.sleep(0.4)
         png = self._settle()
         for page in range(4):
             if png is not None:
@@ -584,10 +681,7 @@ class IPhoneMirrorSession:
                 if cached is not None and same_screen(cached[0], png, 0.005):
                     pt = cached[1]                  # same Home Screen picture: no model call
                 else:
-                    for _ in range(2):              # one retry: a not_found can be a model slip
-                        pt = self._locate_icon(png, name)
-                        if pt is not None:
-                            break
+                    pt = self._locate_icon(png, name)
                     if pt is not None:
                         self._icon_cache[name] = (png, pt)
                 if pt is not None:
@@ -596,7 +690,9 @@ class IPhoneMirrorSession:
                     if not (0 <= x <= w["w"] and 0 <= y <= w["h"]):
                         raise RuntimeError("refused: the icon point is outside the iPhone Mirroring window")
                     self.click(x, y)
-                    return
+                    after = self._settle(1.5)
+                    if after is not None and phone_app_proof(name, self._ocr(after)):
+                        return
             if page < 3:
                 try:
                     self.swipe(w["w"] * 0.85, w["h"] * 0.55, w["w"] * 0.15, w["h"] * 0.55)
@@ -604,23 +700,7 @@ class IPhoneMirrorSession:
                     break
                 time.sleep(0.45)
                 png = self._settle()
-        # icon not found on the Home Screen pages: Spotlight search keys
-        if not chord_allowed("cmd+3", "iphone") or not chord_allowed("return", "iphone"):
-            raise RuntimeError("refused: phone chords are not allowed")
-        keys = []
-        for ch in name:
-            tk = text_key(ch)
-            if tk is None:
-                raise RuntimeError(f"refused: cannot type {ch!r} on the phone")
-            keys.append(tk)
-        self._press("home")
-        time.sleep(0.4)
-        self._press("cmd+3")
-        time.sleep(0.3)
-        for kc, flags in keys:
-            self._send_key(kc, flags)
-            time.sleep(0.02)
-        self._press("return")
+        raise RuntimeError(f"could not open {name!r}: its icon was not found on the Home Screen pages")
 
     def act(self, cmd: Command) -> None:
         v = cmd.verb

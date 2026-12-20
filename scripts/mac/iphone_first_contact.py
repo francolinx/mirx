@@ -150,26 +150,28 @@ def main() -> int:
             report(False, "five approved taps on a harmless target", "not approved")
         else:
             hits, times, last_err = 0, [], ""
-            pt, relocate = point, False
             for _ in range(5):
                 try:
-                    session.act(I.Command("press", "home", None, "press home"))
-                    time.sleep(0.55)
-                    home_now = capture()
-                    prev = home_now
-                    for _ in range(6):              # wait for the Home Screen animation to settle
-                        time.sleep(0.12)
-                        cur = capture()
-                        if cur is not None and prev is not None and not changed(prev, cur):
-                            home_now = cur
-                            break
-                        prev = cur if cur is not None else prev
-                    home_now = home_now or capture()
-                    if relocate:                    # only ask the model again after a missed tap
-                        found = _locate_target(home_now, args.target)
-                        if found:
-                            pt = (found[0] * frame[2] / found[2], found[1] * frame[3] / found[3])
-                        relocate = False
+                    pt = None
+                    for _attempt in range(2):
+                        session.act(I.Command("press", "home", None, "press home"))
+                        time.sleep(0.5)
+                        home_now = capture()
+                        prev = home_now
+                        for _ in range(6):          # wait for the Home Screen animation to settle
+                            time.sleep(0.12)
+                            cur = capture()
+                            if cur is not None and prev is not None and not changed(prev, cur):
+                                home_now = cur
+                                break
+                            prev = cur if cur is not None else prev
+                        home_now = home_now or capture()
+                        pt = _point_on_picture(home_now, args.target, frame)
+                        if pt is not None:
+                            break                   # only tap when the label is on the screen now
+                    if pt is None:
+                        last_err = f"{args.target!r} label not on the Home Screen; tap skipped"
+                        continue
                     before = capture()
                     t0 = time.perf_counter()
                     session.click(pt[0], pt[1])                 # hardware-level click
@@ -183,11 +185,8 @@ def main() -> int:
                     if changed_ok:
                         hits += 1
                         times.append((time.perf_counter() - t0) * 1000)
-                    else:
-                        relocate = True
                 except RuntimeError as exc:
                     last_err = str(exc)
-                    relocate = True
             detail = f"{hits}/5 landed" + (f", median {sorted(times)[len(times) // 2]:.0f} ms" if times else "")
             if last_err:
                 detail += f"; last error: {last_err}"
@@ -230,11 +229,20 @@ def main() -> int:
     # 5a. one approved swipe (scroll down, the hardware drag from the lower to the upper middle of
     #     the window) moves the list on that app's screen
     try:
+        time.sleep(0.8)                         # let the freshly opened app finish drawing
         before = capture()
+        prev = before
+        for _ in range(8):
+            time.sleep(0.1)
+            cur = capture()
+            if cur is not None and prev is not None and not changed(prev, cur):
+                before = cur
+                break
+            prev = cur or prev
         t0 = time.perf_counter()
         session.act(I.Command("scroll", "down", None, "scroll down"))
         moved = False
-        while time.perf_counter() - t0 < 1.5:
+        while time.perf_counter() - t0 < 2.5:
             time.sleep(0.05)
             after = capture()
             if after is not None and before is not None and changed(before, after):
@@ -286,6 +294,24 @@ def main() -> int:
     return 0 if ok_all else 1
 
 
+def _point_on_picture(png, target, frame):
+    """Window-relative point of the target app icon on THIS picture, read by local OCR (no model
+    call): the label centre x and the icon just above it. None when the label is not there."""
+    try:
+        from mirx.agents import mac_ocr as OCR
+        it = OCR.find_text(OCR.ocr_items(png), target)
+        if it is None:
+            return None
+        cx = float(it["x"]) + float(it["w"]) / 2.0
+        cy = float(it["y"]) - 3.0 * float(it["h"])
+        from io import BytesIO
+        from PIL import Image
+        w, h = Image.open(BytesIO(png)).size
+        return cx * frame[2] / w, cy * frame[3] / h
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _scale():
     try:
         import AppKit
@@ -310,15 +336,21 @@ def _router():
 
 def _locate_target(png: bytes, target: str):
     """Point (PNG pixels + picture size) of the target app icon on the Home Screen picture.
-    Uses Nexus auto (screenshot.locate, with its crop retry) only to pick the harmless tap point."""
+    Local OCR reads the label under the icon first (no model call); only when it cannot decide is
+    one picture call sent to Nexus with a 4 second deadline."""
     try:
         from io import BytesIO
         from PIL import Image
-        from mirx.agents import screenshot as S
-        from mirx.agents import mac_iphone as I
+        from mirx.agents import mac_ocr as OCR
         size = Image.open(BytesIO(png)).size
-        ans = I.locate_phone_icon(_router(), png, f'the app icon labeled "{target}" on the Home Screen',
-                                  task_id="iphone_first_contact", deadline_s=20.0, racers=4)
+        it = OCR.find_text(OCR.ocr_items(png), target)
+        if it is not None:
+            cx = float(it["x"]) + float(it["w"]) / 2.0
+            cy = float(it["y"]) - 3.0 * float(it["h"])       # the icon sits right above its label
+            return cx, cy, float(size[0]), float(size[1])
+        from mirx.agents import screenshot as S
+        ans = S.locate(_router(), png, f'the app icon labeled "{target}" on the Home Screen',
+                       task_id="iphone_first_contact", deadline_s=4.0)
         pt = S.point_px(ans or {"not_found": True}, size)
         if pt is None:
             return None
