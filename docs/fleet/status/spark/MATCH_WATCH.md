@@ -201,3 +201,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 05:41 — S-43: his 10 replays download+parse job started in background (scripts/linux/franco_replays_run.py, pid in runs/dota/replays/franco_run.pid, log franco_run.log).
 
 - 2026-12-20 05:46 — S-43 job progress: 10/10 of his replays parsed.
+
+- 2026-12-20 05:46 — S-43: all 10 of his replays parsed; docs/DOTA_FRANCO_DEATHS.md lists 10 Morphling deaths across the 10 games (seconds after the horn, tick, killer).
