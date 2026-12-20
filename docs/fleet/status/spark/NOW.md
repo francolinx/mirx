@@ -1,5 +1,5 @@
-Time: 08:42
-Doing: S-56 cards final pass done (hp-gain arithmetic, Waveform line from cast data, merged sources, patterns + closing cards, sample timeline/card text committed); replay clips wait on approval for bringing the Dota window forward and playing the replays in the Watch tab; hands off, no matches, no settings changes
+Time: 08:46
+Doing: S-56 cards final pass done; replay clips wait on approval for bringing the Dota window forward and playing the replays in the Watch tab; hands off, no matches, no settings changes
 On screen: Dota window left alone
 Last result: no new note beyond S-56
 Stuck: no
