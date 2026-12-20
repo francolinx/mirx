@@ -167,3 +167,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 12:05 share/Temu screens handled in handle_non_run (kill_and_relaunch; never taps share). 5 clean runs: 952583e6d9 16.1 s 658; 1e873a10c0 11.5 s 421; 3884347fcf 4.7 s 169; fe5f5439af 6.4 s 227; f02d3a8b2c 12.5 s 487. Median 11.5 s (n=5). Rolls 0/0.
 - 12:20 6-run set (M-39 + longer down drag): 4.7, 6.4, 6.9, 11.5, 12.5, 16.1 s -> median 9.2 s; extra 8.3 s 267 and 11.1 s 439. Rolls 0/0 (no high barrier acted on in 8 runs).
 - 12:30 decide gates of the last 8 runs: all barrier actions were up ("chevrons up/bar (height rule)"); no roll-under barrier appeared, so the longer down drag is untested. Most actions are side moves for trains.
+- 12:40 second 6-run set (same code): e2178ef784 10.8 s 410; 09421ea2a1 8.0 s 296; 343128f265 6.9 s 214; c2d6e2639b 6.0 s 196; 2325124041 9.6 s 370; e14b82810a 7.0 s 206. Median 7.5 s (set 1 9.2 s). Rolls 0/0 in 12 runs.
