@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: see git log (machine/spark 325468c at 18:13 EST: merged origin/main d2ea290 H17-H19; hub owns P6 points 3/4/5/6/7 on main; Spark keeps S-P2, S-P9, S-P10 kit, Linux focus retry, bridge max_tokens 8000)
+last_commit: see git log (machine/spark 35771a2 at 19:43 EST, tree clean; 20 loop cycles since the merge, all 0 fallbacks, 451/451 answered)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 486 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 19:25 EST, final tree: merged main d2ea290 + item-coach affordable fix + Linux X11 focus fix + dota_clips folder fallback)
