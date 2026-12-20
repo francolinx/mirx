@@ -1,6 +1,6 @@
-Time: 00:09
-Doing: M-07 getting the Subway Surfers runner to jump; checking why the game is frozen at the crash frame
-On screen: Subway Surfers crashed on a red/white barrier, score 000111, coins 0, no button visible; frozen since 00:04
-Last result: worked: a real mouse drag up (180 pt / 7 dragged events / 70 ms) made the runner jump over a barrier (score 44 -> 66 -> 111); failed: game now frozen after the next crash
-Stuck: the crash frame stays on screen and drags do nothing on it (3 drags since the crash); next try: tap the screen to reach the Game Over screen and restart, then re-test the jump early
+Time: 00:14
+Doing: M-07 jump confirmed on a fresh Subway Surfers run; next: local reflex loop and GAME_BENCH rows
+On screen: Subway Surfers running, score 000043, coins 0, x1; runner jumped (airborne, y 801 -> 505 in the picture) on a real mouse drag up
+Last result: worked: drag up (212,700 -> 212,520, 7 dragged events, 10 ms steps, 15 ms holds, send 120 ms) jumped; left/right/down drags change lane and roll; first run ended at score 111 (Game Over screen read "New High Score! 111")
+Stuck: no; found the crash frame was not the end: pause icon -> QUIT -> Leave -> Game Over -> Tap to continue -> PLAY restarts a run
 Need: nothing

@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 00:10 | Working on: M-07 jump; NOW.md reporting every 5 min | Needs Franco: nothing
+Last cycle: 00:15 | Working on: M-07 local play loop | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -63,3 +63,4 @@ Last cycle: 00:10 | Working on: M-07 jump; NOW.md reporting every 5 min | Needs 
 - 00:02 M-07: picture delay: the first changed frame arrived 44.8 ms after the drag started (scene moves every frame; the jump itself was checked from the runner's position in the pictures). Next: measure the shorter drag (100 pt / 40 ms) and down / left / right, then the local play loop.
 - 00:03 M-07 gesture measurements on the live game (real mouse drags at the HID tap): left drag 300->120 moved the runner 239->116 (lane change); right drag 120->300 moved 201->255; down drag 300->480 moved the runner lower (roll); up drag 180 pt in ~70 ms (7 dragged events, 15 ms holds, send 127 ms) jumped the barrier (frames `m07_ry_mid/after`), while a 100 pt / 40 ms drag (send 80.5 ms) sent at close range ended in a crash (inconclusive: too short or too late). Score reached 111 before a crash into a barrier; the crash frame stays on screen for a while (`m07_j2_end.png`).
 - 00:09 ACK M-08: `docs/fleet/status/mac/NOW.md` written and pushed (six lines); stuck rule: the game froze on the crash frame after the first jump run and drags on it do nothing (3 in a row) -> stop dragging on the crash frame, tap the screen to reach Game Over and restart, then test the jump early in a fresh run. Product watchdog: to build next (same outcome 3x in a row -> stop, model gets trace + picture, black box line).
+- 00:13 M-07: the crash frame is not the end of the run: pause icon (44,135) -> QUIT (118,848) -> Leave (131,548) -> Game Over screen "New High Score! 111" -> Tap to continue (212,856) -> main menu PLAY (332,852). Fresh run: real mouse drag up at (212,700)->(212,520) made the runner jump (runner y 801 -> 505 in the picture, frame `m07_p2_jump_2.png`), score 43 and counting. First run score 111, coins 0.
