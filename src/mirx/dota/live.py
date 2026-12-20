@@ -219,6 +219,8 @@ class LiveMatch:
         self.watchdog: dict | None = None
         # S-13 stuck rule: three repeats of the same action with no movement -> fast path stops,
         # the model gets the trace and a picture and says what to try instead
+        self._screen_cache: tuple[float, dict | None] = (0.0, None)
+        self._creep_prev: list[tuple] = []          # (side, x, y, health, clock) for the dps read
         self._repeat: dict = {"sig": None, "n": 0, "pos": None}
         self._repeat_pause_until = 0.0
         self.repeats: list[dict] = []
@@ -421,6 +423,12 @@ class LiveMatch:
                         seen = True
                     elif p["kind"] == "skill" and levels.get(p.get("ability"), 0) > p.get("before", 0):
                         seen = True
+                    elif p["kind"] == "last_hit" and int(((post.get("player") or {}).get("last_hits")) or 0) > p.get("before", 0):
+                        seen = True
+                        p["action"]["hit"] = True
+                    elif p["kind"] == "deny" and int(((post.get("player") or {}).get("denies")) or 0) > p.get("before", 0):
+                        seen = True
+                        p["action"]["hit"] = True
                     if seen:
                         p["action"]["ms_to_seen"] = int((now - p["sent_at"]) * 1000)
                         self._hands_pending.remove(p)
@@ -470,7 +478,11 @@ class LiveMatch:
             rows_now = self._fill_own_from_post(self.team or [], post)
         with self.lock:
             towers_now = list(self.towers)
-        actions = self.hands.step(post, feed, rows=rows_now, towers=towers_now)
+        feed_ann = None
+        if feed is not None:
+            feed_ann = dict(feed)
+            feed_ann["creeps"] = self._annotate_dps(feed)
+        actions = self.hands.step(post, feed_ann, rows=rows_now, towers=towers_now)
         if not actions:
             return
         a0 = actions[0]
@@ -526,6 +538,37 @@ class LiveMatch:
                         rec["reason"] = f"{type(exc).__name__}: {exc}"
                 else:
                     rec["reason"] = "no sender attached"
+            elif a.get("kind") in ("click_creep", "deny_creep"):
+                sm = self._screen_map()
+                hx, hy = (feed or {}).get("hero", {}).get("x"), (feed or {}).get("hero", {}).get("y")
+                if sm is None or hx is None or hy is None:
+                    rec.update({"wx": a.get("wx"), "wy": a.get("wy"),
+                                "reason": "no near-hero screen calibration yet"})
+                elif self.hands_sender is not None:
+                    try:
+                        aff = sm["affine"]
+                        dx, dy = a["wx"] - hx, a["wy"] - hy
+                        px = int(round(aff[0] * dx + aff[1] * dy + aff[2]))
+                        py = int(round(aff[3] * dx + aff[4] * dy + aff[5]))
+                        rec.update({"px": px, "py": py, "wx": a.get("wx"), "wy": a.get("wy"),
+                                    "health": a.get("health"), "pred": a.get("pred")})
+                        if a["kind"] == "click_creep":
+                            events = [{"move": [px, py]}, {"wait_ms": 60}, {"click": [px, py], "button": 3}]
+                        else:
+                            events = [{"move": [px, py]}, {"wait_ms": 60}, {"key": "a"}, {"wait_ms": 60},
+                                      {"click": [px, py], "button": 1}]
+                        n = self.hands_sender(events)
+                        rec["sent"] = bool(n)
+                        rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
+                        if rec["sent"]:
+                            pl = post.get("player") or {}
+                            before = int((pl.get("last_hits") if a["kind"] == "click_creep" else pl.get("denies")) or 0)
+                            self._hands_pending.append({"kind": ("last_hit" if a["kind"] == "click_creep" else "deny"),
+                                                        "before": before, "sent_at": time.time(), "action": rec})
+                    except Exception as exc:  # noqa: BLE001
+                        rec["reason"] = f"{type(exc).__name__}: {exc}"
+                else:
+                    rec["reason"] = "no sender attached"
             elif a.get("kind") in ("world", "walk", "attack_move"):
                 mm = self._minimap_map()
                 if mm is None:
@@ -577,6 +620,44 @@ class LiveMatch:
                               why=f"hands {rec['kind']}", front_ok=rec.get("reason") is None,
                               sent=bool(rec.get("sent")), trigger=str(rec.get("trigger_clock")),
                               ms_to_sent=rec.get("ms_to_sent"), ms_to_seen=rec.get("ms_to_seen"))
+
+    def _screen_map(self) -> dict | None:
+        """Near-hero world-offset -> screen affine for this window size (hands_calibration.json)."""
+        now = time.time()
+        if now - self._screen_cache[0] < 5.0:
+            return self._screen_cache[1]
+        sm = None
+        try:
+            if self.calibration_path.exists():
+                data = json.loads(self.calibration_path.read_text(encoding="utf-8"))
+                sm = (data.get(self.window_key) or {}).get("screen")
+        except Exception:  # noqa: BLE001
+            sm = None
+        self._screen_cache = (now, sm)
+        return sm
+
+    def _annotate_dps(self, feed: dict) -> list[dict]:
+        """Attach dps (health lost per second, from the last 10 Hz feed sample) to each creep."""
+        clock = float(feed.get("clock") or 0)
+        out = []
+        prev = self._creep_prev
+        new_prev = []
+        for c in feed.get("creeps") or []:
+            d = dict(c)
+            dps = 0.0
+            for (side, x, y, hp, pc) in prev:
+                if side != c.get("side"):
+                    continue
+                if ((x - c["x"]) ** 2 + (y - c["y"]) ** 2) ** 0.5 <= 90:
+                    dt = clock - pc
+                    if 0.03 <= dt <= 1.0 and hp >= c["health"]:
+                        dps = max(0.0, (hp - c["health"]) / dt)
+                    break
+            d["dps"] = round(dps, 1)
+            new_prev.append((c.get("side"), c["x"], c["y"], c["health"], clock))
+            out.append(d)
+        self._creep_prev = new_prev
+        return out
 
     def _minimap_map(self) -> dict | None:
         """world -> minimap pixel fit for this window size (runs/dota/hands_calibration.json)."""
@@ -771,6 +852,7 @@ class LiveMatch:
                     "feed_fresh": self._feed_fresh(), "skipped_not_fresh": self._hands_skipped,
                     "stuck": self.hands.stuck, "rescues": list(self.rescues),
                     "watchdog": self.watchdog, "minimap": self._minimap_map() is not None,
+                    "screen": self._screen_map() is not None,
                     "blackbox_run": (self.box.run_id if self.box is not None else None)}
 
     def _save_first_post(self, post: dict) -> None:

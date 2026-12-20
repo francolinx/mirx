@@ -128,7 +128,8 @@ def test_reopening_a_run_mid_match_keeps_the_chain_valid(tmp_path):
 def test_world_actions_become_minimap_clicks_and_the_watchdog_fires(tmp_path):
     import json as _json
     cal = tmp_path / "hands_calibration.json"
-    cal.write_text(_json.dumps({"1600x900": {"minimap": {"ax": 0.0137, "bx": 112.0, "ay": -0.0137, "by": 112.0}}}))
+    cal.write_text(_json.dumps({"1600x900": {"minimap": {"ax": 0.0137, "bx": 112.0, "ay": -0.0137, "by": 112.0},
+                        "screen": {"affine": [0.5, 0.0, 800.0, 0.0, -0.5, 380.0], "hero_center": [800.0, 380.0]}}}))
     sent = []
     led = Ledger(tmp_path / "l.jsonl", machine="test")
     live = LiveMatch(None, led, root=tmp_path, reviewer=lambda w, f: {"accepted": True, "review": None},
@@ -148,12 +149,13 @@ def test_world_actions_become_minimap_clicks_and_the_watchdog_fires(tmp_path):
     end = time.time() + 2
     while time.time() < end and not any(any(e.get("move") for e in ev or []) for ev in sent):
         time.sleep(0.02)
-    moves = [ev for ev in sent if any(e.get("move") for e in ev)]
-    assert moves, sent
-    ev = moves[0]
-    assert ev[0]["move"] == [116, 112] and any(e.get("click") == [116, 112] and e.get("button") in (1, 3) for e in ev)
-    assert any(e.get("wait_ms") == 250 for e in ev)       # pointer settles on the minimap before the click
-    assert any(e.get("key") == "a" for e in ev)            # attack-move at the wave
+    clicks = [ev for ev in sent if any(e.get("move") for e in ev)]
+    assert clicks, sent
+    ev = clicks[0]
+    # click_creep on the creep at world (300, 0) relative to the hero at (0, 0): 800+0.5*300, 380
+    assert ev[0]["move"] == [950, 380] and any(e.get("click") == [950, 380] and e.get("button") == 3 for e in ev)
+    assert any(e.get("wait_ms") == 60 for e in ev)        # pointer settles on the creep before the click
+    assert not any(e.get("key") == "a" for e in ev)       # last hit is a right-click, not an attack-move
     # the watchdog: hero still for 60 s outside the fountain
     live._still_since = time.time() - 61
     live._last_hero_xy = (0, 0)
@@ -165,7 +167,8 @@ def test_world_actions_become_minimap_clicks_and_the_watchdog_fires(tmp_path):
 def test_three_same_actions_with_no_movement_stop_the_fast_path(tmp_path):
     import json as _json
     cal = tmp_path / "cal.json"
-    cal.write_text(_json.dumps({"1600x900": {"minimap": {"ax": 0.0137, "bx": 112.0, "ay": -0.0137, "by": 112.0}}}))
+    cal.write_text(_json.dumps({"1600x900": {"minimap": {"ax": 0.0137, "bx": 112.0, "ay": -0.0137, "by": 112.0},
+                        "screen": {"affine": [0.5, 0.0, 800.0, 0.0, -0.5, 380.0], "hero_center": [800.0, 380.0]}}}))
     sent = []
     led = Ledger(tmp_path / "l.jsonl", machine="test")
     live = LiveMatch(None, led, root=tmp_path, reviewer=lambda w, f: {"accepted": True, "review": None},
@@ -186,5 +189,5 @@ def test_three_same_actions_with_no_movement_stop_the_fast_path(tmp_path):
     end = time.time() + 3
     while time.time() < end and len(sent) < 3:
         time.sleep(0.02)
-    assert len(live.repeats) == 1 and live.repeats[0]["sig"].startswith("attack_move")
+    assert len(live.repeats) == 1 and live.repeats[0]["sig"].startswith("click_creep")
     assert live.hands_status()["mode"] == "full"

@@ -175,6 +175,7 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
     rng = h.get("attack_range") or 500
     creeps = feed.get("creeps") or []
     enemies = [c for c in creeps if c.get("side") == "enemy"]
+    allies = [c for c in creeps if c.get("side") == "ally"]
     fx, fy = FOUNTAIN.get(side, FOUNTAIN["radiant"])
 
     def away(dist: float) -> dict:
@@ -199,27 +200,52 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
     if state.get("was_low"):
         return []
 
-    # last hit: an enemy creep the game says one hit kills, inside reach, off cooldown
-    killable = [c for c in enemies if c.get("kill_now") and
-                _dist(hx, hy, c["x"], c["y"]) <= rng + REACH_MARGIN]
+    # S-19 lead: fire when the creep's health is at or under my damage plus what it is losing
+    # over the swing (attack point + distance / projectile speed)
+    dmg = h.get("attack_damage") or 50
+    ap = h.get("attack_point") or 0.3
+    proj = h.get("projectile_speed") or 900
+
+    def impact_time(c):
+        return ap + _dist(hx, hy, c["x"], c["y"]) / max(1.0, proj)
+
+    def lead_ok(c):
+        dps = max(0.0, float(c.get("dps") or 0.0))
+        return c["health"] <= dmg + dps * impact_time(c)
+
+    # last hit: the creep the lead rule says my hit lands on, inside reach, off cooldown
+    killable = [c for c in enemies if lead_ok(c) and _dist(hx, hy, c["x"], c["y"]) <= rng + REACH_MARGIN]
     if killable:
         target = min(killable, key=lambda c: c["health"])
         last = state.get("last_click_clock")
         if last is not None and clock - last < ATTACK_COOLDOWN:
             return []
         state["last_click_clock"] = clock
-        # attack-move at the creep: swings with auto attack off; on the minimap path this is the
-        # front of our wave (the exact last-hit click needs the near-hero screen map)
-        return [{"kind": "attack_move", "wx": target["x"], "wy": target["y"]}]
+        return [{"kind": "click_creep", "wx": target["x"], "wy": target["y"],
+                 "health": target["health"], "pred": round(target["health"] - float(target.get("dps") or 0) * impact_time(target), 1)}]
 
-    # nothing to hit: if no enemy creep is within reach, step toward our wave's front (nearest
-    # enemy creep) when it is still ahead of our tower; otherwise hold position
-    if enemies and not state.get("stepped"):
-        nearest = min(enemies, key=lambda c: _dist(hx, hy, c["x"], c["y"]))
-        d = _dist(hx, hy, nearest["x"], nearest["y"])
-        if d > rng + 400:
-            state["stepped"] = True
-            return [{"kind": "attack_move", "wx": nearest["x"], "wy": nearest["y"]}]
+    # denies (S-20): our creep under half health that my hit would kill; an enemy last hit wins
+    deniable = [c for c in allies if c.get("max_health") and c["health"] < 0.5 * c["max_health"]
+                and lead_ok(c) and _dist(hx, hy, c["x"], c["y"]) <= rng + REACH_MARGIN]
+    if deniable:
+        target = min(deniable, key=lambda c: c["health"])
+        last = state.get("last_deny_clock")
+        if last is not None and clock - last < ATTACK_COOLDOWN:
+            return []
+        state["last_deny_clock"] = clock
+        return [{"kind": "deny_creep", "wx": target["x"], "wy": target["y"],
+                 "health": target["health"], "pred": round(target["health"] - float(target.get("dps") or 0) * impact_time(target), 1)}]
+
+    # stand right (S-19 point 4): no attack-move; stay inside range of the lowest enemy creep,
+    # walk toward it when it is out of reach, otherwise hold position and wait for the lead
+    if enemies:
+        low = min(enemies, key=lambda c: c["health"])
+        if _dist(hx, hy, low["x"], low["y"]) > rng + 150:
+            lastw = state.get("last_walk_clock")
+            if lastw is None or clock - lastw >= 3.0:
+                state["last_walk_clock"] = clock
+                return [{"kind": "walk", "wx": low["x"], "wy": low["y"]}]
+        return []
     if not enemies:
         state["stepped"] = False
         # no creep in reach: walk toward the mid lane (0,0) when he is far from it (at most every 8 s)

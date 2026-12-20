@@ -71,7 +71,7 @@ def test_lane_clicks_a_creep_the_game_says_dies_to_one_hit():
     feed = _feed(100, creeps=[{"side": "enemy", "x": 300, "y": 0, "health": 40, "kill_now": True},
                               {"side": "enemy", "x": 350, "y": 0, "health": 200, "kill_now": False}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
-    assert acts == [{"kind": "attack_move", "wx": 300, "wy": 0}]
+    assert acts == [{"kind": "click_creep", "wx": 300, "wy": 0, "health": 40, "pred": 40.0}]
     # attack cooldown: the same creep is not clicked again 0.2 s later
     assert H.lane_actions(_post(), _feed(100.2, creeps=feed["creeps"]), "radiant", st) == []
     # after the cooldown it can be clicked again if it still has kill_now
@@ -82,7 +82,7 @@ def test_lane_ignores_a_kill_now_creep_out_of_reach():
     st = {}
     feed = _feed(100, creeps=[{"side": "enemy", "x": 1200, "y": 0, "health": 40, "kill_now": True}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
-    assert all(a["kind"] == "attack_move" for a in acts)   # attack-moves toward the wave
+    assert all(a["kind"] == "walk" for a in acts)   # walks toward the wave, no attack-move
     assert acts and acts[0]["wx"] == 1200
 
 
@@ -97,7 +97,8 @@ def test_lane_steps_back_when_hurt_toward_our_base():
     assert H.lane_actions(_post(), feed, "radiant", st) == []
     # healed: back in
     healed = _feed(110, hx=0, hy=0, hp=500, creeps=feed["creeps"])
-    assert H.lane_actions(_post(), healed, "radiant", st) == [{"kind": "attack_move", "wx": 200, "wy": 0}]
+    assert H.lane_actions(_post(), healed, "radiant", st) == [{"kind": "click_creep", "wx": 200, "wy": 0,
+                                                               "health": 40, "pred": 40.0}]
 
 
 def test_hands_mode_off_and_assist_do_not_move_or_click():
@@ -109,9 +110,9 @@ def test_hands_mode_off_and_assist_do_not_move_or_click():
     acts = h.step(_post(level=2, gold=600), feed)
     # assist: skills and items only, no lane click
     assert {"kind": "buy", "item": "item_boots", "name": "Boots of Speed"} in acts
-    assert not any(a["kind"] in ("world", "walk", "attack_move") for a in acts)
+    assert not any(a["kind"] in ("world", "walk", "attack_move", "click_creep") for a in acts)
     h2 = H.Hands(mode=H.MODE_FULL, bindings=BIND, skill_order=ORDER)
-    assert any(a["kind"] == "attack_move" for a in h2.step(_post(level=1), feed))
+    assert any(a["kind"] == "click_creep" for a in h2.step(_post(level=1), feed))
 
 
 def test_hands_spend_a_point_when_the_level_rises_and_never_while_dead():
@@ -248,5 +249,23 @@ def test_steps_out_of_an_enemy_tower_radius_without_our_wave():
                           towers=towers) == []
     # with our wave at the tower the same spot is fine: the last hit goes out
     with_wave = dict(feed, creeps=feed["creeps"] + [{"side": "ally", "x": 900, "y": 900, "health": 500}])
-    assert any(a["kind"] == "attack_move" for a in
+    assert any(a["kind"] == "click_creep" for a in
                H.lane_actions(_post(), with_wave, "radiant", {}, towers=towers))
+
+
+def test_denies_our_creep_under_half_health_when_the_lead_says_my_hit_kills():
+    feed = _feed(100, creeps=[{"side": "ally", "x": 200, "y": 0, "health": 55, "max_health": 550},
+                              {"side": "ally", "x": 250, "y": 0, "health": 300, "max_health": 550}])
+    acts = H.lane_actions(_post(), feed, "radiant", {})
+    assert acts == [{"kind": "deny_creep", "wx": 200, "wy": 0, "health": 55, "pred": 55.0}]
+
+
+def test_lead_fires_early_with_incoming_damage_per_second():
+    # creep at 80 health, taking 40 dps, impact in ~0.3 s: 60 + 40*0.3 = 72 < 80 -> wait;
+    # at 70 health 60 + 12 >= 70 -> click
+    st = {}
+    f1 = _feed(100, creeps=[{"side": "enemy", "x": 200, "y": 0, "health": 80, "dps": 40.0}])
+    assert H.lane_actions(_post(), f1, "radiant", st) == []
+    f2 = _feed(101, creeps=[{"side": "enemy", "x": 200, "y": 0, "health": 70, "dps": 40.0}])
+    acts = H.lane_actions(_post(), f2, "radiant", st)
+    assert acts and acts[0]["kind"] == "click_creep" and acts[0]["pred"] < 70
