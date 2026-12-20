@@ -169,3 +169,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:39 — Death-review pipeline run on all 5 public replay dumps; per-death timelines written to runs/dota/reviews/<match>_deaths.md.
 
 - 2026-12-20 04:44 — Death-review summary appended to docs/DOTA_MORPH_NOTES.md (deaths after the horn per public game, main damage sources, last hits before, the to-be habits).
+
+- 2026-12-20 04:49 — Cycle check: no new notes, .env still without DOTA_ACCOUNT_ID; waiting on approval per S-40.
