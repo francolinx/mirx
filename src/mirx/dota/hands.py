@@ -45,6 +45,7 @@ KILL_ABORT_HP = 0.30
 KILL_STR_HP = 0.40
 WAVEFORM_DMG = {1: 100, 2: 175, 3: 250, 4: 325}
 ADAPTIVE_DMG = {1: 70, 2: 140, 3: 210, 4: 280}
+ADAPTIVE_BASE = {1: 50, 2: 70, 3: 90, 4: 110}   # OpenDota constants: damage_base per level
 HARASS_COOLDOWN = 5.0
 # S-28 jungle (own side camps; never the enemy jungle before level 8)
 JUNGLE_CAMPS = {"radiant": [(-4000.0, -1500.0), (-3500.0, -2500.0), (-2500.0, -3500.0), (-1500.0, -4200.0)],
@@ -632,7 +633,19 @@ class Hands:
             if not threatened or (hp_frac >= KILL_STR_HP):
                 wf_lvl = levels.get("morphling_waveform", 0)
                 ad_lvl = levels.get("morphling_adaptive_strike_agi", 0)
-                burst = WAVEFORM_DMG.get(wf_lvl, 0) + ADAPTIVE_DMG.get(ad_lvl, 0) + 3 * (hero.get("attack_damage") or 60)
+                # S-36 step 2: burst from the ability numbers (docs/DOTA_MORPH_ABILITIES.md):
+                # Waveform + Adaptive Strike agility form (base 50/70/90/110 + agility * 0.5..2.5
+                # by level; agility taken from the post when present, else damage as a proxy) + 3 attacks
+                agi = hero.get("agility")
+                if not isinstance(agi, (int, float)):
+                    agi = max(0.0, (hero.get("attack_damage") or 60) - 15.0)
+                mult = {1: 1.0, 2: 1.5, 3: 2.0, 4: 2.5}.get(ad_lvl, 0.0)
+                adaptive = (ADAPTIVE_BASE.get(ad_lvl, 0) + float(agi) * mult) if ad_lvl > 0 else 0
+                burst = WAVEFORM_DMG.get(wf_lvl, 0) + adaptive + 3 * (hero.get("attack_damage") or 60)
+                mana = hero.get("mana")
+                mana_need = 115 + {1: 50, 2: 60, 3: 70, 4: 80}.get(ad_lvl, 50)
+                if isinstance(mana, (int, float)) and mana < mana_need:
+                    burst = 0.0                       # not enough mana for Waveform + Adaptive
                 keys = self.bindings.get("ability_keys") or {}
                 wkey, akey = keys.get("morphling_waveform"), keys.get("morphling_adaptive_strike_agi")
                 if wkey and akey and wf_lvl > 0:
