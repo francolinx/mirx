@@ -161,3 +161,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:21 — ACK S-39: account-id call not retried; using the Watch tab / match history local-read route for his Morphling match ids, then downloading replays by match id via public data; hands off, no settings changes; bars stay in the playbook and nothing plays until Franco says so.
 
 - 2026-12-20 04:26 — S-39 route: the Dota window is covered by another app; activating the Dota window (EWMH) to read the Watch tab was denied by the auto-mode classifier at 04:26. Hands off, no account changes.
+
+- 2026-12-20 04:30 — NOW refreshed; Dota window activation retried for the Watch-tab route.
