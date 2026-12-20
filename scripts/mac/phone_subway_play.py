@@ -680,6 +680,7 @@ def main() -> int:
         pending_swipe = None
         obs_track: dict[int, list] = {}
         last_unfreeze = 0.0
+        last_pos = None
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -784,6 +785,7 @@ def main() -> int:
             pos = runner_pos(png, im=im)
             if pos is not None:
                 runner_pos.last_x = pos[0]
+                last_pos = pos
             # M-24 Step 3: non-blocking confirmation. The drag went out on an earlier frame; the
             # runner state change is confirmed within 320 ms from the frames the loop already has.
             if pending_swipe is not None:
@@ -875,7 +877,8 @@ def main() -> int:
                     kind = "lane"
                     acts += 1
                     pending = {"kind": kind, "action": direction, "tries": 1, "landed": False,
-                               "outcome": "unknown", "score": score_ref[0], "y_swipe": None}
+                               "outcome": "unknown", "score": score_ref[0], "y_swipe": None,
+                               "lane": lane, "ttc": None}
                     obstacles.append(pending)
                     pending_swipe = {"direction": side, "tries": 1, "sent_at": time.time(), "before": pos,
                                      "why": f"early lane change {side} -> lane {sl}", "y_swipe": None,
@@ -908,7 +911,8 @@ def main() -> int:
                             drag(direction)
                             acts += 1
                             pending = {"kind": kind, "action": direction, "tries": 1, "landed": False,
-                                       "outcome": "unknown", "score": score_ref[0], "y_swipe": oy}
+                                       "outcome": "unknown", "score": score_ref[0], "y_swipe": oy,
+                                       "lane": lane, "ttc": None if ttc is None else round(ttc, 2)}
                             obstacles.append(pending)
                             pending_swipe = {"direction": direction, "tries": 1, "sent_at": time.time(), "before": pos,
                                              "why": why, "y_swipe": oy, "obstacle": pending}
@@ -963,6 +967,11 @@ def main() -> int:
               f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps ({fps_first:.1f} first 60, {fps_after:.1f} after)"
               f"{'' if clean else ' NOT CLEAN'}, {acts} actions, cleared {cleared}, hit {hit}, "
               f"rolls {rolls_worked}/{rolls_sent}, unfreezes {unfreezes}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
+        death = next((o for o in reversed(obstacles) if o.get("outcome") == "hit"), None)
+        if death is not None:
+            state = "air" if (last_pos is not None and last_pos[1] < 690) else "ground"
+            print(f"  death: {death['kind']} lane {death.get('lane')} ttc {death.get('ttc') if death.get('ttc') is not None else 'no swipe'} "
+                  f"confirmed {'yes' if death.get('landed') else 'no'} runner {state}", flush=True)
         print("  obstacles: " + ", ".join(
             f"{o['kind']}:{o['action']}x{o['tries']}{'' if o.get('landed') else '(no try registered)'}"
             f"@y{o.get('y_swipe')}->{o['outcome']}" for o in obstacles))
