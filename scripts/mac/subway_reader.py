@@ -331,3 +331,28 @@ def free_run(im, lane, from_y, W=425.0):
             break
         y -= 4
     return start - y
+
+
+def blocker_height(im, lane, bottom, W=425.0, max_h=260):
+    """M-51: how far up the blocker reaches in his lane, from its bottom edge to where track
+    (>= 45% ground) shows again. Returns the height in px (0 if the bottom row is already track)."""
+    px = im.load()
+    y = min(int(bottom), im.size[1] - 1)
+    top = y
+    for _ in range(0, max_h, 2):
+        if y <= SCAN_Y0:
+            break
+        x0, x1 = lane_bounds(lane, y, W)
+        if x1 - x0 < 4:
+            break
+        n = g = 0
+        for x in range(x0, x1, 2):
+            r, gg, b = px[x, y]
+            n += 1
+            if is_ground(r, gg, b):
+                g += 1
+        if n and g / n >= 0.45:
+            break
+        top = y
+        y -= 2
+    return max(0, min(int(bottom), im.size[1] - 1) - top)
