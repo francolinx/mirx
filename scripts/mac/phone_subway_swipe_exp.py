@@ -150,9 +150,37 @@ def main() -> int:
             return None
         return (sum(xs) / len(xs), sum(ys) / len(ys))
 
+    def kill_and_relaunch():
+        """Kill the game from the App Switcher and reopen it from the App Store page (OCR taps)."""
+        from mirx.commands import Command
+        release()
+        session.act(Command("press", "switcher", None, "press switcher"))
+        time.sleep(1.1)
+        session.swipe(W * 0.85, H * 0.53, W * 0.85, H * 0.15)
+        time.sleep(1.0)
+        release()
+        time.sleep(0.2)
+        for _ in range(4):
+            items = OCR.ocr_items(cap())
+            op = _find(items, r"^Open$")
+            if op is not None:
+                for _attempt in range(3):
+                    release()
+                    time.sleep(0.15)
+                    op = _find(OCR.ocr_items(cap()), r"^Open$")
+                    if op is None:
+                        break
+                    _tap_item(op, 3.5)
+                    if _find(OCR.ocr_items(cap()), r"^Open$") is None:
+                        break
+                break
+            session.click(W * 0.5, H * 0.43)
+            time.sleep(0.9)
+            release()
+
     def start_run():
         release()
-        for _ in range(16):
+        for _ in range(24):
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
             if hud_score(items) is not None:
@@ -173,6 +201,10 @@ def main() -> int:
                 if mx:
                     session.click(mx[0], mx[1])
                     time.sleep(0.9)
+                continue
+            if any(k in texts for k in ("open store", "install", "play now", "monopoly", "temu", "kingshot",
+                                        "magic sort", "60/60", "drag to move", "ad watched")):
+                kill_and_relaunch()
                 continue
             if "tap to continue" in texts or "high score" in texts:
                 cont = _find(items, r"tap to continue")
