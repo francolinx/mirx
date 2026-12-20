@@ -1,7 +1,7 @@
-Time: 10:19
-Doing: ACK S-65: clicked the up-arrow icon at (26,23) -> left the Phantom Assassin replay, now on its match summary page (Radiant Victory 41:47, WATCH REPLAY button); next: leave the summary to the dashboard/profile (try the same up-arrow icon at (26,23) or his avatar at the top), then History -> 9156174496 -> Download Replay -> Watch Replay; clips 0 of 8
-On screen: match summary page (Radiant Victory 41:47)
-Last result: worked: click (26,23) left the replay (screen changed to the match summary)
+Time: 10:22
+Doing: clicked (26,23) on the match summary page -> went back INTO the replay viewer (Back to Dashboard label top-left again, in-game view); the summary <-> replay toggle does not reach the dashboard; next: try Escape in the replay viewer, or the main-menu avatar/profile icon once on the dashboard, to reach his profile -> History -> 9156174496; clips 0 of 8
+On screen: replay viewer (in-game)
+Last result: failed: click (26,23) on summary returned to the replay
 Stuck: no
 Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8
 Need: nothing

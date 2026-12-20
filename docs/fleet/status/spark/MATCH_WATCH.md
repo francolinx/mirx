@@ -355,3 +355,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 10:12 — Click (150,65) on Back to Dashboard did not leave the replay viewer; next try Escape or the X at top-right of the replay controls.
 
 - 2026-12-20 10:19 — S-65: click (26,23) left the PA replay -> match summary page; next leave summary to dashboard/profile, History -> 9156174496.
+
+- 2026-12-20 10:22 — Click (26,23) on summary returned to the replay viewer; need another way to the dashboard/profile (Escape or avatar).
