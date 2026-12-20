@@ -32,6 +32,8 @@ def main() -> int:
     from mirx.agents import mac_ocr as OCR
     from mirx.commands import Command
 
+    from mirx.blackbox import Blackbox
+    bb = Blackbox("phone_rung3 " + args.apps, source="script", target="phone")
     backend = AX.PyObjCBackend()
     wins = I.owned_iphone_windows(backend.cg_windows(), backend.bundle_id)
     if not wins:
@@ -120,7 +122,9 @@ def main() -> int:
     if rows:
         print(f"Median s: {sorted(r[1] for r in rows)[len(rows) // 2]:.2f} | "
               f"Model calls: {sum(r[2] for r in rows)}")
+    bb.finish(bool(ok_all), "script run")
     print("Result: PASS" if ok_all else "Result: FAIL")
+    print(f"Run id: {bb.run_id}")
     return 0 if ok_all else 1
 
 

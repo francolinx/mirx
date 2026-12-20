@@ -48,6 +48,8 @@ def main() -> int:
         print(f"FAIL: imports ({exc})")
         return 2
 
+    from mirx.blackbox import Blackbox
+    bb = Blackbox(f"iphone_first_contact {args.target} {args.app}", source="script", target="phone")
     results = []
 
     def report(ok, name, detail=""):
@@ -290,7 +292,9 @@ def main() -> int:
     except Exception:  # noqa: BLE001
         pass
     ok_all = all(results)
+    bb.finish(bool(ok_all), "script run")
     print("Result: PASS" if ok_all else "Result: FAIL")
+    print(f"Run id: {bb.run_id}")
     return 0 if ok_all else 1
 
 
@@ -330,7 +334,10 @@ def _router():
         from mirx.ledger import Ledger
         from mirx.router import Router
         load_dotenv()
-        _ROUTER = Router(Ledger(ROOT / "runs" / "iphone_first_contact.jsonl", machine="mac"))
+        led = Ledger(ROOT / "runs" / "iphone_first_contact.jsonl", machine="mac")
+        from mirx import blackbox as _bb
+        _bb.attach_ledger(led)
+        _ROUTER = Router(led)
     return _ROUTER
 
 

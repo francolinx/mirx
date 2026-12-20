@@ -38,6 +38,8 @@ def main() -> int:
     from mirx.agents import mac_ocr as OCR
     from mirx.commands import Command
 
+    from mirx.blackbox import Blackbox
+    bb = Blackbox("phone_rung4 " + args.chore, source="script", target="phone")
     backend = AX.PyObjCBackend()
     wins = I.owned_iphone_windows(backend.cg_windows(), backend.bundle_id)
     if not wins:
@@ -300,7 +302,9 @@ def main() -> int:
         if hits < args.runs:
             ok_all = False
     home()
+    bb.finish(bool(ok_all), "script run")
     print("Result: PASS" if ok_all else "Result: FAIL")
+    print(f"Run id: {bb.run_id}")
     return 0 if ok_all else 1
 
 

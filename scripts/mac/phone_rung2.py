@@ -31,6 +31,8 @@ def main() -> int:
     from mirx.agents import mac_iphone as I
     from mirx.commands import Command
 
+    from mirx.blackbox import Blackbox
+    bb = Blackbox("phone_rung2", source="script", target="phone")
     results = []
     t_start = time.perf_counter()
 
@@ -88,6 +90,11 @@ def main() -> int:
 
     def press(name):
         session.act(Command("press", name, None, f"press {name}"))
+        if name == "home":
+            # cmd+1 from inside an app goes to the page its icon lives on; from any Home Screen
+            # page a second cmd+1 goes to the first page (and on page 1 it is a no-op)
+            time.sleep(0.2)
+            session.act(Command("press", "home", None, "press home"))
         return settle()
 
     # 1. the real shortcuts from the app's own View menu
@@ -138,7 +145,9 @@ def main() -> int:
     elapsed = time.perf_counter() - t_start
     print(f"Seconds: {elapsed:.1f} | Model calls: 0")
     ok_all = all(results)
+    bb.finish(bool(ok_all), "script run")
     print("Result: PASS" if ok_all else "Result: FAIL")
+    print(f"Run id: {bb.run_id}")
     return 0 if ok_all else 1
 
 

@@ -34,6 +34,7 @@ import struct
 import time
 
 from ..commands import Command
+from .. import blackbox as _bb
 from .frames import ChangeGate
 from .guards import chord_allowed
 
@@ -516,8 +517,11 @@ class IPhoneMirrorSession:
         else:
             # local text read first (Apple Vision, no model call): the screen is read on the Mac
             size = _png_size(png) or (int(self.owned[wid]["w"]), int(self.owned[wid]["h"]))
+            t_look = time.time()
             items = self._ocr(png)
             obs = phone_ocr_observation(items, size[0], size[1], allowed_apps=self.allowed_apps)
+            _bb.record("look", want="screen", how="local_text", found=bool(items),
+                       latency_ms=int((time.time() - t_look) * 1000), picture=None)
             if not items:
                 obs["text"] = "The mirrored phone picture shows no readable text."
         # phone apps that must never be touched are not offered as targets
@@ -606,8 +610,14 @@ class IPhoneMirrorSession:
         if hd is None:
             raise RuntimeError("refused: hardware drag is not available on this backend")
         pid = int(w["pid"])
-        hd(pid, w["x"] + x1, w["y"] + y1, w["x"] + x2, w["y"] + y2,
-           frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+        _bb.record_act("swipe", where=[[round(float(x1), 1), round(float(y1), 1)],
+                                       [round(float(x2), 1), round(float(y2), 1)]], sent=1)
+        try:
+            hd(pid, w["x"] + x1, w["y"] + y1, w["x"] + x2, w["y"] + y2,
+               frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+        except Exception as exc:
+            _bb.record("error", where="swipe", text=str(exc)[:200])
+            raise
 
     def _scroll(self, direction: str) -> None:
         """`scroll down` swipes the finger up (shows lower items); `scroll up` the reverse."""
@@ -619,8 +629,14 @@ class IPhoneMirrorSession:
         hs = getattr(self.backend, "hardware_scroll", None)
         if hs is not None:
             # a wheel scroll is what iPhone Mirroring turns into a touch scroll; a drag does not scroll
-            hs(int(w["pid"]), w["x"] + cx, w["y"] + w["h"] * 0.5, -240 if d == "down" else 240,
-               frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+            _bb.record_act("swipe", where=[round(cx, 1), round(w["h"] * 0.5, 1)], keys=[d], sent=1,
+                           why=f"scroll {d}")
+            try:
+                hs(int(w["pid"]), w["x"] + cx, w["y"] + w["h"] * 0.5, -240 if d == "down" else 240,
+                   frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+            except Exception as exc:
+                _bb.record("error", where="scroll", text=str(exc)[:200])
+                raise
             return
         lo, hi = w["h"] * 0.28, w["h"] * 0.72
         if d == "down":
@@ -640,13 +656,18 @@ class IPhoneMirrorSession:
         if not (0 <= x <= w["w"] and 0 <= y <= w["h"]):
             raise RuntimeError("refused: the point is outside the iPhone Mirroring window")
         pid = int(w["pid"])
+        _bb.record_act("tap", where=[round(float(x), 1), round(float(y), 1)], sent=1)
         hw = getattr(self.backend, "hardware_click", None)
-        if hw is not None:
-            # Part F1: iPhone Mirroring ignores clicks posted to its process; post at the HID tap
-            # after confirming the mirrored window is frontmost and the point is inside its frame.
-            hw(pid, w["x"] + x, w["y"] + y, frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
-        else:
-            self.backend.post_click(pid, w["x"] + x, w["y"] + y)
+        try:
+            if hw is not None:
+                # Part F1: iPhone Mirroring ignores clicks posted to its process; post at the HID tap
+                # after confirming the mirrored window is frontmost and the point is inside its frame.
+                hw(pid, w["x"] + x, w["y"] + y, frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+            else:
+                self.backend.post_click(pid, w["x"] + x, w["y"] + y)
+        except Exception as exc:
+            _bb.record("error", where="click", text=str(exc)[:200])
+            raise
 
     def _owned_target_wid(self) -> int | None:
         if not self.owned:
@@ -664,11 +685,16 @@ class IPhoneMirrorSession:
     def _send_key(self, keycode: int, flags: int = 0) -> None:
         w = self._owned_target()
         pid = int(w["pid"])
+        _bb.record_act("key", keys=[int(keycode), int(flags)], sent=1)
         hw = getattr(self.backend, "hardware_key", None)
-        if hw is not None:
-            hw(pid, keycode, flags, owned=True)
-        else:
-            self.backend.post_key(pid, keycode, flags)
+        try:
+            if hw is not None:
+                hw(pid, keycode, flags, owned=True)
+            else:
+                self.backend.post_key(pid, keycode, flags)
+        except Exception as exc:
+            _bb.record("error", where="key", text=str(exc)[:200])
+            raise
 
     def _press(self, keys: str) -> None:
         """`press home` (Command-1), `press switcher` (Command-2), `press back` (a swipe from the
@@ -696,7 +722,8 @@ class IPhoneMirrorSession:
         prev = self.capture_fn(int(wid))
         if prev is None:
             return None
-        end = time.time() + timeout
+        t0 = time.time()
+        end = t0 + timeout
         stable_since = time.time()
         while time.time() < end:
             time.sleep(0.12)
@@ -705,6 +732,7 @@ class IPhoneMirrorSession:
                 continue
             if same_screen(prev, cur, 0.005):
                 if time.time() - stable_since >= stable_s:
+                    _bb.record("wait", **{"for": "settle", "ms": int((time.time() - t0) * 1000)})
                     return cur
             else:
                 stable_since = time.time()
@@ -732,6 +760,8 @@ class IPhoneMirrorSession:
             if it is not None:
                 cx = float(it["x"]) + float(it["w"]) / 2.0
                 cy = float(it["y"]) - 3.0 * float(it["h"])     # the icon sits right above its label
+                _bb.record("look", want=target, how="local_text", found=True,
+                           point=[round(cx, 1), round(cy, 1)], latency_ms=0)
                 return cx, cy, float(size[0]), float(size[1])
         except Exception:  # noqa: BLE001 - a failed local read falls through to the picture call
             pass
@@ -750,9 +780,13 @@ class IPhoneMirrorSession:
                 return None
             self.locate_calls += 1
             from .screenshot import locate, point_px
+            t_loc = time.time()
             ans = locate(self.router, png, f'the app icon labeled "{target}" on the Home Screen',
                          task_id="phone open", deadline_s=4.0)
             pt = point_px(ans or {"not_found": True}, size)
+            _bb.record("look", want=target, how="nexus_picture", found=pt is not None,
+                       box=ans.get("box") if isinstance(ans, dict) else None,
+                       latency_ms=int((time.time() - t_loc) * 1000))
             return (float(pt[0]), float(pt[1]), float(size[0]), float(size[1])) if pt else None
         except Exception:  # noqa: BLE001 - an unreadable locate is "not found here"
             return None
@@ -898,6 +932,7 @@ class IPhoneMirrorSession:
         if verdict != "no":
             raise RuntimeError("refused: the screen may be a password, passcode, card number or "
                                f"verification-code field ({verdict})")
+        _bb.record_act("type", text=_bb.safe_typed(text), sent=len(keys))
         for kc, flags in keys:
             self._send_key(kc, flags)
             time.sleep(0.02)

@@ -32,6 +32,8 @@ def main() -> int:
     from mirx.agents import mac_iphone as I
     from mirx.commands import Command
 
+    from mirx.blackbox import Blackbox
+    bb = Blackbox("phone_rung5", source="script", target="phone")
     results = []
     t_start = time.perf_counter()
 
@@ -114,7 +116,9 @@ def main() -> int:
     elapsed = time.perf_counter() - t_start
     print(f"Seconds: {elapsed:.1f} | Model calls: 0")
     ok_all = all(results)
+    bb.finish(bool(ok_all), "script run")
     print("Result: PASS" if ok_all else "Result: FAIL")
+    print(f"Run id: {bb.run_id}")
     return 0 if ok_all else 1
 
 

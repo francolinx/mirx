@@ -68,8 +68,12 @@ def main() -> int:
         print("Result: FAIL")
         return 1
 
+    from mirx.blackbox import Blackbox
+    bb = Blackbox("phone_rung6 " + args.chore, source="script", target="phone")
     ledger_path = ROOT / "runs" / "phone_rung6.jsonl"
     ledger = Ledger(ledger_path, machine="mac")
+    from mirx.blackbox import attach_ledger
+    attach_ledger(ledger, bb)
     router = Router(ledger)
     policy = Policy.load()
     watch = ROOT / "runs" / "phone_watch"
@@ -183,7 +187,9 @@ def main() -> int:
         if hits < args.runs:
             ok_all = False
     cleanup()
+    bb.finish(bool(ok_all), "script run")
     print("Result: PASS" if ok_all else "Result: FAIL")
+    print(f"Run id: {bb.run_id}")
     return 0 if ok_all else 1
 
 
