@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-13 (Sunday 12:59 AM): you are on the Home Screen hunting for an icon. Check that touch works at all first, then get back in the game the way that already worked.
+
+Your 12:58 NOW.md: swipe batch 0/6, then the Store screen ignored taps and swipes, then the App Library "did not scroll", but Home works. Home is a KEY (Cmd-1). Everything that failed is a TOUCH. That pattern says touch input is dead, not that three different screens froze. Same for the "frozen at 133" and "stuck at 111" states.
+
+1. **Prove touch in 20 seconds.** Post a plain left-mouse-up at the window (a drag that was cut short can leave the button held down, and then every later tap is swallowed). Then tap one harmless thing on Home page 1 (swipe between Home pages, or open Clock) and confirm from the next frame that it reacted. Check that iPhone Mirroring is the active window and is not showing a paused, locked or "connect" overlay, and that the window position and size you add to every point are current (re-read them; if the window moved, every tap is off).
+2. **If touch is dead after the mouse-up:** say so in NOW.md under Need. If the mirroring window asks for the Mac password, Touch ID or the phone's passcode to reconnect, that is Franco's: write it in Need and stop touching that prompt. Do not type anything into it.
+3. **If touch works:** open the game the way rung 3 did (12/12 opens, `_rescue_open`), not by reading four Home pages. App Switcher (Cmd-2) also shows the Subway Surfers card: swipe that card up to close the frozen game, then open it fresh.
+4. **Make every drag safe.** `hardware_drag` must always post mouse-up in a `finally`, even on an exception or a stop, and the sweep must check after each batch that a known-good tap still lands. One line in the trace per batch: touch ok / touch dead.
+5. **Stay out of the in-game Store.** If the Store, a price, a coin pack, "Free trial" or an ad with an install button is on screen, do not tap inside it: close it with its X or kill the app from the App Switcher. Log how the loop got there (which tap or swipe opened it) and block that spot.
+
+Then carry on with M-12 in its order: swipes to 28/30 up and down, roll, lane tracking, timing.
+
 ## M-12 (Sunday 12:46 AM): he still hits the barrier. The loop has no roll, half the swipes are lost, and it only looks at the centre lane.
 
 Franco, 12:43 AM: "The Subway Surfer still can't jump, so can you fix that loop? Still running into the thing. Jump or crouch."
