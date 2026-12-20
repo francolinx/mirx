@@ -29,6 +29,92 @@ import time
 from ..commands import Command
 from .guards import RUNS_DIR, chord_allowed, save_path_allowed
 
+
+def _x11_activate_pid(pid: int) -> bool:
+    """Ask the X11 window manager to activate a top-level window whose _NET_WM_PID is exactly `pid`
+    (a process this agent launched). AT-SPI grabFocus focuses a widget inside an app but does not
+    raise the window under GNOME/Mutter; after a file dialog closes the window can be left inactive,
+    which then refuses the next in-app chord. Fails closed: no window with another pid is touched."""
+    if not os.environ.get("DISPLAY") or os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland":
+        return False
+    try:
+        import ctypes
+        from ctypes import (POINTER, Structure, Union, byref, c_char_p, c_int, c_long, c_ubyte,
+                            c_uint, c_ulong, c_void_p)
+    except ImportError:
+        return False
+    try:
+        class _ClientMessage(Structure):
+            _fields_ = [("type", c_int), ("serial", c_ulong), ("send_event", c_int),
+                        ("display", c_void_p), ("window", c_ulong), ("message_type", c_ulong),
+                        ("format", c_int), ("data", c_long * 5)]
+
+        class _Event(Union):
+            _fields_ = [("xclient", _ClientMessage), ("pad", c_long * 24)]
+
+        x11 = ctypes.CDLL("libX11.so.6")
+        x11.XOpenDisplay.restype = c_void_p
+        x11.XOpenDisplay.argtypes = [c_char_p]
+        x11.XDefaultRootWindow.restype = c_ulong
+        x11.XDefaultRootWindow.argtypes = [c_void_p]
+        x11.XInternAtom.restype = c_ulong
+        x11.XInternAtom.argtypes = [c_void_p, c_char_p, c_int]
+        x11.XQueryTree.argtypes = [c_void_p, c_ulong, POINTER(c_ulong), POINTER(c_ulong),
+                                   POINTER(POINTER(c_ulong)), POINTER(c_uint)]
+        x11.XGetWindowProperty.argtypes = [c_void_p, c_ulong, c_ulong, c_long, c_long, c_int,
+                                           c_ulong, POINTER(c_ulong), POINTER(c_int),
+                                           POINTER(c_ulong), POINTER(c_ulong), POINTER(POINTER(c_ubyte))]
+        x11.XSendEvent.argtypes = [c_void_p, c_ulong, c_int, c_long, POINTER(_Event)]
+        x11.XFlush.argtypes = [c_void_p]
+        x11.XSync.argtypes = [c_void_p, c_int]
+        x11.XFree.argtypes = [c_void_p]
+        x11.XCloseDisplay.argtypes = [c_void_p]
+        dpy = x11.XOpenDisplay(None)
+        if not dpy:
+            return False
+        try:
+            root = x11.XDefaultRootWindow(dpy)
+            pid_atom = x11.XInternAtom(dpy, b"_NET_WM_PID", 0)
+            active_atom = x11.XInternAtom(dpy, b"_NET_ACTIVE_WINDOW", 0)
+            cardinal = x11.XInternAtom(dpy, b"CARDINAL", 0)
+            r_ret, p_ret = c_ulong(), c_ulong()
+            children = POINTER(c_ulong)()
+            n = c_uint(0)
+            if not x11.XQueryTree(dpy, root, byref(r_ret), byref(p_ret), byref(children), byref(n)):
+                return False
+            sent = False
+            for i in range(n.value):
+                win = children[i]
+                atype, afmt = c_ulong(), c_int()
+                nitems, after = c_ulong(), c_ulong()
+                prop = POINTER(c_ubyte)()
+                ok = x11.XGetWindowProperty(dpy, win, pid_atom, 0, 1, 0, cardinal, byref(atype),
+                                            byref(afmt), byref(nitems), byref(after), byref(prop))
+                if ok == 0 and prop:
+                    try:
+                        if nitems.value >= 1 and ctypes.cast(prop, POINTER(c_ulong))[0] == pid:
+                            ev = _Event()
+                            ev.xclient.type = 33            # ClientMessage
+                            ev.xclient.window = win
+                            ev.xclient.message_type = active_atom
+                            ev.xclient.format = 32
+                            ev.xclient.data[0] = 2          # source: pager (focus stealing allowed)
+                            ev.xclient.data[1] = 0          # CurrentTime
+                            x11.XSendEvent(dpy, root, 0, 0x180000, byref(ev))
+                            sent = True
+                    finally:
+                        x11.XFree(prop)
+            if children:
+                x11.XFree(children)
+            if sent:
+                x11.XSync(dpy, 0)
+                x11.XFlush(dpy)
+            return sent
+        finally:
+            x11.XCloseDisplay(dpy)
+    except Exception:  # noqa: BLE001 - X11 unavailable: the caller falls back to AT-SPI only
+        return False
+
 # The allow-list: the text editor and the calculator, nothing else.
 ALLOWED_APPS = {
     "gedit": "gedit",
@@ -420,6 +506,9 @@ class LinuxAgent:
                         break
                 except Exception:
                     continue
+            if self._active_pid() == pid:
+                return True
+            _x11_activate_pid(pid)           # grabFocus does not raise the window under GNOME
             for _ in range(10):
                 if self._active_pid() == pid:
                     return True

@@ -1016,3 +1016,13 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   PASS**; 10x match cycle run 9: 451/451 answered (median 4.9 ms), 19 decisions (valid 19, fallbacks
   0), 2 distinct intents (2 changes), decision latency median 1,309 ms / max 3,707 ms, 46,710
   tokens, $0.018194 (list).
+- Linux lane on merged main (19:03 EST): heldout first run **1/2** (l04 passed; l05 FAIL "refused: the
+  launched window does not have focus" at `press ctrl+shift+s` after the file dialog closed).
+  Root cause: AT-SPI `grabFocus` does not raise the window under GNOME/Mutter, so after clicking
+  Open in gedit's dialog the window was left inactive. Fix: `_x11_activate_pid(pid)` in
+  `src/mirx/agents/linux.py` sends `_NET_ACTIVE_WINDOW` to the window manager for a top-level
+  window whose `_NET_WM_PID` is exactly our launched pid (fails closed, X11 only), called from
+  `_focus_owned`. After the fix: **l04 PASS (5,991 tok / 10.63 s), l05 PASS (11,477 tok / 15.3 s);
+  heldout 2/2**, tokens/task 8,734, median wall 12.96 s, $0.003386 (list). New marked regression
+  test `tests/linux/test_linux_desktop.py::test_window_becomes_active_again_after_the_open_dialog_closes`
+  passed (1 passed, 7 deselected).

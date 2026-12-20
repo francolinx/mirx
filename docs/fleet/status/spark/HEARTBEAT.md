@@ -119,3 +119,4 @@
 - 2026-12-19 18:55 — cycle: item coach run C: 2 item tips, 2/6 rejected (post-fix total 3/15 = 20%), 4 silent, median 1,090 ms; watcher 8/9 explains accepted median 988 ms; Lua fuzz seed 8675309 OK.
 - 2026-12-19 18:57 — watcher rerun 9/9 accepted median 973 ms; fourth 10-run death review 40/40 accepted (160/160 over four sessions).
 - 2026-12-19 18:59 — cycle: dota_start --sim PASS; 10x run 9: 451/451, 19/19 valid, 0 fallbacks, median 1,309 ms, 2 intents.
+- 2026-12-19 19:03 — Linux lane fix: _x11_activate_pid (EWMH _NET_ACTIVE_WINDOW, only windows whose _NET_WM_PID == our launched pid, X11 only) called from _focus_owned; l05 had failed after the Open dialog closed because grabFocus does not raise the window under GNOME. Heldout 1/2 -> 2/2 (l04 10.63 s, l05 15.3 s, median 12.96 s); new marked regression test passed.
