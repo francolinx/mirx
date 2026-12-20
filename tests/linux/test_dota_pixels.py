@@ -30,8 +30,8 @@ def test_shop_open_is_a_dark_panel_where_the_world_is_bright():
 def test_buy_events_skip_the_tab_when_the_shop_is_already_open():
     closed = buy_events("Iron Branch", {})
     opened = buy_events("Iron Branch", {}, shop_open=True)
-    assert {"key": "tab"} in closed[:4] and {"key": "tab"} not in opened[:4]
-    assert opened[4] == {"key": "i"}                                    # Escape, wait, click search, type
+    assert {"key": "tab"} in closed[:8] and {"key": "tab"} not in opened
+    assert opened[2] == {"key": "i"}                                    # click search, wait, type
     assert opened[-1] == {"key": "escape"} and closed[-1] == {"key": "escape"}
     assert {"key": "enter"} in opened
 
