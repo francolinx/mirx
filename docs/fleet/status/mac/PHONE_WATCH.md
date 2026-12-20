@@ -256,3 +256,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 03:40 still black capture; no runs.
 - 03:50 still black capture; no runs.
 - 04:00 still black capture; no runs.
+- 16:28 ACK M-47: already unlocked and started: confirmation set of 6 done (median 9.35 s), footage runs/subway/best_run.mp4 21.6 s from 2cf6696cbc; Time line now taken from date.
