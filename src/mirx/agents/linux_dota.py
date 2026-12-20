@@ -287,6 +287,56 @@ def active_window_pid() -> int | None:
         return None
 
 
+def activate_window(xid: int) -> bool:
+    """Ask the X11 window manager to activate this exact window (EWMH _NET_ACTIVE_WINDOW)."""
+    try:
+        from ctypes import (POINTER, Structure, Union, byref, c_char_p, c_int, c_long, c_ubyte,
+                            c_uint, c_ulong, c_void_p)
+
+        class _ClientMessage(Structure):
+            _fields_ = [("type", c_int), ("serial", c_ulong), ("send_event", c_int),
+                        ("display", c_void_p), ("window", c_ulong), ("message_type", c_ulong),
+                        ("format", c_int), ("data", c_long * 5)]
+
+        class _Event(Union):
+            _fields_ = [("xclient", _ClientMessage), ("pad", c_long * 24)]
+
+        x11 = ctypes.CDLL("libX11.so.6")
+        x11.XOpenDisplay.restype = c_void_p
+        x11.XOpenDisplay.argtypes = [c_char_p]
+        x11.XDefaultRootWindow.restype = c_ulong
+        x11.XDefaultRootWindow.argtypes = [c_void_p]
+        x11.XInternAtom.restype = c_ulong
+        x11.XInternAtom.argtypes = [c_void_p, c_char_p, c_int]
+        x11.XSendEvent.argtypes = [c_void_p, c_ulong, c_int, c_long, POINTER(_Event)]
+        x11.XFlush.argtypes = [c_void_p]
+        x11.XSync.argtypes = [c_void_p, c_int]
+        x11.XRaiseWindow.argtypes = [c_void_p, c_ulong]
+        x11.XCloseDisplay.argtypes = [c_void_p]
+        dpy = x11.XOpenDisplay(None)
+        if not dpy:
+            return False
+        try:
+            root = x11.XDefaultRootWindow(dpy)
+            atom = x11.XInternAtom(dpy, b"_NET_ACTIVE_WINDOW", 0)
+            ev = _Event()
+            ev.xclient.type = 33
+            ev.xclient.window = int(xid)
+            ev.xclient.message_type = atom
+            ev.xclient.format = 32
+            ev.xclient.data[0] = 2
+            ev.xclient.data[1] = 0
+            x11.XSendEvent(dpy, root, 0, 0x180000, byref(ev))
+            x11.XRaiseWindow(dpy, int(xid))
+            x11.XSync(dpy, 0)
+            x11.XFlush(dpy)
+            return True
+        finally:
+            x11.XCloseDisplay(dpy)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 class DotaTarget:
     """One running Dota 2 window. Every action re-checks that the window is the active one."""
 
@@ -303,12 +353,11 @@ class DotaTarget:
         return active_window_pid() == self.pid
 
     def focus(self, tries: int = 12) -> bool:
-        """Raise our own Dota window via EWMH (pid checked) and confirm it is active."""
+        """Raise the attached Dota window via EWMH _NET_ACTIVE_WINDOW and confirm it is active."""
         if self.is_active():
             return True
-        from .linux import _x11_activate_pid
         for _ in range(tries):
-            _x11_activate_pid(self.pid)
+            activate_window(self.xid)
             for _ in range(5):
                 if self.is_active():
                     return True
@@ -340,6 +389,8 @@ class DotaTarget:
             if shift:
                 x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 1, 0)
             x.xtst.XTestFakeKeyEvent(x.dpy, code, 1, 0)
+            x.x11.XFlush(x.dpy)
+            time.sleep(0.06)
             x.xtst.XTestFakeKeyEvent(x.dpy, code, 0, 0)
             if shift:
                 x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 0, 0)
@@ -353,6 +404,8 @@ class DotaTarget:
                 if shift:
                     x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 1, 0)
                 x.xtst.XTestFakeKeyEvent(x.dpy, code, 1, 0)
+                x.x11.XFlush(x.dpy)
+                time.sleep(0.04)
                 x.xtst.XTestFakeKeyEvent(x.dpy, code, 0, 0)
                 if shift:
                     x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 0, 0)
@@ -371,6 +424,8 @@ class DotaTarget:
             x11.x11.XFlush(x11.dpy)
             time.sleep(0.05)
             x11.xtst.XTestFakeButtonEvent(x11.dpy, button, 1, 0)
+            x11.x11.XFlush(x11.dpy)
+            time.sleep(0.06)
             x11.xtst.XTestFakeButtonEvent(x11.dpy, button, 0, 0)
             x11.x11.XFlush(x11.dpy)
 

@@ -540,8 +540,8 @@ class LinuxAgent:
     def launch(self, app: str) -> int:
         key = app.strip().lower()
         if key in ("dota", "dota2", "dota 2"):
-            raise RuntimeError("refused: Mirx never starts Dota 2 or Steam; start a local bot lobby "
-                               "yourself and attach to its window")
+            raise RuntimeError(f"refused: Dota 2 is not on the allow-list: Mirx never starts Dota 2 "
+                               f"or Steam ({app!r}); start a local bot lobby yourself and attach")
         exe = ALLOWED_APPS.get(key)
         if not exe or exe not in self.allowed_apps:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
