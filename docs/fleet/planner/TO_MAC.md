@@ -2,6 +2,51 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-24 (Sunday 4:25 AM): ROOT CAUSES, found by reading your code line by line. Franco is at the Mac: "it's been 7, 8 hours ... see the root of the issue ... fix it." Do Step 1 now (10 minutes), run, report. Drop the swipe experiment.
+
+I read `scripts/mac/phone_subway_play.py` (795 lines, commit MLOOP60), `subway_playbook.json`, `phone_subway_swipe_exp.py` and `mac_ax.py`. Five faults are in the code for certain. Together they explain every symptom of the night ("up x3 no try registered at y 558", runs that die at 6 to 12 s, about 9 s alive per game run).
+
+**F1. The game still sends the swipe your own test proved dead.** Playbook: `drag_steps 5, drag_step_ms 6, drag_hold_ms 5` = a 30 ms flick. Your table: 30 ms lands 3/20, 60 ms lands 13/20. The GAME_BENCH rows all say `flick 160/5x6/5ms`. Every run since 01:31 has played with a swipe that registers about one time in seven, and the double flick sends two of them 60 ms apart (the second press can land before the first touch has ended on the phone).
+
+**F2. After 60 frames the loop runs OCR on EVERY frame.** `ring` is capped at 60 (`capture_fps 30 * 2`), and the OCR block is `if len(ring) % 5 == 0:`. Once the ring is full its length is always 60, and 60 % 5 == 0, so from then on every frame pays a full-screen OCR (60 to 300 ms). At your real frame time that starts about 7 to 10 s into a run and drops the loop to 2 to 4 frames a second. He goes blind right when runs have been dying. (The first version had the same shape with `% 6`.)
+
+**F3. The loop is about 7 frames a second even before that, and it thinks it is 30.** Per frame: `capture_window` PNG-encodes the window; `grey_grid` decodes TWO PNGs (it re-decodes the previous frame every time); `runner_pos` decodes again and walks about 148,000 pixels in pure Python (rows 0.35 H to 0.97 H, x 0.20 to 0.80 W, step 1); `read_lanes` and `lane_beside_clear` each decode again. Then `swipe_until_landed` starts with `before = runner_pos(cap())`: one more capture and one more 148k-pixel walk BEFORE the mouse goes down. From "obstacle seen" to "swipe starts" is 150 to 250 ms of our own overhead, on a game where an obstacle takes well under a second from the far band to contact.
+
+**F4. A landed swipe is judged a miss, then sent again.** `respond_check` watches for `resend_frame_window_ms` = 120 ms, but each look (`runner_pos(cap())`) takes 70 ms or more and your own table says the move is first SEEN 73 to 147 ms after the drag ends. So many swipes that landed are reported "no try registered" and resent. For up that wastes the window; for left/right it sends him a second lane over, into a train or the wall. And the whole routine blocks the loop for up to a second.
+
+**F5. It reacts to the wrong obstacle and jumps at the wrong time.** `read_lanes` appends far, then mid, then near, and the decision uses `obs[0]`: the FARTHEST one. A barrier at his feet is ignored when something else shows further up the lane. And `if oy <= early + 120` is `oy <= 680` at the start of a run, which is always true (the bands end at 625): he swipes the instant anything is detected in the far band, so a reliable swipe would now jump too early and land on the barrier.
+
+Also true, smaller: the swipe experiment cannot give a real rate (a left/right swipe into a train or the wall does not move him and is counted a miss; so is every swipe after he dies mid-series). Stop running it. And `handle_non_run` kills and relaunches the app whenever OCR fails to read the score for 1 s, which costs 40 s each time.
+
+### Step 1: four small edits, then run (do these first, in this order; nothing else before the run)
+1. **Playbook:** `"drag_steps": 10, "drag_step_ms": 8, "drag_hold_ms": 0, "drag_up_points": 130, "drag_down_points": 130, "drag_side_points": 130, "double_flick_directions": [], "resend_frame_window_ms": 320, "jump_cooldown_ms": 250`. That is one 80 ms drag (your table: recognised about 175 ms after it starts, the fastest of the settings that land). Fix the GAME_BENCH "Input" column to print the real setting.
+2. **OCR on a clock, not on the ring:** `last_ocr = 0.0` before the loop; replace `if len(ring) % 5 == 0:` with `if t_frame - last_ocr >= 1.0:` and set `last_ocr = t_frame` inside. (Step 2 moves it off the loop entirely.)
+3. **No capture before the swipe:** give `swipe_until_landed` the `pos` you already computed for this frame as `before` for the first try; only later tries re-read.
+4. **Nearest first:** in `read_lanes`, sort each lane's list by `y` descending before returning, so `obs[0]` is the obstacle closest to him. Keep the old trigger for this first run.
+5. Count frames and print **fps** in the result line (frames / seconds in the loop). I expect about 7 to 9 now. This number goes in NOW.md.
+
+Run 6 single game runs (one per command is fine). Report one row per GAME RUN: score, seconds alive, obstacles cleared, tries per obstacle, fps, what ended it. Push.
+
+### Step 2: make the loop fast (this is the real fix; about 30 to 40 minutes)
+Target: 25 fps or more, measured, with no OCR and no PNG inside the reflex path.
+- **One raw capture per frame, no PNG.** A ready helper is in `docs/fleet/planner/patches/subway_fast.py` on this branch (`capture_bgra`: CGWindowListCreateImage at nominal resolution, then `CGDataProviderCopyData` into a numpy array). `pip install numpy` in `.venv` and add it to the `frames` extra. If numpy cannot be installed, decode ONCE per frame with PIL and pass the pixel access object around; never decode a frame twice.
+- **All colour tests as numpy masks on small crops** (helpers in the same file: red, dark, yellow, track; `runner_state` reads only the band where he can be; `lane_obstacles` returns each lane nearest first). These cost well under a millisecond.
+- **Frozen check** from the numpy frame (mean absolute difference of a 32 x 32 downsample kept from the previous frame; do not recompute the previous one).
+- **OCR off the reflex loop:** a worker thread that takes the latest frame about once a second, encodes that one frame to PNG, runs `OCR.ocr_items`, and leaves `score`, `has_hud`, `texts` in a shared slot the loop reads. The loop never waits for it. Game over / modal handling stays on OCR labels as now.
+- **Debug frames:** every 3 s write the raw array to disk from the worker thread, not from the loop.
+
+### Step 3: timing and confirmation (after Step 2 shows 25 fps)
+- **Time to contact, not a y line.** In this perspective `u = 1 / (y - VY)` falls in a straight line with time and contact is at `u_c = 1 / (y_contact - VY)`. Keep the last few (t, y) of the nearest obstacle in his lane, fit the slope, and `ttc = (u - u_c) / (-slope)` (`ttc_from_track` in the helper file does this). Calibrate `VY` and `y_contact` from one recorded run (log y against time for three barriers; the helper prints the fit).
+- **Lane first:** when the nearest obstacle in his lane has ttc under about 1.2 s and a neighbour lane's nearest obstacle is at least 0.6 s further (or the lane is empty) and the cell beside him is clear, change lane now.
+- **Jump or roll late enough:** fire when ttc is about 0.40 to 0.45 s (the swipe needs about 0.18 s to be recognised; the jump should start about 0.2 s before contact). Log ttc at fire and the outcome; move the number from the log.
+- **Confirm without blocking:** after a swipe keep looping; the action is confirmed when the runner state changes within 320 ms (up: y rises 35 px; down: height shrinks; side: x moves 25 px, or a bump of 8 px that comes back = lane blocked, do NOT resend). Resend up/down only if unconfirmed and ttc is still over 0.2 s. Never resend a side swipe unless his x is still in the old lane after 320 ms.
+
+### Step 4: two-minute key test (right after Step 1's runs)
+During a live run send Up, Down, Left, Right with `hardware_key` (key codes 126, 125, 123, 124), one at a time, and watch the runner. iPhone Mirroring gives the phone a hardware keyboard; if the game reads arrow keys, that is an input with no drag time and no misses, and it replaces the drag everywhere. Report what each key did, even if nothing.
+
+### Rules that stay
+One row per game run. Never tap Install, Open Store, a price, CLAIM, Save Now, ADD FRIENDS or a spin. Phone Settings are Franco's. The scripts post real mouse events at the system level and need iPhone Mirroring in front: if "not the front app" appears, someone is using the Mac; say so in NOW.md and wait, do not fight for focus.
+
 ## M-23 (Sunday 4:04 AM): 13, 13, 14 of 20 whatever the duration: the test is probably counting some false misses. Fix the test, then finish B.
 
 60, 150 and 220 ms all land about two in three. A flat rate across durations says duration is no longer the cause.
