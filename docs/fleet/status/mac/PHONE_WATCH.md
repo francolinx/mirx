@@ -187,3 +187,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 15:50 MLOOP129 set 2: 61a3e640a9 11.8 s 446; 286c5da26e 5.4 s 184; 2f03d7ba23 6.3 s 215; 09d4770592 7.0 s 215; dc65aa656d 18.0 s 723; ad8ec422be 11.9 s 474. Median 9.4 s (set 1 11.9 s; 12-run median 9.6 s).
 - 16:00 MLOOP129 set 3: d05a830ab8 11.9 s 446; 5b22364c95 16.5 s 615; 557a676e7f 5.7 s 194; 40fd91e4ed 26.9 s 1052 (best); c644f1b612 4.4 s 127; ba5a04deb5 5.7 s 200. Median 8.8 s; 19-run median 11.8 s.
 - 16:10 MLOOP129 set 4: eba6cb2baa 7.9 s 245; 67a6c24af7 7.6 s 241; 83b7cedb5c 7.3 s 256; 67794e20fe 5.0 s 133; d93fb53783 8.6 s 278; 617aae3722 7.5 s 251. Median 7.55 s; 25-run median 7.6 s.
+- 16:20 death_83b7cedb5c (hit 0): side moves with short free runs (32/68/112/4 px) -> bumps -> inspector catches him. Next: try a minimum free run (>= 80 px) on top of M-39.

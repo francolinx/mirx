@@ -1,6 +1,6 @@
-Time: 16:10
-Doing: MLOOP129 set 4: eba6cb2baa 7.9 s 245 (4 actions, cleared 4, hit 0); 67a6c24af7 7.6 s 241 (5 actions, cleared 5, hit 0); 83b7cedb5c 7.3 s 256 (6 actions, cleared 6, hit 0); 67794e20fe 5.0 s 133 (2 actions, cleared 2, hit 0); d93fb53783 8.6 s 278 (4 actions, cleared 3, hit 1, death right x1 landed no); 617aae3722 7.5 s 251 (2 actions, cleared 2, hit 0) -> median 7.55 s, median score 248, fps 26.8-28.2, unfreezes 0. 25 runs on MLOOP129: median 7.6 s, best 26.9 s (1052)
+Time: 16:20
+Doing: looked at death_83b7cedb5c.jpg (7.3 s, cleared 6, hit 0): the labels show many side moves with short free runs ("SEND right: train ahead None s, free run 32 / 68", "SEND left ... free run 112 / 4") - he moves into a lane with a train right there, bumps (stars over his head in the -2707/-2695 tiles), and in the last tiles (-1428..-1409) the inspector is right on him -> caught. So the hit-0 endings are the M-39 "take the longer free run, however short" moves into lanes with a tiny free run
 On screen: Subway Surfers after run 617aae3722 (Continue? -> menu)
-Last result: set 4 median 7.55 s (sets 11.9 / 9.4 / 8.8 / 7.55; 25-run median 7.6 s); 5 of 6 runs hit 0 with every obstacle cleared
-Stuck: no; next: keep running sets of 6; many runs end hit 0 with all obstacles cleared (the ending is not a recorded hit)
+Last result: MLOOP129 set 4 median 7.55 s; 25-run median 7.6 s; hit-0 endings = short-free-run side moves causing bumps
+Stuck: no; next: try requiring a minimum free run again (e.g. >= 80 px) on top of M-39 (not the M-38 120 px) and compare a 6-run median
 Need: nothing
