@@ -1,0 +1,17 @@
+death 2 of 10 (file death_04_9146476397_755.txt)
+death 4 game 9146476397 stat-clock 755 s (combat-log row 772 s, lag +17 s)
+-60s hp 206/340 mana 193 str 5.0 agi 79
+-55s hp 213/260 mana 238 str 1.0 agi 83
+-50s hp 232/260 mana 265 str 1.0 agi 83
+-45s hp 232/260 mana 265 str 1.0 agi 83
+-40s hp 232/260 mana 266 str 1.0 agi 83
+-35s hp 236/260 mana 269 str 1.0 agi 83
+-30s hp 245/260 mana 277 str 1.0 agi 83
+-25s hp 550/800 mana 133 str 28.0 agi 56
+-20s hp 39/260 mana 127 str 1.0 agi 83
+-15s hp 199/340 mana 172 str 5.0 agi 79
+-10s hp 294/620 mana 59 str 19.8 agi 71.2
+ -5s hp 308/1100 mana 0 str 43.8 agi 47.2
+ +0s hp 0/1200 mana 1 str 48.8 agi 42.2
+damage in 60 s by source: skeleton_king 277, creep_goodguys_melee 42, sniper 39
+casts: [(-30.2, 'morph_agi'), (-29.2, 'morph_agi'), (-28.3, 'morph_agi'), (-27.1, 'morph_agi'), (-10.9, 'morph_str'), (-8.6, 'waveform'), (-7.3, 'morph_agi'), (-2.0, 'morph_agi')]

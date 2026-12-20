@@ -1,0 +1,17 @@
+death 8 of 10 (file death_11_9147121412_729.txt)
+death 11 game 9147121412 stat-clock 729 s (combat-log row 765 s, lag +36 s)
+-60s hp 123/240 mana 97 str 0.2 agi 76.8
+-55s hp 128/240 mana 106 str 0.2 agi 76.8
+-50s hp 131/240 mana 115 str 0.2 agi 76.8
+-45s hp 135/240 mana 124 str 0.2 agi 76.8
+-40s hp 138/240 mana 134 str 0.2 agi 76.8
+-35s hp 146/240 mana 143 str 0.2 agi 76.8
+-30s hp 193/300 mana 160 str 3.0 agi 81
+-25s hp 199/300 mana 170 str 3.0 agi 81
+-20s hp 204/300 mana 180 str 3.0 agi 81
+-15s hp 208/300 mana 189 str 3 agi 81
+-10s hp 213/300 mana 199 str 3 agi 81
+ -5s hp 218/300 mana 209 str 3 agi 81
+ +0s hp 0/300 mana 218 str 3 agi 81
+damage in 60 s by source: bex 228, bex_cosmic_horror 35
+casts: [(-49.7, 'morph_str'), (-48.8, 'morph_agi'), (-48.1, 'morph_agi'), (-39.0, 'adaptive_strike_agi'), (-38.8, 'morph_str'), (-36.2, 'waveform'), (-34.5, 'morph_agi'), (-29.0, 'morph_agi')]

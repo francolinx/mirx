@@ -1,0 +1,17 @@
+death 5 of 10 (file death_08_9147008536_811.txt)
+death 8 game 9147008536 stat-clock 811 s (combat-log row 847 s, lag +36 s)
+-60s hp 225/240 mana 134 str 0.8 agi 90.2
+-55s hp 240/240 mana 204 str 0.8 agi 90.2
+-50s hp 338/420 mana 203 str 9.8 agi 81.2
+-45s hp 341/760 mana 52 str 26.8 agi 64.2
+-40s hp 613/980 mana 68 str 37.8 agi 53.2
+-35s hp 655/1020 mana 91 str 39.8 agi 51.2
+-30s hp 1/240 mana 52 str 0.8 agi 90.2
+-25s hp 72/240 mana 98 str 0.8 agi 90.2
+-20s hp 125/240 mana 135 str 0.8 agi 90.2
+-15s hp 129/240 mana 145 str 0.8 agi 90.2
+-10s hp 134/240 mana 156 str 0.8 agi 90.2
+ -5s hp 143/240 mana 166 str 0.8 agi 90.2
+ +0s hp 0/420 mana 166 str 9.8 agi 81.2
+damage in 60 s by source: bex 402, bex_cosmic_horror 120, creep_badguys_ranged 25
+casts: [(-9.9, 'morph_agi'), (-8.1, 'morph_agi'), (-5.4, 'morph_str'), (-2.7, 'morph_str'), (-1.9, 'morph_agi'), (-1.4, 'morph_agi'), (-1.1, 'morph_str'), (-0.6, 'morph_str')]

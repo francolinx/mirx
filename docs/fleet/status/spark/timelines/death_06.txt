@@ -1,0 +1,17 @@
+death 6 of 10 (file death_09_9147121412_304.txt)
+death 9 game 9147121412 stat-clock 304 s (combat-log row 339 s, lag +35 s)
+-60s hp 184/220 mana 283 str 1 agi 48
+-55s hp 238/340 mana 273 str 7 agi 42
+-50s hp 244/400 mana 264 str 10 agi 39
+-45s hp 471/700 mana 232 str 25 agi 24
+-40s hp 436/660 mana 244 str 23.8 agi 32.2
+-35s hp 479/720 mana 127 str 26.8 agi 29.2
+-30s hp 496/820 mana 119 str 31.8 agi 24.2
+-25s hp 433/820 mana 125 str 31.8 agi 24.2
+-20s hp 297/680 mana 113 str 24.8 agi 31.2
+-15s hp 2/280 mana 68 str 4.8 agi 51.2
+-10s hp 109/200 mana 126 str 0.8 agi 55.2
+ -5s hp 163/320 mana 1 str 6.8 agi 49.2
+ +0s hp 0/340 mana 3 str 7.8 agi 48.2
+damage in 60 s by source: bex 232, bex_cosmic_horror 141, creep_goodguys_melee 23
+casts: [(-16.6, 'morph_str'), (-15.5, 'morph_str'), (-14.2, 'morph_str'), (-10.3, 'morph_str'), (-9.8, 'morph_agi'), (-8.6, 'morph_agi'), (-2.7, 'waveform'), (-1.1, 'morph_str')]

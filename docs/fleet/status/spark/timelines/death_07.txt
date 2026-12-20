@@ -1,0 +1,17 @@
+death 7 of 10 (file death_10_9147121412_348.txt)
+death 10 game 9147121412 stat-clock 348 s (combat-log row 339 s, lag -9 s)
+-60s hp 1/360 mana 77 str 8.8 agi 47.2
+-55s hp 108/200 mana 125 str 0.8 agi 55.2
+-50s hp 151/240 mana 10 str 2.8 agi 53.2
+-45s hp 21/340 mana 2 str 7.8 agi 48.2
+-40s hp 0/340 mana 3 str 7.8 agi 48.2
+-35s hp 0/340 mana 3 str 7.8 agi 48.2
+-30s hp 340/340 mana 327 str 7.8 agi 48.2
+-25s hp 340/340 mana 317 str 7.8 agi 48.2
+-20s hp 340/340 mana 327 str 7.8 agi 48.2
+-15s hp 225/280 mana 341 str 4.6 agi 58.4
+-10s hp 323/520 mana 204 str 16.6 agi 46.4
+ -5s hp 424/760 mana 182 str 28.6 agi 34.4
+ +0s hp 0/580 mana 166 str 19.6 agi 43.4
+damage in 60 s by source: bex 478, bex_cosmic_horror 82, creep_goodguys_ranged 36
+casts: [(-41.0, 'morph_agi'), (-40.8, 'morph_agi'), (-33.9, 'morph_agi'), (-33.5, 'morph_agi'), (-30.7, 'morph_agi'), (-16.6, 'waveform'), (-15.6, 'morph_str'), (-10.7, 'morph_str')]
