@@ -5,6 +5,36 @@ Prepared Friday 18 December 2026, about 6:00 AM Eastern. **Status 09:00:** the p
 repo, the Spark has merged its Linux agent, and the Mac builder is waiting for Accessibility to be granted (see
 `docs/fleet/WITH_FRANCO.md` for the ordered list of what you need to do). The steps below still apply in order. Deadline: **Sunday 20 December, 11:59 PM Eastern** (Monday 04:59 UTC).
 
+## Tonight (Sunday 20 December)
+
+**Laptop side is up** (started 18:08 EST with `scripts\demo.ps1`, port 8765): dispatcher, Practice Office (8770), two browser runners and one Windows runner, and the cockpit. `scripts\demo_check.py --port 8765` -> **DEMO CHECK PASS** (3 machines, 3 tasks done); `scripts\fleet_check.py` against `http://127.0.0.1:8765` -> **FLEET CHECK PASS**. On the laptop open `http://127.0.0.1:8765` and enter `FLEET_TOKEN` from the laptop's `.env`. Stop with `scripts\stop.ps1` (port 8765).
+
+**Phone:** the dispatcher binds `127.0.0.1` only, and Tailscale on the laptop is **stopped** right now. Turn Tailscale on, then on the laptop run:
+
+```
+tailscale serve --bg 8765
+```
+
+`tailscale status` prints the laptop's address, like `https://<laptop>.<tailnet>.ts.net`. Open that in the phone browser and enter `FLEET_TOKEN` once. Never use `tailscale funnel` (public); Serve is private to your devices. `tailscale serve reset` removes the share.
+
+**What the Mac and Spark need:** Tailscale on and signed in to the same account; `FLEET_URL=https://<laptop>.<tailnet>.ts.net` and `FLEET_TOKEN=<same token as the laptop>` in that machine's `.env` (moved by hand or password manager, never chat or git); then the two commands for each, from the repository root.
+
+Mac Mini (two commands):
+
+```
+.venv/bin/python scripts/join_fleet_check.py
+.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini
+```
+
+DGX Spark (two commands):
+
+```
+.venv/bin/python scripts/join_fleet_check.py
+.venv/bin/python -m mirx.agent_runner --agent linux --name spark
+```
+
+Both read `FLEET_URL` and `FLEET_TOKEN` from `.env` by themselves (no `--url` needed). The first prints `ok`/`FAIL` per check and ends in `PASS`; the second registers the runner and it appears as a card in the cockpit. Nothing was started on the Mac or the Spark from the hub.
+
 ## What this pack does
 
 The laptop build is finished. What is missing is the fleet: the Mac and the Spark can read their screens but cannot act, nothing has run on more than one machine, and the project is not on GitHub. This pack splits the remaining work across three coding agents:
