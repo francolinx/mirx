@@ -1,7 +1,7 @@
-Time: 02:05
-Doing: creep click is LIVE and landing in match 9156351868: 19 creep clicks sent (154-287 ms post to keys), 2 denies and 1 last hit from clicks; fixing the hit tracking and the low-health time; replay parser still needs a working Python parser
-On screen: match 9156351868 clock 12:30, Morphling lvl 5 mid, 6 last hits, 2 denies, 5 deaths, items branches/circlet/faerie fire/tango/boots
-Last result: worked: deny_creep fired and landed (denies 0->1 at 10:36, 1->2 at 11:45), click_creep landed a last hit (last_hits 5->6 at 12:07); failed: ms_to_seen/hit not recorded on the click actions; hero died 5 times (low hp under 35% keeps him out of lane then caught)
+Time: 02:11
+Doing: S-26 health fixes in and coach restarted mid-match 02:11 (match 9156351868): Faerie Fire under 25% with an enemy near, Attribute Shift F while low, fountain under 30%, low health no longer blocks last hits (swing from max range when no enemy hero within 900)
+On screen: match 9156351868 clock 21:03, Morphling lvl 8 respawned at the fountain hp 260, 16 last hits, 3 denies, walking back to mid
+Last result: worked: last hits 5 at 12:07 -> 12 at 15:51 -> 16 at 21:03, denies 3; creep clicks fire (154-287 ms); failed before: hero sat under 35% health because Shadow Fiend (enemy mid, 163-572 units) hit him at mid — hp 875->74 at 6:11 with Nevermore 572 away; heal fix now live
 Stuck: no
 Replay study: found 0/5, downloaded 0/5, parsed 0/5, habits written 0, live in hands 0
-Need: DOTA_ACCOUNT_ID in .env (absent at 02:05) and Expose Public Match Data on. Parser: public replay 9156164432 downloaded (72 MB, zstd) and decompressed (138 MB .dem) but no Python parser yet: PyPI `manta` is Joyent's cloud client (wrong package), dotabuff/manta is Go, skadistats/clarity fails to build on Python 3.12. Next try: Go toolchain in user space for dotabuff/manta, or a Rust demo parser.
+Need: DOTA_ACCOUNT_ID in .env (absent at 02:11); a Python Dota replay parser (PyPI manta is the wrong package, dotabuff/manta is Go, clarity fails to build on 3.12)
