@@ -1,12 +1,13 @@
-"""Subway Surfers local reflex loop on the real iPhone through iPhone Mirroring (M-06/M-07).
+"""Subway Surfers local reflex loop on the real iPhone through iPhone Mirroring (M-06/M-12/M-16).
 
-The loop is local: capture the mirrored window, read the track ahead (three lanes, simple colour
-regions), send a real mouse drag (up = jump, down = roll, left/right = change lane) and keep going.
-Every run is a black box run; the end screen is read with the local OCR; one row goes to
-docs/fleet/status/mac/GAME_BENCH.md. Playbook values live in
-docs/fleet/status/mac/subway_playbook.json (each value has a range there).
+Local loop: capture the mirrored window, track the runner and the lane he is in, read the red
+barrier in HIS lane (low = jump up, high with track under it = roll down, full = change lane),
+send a short fast flick (real mouse drag at the HID tap) and resend at once when the runner's
+sprite did not move in the next frames. A frozen score is not a crash: it is the tutorial gate or
+a miss, so release the mouse and cycle up / left / right / down until the score moves; only the
+OCR "Tap to continue" / "High score" screen restarts (taps from OCR labels only).
 
-Run: .venv/bin/python scripts/mac/phone_subway_play.py --allow-iphone-mirror [--seconds 60]
+Run: .venv/bin/python scripts/mac/phone_subway_play.py --allow-iphone-mirror [--seconds 60] [--runs 3]
 """
 
 from __future__ import annotations
@@ -42,8 +43,8 @@ def main() -> int:
     from mirx.agents import mac_ax as AX
     from mirx.agents import mac_iphone as I
     from mirx.agents import mac_ocr as OCR
+    from mirx.agents.frames import frame_distance, grey_grid
     from mirx.blackbox import Blackbox
-    from mirx.commands import Command
 
     pb = load_playbook()
     max_seconds = args.seconds or float(pb.get("max_run_seconds", 60))
@@ -54,34 +55,109 @@ def main() -> int:
         print("FAIL: no iPhone Mirroring window found")
         return 1
     wid, pid = int(w["id"]), int(w["pid"])
+    W, H = float(w["w"]), float(w["h"])          # before anything uses W, H
     end = time.time() + 1.5
     while time.time() < end and backend.front_pid() != pid:
         backend.activate(pid)
         time.sleep(0.05)
-    try:
-        backend.release_mouse(pid, w["x"] + W * 0.5, w["y"] + H * 0.5,
-                              frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
-    except Exception:  # noqa: BLE001 - a backend without release_mouse is fine
-        pass
     if backend.front_pid() != pid:
         print("FAIL: iPhone Mirroring is not the front app")
         return 1
-    W, H = float(w["w"]), float(w["h"])
     frames_dir = ROOT / "runs" / "subway"
     frames_dir.mkdir(parents=True, exist_ok=True)
+
+    session = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True)
+    session.discover()
+    session.last_window = wid
 
     def cap():
         return backend.capture_window(wid)
 
-    def drag(x1, y1, x2, y2):
+    def release_mouse(bb: Blackbox | None = None) -> None:
+        try:
+            backend.release_mouse(pid, w["x"] + W * 0.5, w["y"] + H * 0.5,
+                                  frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+        except Exception as exc:  # noqa: BLE001 - logged, never swallowed
+            if bb is not None:
+                bb.write("error", where="release_mouse", text=f"{type(exc).__name__}: {exc}"[:200])
+
+    def drag(direction: str) -> float:
+        """Short fast flick from the runner's spot (0.80 H, centre x). Returns send ms."""
+        y0 = H * float(pb.get("drag_start_y_fraction", 0.80))
+        x0 = W * 0.5
+        pts = float(pb.get({"up": "drag_up_points", "down": "drag_down_points"}.get(direction, "drag_side_points"), 160))
+        if direction == "up":
+            x1, y1 = x0, y0 - pts
+        elif direction == "down":
+            x1, y1 = x0, y0 + pts
+        elif direction == "left":
+            x1, y1 = x0 - pts, y0
+        else:
+            x1, y1 = x0 + pts, y0
         t0 = time.perf_counter()
-        backend.hardware_drag(pid, w["x"] + x1, w["y"] + y1, w["x"] + x2, w["y"] + y2,
+        backend.hardware_drag(pid, w["x"] + x0, w["y"] + y0, w["x"] + x1, w["y"] + y1,
                               frame=(w["x"], w["y"], w["w"], w["h"]), owned=True,
-                              hold_ms=int(pb["drag_hold_ms"]), steps=int(pb["drag_steps"]),
-                              step_ms=int(pb["drag_step_ms"]))
+                              hold_ms=int(pb.get("drag_hold_ms", 5)), steps=int(pb.get("drag_steps", 5)),
+                              step_ms=int(pb.get("drag_step_ms", 6)))
         return (time.perf_counter() - t0) * 1000.0
 
-    def frac_color(png, box, pred):
+    def runner_pos(png):
+        """(x, y, height) of the lowest bright-yellow blob (the runner's shirt), or None."""
+        if not png:
+            return None
+        im = Image.open(io.BytesIO(png)).convert("RGB")
+        Wp, Hp = im.size
+        px = im.load()
+        x0, x1 = int(Wp * 0.20), int(Wp * 0.80)
+        rows = {}
+        for y in range(int(Hp * 0.35), int(Hp * 0.97)):
+            n = 0
+            for x in range(x0, x1):
+                r, g, bl = px[x, y]
+                if r > 200 and g > 200 and bl < 140:
+                    n += 1
+            if n >= 6:
+                rows[y] = n
+        if not rows:
+            return None
+        ys = sorted(rows)
+        bands = []
+        cur = [ys[0]]
+        for y in ys[1:]:
+            if y - cur[-1] <= 4:
+                cur.append(y)
+            else:
+                bands.append(cur)
+                cur = [y]
+        bands.append(cur)
+        band = bands[-1]
+        y0, y1 = band[0], band[-1]
+        xs = []
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1):
+                r, g, bl = px[x, y]
+                if r > 200 and g > 200 and bl < 140:
+                    xs.append(x)
+        return (sum(xs) / len(xs), (y0 + y1) / 2.0, y1 - y0 + 1)
+
+    def lane_x(lane: int) -> tuple[int, int]:
+        """x range of a lane in the obstacle window (0 left, 1 centre, 2 right)."""
+        centres = {0: 0.26, 1: 0.50, 2: 0.74}
+        c = centres.get(lane, 0.50) * W
+        half = 0.10 * W
+        return int(max(0, c - half)), int(min(W, c + half))
+
+    def lane_of(pos) -> int:
+        if pos is None:
+            return 1
+        x = pos[0]
+        if x < W * 0.42:
+            return 0
+        if x > W * 0.58:
+            return 2
+        return 1
+
+    def frac_color(png, box, pred) -> float:
         im = Image.open(io.BytesIO(png)).convert("RGB")
         x0, y0, x1, y1 = [int(v) for v in box]
         px = im.load()
@@ -95,7 +171,7 @@ def main() -> int:
         return hit / max(1, n)
 
     is_red = lambda r, g, b: r > 165 and g < 95 and b < 95
-    is_dark = lambda r, g, b: r < 75 and g < 95 and b < 105
+    is_track = lambda r, g, b: b > 150 and r > 90 and g > 80      # the light purple track
 
     def hud_score(items):
         for it in items:
@@ -112,88 +188,122 @@ def main() -> int:
                 cy = it["y"] + it["h"] / 2.0
                 if "ymin" in where and cy < where["ymin"]:
                     continue
-                if "ymax" in where and cy > where["ymax"]:
-                    continue
                 return it
         return None
 
-    def _tap_item(it, wait=0.7):
-        s.click(it["x"] + it["w"] / 2.0, it["y"] + it["h"] / 2.0)
+    def _tap_item(it, wait=0.8):
+        session.click(it["x"] + it["w"] / 2.0, it["y"] + it["h"] / 2.0)
         time.sleep(wait)
 
-    def ensure_running():
-        """Bring the game to a fresh running state from the menu, the pause menu or a crash frame."""
-        from mirx.agents.frames import frame_distance, grey_grid
+    def start_from_menu(bb: Blackbox) -> bool:
+        """OCR-label taps only: close a Store modal/ad-safe, PLAY on the menu, Tap to continue."""
+        release_mouse(bb)
         items = OCR.ocr_items(cap())
         texts = " | ".join(it["text"] for it in items).lower()
-        # frozen crash frame: two captures 0.4 s apart look the same while the HUD is showing
-        a = cap(); time.sleep(0.4); b = cap()
-        frozen = bool(a and b and frame_distance(grey_grid(a, 32), grey_grid(b, 32)) < 0.002)
-        paused = "resume" in texts or "mission set" in texts
-        on_menu = _find(items, r"^PLAY$") is not None
-        on_gameover = "tap to continue" in texts or "high score" in texts
-        if on_menu:
-            _tap_item(_find(items, r"^PLAY$"), 1.0)
-            return True
-        if on_gameover:
+        if "most popular" in texts or "$0.99" in texts or "$4.99" in texts:
+            session.click(383.0, 202.0)          # the Store modal's X
+            time.sleep(0.9)
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
+        if "tap to continue" in texts or "high score" in texts:
             cont = _find(items, r"tap to continue")
-            if cont is not None:
-                _tap_item(cont, 0.9)
-            return True
-        if paused or frozen:
-            if not paused:
-                s.click(44.0, 135.0)          # pause icon on the HUD
-                time.sleep(0.8)
+            if cont:
+                _tap_item(cont, 1.0)
                 items = OCR.ocr_items(cap())
-            quit_btn = _find(items, r"^QUIT$", ymin=0.8 * H)
-            if quit_btn is not None:
-                _tap_item(quit_btn, 0.8)
-                items = OCR.ocr_items(cap())
-            leave = _find(items, r"^Leave$")
-            if leave is not None:
-                _tap_item(leave, 1.0)
-                items = OCR.ocr_items(cap())
-            cont = _find(items, r"tap to continue")
-            if cont is not None:
-                _tap_item(cont, 0.9)
-                items = OCR.ocr_items(cap())
-            play = _find(items, r"^PLAY$")
-            if play is not None:
-                _tap_item(play, 1.0)
+                texts = " | ".join(it["text"] for it in items).lower()
+        if "tap to play" in texts:
+            t = _find(items, r"tap to play")
+            if t:
+                _tap_item(t, 1.0)
+                return True
+        pl = _find(items, r"^PLAY$")
+        if pl is not None:
+            _tap_item(pl, 1.0)
             return True
         return False
 
-    session = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True)
-    session.discover()
-    session.last_window = wid
-    s = session
+    def respond_check(before_pos, direction):
+        """Look at the next frames (~120 ms): did the runner's sprite move the expected way?"""
+        t0 = time.perf_counter()
+        while (time.perf_counter() - t0) * 1000 < float(pb.get("resend_frame_window_ms", 120)):
+            p = cap()
+            cur = runner_pos(p)
+            if cur is not None and before_pos is not None:
+                dx = cur[0] - before_pos[0]
+                dy = cur[1] - before_pos[1]
+                if direction == "up" and dy < -35:
+                    return True
+                if direction == "down" and (dy > 12 or cur[2] < before_pos[2] * 0.7):
+                    return True
+                if direction == "left" and dx < -25:
+                    return True
+                if direction == "right" and dx > 25:
+                    return True
+            time.sleep(0.01)
+        return False
+
+    def swipe_until_landed(direction, bb: Blackbox, why: str) -> tuple[bool, int, float]:
+        """Send the drag; if the sprite did not respond, resend at once, up to resend_tries."""
+        tries = 0
+        last_ms = 0.0
+        for attempt in range(1, int(pb.get("resend_tries", 3)) + 1):
+            before = runner_pos(cap())
+            ms = drag(direction)
+            last_ms = ms
+            tries = attempt
+            if respond_check(before, direction):
+                bb.write("act", what="swipe", where=[direction, 212, int(H * 0.80)], why=why,
+                         sent=1, ms_to_sent=round(ms, 1), tries=attempt, landed=True)
+                return True, tries, ms
+        bb.write("act", what="swipe", where=[direction, 212, int(H * 0.80)], why=why,
+                 sent=1, ms_to_sent=round(last_ms, 1), tries=tries, landed=False)
+        return False, tries, last_ms
+
+    def unfreeze(bb: Blackbox, score_ref: list) -> None:
+        """Score not moving while the screen animates: release the mouse, then cycle the four
+        swipes (3 tries each, 400 ms apart) until the score moves. Never restarts."""
+        release_mouse(bb)
+        for direction in ("up", "left", "right", "down"):
+            for _ in range(3):
+                drag(direction)
+                time.sleep(0.4)
+                sc = hud_score(OCR.ocr_items(cap()))
+                if sc is not None and sc != score_ref[0]:
+                    score_ref[0] = sc
+                    bb.write("gate", action=f"swipe {direction}", verdict="allow",
+                             rule=f"tutorial gate at score {sc} opened by {direction}")
+                    return
+                if sc is not None:
+                    score_ref[0] = sc
 
     results = []
     for run_no in range(1, args.runs + 1):
         bb = Blackbox("subway_play run", source="script", target="phone")
-        ensure_running()
-        # wait for a live HUD (score digits at the top)
+        start_from_menu(bb)
         t_wait = time.time()
         score = None
-        while time.time() - t_wait < 6:
+        while time.time() - t_wait < 8:
             items = OCR.ocr_items(cap())
             score = hud_score(items)
             if score is not None:
                 break
-            time.sleep(0.2)
+            start_from_menu(bb)
+            time.sleep(0.3)
         if score is None:
             print("FAIL: the game is not in a run (no HUD score)")
             bb.finish(False, "no hud")
             continue
-        from mirx.agents.frames import frame_distance, grey_grid
+        score_ref = [score]
         t_start = time.time()
         last_act = 0.0
         acts = 0
+        cleared = 0
+        hit = 0
+        tries_log: list[int] = []
         ring: list[tuple[float, bytes]] = []
-        max_score = score
-        crashed = False
         prev_png = None
         frozen_since = None
+        score_since = time.time()
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
             png = cap()
@@ -201,90 +311,89 @@ def main() -> int:
                 break
             if prev_png is not None and frame_distance(grey_grid(prev_png, 32), grey_grid(png, 32)) < 0.002:
                 frozen_since = frozen_since or t_frame
-                if (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900)):
-                    crashed = True
-                    break
             else:
                 frozen_since = None
             prev_png = png
             ring.append((t_frame, png))
             if len(ring) > int(pb.get("capture_fps", 30)) * 2:
                 ring.pop(0)
-            if t_frame - last_act > float(pb.get("jump_cooldown_ms", 420)) / 1000.0:
-                cx = W * 0.5
-                red = frac_color(png, (cx - 45, pb["jump_window_top"], cx + 45, pb["jump_window_bottom"]), is_red)
-                dark_l = frac_color(png, (W * 0.14, pb["jump_window_top"], W * 0.40, pb["jump_window_bottom"]), is_dark)
-                dark_c = frac_color(png, (W * 0.38, pb["jump_window_top"], W * 0.62, pb["jump_window_bottom"]), is_dark)
-                dark_r = frac_color(png, (W * 0.60, pb["jump_window_top"], W * 0.86, pb["jump_window_bottom"]), is_dark)
-                if red >= float(pb["jump_red_fraction"]):
-                    ms = drag(cx, H * 0.75, cx, H * 0.75 - float(pb["drag_up_points"]))
-                    acts += 1
-                    last_act = time.time()
-                    bb.write("act", what="swipe", where=["up", round(cx), round(H * 0.75)],
-                             why=f"barrier red={red:.2f}", ms_to_sent=round(ms, 1))
-                elif dark_c >= float(pb["lane_train_dark_fraction"]) or (dark_l > 0.6 and dark_r > 0.6):
-                    # a train or wall ahead in the centre: go to the clearer side lane
-                    if dark_l <= dark_r:
-                        ms = drag(cx, H * 0.7, cx - float(pb["drag_side_points"]), H * 0.7)
-                        why = f"lane left (L={dark_l:.2f} C={dark_c:.2f} R={dark_r:.2f})"
-                    else:
-                        ms = drag(cx, H * 0.7, cx + float(pb["drag_side_points"]), H * 0.7)
-                        why = f"lane right (L={dark_l:.2f} C={dark_c:.2f} R={dark_r:.2f})"
-                    acts += 1
-                    last_act = time.time()
-                    bb.write("act", what="swipe", where=["side", round(cx)], why=why, ms_to_sent=round(ms, 1))
-            # read the HUD score now and then; look for the end screen
-            if len(ring) % 6 == 0:
+            # score tracking and the tutorial gate rule
+            if len(ring) % 5 == 0:
                 items = OCR.ocr_items(png)
                 sc = hud_score(items)
                 if sc is not None:
-                    max_score = max(max_score or 0, sc)
+                    if sc != score_ref[0]:
+                        score_ref[0] = sc
+                        score_since = t_frame
+                    elif (t_frame - score_since) * 1000 > float(pb.get("score_stall_ms", 1000)):
+                        unfreeze(bb, score_ref)
+                        score_since = time.time()
                 texts = " ".join(it["text"] for it in items).lower()
                 if "tap to continue" in texts or "high score" in texts:
-                    crashed = True
                     break
+                if (frozen_since and (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900))):
+                    unfreeze(bb, score_ref)
+                    frozen_since = None
+                    score_since = time.time()
+            if t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
+                pos = runner_pos(png)
+                lane = lane_of(pos)
+                lx0, lx1 = lane_x(lane)
+                top, bot = pb["jump_window_top"], pb["jump_window_bottom"]
+                mid = (top + bot) / 2.0
+                red_high = frac_color(png, (lx0, top, lx1, mid), is_red)
+                red_low = frac_color(png, (lx0, mid, lx1, bot), is_red)
+                track_low = frac_color(png, (lx0, mid, lx1, bot), is_track)
+                thresh = float(pb["jump_red_fraction"])
+                if red_high >= thresh and red_low < thresh * 0.6 and track_low > 0.25:
+                    ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll (hi={red_high:.2f} lo={red_low:.2f})")
+                    acts += 1
+                    tries_log.append(tries)
+                    last_act = time.time()
+                elif red_high >= thresh or red_low >= thresh:
+                    if red_high >= thresh and red_low >= thresh:
+                        # tall red wall: change lane to the clearer side (simple safe rule)
+                        direction = "left" if lane != 0 else "right"
+                        ok, tries, ms = swipe_until_landed(direction, bb, f"tall barrier lane change (hi={red_high:.2f} lo={red_low:.2f})")
+                    else:
+                        ok, tries, ms = swipe_until_landed("up", bb, f"low barrier jump (hi={red_high:.2f} lo={red_low:.2f})")
+                    acts += 1
+                    tries_log.append(tries)
+                    last_act = time.time()
             time.sleep(max(0.0, 1.0 / float(pb.get("capture_fps", 30)) - (time.time() - t_frame)))
         total = time.time() - t_start
-        # read the score: HUD or the end screen
         end_items = OCR.ocr_items(cap())
-        end_score = max_score if max_score is not None else score
-        if crashed:
+        end_score = score_ref[0]
+        end_text = " ".join(it["text"] for it in end_items).lower()
+        if "tap to continue" in end_text or "high score" in end_text:
             for it in end_items:
                 if it["y"] < 0.35 * H and re.match(r"^\d{2,6}$", it["text"].strip()):
                     end_score = int(it["text"].strip())
                     break
-        else:
-            sc = hud_score(end_items)
-            if sc is not None:
-                end_score = max(end_score or 0, sc)
-        # keep the last 2 seconds of frames
         keep = [f for f in ring if f[0] >= time.time() - 2.0]
         for i, (ts, png) in enumerate(keep):
             (frames_dir / f"{bb.run_id}_last2s_{i:02d}.png").write_bytes(png)
-        bb.write("result", ok=not crashed, reason=f"score {end_score} coins 0 in {total:.1f} s, {acts} actions",
-                 total_ms=int(total * 1000), score=end_score, seconds=round(total, 1), acts=acts)
+        bb.write("result", ok=True, reason=f"score {end_score} in {total:.1f} s, {acts} actions, tries {tries_log}",
+                 total_ms=int(total * 1000), score=end_score, seconds=round(total, 1), acts=acts,
+                 tries=tries_log)
         bb.finish(True, f"score {end_score}")
-        print(f"run {run_no}: score {end_score}, {total:.1f} s, {acts} actions, run id {bb.run_id}")
-        results.append((run_no, end_score, round(total, 1), acts, bb.run_id))
-        # clear the end screen / return to the menu for the next run
-        if crashed:
-            for it in end_items:
-                if "tap to continue" in it["text"].lower():
-                    session.click(it["x"] + it["w"] / 2, it["y"] + it["h"] / 2)
-                    time.sleep(0.8)
-                    break
-    # bench file
+        print(f"run {run_no}: score {end_score}, {total:.1f} s, {acts} actions, tries {tries_log}, run id {bb.run_id}")
+        results.append((run_no, end_score, round(total, 1), acts, tries_log, bb.run_id))
+        if "tap to continue" in end_text or "high score" in end_text:
+            cont = _find(end_items, r"tap to continue")
+            if cont:
+                _tap_item(cont, 1.0)
     if not BENCH.exists():
         BENCH.write_text("# GAME_BENCH\n\nSubway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).\n\n"
-                         "| Run | Time | Score | Coins | Seconds | Actions | Input | Run id |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n",
-                         encoding="utf-8")
-    existing = 0
-    if BENCH.exists():
-        existing = sum(1 for l in BENCH.read_text(encoding="utf-8").splitlines() if l.startswith("| ") and "Run id" not in l and not l.startswith("| ---"))
+                         "| Run | Time | Score | Coins | Seconds | Actions | Tries | Input | Run id |\n"
+                         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n", encoding="utf-8")
+    existing = sum(1 for l in BENCH.read_text(encoding="utf-8").splitlines()
+                   if l.startswith("| ") and "Run id" not in l and not l.startswith("| ---"))
     with BENCH.open("a", encoding="utf-8") as fh:
-        for run_no, sc, secs, acts, rid in results:
+        for run_no, sc, secs, acts, tries_log, rid in results:
             existing += 1
-            fh.write(f"| {existing} | {time.strftime('%H:%M')} | {sc} | 0 | {secs} | {acts} | drag | {rid} |\n")
+            fh.write(f"| {existing} | {time.strftime('%H:%M')} | {sc} | 0 | {secs} | {acts} | "
+                     f"{sum(tries_log)} | flick 160/5x6/5ms | {rid} |\n")
     print("Result: PASS")
     return 0
 

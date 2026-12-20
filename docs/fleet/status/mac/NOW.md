@@ -1,6 +1,6 @@
-Time: 01:26
-Doing: M-13/M-12: game relaunched fresh (killed from App Switcher after an ad, opened via App Store Open, Tap to Play); swipe sweep next on the live run
-On screen: Subway Surfers running fresh, HUD score 000013, coins 0, 0/5 snowflakes
-Last result: worked: touch alive after release_mouse; a swipe up at the stuck barrier moved the score 44 -> 53 on the 3rd try; killed the game from App Switcher when a "Magic Sort" ad with an Open Store button appeared (not tapped); fresh run live
-Stuck: up swipes land ~1/3 to 2/3; the game stuck at a red/white barrier each run until a swipe up lands (no tutorial words on screen); a swipe left the mouse button held again after the App Switcher swipe -> release_mouse before every tap; next: run the sweep in batches of 8-10 with release_mouse at start and no restart taps unless OCR finds QUIT/Leave/PLAY
+Time: 01:40
+Doing: M-16 fixes in phone_subway_play.py are in; running three 60 s reflex runs (run 1: score 66, 12 actions, tries [1,3,1,3,2,2,1,1,1,1,3,2])
+On screen: Subway Surfers live run after the loop (HUD score ~66); the loop's resend got the runner past the score-44 tutorial gate
+Last result: worked: W/H NameError fixed, mouse released and logged; resend-on-miss 3 tries; trigger from y 380; frozen score -> release + cycle up/left/right/down (no restart); roll on high red with track under; run 1 score 66 in 45 s
+Stuck: no; still below the 300 target; next: runs 2 and 3 (60 s), then tune (roll classification, lane read, timing)
 Need: nothing

@@ -458,6 +458,11 @@ class PyObjCBackend:
 
         def make(kind, x, y):
             ev = Q.CGEventCreateMouseEvent(None, kind, (float(x), float(y)), button)
+            try:
+                if kind != Q.kCGEventMouseMoved:
+                    Q.CGEventSetIntegerValueField(ev, Q.kCGMouseEventClickState, 1)
+            except Exception:  # noqa: BLE001 - click state is best effort
+                pass
             self._tag(ev)
             return ev
 
