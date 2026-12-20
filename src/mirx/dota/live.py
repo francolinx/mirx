@@ -67,7 +67,52 @@ def clean_team_row(row: dict) -> dict:
             continue
     if out.get("team") not in ("radiant", "dire"):
         out.pop("team", None)
+    if isinstance(out.get("net_worth"), int) and out["net_worth"] < 0:
+        out.pop("net_worth")                       # GetNetWorth() returns -1 for enemy units: unknown
     return out
+
+
+def merge_team_tables(tables: dict[str, list[dict]], side: str | None = None) -> list[dict]:
+    """Merge the team tables posted by bots on both teams. Each team's own table carries complete
+    ally stats (x, y, health, max_health, net_worth); its rows for the other team are the enemy
+    view (visible / last_seen). Keep the own-team row for every player and take the visibility
+    fields for the enemy team from our own side's table when it is present."""
+    tables = {k: v for k, v in (tables or {}).items() if isinstance(v, list)}
+    if not tables:
+        return []
+    if set(tables) <= {"unknown"}:
+        return [dict(r) for r in tables.get("unknown", []) if isinstance(r, dict)]
+    own_rows: dict = {}      # pid -> row posted by a bot on that row's own team
+    views: dict = {}         # pid -> {poster: row}
+    for poster, rows in tables.items():
+        for r in rows:
+            if not isinstance(r, dict) or r.get("player_id") is None:
+                continue
+            pid = r.get("player_id")
+            views.setdefault(pid, {})[poster] = dict(r)
+            if poster in ("radiant", "dire") and r.get("team") == poster:
+                own_rows[pid] = dict(r)
+    side = side if side in ("radiant", "dire") else None
+    vis_keys = ("visible", "last_seen_s", "last_x", "last_y")
+    merged = []
+    for pid in sorted(views):
+        own = own_rows.get(pid)
+        by_poster = views[pid]
+        if own is not None:
+            row = own
+        else:
+            row = by_poster.get(side) or next(iter(by_poster.values()))
+        team = row.get("team")
+        if side is not None and team == side:
+            row["visible"] = True                       # our own heroes are always visible to us
+        else:
+            enemy_view = by_poster.get(side) if side is not None else None
+            if enemy_view is not None and enemy_view is not row:
+                for k in vis_keys:
+                    if k in enemy_view:
+                        row[k] = enemy_view[k]
+        merged.append(row)
+    return merged
 
 
 class LiveMatch:
@@ -90,6 +135,8 @@ class LiveMatch:
         self.own_id: int = 0
         self.team: list[dict] | None = None
         self.team_at: float | None = None
+        self._team_tables: dict[str, list[dict]] = {}   # poster team -> rows it posted
+        self._last_post: dict | None = None
         self.deaths: list[dict] = []          # cards, newest first
         self.alerts: list[dict] = []          # newest first, max 10
         self.item_tip: dict | None = None
@@ -125,17 +172,43 @@ class LiveMatch:
         self._stop.set()
 
     def on_team(self, body: dict) -> dict:
-        """A POST /team body: {"clock": <game clock>, "rows": [...]} (validated by the route)."""
+        """A POST /team body: {"clock": <game clock>, "rows": [...], "poster_team": "radiant"|"dire"}
+        (validated by the route). Tables from both teams are merged: each team's own rows win."""
         rows = body.get("rows") if isinstance(body, dict) else None
+        poster = body.get("poster_team") if isinstance(body, dict) else None
+        if poster not in ("radiant", "dire"):
+            poster = "unknown"
         with self.lock:
-            self.team = list(rows or [])
+            self._team_tables[poster] = [dict(r) for r in (rows or []) if isinstance(r, dict)]
+            self.team = merge_team_tables(self._team_tables, side=self.side)
             self.team_at = time.time()
-        return {"ok": True, "rows": len(self.team)}
+        return {"ok": True, "rows": len(rows or [])}
+
+    def _fill_own_from_post(self, rows: list[dict], post: dict | None) -> list[dict]:
+        """His own row: fill position and health from the game state post when the feed row lacks
+        them (the other team's table can win the race and list him as an unseen enemy)."""
+        out = [dict(r) for r in rows]
+        if not isinstance(post, dict):
+            return out
+        h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
+        own = next((r for r in out if r.get("player_id") == self.own_id
+                    and str(r.get("team", "")).lower() == self.side), None)
+        if own is None:
+            own = next((r for r in out if r.get("hero") == str(h.get("name") or self.hero)
+                        and str(r.get("team", "")).lower() == self.side), None)
+        if own is not None:
+            for key, src in (("x", "xpos"), ("y", "ypos"), ("health", "health"),
+                             ("max_health", "max_health")):
+                v = h.get(src)
+                if own.get(key) is None and isinstance(v, (int, float)) and not isinstance(v, bool):
+                    own[key] = int(v)
+        return out
 
     def team_status(self) -> dict:
         with self.lock:
             age = None if self.team_at is None else round(time.time() - self.team_at, 2)
-            return {"rows": list(self.team or []), "age_s": age, "connected": age is not None and age <= FEED_FRESH_S}
+            rows = self._fill_own_from_post(self.team or [], self._last_post)
+            return {"rows": rows, "age_s": age, "connected": age is not None and age <= FEED_FRESH_S}
 
     def _feed_fresh(self) -> bool:
         return self.team_at is not None and (time.time() - self.team_at) <= FEED_FRESH_S and bool(self.team)
@@ -190,6 +263,7 @@ class LiveMatch:
         mid_raw = m.get("matchid")
         mid = str(mid_raw) if mid_raw not in (None, "", 0, "0") else None
         with self.lock:
+            self._last_post = post
             new_match = (self.match_id is None or (mid is not None and mid != self.match_id)
                          or (self._last_clock is not None and clock < self._last_clock - 60))
             if new_match:
@@ -253,6 +327,7 @@ class LiveMatch:
         self._prev, self._prev_items, self._prev_cd = None, {}, {}
         self._last_clock = None
         self._last_tip = None
+        self._team_tables = {}
         if self.memory is not None:
             try:
                 self.memory.match_id = None
@@ -265,22 +340,7 @@ class LiveMatch:
 
     def _team_rows(self, post: dict) -> list[dict]:
         if self._feed_fresh():
-            rows = [dict(r) for r in (self.team or [])]
-            # his own row: fill position and health from the game state post when the feed row lacks
-            # them (the other team's table can win the race and list him as an unseen enemy)
-            h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
-            own = next((r for r in rows if r.get("player_id") == self.own_id
-                        and str(r.get("team", "")).lower() == self.side), None)
-            if own is None:
-                own = next((r for r in rows if r.get("hero") == str(h.get("name") or self.hero)
-                            and str(r.get("team", "")).lower() == self.side), None)
-            if own is not None:
-                for key, src in (("x", "xpos"), ("y", "ypos"), ("health", "health"),
-                                 ("max_health", "max_health")):
-                    v = h.get(src)
-                    if own.get(key) is None and isinstance(v, (int, float)) and not isinstance(v, bool):
-                        own[key] = int(v)
-            return rows
+            return self._fill_own_from_post(self.team or [], post)
         h = post.get("hero") if isinstance(post.get("hero"), dict) else {}
         p = post.get("player") if isinstance(post.get("player"), dict) else {}
         return [{

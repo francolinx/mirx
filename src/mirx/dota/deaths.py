@@ -229,6 +229,17 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
     start = _at(samples, win["start_s"])
     lvl_start = _franco(start, hero, side)["level"] if start else me["level"]
     items_now = _items(me_t["player"])
+    # an enemy that was unseen at the death could have been next to him: the coach cannot know
+    unseen_at_death = [r for r in me_t["team"]
+                       if r.get("team") == enemy_side and not r.get("visible", True)]
+    if killer is not None:
+        killer_text, no_enemy_near = killer, False
+    elif not has_feed:
+        killer_text, no_enemy_near = "not known (bot feed not connected)", False
+    elif unseen_at_death:
+        killer_text, no_enemy_near = "not known (enemy heroes unseen)", False
+    else:
+        killer_text, no_enemy_near = "no enemy hero near", True
     return {
         "death_t": t,
         "zone": zone_name(*pos, side=side) if pos is not None else "unknown",
@@ -256,9 +267,10 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         "enemy_mid": enemy_mid["hero"] if enemy_mid else None,
         "enemy_mid_level": enemy_mid["level"] if enemy_mid else None,
         "did": {"bought": bought, "abilities_used": used, "levels_gained": me["level"] - lvl_start},
-        # without a bot feed the coach cannot see other heroes: never claim none was near
-        "killer": killer or ("no enemy hero near" if has_feed else "not known (bot feed not connected)"),
-        "no_enemy_near": killer is None and has_feed,
+        # without a bot feed, or with an enemy unseen at the death, the coach cannot see every
+        # enemy hero: never claim none was near
+        "killer": killer_text,
+        "no_enemy_near": no_enemy_near,
         "enemy_positions": None if has_feed else "not available (bot feed not connected)",
     }
 

@@ -289,7 +289,9 @@ local function add_unit_stats(parts, unit, with_net_worth)
     add_int(parts, "health", safe(function() return unit:GetHealth() end, nil))
     add_int(parts, "max_health", safe(function() return unit:GetMaxHealth() end, nil))
     if with_net_worth then
-        add_int(parts, "net_worth", safe(function() return unit:GetNetWorth() end, nil))
+        -- GetNetWorth() on an enemy unit can return -1 (not available): leave it out instead
+        local nw = tonumber(safe(function() return unit:GetNetWorth() end, nil))
+        if nw ~= nil and nw >= 0 then add_int(parts, "net_worth", nw) end
     end
     local uname = safe(function() return unit:GetUnitName() end, nil)
     if type(uname) ~= "string" then uname = nil end
@@ -329,6 +331,9 @@ local function last_seen_entry(pid, now, mem)
         local loc = safe(function() return ent.location end, nil)
         if tss ~= nil then
             local x, y = vec_xy(loc)
+            if x ~= nil and y ~= nil and math.abs(x) < 1 and math.abs(y) < 1 then
+                x, y = nil, nil        -- never seen: the game returns 0,0, not a real position
+            end
             return tss, x, y
         end
     end
@@ -451,9 +456,18 @@ local function build_team_rows(now)
     return rows
 end
 
-local function build_team_body(rows, clock)
+local function build_team_body(rows, clock, poster_team)
     return '{"kind":"team","token":"' .. json_escape(BRIDGE_TOKEN) .. '","clock":' ..
-        string.format("%d", math.floor(clock)) .. ',"rows":[' .. table.concat(rows, ",") .. ']}'
+        string.format("%d", math.floor(clock)) .. ',"poster_team":"' .. json_escape(poster_team) ..
+        '","rows":[' .. table.concat(rows, ",") .. ']}'
+end
+
+local function my_team_name()
+    local radiant = safe(function() return rawget(_G, "TEAM_RADIANT") end, nil) or 2
+    local dire = safe(function() return rawget(_G, "TEAM_DIRE") end, nil) or 3
+    local bot = safe(function() return GetBot() end, nil)
+    local t = safe(function() return bot and bot:GetTeam() or GetTeam() end, radiant)
+    return (t == dire) and "dire" or "radiant"
 end
 
 local function on_team_response(my_id, result)
@@ -467,7 +481,7 @@ end
 local function send_team(now)
     local req = make_request(TEAM_URL)
     if req == nil then return false end
-    local body = build_team_body(build_team_rows(now), now)
+    local body = build_team_body(build_team_rows(now), now, my_team_name())
     team_req_id = team_req_id + 1
     local my_id = team_req_id
     local ok = pcall(function()

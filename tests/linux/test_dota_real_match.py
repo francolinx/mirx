@@ -222,3 +222,127 @@ def test_his_own_row_gets_position_and_health_from_the_game_state_post(tmp_path)
         assert live.tracebacks == []
     finally:
         live.stop()
+
+
+def _radiant_view():
+    """Radiant bot's table: Radiant ally rows complete, Dire rows are the unseen enemy view."""
+    return [
+        {"player_id": 0, "team": "radiant", "hero": HERO, "bot": False, "human": True, "alive": True,
+         "level": 1, "kills": 0, "deaths": 0, "assists": 0, "x": 110, "y": 100, "health": 500,
+         "max_health": 520, "net_worth": 900},
+        {"player_id": 1, "team": "radiant", "hero": "npc_dota_hero_axe", "bot": True, "human": False,
+         "alive": True, "level": 1, "kills": 0, "deaths": 0, "assists": 0, "x": 120, "y": 130,
+         "health": 900, "max_health": 990, "net_worth": 850},
+        {"player_id": 5, "team": "dire", "hero": "npc_dota_hero_drow_ranger", "bot": True, "human": False,
+         "alive": True, "level": 1, "kills": 0, "deaths": 0, "assists": 0, "visible": False,
+         "last_seen_s": 4.0, "last_x": None, "last_y": None},
+    ]
+
+
+def _dire_view():
+    """Dire bot's table: Dire ally rows complete, Radiant rows are the unseen enemy view (no x/y)."""
+    return [
+        {"player_id": 0, "team": "radiant", "hero": HERO, "bot": False, "human": True, "alive": True,
+         "level": 1, "kills": 0, "deaths": 0, "assists": 0, "visible": False, "last_seen_s": None,
+         "last_x": None, "last_y": None},
+        {"player_id": 1, "team": "radiant", "hero": "npc_dota_hero_axe", "bot": True, "human": False,
+         "alive": True, "level": 1, "kills": 0, "deaths": 0, "assists": 0, "visible": False,
+         "last_seen_s": None, "last_x": None, "last_y": None},
+        {"player_id": 5, "team": "dire", "hero": "npc_dota_hero_drow_ranger", "bot": True, "human": False,
+         "alive": True, "level": 1, "kills": 0, "deaths": 0, "assists": 0, "x": -5762, "y": 1813,
+         "health": 645, "max_health": 645, "net_worth": 865},
+    ]
+
+
+def test_merge_team_tables_keeps_each_teams_own_view():
+    from mirx.dota.live import merge_team_tables
+    merged = merge_team_tables({"radiant": _radiant_view(), "dire": _dire_view()})
+    by_id = {r["player_id"]: r for r in merged}
+    assert [r["player_id"] for r in merged] == [0, 1, 5]
+    # Radiant rows come from the Radiant table (complete ally stats), not Dire's unseen view
+    assert by_id[0]["x"] == 110 and by_id[0]["health"] == 500 and by_id[0]["net_worth"] == 900
+    assert by_id[1]["x"] == 120 and by_id[1]["net_worth"] == 850
+    # Dire rows come from the Dire table (complete ally stats), not Radiant's unseen view
+    assert by_id[5]["x"] == -5762 and by_id[5]["health"] == 645 and by_id[5]["net_worth"] == 865
+    # a single old-shape table is passed through unchanged
+    assert merge_team_tables({"unknown": _dire_view()}) == _dire_view()
+
+
+def test_team_status_merges_both_tables_and_fills_his_row_from_the_post(tmp_path):
+    client, live, root = _app(tmp_path)
+    hdr = {"X-Bot-Token": BOT_TOKEN}
+    try:
+        client.post(f"/gsi?token={GSI_TOKEN}", json=_post(10))
+        assert client.post("/team", json={"clock": 10, "rows": _radiant_view(), "poster_team": "radiant"},
+                           headers=hdr).status_code == 200
+        # the other team's table arrives second (used to replace the first and blank Radiant rows)
+        assert client.post("/team", json={"clock": 10, "rows": _dire_view(), "poster_team": "dire"},
+                           headers=hdr).status_code == 200
+        st = client.get("/status").json()
+        rows = {r["player_id"]: r for r in st["team"]["rows"]}
+        assert rows[0]["x"] == 110 and rows[0]["health"] == 500 and rows[0]["net_worth"] == 900
+        assert rows[1]["x"] == 120 and rows[1]["net_worth"] == 850
+        assert rows[5]["x"] == -5762 and rows[5]["net_worth"] == 865
+        # when both teams' tables list his row without position/health, the GSI post fills it
+        client.post("/team", json={"clock": 11, "rows": _dire_view(), "poster_team": "dire"}, headers=hdr)
+        client.post("/team", json={"clock": 11, "rows": _dire_view(), "poster_team": "radiant"}, headers=hdr)
+        st2 = client.get("/status").json()
+        own = next(r for r in st2["team"]["rows"] if r["player_id"] == 0)
+        assert (own["x"], own["y"]) == (110, 100)
+        assert own["health"] == 500 and own["max_health"] == 520
+    finally:
+        live.stop()
+
+
+def test_merged_enemy_rows_carry_our_sides_visibility_not_the_enemy_teams_own_view():
+    from mirx.dota.live import clean_team_row, merge_team_tables
+    rad = [
+        {"player_id": 0, "team": "radiant", "hero": HERO, "human": True, "alive": True, "x": 10, "y": 10,
+         "health": 500, "max_health": 520, "net_worth": 900},
+        {"player_id": 5, "team": "dire", "hero": "npc_dota_hero_drow_ranger", "alive": True,
+         "visible": True, "x": 700, "y": 700, "health": 300, "max_health": 780, "last_seen_s": None,
+         "last_x": None, "last_y": None},
+        {"player_id": 6, "team": "dire", "hero": "npc_dota_hero_earthshaker", "alive": True,
+         "visible": False, "last_seen_s": 12.0, "last_x": 500, "last_y": 400},
+    ]
+    dire = [
+        {"player_id": 0, "team": "radiant", "hero": HERO, "human": True, "alive": True, "visible": False,
+         "last_seen_s": None, "last_x": None, "last_y": None},
+        {"player_id": 5, "team": "dire", "hero": "npc_dota_hero_drow_ranger", "alive": True, "x": -5762,
+         "y": 1813, "health": 645, "max_health": 645, "net_worth": 865},
+        {"player_id": 6, "team": "dire", "hero": "npc_dota_hero_earthshaker", "alive": True, "x": -1,
+         "y": 2, "health": 600, "max_health": 640, "net_worth": 700},
+    ]
+    merged = {r["player_id"]: r for r in merge_team_tables({"radiant": rad, "dire": dire}, side="radiant")}
+    # enemy rows keep the Dire own-team stats but take visibility from the Radiant (our side) table
+    assert merged[5]["x"] == -5762 and merged[5]["net_worth"] == 865
+    assert merged[5]["visible"] is True
+    assert merged[6]["visible"] is False and merged[6]["last_seen_s"] == 12.0 and merged[6]["last_x"] == 500
+    # our own rows are always visible to us
+    assert merged[0]["visible"] is True and merged[0]["x"] == 10
+    # GetNetWorth() = -1 for enemy units is dropped instead of shown
+    assert "net_worth" not in clean_team_row({"player_id": 1, "team": "radiant", "net_worth": -1})
+
+
+def test_unseen_enemy_at_death_means_killer_is_not_known(tmp_path):
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    live = LiveMatch(None, led, root=tmp_path, reviewer=_review).start()
+    try:
+        for t in range(0, 131):
+            alive = not (120 <= t < 124)
+            deaths = 1 if t >= 120 else 0
+            rows = _real_rows(deaths_me=deaths, alive_me=alive)
+            rows[0].update({"x": 100 + t, "y": 100, "health": 500 if alive else 0})
+            rows[2].update({"visible": True, "x": 9000, "y": 9000, "health": 500})
+            rows[3].update({"visible": False, "last_seen_s": 20.0, "last_x": 0, "last_y": 0})
+            live.on_team({"clock": t, "rows": rows})
+            live.on_post(_post(t, alive=alive, deaths=deaths))
+        end = time.time() + 10
+        while time.time() < end and not live.deaths:
+            time.sleep(0.05)
+        f = live.deaths[0]["facts"][0]
+        assert f["killer"] == "not known (enemy heroes unseen)"
+        assert f["no_enemy_near"] is False
+        assert "no enemy hero near" not in json.dumps(live.deaths[0])
+    finally:
+        live.stop()

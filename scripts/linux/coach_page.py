@@ -345,7 +345,8 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
         clean = [clean_team_row(r) for r in rows if isinstance(r, dict)]
         live = getattr(store, "live", None)
         if live is not None:
-            return live.on_team({"clock": body.get("clock"), "rows": clean})
+            return live.on_team({"clock": body.get("clock"), "rows": clean,
+                                 "poster_team": body.get("poster_team")})
         return {"ok": True, "rows": len(clean)}
 
     app.include_router(gsi.create_app(gsi_token, store).router)

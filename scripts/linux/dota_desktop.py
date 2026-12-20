@@ -74,8 +74,14 @@ def main() -> int:
         elif args.cmd == "click":
             from mirx.commands import parse
             x, y = int(args.args[0]), int(args.args[1])
-            agent.act(parse(f"click {x},{y}"))
-            print("ok click", x, y)
+            button = int(args.args[2]) if len(args.args) > 2 else 1
+            if button == 1:
+                agent.act(parse(f"click {x},{y}"))
+            else:
+                if not agent.allow_dota_local_lobby or agent._dota is None:
+                    raise RuntimeError("refused: Dota 2 target is off")
+                agent._dota.click(x, y, button=button)
+            print("ok click", x, y, "button", button)
     finally:
         agent.close()
     return 0
