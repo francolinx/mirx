@@ -49,6 +49,7 @@ class VoiceBar:
         self.quit = threading.Event()
         self.agent = None
         self.takeover = None
+        self.paint_hwnd = None                     # the last picture's Paint window, closed before the next
         self.count = 0
         self.last_activity = time.time()
         self.results: list[dict] = []
@@ -176,9 +177,11 @@ class VoiceBar:
             self.takeover.clear()
             if kind == "draw":
                 from mirx.sketch_run import draw_in_paint
-                agent.close()                                   # the last picture's window, if any
+                from mirx.sketch_win import close_paint
+                close_paint(agent, self.paint_hwnd)             # the last picture's window, if any
                 res = draw_in_paint(self.router, agent, arg, self.out / f"draw-{self.count}", overlay=self.ov,
                                     task_id=tid, takeover=self.takeover, t_request=t_end or time.time())
+                self.paint_hwnd = res.get("hwnd")
                 row.update(ok=res.get("ok"), total_s=res.get("total_s"), first_stroke_s=res.get("first_stroke_s"),
                            plan_s=res.get("plan_s"), draw_s=res.get("draw_s"), served=res.get("served"),
                            error=res.get("error"), final=res.get("final"))
@@ -226,7 +229,8 @@ class VoiceBar:
             self.takeover.stop()
         if self.agent is not None:
             try:
-                self.agent.close()
+                from mirx.sketch_win import close_paint
+                close_paint(self.agent, self.paint_hwnd)
             except Exception:  # noqa: BLE001
                 pass
         self.ov.close()

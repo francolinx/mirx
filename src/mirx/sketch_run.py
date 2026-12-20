@@ -73,6 +73,7 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
         (out / "uia.txt").write_text(json.dumps({"canvas": info["canvas"], "pencil": info["pencil"], "fill": info["fill"],
                                                  "colours": colours, "seen": info["seen"]}, indent=1), encoding="utf-8")
         result["paint_ready_s"] = round(time.time() - t_req, 2)
+        result["hwnd"] = int(driver.hwnd)
         result["canvas_on_screen"] = list(info["canvas"])
         result["colours"] = len(colours)
 

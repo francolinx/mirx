@@ -259,3 +259,55 @@ def open_paint(agent, canvas_file, size: tuple[int, int], stop=None, point_delay
     if takeover is not None:
         takeover.clear()                       # opening Paint is not the person taking over
     return driver, found
+
+
+def _window_pid(hwnd: int) -> int:
+    pid = wintypes.DWORD(0)
+    _user32.GetWindowThreadProcessId(wintypes.HWND(int(hwnd)), ctypes.byref(pid))
+    return int(pid.value)
+
+
+def close_paint(agent, hwnd: int | None, patience: float = 2.5) -> str:
+    """Close the Paint window this agent launched, without saving, and make sure it is gone.
+    `agent.close()` answers Paint's save prompt; when the window is still there afterwards the prompt
+    is looked for inside the window (newer Paint shows it in-app), and as a last step the process this
+    agent started is ended. Returns how it went: "closed", "closed after prompt" or "ended"."""
+    pid = _window_pid(hwnd) if (hwnd and _user32 is not None and _user32.IsWindow(wintypes.HWND(int(hwnd)))) else 0
+    mine = bool(hwnd) and hwnd in agent.owned and agent.owned.get(hwnd) == "paint"
+    try:
+        agent.close()
+    except Exception:  # noqa: BLE001 - checked below
+        pass
+    if not mine or _user32 is None:
+        return "closed"
+
+    def gone(wait: float) -> bool:
+        end = time.time() + wait
+        while time.time() < end:
+            if not _user32.IsWindow(wintypes.HWND(int(hwnd))):
+                return True
+            time.sleep(0.1)
+        return not _user32.IsWindow(wintypes.HWND(int(hwnd)))
+
+    if gone(patience):
+        return "closed"
+    try:                                   # the save prompt inside the window: never save
+        from pywinauto import Desktop
+        win = Desktop(backend="uia").window(handle=int(hwnd))
+        for title in ("Don't save", "Don\u2019t save", "No"):
+            btn = win.child_window(title=title, control_type="Button")
+            if btn.exists(timeout=0.3):
+                btn.invoke()
+                break
+    except Exception:  # noqa: BLE001
+        pass
+    if gone(1.5):
+        return "closed after prompt"
+    if pid and _window_pid(hwnd) == pid:   # still the window of the process this agent started
+        k32 = ctypes.windll.kernel32
+        k32.OpenProcess.restype = wintypes.HANDLE
+        handle = k32.OpenProcess(0x0001, False, pid)           # PROCESS_TERMINATE
+        if handle:
+            k32.TerminateProcess(wintypes.HANDLE(handle), 0)
+            k32.CloseHandle(wintypes.HANDLE(handle))
+    return "ended"

@@ -82,6 +82,7 @@ def main() -> int:
         ov.state("Thinking", args.what, "thinking")
         takeover = None if args.no_takeover else TakeoverWatch().start()
         agent = WindowsAgent()
+        res = {}
         try:
             plan_text = Path(args.plan_file).read_text(encoding="utf-8") if args.plan_file else None
             res = draw_in_paint(router, agent, args.what, out, overlay=ov, size=(w, h),
@@ -96,10 +97,8 @@ def main() -> int:
         finally:
             if takeover is not None:
                 takeover.stop()
-            try:
-                agent.close()
-            except Exception:  # noqa: BLE001
-                pass
+            from mirx.sketch_win import close_paint
+            close_paint(agent, res.get("hwnd"))
             ov.close()
         if ov.stop.is_set():
             break
