@@ -23,6 +23,13 @@ sys.path.insert(0, str(ROOT / "src"))
 FIGURES = ROOT / "docs" / "fleet" / "status" / "mac" / "figures"
 
 
+def clean_stretch(fr, lanes_w) -> bool:
+    """True when the centre lane is open ahead (free run >= 400 px) and no lane has an obstacle.
+    `lanes_w` may be None when the frame could not be read."""
+    return bool(fr >= 400 and lanes_w is not None
+                and not lanes_w[1] and not lanes_w[0] and not lanes_w[2])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-iphone-mirror", action="store_true")
@@ -162,13 +169,15 @@ def main() -> int:
             t_w = time.time()
             while time.time() - t_w < 12.0:
                 png_w = cap()
+                lanes_w = None
                 try:
                     im_w = _Im.open(io.BytesIO(png_w)).convert("RGB")
                     fr = SR.free_run(im_w, 1, 700.0)
                     lanes_w = SR.read_lanes(im_w)
                 except Exception:  # noqa: BLE001
                     fr = 0
-                if fr >= 400 and not lanes_w[1] and not lanes_w[0] and not lanes_w[2]:
+                    lanes_w = None
+                if clean_stretch(fr, lanes_w):
                     break
                 time.sleep(0.05)
             print(f"  clean stretch after {time.time() - t_w:.1f} s (free run {fr} px)", flush=True)

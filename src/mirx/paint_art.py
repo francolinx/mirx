@@ -78,7 +78,7 @@ class PassPlanner:
         system = DRAW_SYSTEM.format(w=w, h=h, colours=", ".join(self.colours) or "(toolbar colours)",
                                     max_strokes=max(0, self.parser.max_strokes - self.parser.strokes))
         system += ("\nThis is ONE PASS of a layered picture; draw only what this pass asks for, then done.\n"
-                   + self.instruction.format(words=self.request_words))
+                   + self.instruction.replace("{words}", self.request_words))
         user = f"Picture request: {self.request}\nAlready drawn in earlier passes: {summarise(self.earlier)}"
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 

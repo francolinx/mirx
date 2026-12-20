@@ -654,7 +654,7 @@ class MacAgent:
                 if obs is not None:
                     self._ref_labels = dict(obs.get("elements") or {})
                     self._picture_wid = wid
-                    self._picture_png = None
+                    self._picture_png = getattr(self._live, "last_png", None)
                     return dict(obs, picture=True)
                 time.sleep(0.03)
         if self._picture is None:

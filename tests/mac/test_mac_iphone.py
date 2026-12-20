@@ -254,7 +254,7 @@ def test_same_screen_ignores_a_live_widget_tick_but_sees_a_new_screen():
 
 
 def test_view_menu_shortcut_reader_is_safe_without_accessibility():
-    assert I.phone_view_menu_shortcuts(-1) == {} or isinstance(I.phone_view_menu_shortcuts(-1), dict)
+    assert I.phone_view_menu_shortcuts(-1) == {}
 
 
 def test_locate_phone_icon_takes_the_first_real_answer_among_racers(monkeypatch):

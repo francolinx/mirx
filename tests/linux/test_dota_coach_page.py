@@ -140,8 +140,18 @@ def test_kept_tip_is_posted_to_the_dispatcher_poster_and_failures_are_harmless(t
     def broken(tip):
         raise OSError("dispatcher down")
     svc.poster = broken
+    import threading
+    import time
+    stop = threading.Event()
+    svc._last_ts = None                  # let the poller treat the stored state as a new post
+    poller = threading.Thread(target=svc.poll_forever, args=(stop,), daemon=True)
+    poller.start()
     try:
-        svc.poster({"text": "x"})
-    except Exception:
-        pass
-    assert svc.post_errors == 0          # direct call raises; the poller catches and counts
+        end = time.time() + 3.0
+        while time.time() < end and svc.post_errors == 0:
+            time.sleep(0.05)
+        assert svc.post_errors == 1      # the poller catches and counts a poster failure
+        assert poller.is_alive() and svc.latest_tip and svc.latest_tip["text"]
+    finally:
+        stop.set()
+        poller.join(timeout=2)

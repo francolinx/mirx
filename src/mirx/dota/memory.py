@@ -81,7 +81,7 @@ class GameMemory:
             return []
         new_events: list[dict] = []
         try:
-            if self.match_id is None:
+            if self.match_id in (None, "match-unknown"):
                 mid = state.get("matchid")
                 if mid is None and isinstance(state.get("map"), dict):
                     mid = state["map"].get("matchid")

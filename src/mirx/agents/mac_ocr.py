@@ -59,13 +59,12 @@ def ocr_items(png: bytes | None, *, fast: bool = False, scale: int = 1) -> list[
             if not text:
                 continue
             bb = obs.boundingBox()
-            k = max(1, int(scale or 1))
+            # Bounding boxes are normalized to the image Vision saw, so multiplying by the original
+            # width/height already gives original picture pixels (also when the picture was upscaled).
             x = float(bb.origin.x) * w
             bw = float(bb.size.width) * w
             bh = float(bb.size.height) * h
             y = (1.0 - float(bb.origin.y) - float(bb.size.height)) * h
-            if k > 1:                                  # Vision ran on the k-times larger picture
-                x, bw, bh, y = x / k, bw / k, bh / k, y / k
             out.append({"text": text, "x": x, "y": y, "w": bw, "h": bh,
                         "conf": float(cands[0].confidence())})
         return out

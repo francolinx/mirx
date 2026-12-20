@@ -42,7 +42,7 @@ def fa_level() -> int:
     if raw is None:
         return 6
     try:
-        return max(1, min(5, int(raw)))
+        return max(1, min(6, int(raw)))
     except ValueError:
         return 6
 

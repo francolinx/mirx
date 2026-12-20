@@ -89,6 +89,8 @@ def text_key(ch: str) -> tuple[int, int] | None:
     if len(ch) == 1 and ch.isalpha() and ch.isupper():
         k = KEYCODES.get(ch.lower())
         return (k, _MOD_FLAGS["shift"]) if k is not None else None
+    if len(ch) == 1 and ch in _SHIFTED:          # e.g. "+": chord_key would split on "+"
+        return KEYCODES[_SHIFTED[ch]], _MOD_FLAGS["shift"]
     return chord_key(ch)
 
 

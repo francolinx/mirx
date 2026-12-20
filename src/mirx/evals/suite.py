@@ -227,7 +227,9 @@ def _machine_tasks():
     return []
 
 
-TASKS.extend(_machine_tasks())
+_machine = _machine_tasks()                # importing the machine module may already add its tasks
+_seen_ids = {t.id for t in TASKS}
+TASKS.extend(t for t in _machine if t.id not in _seen_ids)
 
 # Picture-mode tasks on the Practice Phone (H07): a canvas screen with no readable text, so the
 # browser agent reads screenshots (observe="image"). Six tuning, two held-out. Taps, switches,
@@ -427,7 +429,7 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
             if agent_cls is not None and getattr(agent_cls, "__name__", "") == "WindowsAgent":
                 agent = WindowsAgent(router=router, observe=task.observe)      # bound only in the else branch above
             elif agent_cls is not None:
-                agent = agent_cls()
+                agent = agent_cls(router=router)      # LinuxAgent accepts router= (live frames, Dota lane)
         router.ledger = led                  # plan/decide rows land in this suite's ledger
         desktop = task.agent if task.agent in ("windows", "mac", "linux") else "windows"
         if (getattr(agent, "observe_mode", "text") == "image"

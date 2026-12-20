@@ -611,7 +611,7 @@ window.MirxVoice = {corrected: voiceCorrected, earlySafe: voiceEarlySafe, earlyS
       }
       cancelPrepare();
       const finalText = voiceCorrected(transcript);
-      if (finalText && finalText.toLowerCase() !== lastEarlySent) { input.value = finalText; sendIntent(finalText); }
+      if (finalText && voiceNormalise(finalText) !== lastEarlySent) { input.value = finalText; sendIntent(finalText); }
       stop();
     };
     rec.onerror = (e) => { toast(e.error === "not-allowed" ? "Microphone not allowed - type instead" : "Speech failed (" + e.error + ") - type instead"); stop(); };

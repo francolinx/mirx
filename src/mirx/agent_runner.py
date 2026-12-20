@@ -609,7 +609,13 @@ class Runner:
         while not self._stop:
             if self.stop_file and Path(self.stop_file).exists():
                 break
-            msg = self.client.next_message(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
+            try:
+                msg = self.client.next_message(self.machine_id, wait=0.5)   # long-poll: wake the moment a task is queued
+            except Exception:  # noqa: BLE001 - a transient HTTP error must not kill the runner
+                if once and time.time() > deadline:
+                    break
+                time.sleep(max(poll, 1.0))
+                continue
             task = msg.get("task")
             if task is None and msg.get("prepare"):
                 # a prepare only runs while no task is waiting: a queued task is never delayed by it
@@ -637,7 +643,10 @@ class Runner:
             elif once and time.time() > deadline:
                 break
             else:
-                self.client.heartbeat(self.machine_id)
+                try:
+                    self.client.heartbeat(self.machine_id)
+                except Exception:  # noqa: BLE001 - a transient HTTP error must not kill the runner
+                    pass
                 if fa_level() >= 2 and self.router is not None:
                     try:
                         self.router.warm()          # keep-alive after 30 s idle (level 2+)
