@@ -2,6 +2,22 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-11 (Sunday 12:25 AM): Franco's order. Mirx reflects on its own failures and prompts the terminal itself.
+
+Franco, 12:17 AM: "there should be a reflection thing of any bug that happens and what's the blockade that's currently blocking it ... it makes its own assessment to self learn and fix itself. And then from that learning, it writes it back to the terminal for Nexus and then writes a prompt instead of you. And then that loop should fix it ... Skydive does already do all that of prompting the terminal."
+
+So the planner in Franco's chat stops being the one who writes your prompts. Mirx does it, on this machine, in seconds, not every 5 minutes. Build it now, small, and use it at once on Subway Surfers.
+
+1. **Reflect.** When the watchdog trips (the same outcome three times, no progress for 60 seconds, a goal number stuck at zero, a crash), Mirx gathers the evidence by itself: the last lines of the black box, the game state or the last frames, the code path that produced the action. One Nexus call answers three things in writing: what is happening, what is blocking progress, and the smallest change that would get past it. Save it as `runs/selffix/<time>_reflection.md`.
+2. **Write the prompt.** From the reflection Mirx writes a prompt for a coding session: the evidence, the cause it believes, the files to change, the test that must pass, and the number that must move on the next try (for example: last hits above zero by 2:00). Save it as `runs/selffix/<time>_prompt.md`.
+3. **Put it in the terminal by itself.** No person and no planner in between. Use what works here, in this order: if this session runs inside tmux or can be reached that way, type the prompt into it; otherwise start a headless Nexus coding run on the prompt (`claude -p`, the way the night launcher did), one at a time, on this repository. Guard against two fixers at once with a lock file.
+4. **Close the loop.** The fix is applied, the game or the phone tries again, and Mirx checks the number it named. Moved: keep the fix, write the lesson to the corpus. Not moved: reflect again with the new evidence, and say what was wrong with the last guess. Three fixes without progress on the same blockade: stop and write a `FRANCO:` line with the three reflections.
+5. **Everything is traced.** Each reflection, prompt, fix and result is a black box run, and the page shows "Mirx fixed itself": what blocked it, what it changed, whether the number moved.
+
+The limits do not change. A fixer run works only in this repository, pushes only this machine's branch, and never answers a permission prompt.
+
+First use: the runner crashes because nothing watches the track. Let the loop above work on one number until it moves: obstacles cleared in a row. M-10 has the checks for swipe up and down.
+
 ## M-10 (Sunday 12:20 AM): Franco watched it play. Swipe up and swipe down are failing at speed. Fix that first.
 
 Franco, 12:12 AM: "it's really struggling at fast speeds ... it can't do like the swipe up or the swipe down, which is very poorly struggling. So that should be fixed." He means the machine itself must use its own video feed and telemetry to play, not only record them.
