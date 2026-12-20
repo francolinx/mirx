@@ -114,6 +114,10 @@ def chord_key(keys: str) -> tuple[int, int] | None:
     return None if keycode is None else (keycode, flags)
 
 
+class HumanTakeover(RuntimeError):
+    """M-43: a person moved the pointer or used the keyboard; the agent must back off at once."""
+
+
 class PyObjCBackend:
     """Thin wrapper around ApplicationServices / Quartz / AppKit. macOS only."""
 
@@ -122,6 +126,70 @@ class PyObjCBackend:
         import ApplicationServices as AS
         import Quartz as Q
         self.AppKit, self.AS, self.Q = AppKit, AS, Q
+        # M-43 hands-off guard: where the agent itself last left the pointer, when it last sent an
+        # input, and how long the person must be still before the agent resumes.
+        self._last_agent_pointer: tuple[float, float] | None = None
+        self._last_agent_input_t: float = 0.0
+        self.human_quiet_s: float = 5.0
+        self._pointer_reader = None          # stand-in for tests: callable -> (x, y)
+        self._hid_reader = None              # stand-in for tests: callable -> seconds since last HID event
+
+    # ---------- M-43 hands-off guard ----------
+    def pointer_pos(self) -> tuple[float, float] | None:
+        if self._pointer_reader is not None:
+            return tuple(self._pointer_reader())  # type: ignore[return-value]
+        try:
+            ev = self.Q.CGEventCreate(None)
+            loc = self.Q.CGEventGetLocation(ev)
+            return (float(loc.x), float(loc.y))
+        except Exception:
+            return None
+
+    def _hid_since(self) -> float | None:
+        """Seconds since the last HID input event (any kind), or None if unavailable."""
+        if self._hid_reader is not None:
+            return float(self._hid_reader())
+        try:
+            return float(self.Q.CGEventSourceSecondsSinceLastEventType(
+                self.Q.kCGEventSourceStateHIDSystemState, self.Q.kCGAnyInputEventType))
+        except Exception:
+            return None
+
+    def human_detected(self) -> bool:
+        """True when the person moved the pointer (> 3 px from where the agent left it) or sent a
+        key / mouse-button event the agent did not send."""
+        p = self.pointer_pos()
+        if p is not None and self._last_agent_pointer is not None:
+            if abs(p[0] - self._last_agent_pointer[0]) > 3 or abs(p[1] - self._last_agent_pointer[1]) > 3:
+                return True
+        s = self._hid_since()
+        if s is not None and self._last_agent_input_t > 0:
+            last_hid = time.time() - s
+            if last_hid > self._last_agent_input_t + 0.08:
+                return True
+        return False
+
+    def _note_agent_input(self, pointer: tuple[float, float] | None = None) -> None:
+        self._last_agent_input_t = time.time()
+        if pointer is not None:
+            self._last_agent_pointer = (float(pointer[0]), float(pointer[1]))
+
+    def guard_input(self) -> None:
+        """M-43: raise HumanTakeover (send nothing) when the person has taken the mouse/keyboard."""
+        if self.human_detected():
+            raise HumanTakeover("human has the mouse/keyboard")
+
+    def wait_for_human(self, quiet_s: float | None = None) -> None:
+        """Stay passive until the person has been still for quiet_s seconds (default 5 s)."""
+        quiet = self.human_quiet_s if quiet_s is None else float(quiet_s)
+        still_since = time.time()
+        while True:
+            if self.human_detected():
+                still_since = time.time()
+                self._last_agent_pointer = self.pointer_pos()
+            elif time.time() - still_since >= quiet:
+                return
+            time.sleep(0.2)
 
     # ---------- permissions ----------
     def trusted(self) -> bool:
@@ -442,6 +510,7 @@ class PyObjCBackend:
             self._tag(ev)
             return ev
 
+        self.guard_input()
         move = make(Q.kCGEventMouseMoved)
         if move is not None:
             Q.CGEventPost(tap, move)
@@ -454,6 +523,7 @@ class PyObjCBackend:
         up = make(Q.kCGEventLeftMouseUp)        # built after the hold: its timestamp is now
         if up is not None:
             Q.CGEventPost(tap, up)
+        self._note_agent_input((x, y))
 
     def hardware_drag(self, pid: int, x1: float, y1: float, x2: float, y2: float, *, frame=None,
                       owned: bool = True, hold_ms: int = DEFAULT_HOLD_MS,
@@ -489,6 +559,7 @@ class PyObjCBackend:
             self._tag(ev)
             return ev
 
+        self.guard_input()
         move = make(Q.kCGEventMouseMoved, x1, y1)
         if move is not None:
             Q.CGEventPost(tap, move)
@@ -520,6 +591,7 @@ class PyObjCBackend:
                         Q.CGEventPost(tap, up)
                 except Exception:  # noqa: BLE001
                     pass
+        self._note_agent_input((x2, y2))
 
     def release_mouse(self, pid: int, x: float, y: float, *, frame=None, owned: bool = True) -> None:
         """Post a plain left-mouse-up at (x, y) to release a button that a cut-short drag left held
@@ -551,6 +623,7 @@ class PyObjCBackend:
             raise RuntimeError(f"refused: {reason}")
         Q = self.Q
         tap = Q.kCGHIDEventTap
+        self.guard_input()
         move = Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, (float(x), float(y)), Q.kCGMouseButtonLeft)
         if move is not None:
             self._tag(move)
@@ -567,6 +640,7 @@ class PyObjCBackend:
             self._tag(ev)
             Q.CGEventPost(tap, ev)
             time.sleep(max(0.0, step_ms / 1000.0))
+        self._note_agent_input((x, y))
 
     def hardware_key(self, pid: int, keycode: int, flags: int = 0, *, owned: bool = True,
                      hold_ms: int = 30) -> None:
@@ -584,6 +658,7 @@ class PyObjCBackend:
             raise RuntimeError(f"refused: {reason}")
         Q = self.Q
         tap = Q.kCGHIDEventTap
+        self.guard_input()
         for down in (True, False):
             ev = Q.CGEventCreateKeyboardEvent(None, int(keycode), down)
             if ev is None:
@@ -597,3 +672,4 @@ class PyObjCBackend:
                 time.sleep(max(0.0, hold_ms / 1000.0))
             else:
                 time.sleep(0.01)
+        self._note_agent_input()

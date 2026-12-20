@@ -23,6 +23,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 PLAYBOOK = ROOT / "docs" / "fleet" / "status" / "mac" / "subway_playbook.json"
+_HUMAN = {"interrupted": False}     # M-43: set when the person took the mouse/keyboard
 sys.path.insert(0, str(ROOT / "scripts" / "mac"))
 import subway_reader as SR  # noqa: E402  (M-33 reader rules, offline tested)
 import subway_decision as SD  # noqa: E402  (M-35 decision function, shared with the replay test)
@@ -127,7 +128,14 @@ def main() -> int:
     _orig_swipe = session.swipe
 
     def _click_scaled(x, y, *a, **k):
-        return _orig_click(x * SX, y * SY, *a, **k)
+        try:
+            return _orig_click(x * SX, y * SY, *a, **k)
+        except AX.HumanTakeover:
+            print("  You have the mouse. Waiting.", flush=True)
+            backend.wait_for_human()
+            print("  Resuming.", flush=True)
+            _HUMAN["interrupted"] = True
+            return None
 
     def _swipe_scaled(x0, y0, x1, y1, *a, **k):
         return _orig_swipe(x0 * SX, y0 * SY, x1 * SX, y1 * SY, *a, **k)
@@ -155,6 +163,12 @@ def main() -> int:
             if bb is not None:
                 bb.write("error", where="release_mouse", text=f"{type(exc).__name__}: {exc}"[:200])
 
+    def _human_pause() -> None:
+        print("  You have the mouse. Waiting.", flush=True)
+        backend.wait_for_human()
+        print("  Resuming.", flush=True)
+        _HUMAN["interrupted"] = True
+
     def drag(direction: str) -> float:
         """Short fast flick from the runner's spot (0.80 H, centre x). Returns send ms.
         M-31 B: the Left arrow key moves the runner (3/3 runs, ~120-130 ms), so "left" is sent
@@ -169,26 +183,42 @@ def main() -> int:
                 pass
         if direction == "left" and pb.get("left_via_key", False):
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
+            try:
+                backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
+            except AX.HumanTakeover:
+                _human_pause()
+                return 0.0
             if pb.get("side_double_tap", False):
                 time.sleep(float(pb.get("side_double_tap_ms", 80)) / 1000.0)
                 backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
             return (time.perf_counter() - t0) * 1000.0
         if direction == "right" and pb.get("right_via_key", False):
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
+            try:
+                backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
+            except AX.HumanTakeover:
+                _human_pause()
+                return 0.0
             if pb.get("side_double_tap", False):
                 time.sleep(float(pb.get("side_double_tap_ms", 80)) / 1000.0)
                 backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
             return (time.perf_counter() - t0) * 1000.0
         if direction == "up" and pb.get("up_via_key", False):
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 126, 0, owned=True, hold_ms=int(pb.get("up_key_hold_ms", hold)))
+            try:
+                backend.hardware_key(pid, 126, 0, owned=True, hold_ms=int(pb.get("up_key_hold_ms", hold)))
+            except AX.HumanTakeover:
+                _human_pause()
+                return 0.0
             return (time.perf_counter() - t0) * 1000.0
         if direction == "down" and pb.get("down_via_key", False):
             # M-41: the Down key (125, 30 ms) is the roll; no drag for down
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 125, 0, owned=True, hold_ms=int(pb.get("down_key_hold_ms", 30)))
+            try:
+                backend.hardware_key(pid, 125, 0, owned=True, hold_ms=int(pb.get("down_key_hold_ms", 30)))
+            except AX.HumanTakeover:
+                _human_pause()
+                return 0.0
             return (time.perf_counter() - t0) * 1000.0
         y0 = H * float(pb.get("drag_start_y_fraction", 0.80))
         x0 = W * 0.5
@@ -202,11 +232,15 @@ def main() -> int:
         else:
             x1, y1 = x0 + pts, y0
         t0 = time.perf_counter()
-        backend.hardware_drag(pid, w["x"] + x0 * SX, w["y"] + y0 * SY, w["x"] + x1 * SX, w["y"] + y1 * SY,
+        try:
+            backend.hardware_drag(pid, w["x"] + x0 * SX, w["y"] + y0 * SY, w["x"] + x1 * SX, w["y"] + y1 * SY,
                               frame=(w["x"], w["y"], w["w"], w["h"]), owned=True,
                               hold_ms=int(pb.get("drag_hold_ms", 5)),
                               steps=int(pb.get("drag_down_steps", pb.get("drag_steps", 5))) if direction == "down" else int(pb.get("drag_steps", 5)),
                               step_ms=int(pb.get("drag_step_ms", 6)))
+        except AX.HumanTakeover:
+            _human_pause()
+            return 0.0
         return (time.perf_counter() - t0) * 1000.0
 
     def runner_pos(png, im=None):
@@ -1066,6 +1100,10 @@ def main() -> int:
                                      "why": f"decide: {why_dec}", "y_swipe": oy, "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="decide jump/roll", verdict="allow", rule=f"lane {lane}: {why_dec}")
+            if _HUMAN["interrupted"]:
+                _HUMAN["interrupted"] = False
+                end_reason = "interrupted by the person"
+                break
             t_end = time.perf_counter()
             if 61 <= frames_n <= 63:
                 tot = (t_end - t_frame) * 1000

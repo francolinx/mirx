@@ -175,7 +175,13 @@ def main() -> int:
         base_png = cap()
         base = runner_pos(base_png)
         t0 = time.perf_counter()
-        backend.hardware_key(pid, code, 0, owned=True, hold_ms=hold)
+        try:
+            backend.hardware_key(pid, code, 0, owned=True, hold_ms=hold)
+        except AX.HumanTakeover:
+            print("  You have the mouse. Waiting.", flush=True)
+            backend.wait_for_human()
+            print("  Resuming.", flush=True)
+            continue
         frames = [(0.0, base_png, base)]
         for _ in range(30):
             png = cap()

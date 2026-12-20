@@ -137,7 +137,13 @@ def main() -> int:
         p0 = SR.runner_pos(im0)
         base_cap = cap_pos(im0, p0)
         t0 = time.perf_counter()
-        backend.hardware_key(pid, 125, 0, owned=True, hold_ms=30)
+        try:
+            backend.hardware_key(pid, 125, 0, owned=True, hold_ms=30)
+        except AX.HumanTakeover:
+            print("  You have the mouse. Waiting.", flush=True)
+            backend.wait_for_human()
+            print("  Resuming.", flush=True)
+            continue
         frames = []
         for i in range(12):
             im = Image.open(io.BytesIO(cap())).convert("RGB")

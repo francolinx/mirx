@@ -189,7 +189,13 @@ def main() -> int:
             runh = sorted(base_h)[len(base_h) // 2] if base_h else None
             t0 = time.perf_counter()
             if kind == "key":
-                backend.hardware_key(pid, arg, 0, owned=True, hold_ms=ms)
+                try:
+                    backend.hardware_key(pid, arg, 0, owned=True, hold_ms=ms)
+                except AX.HumanTakeover:
+                    print("  You have the mouse. Waiting.", flush=True)
+                    backend.wait_for_human()
+                    print("  Resuming.", flush=True)
+                    continue
             else:
                 x0, y0, x1, y1 = arg
                 steps = max(4, int(ms / 8))
