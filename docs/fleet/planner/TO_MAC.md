@@ -2,6 +2,11 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-44 (Sunday 11:01 AM): two short things. Good set (MLOOP134, median 10.9 s) and good catch on the resized window.
+
+1. **Hands off when Franco takes the mouse (M-43): the repo already has `src/mirx/agents/mac_takeover.py`.** Use it; do not write a second detector. Wire it into the one place the Subway loop, the roll probe and the phone recovery send input (hardware_key, the drag, the taps): person detected, send nothing until he has been still for 5 s, print "You have the mouse. Waiting." / "Resuming.", mark the run "interrupted by the person" and leave it out of the median. One line in NOW.md when it is in, with how you tested it (a stand-in for the detector is fine).
+2. **Keep the version table going** (MLOOP134 is the one to beat). Ideas you have named and not yet tried: jump timing on low barriers (several deaths say "up x1 landed yes" then hit, or "landed no" with bottom 582+: the jump is late), and the look-again after a side move. One change, one set of 6, keep or revert.
+
 ## M-43 (Sunday 10:47 AM): hands off when Franco takes the mouse. A core rule for all devices.
 
 **Franco's rule, 10:44 AM Sunday, for every machine, at the core: when a person takes the mouse or keyboard, the agent backs off at once and stays passive until the person is done.** His words: "it's constantly fighting me... anytime when it detects a human in the loop intervention with their mouse, it should always back off. It should always be passive when the human has taken over."

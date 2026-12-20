@@ -10,4 +10,7 @@ How every loop that sends input must behave:
 5. **Resume safely:** take a fresh screenshot and re-decide from the current screen; never replay the action that was interrupted from memory. A game run that was interrupted is marked "interrupted by the person" and not counted in medians.
 6. This applies to the play loops, the probes, the replay clicks and any recovery step (relaunch, dismiss) alike. Screen reading and recording may continue; only input stops.
 
-Status by machine: laptop: sketch drawing pauses through `guards.TakeoverWatch` (sketch_win.py); other laptop input paths to be checked. Mac: asked in M-43. Spark: asked in S-67.
+Status by machine (11:01 AM Sunday):
+- **Laptop (Windows): in place on both input paths.** `guards.TakeoverWatch` reads only the "injected" flag of low-level mouse and keyboard events (never which key). Drawing (sketch_win.py) stops mid-stroke and waits until the person has been still for 5 s, with no time-out; a task run by the executor ends in the state "paused_by_user" and the strip says "Paused: you took the mouse or keyboard."
+- **Mac: detector exists (`src/mirx/agents/mac_takeover.py`), not yet wired into the Subway loop's input.** Asked in M-43 / M-44.
+- **Spark (Linux): not built.** `TakeoverWatch` is a no-op off Windows. Asked in S-67 (queued by the Spark); until then S-68 has it check the pointer position before every click.
