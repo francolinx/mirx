@@ -1,7 +1,7 @@
-Time: 17:50
-FRANCO: iPhone Mirroring still shows "iPhone Mirroring Is Locked - Enter the Mac login for 'Big brrr' to continue. Password". I did not type anything. Please unlock the iPhone Mirroring window (or the phone) so the Subway loop can continue.
-Doing: no runs this tick - iPhone Mirroring locked (Mac login password prompt); checked at 17:50, still locked. MLOOP134 set 5 pending
-On screen: iPhone Mirroring locked (password prompt)
-Last result: MLOOP134 set 4 median 12.75 s (25-run median 7.9 s); roll-under barrier cleared by the Down key roll in e4c6cc884a
-Stuck: yes - waiting for Franco to unlock iPhone Mirroring (password prompt)
+Time: 18:05
+FRANCO: iPhone Mirroring still locked (Mac login password prompt) - waiting; offline work done (M-45 steps 1-3).
+Doing: M-45 offline work. 1) Tally of the last 50 runs (10:17-11:19, from GAME_BENCH + traces): side move bumped 15 (median alive 13.4 s); hit 0 / ending not recorded 14 (6.1 s); train with both sides closed 12 (6.6 s); low barrier jump late or missed 7 (11.8 s); side move late 2 (11.5 s); roll-under barrier 0; start of run 0. All 50 median 6.9 s. 2) Video: runs/subway/best_run.mp4 (2.8 s, 78 frames, 606 KB, 28 fps, run 40fd91e4ed 26.9 s 1052; only the last 2.8 s has full frames - the loop keeps just the last 4 s; action+reason bar at the bottom; imageio-ffmpeg in .venv). 3) Replay case for top cause: 07061b2b34 (side move bumped) expected no LEFT after -2500 ms - PASS after the change: the beside check now uses the runner's own rows (y-60..y+140) instead of fixed 600..700 (he was in the air at y 503 when he bumped). Replay 6/6 PASS (07061b2b34, c4b4c9f74c, 1b3c7a8974, 4c2a58c0b3, dc01ceeb4e, 471d2e2dbc). Second cause (hit 0) has frames 8300556091 / bc7b13976a but no expectation yet (the ending is not understood)
+On screen: iPhone Mirroring locked
+Last result: tally, video and the beside-check change ready; when unlocked: one set of 6 to confirm, then this change is already in (replay 6/6)
+Stuck: yes - waiting for Franco to unlock iPhone Mirroring; offline steps done
 Need: unlock iPhone Mirroring (Mac login password)

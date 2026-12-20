@@ -105,15 +105,19 @@ def decide(im, t, state):
         # own rows (y 600..700). Among open sides take the longer free run, however short.
         best = None
         runs = {}
+        # M-45: the beside check follows the runner's own rows (he may be in the air)
+        ry = float(runner[1]) if runner is not None else 700.0
+        b0 = max(0.0, min(936.0, ry - 60.0))
+        b1 = max(b0 + 40.0, min(936.0, ry + 140.0))
         for side, sl in (("left", lane - 1), ("right", lane + 1)):
             if not (0 <= sl <= 2):
                 runs[side] = "edge"
                 continue
-            g_beside = SR.ground_fraction(im, sl, 600, 700, W)
+            g_beside = SR.ground_fraction(im, sl, b0, b1, W)
             if g_beside < 0.30:
                 runs[side] = f"closed({g_beside:.0%})"
                 continue
-            run = SR.free_run(im, sl, 700.0, W)
+            run = SR.free_run(im, sl, min(936.0, ry + 120.0), W)
             runs[side] = run
             if run < MIN_FREE_RUN:
                 continue

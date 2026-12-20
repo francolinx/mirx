@@ -155,7 +155,14 @@ def exp_not_left(acts):
 
 
 # M-36: the four old cases with only JPEG tiles or post-crash frames are skipped (kept for reference)
+def exp_no_left_late(acts):
+    # M-45 top cause (side move bumped): no LEFT after -2500 ms
+    lefts = [t for t, a in acts if a == "left" and t > -2500]
+    return (not lefts), f"lefts_after_-2500={[int(l) for l in lefts]} actions={[(int(t), a) for t, a in acts][:8]}"
+
+
 CASES = [
+    ("07061b2b34", exp_no_left_late, 19.7),
     ("c4b4c9f74c", exp_c4b4c9f74c, 4.7),
     ("1b3c7a8974", exp_none, 3.6),
     ("4c2a58c0b3", exp_side_right, 6.0),
