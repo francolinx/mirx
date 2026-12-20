@@ -482,6 +482,15 @@ def main() -> int:
                 _tap_item(cont, 1.0)
                 items = OCR.ocr_items(cap())
                 texts = " | ".join(it["text"] for it in items).lower()
+        if "continue?" in texts or "points to enter" in texts:
+            # the Continue? screen (never tap its Ad button): wait for it to clear to the menu
+            t_w = time.time()
+            while time.time() - t_w < 9.0:
+                time.sleep(0.5)
+                items = OCR.ocr_items(cap())
+                texts = " | ".join(it["text"] for it in items).lower()
+                if "continue?" not in texts and "points to enter" not in texts:
+                    break
         if re.search(r"(t|r)ap to play", texts):
             t = _find(items, r"(t|r)ap to play")
             if t:

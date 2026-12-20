@@ -1,6 +1,6 @@
-Time: 11:10
-Doing: M-39 + longer down drag (220 pt, 150 ms). Rolls still 0/0 in every run (no "high" barrier came up while a roll was due), so the down-drag change is still untested. Fixed: the lane resync now only runs after 1.0 s into the run (it had fired at 296 ms on a coin blob and set lane 2 at the start). NOT CLEAN 1.5 s runs happen when the previous Continue? screen is still up at start (start_from_menu does not clear it)
-On screen: Subway Surfers after run 55303badfd (Continue? -> menu)
-Last result: this tick: d4bd3582a7 1.5 s NOT CLEAN; 71d075f937 5.7 s 192 (3 actions, cleared 2, hit 1, death right x1 landed no); ea573a45b3 8.0 s 286 (5 actions, cleared 5); 55303badfd 12.9 s 530 (7 actions, cleared 7). Clean runs this tick: 5.7, 8.0, 12.9 -> median 8.0 s (n=3)
-Stuck: no; next: make the Continue? screen start_from_menu-safe (clear it before the run), then keep running sets of 6; rolls still to be tested
+Time: 11:20
+Doing: start_from_menu now waits up to 9 s for the Continue? screen to clear (never taps its Ad button). 6 runs: b9250ca3af 15.2 s 613 (13 actions, cleared 8, hit 5); 644eef7600 12.0 s 497 (7 actions, cleared 7, hit 0); a04954b98d 6.6 s 267 (5 actions, cleared 4, hit 1); ab9dee28fb 1.1 s NOT CLEAN; c2d5bfd209 6.6 s 214 (2 actions, cleared 2); d51e1fe361 1.4 s NOT CLEAN. Clean median 9.3 s (n=4: 6.6, 6.6, 12.0, 15.2). Rolls 0/0 in every run (longer down drag still untested)
+On screen: Subway Surfers after run d51e1fe361 (Continue? -> menu)
+Last result: 2 NOT CLEAN runs still appear (1.1 and 1.4 s, score from the previous run's HUD, 0 actions); the Continue? wait did not cover them (they start with a score already on the HUD)
+Stuck: no; next: investigate the 1.1/1.4 s NOT CLEAN starts (the HUD score of the previous run is read at start), and keep running for a full 6 clean runs + a roll
 Need: nothing
