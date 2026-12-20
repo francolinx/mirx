@@ -1,6 +1,6 @@
-Time: 15:10
-Doing: M-41 roll detector: tried two cheap cap signals on the saved roll frames (runs/subway/roll/*_a_down_key_30_*): (1) red pixels (r>150, g<70, b<90) in x 140..300, y 600..936 -> 50-80 rows in every frame, swamped by the inspector's red suit right behind him; (2) crimson (r>150, g<60, b-g>=18) -> 0 rows in every frame (the cap is not crimson). The runner blob (SR.runner_pos) is None in most of these frames (shirt hidden behind the inspector). So an automatic roll detector still needs a better signal; the zoom sheet figures/roll_zoom_down_key_30.jpg is the evidence that the Down key (125, 30 ms) rolls him
-On screen: Subway Surfers after the zoom trials (Continue? -> menu)
-Last result: down key 125/30 ms wired for rolls (M-41); replay 5/5 PASS; zoom sheet committed
-Stuck: no; next: run a set of 6 with the Down key roll in place (rolls should now be sent via key 125 and land), report the 6-run median and the version table
+Time: 15:20
+Doing: M-42: Down key 125 / 30 ms kept as the roll (planner confirmed on the zoom sheet). 6 runs with the key roll in place: ffc59a9ebb 11.5 s 470 (5 actions, cleared 5, hit 0); f72d89a300 7.0 s 276 (4 actions, cleared 4, hit 0); 8134399767 5.0 s 166 (2 actions, cleared 1, hit 1, death right x1 landed no); 95174e845f 12.6 s 531 (10 actions, cleared 9, hit 1, rolls 0/1 - the one roll was sent via key 125 and landed no; death right x1 landed yes); 937b24352f 5.0 s 170 (2 actions, cleared 1, hit 1, death left x1 landed no); 0fec00cc24 9.4 s 375 (5 actions, cleared 4, hit 1, death right x1 landed no) -> median 8.2 s, median score 325.5, fps 27.0-27.8, unfreezes 0
+On screen: Subway Surfers after run 0fec00cc24 (Continue? -> menu)
+Last result: 6-run median 8.2 s with the key roll (rolls 0/1); version table: MLOOP116 (side+up hold 30 ms, down drag 220) 8.45 s; MLOOP119 (flicker fix) 9.3 s (n=5); MLOOP125/127 (down key 125/30 ms roll) 8.2 s, best 12.6 s (531)
+Stuck: no; next: roll-under barriers are rare (1 roll attempt in 6 runs); keep running sets of 6; also the chevron vote mis-fires on bars (M-40 step 4) - a fix would make rolls be sent at real chevron-down barriers only
 Need: nothing
