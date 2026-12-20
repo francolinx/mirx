@@ -2,7 +2,8 @@
 
 A small always-on-top pill at the top of the screen says what Mirx is doing and carries two buttons:
 the microphone (mute / unmute; also Ctrl+Alt+M) and stop (also Ctrl+Alt+S). Notes appear beside the
-place the agent is working. The pill can be dragged; MIRX_OVERLAY_POS=bottom starts it at the bottom. Neither the pill nor a note ever takes the keyboard focus, and notes let
+place the agent is working. The pill can be dragged; a right-click closes it; MIRX_OVERLAY_POS=bottom
+starts it at the bottom. Neither the pill nor a note ever takes the keyboard focus, and notes let
 mouse clicks through, so they cannot get in the way of the agent's own mouse.
 
 The overlay is its own process (`python -m mirx.overlay --serve`): JSON lines in on stdin, events
@@ -12,7 +13,7 @@ does nothing.
     in:   {"op": "state", "text": "Working", "detail": "Outlining the head", "mode": "working"}
           {"op": "note", "text": "...", "x": 1500, "y": 640, "ms": 3500}     (screen pixels)
           {"op": "hide"}   {"op": "mute", "on": true}   {"op": "quit"}
-    out:  {"event": "ready"}   {"event": "mute", "on": true}   {"event": "stop"}
+    out:  {"event": "ready"}   {"event": "mute", "on": true}   {"event": "stop"}   {"event": "quit"}
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ class Overlay:
     def __init__(self, enabled: bool = True, on_event=None):
         self.muted = False
         self.stop = threading.Event()
+        self.quit = threading.Event()          # the strip was closed (right-click on it)
         self.ready = threading.Event()
         self.on_event = on_event
         self.proc = None
@@ -75,6 +77,8 @@ class Overlay:
                     self.muted = bool(ev.get("on"))
                 elif kind == "stop":
                     self.stop.set()
+                elif kind == "quit":
+                    self.quit.set()
                 if self.on_event is not None:
                     try:
                         self.on_event(ev)
@@ -259,6 +263,7 @@ def serve() -> int:
 
     cv.tag_bind("body", "<Button-1>", drag_start)
     cv.tag_bind("body", "<B1-Motion>", drag_move)
+    cv.bind("<Button-3>", lambda e: emit({"event": "quit"}))     # right-click closes the strip
 
     # ----- the note bubble -----
     bub = tk.Toplevel(root)

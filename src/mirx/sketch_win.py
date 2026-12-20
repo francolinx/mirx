@@ -86,11 +86,13 @@ class WindowsPaint:
     """The driver `sketch.Sketcher` talks to. Coordinates are canvas pixels."""
 
     def __init__(self, agent, hwnd: int, canvas: tuple[int, int, int, int], size: tuple[int, int],
-                 tools: dict, swatches: dict, colours: dict, stop=None, point_delay: float = 0.004):
+                 tools: dict, swatches: dict, colours: dict, stop=None, point_delay: float = 0.002,
+                 takeover=None):
         self.agent, self.hwnd, self.canvas = agent, int(hwnd), canvas
         self.size = (int(size[0]), int(size[1]))
         self.tools, self.swatches, self.colours = tools, swatches, colours
         self.stop = stop                       # a threading.Event set by the overlay's stop button
+        self.takeover = takeover               # guards.TakeoverWatch: a real key or mouse event pauses the picture
         self.point_delay = float(point_delay)
         self.before_capture = None             # optional hook: hide the overlay's notes for the capture
         self.click_lead, self.click_hold = 0.015, 0.025
@@ -197,6 +199,8 @@ class WindowsPaint:
     def interrupted(self):
         if self.stop is not None and self.stop.is_set():
             return "stop"
+        if self.takeover is not None and self.takeover.touched():
+            return "user"
         if self._mark_pos is not None:
             x, y = self._cursor()
             if abs(x - self._mark_pos[0]) > 6 or abs(y - self._mark_pos[1]) > 6:
@@ -212,16 +216,22 @@ class WindowsPaint:
                 return "stop"
             time.sleep(0.2)
             now = self._cursor()
-            if now != last:
+            touched = self.takeover is not None and self.takeover.touched()
+            if touched:
+                self.takeover.clear()
+            if now != last or touched:
                 last, since = now, time.time()
             elif time.time() - since >= quiet:
                 break
+        if self.takeover is not None:
+            self.takeover.clear()
         self._focus()
         self._mark()
         return None
 
 
-def open_paint(agent, canvas_file, size: tuple[int, int], stop=None, point_delay: float = 0.004) -> tuple:
+def open_paint(agent, canvas_file, size: tuple[int, int], stop=None, point_delay: float = 0.002,
+               takeover=None) -> tuple:
     """Launches Paint on a blank canvas file inside runs/, maximises it and returns (driver, info).
     Raises RuntimeError when the canvas, the Pencil, the Fill tool or the colours cannot be found."""
     hwnd = agent.launch("Paint", str(canvas_file))
@@ -245,5 +255,7 @@ def open_paint(agent, canvas_file, size: tuple[int, int], stop=None, point_delay
     swatches = {n: found["swatches"][n][:2] for n in colours}
     driver = WindowsPaint(agent, hwnd, found["canvas"], size,
                           {"pencil": found["pencil"], "fill": found["fill"]}, swatches, colours,
-                          stop=stop, point_delay=point_delay)
+                          stop=stop, point_delay=point_delay, takeover=takeover)
+    if takeover is not None:
+        takeover.clear()                       # opening Paint is not the person taking over
     return driver, found

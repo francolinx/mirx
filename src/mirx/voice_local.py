@@ -1,0 +1,298 @@
+"""Voice on the laptop's own microphone (Windows): capture, end-of-speech detection, speech to text.
+
+No extra packages. The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments
+are found by loudness against a running noise floor; each finished segment is transcribed by
+Fireworks' hosted Whisper (whisper-v3-turbo). That call is transcription only: what to DO with the
+words is decided by the small grammar below (stop, mute, quit, draw: no model) or by the planner
+through Nexus `auto`, never here. While muted, audio is dropped at the source: nothing is kept and
+nothing is sent anywhere.
+"""
+
+from __future__ import annotations
+
+import io
+import math
+import os
+import re
+import sys
+import threading
+import time
+import wave
+from array import array
+from collections import deque
+
+RATE = 16000
+BLOCK = 480                       # samples per block: 30 ms
+BLOCK_S = BLOCK / RATE
+STT_BASE = "https://audio-turbo.us-virginia-1.direct.fireworks.ai"
+STT_MODEL = "whisper-v3-turbo"
+
+# What Whisper tends to write for a cough, a click or room noise. A short segment that transcribes
+# to one of these is dropped.
+_NOISE_TEXT = {"", "you", "thank you", "thanks", "thanks for watching", "thank you for watching", "bye",
+               "okay", "ok", "so", "the", "uh", "um", "hmm", "mm", "oh", "i", "yeah"}
+
+_STOP = {"stop", "stop it", "stop stop", "stop drawing", "stop that", "cancel", "cancel that", "abort",
+         "hold on", "wait stop", "stop now", "that's enough", "thats enough", "enough"}
+_MUTE = {"mute", "mute yourself", "mute the mic", "mute the microphone", "mute mic", "stop listening",
+         "go on mute", "go mute"}
+_QUIT = {"quit", "quit mirx", "exit", "exit mirx", "close mirx", "goodbye mirx", "shut down mirx"}
+_DRAW = re.compile(r"^(?:(?:i want you to|i'd like you to|i would like you to|go ahead and|now)\s+)?"
+                   r"(?:draw|paint|sketch)(?:\s+(?:me|us))?\s+(.{2,200})$")
+_FILLER = re.compile(r"^(?:please|can you|could you|would you|hey mirx|hey|ok|okay|mirx|so|and)[,\s]+|[\s.!?,]+$")
+
+
+def command_of(text: str) -> tuple[str, str]:
+    """(kind, argument) for a transcript: stop, mute, quit, draw <what>, or task <the words as said>."""
+    norm = re.sub(r"\s+", " ", str(text or "").strip().lower())
+    prev = None
+    while prev != norm:
+        prev, norm = norm, _FILLER.sub("", norm).strip()
+    if not norm:
+        return "none", ""
+    if norm in _STOP:
+        return "stop", ""
+    if norm in _MUTE:
+        return "mute", ""
+    if norm in _QUIT:
+        return "quit", ""
+    m = _DRAW.match(norm)
+    if m:
+        return "draw", m.group(1).strip()
+    return "task", str(text).strip()
+
+
+def is_noise(text: str, seconds: float) -> bool:
+    words = re.sub(r"[^a-z' ]", "", str(text or "").lower()).strip()
+    return words in _NOISE_TEXT and (seconds < 1.2 or not words)
+
+
+def wav_bytes(pcm: bytes, rate: int = RATE) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+def rms(block: bytes) -> float:
+    a = array("h")
+    a.frombytes(block[:len(block) // 2 * 2])
+    return math.sqrt(sum(x * x for x in a) / len(a)) if a else 0.0
+
+
+_client = None
+
+
+def transcribe(pcm: bytes, rate: int = RATE) -> dict:
+    """Speech to text for one segment (Fireworks whisper-v3-turbo). Returns text, milliseconds and the model."""
+    global _client
+    key = os.environ.get("FIREWORKS_API_KEY")
+    if not key:
+        raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
+    model = os.environ.get("MIRX_STT_MODEL", STT_MODEL)
+    if _client is None:
+        from openai import OpenAI
+        _client = OpenAI(base_url=os.environ.get("MIRX_STT_BASE_URL", STT_BASE).rstrip("/") + "/v1", api_key=key,
+                         timeout=20.0, max_retries=1)
+    t0 = time.perf_counter()
+    res = _client.audio.transcriptions.create(model=model, file=("speech.wav", wav_bytes(pcm, rate), "audio/wav"),
+                                              language="en", temperature=0)
+    text = (getattr(res, "text", None) or (res if isinstance(res, str) else "") or "").strip()
+    return {"text": text, "ms": int((time.perf_counter() - t0) * 1000), "model": model,
+            "seconds": round(len(pcm) / 2 / rate, 2)}
+
+
+class Segmenter:
+    """Loudness-based end-of-speech detection over 30 ms blocks. Pure logic: feed(block) returns a
+    finished segment (bytes) or None. The noise floor follows the room while nobody is speaking."""
+
+    def __init__(self, floor: float = 300.0, start_ms: int = 90, end_ms: int = 600, pre_ms: int = 300,
+                 min_ms: int = 300, max_s: float = 20.0):
+        self.floor = float(floor)
+        self.start_n = max(1, round(start_ms / 1000 / BLOCK_S))
+        self.end_n = max(1, round(end_ms / 1000 / BLOCK_S))
+        self.min_n = max(1, round(min_ms / 1000 / BLOCK_S))
+        self.max_n = int(max_s / BLOCK_S)
+        self.ring: deque = deque(maxlen=max(1, round(pre_ms / 1000 / BLOCK_S)))
+        self.noise = 120.0
+        self.speaking = False
+        self.level = 0.0
+        self._hot = self._quiet = self._voiced = 0
+        self._buf: list[bytes] = []
+
+    def reset(self) -> None:
+        self.speaking = False
+        self._hot = self._quiet = self._voiced = 0
+        self._buf = []
+        self.ring.clear()
+
+    def feed(self, block: bytes) -> bytes | None:
+        level = self.level = rms(block)
+        gate = max(self.floor, self.noise * 3.0)
+        if not self.speaking:
+            self.ring.append(block)
+            if level > gate:
+                self._hot += 1
+            else:
+                self._hot = 0
+                self.noise = 0.95 * self.noise + 0.05 * level
+            if self._hot >= self.start_n:
+                self.speaking, self._buf = True, list(self.ring)
+                self._quiet, self._voiced = 0, self._hot
+            return None
+        self._buf.append(block)
+        # a steady noise is not speech: the floor creeps up under a long "utterance" until it ends
+        self.noise += 0.0015 * (level - self.noise)
+        gate = max(self.floor, self.noise * 3.0)
+        if level > gate * 0.6:
+            self._quiet = 0
+            self._voiced += 1
+        else:
+            self._quiet += 1
+        if self._quiet >= self.end_n or len(self._buf) >= self.max_n:
+            voiced, buf, quiet = self._voiced, self._buf, self._quiet
+            self.reset()
+            if voiced >= self.min_n:
+                return b"".join(buf[:max(1, len(buf) - max(0, quiet - 4))])
+        return None
+
+
+class Mic:
+    """The default recording device through winmm, 16 kHz mono 16-bit, in 30 ms blocks."""
+
+    def __init__(self, blocks: int = 12):
+        if sys.platform != "win32":
+            raise RuntimeError("the laptop microphone reader is Windows only")
+        import ctypes
+        from ctypes import wintypes
+        self._ct = ctypes
+
+        class _Fmt(ctypes.Structure):
+            _pack_ = 1
+            _fields_ = [("wFormatTag", wintypes.WORD), ("nChannels", wintypes.WORD),
+                        ("nSamplesPerSec", wintypes.DWORD), ("nAvgBytesPerSec", wintypes.DWORD),
+                        ("nBlockAlign", wintypes.WORD), ("wBitsPerSample", wintypes.WORD), ("cbSize", wintypes.WORD)]
+
+        class _Hdr(ctypes.Structure):
+            _fields_ = [("lpData", ctypes.c_void_p), ("dwBufferLength", wintypes.DWORD),
+                        ("dwBytesRecorded", wintypes.DWORD), ("dwUser", ctypes.c_size_t),
+                        ("dwFlags", wintypes.DWORD), ("dwLoops", wintypes.DWORD),
+                        ("lpNext", ctypes.c_void_p), ("reserved", ctypes.c_size_t)]
+
+        self._Hdr = _Hdr
+        self.mm = ctypes.WinDLL("winmm")
+        self.k32 = ctypes.WinDLL("kernel32")
+        self.k32.CreateEventW.restype = ctypes.c_void_p
+        self.k32.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, ctypes.c_wchar_p]
+        self.k32.WaitForSingleObject.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        self.k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        P = ctypes.POINTER
+        self.mm.waveInOpen.argtypes = [P(ctypes.c_void_p), wintypes.UINT, P(_Fmt), ctypes.c_size_t,
+                                       ctypes.c_size_t, wintypes.DWORD]
+        for fn in ("waveInPrepareHeader", "waveInAddBuffer", "waveInUnprepareHeader"):
+            getattr(self.mm, fn).argtypes = [ctypes.c_void_p, P(_Hdr), wintypes.UINT]
+        for fn in ("waveInStart", "waveInStop", "waveInReset", "waveInClose"):
+            getattr(self.mm, fn).argtypes = [ctypes.c_void_p]
+        self.fmt = _Fmt(1, 1, RATE, RATE * 2, 2, 16, 0)
+        self.event = self.k32.CreateEventW(None, False, False, None)
+        self.handle = ctypes.c_void_p()
+        self.bufs = [ctypes.create_string_buffer(BLOCK * 2) for _ in range(blocks)]
+        self.hdrs = [_Hdr() for _ in range(blocks)]
+        self._next = 0
+        self.open = False
+
+    def start(self) -> "Mic":
+        ct = self._ct
+        err = self.mm.waveInOpen(ct.byref(self.handle), 0xFFFFFFFF, ct.byref(self.fmt), self.event, 0, 0x00050000)
+        if err:
+            raise RuntimeError(f"the microphone could not be opened (winmm error {err}); check that a recording "
+                               f"device is on and that desktop apps may use the microphone")
+        self.open = True
+        for buf, hdr in zip(self.bufs, self.hdrs):
+            hdr.lpData = ct.cast(buf, ct.c_void_p)
+            hdr.dwBufferLength = BLOCK * 2
+            hdr.dwFlags = 0
+            self.mm.waveInPrepareHeader(self.handle, ct.byref(hdr), ct.sizeof(hdr))
+            self.mm.waveInAddBuffer(self.handle, ct.byref(hdr), ct.sizeof(hdr))
+        self.mm.waveInStart(self.handle)
+        return self
+
+    def read(self, timeout: float = 0.2) -> list[bytes]:
+        """The blocks recorded since the last call (waits up to `timeout` for the first one)."""
+        ct = self._ct
+        out: list[bytes] = []
+        if not self.hdrs[self._next].dwFlags & 1:
+            self.k32.WaitForSingleObject(self.event, int(timeout * 1000))
+        while self.hdrs[self._next].dwFlags & 1:               # WHDR_DONE, in the order they were queued
+            hdr = self.hdrs[self._next]
+            if hdr.dwBytesRecorded:
+                out.append(ct.string_at(hdr.lpData, hdr.dwBytesRecorded))
+            hdr.dwBytesRecorded = 0
+            self.mm.waveInAddBuffer(self.handle, ct.byref(hdr), ct.sizeof(hdr))
+            self._next = (self._next + 1) % len(self.hdrs)
+            if len(out) >= len(self.hdrs):
+                break
+        return out
+
+    def close(self) -> None:
+        if not self.open:
+            return
+        ct = self._ct
+        self.open = False
+        self.mm.waveInReset(self.handle)
+        for hdr in self.hdrs:
+            self.mm.waveInUnprepareHeader(self.handle, ct.byref(hdr), ct.sizeof(hdr))
+        self.mm.waveInClose(self.handle)
+        self.k32.CloseHandle(self.event)
+
+
+class Listener(threading.Thread):
+    """Reads the microphone and calls `on_segment(pcm, t_end)` for each finished stretch of speech.
+    `is_muted()` is asked for every block: while it is true the block is dropped and nothing builds up."""
+
+    def __init__(self, on_segment, is_muted=None, on_hearing=None, **segmenter):
+        super().__init__(name="mirx-mic", daemon=True)
+        self.on_segment, self.is_muted, self.on_hearing = on_segment, is_muted or (lambda: False), on_hearing
+        self.seg = Segmenter(**segmenter)
+        self.error: str | None = None
+        self.level = 0.0
+        self.blocks = 0
+        self._stop_evt = threading.Event()
+
+    def stop(self) -> None:
+        self._stop_evt.set()
+
+    def run(self) -> None:
+        try:
+            mic = Mic().start()
+        except Exception as exc:  # noqa: BLE001 - no microphone: say so and end
+            self.error = str(exc)
+            return
+        was = False
+        try:
+            while not self._stop_evt.is_set():
+                for block in mic.read(0.2):
+                    if self.is_muted():
+                        if self.seg.speaking or self.seg.ring:
+                            self.seg.reset()
+                        self.level = 0.0
+                        continue
+                    self.blocks += 1
+                    done = self.seg.feed(block)
+                    self.level = self.seg.level
+                    if self.on_hearing is not None and self.seg.speaking != was:
+                        was = self.seg.speaking
+                        try:
+                            self.on_hearing(was)
+                        except Exception:  # noqa: BLE001
+                            pass
+                    if done is not None:
+                        try:
+                            self.on_segment(done, time.time())
+                        except Exception:  # noqa: BLE001 - one bad segment never ends the listener
+                            pass
+        finally:
+            mic.close()
