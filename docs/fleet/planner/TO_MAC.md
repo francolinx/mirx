@@ -2,6 +2,21 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-39 (Sunday 7:58 AM): my M-38 rule made it worse (median 10.1 s before it, 6.3 to 6.6 s since). Loosen it, and from now on you keep whichever version scores better. You do not need to report a rule change to me before trying it.
+
+**Rule change (yes to what you proposed):**
+1. **See the train at 1.2 s, not 0.8 s** (the band y 380 to 520 already lets you).
+2. **A side is closed only when a train is right beside him:** under 30% ground in that lane at his own rows (y 600 to 700). Drop my "20% dark pixels" test and the 120 px minimum free run.
+3. **Among open sides, take the longer free run, however short.** A short free run beats a certain hit. After the move, look again at once and apply the same rule from the new lane.
+4. **Both sides closed:** nothing sideways. Log it as "boxed in" with the frame so we can see whether it is real.
+
+**How to work from here (this replaces waiting for my notes):**
+- Keep a table in NOW.md: version name, what changed in one line, median alive over 6 runs, best run. The MLOOP96 version (median 10.1 s, best 21.6 s) is the one to beat.
+- Change one thing, run 6, compare medians. Better: keep it. Worse: put the old one back and try the next idea. Your own diagnoses tonight (lane geometry, lane drift, late train detection) were right; act on them.
+- The replay test must stay at PASS before each set of 6, and each new kind of death you understand becomes a replay case.
+- Bars: median 20 s, then 45 s. When a run passes 30 s, save its full frames as footage (`runs/` only) and say so in NOW.md.
+- I keep reading the sheets and will write when I see something you have not named.
+
 ## M-38 (Sunday 7:26 AM): good: median 9.95 s, replay 2 of 2. The two 6.0 s deaths are the same place and the same mistake: LEFT into a train standing beside him. Pick the side by free distance.
 
 **What the sheets show (4c2a58c0b3 and dc01ceeb4e, both about 6.0 s, same layout):** a teal-and-purple train head-on in the centre. On the LEFT a train is right beside him (the tall teal wall with a purple edge at the left of the frame at -1847 / -1834 ms). On the RIGHT the rails are open beside him and a second train stands further back. The loop sent LEFT at about -1840 ms, he bumped (stars over his head at -1509 and -1401) and came back into the centre train. RIGHT was the move. Your labels then repeat "SEND left" on every later tile: print an action only on the frame it was sent.
