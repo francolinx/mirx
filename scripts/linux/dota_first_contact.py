@@ -33,6 +33,28 @@ HINTS = {
                                                 "appears, rerun dota_install.py --apply (token mismatch)"),
 }
 
+# Next step for each live-match line (P7 point 9 / S-P10). Every check carries one; format_report
+# falls back to DEFAULT_NEXT for any check dict without a "next" key.
+NEXT_LIVE = {
+    "his hero and side": ("check that game state posts are arriving (line 2 above); if not, add "
+                          "-gamestateintegration to Dota 2's launch options and restart Dota 2"),
+    "one sample a second being written": ("start dota_start.py (it runs the coach page) and check that "
+                                          "/status shows samples growing"),
+    "recorder running": ("check runs/dota/<match>/samples.jsonl exists and grows; start dota_start.py "
+                         "if the coach page is not running"),
+    "team feed": ("run dota_install.py --apply, start a new lobby, and in the Dota console look for "
+                  "[Mirx] team feed error lines; paste them to the Spark builder"),
+    "team feed fields": ("paste this line to the Spark builder; a group marked not seen is a bot API "
+                         "call that returned nothing in this game"),
+    "death card": "play until your hero dies once; the death card appears on /deaths within 10 s of the death",
+    "death card on /deaths within 10 s": ("open http://127.0.0.1:8780/deaths after a death; the card "
+                                           "must show within 10 s of the death"),
+    "first post saved for the next builder": ("make sure the game posts game state once (line 2); "
+                                              "runs/dota/first_post.json is written on the first post"),
+}
+DEFAULT_NEXT = ("open http://127.0.0.1:8780/ and rerun this script; if a FAIL line stays, paste the "
+                "report to the Spark builder")
+
 
 def fetch_status(url: str, timeout: float = 5.0) -> dict | None:
     try:
@@ -76,7 +98,8 @@ def evaluate(status: dict | None) -> list[dict]:
                     if delivered else "no decision delivered yet")},
     ]
     for c in checks:
-        c["next"] = HINTS.get(c["name"]) or next((v for k, v in HINTS.items() if k in c["name"]), "")
+        c["next"] = (HINTS.get(c["name"]) or next((v for k, v in HINTS.items() if k in c["name"]), "")
+                     or DEFAULT_NEXT)
     return checks
 
 
@@ -152,6 +175,8 @@ def live_checks(status: dict | None, samples_growth: int | None = None, first_po
         {"name": "first post saved for the next builder", "ok": first_post_saved, "warn": not first_post_saved,
          "detail": "runs/dota/first_post.json" if first_post_saved else "not saved yet"},
     ]
+    for c in out:
+        c["next"] = c.get("next") or NEXT_LIVE.get(c.get("name")) or DEFAULT_NEXT
     return out
 
 
@@ -194,13 +219,14 @@ def _samples_now(url: str) -> int | None:
 def format_report(checks: list[dict]) -> str:
     lines = []
     for c in checks:
-        tag = "WARN" if c.get("warn") and not c["ok"] else ("PASS" if c["ok"] else "FAIL")
-        lines.append(f"{tag}  {c['name']} — {c['detail']}")
-    failed = [c for c in checks if not c["ok"]]
+        ok = bool(c.get("ok"))
+        tag = "WARN" if c.get("warn") and not ok else ("PASS" if ok else "FAIL")
+        lines.append(f"{tag}  {c.get('name', 'check')} — {c.get('detail', '')}")
+    failed = [c for c in checks if not c.get("ok")]
     if not failed:
         lines.append("All checks PASS. The bridge is live: watch team chat for 'Mirx: <intent>'.")
     else:
-        lines.append(f"Next thing to try: {failed[0]['next']}")
+        lines.append(f"Next thing to try: {failed[0].get('next') or DEFAULT_NEXT}")
     return "\n".join(lines)
 
 
