@@ -1,0 +1,127 @@
+# Mirx master file
+
+Started Sunday 20 December 2026 at 6:52 AM Eastern, after Franco's 6:42 AM message. He is asleep until about 12:45 PM. The deadline is 11:59 PM tonight.
+
+This is the one list of what he asked for, where each thing stands, what is being built while he sleeps, and what needs his hands. The planner (Claude in the chat) updates it at every check. Franco: correct anything here and it is the plan.
+
+## 1. What Franco asked for at 6:42 AM (his words, shortened)
+
+- **Subway Surfers (Mac + phone).** "It can't even jump most of the time. Why can't you swipe up to jump? Or another obstacle's coming ahead, swipe right or swipe left. It's so simple." Fix it while he sleeps.
+- **Dota (Spark).** "All the deaths, just the deaths only, nothing else. The main key performance indicator is just deaths, and analyzing that and what you could have done better. I would prefer you splice the video and set it together for me all nice by the time I wake up." No need for permission. Download a screen recorder if one is needed.
+- **The strip (Windows laptop).** When it responds or does anything it should say so on the screen overlay and point at things, like Skydive's annotations. The muted display should be cleaner and much shorter. "I don't think that worked": benchmark mute and unmute in many loops, no bugs, it must be fluid. A clean, transparent, "liquid glass" look.
+- **The whole project.** "Polish the project up as one big thing", for the laptop, the Spark and the Mac, with a master file he can correct.
+
+## 2. When you wake up
+
+*Filled in by 12:30 PM. Until then, the night log at the bottom is the latest.*
+
+| Thing | Result | Where to look |
+| --- | --- | --- |
+| Subway Surfers | not yet | |
+| Dota death video | not yet | |
+| Dota written review | written, numbers still wrong (see section 5) | `docs/DOTA_FRANCO_DEATHS.md` on `machine/spark` |
+| The strip | not yet | |
+
+## 3. Needs your hands
+
+| When | What | Why |
+| --- | --- | --- |
+| Before sleep (asked 6:44 AM) | Spark: Dota open and signed in; paste the go-ahead for S-47 into its Claude Code terminal; approve a block with `/permissions` if one shows | The Spark's permission system blocked the Dota window once. The video needs the Dota client to play the replays. |
+| Before sleep | Mac: the mirrored iPhone stays locked, on charge, beside the Mac. Laptop: on, plugged in, lid open, Claude app open | Picking the phone up ends the mirroring. The laptop is where the strip is tested. |
+| When you wake | Record the video in your own voice | An AI voice makes the entry ineligible. |
+| When you wake | Say whether `planner` should be merged into `main`, and by whom | `main` has nothing since Saturday 5:56 PM. The hub session on the laptop is idle. The sketch mode, the strip and voice are on `planner`. |
+| Before submitting | Public repo from clean history | The planner notes hold your Dota account id (S-43). It must not be in the public copy. |
+
+## 4. Mac: Subway Surfers
+
+**Why it has not been able to play (from the death frames, read from 6:04 AM on)**
+
+1. The hands mostly work. Side swipes landed 26 of 26 on the first try (the Mac's own table), and the Left arrow key moves him one lane in about 0.2 s.
+2. The eyes were wrong. The loop decided from a red-colour test, and on this Christmas track:
+   - the inspector, in a red suit right behind him at the start, read as a barrier, so the loop jumped and dodged at nothing;
+   - trains are parked in the side lanes at the start, so those dodges hit a train's side, and one bump with the inspector that close ends the run (the 2 to 4 s runs);
+   - a real train (dark teal) read as a barrier to jump: it jumped into one six times;
+   - the roll-under barrier read as a jump barrier;
+   - its own red and white cap and the coins get boxed as obstacles, which is the likely reason real barriers are acted on at the last instant.
+3. Nobody looked at a picture of a death for the first eight hours. The loop was tuned from its own log lines, and those were wrong (its position marker sat on coins; its "seconds alive" counted the Continue? screen). That was the planner's miss: frames were first asked for at 5:56 AM.
+
+**What has changed since 5:56 AM** (notes M-31 to M-35)
+
+- Death sheets: 2.8 s of frames before each crash, with the loop's boxes and actions drawn on. The planner reads every one and sends back what the obstacle was and what the right action was.
+- Reader rules from colours measured on those frames: barrier red is crimson with white, the inspector is scarlet and ignored, a train is dark, free track is lavender or plank brown.
+- Left and right by key. Nothing sent in the first 2 s. No side move unless the lane beside him is free. No repeat of a side move.
+- M-35 (6:51 AM): a decision replay test. The saved frames of each death are fed back through the same decision code, and each case must give the right action by the right frame before any new run.
+
+**Numbers** (the Mac's own, median seconds alive over 6 runs): 2.1 s at 5:56 AM, 5.35 s at 6:15 AM, 4.6 s at 6:38 AM. Bar: 20 s, then 45 s, then footage of the best run for the demo.
+
+**Labelled cases so far**
+
+| Run | What is there | Right action |
+| --- | --- | --- |
+| 11e916982a | low barrier, chevrons up, trains both sides | UP by -1560 ms |
+| 4d59a4c92a | train head-on, train beside him on the left, right lane clear | RIGHT between -1830 and -1600 ms |
+| 8793427d9e | train head-on, left lane free | LEFT by -1670 ms |
+| a0e435de79 | roll-under barrier, chevrons down | DOWN or RIGHT by -1300 ms |
+| 1b3c7a8974, f7b269e6bf | nothing (inspector in frame at the start) | none |
+| keys_a8a44f6a03 | Left key: one lane in about 0.2 s, into a parked train | the key works |
+
+Still to read: death_be7cf31a71, death_b53614540b, death_06ffa0ac40, death_0d6102af85. Still open: Up and Down key sheets.
+
+## 5. Spark: Dota death review
+
+**Where it stands at 6:52 AM**
+
+- The account id is in and working (approved at 5:33 AM). His 10 Morphling games were found, all 10 replays downloaded and parsed (first 15 minutes of each).
+- It lists 10 deaths in 4 games: Sniper 4, Bex (and its Cosmic Horror) 5, Wraith King 1. Some may be copies of his hero (Replicate or an illusion), not deaths: to be checked (S-48).
+- The written review exists (`docs/DOTA_FRANCO_DEATHS.md`: a table, a coach's note, a minute of rows and four options per death), but its two data streams are still on different clocks: at the moment of death his health reads full or near full in all 10. S-48 (6:51 AM) says how to align them and puts a pass/fail check at the top of the file. The numbers in the table are not to be trusted until that check says N of N.
+- No video yet and nothing has been played in the Dota client. S-47 (6:47 AM) is the order for the video: for each death a title card, the replay from 60 s before to 10 s after with his hero on screen, a card "What you could have done", then one joined file `runs/dota/review/franco_deaths.mp4` on the Spark.
+
+**Rules on his account:** replay playback, the Watch tab, the replay camera and screen recording are allowed. No match, lobby or Play button; no saved setting or key binding; no chat, friends, store or profile; no Steam sign-in. A blocked step is reported and waits for him; it is never worked around.
+
+## 6. Laptop: the strip
+
+The strip is the small always-on-top pill with the microphone and stop buttons, plus notes on screen. Code: `src/mirx/overlay.py`, `scripts/mirx_voice.py`, `src/mirx/voice_local.py`, `voice_intent.py`, sketch mode in `sketch*.py`. Tested on the laptop from the clone `C:\Users\franc\Downloads\mirx_planner` (branch `planner`, its own `.venv`).
+
+**Build queue, in order**
+
+| # | Item | Done when | Status |
+| --- | --- | --- | --- |
+| L1 | Mute / unmute bench: 50 real clicks on the microphone and 50 presses of Ctrl+Alt+M, each must toggle exactly once; time from input to the strip changing, and from unmute to the microphone delivering sound | 100 of 100, no double toggles, numbers in the doc | not started |
+| L2 | Muted display: one word and the icon, small; the hint (Ctrl+Alt+M) only for 3 s after a change | screenshot checked | not started |
+| L3 | Glass look: translucent, blurred behind if Windows allows it, rounded, thin light edge | screenshots on a light and a dark background | not started |
+| L4 | Say it back: every step shown in plain words ("Opening Notepad", "Typing hello from Mirx", "Done") | a task and a picture run with every step shown | not started |
+| L5 | Point at things: a note with a pointer and a ring on the control or the part being worked on | screenshots from a Notepad task and a picture | not started |
+| L6 | Re-run the benchmarks (monkey x3, change x3, Notepad task x3) on the new strip | table in `docs/SKETCH_AND_VOICE.md` | not started |
+| L7 | Tests, doc, push; restart the live strip (muted) | pushed | not started |
+
+Already measured (see `docs/SKETCH_AND_VOICE.md`): a monkey in Paint in 12.3 to 21 s, a boat by his own voice in 8.2 s, "add a dolphin" in 19.4 s, self-mute after 3 things that are not requests.
+
+## 7. The project as one thing
+
+| Branch | What is on it | Last push |
+| --- | --- | --- |
+| `main` | the hub: cockpit, planner, executor, policy gate, black box | Sat 5:56 PM |
+| `planner` | sketch mode, the strip, voice, notes to the machines, this file | now |
+| `machine/mac` | phone agent, Subway Surfers loop, death sheets | now |
+| `machine/spark` | Dota hands, replay parser, death review | now |
+
+Before submitting: merge the three into `main`; README with honest numbers and where each came from; `docs/THIRD_PARTY.md` (faster-whisper, CTranslate2, Whisper weights, numpy); the video in Franco's voice; a public copy from clean history.
+
+Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one `auto` call that must quote on-screen evidence; `main` already has an unused `confirm_done` hook).
+
+## 8. How the night runs (for the planner)
+
+1. Reschedule the next check FIRST (5 to 7 minutes), then work. A check that runs long is fine; the next one waits.
+2. Fetch: `cd /home/claude/mirx && git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'`. Read both `NOW.md` files, the Mac's `PHONE_WATCH.md` tail and new `figures/`, the Spark's deaths file.
+3. Mac sheets: `git show` each new one into `/tmp/macfig`, look at it, name the obstacle and the right action, add the case to section 4 and to the next note. Check the replay test's PASS / FAIL lines.
+4. Spark: check `ALIGN CHECK`, the clip count in NOW.md, and that nothing was started or changed on his account. A match or a changed setting: stop note at once and a message to Franco.
+5. Notes go in `/home/claude/mirx_planner/docs/fleet/planner/TO_MAC.md` and `TO_SPARK.md`, newest first, real clock time in the header; `git pull --rebase origin planner`, stage only what was written, `git -c push.negotiate=true push origin planner`. Only the `planner` branch is pushed from here.
+6. Laptop: one item of the build queue per check. Desktop Commander, PowerShell. The Nexus key is loaded from the hub's `.env` into the process only, never printed or copied. Stop only `python.exe` whose command line has `mirx_voice.py` or `mirx.overlay`. Never touch a Paint window that is not the strip's own "canvas - Paint". The live strip stays muted while he sleeps.
+7. Append one line to the night log below and push this file.
+8. Message Franco only for: something on his account changed; and one morning report at about 12:30 PM (results, numbers with where they came from, what needs his hands). No Docs tools and nothing else that could wait on an approval while he sleeps.
+
+## 9. Night log
+
+- 6:44 AM: three pre-sleep asks sent to Franco (Spark go-ahead, phone stays put, laptop stays on).
+- 6:47 AM: S-47 to the Spark (the death video). 6:51 AM: S-48 (the review's clocks are still wrong: check fails 10 of 10) and M-35 to the Mac (decision replay test, cap and coins are not obstacles, act at y 470, sideways by key first).
+- 6:52 AM: this file started. Mac at 6:46: keys for left and right in, ground-based free-lane check in, offline reader test 10/10, 10/10, 10/10, 9/9; last 6 runs median 4.6 s; the phone was on an App Store page opened by an ad and is being brought back. Spark at 6:43: "S-46 done", holding.
