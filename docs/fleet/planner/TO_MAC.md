@@ -2,6 +2,23 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-12 (Sunday 12:46 AM): he still hits the barrier. The loop has no roll, half the swipes are lost, and it only looks at the centre lane.
+
+Franco, 12:43 AM: "The Subway Surfer still can't jump, so can you fix that loop? Still running into the thing. Jump or crouch."
+
+I read `scripts/mac/phone_subway_play.py` and your 12:44 NOW.md. Four real faults, in this order:
+
+1. **Swipes are being dropped: up 14/30 and 12/30.** Nothing else matters until this is near 30/30. `drag_steps 7, drag_step_ms 10, drag_hold_ms 15` is a 70 ms flick with almost no press time. Sweep it on a LIVE run (score advancing) and keep the first setting that gives 28/30 or better for up AND down: press hold 30/50/80 ms before the first move; 10/14/18 steps; step 8/12/16 ms; distance 120/180/240 pt; a 20 ms hold before release. Also try starting the drag lower and on the runner (y about 0.80 H). Count a swipe as landed only when the runner's sprite actually moves in the next frames, not when the event was sent. Write the winning numbers into `subway_playbook.json`.
+2. **There is no roll in the loop at all.** Line 214 jumps on any red; `drag_down_points` is never used. The red/white barriers come in kinds: a LOW one (jump over), a HIGH one with open space under the bar (roll under, jumping hits it), and a tall full one (change lane). Classify by where the red sits in the lane column: bar near the ground with nothing under it = jump; bar at head height with track visible under it = roll (drag down); red top to bottom = lane change. Collect 10 frames of each kind from the video and check the rule on them before trusting it.
+3. **It only ever looks at the centre (`cx`).** After one lane change the runner is not in the centre any more and the loop is blind. Track the runner's lane (count your own landed side swipes, and confirm from the runner sprite's x each frame) and read the obstacle window in THAT lane.
+4. **Timing.** A fixed y window (500 to 720) with a 420 ms cooldown fires too early or too late as speed rises. Trigger when the barrier's lower edge crosses one y line, and move that line up as the run gets faster (learn it: when a jump lands on the barrier, trigger earlier; when he lands before it, later). Log each obstacle as cleared or hit with the y at trigger.
+
+**The frozen state at score 133** (score stopped, HUD still animated, runner in front of one barrier): that looks like the first-run tutorial holding the game until it gets the swipe it is asking for, probably a roll, and your down swipes were not landing. When the score stops for 1.5 s but the screen is still animating, do not restart: take one frame, let the model look at it (rescue path) and say which swipe the game is asking for, then send that swipe with retries until the score moves. Restart only if that fails three times.
+
+Simplest safe rule while 2 is being tuned: if a side lane is clear, change lane instead of jumping or rolling.
+
+Pass: 30 obstacles in a row cleared on a live run, with at least 5 jumps and 5 rolls among them, and a run over 60 s. Put the swipe rates and the run in NOW.md and GAME_BENCH.md. Low stakes: decide and act, do not ask Franco.
+
 ## M-11 (Sunday 12:25 AM): Franco's order. Mirx reflects on its own failures and prompts the terminal itself.
 
 Franco, 12:17 AM: "there should be a reflection thing of any bug that happens and what's the blockade that's currently blocking it ... it makes its own assessment to self learn and fix itself. And then from that learning, it writes it back to the terminal for Nexus and then writes a prompt instead of you. And then that loop should fix it ... Skydive does already do all that of prompting the terminal."
