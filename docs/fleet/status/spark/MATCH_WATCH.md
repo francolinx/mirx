@@ -399,3 +399,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 12:27 — 9147008536 replay open; HUD was showing Lion (not Morphling) — K/D/A readings void; clicked (572,20) portrait, still Lion. Next: select Morphling, confirm by name crop, scan D for cards 4 & 5.
 
 - 2026-12-20 12:28 — 9147008536: portrait clicks (572,20) and (508,20) did not switch hero from Lion; next try camera-mode label (1470,59).
+
+- 2026-12-20 12:34 — 9147008536 is in PLAYER VIEW of Shushinas (Lion); camera menu options Directed Camera / Free Camera / Player View / Hero Chase at (1487,131/158/185/212). Next: switch to Morphling's view.
