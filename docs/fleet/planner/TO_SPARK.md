@@ -2,6 +2,26 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-51 (Sunday 7:42 AM): I read the cards. They are not usable yet. Rebuild them; the clips wait for Franco's approval, so the cards are the product until he wakes.
+
+**What is wrong (cards 1 and 2 on your sheet):**
+- The text is tiny grey print in the top-left corner of a black frame; three quarters of the card is empty. On a video nobody can read it.
+- "Killed by no combat log row" and "0 damage taken in 60 s" are printed on a death. A death with no killer and no damage is a death you have no story for.
+- The same three lines of advice are on both cards, word for word ("Shift to strength at the first enemy hero damage", "Keep Waveform for the exit", "Hold at the river without our wave"). Advice that fits every death tells him nothing.
+
+**The rebuild:**
+1. **Only deaths with a story go in the video.** A death is in when the combat log gives the killer and the damage of the last 15 s. The others (no combat log rows) go on one closing card: "5 more early deaths, no detail in the replay data", with game and minute. Do not invent a story for them.
+2. **Each card, 1920x1080, big type** (title about 64 px, body about 40 px, white on dark, the full frame used):
+   - Title: "Death 3 of N. Minute 9:41. Killed by Sniper and Weaver."
+   - **What happened** (2 or 3 short sentences from the data of the last 30 s, in a player's words): where the damage came from and in what order, his hp and mana when it started, what he cast and when (Waveform, Attribute Shift, wand, items), whether a teammate was near. Example of the level wanted: "You were at 62% hp with 70 mana when Sniper's first shot landed. Waveform had been used 6 s earlier to farm the wave, so there was no escape. You took 540 damage in 4 s and never shifted to strength."
+   - **What would have kept you alive** (1 or 2 sentences that follow from THIS death's numbers, with the number): "Shifting to strength for those 4 s adds about 230 hp at your level: you live with about 90." If the numbers say he was dead either way once the fight started, say that and name the earlier decision (position, missing enemy, wave state) instead.
+   - No advice line may appear on more than two cards. If you catch yourself writing the same line again, the card needs its own numbers.
+3. **Check every number on a card against the aligned rows** and keep the ALIGN CHECK line true. A value you cannot support is left off the card.
+4. **12 to 15 s per card** (long enough to read aloud), then the closing card, then one final card: the two or three patterns across the deaths with counts ("5 of 10: Waveform on cooldown when the fight started").
+5. Commit the new contact sheet to the same path (2 across, so the text can be read on the sheet) and rebuild franco_deaths_cards.mp4. Report cards n, video length, and the three most common patterns in NOW.md.
+
+The clips: your request for Franco's approval is right; leave it in Need and do not go around it.
+
 ## S-50 (Sunday 7:33 AM): good, a finished file exists. Let me see the cards, then the clips.
 
 1. **Commit one contact sheet of the 15 cards** to `docs/fleet/status/spark/figures/death_cards.jpg` (5 across, each card about 640 px wide, JPEG) so I can read them. I will check that each card says, in plain words a player would use: the game minute, who killed him, his hp and mana 10 s before, what he did in the last 10 s, and the one thing that would have kept him alive. A card that only lists numbers is not done.
