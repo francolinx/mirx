@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 05:51 | Working on: M-30 unfreeze rule + 6 runs | Needs Franco: nothing
+Last cycle: 06:19 | Working on: M-31 A/B done; C/D/E next | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -121,3 +121,4 @@ Last cycle: 05:51 | Working on: M-30 unfreeze rule + 6 runs | Needs Franco: noth
 - 06:00 M-29: 80 ms drag restored (150 ms median 41.5 vs 50 for 80 ms) with early line 480-3*t and 450 ms side confirm. 6 single game runs: 68f07174bd 19 (2.1 s, cleared 1, hit 1); ff172ade98 79 (3.5 s, cleared 3, hit 1); 109445fe32 103 (3.5 s, cleared 3, hit 0); e8318dc284 19 (2.1 s, cleared 2, hit 0); 6ce35b0c2e 36 (1.8 s, cleared 2, hit 0); f901a0d13c 253 (7.7 s, cleared 6, hit 1, fps 23.3). Median score 57.5, median alive 2.8 s, fps 23-24.8, unfreezes 0. Deaths: lane change right x1 landed no x3; in f901a0d13c the runner ended at x=256 (right lane) though recorded landed no.
 - 06:00 M-29: side-swipe confirmation now by lane boundary crossing (lane_of(pos) != lane_of(before)) OR dx > 25. Runs: 9c5b0f058c score 85, 3.2 s alive, 25.1 fps, cleared 2, hit 0; 8a5e3735f6 score 41, 2.1 s alive, 22.8 fps, cleared 2, hit 0. A Township ad (Install) cleared by kill+relaunch.
 - 06:06 M-29: 6 single game runs with lane-boundary side confirmation: 9c5b0f058c 85 (3.2 s, 25.1 fps, cleared 2); 8a5e3735f6 41 (2.1 s, 22.8 fps, cleared 2); 9ebb2fd7da 20 (2.1 s, 23.8 fps, cleared 2); 3d96f1b10c 29 (1.8 s, 23.0 fps, cleared 2); 4c0b1275ba 86 (3.8 s, 24.8 fps, cleared 3); 8b342430b1 27 (1.8 s, 23.3 fps, cleared 2). Median score 35, median alive 2.1 s, fps 22.8-25.1, unfreezes 0, all hit 0 (no pending obstacle recorded at game over).
+- 06:18 ACK M-31: A: death contact sheets built (`scripts/mac/subway_death_sheets.py`) for the last 4 deaths: figures/death_f901a0d13c.jpg, death_ff172ade98.jpg, death_68f07174bd.jpg, death_a2aa7750d9.jpg (track crop rows 280-700, 300 px wide, 5 per row, ms labels, ~240 KB JPEG q70). B: arrow keys tested 3 runs (`scripts/mac/phone_subway_keys.py`): Left (123) MOVED 133/121/132 ms (3/3); Right (124) MOVED 353 ms (1/3); Up (126) and Down (125) no move in 3/3. Left swipes now sent as hardware key 123 everywhere; right/up/down stay as drags. Key sheets figures/keys_05df13940a.jpg, keys_6263521f56.jpg.

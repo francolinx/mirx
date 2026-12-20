@@ -131,7 +131,13 @@ def main() -> int:
                 bb.write("error", where="release_mouse", text=f"{type(exc).__name__}: {exc}"[:200])
 
     def drag(direction: str) -> float:
-        """Short fast flick from the runner's spot (0.80 H, centre x). Returns send ms."""
+        """Short fast flick from the runner's spot (0.80 H, centre x). Returns send ms.
+        M-31 B: the Left arrow key moves the runner (3/3 runs, ~120-130 ms), so "left" is sent
+        as hardware key 123; right/up/down stay as drags (Right key 1/3, Up/Down never moved)."""
+        if direction == "left" and pb.get("left_via_key", True):
+            t0 = time.perf_counter()
+            backend.hardware_key(pid, 123, 0, owned=True)
+            return (time.perf_counter() - t0) * 1000.0
         y0 = H * float(pb.get("drag_start_y_fraction", 0.80))
         x0 = W * 0.5
         pts = float(pb.get({"up": "drag_up_points", "down": "drag_down_points"}.get(direction, "drag_side_points"), 160))
