@@ -297,6 +297,7 @@ def main() -> int:
             if ok:
                 landed += 1
                 seen.append(round(first_ms, 1))
+            print(f"  {spec} #{i+1}: {'ok' if ok else 'miss'}" + (f" {first_ms:.0f} ms" if ok else ""), flush=True)
             bb.write("act", what="swipe", where=[direction, 212, 748], why=f"experiment {dur}ms {dist}pt hold {hold}",
                      sent=1, ms_to_sent=round(send_ms, 1), landed=ok,
                      ms_to_seen=round(first_ms, 1) if first_ms is not None else None)
