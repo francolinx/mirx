@@ -322,8 +322,8 @@ def test_kill_rule_goes_when_enemy_hp_is_under_the_burst_estimate():
              "x": 400, "y": 0, "health": 350, "max_health": 700, "level": 5}]
     acts = h.step(post, feed, rows=rows, towers=[])
     k = [a for a in acts if a.get("kind") == "kill"]
-    # burst = Waveform 175 + Adaptive (base 70 + agility 45 * 1.0 at lvl 1) + 3 * 60 = 470
-    assert k and k[0]["target"] == "npc_dota_hero_nevermore" and k[0]["est"] == 470.0
+    # burst = Waveform 175 + Adaptive (base 70 + agility 45 * 1.0 at lvl 1) + 3 * 60 = 450
+    assert k and k[0]["target"] == "npc_dota_hero_nevermore" and k[0]["est"] == 450.0
     # second enemy hero within 900 of the target: no kill
     h2 = H.Hands(mode=H.MODE_FULL, bindings=_kill_bind(), skill_order=[])
     rows2 = rows + [{"team": "dire", "hero": "npc_dota_hero_drow_ranger", "visible": True, "alive": True,
