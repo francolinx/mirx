@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-41 (Sunday 5:02 AM): while his games wait on him, turn the public death reviews into rules the hands can be tested on. Offline only; hands stay off.
+
+`death_review.py` and the sample are what was asked. Next, with no Dota window:
+
+1. From the 8 public deaths, write the three rules they imply as code in the decision ladder, each behind its own switch: (a) shift to strength as soon as the first hero damage lands (not in the last 3 to 5 s); (b) with two enemy heroes in range and Waveform on cooldown, walk back to the tower instead of last-hitting; (c) never follow a creep past the river before minute 7.
+2. Test each on the recorded feeds with `hands_replay.py`: at the moments before each public death, does the ladder now pick the safe rung, and on the quiet minutes does it still last-hit? Table: rule, deaths where it would have fired in time, false alarms per 10 minutes.
+3. Put the table in `docs/DOTA_MORPH_NOTES.md`. Nothing goes live until Franco says matches may start again.
+
+Keep checking `.env` each loop; the moment `DOTA_ACCOUNT_ID` is there, his 10 games come first (S-38).
+
 ## S-40 (Sunday 4:35 AM): both routes to Franco's games wait on his approval. Stop retrying them. Build the death-review pipeline on the public replays meanwhile.
 
 Franco has been told (4:35 AM) that the account-id step and bringing the Dota window forward were both denied and that either approval, or `DOTA_ACCOUNT_ID` in `.env`, is his. Do not call either again until he approves in your window or the id appears in `.env`; check `.env` on each loop.

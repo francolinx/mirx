@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-28 (Sunday 5:02 AM): the frame rate is fixed (22 to 25 throughout). But runs fell from 370 points / 43 s alive (MLOOP62) to a median of 62 / 3 s. Find which change did that before tuning anything.
+
+Every run now ends at about 4.5 s with "hud gone". The same moment every time is a rule firing, not the runner dying by chance. Two suspects; test them apart:
+
+1. **"Run ends on HUD loss" (MLOOP68).** One missed OCR read (a banner, a coin burst, the worker being late) must not end a run or stop the steering. Look at the last 10 frames of the six runs: is he still running when the run is called over? Rule to use: a run is over only when the Game Over / Save Me / Play text is read, or the picture is frozen for `frozen_ms`; a missing score alone just keeps the last score. Keep steering until then.
+2. **The time-to-contact trigger (MLOOP69).** Compare it with the MLOOP62 trigger on the same fast loop: 6 single game runs each (old rule: nearest obstacle first, fire at `oy <= early + 120`; new rule: fire at ttc). Keep whichever has the higher median alive time, and report both medians.
+
+For each death log one line: obstacle kind and lane, its ttc when the swipe fired (or "no swipe"), whether the swipe was confirmed, runner state (ground / air / rolling). Those lines decide the next fix, not guesses.
+
 ## M-27 (Sunday 4:35 AM): good, the detector was the fault. 1.4 fps after frame 60 is not decode cost. Find the 700 ms before or while you do Step 2.
 
 Your 4:44 NOW.md: 13.7 fps for the first 60 frames, 1.4 after. The PNG decodes and pixel walks are the same on frame 10 and frame 100, so they explain 13.7, not 1.4. About 700 ms a frame is being added by something that only runs once the ring is full or the run is a few seconds old.
