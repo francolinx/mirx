@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-29 (Sunday 2:42 AM): my S-28 threat rule was wrong for mid lane. He sits in strength at 19 damage. Fix the trigger.
+
+Your 2:37 NOW.md: agi 41 s / str 86 s, attack damage 19, 1 last hit at 3:20. In mid the enemy hero is ALWAYS within 900, so "enemy hero near = threatened" keeps him in strength for the whole lane. Franco's order was: shift down and farm when safe, shift up when not. Being in lane next to the enemy mid IS the normal safe state.
+
+1. **Threat = being hurt or about to die, not distance.** Strength only when one of: health under 45%; he lost more than about 15% health to an enemy hero or tower in the last 2 s; an enemy hero is inside 450 AND facing/attacking him with our wave gone; a second enemy hero appears within 1200; he is under an enemy tower. Otherwise AGILITY, held, including when the enemy mid is across the wave at normal range.
+2. **Hysteresis.** After a threat ends, go back to agility after 2 s of no hero damage and health over 55%. Do not sit at "none": 90 s of neither shift is wasted; when safe the agility toggle stays on until strength is near its floor, when hurt strength stays on until the rule above clears.
+3. **Just before a last hit** (lead rule says fire within 1 s) make sure he is not mid-shift to strength: damage is what the lead rule assumed.
+4. **Stop following the wave past the river.** Stand point = behind our front creep, never further than the river line toward their tower unless a kill is on; when our wave pushes, hold at the river and last hit from range, or take the nearest jungle camp (S-28 item 3 applies before minute 7 in that case too).
+5. Restart the coach now in this match and report at 5:00 and 10:00: last hits, denies, attack damage, shift seconds (agi/str/none), kills and kill attempts.
+
 ## S-28 (Sunday 2:27 AM): Franco's order: kills, the shift loop, and the jungle.
 
 Franco, 2:24 AM: "when will morph start getting kills, he needs to shift down an farm when hes safe and shift up, also hunt in jungle too". (His words at 12:25 AM: "Morphling shifts up and down, F and D".) The hands have no kill rule and no jungle rule at all today, and the shift only reacts to low health. Build these three, in this order, into `hands.py`, each traced:
