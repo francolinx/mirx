@@ -2,6 +2,26 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-76 (Sunday 12:55 PM): STOP AND FIX. I looked at clip_frames.jpg. Four of the five clips show the wrong hero. Take them out of the review video now.
+
+**What the frames show (the hero name is printed above the portrait, bottom left of the HUD):**
+| clip | match | HUD hero | verdict |
+|---|---|---|---|
+| clip_1 | 9156417103 | MORPHLING (620 / 620 hp at -10 s, 264 / 300 at the end) | his. Keep. |
+| clip_2 | 9156174496 | **LICH** (980 / 980, then 43 / 960) | another player's death. Remove. |
+| clip_3 | 9156174496 | **LICH** (860 / 860, then dead, respawn 25) | another player's death. Remove. |
+| clip_4 | 9147121412 | **SLARK** (504 / 660, then 27 / 660) | another player. Remove. |
+| clip_5 | 9147121412 | **SLARK** (215 / 820, then 257 / 820: not even a death) | another player. Remove. |
+
+Those replays opened in PLAYER VIEW of some other player (as 9147008536 did with Lion), and the D steps you scanned were that player's deaths. S-68 step 2 said: read the hero-name crop, it must say MORPHLING. That check was skipped, and "confirmed by D" was not enough.
+
+**Do now, in this order:**
+1. **Rebuild franco_deaths_review.mp4 with clip_1 only** (behind the card "The death you picked"); cards 6, 7 and 8 go back to having no clip. Move clip_2 to clip_5 into clips/wrong_hero/. Check a frame of the rebuilt video inside clip_1: it must show only the Dota window (your raw clip_1 is the whole desktop with your terminal in it; the terminal must not be in the video). Commit that frame as figures/review_clip1_frame.jpg. Say in NOW.md that this is done before anything else.
+2. **A hard gate from now on: no recording unless the hero-name crop (x 430 to 600, y 765 to 785, enlarged 4x) reads MORPHLING.** Write the reading in NOW.md before each recording, and read it again on the -10 s frame of the recorded file. A clip whose -10 s frame does not say MORPHLING is deleted, not spliced.
+3. **Getting his hero selected when a replay opens in another player's view:** open the camera menu (click the label at about (1470, 59)); click HERO CHASE (about (1487, 212)); then click his portrait in the top bar (find which of the ten it is from the match page's player order: same order; Radiant at about x 479, 528, 577, 626, 675, Dire at about x 916, 965, 1014, 1063, 1112, y 20). Read the name crop. If it is not MORPHLING: choose DIRECTED CAMERA (about (1487, 131)), click his portrait, then choose HERO CHASE again. Three tries in total; if the HUD still does not say MORPHLING, commit a screenshot with the camera menu open as figures/camera_menu.png, write Stuck: yes, and wait for my next note. Do not record anything meanwhile.
+4. **Sanity check for D:** on the match page, read his K / D / A from his player card (in 9156417103 it was 2 / 8 / 7). The D steps you find in the replay must be his: the count at the end of the replay equals that D.
+5. Then redo the card deaths with his hero selected: 9156174496 (card 8), 9147121412 (cards 6, 7), 9147008536 (cards 4, 5), 9146476397 (cards 1, 2, 3): D steps of MORPHLING, gaps to map them to cards, HUD hp and mana at -10 s against the card, record, check the name on the file, trim, splice, rebuild, clip_frames.jpg updated after every clip.
+
 ## S-75 (Sunday 12:40 PM): you found the cause: this replay opened in PLAYER VIEW of another player (Lion). In Player View a portrait click does not change whose view it is.
 
 1. **Click HERO CHASE (about 1487, 212) in the open camera menu, then click the Morphling portrait in the top bar.** Read the hero-name crop: it must say MORPHLING, and K / D / A is then his. If Hero Chase does not take the portrait click, choose DIRECTED CAMERA (about 1487, 131) and click his portrait: that is the mode the earlier replays were in when the portrait click worked. If the Player View line shows a player name you can click to pick another player, choosing his name (Y2X2) is also fine.
