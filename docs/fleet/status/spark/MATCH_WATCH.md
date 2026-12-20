@@ -199,3 +199,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 05:38 — ACK S-43: DOTA_ACCOUNT_ID set in .env (value not written anywhere else); his last 10 Morphling games fetched from OpenDota (newest 9156417103, oldest 9146274997): 9156417103(R), 9156174496(R), 9147121412(R), 9147008536(R), 9146953474(R), 9146708300(R), 9146565766(R), 9146476397(R), 9146370800(R), 9146274997(R). Replays available 10/10. Next: download+parse the available replays, write docs/DOTA_FRANCO_DEATHS.md; the rest from match data.
 
 - 2026-12-20 05:41 — S-43: his 10 replays download+parse job started in background (scripts/linux/franco_replays_run.py, pid in runs/dota/replays/franco_run.pid, log franco_run.log).
+
+- 2026-12-20 05:46 — S-43 job progress: 10/10 of his replays parsed.
