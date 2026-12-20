@@ -257,3 +257,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 07:21 — Cycle check: no new notes; holding.
 
 - 2026-12-20 07:21 — ACK S-49: stop holding. OpenDota cross-check table added to docs/DOTA_FRANCO_DEATHS.md (our first-15-min stat deaths per game vs whole-game OpenDota deaths; totals 15 vs 72). Next: S-47 cards, clips, spliced video.
+
+- 2026-12-20 07:22 — S-49/S-47: cross-check table in place; imageio-ffmpeg installed (ffmpeg binary in venv) and a Pillow card rendered; cards-only video next.
