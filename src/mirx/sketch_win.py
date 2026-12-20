@@ -42,7 +42,7 @@ def scan_paint(agent, hwnd: int) -> dict:
             elif ct == "ListItem" and name and len(name) <= 24 and not _SKIP_SWATCH.search(name):
                 r = c.rectangle()
                 if r.right - r.left >= 8 and r.bottom - r.top >= 8:
-                    swatches[name] = ((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+                    swatches[name] = ((r.left + r.right) // 2, (r.top + r.bottom) // 2, int(r.left), int(r.top))
             elif ct in _TOOL_TYPES and name:
                 r = c.rectangle()
                 pt = ((r.left + r.right) // 2, (r.top + r.bottom) // 2)
@@ -60,20 +60,24 @@ def scan_paint(agent, hwnd: int) -> dict:
 
 
 def _swatch_colours(agent, hwnd: int, swatches: dict) -> dict:
-    """The real colour of each swatch, read from the agent's own capture of its Paint window."""
+    """The real colour of each swatch, read from the agent's own capture of its Paint window. A list
+    item only counts as a colour when its middle is one flat colour that differs from the toolbar
+    around it (the corner of its rectangle): Paint's shape gallery is made of list items too."""
     from PIL import Image
     from .agents.windows_capture import grab_window_png, window_rect
     rect, png = window_rect(hwnd), grab_window_png(hwnd)
     if not rect or not png:
         return {}
     img = Image.open(BytesIO(png)).convert("RGB")
+    far = lambda p, q: max(abs(u - v) for u, v in zip(p, q))     # noqa: E731
     out = {}
-    for name, (sx, sy) in swatches.items():
+    for name, (sx, sy, left, top) in swatches.items():
         x, y = sx - rect[0], sy - rect[1]
-        if not (3 <= x < img.width - 3 and 3 <= y < img.height - 3):
+        cx, cy = left + 1 - rect[0], top + 1 - rect[1]
+        if not (3 <= x < img.width - 3 and 3 <= y < img.height - 3 and 0 <= cx < img.width and 0 <= cy < img.height):
             continue
         a, b, c = img.getpixel((x, y)), img.getpixel((x - 3, y)), img.getpixel((x, y + 3))
-        if max(abs(p - q) for p, q in zip(a, b)) <= 6 and max(abs(p - q) for p, q in zip(a, c)) <= 6:
+        if far(a, b) <= 6 and far(a, c) <= 6 and far(a, img.getpixel((cx, cy))) > 8:
             out[name] = tuple(int(v) for v in a)
     return out
 
@@ -89,6 +93,7 @@ class WindowsPaint:
         self.stop = stop                       # a threading.Event set by the overlay's stop button
         self.point_delay = float(point_delay)
         self.before_capture = None             # optional hook: hide the overlay's notes for the capture
+        self.click_lead, self.click_hold = 0.015, 0.025
         self.points = 0
         self._mark_pos = None
 
@@ -122,9 +127,13 @@ class WindowsPaint:
     def _mark(self) -> None:
         self._mark_pos = self._cursor()
 
-    def _click(self, sx: int, sy: int, settle: float = 0.05) -> None:
+    def _click(self, sx: int, sy: int, settle: float = 0.03) -> None:
         self._focus()
-        self.agent._click_at(int(sx), int(sy))
+        self.agent._abs_move(int(sx), int(sy))
+        time.sleep(self.click_lead)
+        _user32.mouse_event(0x0002, 0, 0, 0, 0)
+        time.sleep(self.click_hold)
+        _user32.mouse_event(0x0004, 0, 0, 0, 0)
         time.sleep(settle)
         self._mark()
 
@@ -134,13 +143,13 @@ class WindowsPaint:
         pt = self.tools.get(name)
         if pt is None:
             raise RuntimeError(f"refused: Paint has no {name!r} tool here")
-        self._click(*pt, settle=0.07)
+        self._click(pt[0], pt[1], settle=0.06)
 
     def colour(self, name: str) -> None:
         pt = self.swatches.get(name)
         if pt is None:
             raise RuntimeError(f"refused: no Paint toolbar colour named {name!r}")
-        self._click(*pt, settle=0.07)
+        self._click(pt[0], pt[1], settle=0.06)
 
     def stroke(self, pts, slow: bool = False) -> None:
         if not pts:
@@ -156,22 +165,22 @@ class WindowsPaint:
             scr = dense
         move = self.agent._abs_move
         move(*scr[0])
-        time.sleep(0.02)
+        time.sleep(0.012)
         _user32.mouse_event(0x0002, 0, 0, 0, 0)        # left button down
         try:
-            time.sleep(0.008)
+            time.sleep(0.005)
             for p in scr[1:]:
                 move(*p)
                 time.sleep(delay)
         finally:
-            time.sleep(0.012)
+            time.sleep(0.008)
             _user32.mouse_event(0x0004, 0, 0, 0, 0)    # left button up
         self.points += len(scr)
-        time.sleep(0.008)
+        time.sleep(0.005)
         self._mark()
 
     def pour(self, x: int, y: int) -> None:
-        self._click(*self._screen(x, y), settle=0.06)
+        self._click(*self._screen(x, y), settle=0.03)
 
     def capture(self):
         from PIL import Image
@@ -233,7 +242,7 @@ def open_paint(agent, canvas_file, size: tuple[int, int], stop=None, point_delay
     if len(colours) < 4:
         raise RuntimeError(f"only {len(colours)} toolbar colours could be read")
     agent.draw_canvas, agent._draw_hwnd = found["canvas"], hwnd
-    swatches = {n: found["swatches"][n] for n in colours}
+    swatches = {n: found["swatches"][n][:2] for n in colours}
     driver = WindowsPaint(agent, hwnd, found["canvas"], size,
                           {"pencil": found["pencil"], "fill": found["fill"]}, swatches, colours,
                           stop=stop, point_delay=point_delay)

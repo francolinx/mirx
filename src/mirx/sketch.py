@@ -43,16 +43,24 @@ DEFAULT_PALETTE = {
     "Lime": (181, 230, 29), "Light turquoise": (153, 217, 234), "Blue-gray": (112, 146, 190),
     "Lavender": (200, 191, 231)}
 
-# Everyday colour words a model may write that are not toolbar names: mapped to the nearest toolbar colour.
-_GENERIC_RGB = {
-    "tan": (210, 180, 140), "beige": (240, 225, 185), "cream": (245, 235, 190), "peach": (255, 218, 185),
-    "pink": (255, 182, 193), "grey": (128, 128, 128), "gray": (128, 128, 128), "lightgray": (200, 200, 200),
-    "lightgrey": (200, 200, 200), "darkgray": (90, 90, 90), "darkgrey": (90, 90, 90), "blue": (40, 80, 220),
-    "lightblue": (160, 215, 235), "skyblue": (150, 210, 235), "darkblue": (50, 60, 190), "navy": (50, 60, 160),
-    "darkbrown": (150, 90, 60), "lightbrown": (200, 150, 110), "darkgreen": (30, 150, 70),
-    "lightgreen": (170, 225, 60), "violet": (160, 80, 170), "magenta": (200, 60, 170), "maroon": (130, 0, 20),
-    "teal": (0, 160, 200), "cyan": (0, 170, 230), "silver": (195, 195, 195), "ivory": (245, 235, 190),
-    "khaki": (235, 225, 170), "salmon": (255, 170, 190), "crimson": (230, 30, 40), "amber": (255, 200, 20)}
+# Everyday colour words a model may write that are not toolbar names: the toolbar names to try, in
+# order, then a colour to match by nearness when none of those is on this machine's toolbar.
+_GENERIC = {
+    "tan": (["Light yellow", "Brown"], (225, 200, 160)), "beige": (["Light yellow"], (240, 225, 185)),
+    "cream": (["Light yellow"], (245, 235, 190)), "ivory": (["Light yellow", "White"], (245, 240, 215)),
+    "khaki": (["Light yellow"], (235, 225, 170)), "peach": (["Light yellow", "Rose"], (255, 218, 185)),
+    "pink": (["Rose"], (255, 182, 193)), "salmon": (["Rose"], (255, 170, 190)),
+    "grey": (["Gray-50%", "Gray"], (128, 128, 128)), "gray": (["Gray-50%", "Gray"], (128, 128, 128)),
+    "lightgray": (["Gray-25%", "Light gray"], (195, 195, 195)), "lightgrey": (["Gray-25%", "Light gray"], (195, 195, 195)),
+    "silver": (["Gray-25%", "Light gray"], (195, 195, 195)), "darkgray": (["Gray-50%", "Gray"], (110, 110, 110)),
+    "darkgrey": (["Gray-50%", "Gray"], (110, 110, 110)), "blue": (["Indigo", "Turquoise"], (50, 80, 210)),
+    "darkblue": (["Indigo"], (50, 60, 190)), "navy": (["Indigo"], (50, 60, 160)),
+    "lightblue": (["Light turquoise"], (160, 215, 235)), "skyblue": (["Light turquoise"], (150, 210, 235)),
+    "cyan": (["Turquoise"], (0, 170, 230)), "teal": (["Turquoise"], (0, 160, 200)),
+    "darkbrown": (["Brown", "Dark red"], (150, 90, 60)), "lightbrown": (["Brown"], (200, 150, 110)),
+    "darkgreen": (["Green"], (30, 150, 70)), "lightgreen": (["Lime"], (170, 225, 60)),
+    "violet": (["Purple"], (160, 80, 170)), "magenta": (["Purple", "Rose"], (200, 60, 170)),
+    "maroon": (["Dark red"], (130, 0, 20)), "crimson": (["Red"], (230, 30, 40)), "amber": (["Gold"], (255, 200, 20))}
 
 SKETCH_SYSTEM = (
     "You draw a clean cartoon picture in Microsoft Paint by listing shapes. The canvas is {w} x {h} pixels: "
@@ -153,9 +161,12 @@ class SketchParser:
             return None
         if key in self._by_norm:
             return self._by_norm[key]
-        if key in _GENERIC_RGB and self.colours:
-            r, g, b = _GENERIC_RGB[key]
-            return min(self.colours, key=lambda n: sum((a - c) ** 2 for a, c in zip(self.colours[n], (r, g, b))))
+        if key in _GENERIC and self.colours:
+            names, rgb = _GENERIC[key]
+            for n in names:
+                if _norm(n) in self._by_norm:
+                    return self._by_norm[_norm(n)]
+            return min(self.colours, key=lambda n: sum((a - c) ** 2 for a, c in zip(self.colours[n], rgb)))
         close = difflib.get_close_matches(key, list(self._by_norm), n=1, cutoff=0.72)
         return self._by_norm[close[0]] if close else None
 
@@ -686,7 +697,8 @@ class Sketcher:
         self.tool = self.colour = None
         self.stats = {"shapes": 0, "pieces": 0, "loops": 0, "pours": 0, "lines": 0, "redrawn": 0,
                       "repoured": 0, "skipped_pours": 0, "leaks_prevented": 0, "pauses": 0,
-                      "stopped": False, "unfilled_after": 0, "spill_pixels": 0, "seconds": {}}
+                      "stopped": False, "unfilled_after": 0, "wrong_colour": 0, "spill_pixels": 0,
+                      "line_match": None, "seconds": {}}
 
     def say(self, text: str, at=None, kind: str = "info") -> None:
         if self._say is not None:
@@ -740,6 +752,11 @@ class Sketcher:
         runs = visible_runs(plan, label)
         self.expected = simulate(plan, regions, rings, runs)
         self.regions = regions
+        from PIL import Image, ImageDraw
+        self._loops = Image.new("L", (w, h), 0)
+        pen = ImageDraw.Draw(self._loops)
+        for loop in [r.loop for r in regions] + list(rings):
+            pen.line(loop, fill=255, width=1)
         st["shapes"], st["pieces"] = len(plan.shapes), len(regions)
         st["seconds"]["prepare"] = round(time.time() - t0, 2)
         black = self._black(plan)
@@ -821,14 +838,26 @@ class Sketcher:
 
     # ----- checks on the agent's own capture of the canvas -----
 
-    def _capture_white(self, plan: Plan):
+    def _capture(self, plan: Plan):
+        """(picture, white map) of the canvas at canvas size, or (None, None)."""
         img = self.driver.capture()
         if img is None:
-            return None
+            return None, None
         if img.size != plan.size:
             from PIL import Image
             img = img.resize(plan.size, Image.NEAREST)
-        return white_map(img)
+        return img, white_map(img)
+
+    def _capture_white(self, plan: Plan):
+        return self._capture(plan)[1]
+
+    def _line_match(self, white: bytearray, size) -> float:
+        """Share of the planned outline pixels that are dark (within one pixel) on the real canvas."""
+        from PIL import Image, ImageChops, ImageFilter
+        dark = Image.frombytes("L", size, bytes(white).translate(bytes([255, 0] + [0] * 254)))
+        both = ImageChops.darker(self._loops, dark.filter(ImageFilter.MaxFilter(3)))
+        want = self._loops.histogram()[255]
+        return round(both.histogram()[255] / want, 3) if want else 1.0
 
     def _would_leak(self, white: bytearray, r: Region, w: int, h: int) -> str:
         """"" when a pour at r.seed stays inside the piece on the real line art, else the reason."""
@@ -846,6 +875,20 @@ class Sketcher:
         white = self._capture_white(plan)
         if white is None:
             return
+        self.stats["line_match"] = self._line_match(white, plan.size)
+        if self.stats["line_match"] < 0.8:
+            # the mouse outran Paint: every loop again, slowly, before anything is poured
+            self.say("My lines came out rough. Drawing the outlines again, slower.", None, "fix")
+            self._tool("pencil")
+            self._colour(black)
+            for r in regions:
+                self._ready()
+                self.driver.stroke(r.loop + r.loop[1:3], slow=True)
+                self.stats["redrawn"] += 1
+            white = self._capture_white(plan)
+            if white is None:
+                return
+            self.stats["line_match"] = self._line_match(white, plan.size)
         bad = [r for r in regions if r.seed is not None and self._would_leak(white, r, w, h)]
         if bad:
             self._tool("pencil")
@@ -870,33 +913,41 @@ class Sketcher:
     def _check_after(self, plan: Plan, regions: list[Region]) -> None:
         w, h = plan.size
         for attempt in (0, 1):
-            white = self._capture_white(plan)
+            img, white = self._capture(plan)
             if white is None:
                 return
-            todo = []
+            px = img.load()
+            unfilled, wrong = [], []
             for r in regions:
                 if not r.poured or not r.sim_spans:
                     continue
                 left = sum(white[y * w + a:y * w + b].count(1) for y, a, b in r.sim_spans)
                 if left > 0.5 * spans_area(r.sim_spans):
-                    todo.append(r)
-            self.stats["unfilled_after"] = len(todo)
-            if not todo or attempt == 1:
+                    unfilled.append(r)
+                elif max(abs(a - b) for a, b in zip(px[r.seed], plan.colours[r.fill])) > 40:
+                    wrong.append(r)
+            self.stats["unfilled_after"], self.stats["wrong_colour"] = len(unfilled), len(wrong)
+            if not (unfilled or wrong) or attempt == 1:
                 break
             self._tool("fill")
-            for r in todo:
-                if self._would_leak(white, r, w, h):
+            for r in unfilled + wrong:
+                if r in unfilled and self._would_leak(white, r, w, h):
                     continue
                 self._ready()
+                self.colour = None                       # click the swatch again: the last click may have missed
                 self._colour(r.fill)
                 self.driver.pour(*r.seed)
                 self.stats["repoured"] += 1
-                self.say(f"The {r.note or 'shape'} was still white. It is {r.fill.lower()} now.",
+                was = "was still white" if r in unfilled else "had the wrong colour"
+                self.say(f"The {r.note or 'shape'} {was}. It is {r.fill.lower()} now.",
                          (r.bbox[2], (r.bbox[1] + r.bbox[3]) // 2), "fix")
         # colour where the plan has none: pixels that should be white and are not, away from any line
-        from PIL import Image, ImageFilter
+        from PIL import Image, ImageChops, ImageFilter
         blank = self.expected.tobytes().translate(bytes(255 if v == 0 else 0 for v in range(256)))
-        want_white = Image.frombytes("L", (w, h), blank).filter(ImageFilter.MinFilter(7)).tobytes()
+        keep = Image.frombytes("L", (w, h), blank).filter(ImageFilter.MinFilter(7))
+        frame = Image.new("L", (w, h), 0)
+        frame.paste(255, (6, 6, w - 6, h - 6))           # Paint's own border shows at the edge of a capture
+        want_white = ImageChops.darker(keep, frame).tobytes()
         self.stats["spill_pixels"] = sum(1 for i in range(0, w * h, 5) if want_white[i] and not white[i]) * 5
 
 
