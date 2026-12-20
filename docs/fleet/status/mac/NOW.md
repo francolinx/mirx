@@ -1,6 +1,7 @@
-Time: 18:39
-Doing: MLOOP219 set 3 (M-49 rules + jump logging + confirm fix, TTC_ACT 0.50; M-51 reverted): fda2bafe74 14.9 s 626 (side keys 6, needed 6, unneeded 0, bumps 0); c67035a5b7 6.8 s 511 (3/3/0/0); fab3823c20 12.5 s 488 (2/2/0/0); c15c7a7a07 4.1 s 190 (2/2/0/0); a45b1481b3 6.6 s 281 (2/2/0/0); 7c88184d68 10.4 s 379 (2/2/0/0) -> median 8.6 s (sets 12.45 / 9.7 / 8.6; 18-run median 10.6 s), median score 433.5, fps 27.2-28.4, unfreezes 0. Side keys 17, needed 17, unneeded 0, bumps 0
-On screen: Subway Surfers after run 7c88184d68 (Continue? -> menu)
-Last result: set 3 median 8.6 s; 18-run median 10.6 s; best run 528e4c5078 24.7 s 1153; footage runs/subway/best_run.mp4 30.7 s
-Stuck: no; next: keep running sets of 6 on MLOOP219
+Time: 18:51
+Doing: M-52 in (early lane choice: free run per lane from his rows to the horizon, median of 3 frames; move when his lane shows a blocker in view and an adjacent lane free beside on his rows has a free run >= 1.5x his AND >= 250 px longer; longer wins, within 15% prefer centre; no ping-pong back into the lane just left unless >= 2x; M-49 locks; M-51 fallback: blocked at 1.1 s -> low blocker jumped/rolled by chevrons, tall = train -> longer side even if short). Replay 7/7 PASS (07061b2b34 and c4b4c9f74c expectations updated to M-52). OFFLINE CHECK (11 labelled train runs): 13 side keys, ttc known only twice (0.63, 1.05 s); from bottom px: median lead 0.0 s, 0 of 13 with >= 1.5 s lead (12 keys bottom 620 = the near-band train read, i.e. the fallback, not the early rule)
+SET 1 (live): 290045bb30 6.6 s 233; 84b5898f36 5.7 s 192; b3c13d3c10 7.0 s 275; 5a66d3c677 9.3 s 392; 6161d6f8cb 6.0 s 179; 1c7ff257b0 8.9 s 488 -> median 6.8 s (prev MLOOP219 set 3 8.6 s; 18-run 10.6 s), median score 254, fps 27.5-28.6, unfreezes 0. Side keys 17, needed 17, unneeded 0, bumps 0. Lead times: 16 of 17 keys were "train short side" (bottom 620, late fallback); 1 was "early lane" (6161d6f8cb, bottom 327, lead ~0.8 s). Median lead ~0.0 s. 1 run interrupted by the person (43b388c628, not counted)
+On screen: Subway Surfers after run 1c7ff257b0 (Continue? -> menu)
+Last result: M-52 set 1 median 6.8 s, median lead 0 s (early rule fired once in 17 keys); needs set 2 before a verdict
+Stuck: no; next: M-52 set 2; the early rule rarely fires because free runs top out near 500 px (his lane must be within ~250 px of the horizon for +250 px longer)
 Need: nothing

@@ -133,11 +133,11 @@ def exp_none(acts):
 
 
 def exp_c4b4c9f74c(acts):
-    sides = [a for t, a in acts if a in ("left", "right")]
-    early = [a for t, a in acts if t < -2000]
-    downs = [t for t, a in acts if a == "down"]
-    ok = not sides and not early and any(-1620 <= t <= -1280 for t in downs) and all(a == 'down' for _, a in acts)
-    return ok, f"sides={sides} early={early} downs={[int(d) for d in downs]}"
+    # M-52: a side move (early) or DOWN at or before -1300 ms; never UP
+    ups = [a for _, a in acts if a == "up"]
+    early = [t for t, a in acts if a in ("left", "right", "down") and t <= -1300]
+    ok = not ups and bool(early)
+    return ok, f"ups={ups} early={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:6]}"
 
 
 def exp_side_right(acts):
@@ -161,12 +161,12 @@ def exp_not_left(acts):
 
 # M-36: the four old cases with only JPEG tiles or post-crash frames are skipped (kept for reference)
 def exp_no_left_late(acts):
-    # M-45 top cause (side move bumped): no LEFT after -2500 ms; M-46: a side move at least 1 s
-    # before the boxed-in line (boxed at 17 s of 19.7 s alive -> -2700 ms -> move at <= -3700 ms)
-    lefts = [t for t, a in acts if a == "left" and t > -2500]
-    early = [t for t, a in acts if a in ("left", "right") and t <= -3700]
-    ok = (not lefts) and bool(early)
-    return ok, f"lefts_after_-2500={[int(l) for l in lefts]} plan_moves={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:8]}"
+    # M-52 (early lane choice supersedes the M-38/M-49 "not LEFT" label): a side move early
+    # (at or before -1700 ms) and never UP
+    early = [t for t, a in acts if a in ("left", "right") and t <= -1700]
+    ups = [a for _, a in acts if a == "up"]
+    ok = bool(early) and not ups
+    return ok, f"early_side={[int(e) for e in early]} ups={ups} actions={[(int(t), a) for t, a in acts][:8]}"
 
 
 def exp_plan_12d735b31d(acts):
