@@ -135,3 +135,4 @@
 - 2026-12-19 19:23 — cycle: 10x run 13: 451/451, 19/19 valid, 0 fallbacks, median 1,466 ms, 4 intents.
 - 2026-12-19 19:25 — final full offline suite: 486 passed, 166 skipped (MIRX_LUA=lua5.1).
 - 2026-12-19 19:26 — final heldout Linux run: 2/2 (l04 9.81 s, l05 23.84 s, median 16.82 s).
+- 2026-12-19 19:27 — final marked tests: conformance Linux 8 passed (21.80 s); linux desktop+live 19 passed (30.71 s).

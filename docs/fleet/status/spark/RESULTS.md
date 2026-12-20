@@ -1054,3 +1054,4 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - Sixth 10-run death review on merged main (19:21 EST, `dota_deaths_demo.py --runs 10 --no-write`, live `auto`): **39/40 reviews accepted, 1 rejected; pattern 10/10** (meets >= 38/40; six sessions total **237/240 accepted, 99%**).
 - Cycle 19:23 EST on merged main: 10x match cycle run 13: 451/451 answered (median 5.5 ms), 19 decisions (valid 19, fallbacks 0), 4 distinct intents (6 changes), decision latency median 1,466 ms / max 4,954 ms, 54,782 tokens, $0.028619 (list).
 - Final Linux heldout run on the final tree (19:26 EST): **2/2** (l04 2,822 tok / 9.81 s; l05 13,628 tok / 23.84 s; tokens/task 8,225; median wall 16.82 s; $0.003487 list).
+- Final marked tests on the final tree (19:27 EST): conformance Linux **8 passed in 21.80 s**; tests/linux/test_linux_desktop.py + test_linux_live.py **19 passed in 30.71 s**.
