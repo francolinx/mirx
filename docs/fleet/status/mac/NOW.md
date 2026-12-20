@@ -1,6 +1,6 @@
-Time: 10:10
-Doing: looked at death_0c000d4957.jpg (16.8 s run) and its trace: at 28555 ms lane 1 -> 2 (right) "train ahead 0.8 s, free run 184"; in lane 2 a second train came and the reason was "train ahead 0.8 s, no free side lane {left: closed}" three times (29770-30607) -> nothing sent -> hit. Earlier gates: 20748 lane 1 -> 2 (right); 24729 and 26363 "lane 1 -> 0 (left)" - the counted lane still read 1 after the 20748 move, so the confirmation did not update the lane count (landed no) - bookkeeping drift
-On screen: Subway Surfers after run bc9d9d1847 (Continue? -> menu)
-Last result: M-38 follow-up: replay 5/5 PASS; last 6 runs median 6.6 s (0c000d4957 16.8 s 681, bc9d9d1847 8.0 s 276)
-Stuck: no; next: fix the counted lane drift (after a side move, if the runner's blob x shows he is in another lane, resync lane_count to the blob's lane when the blob is detected at a row > 600 and not on a coin); and for a trapped lane (train ahead, no free side) the only option is nothing - so the side choice should prefer the lane with the longer total free run (both sides), which it does; the issue is the second train was beyond the 120 px window
+Time: 10:22
+Doing: lane resync from the runner blob (when detected at y > 600 and clearly in another lane than counted, the counted lane is corrected and logged as lane_resync). 6 runs: 2 had 0 actions; median alive 6.3 s, median score 227.5, fps 26.9-28.9
+On screen: Subway Surfers after run 2a5dc4db80 (Continue? -> menu)
+Last result: d5fcba038e 8.0 s 233 (4 actions, cleared 4, rolls 0/2); 4d3a81d655 6.3 s 222 (0 actions); 0780bddd59 9.2 s 366 (3 actions, cleared 3); 3baebacedb 6.3 s 248 (2 actions, cleared 2); 165d45bf0f 4.0 s 142 (0 actions); 2a5dc4db80 4.3 s 133 (2 actions, cleared 1, hit 1; death lane left x1 landed yes)
+Stuck: no; median alive 6.3 s (bar 20 s); 2 of 6 runs still 0 actions (nothing sent); next: check the 0-action runs' decide reasons and the 4.0 s run's sheet
 Need: nothing

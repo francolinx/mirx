@@ -940,6 +940,16 @@ def main() -> int:
                 lane = lane_count
                 lanes = SR.read_lanes(im, W, runner=pos)
                 dec_state = {"lane": lane, "run_start_t": 0.0, "runner": pos, "hist": dec_hist}
+                # M-38 follow-up: resync the counted lane from the runner blob when he is clearly
+                # in another lane than counted (a move that landed without a confirmation)
+                if pos is not None and pos[1] > 600 and pending_swipe is None:
+                    tw_r = SR.TRACK_SLOPE * (pos[1] - SR.TRACK_Y0)
+                    cx_r = 0.48 * W + float(dec_state.get("shift") or 0.0) * (pos[1] - SR.TRACK_Y0)
+                    est = max(0, min(2, int(round((pos[0] - cx_r) / (tw_r / 3.0))) + 1))
+                    if est != lane_count:
+                        bb.write("look", want="lane_resync", how="local_text", found=True,
+                                 box=[lane_count, est], note=f"blob x {pos[0]:.0f} lane {lane_count} -> {est}")
+                        lane_count = est
                 action, why_dec = SD.decide(im, t_frame - t_start, dec_state)
                 if not hasattr(SD.decide, "_last_log") or t_frame - SD.decide._last_log > 0.4:
                     SD.decide._last_log = t_frame
