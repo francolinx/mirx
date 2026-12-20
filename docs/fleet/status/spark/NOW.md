@@ -1,7 +1,7 @@
-Time: 12:19
-Doing: clip_5 confirmed: strip at 80-96 s shows K/D/A 1/3/0 at 10:05 (84 s) and 1/4/0 at 10:09 (88 s) -> death D 3->4 at ~86 s, clock ~10:07; trimmed clip_5 to 0-98 s (84 s before + 12 s after) and rebuilt /home/darkstar/mirx/runs/dota/review/franco_deaths_review.mp4 = cards 1-6 + clip_4, card 7 + clip_5, card 8 + clip_3, card 9 + clip_1, patterns, closing; HUD check at -10 s (t=76 s): K/D/A 1/3/0 (D=3), LH 29/6; hp/mana not read yet; next: 9147008536 (cards 4 & 5: 5:56, 13:31) then 9146476397 (cards 1-3)
-On screen: replay 9147121412
-Last result: worked: clip_5 confirmed and spliced after card 7; review rebuilt
+Time: 12:27
+Doing: opened 9147008536 from History (12/16 12:34 AM Morphling Loss 35:51, id confirmed), WATCH REPLAY playing; found the HUD selected hero is LION, not Morphling (hero-name crop), so the K/D/A readings at 0:32 and 3:12 (0/1/0) were Lion's and are void; clicked top-bar portrait (572,20) but selection stayed Lion; next: select Morphling via his portrait in the top bar (Radiant portraits x 480-800, y 20; Morphling is the blue water one, second from left) or player selection, confirm hero name crop reads MORPHLING, then scan D for cards 4 (5:56) and 5 (13:31); clip_5 HUD check at -10 s: K/D/A 1/3/0, LH 29/6 (hp/mana not read)
+On screen: replay 9147008536 (clock ~0:32, Lion selected)
+Last result: failed: portrait click did not switch selection to Morphling
 Stuck: no
 Franco review: cards 9 of 9 rendered, clips recorded 4 of 8 (+card 9 clip)
 Need: nothing
