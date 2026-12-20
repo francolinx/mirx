@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 02:42 | Working on: M-19 alive seconds + clean-run accounting, 10-run series | Needs Franco: nothing
+Last cycle: 03:26 | Working on: M-20 three-lane far view + early lane choice | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -91,3 +91,4 @@ Last cycle: 02:42 | Working on: M-19 alive seconds + clean-run accounting, 10-ru
 - 03:01 M-19 series run e7c17cb0c0: total 193, best 151, resets 1, 44.8 s alive, 4.3/s NOT CLEAN, 8 actions, cleared 6, tries [1,2,1,1,3,1,1,3]; a Temu ad was cleared by kill+relaunch; ended on a low barrier up x3 no try registered at y 560.
 - 03:05 M-12/M-19: trigger fires on the barrier's top edge entering the band (height >= 25 px) instead of the red fraction threshold. Run 719b52efef: total 348, best 113, resets 3, 41.8 s alive, 8.3/s CLEAN, 10 actions, cleared 7, tries [1,3,1,1,1,3,3,1,1,1].
 - 03:10 M-19 series runs: 9b28a1a156 total 380, best 113, resets 3, 46.3 s alive, 8.2/s CLEAN, cleared 6, rolls 1/1, tries [1,2,1,3,1,2,1,1,2]; f2e3ac7098 total 188, best 89, resets 2, 38.5 s alive, 4.9/s NOT CLEAN, cleared 5, tries [1,2,1,3,1,3,1,3,1] (low barriers up x3 no try registered at y 557-558).
+- 03:25 ACK M-20: `phone_subway_play.py` now has a three-lane reader from the horizon down (lane geometry from vanishing point (212,300) to bottom centres 0.353/0.5/0.647 W, half width 0.075 W at y 820; bands far 340-460, mid 460-600, near 600-700), per-lane obstacle queues (low=red low -> jump, high=red high with track under -> roll, blocked=dark train or full red -> lane change), lane scoring (clear 3, one jump/roll 2, two 1, blocked 0), early lane change when a side lane scores better and is clear beside the runner (max 2 tries, single flick), jump/roll only when the lane is kept (trigger when obstacle top crosses early line 560-4*t), debug frames with lanes and detections every ~3 s in runs/subway/debug/<run>_<t>.png, one gate trace line per decision with the three queues. Reader checked on 10 saved frames: overlays in runs/subway/debug_check; lane lines follow the track; false positives at y 340-382 from red train lamps in 6 of 10 frames (to tighten next).

@@ -157,6 +157,117 @@ def main() -> int:
             return 2
         return 1
 
+    # ---------- M-20: three-lane far view ----------
+    VY, VB = 300.0, 820.0                 # vanishing point y, bottom reference y
+    VX = 0.5 * W                          # vanishing point x (centre of the window)
+    LANE_BOTTOM = {0: 0.353, 1: 0.5, 2: 0.647}     # lane centres at y = VB (fractions of W)
+    HALF_BOTTOM = 0.075 * W               # half lane width at y = VB
+    BANDS = (("far", 340, 460), ("mid", 460, 600), ("near", 600, 700))
+
+    def lane_bounds(lane: int, y: float) -> tuple[int, int]:
+        k = max(0.05, (y - VY) / (VB - VY))
+        cx = VX + (LANE_BOTTOM.get(lane, 0.5) * W - VX) * k
+        hw = max(6.0, HALF_BOTTOM * k)
+        return int(max(0, cx - hw)), int(min(W, cx + hw))
+
+    def read_lanes(png) -> dict:
+        """M-20: walk each lane from the horizon down; record obstacles in order with y and kind.
+        low = red low in the lane (jump), high = red high with track under it (roll),
+        blocked = dark train or red top-to-bottom (lane change)."""
+        im = Image.open(io.BytesIO(png)).convert("RGB")
+        px = im.load()
+        is_dark = lambda r, g, b: r < 75 and g < 95 and b < 105
+        out = {}
+        for lane in (0, 1, 2):
+            obs = []
+            for _name, y0, y1 in BANDS:
+                x0, x1 = lane_bounds(lane, (y0 + y1) / 2.0)
+                if x1 - x0 < 6:
+                    continue
+                red_rows = []
+                dark = 0
+                track = 0
+                n = 0
+                for y in range(y0, y1, 6):
+                    rc = 0
+                    for x in range(x0, x1, 4):
+                        r, g, b = px[x, y]
+                        n += 1
+                        if r > 165 and g < 95 and b < 95:
+                            rc += 1
+                        elif is_dark(r, g, b):
+                            dark += 1
+                        elif b > 150 and r > 90 and g > 80:
+                            track += 1
+                    if rc >= max(1, (x1 - x0) // 4 // 5):
+                        red_rows.append(y)
+                if red_rows:
+                    height = red_rows[-1] - red_rows[0] + 6
+                    if len(red_rows) >= 12:
+                        obs.append({"kind": "blocked", "y": red_rows[0], "lane": lane})
+                    elif height <= 36:
+                        obs.append({"kind": "low", "y": red_rows[0], "lane": lane})
+                    elif track > dark and track > n * 0.15:
+                        obs.append({"kind": "high", "y": red_rows[0], "lane": lane})
+                    else:
+                        obs.append({"kind": "low", "y": red_rows[0], "lane": lane})
+                elif dark > n * 0.35:
+                    obs.append({"kind": "blocked", "y": y0, "lane": lane})
+            out[lane] = obs
+        return out
+
+    def lane_score(obs: list) -> tuple[int, str]:
+        """Higher is better: clear 3, one jump/roll 2, two in a row 1, blocked first 0."""
+        if not obs:
+            return 3, "clear"
+        first = obs[0]["kind"]
+        if first == "blocked":
+            return 0, f"blocked@{obs[0]['y']}"
+        if len(obs) == 1:
+            return 2, f"{first}@{obs[0]['y']}"
+        second = obs[1]["kind"]
+        return (1 if second != "blocked" else 1), f"{first}@{obs[0]['y']},{second}@{obs[1]['y']}"
+
+    def lane_beside_clear(png, lane: int) -> bool:
+        """Is the lane free beside the runner right now (no train/full barrier at his y)?"""
+        im = Image.open(io.BytesIO(png)).convert("RGB")
+        px = im.load()
+        x0, x1 = lane_bounds(lane, 760.0)
+        dark = red = n = 0
+        for y in range(690, 820, 8):
+            for x in range(x0, x1, 4):
+                r, g, b = px[x, y]
+                n += 1
+                if r < 75 and g < 95 and b < 105:
+                    dark += 1
+                elif r > 165 and g < 95 and b < 95:
+                    red += 1
+        return dark < n * 0.25 and red < n * 0.05
+
+    def draw_debug(png, lanes: dict, lane: int, chosen: str, path):
+        """Save a frame with the three lane lines and the detections drawn on it (never committed)."""
+        im = Image.open(io.BytesIO(png)).convert("RGB")
+        px = im.load()
+        for ln in (0, 1, 2):
+            col = (0, 255, 0) if ln == lane else (120, 120, 120)
+            for y in range(320, 820, 8):
+                x0, x1 = lane_bounds(ln, y)
+                for xx in (x0, x1):
+                    if 0 <= xx < im.size[0]:
+                        for dy in (-1, 0, 1):
+                            if 0 <= y + dy < im.size[1]:
+                                px[xx, y + dy] = col
+        for ln, obs in lanes.items():
+            for o in obs:
+                y = max(320, min(820, o["y"]))
+                x0, x1 = lane_bounds(ln, y)
+                c = {"low": (255, 255, 0), "high": (0, 255, 255), "blocked": (255, 0, 0)}[o["kind"]]
+                for xx in range(x0, x1):
+                    for dy in (-2, -1, 0, 1, 2):
+                        if 0 <= y + dy < im.size[1]:
+                            px[xx, y + dy] = c
+        im.save(path)
+
     def frac_color(png, box, pred) -> float:
         im = Image.open(io.BytesIO(png)).convert("RGB")
         x0, y0, x1, y1 = [int(v) for v in box]
@@ -560,78 +671,63 @@ def main() -> int:
             if t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
                 pos = runner_pos(png)
                 lane = lane_of(pos)
-                lx0, lx1 = lane_x(lane)
-                elapsed = t_frame - t_start
-                top = max(int(pb.get("trigger_top_min", 250)),
-                          int(pb["jump_window_top"] - float(pb.get("trigger_scale_per_s", 3)) * elapsed))
-                bot = pb["jump_window_bottom"]
-                mid = (top + bot) / 2.0
-                red_high = frac_color(png, (lx0, top, lx1, mid), is_red)
-                red_low = frac_color(png, (lx0, mid, lx1, bot), is_red)
-                track_low = frac_color(png, (lx0, mid, lx1, bot), is_track)
-                # barrier rows in the lane window: top edge (first red row) and bottom edge
-                im_y = Image.open(io.BytesIO(png)).convert("RGB")
-                px_y = im_y.load()
-                red_rows = [yy for yy in range(top, bot, 3)
-                            if sum(1 for xx in range(lx0, lx1, 3) if is_red(*px_y[xx, yy])) >= max(2, int((lx1 - lx0) / 3 * 0.2))]
-                barrier_y = red_rows[-1] if red_rows else None       # lower edge (logging/lead)
-                barrier_top = red_rows[0] if red_rows else None      # upper edge (earlier trigger)
-                thresh = float(pb["jump_red_fraction"])
-                is_dark = lambda r, g, b: r < 75 and g < 95 and b < 105
-                side_clear = {}
-                for side, sl in (("left", lane - 1), ("right", lane + 1)):
-                    if 0 <= sl <= 2:
-                        sx0, sx1 = lane_x(sl)
-                        s_red = frac_color(png, (sx0, top, sx1, bot), is_red)
-                        s_dark = frac_color(png, (sx0, top, sx1, bot), is_dark)
-                        side_clear[side] = (s_red < float(pb.get("side_lane_red_max", 0.03))
-                                            and s_dark < float(pb.get("side_lane_dark_max", 0.15)))
-                # fire as soon as the barrier's TOP edge is inside the band and it is tall enough
-                # to classify; an early jump still clears a low barrier
-                obstacle_here = (barrier_top is not None and barrier_y is not None
-                                 and (barrier_y - barrier_top) >= 25) or red_high >= thresh or red_low >= thresh
-                if obstacle_here:
-                    clear_side = next((sd for sd in ("left", "right") if side_clear.get(sd)), None)
-                    if clear_side is not None:
-                        # M-18: prefer the lane change when a side lane is clear (one swipe, retryable)
-                        ok, tries, ms = swipe_until_landed(clear_side, bb, f"lane change, {clear_side} clear (red {red_high:.2f}/{red_low:.2f})",
-                                                           max_tries=2, y_swipe=barrier_y)
-                        kind, direction = "barrier/train", clear_side
-                        acts += 1
-                        tries_log.append(tries)
-                        pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
-                                   "outcome": "unknown", "score": score_ref[0], "y_swipe": barrier_y}
-                        obstacles.append(pending)
-                        last_act = time.time()
-                    elif red_high >= thresh and red_low < thresh * 0.6 and track_low > 0.25:
-                        ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll (hi={red_high:.2f} lo={red_low:.2f})",
-                                                           y_swipe=barrier_y)
-                        kind, direction = "high barrier", "down"
-                        rolls_sent += 1
-                        if ok:
-                            rolls_worked += 1
-                        acts += 1
-                        tries_log.append(tries)
-                        pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
-                                   "outcome": "unknown", "score": score_ref[0], "y_swipe": barrier_y}
-                        obstacles.append(pending)
-                        last_act = time.time()
-                    else:
-                        if red_high >= thresh and red_low >= thresh:
-                            direction = "left" if lane != 0 else "right"
-                            ok, tries, ms = swipe_until_landed(direction, bb, f"tall barrier lane change (hi={red_high:.2f} lo={red_low:.2f})",
-                                                               y_swipe=barrier_y)
-                            kind = "tall barrier/train"
-                        else:
-                            ok, tries, ms = swipe_until_landed("up", bb, f"low barrier jump (hi={red_high:.2f} lo={red_low:.2f})",
-                                                               y_swipe=barrier_y)
-                            kind, direction = "low barrier", "up"
-                        acts += 1
-                        tries_log.append(tries)
-                        pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
-                                   "outcome": "unknown", "score": score_ref[0], "y_swipe": barrier_y}
-                        obstacles.append(pending)
-                        last_act = time.time()
+                lanes = read_lanes(png)
+                scores = {ln: lane_score(lanes[ln]) for ln in (0, 1, 2)}
+                # debug frame every ~3 s
+                if not hasattr(read_lanes, "_last_dbg") or t_frame - read_lanes._last_dbg > 3.0:
+                    read_lanes._last_dbg = t_frame
+                    try:
+                        dbg_dir = frames_dir / "debug"
+                        dbg_dir.mkdir(parents=True, exist_ok=True)
+                        draw_debug(png, lanes, lane, "plan", dbg_dir / f"{bb.run_id}_{int(t_frame - t_start):03d}.png")
+                    except Exception:  # noqa: BLE001
+                        pass
+                cur_score, cur_why = scores[lane]
+                # choose a better lane early when the current lane has an obstacle ahead
+                better = None
+                if cur_score < 3:
+                    for side, sl in (("left", lane - 1), ("right", lane + 1)):
+                        if 0 <= sl <= 2 and scores[sl][0] > cur_score and lane_beside_clear(png, sl):
+                            if better is None or scores[sl][0] > scores[better[1]][0]:
+                                better = (side, sl)
+                if better is not None:
+                    side, sl = better
+                    ok, tries, ms = swipe_until_landed(side, bb, f"early lane change {side} -> lane {sl} (scores {[scores[i][0] for i in (0,1,2)]})",
+                                                       max_tries=2)
+                    kind, direction = "lane", side
+                    acts += 1
+                    tries_log.append(tries)
+                    pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
+                               "outcome": "unknown", "score": score_ref[0], "y_swipe": None}
+                    obstacles.append(pending)
+                    last_act = time.time()
+                    bb.write("gate", action="lane choice", verdict="allow",
+                             rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} -> {sl} ({side}); scores {[scores[i][0] for i in (0,1,2)]}")
+                else:
+                    obs = lanes.get(lane) or []
+                    if obs:
+                        first = obs[0]
+                        oy = first["y"]
+                        # trigger when the obstacle's top edge crosses the early line
+                        early = max(300, int(560 - 4 * (t_frame - t_start)))
+                        if oy <= early + 120:
+                            if first["kind"] == "high":
+                                ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll at y {oy}", y_swipe=oy)
+                                kind, direction = "high barrier", "down"
+                                rolls_sent += 1
+                                if ok:
+                                    rolls_worked += 1
+                            else:
+                                ok, tries, ms = swipe_until_landed("up", bb, f"{first['kind']} barrier jump at y {oy}", y_swipe=oy)
+                                kind, direction = "low barrier" if first["kind"] == "low" else "blocked->jump", "up"
+                            acts += 1
+                            tries_log.append(tries)
+                            pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
+                                       "outcome": "unknown", "score": score_ref[0], "y_swipe": oy}
+                            obstacles.append(pending)
+                            last_act = time.time()
+                            bb.write("gate", action="jump/roll", verdict="allow",
+                                     rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} stays ({cur_why}); {kind} {direction} x{tries}")
             time.sleep(max(0.0, 1.0 / float(pb.get("capture_fps", 30)) - (time.time() - t_frame)))
         total = time.time() - t_start
         end_items = OCR.ocr_items(cap())

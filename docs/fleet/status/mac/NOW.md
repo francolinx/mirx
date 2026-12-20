@@ -1,6 +1,6 @@
-Time: 03:11
-Doing: M-19/M-12 series with the earlier trigger: 9b28a1a156 (total 380, best 113, 8.2/s CLEAN, cleared 6, rolls 1/1); f2e3ac7098 (total 188, best 89, 4.9/s NOT CLEAN, cleared 5)
-On screen: Subway Surfers after run f2e3ac7098 (menu)
-Last result: 9b28a1a156 8.2/s clean; f2e3ac7098 4.9/s not clean (2 low barriers up x3 no try registered at y 557-558)
-Stuck: the close-range low barrier (y 557-559) still gets 3 failed up tries in some runs; next: more 1-run commands for the 10-run series and the median
+Time: 03:25
+Doing: ACK M-20: three-lane reader + lane scoring + early lane change + debug frames built into phone_subway_play.py; reader checked on 10 saved frames (overlays in runs/subway/debug_check)
+On screen: Subway Surfers main menu with the rating prompt up (Not right now handled by the script)
+Last result: reader on 10 saved frames: lane lines follow the track (green), detections: 5d169adf52 -> L low@382, low@672; C low@382, high@636; R none; 719b52efef -> L low@690; C high@630; R none; false positives at y 340-382 from red train lamps (blocked/low) in 6 of 10 frames
+Stuck: no; next: tighten the red/dark thresholds to drop the train-lamp false positives, then run the 10-run series with the lane planner and report median score/alive/rate, early lane changes vs jumps/rolls
 Need: nothing
