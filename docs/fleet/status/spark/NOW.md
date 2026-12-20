@@ -1,5 +1,5 @@
-Time: 06:29
-Doing: S-45 done (docs/DOTA_FRANCO_DEATHS.md regenerated as one file from 1 s stat parses for all 10 of his early deaths: 5 s as-is rows, four computed to-be options); holding for the next note; hands off, no matches, no settings changes
+Time: 06:33
+Doing: S-45 done; holding for the next note; hands off, no matches, no settings changes
 On screen: Dota window not needed
 Last result: no new note beyond S-45
 Stuck: no
