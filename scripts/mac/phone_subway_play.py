@@ -1088,8 +1088,7 @@ def main() -> int:
                 # M-35: the whole decision lives in subway_decision.decide(), shared with the replay test
                 lane = lane_count
                 lanes = SR.read_lanes(im, W, runner=pos)
-                dec_state = {"lane": lane, "run_start_t": 0.0, "runner": pos, "hist": dec_hist,
-                             "rolling": (time.time() - last_down_t) < 0.6}
+                dec_state = {"lane": lane, "run_start_t": 0.0, "runner": pos, "hist": dec_hist}
                 # M-38 follow-up: resync the counted lane from the runner blob when he is clearly
                 # in another lane than counted (a move that landed without a confirmation)
                 if pos is not None and pos[1] > 600 and pending_swipe is None and (t_frame - t_start) > 1.0:
