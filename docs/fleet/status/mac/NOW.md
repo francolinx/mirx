@@ -1,6 +1,6 @@
-Time: 06:40
-Doing: M-32 B clean key test run a8a44f6a03 (one key per run, 5 specs): Left 30 ms, Up 30 ms, Down 30 ms, Left 8 ms ran; Right 30 ms failed to start. Left 8 ms sheet (viewed by eye, figures/keys_a8a44f6a03.jpg): runner moved from the centre lane to the left lane within ~100-250 ms, then the run ended on the Continue? screen ~1.5 s later. The blob detector's jumped/rolled flags were True for every spec (noisy tracker) so only the Left 8 ms sheet is conclusive
-On screen: Subway Surfers after the key test (menu)
-Last result: clean key test rows: Left 30 ms lanes moved 0, still going False; Up 30 ms lanes moved 0, still going True; Down 30 ms lanes moved 1 (x 198 -> 328), still going False; Left 8 ms lanes moved -1 (x 213 -> 165), still going False. Left stays out of the play loop (left_via_key false) until a clean test shows it is safe
-Stuck: no; the key test needs the runner cross from the frames (by eye or a better tracker) because the blob tracker jumps to coins; next: F 6 single game runs with the new rules and earlier-window death sheets
+Time: 06:57
+Doing: M-33 offline reader test PASSED on all three (a0e435de79 high 10/10; 8793427d9e blocked 10/10; 1b3c7a8974 none 10/10, runner blob found 1/10 - no coin crosses); M-33 reader wired into the play loop (crimson B-G>=18, white>=12%, dark>=45% train, high>90 crimson rows, no action in the first 2.0 s, gold blobs rejected); F runs 1-3: 4d59a4c92a 169 (4.4 s, 26.0 fps, cleared 1, hit 2, death lane left x1 landed no), be7cf31a71 119 (4.8 s, 26.8 fps, cleared 1), b53614540b 123 (3.8 s, 26.8 fps, cleared 1)
+On screen: Subway Surfers after run b53614540b (Continue? -> menu)
+Last result: reader test: a0e435de79 high 10/10, 8793427d9e blocked 10/10, 1b3c7a8974 none 10/10 (runner on coin 0/10, blob found 1/10). F runs: 169 / 119 / 123, alive 4.4 / 4.8 / 3.8 s, fps 26.0-26.8, unfreezes 0
+Stuck: no; next: F runs 4-6 with death sheets, then the report (score, alive s, cleared, death line) and the sheets figures/death_<run>.jpg
 Need: nothing

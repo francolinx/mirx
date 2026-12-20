@@ -23,6 +23,8 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 PLAYBOOK = ROOT / "docs" / "fleet" / "status" / "mac" / "subway_playbook.json"
+sys.path.insert(0, str(ROOT / "scripts" / "mac"))
+import subway_reader as SR  # noqa: E402  (M-33 reader rules, offline tested)
 BENCH = ROOT / "docs" / "fleet" / "status" / "mac" / "GAME_BENCH.md"
 
 
@@ -822,7 +824,7 @@ def main() -> int:
             if items and ocr_at > last_ocr_at:
                 last_texts = " ".join(it["text"] for it in items)
             t_sw = time.perf_counter()
-            pos = runner_pos(png, im=im)
+            pos = SR.runner_pos(im, W, H, last_x=getattr(runner_pos, "last_x", None))
             if pos is not None:
                 if last_pos is not None and (abs(pos[0] - last_pos[0]) > 5 or abs(pos[1] - last_pos[1]) > 5):
                     last_blob_move_t = t_frame
@@ -918,7 +920,7 @@ def main() -> int:
                         pending_swipe = None
             if pending_swipe is None and t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
                 lane = lane_count                         # M-32 D1: the counted lane, not the cross
-                lanes = read_lanes(png, im=im)
+                lanes = SR.read_lanes(im, W)
                 scores = {ln: lane_score(lanes[ln]) for ln in (0, 1, 2)}
                 # debug frame every ~3 s
                 if not hasattr(read_lanes, "_last_dbg") or t_frame - read_lanes._last_dbg > 3.0:
@@ -953,9 +955,13 @@ def main() -> int:
                 # M-32 D3: side moves only when a train / blocked obstacle is ahead in HIS lane,
                 # never leave lanes 0..2, no early lane change by score
                 blocked_ahead = bool(obs_cur) and obs_cur[0]["kind"] == "blocked"
-                if blocked_ahead:
+                # M-33: a train (blocked) is never jumped: side move when it is about 0.8 s away
+                train_due = blocked_ahead and (ttc is None or ttc <= 0.8)
+                # M-33 rule 5: nothing is sent in the first 2.0 s of a run
+                too_early = (t_frame - t_start) < 2.0
+                if train_due and not too_early:
                     for side, sl in (("left", lane - 1), ("right", lane + 1)):
-                        if 0 <= sl <= 2 and lane_beside_clear(png, sl, im=im):
+                        if 0 <= sl <= 2 and SR.classify_lane(im, sl, W, y0=660, y1=820)[0] == "clear":
                             if better is None or scores[sl][0] > scores[better[1]][0]:
                                 better = (side, sl)
                 if better is not None:
@@ -987,6 +993,8 @@ def main() -> int:
                         # a jump or roll swipe does nothing while he is in the air: wait for landing,
                         # except never hold back a jump for a barrier that is already close
                         if fire and in_air and direction_guess_updown(first["kind"]) and oy < 520:
+                            fire = False
+                        if too_early:
                             fire = False
                         if fire:
                             if first["kind"] == "high":
