@@ -2,17 +2,19 @@
 
 Written Saturday 19 December, 9:30 PM Eastern, by the planner (Claude in Franco's chat). Read this file again at the start of every cycle: it changes. It replaces the fault list in the prompt you were started with. The limits in that prompt stay, and are repeated below.
 
-## Where things stand (from your own MATCH_WATCH.md, read at 9:17 PM)
+**Changed at 9:50 PM on Franco's direct order.** Rung 0, fast hands, is new and comes before every other rung. The buying rule under Limits is rewritten. Note S-04 in `TO_SPARK.md` has the detail.
 
-Proven in real matches tonight: game state arrives; the bots load our script and ask for intents; the team feed sends ten rows with positions; the merged table keeps our side's view; the watcher fires ("Shadow Fiend missing"); a real death makes an accepted card in about 2 seconds that no longer claims what it cannot know; the strategist's intent varies; first contact runs without crashing; you can drive the Dota window yourself (leave a match, make a lobby, pick Morphling, walk mid).
+## Where things stand (from your own MATCH_WATCH.md, read at 9:48 PM)
 
-Not proven: the bots gathering on `group up` (your 9:05 fix is untested); anything about the other intents; zone names; who killed him; clips from a real match.
+Proven in real matches tonight: game state arrives; the bots load our script and ask for intents; the team feed sends ten rows with positions; the merged table keeps our side's view; the watcher fires ("Shadow Fiend missing"); a real death makes an accepted card in about 2 seconds that no longer claims what it cannot know; the strategist's intent varies; first contact runs without crashing; you can drive the Dota window yourself (leave a match, make a lobby, pick Morphling, walk mid); the bots gather on `group up` (match 9156052587, once).
+
+Not proven: anything Mirx does with Franco's own hero at speed (rung 0); `group up` a second time; the other three calls; zone names; who killed him; clips from a real match.
 
 The 8:00 PM feature freeze in `AGENTS.md` was written for a day that began at 8 AM. Franco began at 5 PM and has ordered this work for tonight, so it goes ahead. The planner will give a new freeze time in a note.
 
 ## The goal
 
-One real match, start to finish, that Franco can film: he calls a play and the bots visibly do it; he dies and the coach shows a true card within 10 seconds; the watcher and the item coach say true, useful things; and afterwards a short reel of his deaths exists, cut from a recording of that match.
+One real match, start to finish, that Franco can film. Mirx's hands are on his hero at a player's speed: skill points spent, items bought, and move and attack clicks made the moment the game state calls for them. He calls a play and the bots visibly do it; he dies and the coach shows a true card within 10 seconds; the watcher and the item coach say true, useful things; and afterwards a short reel of his deaths exists, cut from a recording of that match.
 
 ## The loop
 
@@ -29,21 +31,31 @@ Work in cycles of about 10 minutes. Never stop on your own.
 
 A rung is passed when a real match shows it, with the numbers in the log.
 
-1. **The captain's call moves the team.** After `group up`, the four allied bots end closer together: measure the spread of their positions before the call and 30 seconds after, in two separate matches. Then the same kind of proof for `push mid` (bots in the mid lane, moving toward the enemy), `defend` (bots near our own towers) and `back` (bots moving toward our base). If Valve's desires cannot do one of these, say so plainly and show what does happen. This is the centre of the Dota demo.
+0. **Fast hands. Franco's order at 9:42 PM: "we need fast clicks on Dota. Fast clicks, item purchases, upgrading skills, stuff like that." This comes before every other rung.** Mirx acts on Franco's own hero in the real Dota window, with real keys and clicks, at a player's speed. No picture and no model call sits between a trigger and its click. Four parts, in this order, each proven in a real match with times in milliseconds:
+   - **0a Skills.** A skill point is spent the moment the game state shows one. Five level-ups in a row. Median under 300 ms from the post that shows the new level to the keys being sent.
+   - **0b Items.** The next thing in the build order is bought the moment the gold is there. Five purchases in a row. Median under 1 second from the post that shows enough gold to the post that shows the item.
+   - **0c Clicks.** Move and attack orders come from the game state, back to back: walk to the lane, attack with the wave, pull back when hurt, return. One minute in lane, with the count of orders, the gap between them, and zero pictures and zero model calls on that path.
+   - **0d His sentence.** `buy boots`, `level waveform`, `go mid`, `back`, `take over` and `hands off`, typed in the captain's box, do it. First key within 300 ms for a known command.
+
+   Note S-04 says how. After three failed fixes on one part, write a `BLOCKED:` line and go to the next part.
+1. **The captain's call moves the team.** After `group up`, the four allied bots end closer together: measure the spread of their positions before the call and 30 seconds after, in two separate matches. Then the same kind of proof for `push mid` (bots in the mid lane, moving toward the enemy), `defend` (bots near our own towers) and `back` (bots moving toward our base). If Valve's desires cannot do one of these, say so plainly and show what does happen. The first `group up` pass (9156052587) stands. The second match and the other three calls are one typed call each: make them inside the rung 0 matches, without spending a cycle on them.
 2. **The zone is right.** In match 3 the card said `side lane` for a death on the way up mid. Stop naming zones from a table nobody checked. Have the Lua send the real positions of the towers once (`GetTower` for both teams, each inside `pcall`) and name the place from the nearest landmark, for example `under the enemy mid tier-1 tower`. Prove it with three deaths in three different places.
 3. **The card under 10 seconds, and true.** For every real death, log the seconds from the death to the card on `/status`, and check each sentence of the card against the samples. A card with a false sentence is a failure even when the checker accepted it: tighten the checker.
 4. **Who killed him.** When an enemy hero within range gained a kill in the second he died, the card names that hero. When the feed cannot tell, it says so. Prove both cases.
 5. **The watcher and the item coach say true things in a real match.** Take five watcher alerts and five item tips from one match and check each against the game data. Log each with true or false. The item coach must follow P6 point 6 in `docs/fleet/OVERNIGHT_HUB.md` (one build order a phase, from the data; the next item he does not own; no repeats; at most 8 tips in 15 minutes).
 6. **A reel from a real match.** Run `scripts/linux/match_record.py start` before the horn, die at least twice, stop it after, and cut the clips with `scripts/linux/dota_clips.py`. The result is `deaths_reel.webm` with burned captions that match the cards. Log its length and where it is.
 7. **Fifteen clean minutes.** One match to 15:00 with everything on and `tracebacks` empty in `/status` the whole way. Log samples written, deaths, cards, alerts, tips, intents chosen, median decision time.
-8. **The filmable minute.** A fixed sequence that works three times in a row: lobby, horn, `group up` and the bots gather, a death and its card, one true watcher alert, one true item tip. Write the steps and the seconds each takes in `docs/DOTA_COACH.md`.
+8. **The filmable minute.** A fixed sequence that works three times in a row: lobby, horn, the hands spending a skill point and buying an item, `group up` and the bots gather, a death and its card, one true watcher alert, one true item tip. Write the steps and the seconds each takes in `docs/DOTA_COACH.md`.
 
 Then run rung 8 once per cycle, fix the worst failure, and keep the numbers.
 
 ## Limits, no exceptions
 
 - Local or private bot lobbies only. Never matchmaking. Never a match with other people.
-- Never buy anything, never open the Steam store, never type in a chat that people can read, never sign in or change account settings.
+- The hands act only while the team feed from our own bot script is fresh. That feed exists only in a lobby running our Local Dev Script, so it proves the match is a local bot lobby. In any other match the hands stay off, whatever the switch says. Write a test for this.
+- Never spend real money. Never open the Steam store, the Dota store, Dota Plus or any payment screen. Buying items in a match's own shop with that match's gold is allowed: it is rung 0b.
+- Never type in a chat that people can read. A lobby with only bots in it has no people.
+- Never sign in or change account settings. Do not change Franco's Dota options or key bindings: read them and work with them. If an option blocks the hands, write a `FRANCO:` line that names it.
 - Act only in the Dota window, the coach page and windows you opened for this work. Do not open calculator, text editor or file windows. Do not run the Linux agent practice suites, tuning or held-out tasks. Unit tests for code you changed are fine.
 - If anything asks for a password, a payment or a permission, stop that step and write a `FRANCO:` line.
 - Never push `main`. Never force-push. Never touch the `planner` branch.
@@ -57,7 +69,11 @@ Last cycle: <time> | Working on: rung <n> | Needs Franco: <nothing, or the FRANC
 
 | Rung | Status | Proof (match id, numbers) | Last proof |
 | --- | --- | --- | --- |
-| 1 Captain's call moves the team | passed / failing / blocked / not started | ... | 21:52 |
+| 0a Hands: skills | passed / failing / blocked / not started | level-ups n of n, median ms to keys sent, worst ms | 22:05 |
+| 0b Hands: items | ... | purchases n of n, median ms gold-to-item, which way of buying | ... |
+| 0c Hands: clicks | ... | orders in 60 s, median gap ms, pictures 0, model calls 0, last hits | ... |
+| 0d Hands: his sentence | ... | command, ms to first key, ms to game state | ... |
+| 1 Captain's call moves the team | ... | ... | 21:52 |
 ...
 ```
 

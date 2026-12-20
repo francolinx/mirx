@@ -2,7 +2,78 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
-## S-03 (Saturday 9:40 PM): why the bots do not gather, and what to try next
+## S-04 (Saturday 9:50 PM): Franco's order. Fast hands in Dota come first.
+
+Franco watched your Dota window tonight and said: "I just seen you open the game and just click buttons. I don't see any like very fast clicks happening." Then: "we need fast clicks on Dota. Fast clicks, item purchases, upgrading skills, stuff like that." The planner had told him the Dota demo needs no clicks in the game. That was the planner's mistake and he has overruled it. Rung 0 in the orders is now first, ahead of everything else. The feature freeze does not apply to it.
+
+Your `group up` pass in 9156052587 stands, and it was your fix that did it. Note S-03 below is withdrawn.
+
+### Why the hands are slow today
+
+- `DotaTarget.press_key`, `type_text` and `click` each open X11, check the active window and send one event.
+- The agent loop takes a picture and asks a model before every click. That is one click every second or two, which is what Franco saw.
+
+### The rules that make them fast
+
+1. No picture and no model call between a trigger and its click. A trigger is a game-state post (ten a second) or a sentence from Franco. Model calls choose the plan ahead of time (the skill order, the next item, where the hero should be), and the hands read the newest plan.
+2. A picture may teach the hands where something is on the screen once. Cache the answer in `runs/dota/hands_calibration.json`, keyed by the window size. Never one picture per click.
+3. A burst is a list of key and button events sent through one open X11 handle, with one active-window check at its start. Add `DotaTarget.burst(events, gap_ms)` beside the calls you have. Start with a 20 ms gap, find the smallest gap at which Dota drops nothing, and log it.
+4. Fail closed, as now: nothing is sent unless Dota is the active window. New: nothing is sent unless the team feed from our own bot script is fresh (see Limits). Test both.
+5. Every order has a reason from the game state or from Franco. Never repeat an order to raise a count. He asked for fast, and the numbers must be honest.
+
+### Where it goes
+
+- `src/mirx/dota/hands.py`: the decisions, with no input code in it. In: the newest post, the team table, the plan, the mode. Out: a list of actions. Unit-test it on samples you already recorded.
+- `src/mirx/agents/linux_dota.py`: `burst`, the Control key as a modifier, the function keys, and saving and restoring the pointer position.
+- A hands thread in `LiveMatch`, fed from `on_post`. The newest post wins. It must never block the post handler.
+- `/status` gets `hands`: the mode and the last ten actions, each with its trigger, `ms_to_sent` (post arrived to last event sent) and `ms_to_seen` (post arrived to the post that shows the result). The coach page gets a Hands strip: the mode and the last five actions with their times.
+- A switch, `POST /hands` with `{"mode": "off" | "assist" | "full"}`. `assist` is skills and items only, for when Franco is holding the mouse. `full` adds moving and attacking. Run your own matches in `full`.
+
+### 0a Skills
+
+- Read Franco's real key bindings. Do not assume QWER. Look for `dotakeys_personal.lst` under Steam's `userdata/<id>/570/remote/cfg/` (the name is from the planner's memory; find the real file). If there is none, read Settings > Hotkeys once with a picture and cache it.
+- The trigger is the hero's level rising in a post: one new point. Be careful working out unspent points from the `abilities` block: Morphling has paired abilities that share one level, so a plain sum counts them twice.
+- Two ways to spend a point. Test both and keep the faster: the Learn Ability key and then the ability's key; or Control held with the ability's key.
+- The proof is the game state: that ability's level is higher in a later post. If nothing rises within 500 ms, try the next choice in the order and log what happened.
+- The skill order: look in the games behind `item_coach.sampled_games()` for each player's ability upgrade order (OpenDota calls it `ability_upgrades_arr`). If it is there, use the commonest order for Morphling mid up to level 12, the way the build order is made. If it is not, one Nexus call at the horn picks the order from the abilities in the block, and a check rejects any ability that is not in the block. Either way the order is stored before level 2 and shown on the page.
+- Talents come after the skills work. If they cost more than one cycle, skip them and say so.
+
+### 0b Items
+
+- The trigger: the next thing to buy is affordable. The next thing is the cheapest missing part of the next item in `build_order(phase)` that he does not own (the parts are in `item_coach._item_graph()`, the prices in `item_table()`), and `player.gold` is at or above its price.
+- Ways to buy. Test them in this order and keep the fastest one that works five times out of five:
+  1. The shop key, type the item's name, right-click the first result at a cached spot, the shop key again.
+  2. The same with Enter in place of the right-click. The planner is not sure Enter buys.
+  3. Quick-buy: put the next thing in the quick-buy slot when the plan changes (Shift-click in the shop, from memory; a slower step done ahead of time), then one press of the Purchase Quickbuy key when the gold arrives. This one is keyboard only at the moment of buying, so it never takes his mouse.
+- With the hero away from the base the item lands in the stash (`stash0` to `stash5`). Press the courier's deliver key. Leave secret-shop items for later and log them.
+- In `assist`, save the pointer position before any burst that uses the mouse and put it back after.
+- The proof is the game state: the item is in `items` and the gold fell.
+
+### Testing faster
+
+The lobby settings have Enable Cheats. With it on, typing `-lvlup 1` or `-gold 3000` in chat should give a level or gold at once (from the planner's memory; test it). Only bots are in that lobby. Use it to run 0a and 0b in a minute in place of ten, and label those lines `cheats on, test`. A part is passed only when one match with cheats off shows it too.
+
+### 0c Clicks
+
+- The minimap way: a right-click on the minimap is a move order to that place. Fit world position to minimap pixel with a straight line: click two minimap points, let the hero arrive, read `xpos` and `ypos`. If quick minimap clicks are dropped, Dota may have a misclick guard option; read it, do not change it.
+- The near-hero way: centre the camera on the hero (the select-hero key twice), then fit screen offset to world offset from about six move clicks and where the hero ends up. After that a world point near the hero becomes a screen point with no picture.
+- Give the hands something to aim at. Add to the team feed the lane creeps near Franco's hero (position, health, side; twelve at most) and his hero's attack damage and range, read through an allied bot. The working scripts under `vendor/` show the calls.
+- The reflexes, as local rules, in this order: walk to mid at the horn; attack-move with our wave; pull back toward our tower when health is under 35 percent or two enemy heroes are within 900; go back in above 70 percent; last-hit when a creep's health is at or under his attack damage. Those numbers are starting values. The last hit is the hard one: do it last.
+- Nexus sets the hero's plan (`lane`, `retreat`, `fight`, `push`, `farm`) on the same cycle as the team's intent. The hands carry it out between decisions.
+- The proof: one minute in lane. Orders sent, the median gap between them, trigger-to-click in ms, pictures 0 and model calls 0 on that path, last hits from the game state, deaths.
+
+### 0d His sentence
+
+- The same box as the captain's calls. The known shapes (`buy <item>`, `level <skill>`, `go <place>`, `back`, `take over`, `hands off`) are read locally with no model call. Anything else goes through Nexus on the fast lane and comes back as one of those shapes.
+- The proof: ms from the POST to the first key, and to the game state changing.
+
+### Order and time
+
+0a, then 0b, then 0c, then 0d. The planner expects 0a inside two cycles. Each cycle, write one line with the measured times, even when they are bad. After three failed fixes on one part, write `BLOCKED:` and take the next part. Franco is watching the Spark's screen: the sooner a skill point visibly spends itself, the better.
+
+## S-03 (Saturday 9:40 PM, withdrawn at 9:50 PM): why the bots do not gather, and what to try next
+
+Withdrawn. Your per-bot `ability_item_usage_generic.lua` hook made the bots gather in 9156052587, so the mode files below are not needed. Kept for the record.
 
 Your matches 9156012366, 9156023947 and 9156035476 settle it: the five functions in `team_desires.lua` are called (about 8,200 times each) and still do not move a bot. Stop changing team desires. A bot does what its active **mode** tells it, and the game lets a script replace a mode only through a file with one of the game's own names.
 
