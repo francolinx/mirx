@@ -1,7 +1,7 @@
-Time: 10:22
-Doing: clicked (26,23) on the match summary page -> went back INTO the replay viewer (Back to Dashboard label top-left again, in-game view); the summary <-> replay toggle does not reach the dashboard; next: try Escape in the replay viewer, or the main-menu avatar/profile icon once on the dashboard, to reach his profile -> History -> 9156174496; clips 0 of 8
-On screen: replay viewer (in-game)
-Last result: failed: click (26,23) on summary returned to the replay
-Stuck: no
+Time: 10:40
+Doing: replay viewer <-> match summary loop: the up-arrow (26,23) toggles between them; Escape, X (1558,22), (150,65) did nothing; CONTINUE resumes the replay. The console is not enabled on his account (cannot enable: settings not allowed) and Play is not allowed, so I have no way from this replay to the dashboard/profile. Next: Franco brings Dota to the dashboard or opens History -> 9156174496 -> Watch Replay; clips 0 of 8
+On screen: match summary page (Radiant Victory 41:47)
+Last result: failed: no route from the replay/summary to the profile without the console or settings
+Stuck: yes — replay clip capture: cannot reach his History from the open Phantom Assassin replay (up-arrow toggles replay/summary; Escape, X, Back-to-Dashboard click do nothing)
 Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8
-Need: nothing
+Need: Franco opens Dota's dashboard and History -> match 9156174496 -> Watch Replay (or enables the console), since the replay viewer's up-arrow only toggles replay/summary and settings are not allowed
