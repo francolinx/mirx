@@ -148,10 +148,16 @@ def main() -> int:
         if direction == "left" and pb.get("left_via_key", False):
             t0 = time.perf_counter()
             backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
+            if pb.get("side_double_tap", False):
+                time.sleep(float(pb.get("side_double_tap_ms", 80)) / 1000.0)
+                backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
             return (time.perf_counter() - t0) * 1000.0
         if direction == "right" and pb.get("right_via_key", False):
             t0 = time.perf_counter()
             backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
+            if pb.get("side_double_tap", False):
+                time.sleep(float(pb.get("side_double_tap_ms", 80)) / 1000.0)
+                backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
             return (time.perf_counter() - t0) * 1000.0
         if direction == "up" and pb.get("up_via_key", False):
             t0 = time.perf_counter()
@@ -504,6 +510,11 @@ def main() -> int:
                 time.sleep(1.2)
                 items = OCR.ocr_items(cap())
                 texts = " | ".join(it["text"] for it in items).lower()
+        rs = _find(items, r"^RESUME$")
+        if rs is not None and "quit" in texts:
+            _tap_item(rs, 1.5)                   # pause/missions screen: RESUME (never Watch Ad/Complete now)
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
         if re.search(r"(t|r)ap to play", texts):
             t = _find(items, r"(t|r)ap to play")
             if t:
