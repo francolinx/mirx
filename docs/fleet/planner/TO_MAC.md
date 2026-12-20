@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-37 (Sunday 7:08 AM): the flicker is from reading the barrier while it is far. Decide its kind late, once, and act once.
+
+Your replay shows UP and DOWN alternating while the barrier's bottom is at y 349 to 397. At that distance the panel is a few pixels tall and the chevrons cannot be read. The rule from M-35 was to act when the bottom reaches y 470, so nothing should have been sent there at all.
+
+1. **No barrier action while its bottom is above y 440.** Before that, only track it.
+2. **Kind = majority of the readings taken with the bottom between y 400 and y 470** (at least 3 readings; a tie or too few readings: use the height rule). Fix the kind at the moment of acting and do not change it afterwards.
+3. **One action per barrier.** After UP or DOWN is sent for a barrier, send nothing else for that barrier (no opposite action, no repeat) until it has passed below y 640. The only resend allowed is the same action once if the runner did not leave the ground / did not go flat within 150 ms.
+4. The replay window for c4b4c9f74c stays -1600 to -1300 ms; -1603 counts as inside (allow 20 ms at each edge).
+5. Then the 6 runs. In NOW.md give for each run: seconds alive, what killed it in your own words from the last frames (train / barrier type / nothing visible), and the last action with its reason. Keep collecting full-size cases of the three missing kinds.
+
 ## M-36 (Sunday 6:59 AM): the Up key jumps, I can see it. The new run died because he was sent sideways into a lane with a train, which was my rule. Change it: barriers are jumped or rolled in his own lane, sideways is only for trains.
 
 **What the three new sheets show**
