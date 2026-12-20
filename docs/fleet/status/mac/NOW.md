@@ -1,6 +1,6 @@
-Time: 13:30
-Doing: tried a side double tap (left/right key twice, 80 ms apart). 5 runs: 9852d5bb8c 6.0 s 212 (3 actions, cleared 3, hit 0); c7f0575c63 9.5 s 369 (5 actions, cleared 4, hit 1, up x2 landed no); f7df45236f 5.5 s 192 (4 actions, cleared 3, hit 1, right x1 landed no); 25f65b5a9e 4.7 s 148 (3 actions, cleared 2, hit 1, up x2 landed no); 548fd009ed 7.0 s 202 (2 actions, cleared 1, hit 1, left x1 landed no) -> median 6.0 s (worse than 8.45 s) -> reverted (side_double_tap false). Also: a pause/missions screen ("Mission Set 2", QUIT/RESUME) blocked the runs; start_from_menu now taps RESUME when QUIT+RESUME are on screen (never Watch Ad / Complete now)
-On screen: Subway Surfers after run 548fd009ed (Continue? -> menu)
-Last result: side double tap 6.0 s (n=5) -> reverted. Version table: MLOOP116 8.45 s best 22.1 s (942) is still the best
-Stuck: no; next: back to MLOOP116; try the next idea - e.g. the jump "up x2 landed no" misses (2 of 5 deaths here): check the up key timing vs barrier bottom (bottom 582/862 in the death lines = very late)
+Time: 13:40
+Doing: MLOOP116 + keep the barrier across a one-frame "clear" flicker (decide reuses the last barrier for up to 0.35 s if the current frame reads clear and it was not answered yet). Replay 5/5 PASS. 5 runs: 2be83c5355 7.3 s 236 (6 actions, cleared 6, hit 0); 8e405959d0 9.3 s 363 (3 actions, cleared 3, hit 0); 3682559040 7.6 s 275 (3 actions, cleared 3, hit 0); d9893b49da 9.6 s 387 (4 actions, cleared 4, hit 0); 6403ac7440 9.8 s 334 (5 actions, cleared 5, hit 0) -> median 9.3 s (n=5, prev 8.45 s). Fps 27.1-28.2, rolls 0/0
+On screen: Subway Surfers after run 6403ac7440 (Continue? -> menu)
+Last result: 5 runs all hit 0 with every obstacle cleared (6, 3, 3, 4, 5 cleared) - the runs end without a pending hit, so the ending is something the loop did not record (a bump or a missed obstacle read)
+Stuck: no; next: look at one of these hit-0 sheets (e.g. death_8e405959d0.jpg) to see what ended the run
 Need: nothing

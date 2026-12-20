@@ -82,10 +82,16 @@ def decide(im, t, state):
     if not obs and SR.ground_fraction(im, lane, 380, 520, W) < 0.35:
         obs = [{"kind": "blocked", "top": 440, "bottom": 520, "y": 440, "lane": lane, "why": "train (near band)"}]
     if not obs:
-        if bar["last_t"] is not None and t - bar["last_t"] > 0.4:
-            state["bar"] = {"readings": [], "acted": None, "last_bottom": None, "last_t": None}
-        return "none", "clear"
+        # a one-frame flicker to 'clear' must not lose a barrier that is already due
+        lo = bar.get("last_obs")
+        if lo is not None and bar["last_t"] is not None and (t - bar["last_t"]) <= 0.35 and bar.get("acted") is None:
+            obs = [lo]
+        else:
+            if bar["last_t"] is not None and t - bar["last_t"] > 0.4:
+                state["bar"] = {"readings": [], "acted": None, "last_bottom": None, "last_t": None}
+            return "none", "clear"
     o = obs[0]
+    bar["last_obs"] = o
     bottom = o["bottom"]
     ttc = time_to_contact(hist.get(lane, []), t, bottom)
     if o["kind"] == "blocked":

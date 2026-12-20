@@ -173,3 +173,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 13:10 up key hold 30 ms: 6 runs: 4da4647d85 6.6 s 206; afbf6684d0 7.3 s 257; f8f0f100ee 22.1 s 942 (best; 17 actions, cleared 16); 816ff36de3 13.9 s 618; 47b1e940c7 5.7 s 192; 6e6a34edd4 9.6 s 366. Median 8.45 s (prev 8.3 s). Rolls 0/0.
 - 13:20 release mouse before side key: 6 runs median 6.3 s (worse than 8.45 s) -> reverted. Runs: f1ded451cb 6.3 s; 7085cea006 10.0 s 379; 3b1c66e276 7.3 s; 8ea461fcbe 6.3 s; 263e05604a 5.9 s; 496e7a5884 6.3 s.
 - 13:30 side double tap: 5 runs median 6.0 s -> reverted. Pause/missions screen (QUIT/RESUME) now handled (tap RESUME; never Watch Ad/Complete now).
+- 13:40 keep barrier across a one-frame clear flicker: replay 5/5. 5 runs: 2be83c5355 7.3 s 236; 8e405959d0 9.3 s 363; 3682559040 7.6 s 275; d9893b49da 9.6 s 387; 6403ac7440 9.8 s 334. Median 9.3 s (n=5), all hit 0 with every obstacle cleared.
