@@ -1,6 +1,6 @@
-Time: 16:50
-Doing: M-44: the hands-off guard now uses the repo's MacTakeoverWatch (src/mirx/agents/mac_takeover.py) - the second detector I wrote in mac_ax is gone. PyObjCBackend.takeover = MacTakeoverWatch().start(); human_detected() = takeover.touched(); guard_input() raises HumanTakeover before hardware_click/drag/scroll/key; wait_for_human() clears and waits for 5 s quiet; the play loop prints "You have the mouse. Waiting." / "Resuming." and marks the run "interrupted by the person" (left out of the median); probes handle it too. Tested with a stand-in watch (FakeWatch: touched/clear) in tests/mac/test_human_takeover.py (3 tests: touch detected and guarded, wait until quiet, the real watch ignores Mirx-tagged events and sees physical ones) + the kit test = 8 pass. 2 live runs: 517d1d325f 11.9 s 488 (9 actions, cleared 7, hit 2, rolls 0/4); 0daf51f858 10.3 s 441 (2 actions, cleared 2, hit 0) - no false trigger
-On screen: Subway Surfers after run 0daf51f858 (Continue? -> menu)
-Last result: M-44 done; last set (MLOOP134) median 10.9 s
-Stuck: no; next: carry on with sets of 6 on MLOOP134
+Time: 17:00
+Doing: MLOOP134 (min free run 80) set 2: 8300556091 6.6 s 195 (2 actions, cleared 2, hit 0); 2cd82fc314 11.0 s 593 (9 actions, cleared 5, hit 4, death up x1 landed no); 4232f12525 5.3 s 194 (5 actions, cleared 3, hit 2, death left x1 landed no); 80f038ff2f 5.9 s 21 (5 actions, cleared 4, hit 1, resets 3 - HUD score mis-read); bc7b13976a 5.2 s 193 (3 actions, cleared 3, hit 0); 5bfd5d3e28 10.8 s 42 (6 actions, cleared 6, hit 0, resets 4 - HUD score mis-read) -> median 6.25 s, fps 27.3-28.5, unfreezes 0. 12 runs on MLOOP134: median 8.75 s (set 1 10.9 s, set 2 6.25 s)
+On screen: Subway Surfers after run 5bfd5d3e28 (Continue? -> menu)
+Last result: set 2 median 6.25 s (set 1 10.9 s on the same code) -> 12-run median 8.75 s. Two runs show score resets 3-4 (HUD score read as 21 / 42 while the score_total is 510 / 1393)
+Stuck: no; next: keep running sets of 6; watch the score resets (hud_score mis-read after the window resize?)
 Need: nothing
