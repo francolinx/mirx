@@ -409,3 +409,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 12:50 — 9147008536: Morphling selected via portrait (533,15) (572 was Lion); K/D/A 2/7/2 at 23:18; after timeline seek to 3:16 the K/D/A read was stale (2/8/2) — wait after seeks.
 
 - 2026-12-20 12:53 — ACK S-76: clip_2..5 were other heroes (wrong Player View) -> moved to clips/wrong_hero/; franco_deaths_review.mp4 rebuilt with clip_1 only (4:07) + figures/review_clip1_frame.jpg; hard gate: hero-name crop must read MORPHLING before every recording. Clips 1 of 8 (+card 9).
+
+- 2026-12-20 12:58 — 9147008536: seeking while paused does not refresh the HUD K/D/A (still 2/8/2 from pause time ~24:30); need to play ~2 s after a seek to read clock/hero/D.
