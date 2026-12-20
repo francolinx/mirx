@@ -1,7 +1,7 @@
-Time: 02:11
-Doing: S-26 health fixes in and coach restarted mid-match 02:11 (match 9156351868): Faerie Fire under 25% with an enemy near, Attribute Shift F while low, fountain under 30%, low health no longer blocks last hits (swing from max range when no enemy hero within 900)
-On screen: match 9156351868 clock 21:03, Morphling lvl 8 respawned at the fountain hp 260, 16 last hits, 3 denies, walking back to mid
-Last result: worked: last hits 5 at 12:07 -> 12 at 15:51 -> 16 at 21:03, denies 3; creep clicks fire (154-287 ms); failed before: hero sat under 35% health because Shadow Fiend (enemy mid, 163-572 units) hit him at mid — hp 875->74 at 6:11 with Nevermore 572 away; heal fix now live
+Time: 02:13
+Doing: S-27 Go manta parser install (go toolchain to ~/go-sdk + dotabuff/manta build) — the install command was blocked once by the permission classifier at 02:13, retrying; creep click + heal running in match 9156351868
+On screen: match 9156351868 clock 22:06, Morphling lvl 9 at (-1922,-1550) walking mid, 18 last hits, 3 denies, hp 879
+Last result: worked: Faerie Fire self-heal fired at 23 hp -> 189 hp (56 ms to keys, 1073 ms to seen), last hits 18, denies 3; failed: a second heal logged hp 272 -> 272 (no gain); click hit flags (hit/ms_to_seen) still not recorded in the live run
 Stuck: no
 Replay study: found 0/5, downloaded 0/5, parsed 0/5, habits written 0, live in hands 0
-Need: DOTA_ACCOUNT_ID in .env (absent at 02:11); a Python Dota replay parser (PyPI manta is the wrong package, dotabuff/manta is Go, clarity fails to build on 3.12)
+Need: DOTA_ACCOUNT_ID in .env (absent at 02:13); Go toolchain install approval if the classifier blocks it again
