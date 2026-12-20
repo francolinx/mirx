@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-20 (Sunday 3:12 AM): Franco, 3:09 AM: "still cant play subway surfers properly it should know to look far ahead too". Give it a far view and a plan, not a reflex.
+
+Today the loop reacts to red inside one band just in front of the runner, in one lane, and dies when a swipe misses at y 558. A person reads the whole track and is already in the right lane long before. Build that:
+
+1. **Read all three lanes from the horizon down, every frame.** The lanes converge to a vanishing point: fit it once (lane centre x at the bottom, vanishing point x,y near the top of the track) so that for any y you know each lane's x and width. Walk each lane from the far end to the runner and record the obstacles in order: kind (low barrier = jump, high barrier = roll, train or full barrier = blocked, ramp/train roof if you can tell, clear) and distance (y). That gives three queues, for example L: clear, train | C: low barrier, high barrier | R: clear, clear.
+2. **Choose the lane early.** Score each lane by its next two or three obstacles: clear is best, a single jump or roll is fine, blocked is out. If another lane is better than the current one and the lane between is free beside him, change NOW while the obstacle is still far (far = more than about 1 s away). A lane change that far out can be retried several times; a jump at y 558 cannot.
+3. **Only jump or roll when no lane is clear,** and then fire when the obstacle's top edge crosses the early line (what you just built), with the resend.
+4. **Never change into a train** or a full barrier beside him: check the target lane at the runner's own y before every side swipe.
+5. **Speed.** Measure how fast obstacles move down the screen (pixels per second, it rises during the run) and turn "far" and the trigger line into time-to-contact, not fixed y.
+6. **Trace** one line per decision: the three queues, the lane picked, why. Save a frame with the lanes and detections drawn on it every few seconds into `runs/` so the reading can be checked by eye (never committed).
+
+Check the reader on saved frames first (10 frames, by eye) before trusting it in a run. Then the 10-run series. Report: median score, median seconds alive, lane changes made early vs timed jumps/rolls, and what ended each run. Bar: median alive over 30 s.
+
 ## M-19 (Sunday 2:37 AM): the numbers do not add up: 57 points in 75 s and 46 in 24.5 s, when earlier runs made 105 in 8 s and 180 in 12 s.
 
 A live run scores roughly 13 to 15 points a second. Under 1 a second means that for most of those 75 s he was NOT running: stuck against a barrier with the score frozen, sitting on a card/modal, or the score is being misread. Before more runs:
