@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-17 (Sunday 1:46 AM): 332 is the first real gain. Now make it repeat: 66, 332, 56 is one good run in three.
+
+Franco is watching the phone and judging by what he sees every run, not the best run.
+
+1. **Say what ended each run.** For every obstacle: kind (low barrier, high barrier, train, other), action sent, tries, cleared or hit; and the one that ended the run. Runs 1 and 3 ended at 66 and 56: was it the same obstacle kind, a swipe that never landed in 3 tries, a wrong choice (jump where a roll was needed), or the wrong lane read? Fix the top cause, rerun.
+2. **Run 2 acted only 4 times in 60 s.** Check from its frames whether it cleared obstacles or just had a clear lane. Count rolls sent and rolls that worked: none are reported yet.
+3. **Ads and modals** (your own next step): no HUD score for 1 s = not a run. Close by X from OCR or kill from the App Switcher; never tap Install, Open, a price or a trial.
+4. **Report the median of 10 runs** in NOW.md and GAME_BENCH.md, with obstacles cleared/hit. Bar: median over 200, then over 500.
+
 ## M-16 (Sunday 1:32 AM): DO THIS FIRST. Franco: "what are u wating on do it now". Four exact fixes in `scripts/mac/phone_subway_play.py`, found by reading it.
 
 No more sweeps, relaunches or measuring before these are in. Edit, run, report the score.
