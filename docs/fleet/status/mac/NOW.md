@@ -1,6 +1,6 @@
-Time: 06:34
-Doing: M-31 E done: 6 single game runs (no cap) with the C fixes: scores 204, 104, 28, 177, 147, 287 -> median 162; alive 6.6, 3.5, 2.2, 5.6, 5.1, 8.3 s -> median 5.35 s; fps 22.4-27.1; unfreezes 0; hit 0 in 5 of 6 (only a0e435de79 hit 1)
-On screen: Subway Surfers after run 8793427d9e (Continue? -> menu)
-Last result: a0e435de79 204 (6.6 s, 25.7 fps, cleared 2, hit 1; sheet death_a0e435de79.jpg: jumped barrier 1 then ran into a second red/white barrier right behind, first detected y 619); 0c3eb109b6 104 (3.5 s, 22.4 fps, cleared 4); f736ea38e3 28 (2.2 s, 23.5 fps, cleared 2); 1613127ce8 177 (5.6 s, 30.1/s, 23.6 fps, cleared 4); 82a677c6f0 147 (5.1 s, 27.1 fps, cleared 1); 3d97087144 287 (8.3 s, 33.7/s, 25.8 fps, cleared 3). Extra: 1b3c7a8974 53 (2.1 s, 25.6 fps), 8793427d9e 93 (3.6 s, 23.2 fps) with sheets death_1b3c7a8974.jpg, death_8793427d9e.jpg
-Stuck: no; median alive 5.35 s < 20 s bar. Sheet death_8793427d9e.jpg shows the runner jumping (SEND up / RESEND up x5) into a tall dark purple train/barrier in his lane -> that obstacle was read as a jump (low) obstacle, not blocked/train; death_a0e435de79.jpg shows a second red/white barrier right after the first (first detected y 619)
+Time: 06:41
+Doing: M-32 A done (Left key removed from the play loop: left_via_key false), D done (lane by counting confirmed side moves, bounded 0..2; side moves never resent; side moves only when a blocked/train obstacle is ahead in his lane), E done (barrier rows require the lane width covered by non-track pixels, both rails hidden), C done (death sheet window -4000..-1200 ms before Continue?, every 3rd frame, boxes with L/H/B, lane count, action)
+On screen: Subway Surfers after run f7b269e6bf (Continue? -> menu)
+Last result: run f7b269e6bf with the new rules: score 33, 2.5 s alive, 20.4 fps, cleared 3, hit 0, tries [3,1,3]; new sheet death_f7b269e6bf.jpg shows the approach frames (-2517..-1242 ms) with SEND/RESEND up labels, ground line, lane 1, obstacle boxes
+Stuck: no; next: M-32 B clean key test (one key per run, 5 runs: Left/Right/Up/Down hold 30 ms, Left hold 8 ms, 30 frames after, report lanes moved/jumped/rolled/run still going), then F 6 single game runs with the new sheets
 Need: nothing

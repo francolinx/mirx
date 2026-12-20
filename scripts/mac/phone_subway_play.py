@@ -270,24 +270,33 @@ def main() -> int:
                 dark = 0
                 track = 0
                 n = 0
+                cover_rows = []
                 # the dark check looks at the lane centre only (train walls sit at the lane edges)
                 dcx0 = x0 + int((x1 - x0) * 0.25)
                 dcx1 = x1 - int((x1 - x0) * 0.25)
                 for y in range(y0, y1, 2):
                     rc = 0
+                    tot = 0
+                    trk = 0
                     for x in range(x0, x1, 4):
                         r, g, b = px[x, y]
                         n += 1
+                        tot += 1
                         if r > 165 and g < 95 and b < 95:
                             rc += 1
                         elif b > 150 and r > 90 and g > 80:
                             track += 1
+                            trk += 1
+                    # M-32 E: a barrier hides the whole lane width (both rails); a coin or a
+                    # sleeper never does -> require the lane covered (little track colour)
+                    if tot and trk / tot < 0.35:
+                        cover_rows.append(y)
                     for x in range(dcx0, max(dcx0 + 1, dcx1), 3):
                         r, g, b = px[x, y]
                         if is_dark(r, g, b):
                             dark += 1
                     need = 1 if (x1 - x0) < 28 else max(2, int((x1 - x0) / 4 * 0.30))
-                    if rc >= need:
+                    if rc >= need and y in cover_rows:
                         red_rows.append(y)
                 if red_rows:
                     height = red_rows[-1] - red_rows[0] + 2
@@ -698,6 +707,7 @@ def main() -> int:
         recent_frames: list[tuple[float, object, object, str]] = []
         jump_times: list[float] = []
         last_up_time = -10.0
+        lane_count = 1                                  # M-32 D1: lane by counting confirmed side moves
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -836,8 +846,8 @@ def main() -> int:
                 y_hist.pop(0)
             ground_y = max((y for _t, y in y_hist), default=None)
             in_air = bool(pos is not None and ground_y is not None and pos[1] < ground_y - 45)
-            recent_frames.append((t_frame, im.copy(), pos, "air" if in_air else "ground", frame_label))
-            if len(recent_frames) > 40:
+            recent_frames.append((t_frame, im.copy(), pos, "air" if in_air else "ground", frame_label, lane_count))
+            if len(recent_frames) > 110:
                 recent_frames.pop(0)
             # M-24 Step 3: non-blocking confirmation. The drag went out on an earlier frame; the
             # runner state change is confirmed within 320 ms from the frames the loop already has.
@@ -861,6 +871,10 @@ def main() -> int:
                         confirmed = dx > 25 or lane_of(pos) > lane_of(bp)
                 if confirmed:
                     frame_label = f"confirmed {ps['direction']}"
+                    if ps["direction"] == "left":
+                        lane_count = max(0, lane_count - 1)
+                    elif ps["direction"] == "right":
+                        lane_count = min(2, lane_count + 1)
                     ps["obstacle"]["landed"] = True
                     ps["obstacle"]["tries"] = ps["tries"]
                     tries_log.append(ps["tries"])
@@ -874,23 +888,15 @@ def main() -> int:
                     bb.write("look", want="pending_pos", how="local_text", found=pos is not None,
                              box=None if pos is None else [round(pos[0]), round(pos[1])],
                              latency_ms=round(elapsed_ms, 1))
-                    if pos is not None and bp is not None and elapsed_ms > 320:
-                        still_there = abs(pos[0] - bp[0]) <= 12
-                        if still_there and ps["tries"] < 2:
-                            frame_label = f"RESEND {ps['direction']}"
-                            ps["tries"] += 1
-                            ps["before"] = pos
-                            ps["sent_at"] = time.time()
-                            drag(ps["direction"])
-                        elif not still_there:
-                            pass                      # he moved: confirmed next frame
-                        elif ps["tries"] >= 2:
-                            ps["obstacle"]["landed"] = False
-                            ps["obstacle"]["tries"] = ps["tries"]
-                            tries_log.append(ps["tries"])
-                            bb.write("act", what="swipe", where=[ps["direction"], 212, int(H * 0.80)], why=ps["why"],
-                                     sent=1, tries=ps["tries"], landed=False, y_swipe=ps["y_swipe"])
-                            pending_swipe = None
+                    # M-32 D2: a side move is never resent (a second one is the bump that gets him
+                    # caught); it is confirmed or it fails after 450 ms
+                    if elapsed_ms > 450:
+                        ps["obstacle"]["landed"] = False
+                        ps["obstacle"]["tries"] = ps["tries"]
+                        tries_log.append(ps["tries"])
+                        bb.write("act", what="swipe", where=[ps["direction"], 212, int(H * 0.80)], why=ps["why"],
+                                 sent=1, tries=ps["tries"], landed=False, y_swipe=ps["y_swipe"])
+                        pending_swipe = None
                 elif elapsed_ms > 150:
                     # M-31 C2: on the ground, while the barrier has not passed y 600, send up again
                     # every 150 ms, up to 3 sends (a second up in the air does nothing)
@@ -911,7 +917,7 @@ def main() -> int:
                                  sent=1, tries=ps["tries"], landed=False, y_swipe=ps["y_swipe"])
                         pending_swipe = None
             if pending_swipe is None and t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
-                lane = lane_of(pos)
+                lane = lane_count                         # M-32 D1: the counted lane, not the cross
                 lanes = read_lanes(png, im=im)
                 scores = {ln: lane_score(lanes[ln]) for ln in (0, 1, 2)}
                 # debug frame every ~3 s
@@ -944,13 +950,12 @@ def main() -> int:
                 # lane first: when the obstacle in his lane is under ~1.2 s away and a neighbour
                 # lane is better and clear beside him
                 better = None
-                lane_window = (ttc is not None and ttc < 1.2) or (ttc is None and bool(obs_cur) and obs_cur[0]["y"] > 460)
-                # M-24/M-28/M-29: in_air comes from the runner's own ground line over the last
-                # second; a jump swipe does nothing while he is in the air, so prefer a lane
-                # change when an obstacle is ahead and a side lane is clear
-                if cur_score < 3 and (lane_window or in_air):
+                # M-32 D3: side moves only when a train / blocked obstacle is ahead in HIS lane,
+                # never leave lanes 0..2, no early lane change by score
+                blocked_ahead = bool(obs_cur) and obs_cur[0]["kind"] == "blocked"
+                if blocked_ahead:
                     for side, sl in (("left", lane - 1), ("right", lane + 1)):
-                        if 0 <= sl <= 2 and scores[sl][0] > cur_score and lane_beside_clear(png, sl, im=im):
+                        if 0 <= sl <= 2 and lane_beside_clear(png, sl, im=im):
                             if better is None or scores[sl][0] > scores[better[1]][0]:
                                 better = (side, sl)
                 if better is not None:
@@ -1073,22 +1078,32 @@ def main() -> int:
                 dd.mkdir(parents=True, exist_ok=True)
                 from PIL import ImageDraw
                 cut = gameover_at if gameover_at is not None else (recent_frames[-1][0] if recent_frames else 0)
-                pre_all = [f for f in recent_frames if f[0] <= cut][-40:]
-                pre = pre_all[::2]                     # every second frame, about 1.8 s
-                # individual frames (for the probe) + contact sheet (M-31 A/E)
+                # M-32 C: window -4000 ms .. -1200 ms before the Continue? read, every 3rd frame
+                pre_all = [f for f in recent_frames if (cut - 4.0) <= f[0] <= (cut - 1.2)]
+                pre = pre_all[::3]
                 cells = []
-                for fi, (ft, fim, fpos, fstate, flabel) in enumerate(pre):
+                for fi, (ft, fim, fpos, fstate, flabel, flane) in enumerate(pre):
                     im2 = fim.copy()
                     dr = ImageDraw.Draw(im2)
+                    try:
+                        lanes_f = read_lanes(None, im=fim)
+                        for ln, obs in lanes_f.items():
+                            for o in obs:
+                                yy = max(320, min(700, int(o["y"])))
+                                bx0, bx1 = lane_bounds(ln, yy)
+                                col = {"low": (255, 255, 0), "high": (0, 255, 255), "blocked": (255, 0, 0)}[o["kind"]]
+                                dr.rectangle([bx0, yy - 12, bx1, yy + 12], outline=col, width=2)
+                                dr.text((bx0 + 2, yy - 10), {"low": "L", "high": "H", "blocked": "B"}[o["kind"]], fill=col)
+                    except Exception:  # noqa: BLE001
+                        pass
                     if fpos is not None:
                         dr.line([(fpos[0] - 12, fpos[1]), (fpos[0] + 12, fpos[1])], fill=(255, 0, 0), width=3)
                         dr.line([(fpos[0], fpos[1] - 12), (fpos[0], fpos[1] + 12)], fill=(255, 0, 0), width=3)
                     if ground_y is not None:
                         dr.line([(0, ground_y), (im2.size[0], ground_y)], fill=(0, 255, 0), width=1)
                     ms_before = int((ft - cut) * 1000)
-                    lab = f"{flabel} {ms_before} ms {fstate}"
+                    lab = f"{flabel} {ms_before} ms {fstate} lane {flane}"
                     dr.text((8, 40), lab, fill=(255, 255, 0))
-                    im2.save(dd / f"{bb.run_id}_death_{fi:02d}.png")
                     crop = im2.crop((0, 280, im2.size[0], 700))
                     cw = 300
                     ch = int(round(crop.height * cw / crop.width))
