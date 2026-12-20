@@ -1,6 +1,6 @@
-Time: 02:55
-Doing: M-19 item 4 A/B test: double flick up/down vs single up. Double up wins (9.9/s, cleared 12, 15 actions, unfreeze fired and worked); single up stuck at 71 (1.3/s, 6 unfreeze cycles no movement). Restored double up/down
-On screen: an ad ("Open Store / PLAY NOW") after the stuck-at-71 run; not tapped
-Last result: double up/down run 5d169adf52: total 430, best 171, 43.5 s alive, 9.9/s CLEAN, cleared 12, rolls 1/1, tries mostly 1; single up run 3b842c66d7: total 71, 55.6 s alive, 1.3/s NOT CLEAN, 6 unfreezes none moved the score
-Stuck: the frozen-at-71 state did not respond to 6 unfreeze cycles (up/left/right/down x3 single flicks); next: make unfreeze use double flicks for up/down and check whether the screen was a crash/ad with the HUD still showing
+Time: 02:57
+Doing: M-19/M-12: unfreeze now double-flicks up/down; ad X only for Kingshot (other ads killed from App Switcher); run 54c161dbfb: total 138, best 50, 36.4 s alive, 3.8/s NOT CLEAN, cleared 5
+On screen: Subway Surfers after run 54c161dbfb (menu)
+Last result: 54c161dbfb: 4 game runs (resets 3), 8 actions, cleared 5, tries [1,2,2,1,3,1,2,3]; runs end on low barriers with up x3 (no try registered) at y 560 - the barrier lower edge is already at the band bottom when the trigger fires, i.e. the swipe goes out too late at close range
+Stuck: up swipes at close range (barrier lower edge y 560) do not register in 3 double-flick tries; next: fire the up trigger when the barrier's TOP enters the band (not when red is anywhere in it) so the swipe goes out earlier; then the 10-run series
 Need: nothing

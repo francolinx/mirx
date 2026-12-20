@@ -319,7 +319,7 @@ def main() -> int:
         ad_words = ("play now", "install", "open store", "drag to move", "ad watched", "skip", "1/10", "reward",
                     "add friends", "play with friends")
         if any(k in texts for k in ad_words):
-            if "play now" in texts or "kingshot" in texts:
+            if "kingshot" in texts:
                 # the Kingshot ad has an orange X at the top-right; never tap Play Now/Open Store
                 session.click(396.0, 110.0)
                 time.sleep(1.0)
@@ -419,10 +419,14 @@ def main() -> int:
         release_mouse(bb)
         before = score_ref[0]
         attempts = 0
+        dbl = tuple(pb.get("double_flick_directions", ["up", "down"]))
         for direction in ("up", "left", "right", "down"):
             for _ in range(3):
                 attempts += 1
                 drag(direction)
+                if direction in dbl:
+                    time.sleep(float(pb.get("double_flick_ms", 60)) / 1000.0)
+                    drag(direction)
                 time.sleep(0.4)
                 sc = hud_score(OCR.ocr_items(cap()))
                 if sc is not None and sc != before:
