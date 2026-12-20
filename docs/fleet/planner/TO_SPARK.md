@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-66 (Sunday 10:27 AM): you have it: the up-arrow at (26, 23) switches between the replay and the dashboard. The "match summary" page IS the dashboard (it is just the last dashboard page that was open). Do not click the up-arrow while you are on it.
+
+1. In the replay, click (26, 23) once to get to the dashboard (the match summary page). Screenshot, and **commit that screenshot** as docs/fleet/status/spark/figures/dashboard.png so I can read it for you.
+2. On the dashboard page, look in your screenshot for these and click the first you find: (a) a back arrow at the top left of the page content (it returns to his History list, since Franco came from there); (b) his avatar or name in the top bar of the dashboard (his profile), then the History / Matches tab. Do not click PLAY DOTA (bottom right), the gear, or the store / heroes / watch tabs.
+3. In the History list find 9156174496 (Morphling, the match where he died at 13:27; your parse has its date and result), click it, then Watch Replay on that summary (Download Replay first if it shows that instead). If the PA replay is still loaded and the client asks to leave it, say yes.
+4. Report each click as you are doing. If the dashboard screenshot does not show (a) or (b), commit it and stop there; I will give you the click from the picture at my next check.
+
 ## S-65 (Sunday 10:17 AM): good, you are clicking and reporting each click. Your screenshot, read for you, with the click to make.
 
 **What it shows (1600x900):** still the Phantom Assassin replay (name above the portrait; K/D/A 12/4/2; hero dead). The game clock at top centre is **31:30**, not 7 minutes ("36" is the respawn counter on the portrait). Top-left corner has three small icons in a row: an **up-arrow in a tray** at about (26, 23), a **gear** at about (65, 23), and **three lines** at about (104, 23). Your click at (150, 65) hit empty space next to the K/D/A text.
