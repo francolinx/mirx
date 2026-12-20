@@ -99,6 +99,7 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
             skip = (ry - rh - 55, ry + rh + 40)   # his cap sits above the yellow shirt blob
     crimson_rows = []
     n = dark = ground = 0
+    bn = bg_ = 0                       # M-38 follow-up: band 380..520 for earlier train detection
     row_stats = {}
     for y in range(SCAN_Y0, SCAN_Y1, 2):
         if skip is not None and skip[0] <= y <= skip[1]:
@@ -123,6 +124,9 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
                 gr += 1
         row_stats[y] = (tot, wh, gd)
         ground += gr
+        if 380 <= y <= 520:
+            bn += tot
+            bg_ += gr
         if tot and rc / tot >= 0.10:
             crimson_rows.append(y)
     if n == 0:
@@ -138,8 +142,9 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
         if bt and bw / bt >= 0.12 and bg / bt < 0.5:
             kind, how = _barrier_kind(px, lane, top, bottom, W)
             return {"kind": kind, "top": top, "bottom": bottom, "y": bottom, "lane": lane, "why": how}
-    # M-36 rule 4: blocked = a lane box under 25% ground that is not a crimson-and-white barrier
-    if ground / n < 0.25:
+    # M-36 rule 4: blocked = a lane box under 25% ground that is not a crimson-and-white barrier;
+    # M-38 follow-up: a train whose body already covers the band y 380..520 (< 35% ground)
+    if ground / n < 0.25 or (bn and bg_ / bn < 0.35):
         return {"kind": "blocked", "top": SCAN_Y0, "bottom": SCAN_Y1, "y": SCAN_Y0, "lane": lane,
                 "why": f"train (ground {ground / n:.0%})"}
     return None

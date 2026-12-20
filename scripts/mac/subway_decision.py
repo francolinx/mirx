@@ -79,7 +79,7 @@ def decide(im, t, state):
     bar = state.setdefault("bar", {"readings": [], "acted": None, "last_bottom": None, "last_t": None})
     obs = lanes.get(lane) or []
     # a train whose box is still partly open track: the band y 440..520 of his lane is covered
-    if not obs and SR.ground_fraction(im, lane, 440, 520, W) < 0.15:
+    if not obs and SR.ground_fraction(im, lane, 380, 520, W) < 0.35:
         obs = [{"kind": "blocked", "top": 440, "bottom": 520, "y": 440, "lane": lane, "why": "train (near band)"}]
     if not obs:
         if bar["last_t"] is not None and t - bar["last_t"] > 0.4:
