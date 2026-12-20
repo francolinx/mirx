@@ -19,3 +19,6 @@ Subway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).
 | 13 | 02:08 | 187 | 0 | 12.3 | 8 | 12 | 6 | 0 | 4/4 | flick 160/5x6/5ms | dc9b269174 |
 | 14 | 02:11 | 64 | 0 | 5.9 | 6 | 11 | 4 | 0 | 1/1 | flick 160/5x6/5ms | 5d35fdac17 |
 | 15 | 02:11 | 117 | 0 | 7.7 | 5 | 9 | 4 | 0 | 1/1 | flick 160/5x6/5ms | aa1e27b62f |
+| 16 | 02:14 | 63 | 0 | 6.4 | 5 | 8 | 4 | 0 | 0/0 | flick 160/5x6/5ms | 8dce8f839e |
+
+**Median of last 10 runs (M-17 series, loop with resend + roll + unfreeze): score 84.5, cleared 35 obstacles total (0 recorded hits; the obstacle that ends a run is logged unknown), rolls 11/12 worked; best run 394 (24.6 s).**

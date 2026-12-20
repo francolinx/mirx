@@ -351,8 +351,11 @@ def main() -> int:
                 items = OCR.ocr_items(cap())
         if start_from_menu(bb):
             changed = True
-        if changed:
-            bb.write("gate", action="handle_non_run", verdict="allow", rule="ad/reward/menu closed by OCR label")
+        if not changed:
+            # unknown screen with no HUD score: kill the game from the App Switcher and reopen it
+            kill_and_relaunch(bb)
+            changed = True
+        bb.write("gate", action="handle_non_run", verdict="allow", rule="ad/reward/menu closed by OCR label")
         return changed
 
     def respond_check(before_pos, direction):

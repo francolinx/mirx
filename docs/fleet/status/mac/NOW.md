@@ -1,6 +1,6 @@
-Time: 02:17
-Doing: M-17 10-run series: 8 runs so far (scores 180, 30, 59, 105, 51, 187, 64, 117), median 84.5; closing prompts (rating, Mega Bundle $9.99 sheet, Play with Friends, Save Now) by X only
-On screen: Subway Surfers main menu (High Score 394, coins 10,057, keys 10)
-Last result: run 601ad89eeb 105 (8.1 s, cleared 5, rolls 2/2); dc9b269174 187 (12.3 s, cleared 6, rolls 4/4); ead0ef0e9b 51 (5.5 s, cleared 2); 5d35fdac17 64 (5.9 s, cleared 4, rolls 1/1); aa1e27b62f 117 (7.7 s, cleared 4, rolls 1/1)
-Stuck: no; runs end when a barrier is hit (3-try resend still misses sometimes at close range); a purchase sheet ($9.99 Mega Bundle) and a rating prompt appeared after runs - both closed/declined by X only, added to the loop
+Time: 02:23
+Doing: M-17 10-run series complete: median 84.5 (scores 180, 59, 30, 105, 51, 187, 64, 117, 63, 394), cleared 35, rolls 11/12 worked
+On screen: App Store page for Subway Surfers with Open (the game was closed by the kill+relaunch fallback when the last command hit its timeout)
+Last result: best run 95ac86ce68: score 394 in 24.6 s, cleared 3, rolls 1/1, ended on the Game Over screen; worst 30 (3.5 s, cleared 1)
+Stuck: no; hit counts are under-recorded (the obstacle that ends a run is logged unknown); rolls work (11/12); the top cause of a run ending is a barrier reached too close for the 3-try resend
 Need: nothing
