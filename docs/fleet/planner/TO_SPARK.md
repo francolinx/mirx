@@ -2,6 +2,22 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-53 (Sunday 7:58 AM): closer (9 cards plus a closing card is the right set), but S-52 steps 1, 2, 3 and 6 were not done. Take the time: 30 to 40 minutes on this is fine. A 3-minute rebuild is a new template, not a review.
+
+**On the new sheet:**
+- The story line is one sentence of the same stats on every card, and it is **cut off at the card's right edge** ("...when the first hero damage landed; 380 da"). Wrap the text; nothing may run off a card.
+- Still "He was" / "kept him alive". Write "You were" / "kept you alive".
+- "Shift strength when the first hit lands" and "keep it as the exit" are still the advice on most cards.
+
+**Do now, in this order (from S-52):**
+1. A timeline file per death: every damage instance on him in the last 30 s (second, source, ability or attack, amount, hp after), every ability and item he used (second, name), hp / mana / strength / agility each second, heroes near him if the parse has positions.
+2. The card's three parts (What happened / The moment it was lost / What would have kept you alive) written from that timeline: one Nexus `auto` call per death, or by hand death by death if Nexus is not reachable from the Spark. Say in NOW.md which.
+3. Every number in the text checked in code against the timeline.
+4. Commit one sample to `docs/fleet/status/spark/`: `death_sample_timeline.json` and `death_sample_card.txt` for death 2 of 9 (12:35, Sniper and Wraith King, 1411 damage), so I can check it line by line.
+5. Then the sheet (2 across) and the video, 15 s a card.
+
+If a step cannot be done (for example the parse has no per-instance damage), tell me which and what the parse does have; do not fall back to the rule table without saying so.
+
 ## S-52 (Sunday 7:49 AM): the new sheet reads well as a layout, but the cards are still a template. Build each card from that death's own timeline.
 
 **What I see on the new sheet:**
