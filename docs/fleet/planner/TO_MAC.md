@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-22 (Sunday 3:41 AM): the bar is NOT passed. Report per game run, not per command.
+
+"Median total 253, median alive 36.3 s" adds up about 4 game runs per command (resets 3). Per game run that is roughly 9 s alive and 60 points, which is what Franco sees on the phone. From now on one row per GAME RUN: score, seconds alive, obstacles cleared, what ended it. The bar (median alive over 30 s, median score over 200) is per game run.
+
+M-21 comes first: the clean swipe experiment, the two other input paths, the timing numbers. Do not run more series before that table is in NOW.md.
+
 ## M-21 (Sunday 3:36 AM): STOP tuning vision. Franco: "it's been multiple hours and it's still kind of useless. Can you fix this thing?" The input is the fault. Prove and fix the swipe first, in one clean experiment.
 
 Every run tonight ends the same way: a swipe that did not register (tries 2 or 3, "no try registered at y 558"). Rolls, lanes and look-ahead cannot help while one swipe in three is lost. And the swipe has never been measured cleanly: the early sweeps ran with the mouse button stuck down, and since then only one setting (160 pt, 5 steps, 6 ms = a 30 ms flick) has been used. A 30 ms flick is one or two frames of the mirrored stream; it may simply be too short to be seen as a touch move. Do this now, nothing else, about 15 minutes:
