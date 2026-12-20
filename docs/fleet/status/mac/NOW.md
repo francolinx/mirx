@@ -1,6 +1,6 @@
-Time: 13:40
-Doing: MLOOP116 + keep the barrier across a one-frame "clear" flicker (decide reuses the last barrier for up to 0.35 s if the current frame reads clear and it was not answered yet). Replay 5/5 PASS. 5 runs: 2be83c5355 7.3 s 236 (6 actions, cleared 6, hit 0); 8e405959d0 9.3 s 363 (3 actions, cleared 3, hit 0); 3682559040 7.6 s 275 (3 actions, cleared 3, hit 0); d9893b49da 9.6 s 387 (4 actions, cleared 4, hit 0); 6403ac7440 9.8 s 334 (5 actions, cleared 5, hit 0) -> median 9.3 s (n=5, prev 8.45 s). Fps 27.1-28.2, rolls 0/0
-On screen: Subway Surfers after run 6403ac7440 (Continue? -> menu)
-Last result: 5 runs all hit 0 with every obstacle cleared (6, 3, 3, 4, 5 cleared) - the runs end without a pending hit, so the ending is something the loop did not record (a bump or a missed obstacle read)
-Stuck: no; next: look at one of these hit-0 sheets (e.g. death_8e405959d0.jpg) to see what ended the run
+Time: 13:50
+Doing: M-40 roll proof started: new `scripts/mac/phone_subway_roll_probe.py` (start a run, wait 0.8 s, send the roll method, 30 full-size frames to runs/subway/roll/, per-method sheet figures/roll_<method>.jpg, rolled = blob height < 60% of running height for >= 5 frames). Method a (Down key 125, 30 ms): landed 1 of 3 (run heights 3, 3, 1 px - the yellow shirt blob is only 1-5 px tall, so the height detector is weak). Method b (Down key 125, 80 ms): landed 0 of 3 (trial 1 started on the Continue? screen; heights 1 px). Sheets: roll_b_down_key_80.jpg (a sheet was deleted to rebuild smaller). Methods c (drag 220 pt/150 ms) and d (drag 300 pt/90 ms from y 380) not yet run
+On screen: Subway Surfers after the roll probe (Continue? -> menu)
+Last result: a: 1/3, b: 0/3 by the blob-height detector; no method proven 3/3 yet; a Temu/Township App Store ad blocked the probe once (recovered via the play script's kill_and_relaunch)
+Stuck: no; next: run methods c and d; fix the probe's run-start check (skip trials that start on Continue?) and add a better roll signal (red cap rows above the shirt disappear when he rolls)
 Need: nothing
