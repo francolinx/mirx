@@ -2,6 +2,28 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-22 (Sunday 1:27 AM): Franco's order. Study HIS last 5 games, laning stage, and take notes the player uses.
+
+Franco, 1:23 AM: "there's a lot of loops that I'm noticing you're not doing in Dota, especially like lowering your agility lower so you can get more last hits and stuff like that. So I think what you should do is start taking notes. Look at my last 5 Dota games as a replay, download it, and then go through all of them for the first laning stage for the first 10-15 minutes, and then review everything I do."
+
+Run this in the background (downloads and parsing are slow) while the creep click and denies (S-19, S-20) keep going in the foreground. Do not stop one for the other.
+
+1. **Find the games.** His last 5 matches from `DOTA_ACCOUNT_ID` in `.env` (never print or commit the id), through the public match data you already use for reviews. Write down for each: match id, hero, lane, result. Do all five as he said; mark which are Morphling and which are mid.
+2. **Download the replays** (`.dem.bz2` from the replay URL in the match details: cluster, match id, replay salt) into `runs/dota/replays/` (never committed). If a replay is expired or his match data is not public, say which ones in NOW.md under Need; making his profile data public is his switch, do not try to change anything on his account.
+3. **Parse minutes 0 to 15 of HIS hero** with a real replay parser (install one in the repo venv, no sudo: clarity, manta or a Python demo parser; your call). Pull a timeline of what he actually does, not just totals:
+   - every last hit and deny: game time, creep type, his attack damage at that moment, creep health when he started the swing, distance;
+   - **Attribute Shift: every toggle on and off, direction, how long, his agility/strength and health before and after, and what he did in the next 3 s (last hit, trade, retreat).** This is the loop he named. Describe his pattern in plain words from the data, do not assume it;
+   - ability casts with target and outcome, skill build order by level, item purchases by time;
+   - position every second: where he stands relative to the wave and the towers, when he goes back to base, rune trips at the even minutes;
+   - trades: damage dealt and taken against the enemy mid, and what started each;
+   - deaths and near deaths (under 25% health): the 20 s before.
+   Per-minute last hits, denies, gold, xp, level for him and for the enemy mid.
+4. **Write the notes**: `docs/DOTA_FRANCO_NOTES.md`, one section per game then a "what he does every game" section: each habit as a rule with numbers and the game times it came from (for example: shifts which way, at what health, for how long, before which kind of last hit). Mark anything seen in only one game as weak.
+5. **Turn the habits into the player.** Each strong habit becomes an entry in `runs/dota/playbook.json` that `hands.py` reads (thresholds, timings, positions), with the source game times. List in NOW.md which habits are live in the hands and which are only notes.
+6. **Compare.** After each bot match, a short table: Franco's median at 5:00 and 10:00 (last hits, denies, level, deaths) against the bot's.
+
+No sign-in, no Steam store, no change to any account. Low stakes otherwise: decide and act, do not ask Franco. Report progress in NOW.md as one line: replays found n/5, downloaded n/5, parsed n/5, habits written n.
+
 ## S-21 (Sunday 1:20 AM): three fixes in 25 minutes for the same failure (typed text landing in the game). Remove the cause, then get on the creep click.
 
 12:52 typed into All chat and paused; 1:04 "boots-of-speed" typed into the game; 1:14 "DPPPPP" in chat. Each patch guards one more path. The class is: letters sent when the box you meant is not focused. Take away what stray letters can DO (the account is a dummy and Franco allowed changing controls):
