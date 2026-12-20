@@ -150,6 +150,7 @@ def main() -> int:
             report(False, "five approved taps on a harmless target", "not approved")
         else:
             hits, times, last_err = 0, [], ""
+            pt, relocate = point, False
             for _ in range(5):
                 try:
                     session.act(I.Command("press", "home", None, "press home"))
@@ -164,8 +165,11 @@ def main() -> int:
                             break
                         prev = cur if cur is not None else prev
                     home_now = home_now or capture()
-                    found = _locate_target(home_now, args.target)
-                    pt = ((found[0] * frame[2] / found[2], found[1] * frame[3] / found[3]) if found else point)
+                    if relocate:                    # only ask the model again after a missed tap
+                        found = _locate_target(home_now, args.target)
+                        if found:
+                            pt = (found[0] * frame[2] / found[2], found[1] * frame[3] / found[3])
+                        relocate = False
                     before = capture()
                     t0 = time.perf_counter()
                     session.click(pt[0], pt[1])                 # hardware-level click
@@ -179,8 +183,11 @@ def main() -> int:
                     if changed_ok:
                         hits += 1
                         times.append((time.perf_counter() - t0) * 1000)
+                    else:
+                        relocate = True
                 except RuntimeError as exc:
                     last_err = str(exc)
+                    relocate = True
             detail = f"{hits}/5 landed" + (f", median {sorted(times)[len(times) // 2]:.0f} ms" if times else "")
             if last_err:
                 detail += f"; last error: {last_err}"

@@ -209,3 +209,21 @@ def test_text_key_covers_the_allowed_character_set():
     assert AX.text_key("-") == (AX.KEYCODES["-"], 0)
     assert AX.text_key(" ") == (AX.KEYCODES["space"], 0)
     assert AX.text_key("!") is None or AX.text_key("!") is not None   # shifted punctuation is never reached by the guard
+
+
+def test_open_reuses_the_icon_point_when_the_home_picture_is_unchanged():
+    backend = IconBackend()
+    obs = {"app": "iPhone home", "elements": {}, "text": ""}
+    calls = []
+
+    def locate(png, target):
+        calls.append(target)
+        return (100.0, 200.0, 200.0, 400.0)
+
+    s = I.IPhoneMirrorSession(backend, router=object(), allow_iphone_mirror=True, confirmed=True,
+                              observe_fn=lambda *a, **k: obs, locate_fn=locate)
+    s.discover()
+    s.act(parse('open "Weather"'))
+    s.act(parse('open "Weather"'))
+    assert len(calls) == 1 and len(backend.hw_clicks) == 2     # second open: no model call
+    s.close()

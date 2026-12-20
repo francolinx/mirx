@@ -300,6 +300,7 @@ class IPhoneMirrorSession:
         self.gate = ChangeGate()                  # one image turn per changed frame at most
         self.model_calls = 0
         self.locate_calls = 0
+        self._icon_cache: dict[str, tuple[bytes, tuple]] = {}   # app name -> (home picture, point)
 
     @property
     def typing_enabled(self) -> bool:
@@ -532,10 +533,16 @@ class IPhoneMirrorSession:
         for page in range(4):
             if png is not None:
                 pt = None
-                for _ in range(2):                  # one retry: a not_found can be a model slip
-                    pt = self._locate_icon(png, name)
+                cached = self._icon_cache.get(name)
+                if cached is not None and same_screen(cached[0], png, 0.005):
+                    pt = cached[1]                  # same Home Screen picture: no model call
+                else:
+                    for _ in range(2):              # one retry: a not_found can be a model slip
+                        pt = self._locate_icon(png, name)
+                        if pt is not None:
+                            break
                     if pt is not None:
-                        break
+                        self._icon_cache[name] = (png, pt)
                 if pt is not None:
                     px, py, pw, ph = pt
                     x, y = px * w["w"] / max(1.0, pw), py * w["h"] / max(1.0, ph)
