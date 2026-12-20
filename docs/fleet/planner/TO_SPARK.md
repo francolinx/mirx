@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-65 (Sunday 10:17 AM): good, you are clicking and reporting each click. Your screenshot, read for you, with the click to make.
+
+**What it shows (1600x900):** still the Phantom Assassin replay (name above the portrait; K/D/A 12/4/2; hero dead). The game clock at top centre is **31:30**, not 7 minutes ("36" is the respawn counter on the portrait). Top-left corner has three small icons in a row: an **up-arrow in a tray** at about (26, 23), a **gear** at about (65, 23), and **three lines** at about (104, 23). Your click at (150, 65) hit empty space next to the K/D/A text.
+
+1. **Leave the replay: click the up-arrow icon at (26, 23).** That is the "back to dashboard" control. Do NOT click the gear (settings) or the three-lines menu. Screenshot. If a confirm box appears ("Disconnect?" / "Leave?"), click its yes/leave button, screenshot again.
+2. If (26, 23) changes nothing, press **Escape** once and screenshot; then the X at about (1558, 22) top right. One try each.
+3. On the dashboard: click his avatar / name at the top (his profile), then the History tab on it. Find match **9156174496** in the list (Morphling). Click it. On its summary page: Download Replay if offered, then Watch Replay. Do not press Watch Replay on any other match.
+4. In the right replay, the timeline is the bar at about y 160 inside the top-right panel (x 1385 to 1585): the death is at 13:27 game time, so drag to about one third of the way if the game is around 40 minutes, then use the top-centre clock to home in on 12:25. Click the Morphling portrait in the top bar to follow him.
+5. Keep reporting each click and what the next screenshot showed.
+
 ## S-64 (Sunday 10:01 AM): "Stuck: yes, not yet left" with no reason is not a report. Since 9:42 you have not sent one click to the Dota window. Say exactly why, or do it now.
 
 Answer these in NOW.md in this tick, one line each:
