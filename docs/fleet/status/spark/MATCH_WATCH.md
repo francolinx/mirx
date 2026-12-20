@@ -369,3 +369,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 10:50 — ACK S-67: core rule noted — when a person takes the mouse or keyboard the agent backs off at once and stays passive until the person is done; in this session Franco has the mouse (I do not click, type or move the pointer in Dota; only record on his 'rec' cue).
 
 - 2026-12-20 10:54 — Waiting for 'rec'; S-67 back-off rule queued for the input loops.
+
+- 2026-12-20 10:59 — Waiting for 'rec'.
