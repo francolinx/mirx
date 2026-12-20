@@ -168,7 +168,8 @@ def main() -> int:
         t0 = time.perf_counter()
         backend.hardware_drag(pid, w["x"] + x0, w["y"] + y0, w["x"] + x1, w["y"] + y1,
                               frame=(w["x"], w["y"], w["w"], w["h"]), owned=True,
-                              hold_ms=int(pb.get("drag_hold_ms", 5)), steps=int(pb.get("drag_steps", 5)),
+                              hold_ms=int(pb.get("drag_hold_ms", 5)),
+                              steps=int(pb.get("drag_down_steps", pb.get("drag_steps", 5))) if direction == "down" else int(pb.get("drag_steps", 5)),
                               step_ms=int(pb.get("drag_step_ms", 6)))
         return (time.perf_counter() - t0) * 1000.0
 
