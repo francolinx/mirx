@@ -826,6 +826,11 @@ def main() -> int:
         last_up_time = -10.0
         lane_count = 1                                  # M-32 D1: lane by counting confirmed side moves
         dec_hist: dict = {}                             # M-35 decide() history (per run)
+        side_state: dict = {}                           # M-49: last_side_t / last_side_dir / stumble_until
+        side_keys = 0
+        side_needed = 0
+        side_bumps = 0
+        disagree_since = None
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -1047,6 +1052,9 @@ def main() -> int:
                                     moved = "x unknown"
                                 line = f"  side-fail: {ps['direction']} target lane {sl} {tgt} (ground {g_t:.0%}) at {_st0}; {moved}"
                                 print(line, flush=True)
+                                if moved.startswith("bump"):
+                                    side_bumps += 1
+                                    side_state["stumble_until"] = t_frame + 2.0      # M-49 rule 4: calm 2 s
                                 bb.write("look", want="side_fail", how="local_text", found=True, note=line.strip())
                         except Exception:  # noqa: BLE001
                             pass
@@ -1086,11 +1094,22 @@ def main() -> int:
                     tw_r = SR.TRACK_SLOPE * (pos[1] - SR.TRACK_Y0)
                     cx_r = 0.48 * W + float(dec_state.get("shift") or 0.0) * (pos[1] - SR.TRACK_Y0)
                     est = max(0, min(2, int(round((pos[0] - cx_r) / (tw_r / 3.0))) + 1))
+                    # M-49 rule 2: trust x only when it disagrees with the count for more than 0.5 s
                     if est != lane_count:
-                        bb.write("look", want="lane_resync", how="local_text", found=True,
-                                 box=[lane_count, est], note=f"blob x {pos[0]:.0f} lane {lane_count} -> {est}")
-                        lane_count = est
+                        if disagree_since is None:
+                            disagree_since = t_frame
+                        elif t_frame - disagree_since > 0.5:
+                            bb.write("look", want="lane_resync", how="local_text", found=True,
+                                     box=[lane_count, est], note=f"blob x {pos[0]:.0f} lane {lane_count} -> {est} after 0.5 s")
+                            lane_count = est
+                            disagree_since = None
+                    else:
+                        disagree_since = None
+                dec_state.update(side_state)
                 action, why_dec = SD.decide(im, t_frame - t_start, dec_state)
+                for _k in ("last_side_t", "last_side_dir", "stumble_until"):
+                    if _k in dec_state:
+                        side_state[_k] = dec_state[_k]
                 if why_dec.startswith("boxed in") and (not hasattr(SD.decide, "_last_box") or t_frame - SD.decide._last_box > 0.5):
                     SD.decide._last_box = t_frame
                     try:
@@ -1105,6 +1124,9 @@ def main() -> int:
                              box=[action], note=f"lane {lane}: {why_dec[:70]}")
                 if action in ("left", "right"):
                     sl = lane - 1 if action == "left" else lane + 1
+                    side_keys += 1
+                    if why_dec.startswith("train ahead"):
+                        side_needed += 1
                     drag(action)
                     frame_label = f"SEND {action}: {why_dec[:20]}"
                     acts += 1
@@ -1213,6 +1235,7 @@ def main() -> int:
                  fps=round(fps, 1), fps_first60=round(fps_first, 1), fps_after=round(fps_after, 1), tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
                  unfreezes=unfreezes, obstacles=obstacles, end_reason=end_reason)
         bb.finish(True, f"score {end_score}")
+        print(f"  side stats: keys {side_keys}, needed {side_needed}, unneeded {side_keys - side_needed}, bumps {side_bumps}", flush=True)
         print(f"run {run_no}: score {end_score}, total {score_total}, best {best_score}, resets {resets}, "
               f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps ({fps_first:.1f} first 60, {fps_after:.1f} after)"
               f"{'' if clean else ' NOT CLEAN'}, {acts} actions, cleared {cleared}, hit {hit}, "

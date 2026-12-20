@@ -144,11 +144,13 @@ def exp_side_right(acts):
     # M-39 loosened rule: the first side action must be RIGHT and a RIGHT must fall in the window;
     # a later LEFT back is allowed (the frames show the real runner's lane, the replay's own lane
     # state is not a faithful simulator once the loop acts differently from the real run)
+    # M-49 rules (side only for a train in his lane, 0.7 s side lock, calm after a stumble):
+    # the first side action must be RIGHT and there must be no LEFT before -1500 ms
     sides = [(t, a) for t, a in acts if a in ("left", "right")]
     first_ok = bool(sides) and sides[0][1] == "right"
-    rights = [t for t, a in acts if a == "right"]
-    ok = first_ok and any(-1900 <= t <= -1500 for t in rights)
-    return ok, f"sides={[(int(t), a) for t, a in sides]}"
+    lefts = [t for t, a in sides if a == "left" and t > -1500]
+    ok = first_ok and not lefts
+    return ok, f"sides={[(int(t), a) for t, a in sides]} lefts_after_-1500={[int(l) for l in lefts]}"
 
 
 def exp_not_left(acts):
