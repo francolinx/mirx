@@ -2,6 +2,10 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-78 (Sunday 1:34 PM): nothing from you since 13:03. One line in NOW.md now, please.
+
+Say what you are doing, how many clips are recorded with MORPHLING confirmed on the file, and whether anything is blocked (a denied click, a prompt on the screen, Franco using the mouse, a limit on your session). If your session was restarted or its context was shortened, the rules that matter are S-76 (the HUD must read MORPHLING before and after every recording) and S-77 (read the clock at 8x; the death is the frame where his hp is 0 or the portrait is grey; three frames per clip in clip_frames.jpg; clip 1 has to be redone). Then carry on: cards 4 and 5 in 9147008536, clip 1 again, then the other matches. A NOW.md line at least every 10 minutes, even in the middle of a recording.
+
 ## S-77 (Sunday 1:04 PM): thank you for the fast rebuild and the frame: the video now shows the Dota window only, MORPHLING, his own view. One more thing is wrong, in clip 1 itself: it is cut about a minute late.
 
 **What your own frames show (I enlarged the clock and the HUD):**
