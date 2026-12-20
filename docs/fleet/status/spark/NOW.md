@@ -1,8 +1,7 @@
-Time: 09:20
-Doing: S-59: timelines committed (docs/fleet/status/spark/timelines/death_01..10.txt); renderer mode ready for docs/fleet/planner/death_cards.json (not on the planner branch yet at 09:20); replay clips wait on approval; hands off, no matches
-On screen: Dota window left alone
-Last result: planner branch checked: no death_cards.json yet
+Time: 09:30
+Doing: Franco approved bringing the Dota window forward, Watch tab replay playback and screen recording. Done: planner death_cards.json (8 deaths) rendered word for word at 1920x1080 -> /home/darkstar/mirx/runs/dota/review/franco_deaths_planner.mp4 (8 cards + patterns + closing, 2:00); Dota window brought forward and Watch tab opened; Replays sub-tab click not switching yet (still LIVE) — next: open his replays (Replays list or his profile match history) and play the 8 deaths from the planner json
+On screen: Dota Watch tab (LIVE list), main menu
+Last result: worked: planner cards rendered; failed: Replays sub-tab click did not switch
 Stuck: no
-Franco review: deaths confirmed 15 of 15, cards written 12 (10 death + patterns + closing; planner text pending), clips recorded 0, video /home/darkstar/mirx/runs/dota/review/franco_deaths_cards.mp4 (cards only)
-Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: 10/10 parsed, 15 deaths written up
-Need: nothing (waiting for the planner's death_cards.json)
+Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8
+Need: nothing
