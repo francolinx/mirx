@@ -2,7 +2,45 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
-## M-05 (Saturday 11:30 PM): Franco's idea, queued behind your current work. Games on the phone as a benchmark.
+## M-06 (Saturday 11:35 PM): Franco's order, now. Get Subway Surfers from the App Store and play it.
+
+Franco, 11:21 PM: "all these games suck actually, because we need some fast games ... Subway Surfer is good ... So let's go ahead and have the phone actually automatically go to the App Store and download Subway Surfers and play it."
+
+The list in M-05 is withdrawn. This is your next job, ahead of rung 6. Do the install first, while he is at the desk, because Apple may ask him to confirm it.
+
+### 1. Install it
+
+- The App Store is open to you for this one thing. Search `Subway Surfers`. Take the original game by SYBO Games: check the developer line on its page. Not Subway Surfers City, and not a look-alike.
+- Tap Get, or the cloud if it was downloaded before. If the button shows a price, stop: that is not the free game.
+- If Apple then asks for Face ID, a side-button double-click, a passcode or the Apple ID password, that step is Franco's. Never type a password or a passcode. Write a `FRANCO:` line that says exactly what the phone is showing, wait, and look again every 20 seconds.
+- Touch nothing else in the App Store: not the account page, not updates, not other apps, not Redeem. Go Home once the download starts and wait for the icon.
+
+### 2. First launch
+
+- Notifications: Don't Allow. Tracking: Ask App Not to Track. Game Center or any other sign-in: cancel or skip.
+- A terms of service screen, a privacy consent screen or an age screen is Franco's to answer. Stop there, write a `FRANCO:` line with what it shows, and wait.
+- Never buy anything: coin packs, keys, passes, "remove ads". Close a purchase sheet. Decline revives that cost keys, money or an ad. Close ads or wait them out.
+
+### 3. Play it
+
+- The game is too fast for a model call per move. The loop is local: grab the mirrored window's pixels, decide, swipe. Nexus is for everything around the run (menus and pop-ups, through the rescue path) and for the review after the runs.
+- Find the fastest input first and measure each kind: arrow keys (the phone sees a hardware keyboard), scroll-wheel events in the four directions, and a short mouse drag. Log the ms from sending to the runner moving, for each. Your 338 ms swipe is too slow for this game: aim for a gesture under 80 ms.
+- Measure the delay of the mirrored picture itself: send a swipe and count the frames until the picture changes. That delay is the floor for everything else.
+- Seeing: three lanes ahead of the runner. Start simple (a fixed region per lane: clear or blocked, low or high) and improve it from the deaths.
+- Use the largest window iPhone Mirroring offers if it helps the read, and capture 30 times a second or more.
+
+### 4. Benchmark it, and learn from it
+
+- The black box recorder from M-03 comes right after the install, because every run is a traced run: score, coins and seconds survived (read from the end screen with the local read), reaction ms, and how it died, with the last 2 seconds of frames kept in `runs/`.
+- `docs/fleet/status/mac/GAME_BENCH.md`: one row per run, and the median of the last ten.
+- After every ten runs, one Nexus call reads the deaths and proposes at most two changes to the reflex settings: a playbook file, each value inside a range. Keep a change only if the next ten runs are not worse. It is the same loop the Spark is building for Dota (its note S-11).
+- Expect low scores at first. The number that matters is the median going up.
+
+Rung 6 and the rest of M-03 and M-04 follow after the first ten runs are on the table.
+
+## M-05 (Saturday 11:30 PM, withdrawn at 11:35 PM): Franco's idea, queued behind your current work. Games on the phone as a benchmark.
+
+Withdrawn. Franco wants fast games, and chose Subway Surfers: see M-06. The text below is kept for the record only.
 
 Franco, 11:17 PM: "What are some really hard tasks that are complex ... like we're playing Dota right now. On the iPhone ... maybe it downloads a game from the iOS store ... have it play the game, and then we could benchmark, assess it, based on performance."
 

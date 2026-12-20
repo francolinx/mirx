@@ -85,9 +85,9 @@ At most 40 plain characters. The check that the screen is not a password, passco
 
 ## Limits, no exceptions
 
-- **Apps you may open:** Clock, Calculator, Weather, Maps, and any game from the list in note M-05 once Franco has installed it, under that note's rules (single-player only, never buy, never sign in, never the App Store). Nothing else without a new note from the planner. Notes, Reminders, Calendar, Photos and Settings are left out on purpose: their screens show his own things, and every picture you take goes to the model.
-- **Never:** Messages, Mail, Phone, FaceTime, any messenger or social app, any banking, wallet, password or payment app, the App Store, Health, Find My, Contacts.
-- Never buy, send, post, call, share or delete anything that was not made by you in this session. Never change a setting on the phone. Never press Go in Maps.
+- **Apps you may open:** Clock, Calculator, Weather, Maps; the App Store, for the one install in note M-06 and nothing else in it; and Subway Surfers, under that note's rules (never buy, never sign in, never type a password, and terms, consent and age screens are Franco's to answer). Nothing else without a new note from the planner. Notes, Reminders, Calendar, Photos and Settings are left out on purpose: their screens show his own things, and every picture you take goes to the model.
+- **Never:** Messages, Mail, Phone, FaceTime, any messenger or social app, any banking, wallet, password or payment app, Health, Find My, Contacts. The App Store only as note M-06 says.
+- Never buy, send, post, call, share or delete anything that was not made by you in this session. Getting the free game in note M-06 is the one install Franco has ordered; a button with a price on it is never tapped. Never change a setting on the phone. Never press Go in Maps.
 - Never type or read out a password, passcode or code. If the phone or the Mac asks for one, or for a permission or a sign-in, stop that run and write a `FRANCO:` line.
 - **This is his real Mac account.** Capture the iPhone Mirroring window only, never the whole screen. Do not open, read or change anything outside `~/mirx`. Do not open TextEdit, the Mac's Calculator, Finder or any practice window. Do not run the Mac practice suites, tuning or held-out tasks. Unit tests for code you changed are fine.
 - If a banner, a message preview or anything personal shows in a picture, do not copy its words into a log or a commit. Write `banner seen` and go on.
