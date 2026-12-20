@@ -46,6 +46,9 @@
   Mac offline -> 166 passed, 22 deselected in 66.78 s.
 - 2026-12-20 18:18 EST, at the 270-run batch: full offline -> 525 passed, 224 skipped, 52 deselected
   in 98.09 s; Mac offline -> 166 passed, 22 deselected in 66.60 s.
+- 2026-12-20 18:19–18:45 EST, waiting for the 300-run batch: three Mac soak runs passed 166 each;
+  eight full offline runs passed 525 each; the final Mac run passed 166 in 66.91 s and the final full
+  run passed 525 in 98.84 s. All runs excluded real Mac and browser actuation.
 - The first full `-m 'not mac'` attempt also selected browser tests and failed because Playwright
   Chromium is not installed (520 passed, 23 failed, 7 errors, 226 skipped, 22 deselected). Browser
   actuation is intentionally not installed or run in this session; the offline command excludes both
