@@ -1,6 +1,6 @@
-Time: 00:43
-Doing: fresh match 9156261958 picked with the certain-pick script (name read MORPHLING, banner read ENTERING BATTLE AS MORPHLING, GSI hero npc_dota_hero_morphling); coach restarted 00:41 with buys after the horn, Attribute Shift D/F and the give-up rule
-On screen: strategy screen, clock -72, Morphling lvl 1 at fountain, 0 last hits, 0 gold spent
-Last result: worked: certain pick (name diff 2.5, banner diff 0.3); 9156240391 ended at 9 last hits, lvl 4, 0 items; failed there: 0 buys (fixed), no Attribute Shift (added)
+Time: 00:47
+Doing: match 9156261958 (Morphling, certain pick OK, full mode): walked mid, Waveform lvl 1 at 0:03, Attribute Shift learned 1:07, died to enemy tower at 1:18; buys land but items vanish from inventory (stash/consume) so the hands re-buy; adding tower avoidance and stash-aware item check
+On screen: Morphling dead at 1:24, respawning; gold 419; items: faerie fire, tpscroll; clock 1:24
+Last result: worked: certain pick (name diff 2.5, banner 0.3, GSI morphling), horn walk to mid (minimap px 101,798, 428 ms to sent), buys landed (branches 0:20, circlet 0:32, tango 0:34, faerie fire 1:00); failed: hero died to tower 1:18 (attack-move went under enemy tower), item re-buy loop (items lost at 0:52, 1:44)
 Stuck: no
 Need: nothing
