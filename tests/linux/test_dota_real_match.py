@@ -404,3 +404,36 @@ def test_killer_not_named_when_no_enemy_kill_counter_rises():
     # all enemies visible and no kill rose: no enemy hero near
     f2 = compute_deaths(_kill_lag_samples(kill_rise_at=999, unseen_other=False))[0]["facts"][0]
     assert f2["killer"] == "no enemy hero near" and f2["no_enemy_near"] is True
+
+
+def _feed_rows(clock, me=(0, 0), enemies=()):
+    """Real-feed shape: no lane field on any row."""
+    rows = [{"player_id": 0, "team": "radiant", "hero": HERO, "bot": False, "human": True, "alive": True,
+             "level": 1, "kills": 0, "deaths": 0, "assists": 0, "health": 520, "max_health": 520,
+             "x": me[0], "y": me[1], "visible": True}]
+    for i, e in enumerate(enemies):
+        rows.append({"player_id": 5 + i, "team": "dire", "hero": e["hero"], "bot": True, "human": False,
+                     "alive": True, "level": 1, "kills": 0, "deaths": 0, "assists": 0,
+                     "health": 600, "max_health": 600, "visible": e.get("visible", True),
+                     "x": e.get("x"), "y": e.get("y"), "last_seen_s": e.get("last_seen_s")})
+    return rows
+
+
+def test_watcher_does_not_call_a_fogged_pre_horn_enemy_the_mid():
+    # match 9156063804 at clock 6: Earthshaker unseen 8.5 s with a fogged position on the diagonal
+    # (he went bot) while the real mid, Shadow Fiend, was elsewhere. No missing alert before an
+    # enemy has actually been seen in mid.
+    w = Watcher()
+    enemies = [dict(hero="npc_dota_hero_earthshaker", visible=False, last_seen_s=8.5, x=4408, y=4357),
+               dict(hero="npc_dota_hero_nevermore", visible=False, last_seen_s=6.0, x=-2173, y=78)]
+    assert w.on_table(6, _feed_rows(6, me=(-7104, -6088), enemies=enemies)) == []
+    # after two visible mid sightings of Shadow Fiend he is the enemy mid and the alert names him
+    w2 = Watcher()
+    for t in (10, 11):
+        w2.on_table(t, _feed_rows(t, enemies=[
+            dict(hero="npc_dota_hero_earthshaker", visible=True, x=6061, y=-1399),
+            dict(hero="npc_dota_hero_nevermore", visible=True, x=900 + t, y=800 + t)]))
+    alerts = w2.on_table(40, _feed_rows(40, enemies=[
+        dict(hero="npc_dota_hero_earthshaker", visible=False, last_seen_s=20.0, x=6061, y=-1399),
+        dict(hero="npc_dota_hero_nevermore", visible=False, last_seen_s=29.0, x=1000, y=-600)]))
+    assert [a["text"] for a in alerts] == ["Nevermore missing, you are in the river"]

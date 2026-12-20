@@ -33,6 +33,8 @@ LOW_OWN_HP = 0.35
 REACH = 1200
 ALLY_NEAR = 1500
 ALLY_WITH = 1800
+MID_CORRIDOR = 1600       # |x - y| of a visible sighting counted as the mid lane
+MID_SIGHTINGS = 2         # sightings needed before a real-feed enemy is called the enemy mid
 
 TIMERS_FILE = Path(__file__).resolve().parent / "timers.toml"
 
@@ -86,6 +88,7 @@ class Watcher:
         self.cooldown_s = float(cooldown_s)
         self.last_fired: dict[str, float] = {}
         self.history: dict[str, deque] = {}          # enemy hero -> deque[(clock, distance)]
+        self.mid_sightings: dict[str, int] = {}      # enemy hero -> visible sightings near the mid diagonal
         self.timers = load_timers(timers_path)
 
     def _ready(self, key: str, clock: float) -> bool:
@@ -114,8 +117,17 @@ class Watcher:
         # 1. the enemy mid unseen for 8 seconds
         enemy_mid = next((r for r in enemies if r.get("lane") == "mid"), None)
         if enemy_mid is None and enemies and not any("lane" in r for r in enemies):
-            # a real feed has no lane field: the enemy closest to the mid lane diagonal is taken as the mid
-            enemy_mid = min(enemies, key=lambda r: (abs(_xy(r)[0] - _xy(r)[1]) if _xy(r) else 1e9))
+            # a real feed has no lane field: the mid is the enemy seen most often near the mid lane
+            # diagonal after the horn. A fogged position can sit on the diagonal by accident (match
+            # 9156063804 at clock 6 named Earthshaker, who went bot, while Shadow Fiend was mid).
+            for r in enemies:
+                rp = _xy(r)
+                if (clock >= 0 and r.get("visible", True) and rp is not None
+                        and abs(rp[0] - rp[1]) <= MID_CORRIDOR):
+                    self.mid_sightings[r["hero"]] = self.mid_sightings.get(r["hero"], 0) + 1
+            best = max(enemies, key=lambda r: self.mid_sightings.get(r["hero"], 0))
+            if self.mid_sightings.get(best["hero"], 0) >= MID_SIGHTINGS:
+                enemy_mid = best
         if (enemy_mid is not None and enemy_mid.get("alive", True)
                 and not enemy_mid.get("visible", True)):
             unseen_s = float(enemy_mid.get("last_seen_s") or 0.0)
