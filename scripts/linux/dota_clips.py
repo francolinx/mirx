@@ -532,13 +532,52 @@ def _load_recording(match_dir: Path, video: str | None, started_at: str | None) 
     raise SystemExit(f"no recording found in {match_dir}: run match_record.py start first, or pass --video <file> --started-at <time>")
 
 
+def find_match_data(match_dir: Path, t0: float, duration: float | None = None) -> Path | None:
+    """When the recording folder has no samples/deaths (e.g. the recorder was started before the
+    first post, so the live match named its own folder), pick the sibling match folder whose first
+    sample wall clock is closest to the recording's first frame and inside its span."""
+    parent = match_dir.parent
+    try:
+        siblings = sorted(parent.iterdir())
+    except OSError:
+        return None
+    end = t0 + (duration if duration else 3600.0)
+    best, best_delta = None, None
+    for d in siblings:
+        if d == match_dir or not d.is_dir():
+            continue
+        if not (d / "samples.jsonl").exists() or not (d / "deaths").is_dir():
+            continue
+        samples = load_samples(d / "samples.jsonl")
+        if not samples:
+            continue
+        first_wall = samples[0][1]
+        if first_wall < t0 - 30 or first_wall > end + 30:
+            continue
+        delta = abs(first_wall - t0)
+        if best_delta is None or delta < best_delta:
+            best, best_delta = d, delta
+    return best
+
+
 def build_clips(match_dir: Path, video: str | None = None, started_at: str | None = None,
-                burn: bool = True, title_seconds: float = 2.0, log=print) -> dict:
+                burn: bool = True, title_seconds: float = 2.0, log=print,
+                data_match: str | None = None) -> dict:
     src, t0 = _load_recording(match_dir, video, started_at)
-    samples = load_samples(match_dir / "samples.jsonl")
+    data_dir = match_dir
+    if data_match:
+        data_dir = match_dir.parent / data_match
+    elif not load_samples(match_dir / "samples.jsonl"):
+        alt = find_match_data(match_dir, t0, video_duration(src))
+        if alt is not None:
+            data_dir = alt
+            log(f"no samples in {match_dir.name}; using match data from {alt.name} "
+                f"(closest first sample to the recording start)")
+    samples = load_samples(data_dir / "samples.jsonl")
     if not samples:
-        raise SystemExit(f"no samples.jsonl in {match_dir}: cannot map game clock to wall clock")
-    deaths_dir = match_dir / "deaths"
+        raise SystemExit(f"no samples.jsonl in {match_dir} (nor a nearby match folder): "
+                         f"cannot map game clock to wall clock")
+    deaths_dir = data_dir / "deaths"
     death_files = sorted(deaths_dir.glob("*.json"), key=lambda p: int(p.stem) if p.stem.isdigit() else 9999)
     death_files = [p for p in death_files if p.stem.isdigit()]
     if not death_files:
@@ -663,12 +702,15 @@ def main() -> int:
     p.add_argument("--no-burn", action="store_true", help="write .vtt beside each clip, do not burn captions in")
     p.add_argument("--title-seconds", type=float, default=2.0)
     p.add_argument("--root", default=None)
+    p.add_argument("--match-data", default=None,
+                   help="match folder to read samples.jsonl and deaths/ from (default: this folder, "
+                        "else the sibling whose first sample is closest to the recording start)")
     args = p.parse_args()
     match_dir = Path(args.root) / args.match if args.root else RUNS / args.match
     if not match_dir.exists():
         raise SystemExit(f"no such match folder: {match_dir}")
     manifest = build_clips(match_dir, args.video, args.started_at, burn=not args.no_burn,
-                           title_seconds=args.title_seconds)
+                           title_seconds=args.title_seconds, data_match=args.match_data)
     return 0 if manifest.get("clips") and all("clip" in c for c in manifest["clips"]) else 1
 
 

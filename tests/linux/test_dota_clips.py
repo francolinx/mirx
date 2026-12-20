@@ -175,3 +175,19 @@ def test_replay_tick_arithmetic():
     assert dc.replay_tick_before_death(0) == 0
     assert dc.replay_tick_before_death(30) == 0
     assert dc.tick_for_second(10, tick_rate=64) == 640
+
+
+def test_find_match_data_when_recorder_started_before_the_first_post(tmp_path):
+    rec = tmp_path / "desktop-20261219-090000"
+    rec.mkdir()
+    (rec / "screen.json").write_text(json.dumps({"started_at_unix": 1001.0}), encoding="utf-8")
+    live = tmp_path / "live-2026-12-19-090002"
+    (live / "deaths").mkdir(parents=True)
+    (live / "samples.jsonl").write_text(
+        json.dumps({"game_clock_s": 0, "wall_clock_s": 1002.0}) + "\n", encoding="utf-8")
+    far = tmp_path / "other-match"
+    (far / "deaths").mkdir(parents=True)
+    (far / "samples.jsonl").write_text(
+        json.dumps({"game_clock_s": 0, "wall_clock_s": 5000.0}) + "\n", encoding="utf-8")
+    assert dc.find_match_data(rec, 1001.0, 60.0) == live
+    assert dc.find_match_data(rec, 3000.0, 60.0) is None
