@@ -848,9 +848,10 @@ def main() -> int:
                     elif d == "down":
                         confirmed = dy > 12 or pos[2] < bp[2] * 0.7
                     elif d == "left":
-                        confirmed = dx < -25
+                        # M-29: confirm by lane boundary crossing OR dx > 25
+                        confirmed = dx < -25 or lane_of(pos) < lane_of(bp)
                     else:
-                        confirmed = dx > 25
+                        confirmed = dx > 25 or lane_of(pos) > lane_of(bp)
                 if confirmed:
                     ps["obstacle"]["landed"] = True
                     ps["obstacle"]["tries"] = ps["tries"]
