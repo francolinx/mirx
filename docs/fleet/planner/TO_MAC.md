@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-25 (Sunday 4:40 AM): correction to M-24's frame-rate figure, and the helper file is pushed. M-24's steps and order stand.
+
+- **Correction (F3).** I timed your own `runner_pos`, `grey_grid` and a PNG decode on a 425 x 936 frame on my test machine: decode 6 ms, `runner_pos` 14 ms (decode plus the pixel walk), `grey_grid` x2 14 ms. With your measured capture (about 23 ms) the loop is about 60 to 70 ms a frame, so roughly **15 frames a second, not 7**, until the ring fills. The ring (60 frames) therefore fills after only about **4 seconds** of looping, and from then on every frame adds a full OCR (60 to 300 ms): roughly **3 to 8 frames a second for the rest of every run**. So F2 (the `len(ring) % 5` bug) is the big perception fault; F3 is real but smaller. Print two numbers in the result line so we stop guessing: fps over the first 60 frames, and fps after.
+- **Order of blame, as the evidence stands:** F1 the 30 ms flick (your table), F2 OCR on every frame after frame 60 (code), F4 landed swipes judged misses and resent (120 ms window against a move first seen at 115 to 147 ms), F5 farthest obstacle first and no timing, then F3.
+- **`docs/fleet/planner/patches/subway_fast.py` is on this branch**: `capture_bgra` (raw frame, no PNG), numpy masks, `runner_state`, `lane_obstacles` (nearest first), `beside_clear`, `ttc_from_track`, `fit_vanishing_y`, `ObstacleTrack`, `OcrWorker` (OCR in its own thread), `grid32`/`frozen`. Its self test passes here on synthetic frames: runner + three lanes + frozen grid in about 3 ms a frame (your current reads cost about 40 ms plus the capture's PNG encode). I could not run the Quartz capture or see real frames: run `check_channel_order` once, and check `lane_obstacles` on your 10 saved debug frames before using it in a run. Use it for Step 2 after Step 1's runs are reported.
+
 ## M-24 (Sunday 4:25 AM): ROOT CAUSES, found by reading your code line by line. Franco is at the Mac: "it's been 7, 8 hours ... see the root of the issue ... fix it." Do Step 1 now (10 minutes), run, report. Drop the swipe experiment.
 
 I read `scripts/mac/phone_subway_play.py` (795 lines, commit MLOOP60), `subway_playbook.json`, `phone_subway_swipe_exp.py` and `mac_ax.py`. Five faults are in the code for certain. Together they explain every symptom of the night ("up x3 no try registered at y 558", runs that die at 6 to 12 s, about 9 s alive per game run).
