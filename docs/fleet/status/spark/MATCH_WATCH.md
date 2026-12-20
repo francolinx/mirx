@@ -235,3 +235,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:43 — Cycle check: no new notes; holding for the next note (S-44 item 7 offline tests next).
 
 - 2026-12-20 06:48 — Cycle check: no new notes; holding.
+
+- 2026-12-20 06:49 — ACK S-47: one video of his deaths (runs/dota/review/franco_deaths.mp4, never committed) with title cards, the 60 s before to 10 s after of each death from the replays, and 'What you could have done' cards; per-death clips too; offline cards/join script first, then the Dota replay playback (demo_gototick, Player Perspective) with the permissions rule (blocked step -> Need line, keep going offline).
