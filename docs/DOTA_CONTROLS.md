@@ -47,6 +47,21 @@ after the command the hero's health bar stayed at the centre of the window (abou
 match and after every respawn (`hands.camera_lock_events()`). Typing it with the console not open
 hit a hotkey and paused the game (P), so the console is opened and given 300 ms first.
 
+## Stray-typing guard (S-21, 01:41)
+
+In Settings > Hotkeys (Pause, Chat), saved by Dota at 01:41:20:
+
+| Hotkey | Old | New | Why |
+| --- | --- | --- | --- |
+| Pause | P | F12 | a typed letter ("boots of speed") paused the game twice |
+| Chat to Team | Enter | F10 | a stray Enter opened chat and swallowed later keys |
+| Chat to Everyone | Shift+Enter | Shift+F10 | same |
+| Chat Wheel 1 / 2 | Y / K | Home / End | letters the hands type ("magic stick" has K) |
+| Hero Chat Wheel | K | Delete | same |
+
+Enter is now free for console commands and shop buy; the hands never send F10-F12, Home, End or
+Delete.
+
 ## Left as found
 
 Quickcast abilities off; Right-Click Allies = To Deny (right-click on an allied creep denies);

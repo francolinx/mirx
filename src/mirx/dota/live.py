@@ -606,18 +606,13 @@ class LiveMatch:
         if lc is None or clock != lc[0]:
             self._last_clock_seen = (clock, now)
             return
-        if now - lc[1] >= 4.0 and self.hands.mode == "full" and now - self._last_unpause_at >= 15.0 \
-                and self.hands_sender is not None:
+        # S-21: Pause is unbound from P (now F12), so a stray letter cannot pause the game; the
+        # guard only records a stopped clock loudly (no key is sent)
+        if now - lc[1] >= 4.0 and self._last_unpause_at <= lc[1]:
             self._last_unpause_at = now
-            try:
-                # Escape first: a chat box left open swallows the P (seen as "DPPPPP" in All chat)
-                self.hands_sender([{"key": "escape"}, {"wait_ms": 120}, {"key": "escape"}, {"wait_ms": 150},
-                                   {"key": "p"}])
-                if self.box is not None:
-                    self.box.line("act", what="key", keys=["p"], why="game clock stopped: unpause",
-                                  sent=1, trigger="pause guard")
-            except Exception:  # noqa: BLE001
-                pass
+            if self.box is not None:
+                self.box.line("gate", action="pause", verdict="refuse",
+                              rule="game clock stopped for 4 s (paused or frozen); Pause is on F12 now")
 
     def _watchdog_step(self, post: dict, hero_alive: bool) -> None:
         """S-12: a hero alive and not moved for 60 s outside the fountain gets one loud line
