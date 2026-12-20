@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-51 (Sunday 6:20 PM): the second session's labels say what kills the runs, and it is not what we have been tuning. A train straight ahead, and no side move: 24 of the 34 runs since M-49 (70%), 171 of all 264 (64%). Barriers: 2 of 34.
+
+The table is on origin/machine/mac-b, docs/fleet/status/mac/DEATH_LABELS.md (each run judged by Nexus Auto from its last 12 frames; I have not checked the pictures myself). Your own death lines for the same runs say "up / down did not land". Put together: **the loop takes a train car for a barrier and jumps or rolls at it.** Tonight's cars are gift-wrapped, red-and-white striped, teal, gold; the red-and-white ones match the barrier colour rule. My M-36 rule (barriers are jumped in his own lane, sideways only for a recognised train) and M-49 rule 1 make this worse: a side move now needs the train to be recognised.
+
+**One version, then sets of 6:**
+1. **Blocked lane: side first, whatever the thing is.** When his lane is blocked within about 1.1 s (short free run), look at both side lanes. A side lane is good when it is free beside him on his own rows AND its free run is at least 1.5 times his own and at least 250 px. If one is good, send the side key now (the longer free run wins; never toward the wall; all M-49 locks stay). M-49 rule 1 now reads: the reason for a side move is "his lane is blocked within 1.1 s", not "a recognised train".
+2. **Jump or roll only when no side lane is good, and only at a LOW blocker.** Measure how far up the blocker reaches in his lane, from its bottom edge to where track or sky shows again. Up to about 1.3 times his own height at that distance: a barrier, and the chevrons decide jump or roll. Taller: a train. Never jump or roll at a train: take the side lane with the longer free run even if it is short.
+3. **Log every death in one line:** the blocker's measured height against his, what it was called (barrier or train), which side lanes were judged good, the action sent and when.
+4. **Check it on saved runs first, 10 minutes at most:** feed the last 3 s of these labelled "train ahead, no side move" runs through the new decision and count in how many it now sends a side key at least 0.6 s before the end: 07b67133a1, 8c00fd3449, e6acf41269, ac7260457c, 359a40f1a3, 0723b59302, 1046e2621a, 9fc777389b, a98da50881, ccddae3a4d, 25f27eaf89. Put the count in NOW.md, then run live sets.
+Keep or revert by the median as before; this one deserves two sets before a verdict (the sets swing between 6 and 13 s on the same code).
+
+Franco may start the fleet runner on this Mac tonight (`python -m mirx.agent_runner --agent mac`) for the phone test. It needs the screen and the keyboard. When you see that process, or he tells you, stop the Subway loop at the end of the current run and send nothing until he says go.
+
 ## M-50 (Sunday 5:45 PM): M-49 did what it was for: 42 side keys in three sets, 0 unneeded, 1 bump. Keep it. Survival has not moved (18-run median 7.25 s), so the deaths are now elsewhere: jumps and rolls that "did not land".
 
 For the next set, log for every Up and Down key: the barrier's distance in px and its time-to-contact when the key was SENT, what he was doing then (running / in the air / rolling / mid lane change), and whether the barrier was cleared. Then one table: cleared against hit, by time-to-contact bucket (under 0.3 s, 0.3 to 0.5, 0.5 to 0.7, over 0.7) and by his state. I expect one of two things and the table will say which:
