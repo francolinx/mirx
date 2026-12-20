@@ -677,6 +677,7 @@ def main() -> int:
         last_ocr_at = 0.0
         prev_grid = None
         pending_swipe = None
+        obs_track: dict[int, list] = {}
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -836,9 +837,28 @@ def main() -> int:
                     except Exception:  # noqa: BLE001
                         pass
                 cur_score, cur_why = scores[lane]
-                # choose a better lane early when the current lane has an obstacle ahead
+                obs_cur = lanes.get(lane) or []
+                # M-24 Step 3: time to contact from the perspective model u = 1/(y - VY)
+                VY_C, Y_CONTACT = 300.0, 640.0
+                ttc = None
+                if obs_cur:
+                    oy0 = obs_cur[0]["y"]
+                    tr = obs_track.setdefault(lane, [])
+                    if not tr or abs(tr[-1][1] - oy0) > 3 or t_frame - tr[-1][0] > 0.5:
+                        tr.append((t_frame, oy0))
+                    if len(tr) > 8:
+                        tr.pop(0)
+                    if len(tr) >= 3 and tr[-1][0] - tr[0][0] > 0.05:
+                        u_now = 1.0 / max(10.0, oy0 - VY_C)
+                        u_0 = 1.0 / max(10.0, tr[0][1] - VY_C)
+                        slope = (u_now - u_0) / (tr[-1][0] - tr[0][0])
+                        if slope < -1e-7:
+                            ttc = (u_now - 1.0 / (Y_CONTACT - VY_C)) / (-slope)
+                # lane first: when the obstacle in his lane is under ~1.2 s away and a neighbour
+                # lane is better and clear beside him
                 better = None
-                if cur_score < 3:
+                lane_window = (ttc is not None and ttc < 1.2) or (ttc is None and bool(obs_cur) and obs_cur[0]["y"] > 460)
+                if cur_score < 3 and lane_window:
                     for side, sl in (("left", lane - 1), ("right", lane + 1)):
                         if 0 <= sl <= 2 and scores[sl][0] > cur_score and lane_beside_clear(png, sl, im=im):
                             if better is None or scores[sl][0] > scores[better[1]][0]:
@@ -863,9 +883,10 @@ def main() -> int:
                     if obs:
                         first = obs[0]
                         oy = first["y"]
-                        # trigger when the obstacle's top edge crosses the early line
-                        early = max(300, int(560 - 4 * (t_frame - t_start)))
-                        if oy <= early + 120:
+                        # M-24 Step 3: fire when ttc is about 0.42 s (or, with no slope yet,
+                        # when the barrier is close: y >= 560)
+                        fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 560)
+                        if fire:
                             if first["kind"] == "high":
                                 direction = "down"
                                 kind = "high barrier"
@@ -884,7 +905,7 @@ def main() -> int:
                                              "why": why, "y_swipe": oy, "obstacle": pending}
                             last_act = time.time()
                             bb.write("gate", action="jump/roll", verdict="allow",
-                                     rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} stays ({cur_why}); {kind} {direction}")
+                                     rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} stays ({cur_why}); {kind} {direction} ttc={ttc if ttc is None else round(ttc, 2)} y={oy}")
             t_end = time.perf_counter()
             if 61 <= frames_n <= 63:
                 tot = (t_end - t_frame) * 1000
