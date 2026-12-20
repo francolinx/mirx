@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 23:50 | Working on: rung 6 + regression pass | Needs Franco: nothing
+Last cycle: 00:07 | Working on: rung 6 | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -42,3 +42,6 @@ Last cycle: 23:50 | Working on: rung 6 + regression pass | Needs Franco: nothing
 - 23:22 rung 6 probe: a planner run started a 15-minute timer on the real phone and did not reach the cancel step before the probe stopped; cancelled it by hand through the same Clock screens and returned the phone to the Home Screen. The planner clicked a Home Screen app icon (only the four allowed apps are openable tonight), so the phone session now refuses any app outside Clock, Calculator, Weather, Maps (`PHONE_SESSION_APPS`) and hides other app icons from the observation. Tests `test_session_refuses_apps_outside_tonights_allowed_four`, `test_observation_hides_app_icons_outside_the_allowed_four`.
 - 23:27 rung 6 work: Home Screen app labels are now offered as "Button: <name> (app icon)" at the icon above the label (a tap on the label itself does nothing); Calculator elements are the keypad keys only, numbered top-to-bottom and stable across taps, the display is in the text.
 - 23:45 rung 6: observation carries a one-line screen note; planner (served by deepseek-v4p1-flash-1214-ultrafast, sometimes 0-token replies) gets the Calculator sequence right on some tries (open Calculator, click 6 4 . 5 x ...) and loops on "click #1" on others; not yet 3 of 3. A probe left a 15-minute timer running; cancelled it and returned the phone home (cleanup added to the probe).
+- 23:52 regression pass of passed rungs: rung 2 PASS 7.2 s; rung 5 PASS 0.7 s; rung 1 PASS; rung 3 PASS 12/12 (median 4.56 s, 0 model calls); rung 4 PASS 3/3 once each (timer 9.19 s, calc 8.50 s, weather 6.33 s).
+- 00:04 rung 6 script `scripts/mac/phone_rung6.py` (sentence -> Nexus planner -> executor -> phone agent, same path as the cockpit): calc 0/1 (planner looped on click #1), timer 0/1 (opened Clock, clicked Timers tab, then empty planner replies), weather 0/1 (opened Weather, scrolled, no done line). Planner served by deepseek-v4p1-flash-1214-ultrafast; several 0-token / empty replies. Phone left as found by the script's cleanup.
+- 00:05 picture call to Nexus: answered in 1.93 s (box for Maps). Second answer under 3 s in a row (22:49 2.0 s, 00:05 1.93 s).
