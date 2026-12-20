@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 03:26 | Working on: M-20 three-lane far view + early lane choice | Needs Franco: nothing
+Last cycle: 03:58 | Working on: M-21 clean swipe experiment | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -96,3 +96,4 @@ Last cycle: 03:26 | Working on: M-20 three-lane far view + early lane choice | N
 - 03:29 M-20: bands narrowed to 400-470 / 470-550 / 550-625 (exclude the runner's body), dark check on the lane centre only (25% margins), dark >= 6 samples. Run a0fa0ded20: total 146, best 62, 36.3 s alive, 4.0/s NOT CLEAN, cleared 8; run 32a6644b91: total 380, best 131, resets 3, 30.3 s alive, 12.5/s CLEAN, cleared 7, hit 1, unfreezes 1, tries [1,3,2,2,2,1,1,3,1,2]. 'blocked' still fires at the far band top y 400 (dark horizon).
 - 03:32 M-20: bands 420-485 / 485-555 / 555-625, dark >= 12 samples. Run e26322561e: total 348, best 129, resets 3, 41.3 s alive, 8.4/s CLEAN, 15 actions, cleared 12, tries [1,1,2,1,2,1,1,1,3,1,1,3,2,1,2]. Run e1fef3cc16: total 433, best 147, resets 3, 44.8 s alive, 9.7/s CLEAN, 18 actions, cleared 16, rolls 1/1, tries [1,2,1,2,1,1,1,2,2,3,1,2,3,1,2,2,2,3].
 - 03:35 M-20 series: e8fd74e5a9 total 253, best 137, resets 2, 34.7 s alive, 7.3/s NOT CLEAN, cleared 10, rolls 0/1, unfreezes 1, tries [1,1,1,1,3,1,1,1,3,2,3]; 1449a191b4 total 87, best 56, resets 1, 41.7 s alive, 2.1/s NOT CLEAN, cleared 5, tries [1,2,1,3,3,1,2,3]. 7 lane-planner runs: median total 253, median alive 36.3 s (bar 30 s).
+- 03:55 ACK M-21: stopped tuning vision. Built `scripts/mac/phone_subway_swipe_exp.py` (20 alternating left/right swipes per setting, 700 ms apart, release_mouse before each, landed = runner x moves >= 25 px within 400 ms, median ms send -> move). First rows: 30 ms / 120 pt / hold 0 -> 3/20 (median seen 147 ms); 60 ms / 120 pt / hold 0 -> 13/20 (median seen 115 ms); 100 ms row invalid (no run started, 0/20 on a non-run screen). Next: 150/220 ms, 220 pt, hold 20, best two for up, B (continuous scroll phases, keys), C timing, D lane planner with 120 ms resend.

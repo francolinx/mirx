@@ -1,6 +1,6 @@
-Time: 03:35
-Doing: M-20 lane planner series: e8fd74e5a9 total 253 best 137 (34.7 s alive, 7.3/s, cleared 10); 1449a191b4 total 87 best 56 (41.7 s alive, 2.1/s, cleared 5)
-On screen: Subway Surfers after run 1449a191b4 (menu)
-Last result: 7 lane-planner runs so far: totals 74, 87, 146, 253, 348, 380, 433 -> median 253; alive s 30.3, 34.2, 34.7, 36.3, 41.3, 41.7, 44.8 -> median 36.3 s (bar 30 s passed on 7 runs); best cleared 16 (e1fef3cc16)
-Stuck: no; 'blocked->jump' at y 420 (dark far band) still fires often (reads as a barrier at the band top) and costs tries; close-range low barrier at y 420/591 gets up x3 no try registered; next: 3 more 1-run commands for 10, then report the median table
+Time: 03:57
+Doing: M-21 A: clean swipe experiment (20 alternating left/right swipes, 700 ms apart, release before each, landed = runner x moves >= 25 px within 400 ms). First rows: 30 ms/120 pt/hold 0 -> 3/20 (median seen 147 ms); 60 ms/120 pt/hold 0 -> 13/20 (median seen 115 ms); 100 ms -> invalid (no run started)
+On screen: Subway Surfers after the experiment (menu or App Store page)
+Last result: 60 ms is much better than 30 ms (13/20 vs 3/20); need 150/220 ms, 220 pt, hold 20, then the best two for up, then B (continuous scroll with phases, keys), C timing
+Stuck: no; the experiment's start_run sometimes fails when the game relaunches slowly (App Store Open -> loading -> Tap to Play), giving invalid 0/20 rows; next: retry start_run until HUD, one setting per command
 Need: nothing
