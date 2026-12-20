@@ -34,9 +34,9 @@ Measured numbers only; each row names where it came from. Full detail with comma
 | Cost | skill replay 3,636 -> 647 tokens/task (-83%); **$0.000125** list price per successful task | `RESULTS.md` (WP11/WP12) |
 | Picture lane and phone chores | one call per picture step: 8/8, 8/8, 7/8 on the synthetic Practice Phone (text mode 0/8); phone chores 28/30 | `RESULTS.md` |
 | The strip, voice, sketch mode (laptop) | 200/200 clicks and hotkeys toggle exactly once; "a monkey" 3/3, median 11.2 s; muted pill 291 px; boat drawn in 9.9 s, "add a dolphin" 19.4 s. **Not tested: a request spoken into the real microphone** | `MASTER.md` §2 and §6; `SKETCH_AND_VOICE.md` |
-| Subway Surfers (Mac driving the mirrored iPhone) | **Survives about 9 s at the median** (6-run set median 9.95 s; 25/25 side keys needed, 0 unneeded, 0 bumps; best run 24.3 s, footage 27.0 s). Not fixed | `MASTER.md` §2; `machine/mac` NOW.md (M-49) |
-| Dota death review (Spark) | Review video exists and is rebuilt after every clip (456 s, 9 cards + patterns + closing card); **verified replay clips for 4 of 9 deaths** (cards 4, 5, 8, 9), the rest cards only or being redone | `MASTER.md` §2; `machine/spark` NOW.md |
-| Dota patterns (8 detailed deaths) | 240-300 max hp on 5 of 8; no Waveform in the last 20 s on 6 of 8; killers Bex 4, Sniper 3, Wraith King 1 | `MASTER.md` §2 |
+| Subway Surfers (Mac driving the mirrored iPhone) | **Survives 11.45 s at the median** on the current version (MLOOP219: 12-run median; best run 24.7 s, footage 30.7 s; 0 unneeded side keys, 0 bumps in its set). Not fixed; most deaths are a train ahead with no side move | `MASTER.md` §9; `machine/mac` NOW.md (18:33) |
+| Dota death review (Spark) | **Finished: 824 s, 9 cards each followed by its verified replay clip, then patterns and closing; 9 of 9 clips verified on proof sheets** (card 2's killer corrected to Sniper). Extra file: 3 non-card deaths, plain title cards | `MASTER.md` §9; `machine/spark` NOW.md |
+| Dota patterns (8 detailed deaths) | Under 400 damage in the last minute on 4 of 8; strength came late on 6 of 8; killers Bex 4 and Sniper 4; max hp read from the HUD (e.g. 240 to 420, 540 to 1200) | `MASTER.md` §9 |
 | Dota coach on the scripted match (laptop, simulator only) | death to card 7.7 s and 10.5 s at real speed; reviews 4/4 accepted; watcher 9/9 explains; item coach 2 item tips in 15 min | `RESULTS.md`, Live match P7 |
 | Hands off when you take the mouse | laptop: in place on both input paths; Mac: in its input function; Spark: postponed | `docs/HUMAN_TAKEOVER.md` |
 | Black box | hash-chained `trace.jsonl` per run, `python -m mirx.blackbox verify <run>` | `docs/fleet/planner/BLACKBOX.md` |
@@ -57,7 +57,7 @@ The architecture map (one diagram, one table) is [`docs/ARCHITECTURE.md`](docs/A
 
 - Results are on the Practice Office web apps, the synthetic Practice Phone and self-launched Notepad/Calculator/Paint (or gedit/gnome-calculator), not on a person's real apps. Real microphone, real apps and the three physical machines joined over Tailscale have not been tested end to end.
 - Picture mode is the least stable lane; Paint drawing is one streamed plan, not one decision per stroke.
-- Dota coach and review ran on simulated GSI posts and saved public match data; the Spark's real-match clips are replay recordings, verified for 4 of 9 deaths only.
+- Dota coach and review ran on simulated GSI posts and saved public match data; the Spark's real-match clips are replay recordings, verified on proof sheets for all 9 card deaths.
 - Dollar costs are list-price estimates (`config/prices.toml`). No outside helper or model is installed or used; transcription (`faster-whisper`, local) never decides.
 - The intro time-lapse film says so on every frame; every other shot is real speed.
 
