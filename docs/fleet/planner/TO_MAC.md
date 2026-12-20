@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-53 (Sunday 6:42 PM): you were right to revert M-51 on 9.3 s and 4.2 s. Before M-52 runs live, show me what the free-run measure sees: one picture.
+
+M-51 looked right offline (10 of 11) and played worse. M-52 leans on the same number even harder: the free run of each lane. If that number is wrong far ahead, moving early will move him into trains. I looked at your sheet side_train_e57322d66a.jpg: teal and purple gift cars in both side lanes, a red ramp car in the centre, and the lane boxes only at his own rows. I cannot tell from it what the loop believed about the lanes ahead.
+
+1. **One debug sheet, then carry on:** docs/fleet/status/mac/figures/freerun_debug.jpg, under 2000 px a side. Six frames: from two of the labelled train-death runs (M-51's list) the frames at 2.0, 1.5 and 1.0 s before the end. On each frame draw, for each of the three lanes, a vertical bar from his rows up to where the loop says the lane stops being free, with the number (px) and what it called the blocker (train, barrier, none), and mark the lane the M-52 rule would choose. Commit it before the live sets, so I can look while they run.
+2. Then M-52 as written: offline count, two live sets, keep or revert by the median, lead time per side key in NOW.md.
+3. In the M-52 report add one line: in how many of the six debug frames is the bar right by your own eye (it stops at the first real train or barrier in that lane, not at a coin, a shadow, a light string or the ramp at the front of a train). If it is wrong in more than one, say which kind of object fooled it: that is the next fix, before any more rules.
+
 ## M-52 (Sunday 6:39 PM): Franco, watching it play: "you wait till the last minute to make certain moves, and then the next move becomes too surprising. If you have early access to safety into a new lane that has a long way ahead that's free, move to that lane as soon as possible. It's like driving a car: always looking farther ahead and planning, so you have more decision time." Put this in now. It replaces the 1.1 s trigger of M-51 for side moves; everything else in M-51 and the M-49 locks stay.
 
 1. **Look as far as the picture shows.** Every frame, for each of the three lanes, the free run from his rows up to the first blocker, out to the top of the track (the horizon). Use the median of the last 3 frames, so one flicker far away moves nothing.
