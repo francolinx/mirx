@@ -530,3 +530,67 @@ def test_item_tips_are_logged_per_match_for_the_audit(tmp_path):
     assert len(files) == 1
     row = json.loads(files[0].read_text(encoding="utf-8").splitlines()[0])
     assert row["item"] == item_key and row["gold"] == 600 and row["clock"] == 300
+
+
+def test_creep_feed_route_stores_the_feed_and_drops_bad_rows(tmp_path):
+    client, live, root = _app(tmp_path)
+    bad = client.post("/creeps", json={"clock": 1, "hero": {}, "creeps": []}, headers={"X-Bot-Token": "wrong"})
+    assert bad.status_code == 403
+    body = {"clock": 12.3, "hero": {"x": 100, "y": 200, "health": 500, "max_health": 520,
+                                    "attack_damage": 60, "attack_range": 500, "attack_point": 0.3,
+                                    "seconds_per_attack": 1.5, "projectile_speed": 1150},
+            "creeps": [{"side": "enemy", "x": 300, "y": 200, "health": 40, "max_health": 550, "dist": 200,
+                        "kill_now": True, "incoming": 60, "unit": "npc_dota_creep_badguys_melee"},
+                       {"side": "nobody", "x": 1, "y": 1, "health": 5},
+                       {"side": "ally", "x": "x", "y": 1, "health": 5}]}
+    r = client.post("/creeps", json=body, headers={"X-Bot-Token": BOT_TOKEN})
+    assert r.status_code == 200 and r.json() == {"ok": True, "creeps": 1}
+    st = client.get("/status").json()
+    assert st["creeps"]["clock"] == 12.3 and st["creeps"]["hero"]["attack_damage"] == 60
+    assert len(st["creeps"]["creeps"]) == 1 and st["creeps"]["creeps"][0]["kill_now"] is True
+    assert st["creeps_age_s"] is not None and st["creeps_age_s"] < 5
+    assert live.creeps_fresh()
+
+
+def test_hands_act_only_while_the_bot_feed_is_fresh(tmp_path):
+    sent = []
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    bind = {"ability_keys": {"morphling_waveform": "q", "morphling_adaptive_strike_agi": "w",
+                             "morphling_morph": "e", "morphling_replicate": "r"}, "ctrl_key": "ctrl"}
+    live = LiveMatch(None, led, root=tmp_path, reviewer=_review,
+                     hands_sender=lambda events: sent.append(events) or len(events),
+                     skill_order=["morphling_waveform", "morphling_adaptive_strike_agi"],
+                     build_parts=[]).start()
+    live.hands.bindings = bind
+    live.set_hands_mode("assist")
+    post = _post(10)
+    post["hero"]["level"] = 1
+    post["abilities"] = {"a": {"name": "morphling_waveform", "level": 0},
+                         "b": {"name": "morphling_adaptive_strike_agi", "level": 0}}
+    live.on_post(post)                                  # no team feed yet: the hands must stay off
+    end = time.time() + 1.0
+    while time.time() < end and live.hands_status()["skipped_not_fresh"] == 0:
+        time.sleep(0.02)
+    assert sent == [] and live.hands_status()["skipped_not_fresh"] >= 1
+    # the bot feed arrives: now the same post spends the starting point
+    live.on_team({"clock": 10, "poster_team": "radiant", "rows": _real_rows()})
+    live.on_post(post)
+    end = time.time() + 2.0
+    while time.time() < end and not sent:
+        time.sleep(0.02)
+    assert sent == [[{"keys": ["ctrl", "q"]}]]
+    acts = live.hands_status()["actions"]
+    assert acts[-1]["sent"] is True and acts[-1]["kind"] == "combo" and acts[-1]["ms_to_sent"] >= 0
+    # the switch: off stops the hands, an unknown mode is refused
+    assert live.set_hands_mode("off") == "off" and live.set_hands_mode("fast") is None
+
+
+def test_hands_switch_route(tmp_path):
+    client, live, root = _app(tmp_path)
+    bad = client.post("/hands", json={"mode": "fast"})
+    assert bad.status_code == 400
+    ok = client.post("/hands", json={"mode": "assist"})
+    assert ok.status_code == 200 and ok.json() == {"ok": True, "mode": "assist"}
+    st = client.get("/status").json()
+    assert st["hands"]["mode"] == "assist" and "actions" in st["hands"]
+    assert client.post("/hands", json={"mode": "off"}).json()["mode"] == "off"

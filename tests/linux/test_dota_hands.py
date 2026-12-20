@@ -1,0 +1,132 @@
+"""Rung 0 fast hands: the pure decisions in mirx.dota.hands (no input code, no game)."""
+
+from __future__ import annotations
+
+from mirx.dota import hands as H
+
+BIND = {"ability_keys": {"morphling_waveform": "q", "morphling_adaptive_strike_agi": "w",
+                         "morphling_morph": "e", "morphling_replicate": "r"},
+        "ctrl_key": "ctrl", "learn_ability": None}
+ORDER = ["morphling_waveform", "morphling_adaptive_strike_agi", "morphling_waveform",
+         "morphling_morph_agi", "morphling_waveform"]
+
+
+def _post(level=1, gold=0, items=None, alive=True, abilities=None):
+    return {"hero": {"alive": alive, "level": level, "health": 520, "max_health": 520},
+            "player": {"gold": gold},
+            "items": {f"slot{i}": {"name": n} for i, n in enumerate(items or [])},
+            "abilities": abilities if abilities is not None else {
+                "ability0": {"name": "morphling_waveform", "level": 0},
+                "ability1": {"name": "morphling_adaptive_strike_agi", "level": 0},
+                "ability2": {"name": "morphling_morph_agi", "level": 0},
+                "ability3": {"name": "morphling_morph_str", "level": 0},
+                "ability4": {"name": "morphling_replicate", "level": 0}}}
+
+
+def test_paired_morph_abilities_count_once():
+    post = _post(abilities={"a": {"name": "morphling_morph_agi", "level": 1},
+                            "b": {"name": "morphling_morph_str", "level": 1},
+                            "c": {"name": "morphling_waveform", "level": 1}})
+    levels = H.ability_levels(post)
+    assert levels == {"morphling_morph": 1, "morphling_waveform": 1}
+
+
+def test_skill_point_is_spent_on_the_next_order_entry():
+    post = _post(level=2, abilities={"a": {"name": "morphling_waveform", "level": 1},
+                                     "b": {"name": "morphling_adaptive_strike_agi", "level": 0}})
+    acts, owed = H.skill_actions(post, ORDER, BIND, 1)
+    assert acts == [{"kind": "combo", "keys": ["ctrl", "w"], "ability": "morphling_adaptive_strike_agi"}] and owed == 0
+    # with a learn-ability key: two plain keys
+    acts2, _ = H.skill_actions(post, ORDER, dict(BIND, learn_ability="ctrl+alt+space"), 1)
+    assert acts2 == [{"kind": "key", "key": "ctrl+alt+space"},
+                     {"kind": "key", "key": "w", "ability": "morphling_adaptive_strike_agi"}]
+    # bindings not learned yet: nothing is guessed, the point stays owed
+    acts3, owed3 = H.skill_actions(post, ORDER, {}, 1)
+    assert acts3 == [] and owed3 == 1
+
+
+def test_items_buy_the_next_missing_part_when_gold_covers_it():
+    parts = [{"item": "item_boots", "name": "Boots of Speed", "cost": 500},
+             {"item": "item_magic_stick", "name": "Magic Stick", "cost": 200}]
+    assert H.buy_action(_post(gold=450), parts) is None
+    a = H.buy_action(_post(gold=520), parts)
+    assert a == {"kind": "buy", "item": "item_boots", "name": "Boots of Speed"}
+    # already owned: the next part is the target
+    a2 = H.buy_action(_post(gold=520, items=["item_boots"]), parts)
+    assert a2["item"] == "item_magic_stick"
+    # owns everything: nothing to buy
+    assert H.buy_action(_post(gold=9000, items=["item_boots", "item_magic_stick"]), parts) is None
+
+
+def _feed(clock, hx=0, hy=0, hp=520, creeps=(), rng=500):
+    return {"clock": clock, "hero": {"x": hx, "y": hy, "health": hp, "max_health": 520,
+                                     "attack_range": rng, "attack_damage": 60,
+                                     "attack_point": 0.3, "seconds_per_attack": 1.5,
+                                     "projectile_speed": 1150},
+            "creeps": list(creeps)}
+
+
+def test_lane_clicks_a_creep_the_game_says_dies_to_one_hit():
+    st = {}
+    feed = _feed(100, creeps=[{"side": "enemy", "x": 300, "y": 0, "health": 40, "kill_now": True},
+                              {"side": "enemy", "x": 350, "y": 0, "health": 200, "kill_now": False}])
+    acts = H.lane_actions(_post(), feed, "radiant", st)
+    assert acts == [{"kind": "world", "wx": 300, "wy": 0, "button": 1}]
+    # attack cooldown: the same creep is not clicked again 0.2 s later
+    assert H.lane_actions(_post(), _feed(100.2, creeps=feed["creeps"]), "radiant", st) == []
+    # after the cooldown it can be clicked again if it still has kill_now
+    assert H.lane_actions(_post(), _feed(101.0, creeps=feed["creeps"]), "radiant", st)
+
+
+def test_lane_ignores_a_kill_now_creep_out_of_reach():
+    st = {}
+    feed = _feed(100, creeps=[{"side": "enemy", "x": 1200, "y": 0, "health": 40, "kill_now": True}])
+    acts = H.lane_actions(_post(), feed, "radiant", st)
+    assert all(a["kind"] == "world" and a["button"] == 3 for a in acts)   # walks toward the wave
+
+
+def test_lane_steps_back_when_hurt_toward_our_base():
+    st = {}
+    feed = _feed(100, hx=0, hy=0, hp=100, creeps=[{"side": "enemy", "x": 200, "y": 0, "health": 40,
+                                                   "kill_now": True}])
+    acts = H.lane_actions(_post(), feed, "radiant", st)
+    assert len(acts) == 1 and acts[0]["kind"] == "world" and acts[0]["button"] == 3
+    assert acts[0]["wx"] < 0 and acts[0]["wy"] < 0          # toward the radiant fountain (-7104,-6088)
+    # while still low: no more clicks
+    assert H.lane_actions(_post(), feed, "radiant", st) == []
+    # healed: back in
+    healed = _feed(110, hx=0, hy=0, hp=500, creeps=feed["creeps"])
+    assert H.lane_actions(_post(), healed, "radiant", st) == [{"kind": "world", "wx": 200, "wy": 0,
+                                                               "button": 1}]
+
+
+def test_hands_mode_off_and_assist_do_not_move_or_click():
+    feed = _feed(100, creeps=[{"side": "enemy", "x": 300, "y": 0, "health": 40, "kill_now": True}])
+    h = H.Hands(mode=H.MODE_OFF, bindings=BIND, skill_order=ORDER)
+    assert h.step(_post(level=2), feed) == []
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=BIND, skill_order=ORDER,
+                build_parts=[{"item": "item_boots", "name": "Boots of Speed", "cost": 500}])
+    acts = h.step(_post(level=2, gold=600), feed)
+    # assist: skills and items only, no lane click
+    assert {"kind": "buy", "item": "item_boots", "name": "Boots of Speed"} in acts
+    assert not any(a["kind"] == "world" for a in acts)
+    h2 = H.Hands(mode=H.MODE_FULL, bindings=BIND, skill_order=ORDER)
+    assert any(a["kind"] == "world" for a in h2.step(_post(level=1), feed))
+
+
+def test_hands_spend_a_point_when_the_level_rises_and_never_while_dead():
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=BIND, skill_order=ORDER)
+    # level 1 carries one point: spent at once on the first entry (Waveform)
+    assert h.step(_post(level=1), None) == [{"kind": "combo", "keys": ["ctrl", "q"], "ability": "morphling_waveform"}]
+    # the next posts wait for the game to show the new level; a level rise in that window is kept
+    assert h.step(_post(level=2), None) == []
+    assert h.step(_post(level=2), None) == []
+    assert h.step(_post(level=2), None) == []
+    # the block now shows Waveform at level 1: the owed point goes to Adaptive Strike
+    lvl2 = _post(level=2, abilities={"a": {"name": "morphling_waveform", "level": 1},
+                                     "b": {"name": "morphling_adaptive_strike_agi", "level": 0},
+                                     "c": {"name": "morphling_morph_agi", "level": 0}})
+    assert h.step(lvl2, None) == [{"kind": "combo", "keys": ["ctrl", "w"], "ability": "morphling_adaptive_strike_agi"}]
+    assert h.owed == 0
+    # dead: nothing is sent even if the level rose
+    assert h.step(_post(level=4, alive=False), None) == []

@@ -24,6 +24,7 @@ from . import recorder as rec_mod
 from .death_page import render_deaths_html
 from .death_review import review_window
 from .item_coach import coach_tip, hero_id_for, live_facts, sample_summary
+from .hands import (Hands, MODE_OFF, MODES, ability_levels, canonical_ability, load_bindings)
 from .deaths import NEAR_AT_DEATH
 from .watcher import Watcher, explain_alert
 
@@ -65,6 +66,11 @@ def clean_team_row(row: dict) -> dict:
                 out[key] = str(v)[:64]
         except (TypeError, ValueError):
             continue
+    items = row.get("items")
+    if isinstance(items, list):
+        kept = [str(i)[:48] for i in items[:8] if isinstance(i, str) and str(i).startswith("item_")]
+        if kept:
+            out["items"] = kept
     if out.get("team") not in ("radiant", "dire"):
         out.pop("team", None)
     if isinstance(out.get("net_worth"), int) and out["net_worth"] < 0:
@@ -115,11 +121,38 @@ def merge_team_tables(tables: dict[str, list[dict]], side: str | None = None) ->
     return merged
 
 
+def make_dota_sender(gap_ms: float = 20.0):
+    """Sender for the hands (rung 0): attaches to the running Dota 2 window and sends each burst
+    through one X11 handle. Off unless MIRX_DOTA_LOCAL_LOBBY=1 (the Dota target flag). Raises
+    RuntimeError when the flag is off or the window is not there; the hands record the reason."""
+    state: dict = {"target": None, "tried": 0.0}
+
+    def send(events: list[dict]) -> int:
+        import os
+        import time as _t
+        if os.environ.get("MIRX_DOTA_LOCAL_LOBBY") != "1":
+            raise RuntimeError("Dota target flag off (MIRX_DOTA_LOCAL_LOBBY=1)")
+        t = state["target"]
+        if t is None or _t.time() - state["tried"] > 5.0:
+            state["tried"] = _t.time()
+            from mirx.agents import linux_dota as ld
+            w = ld.find_dota_window()
+            if w is None:
+                raise RuntimeError("Dota 2 window not found")
+            t = ld.DotaTarget(xid=w["xid"], pid=w["pid"], x=w["x"], y=w["y"], w=w["w"], h=w["h"],
+                              wm_class=str(w.get("wm_class") or ""))
+            state["target"] = t
+        return t.burst(events, gap_ms=gap_ms)
+
+    return send
+
+
 class LiveMatch:
     """The live match: samples, deaths, cards, alerts and the item tip. `router` may be None (no reviews)."""
 
     def __init__(self, router=None, led=None, root: str | Path | None = None, memory=None,
-                 watcher: Watcher | None = None, reviewer=None):
+                 watcher: Watcher | None = None, reviewer=None, hands_sender=None,
+                 hands_bindings_path: str | Path | None = None, skill_order=None, build_parts=None):
         self.router, self.led = router, led
         self.root = Path(root) if root else ROOT / "runs" / "dota"
         self.memory = memory
@@ -137,6 +170,8 @@ class LiveMatch:
         self.team_at: float | None = None
         self._team_tables: dict[str, list[dict]] = {}   # poster team -> rows it posted
         self.towers: list[dict] = []                    # real tower landmarks sent by the bot script
+        self.creeps: dict | None = None                 # newest creep feed post (rung 0 hands)
+        self.creeps_at: float | None = None
         self._last_post: dict | None = None
         self.deaths: list[dict] = []          # cards, newest first
         self.alerts: list[dict] = []          # newest first, max 10
@@ -158,6 +193,15 @@ class LiveMatch:
         self._review_worker: threading.Thread | None = None
         self.tracebacks: list[str] = []
         self._first_post_saved = False
+        # rung 0 fast hands: decisions in hands.py, newest post wins, own thread, never blocks on_post
+        self.hands = Hands(mode=MODE_OFF, bindings=load_bindings(hands_bindings_path),
+                           skill_order=skill_order, build_parts=build_parts)
+        self.hands_sender = hands_sender
+        self._hands_q: "queue.Queue[tuple]" = queue.Queue(maxsize=1)
+        self._hands_actions: list[dict] = []
+        self._hands_pending: list[dict] = []
+        self._hands_skipped = 0
+        self._hands_thread: threading.Thread | None = None
 
     # ---------- feeds ----------
 
@@ -168,6 +212,9 @@ class LiveMatch:
         if self._review_worker is None:
             self._review_worker = threading.Thread(target=self._run_reviews, name="dota-death-review", daemon=True)
             self._review_worker.start()
+        if self._hands_thread is None:
+            self._hands_thread = threading.Thread(target=self._run_hands, name="dota-hands", daemon=True)
+            self._hands_thread.start()
         return self
 
     def stop(self) -> None:
@@ -202,6 +249,48 @@ class LiveMatch:
             self.team = merge_team_tables(self._team_tables, side=self.side)
             self.team_at = time.time()
         return {"ok": True, "rows": len(rows or [])}
+
+    def on_creeps(self, body: dict) -> dict:
+        """POST /creeps (rung 0): the human hero's lane creeps within 1500 and his attack stats, sent
+        ten times a second by an allied bot. Unknown fields are dropped; never raises."""
+        if not isinstance(body, dict):
+            return {"ok": False, "creeps": 0}
+        h = body.get("hero") if isinstance(body.get("hero"), dict) else {}
+
+        def _num(d, k):
+            v = d.get(k)
+            return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+        hero = {k: _num(h, k) for k in ("x", "y", "health", "max_health", "attack_damage",
+                                        "attack_range", "attack_point", "seconds_per_attack",
+                                        "projectile_speed")}
+        creeps = []
+        raw = body.get("creeps")
+        if isinstance(raw, list):
+            for c in raw[:24]:
+                if not isinstance(c, dict):
+                    continue
+                side = c.get("side")
+                if side not in ("enemy", "ally"):
+                    continue
+                x, y, hp = _num(c, "x"), _num(c, "y"), _num(c, "health")
+                if x is None or y is None or hp is None:
+                    continue
+                row = {"side": side, "x": x, "y": y, "health": hp,
+                       "max_health": _num(c, "max_health"), "dist": _num(c, "dist"),
+                       "incoming": _num(c, "incoming"), "unit": str(c.get("unit") or "")[:48]}
+                if isinstance(c.get("kill_now"), bool):
+                    row["kill_now"] = c["kill_now"]
+                creeps.append(row)
+        clock = _num(body, "clock")
+        feed = {"clock": clock, "hero": hero, "creeps": creeps}
+        with self.lock:
+            self.creeps = feed
+            self.creeps_at = time.time()
+        return {"ok": True, "creeps": len(creeps)}
+
+    def creeps_fresh(self, max_age_s: float = 0.6) -> bool:
+        return self.creeps_at is not None and (time.time() - self.creeps_at) <= max_age_s
 
     def _fill_own_from_post(self, rows: list[dict], post: dict | None) -> list[dict]:
         """His own row: fill position and health from the game state post when the feed row lacks
@@ -241,6 +330,104 @@ class LiveMatch:
             self._on_post(post)
         except Exception as exc:  # noqa: BLE001 - the receiver must never break
             self.tracebacks.append(f"on_post: {type(exc).__name__}: {exc}")
+        if self.hands.mode != MODE_OFF:
+            self._hands_enqueue(post)
+
+    # ---------- rung 0: fast hands ----------
+
+    def _hands_enqueue(self, post: dict) -> None:
+        """Newest post wins: drop an older waiting one instead of queueing behind it. Never blocks."""
+        item = (post, time.time())
+        try:
+            self._hands_q.put_nowait(item)
+        except queue.Full:
+            try:
+                self._hands_q.get_nowait()
+            except queue.Empty:
+                pass
+            try:
+                self._hands_q.put_nowait(item)
+            except queue.Full:
+                pass
+
+    def set_hands_mode(self, mode: str) -> str | None:
+        if not self.hands.set_mode(mode):
+            return None
+        if mode == MODE_OFF:
+            while True:
+                try:
+                    self._hands_q.get_nowait()
+                except queue.Empty:
+                    break
+        return self.hands.mode
+
+    def _run_hands(self) -> None:
+        while not self._stop.is_set():
+            try:
+                post, arrived_at = self._hands_q.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            try:
+                self._hands_step(post, arrived_at)
+            except Exception as exc:  # noqa: BLE001 - the hands never break the receiver
+                self.tracebacks.append(f"hands: {type(exc).__name__}: {exc}")
+
+    def _hands_step(self, post: dict, arrived_at: float) -> None:
+        # S-04 rule 4: nothing is sent unless the team feed from our own bot script is fresh
+        fresh_team = self._feed_fresh()
+        feed = self.creeps if self.creeps_fresh() else None
+        with self.lock:
+            if self._hands_pending:
+                levels = ability_levels(post)
+                items = item_names(post)
+                now = time.time()
+                for p in list(self._hands_pending):
+                    seen = False
+                    if p["kind"] == "buy" and p.get("item") in items:
+                        seen = True
+                    elif p["kind"] == "skill" and levels.get(p.get("ability"), 0) > p.get("before", 0):
+                        seen = True
+                    if seen:
+                        p["action"]["ms_to_seen"] = int((now - p["sent_at"]) * 1000)
+                        self._hands_pending.remove(p)
+        if not fresh_team:
+            self._hands_skipped += 1
+            return
+        actions = self.hands.step(post, feed)
+        if not actions:
+            return
+        for a in actions:
+            rec = {"kind": a.get("kind"), "trigger_clock": ((post.get("map") or {}).get("clock_time")),
+                   "at": round(time.time(), 3), "sent": False}
+            if a.get("kind") == "buy":
+                rec.update({"item": a.get("item"), "reason": "buy path not built yet (0b)"})
+            elif a.get("kind") == "world":
+                rec.update({"wx": a.get("wx"), "wy": a.get("wy"), "reason": "no screen calibration yet"})
+            else:
+                events = ([{"keys": a["keys"]}] if a.get("kind") == "combo"
+                          else [{"key": a.get("key")}])
+                if self.hands_sender is not None:
+                    try:
+                        n = self.hands_sender(events)
+                        rec["sent"] = bool(n)
+                        rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
+                    except Exception as exc:  # noqa: BLE001
+                        rec["reason"] = f"{type(exc).__name__}: {exc}"
+                else:
+                    rec["reason"] = "no sender attached"
+                if rec.get("sent"):
+                    if a.get("kind") == "combo" and a.get("ability"):
+                        self._hands_pending.append({
+                            "kind": "skill", "ability": canonical_ability(a["ability"]),
+                            "before": ability_levels(post).get(canonical_ability(a["ability"]), 0),
+                            "sent_at": time.time(), "action": rec})
+            self._hands_actions.append(rec)
+            self._hands_actions = self._hands_actions[-10:]
+
+    def hands_status(self) -> dict:
+        with self.lock:
+            return {"mode": self.hands.mode, "actions": list(self._hands_actions),
+                    "feed_fresh": self._feed_fresh(), "skipped_not_fresh": self._hands_skipped}
 
     def _save_first_post(self, post: dict) -> None:
         """P7 point 9: keep the first post seen (personal fields and any auth section removed) in
@@ -348,6 +535,8 @@ class LiveMatch:
         self._last_tip = None
         self._team_tables = {}
         self.towers = []
+        self.creeps = None
+        self.creeps_at = None
         self.item_tips = []
         if self.memory is not None:
             try:
@@ -587,6 +776,10 @@ class LiveMatch:
             return {"match": self.match_id, "samples": len(self.samples), "hero": self.hero, "side": self.side,
                     "deaths": list(self.deaths), "alerts": list(self.alerts), "item_tip": self.item_tip,
                     "item_tips": list(self.item_tips),
+                    "creeps": self.creeps,
+                    "creeps_age_s": (None if self.creeps_at is None
+                                     else round(time.time() - self.creeps_at, 2)),
+                    "hands": self.hands_status(),
                     "pending_deaths": list(self.pending), "tracebacks": list(self.tracebacks[-5:])}
 
     def deaths_html_path(self) -> Path | None:

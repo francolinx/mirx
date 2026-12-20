@@ -26,11 +26,17 @@
 
 local BRIDGE_URL = "http://127.0.0.1:8780/intent"
 local TEAM_URL = "http://127.0.0.1:8780/team"
+local CREEPS_URL = "http://127.0.0.1:8780/creeps"
 local BRIDGE_HOST = ":8780"               -- CreateHTTPRequest form: localhost, colon + port
 -- Same value as BOT_TOKEN in .env. Sent in the X-Bot-Token header and in the body.
 local BRIDGE_TOKEN = "mirx-bot"
 local INTERVAL = 5.0                      -- seconds of game clock between strategy calls
 local TEAM_INTERVAL = 1.0                 -- S-P2: seconds of game clock between team feed posts
+local CREEPS_INTERVAL = 0.1               -- rung 0: seconds of game clock between creep feed posts (10 a second)
+local CREEPS_TIMEOUT = 1.0                -- game seconds before an unanswered creep post is abandoned
+local CREEPS_RANGE = 1500                 -- creeps kept: within this distance of the human hero
+local CREEPS_MAX = 12                     -- at most this many creeps a post (nearest first)
+local ATTACK_INTERVAL = 1.0               -- hero attack stats refreshed once a second
 local TIMEOUT = 3.0                       -- game seconds before an unanswered request is abandoned
 local CHAT_INTERVAL = 20.0                -- at most one team chat line every 20 s of game clock
 local VALID = { push_lane = true, defend = true, farm = true, group = true, retreat = true, attempt_objective = true }
@@ -50,6 +56,13 @@ local team_sent_at = 0
 local team_req_id = 0
 local last_team_call = -1000
 local enemy_memory = {}                   -- player_id -> {x, y, unseen_since}
+local creeps_enabled = true
+local creeps_in_flight = false
+local creeps_sent_at = 0
+local creeps_req_id = 0
+local last_creeps_call = -1000
+local attack_cache = nil
+local attack_cached_at = -1000
 local desire_calls = {}                   -- desire function name -> calls (diagnostics in the state)
 local diag = {}                           -- last values from team_desires (diagnostics in the state)
 
@@ -435,6 +448,20 @@ local function build_team_rows(now)
                         local x, y, uname = add_unit_stats(parts, unit, true)
                         unit_name = uname
                         parts[#parts + 1] = '"visible":true'
+                        -- scout (0e): the items a visible enemy hero holds
+                        local eitems = {}
+                        for slot = 0, 5 do
+                            local it = safe(function() return unit:GetItemInSlot(slot) end, nil)
+                            if it ~= nil then
+                                local iname = safe(function() return it:GetName() end, nil)
+                                if type(iname) == "string" and iname ~= "" then
+                                    eitems[#eitems + 1] = '"' .. json_escape(iname) .. '"'
+                                end
+                            end
+                        end
+                        if #eitems > 0 then
+                            parts[#parts + 1] = '"items":[' .. table.concat(eitems, ",") .. ']'
+                        end
                         if mem ~= nil and mem.unseen_since ~= nil then
                             parts[#parts + 1] = '"last_seen_s":' ..
                                 string.format("%.1f", math.max(0, now - mem.unseen_since))
@@ -572,23 +599,27 @@ end
 
 -- Rate-limited error line: one [Mirx] console line per error (at most one every 10 s of game
 -- clock); a later success prints one line so the console shows the feed is healthy again.
-local last_error = nil
-local last_error_at = -1000
+local last_error = {}
+local last_error_at = {}
 local ERROR_INTERVAL = 10.0
 
 local function report_error(label, err, now)
     local msg = tostring(err)
-    if last_error ~= msg or now - last_error_at >= ERROR_INTERVAL then
+    if last_error[label] ~= msg or now - (last_error_at[label] or -1000) >= ERROR_INTERVAL then
         console("[Mirx] " .. label .. " error: " .. msg)
     end
-    last_error = msg
-    last_error_at = now
+    last_error[label] = msg
+    last_error_at[label] = now
 end
 
 local function report_ok(now)
-    if last_error ~= nil then
+    local had = false
+    for k in pairs(last_error) do
+        last_error[k] = nil
+        had = true
+    end
+    if had then
         console("[Mirx] team feed ok again")
-        last_error = nil
     end
 end
 
@@ -625,6 +656,165 @@ local function team_feed_step(now)
     end
 end
 
+-- Rung 0 (fast hands): the creep feed. Ten times a second while the human hero is alive, an
+-- allied bot sends the lane creeps within CREEPS_RANGE of that hero (side, position, health,
+-- max health, kill_now from the game's own armour math) and, once a second, the hero's attack
+-- stats. Each call is inside pcall; a failure in this stream never stops the other two.
+local function find_human_hero()
+    local my_team = safe(function() return GetTeam() end, nil)
+    local players = safe(function() return GetTeamPlayers(my_team) end, nil)
+    if type(players) ~= "table" then return nil end
+    for i = 1, #players do
+        local pid = players[i]
+        local is_bot = safe(function() return IsPlayerBot(pid) end, nil)
+        if is_bot == false then
+            local unit = safe(function() return GetTeamMember(i) end, nil)
+            if unit ~= nil then return unit end
+        end
+    end
+    return nil
+end
+
+local function hero_attack_stats(his, now)
+    if attack_cache ~= nil and now - attack_cached_at < ATTACK_INTERVAL then
+        return attack_cache
+    end
+    attack_cached_at = now
+    local s = {}
+    s.damage = tonumber(safe(function() return his:GetAttackDamage() end, nil))
+    s.range = tonumber(safe(function() return his:GetAttackRange() end, nil))
+    s.point = tonumber(safe(function() return his:GetAttackPoint() end, nil))
+    s.spa = tonumber(safe(function() return his:GetSecondsPerAttack() end, nil))
+    s.proj = tonumber(safe(function() return his:GetAttackProjectileSpeed() end, nil))
+    attack_cache = s
+    return s
+end
+
+local function collect_creeps(hx, hy, damage, dtype)
+    local out = {}
+    local lists = {
+        {"enemy", safe(function() return rawget(_G, "UNIT_LIST_ENEMY_CREEPS") end, nil)},
+        {"ally", safe(function() return rawget(_G, "UNIT_LIST_ALLIED_CREEPS") end, nil)},
+    }
+    for _, spec in ipairs(lists) do
+        local side, kind = spec[1], spec[2]
+        if kind ~= nil then
+            local units = safe(function() return GetUnitList(kind) end, nil)
+            if type(units) == "table" then
+                for _, u in ipairs(units) do
+                    local ent = safe(function()
+                        local x, y = vec_xy(safe(function() return u:GetLocation() end, nil))
+                        if x == nil or y == nil then return nil end
+                        local dx, dy = x - hx, y - hy
+                        local dist = math.sqrt(dx * dx + dy * dy)
+                        if dist > CREEPS_RANGE then return nil end
+                        local hp = tonumber(safe(function() return u:GetHealth() end, nil))
+                        if hp == nil then return nil end
+                        local mhp = tonumber(safe(function() return u:GetMaxHealth() end, nil))
+                        local parts = {
+                            '"side":"' .. side .. '"',
+                            string.format('"x":%d,"y":%d,"dist":%d', math.floor(x + 0.5),
+                                          math.floor(y + 0.5), math.floor(dist)),
+                            string.format('"health":%d', math.floor(hp)),
+                        }
+                        if mhp ~= nil then
+                            parts[#parts + 1] = string.format('"max_health":%d', math.floor(mhp))
+                        end
+                        local name = safe(function() return u:GetUnitName() end, nil)
+                        if type(name) == "string" and name ~= "" then
+                            parts[#parts + 1] = '"unit":"' .. json_escape(name) .. '"'
+                        end
+                        if damage ~= nil and dtype ~= nil then
+                            local inc = tonumber(safe(function()
+                                return u:GetActualIncomingDamage(damage, dtype)
+                            end, nil))
+                            if inc ~= nil then
+                                parts[#parts + 1] = '"kill_now":' .. ((inc >= hp) and "true" or "false")
+                                parts[#parts + 1] = string.format('"incoming":%d', math.floor(inc))
+                            end
+                        end
+                        return {dist = dist, json = "{" .. table.concat(parts, ",") .. "}"}
+                    end, nil)
+                    if ent ~= nil then out[#out + 1] = ent end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    local js = {}
+    for i = 1, math.min(#out, CREEPS_MAX) do js[#js + 1] = out[i].json end
+    return js
+end
+
+local function num_field(v)
+    if v == nil then return "null" end
+    if v == math.floor(v) then return string.format("%d", v) end
+    return string.format("%.3f", v)
+end
+
+local function build_creeps_body(now)
+    local his = find_human_hero()
+    if his == nil then return nil end
+    local alive = safe(function() return his:IsAlive() end, true)
+    if alive == false then return nil end
+    local hx, hy = vec_xy(safe(function() return his:GetLocation() end, nil))
+    if hx == nil or hy == nil then return nil end
+    local stats = hero_attack_stats(his, now)
+    local dtype = safe(function() return rawget(_G, "DAMAGE_TYPE_PHYSICAL") end, nil)
+    local hhp = tonumber(safe(function() return his:GetHealth() end, nil))
+    local hmhp = tonumber(safe(function() return his:GetMaxHealth() end, nil))
+    local creeps = collect_creeps(hx, hy, stats.damage, dtype)
+    local hero = {
+        string.format('"x":%d,"y":%d', math.floor(hx + 0.5), math.floor(hy + 0.5)),
+        '"health":' .. num_field(hhp), '"max_health":' .. num_field(hmhp),
+        '"attack_damage":' .. num_field(stats.damage), '"attack_range":' .. num_field(stats.range),
+        '"attack_point":' .. num_field(stats.point), '"seconds_per_attack":' .. num_field(stats.spa),
+        '"projectile_speed":' .. num_field(stats.proj),
+    }
+    return '{"kind":"creeps","token":"' .. json_escape(BRIDGE_TOKEN) .. '","clock":' ..
+        string.format("%.2f", now) .. ',"hero":{' .. table.concat(hero, ",") ..
+        '},"creeps":[' .. table.concat(creeps, ",") .. ']}'
+end
+
+local function on_creeps_response(my_id, result)
+    if my_id ~= creeps_req_id then return end
+    creeps_in_flight = false
+    if type(result) == "table" and result.StatusCode ~= nil and tonumber(result.StatusCode) ~= 200 then
+        console("[Mirx] creep feed reply status " .. tostring(result.StatusCode))
+    end
+end
+
+local function send_creeps(now)
+    local req = make_request(CREEPS_URL)
+    if req == nil then return false end
+    local body = build_creeps_body(now)
+    if body == nil then return false end
+    creeps_req_id = creeps_req_id + 1
+    local my_id = creeps_req_id
+    local ok = pcall(function()
+        req:SetHTTPRequestHeaderValue("Content-Type", "application/json")
+        req:SetHTTPRequestHeaderValue("X-Bot-Token", BRIDGE_TOKEN)
+        req:SetHTTPRequestRawPostBody("application/json", body)
+        req:Send(function(result) on_creeps_response(my_id, result) end)
+    end)
+    return ok
+end
+
+local function creep_feed_step(now)
+    if not creeps_enabled then return end
+    if creeps_in_flight and now - creeps_sent_at >= CREEPS_TIMEOUT then
+        creeps_in_flight = false
+        creeps_req_id = creeps_req_id + 1
+    end
+    if not creeps_in_flight and now - last_creeps_call >= CREEPS_INTERVAL then
+        last_creeps_call = now
+        if send_creeps(now) then
+            creeps_in_flight = true
+            creeps_sent_at = now
+        end
+    end
+end
+
 -- Call from the bot's think/desire functions (team_desires.lua calls it). Never blocks and never
 -- raises: each request stream runs in its own pcall, so a failure in the team feed can never stop
 -- the intent requests (or the game's bot script) and the other way round.
@@ -639,7 +829,12 @@ function M.Think()
     if not ok_t then
         team_in_flight = false                   -- try again next tick
         report_error("team feed", err_t, now)
-    elseif ok_i then
+    end
+    local ok_c, err_c = pcall(creep_feed_step, now)
+    if not ok_c then
+        creeps_in_flight = false
+        report_error("creep feed", err_c, now)
+    elseif ok_t and ok_i then
         report_ok(now)
     end
     return last_intent
@@ -648,6 +843,11 @@ end
 -- Switch the team feed off or on (tests and debugging); it is on by default.
 function M.SetTeamFeed(enabled)
     team_feed_enabled = enabled and true or false
+end
+
+-- Switch the creep feed off or on (tests and debugging); it is on by default.
+function M.SetCreepFeed(enabled)
+    creeps_enabled = enabled and true or false
 end
 
 -- Current intent without asking the bridge (for other bot code that wants to read it).

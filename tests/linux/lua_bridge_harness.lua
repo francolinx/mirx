@@ -87,6 +87,12 @@ local function make_hero_unit(pid, opts)
         GetLevel = function() return opts.level or 3 end,
         GetNetWorth = function() return opts.net_worth or 1500 end,
         IsAlive = function() return opts.alive ~= false end,
+        GetAttackDamage = function() return opts.damage or 60 end,
+        GetAttackRange = function() return opts.range or 500 end,
+        GetAttackPoint = function() return opts.point or 0.3 end,
+        GetSecondsPerAttack = function() return opts.spa or 1.5 end,
+        GetAttackProjectileSpeed = function() return opts.proj or 1150 end,
+        GetActualIncomingDamage = function(self, dmg, dtype) return opts.incoming or dmg end,
     }
 end
 GetTeamMember = function(n)
@@ -99,14 +105,37 @@ IsPlayerBot = function(pid) return pid ~= 3 end
 GetSelectedHeroName = function(pid) if pid == 3 then return "" end return HERO_BY_ID[pid] or "" end
 GetHeroDeaths = function(pid) return pid % 3 end
 GetHeroAssists = function(pid) return pid % 2 end
+local creep_units_enemy = {}
+local creep_units_ally = {}
+local creep_list_throws = false
 GetUnitList = function(kind)
     local out = {}
+    if creep_list_throws and (kind == UNIT_LIST_ENEMY_CREEPS or kind == UNIT_LIST_ALLIED_CREEPS) then
+        error("forced creep list failure", 0)
+    end
     if kind == UNIT_LIST_ENEMY_HEROES then
         for _, u in pairs(enemy_units) do out[#out + 1] = u end
+    elseif kind == UNIT_LIST_ENEMY_CREEPS then
+        for _, u in ipairs(creep_units_enemy) do out[#out + 1] = u end
+    elseif kind == UNIT_LIST_ALLIED_CREEPS then
+        for _, u in ipairs(creep_units_ally) do out[#out + 1] = u end
     end
     return out
 end
 UNIT_LIST_ENEMY_HEROES = 64
+UNIT_LIST_ENEMY_CREEPS = 9
+UNIT_LIST_ALLIED_CREEPS = 3
+DAMAGE_TYPE_PHYSICAL = 1
+local function make_creep(x, y, hp, opts)
+    opts = opts or {}
+    return {
+        GetLocation = function() return { x = x, y = y } end,
+        GetHealth = function() return hp end,
+        GetMaxHealth = function() return opts.max_hp or 550 end,
+        GetUnitName = function() return opts.name or "npc_dota_creep_badguys_melee" end,
+        GetActualIncomingDamage = function(self, dmg, dtype) return opts.incoming or dmg end,
+    }
+end
 GetHeroLastSeenInfo = function(pid)
     local e = last_seen[pid]
     if e then
@@ -203,6 +232,7 @@ end
 dofile(dir .. "/team_desires.lua")
 local Mirx = require(GetScriptDirectory() .. "/strategy_bridge")
 Mirx.SetTeamFeed(false)                   -- old sections 1-17 test the intent stream only
+Mirx.SetCreepFeed(false)                  -- rung 0 creep feed is tested in section 18e only
 
 local function eq(a, b, what)
     if a ~= b then error(string.format("%s: got %s, want %s", what, tostring(a), tostring(b))) end
@@ -427,6 +457,7 @@ now = 311
 fire_oldest(table_result("farm", 13))
 DotaTime, GameTime, RealTime = nil, nil, nil
 local fresh_bridge = loadfile(dir .. "/strategy_bridge.lua")()
+fresh_bridge.SetCreepFeed(false)          -- section 14 tests the intent clock only
 fresh_bridge.Think()
 has(requests[#requests].body, '"clock":0', "no clock -> 0")
 DotaTime, GameTime, RealTime = real_dota, real_game, real_real
@@ -810,6 +841,93 @@ local r3 = tr3[#tr3]
 has(r3.body, '"rows":[', "team body still sent when GetTower throws")
 has(r3.body, '"towers":[', "cached towers kept when GetTower throws")
 tower_throws = false
+
+-- 18e. Rung 0: the creep feed, ten a second, creeps within 1500 of the human hero (pid 3,
+-- GetTeamMember(2) at (20,40)), kill_now from the game's own armour math, 12 at most.
+local function creep_requests()
+    local out = {}
+    for _, r in ipairs(requests) do
+        if r.url == "http://127.0.0.1:8780/creeps" then out[#out + 1] = r end
+    end
+    return out
+end
+creep_units_enemy = {
+    make_creep(300, 40, 40),                                  -- 280 away, dies to one 60 hit
+    make_creep(600, 40, 200),                                 -- 580 away, survives one hit
+    make_creep(5000, 5000, 10),                               -- far outside 1500: left out
+}
+creep_units_ally = { make_creep(-200, 40, 300) }
+Mirx.SetCreepFeed(true)
+clear_pending()
+now = 200200.0
+UpdateFarmLaneDesires()
+local cr = creep_requests()
+eq(#cr, 1, "one creep request sent")
+local c1 = cr[#cr]
+eq(c1.headers["X-Bot-Token"], "mirx-bot", "creep token header")
+has(c1.body, '"kind":"creeps"', "creep body kind")
+has(c1.body, '"clock":200200.00', "creep clock")
+has(c1.body, '"hero":{"x":20,"y":40,"health":200,"max_health":700', "hero position and health")
+has(c1.body, '"attack_damage":60', "hero attack damage")
+has(c1.body, '"attack_range":500', "hero attack range")
+has(c1.body, '"attack_point":0.3', "hero attack point")
+has(c1.body, '"seconds_per_attack":1.5', "hero seconds per attack")
+has(c1.body, '"projectile_speed":1150', "hero projectile speed")
+has(c1.body, '{"side":"enemy","x":300,"y":40,"dist":280,"health":40,"max_health":550,"unit":"npc_dota_creep_badguys_melee","kill_now":true,"incoming":60}', "enemy creep kill_now true")
+has(c1.body, '"x":600,"y":40,"dist":580,"health":200,"max_health":550', "second enemy creep")
+has(c1.body, '"kill_now":false,"incoming":60', "enemy creep that survives one hit")
+has(c1.body, '{"side":"ally","x":-200,"y":40,"dist":220,"health":300', "ally creep")
+has(c1.body, '"dist":220', "nearest creep first")
+local _, ncreep = string.gsub(c1.body, '"side":"', "")
+eq(ncreep, 3, "far creep left out, three kept")
+-- ten a second: 0.05 s later no new request; 0.11 s later one
+now = 200200.05
+UpdateFarmLaneDesires()
+eq(#creep_requests(), 1, "no creep request inside 0.1 s")
+-- the first reply lands; 0.12 s after the first post the next one goes out
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+now = 200200.12
+UpdateFarmLaneDesires()
+eq(#creep_requests(), 2, "next creep request after 0.1 s")
+-- 12 at most: 20 creeps in reach
+local many = {}
+for i = 1, 20 do many[#many + 1] = make_creep(100 + i * 10, 40, 100) end
+creep_units_enemy = many
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+now = 200200.30
+UpdateFarmLaneDesires()
+local cr2 = creep_requests()
+local _, nmany = string.gsub(cr2[#cr2].body, '"side":"', "")
+eq(nmany, 12, "at most 12 creeps in a post")
+-- a throwing GetUnitList for creeps never breaks Think: intent and team streams still work
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+creep_list_throws = true
+now = 200200.50
+UpdateFarmLaneDesires()
+creep_list_throws = false
+local cr3 = creep_requests()
+has(cr3[#cr3].body, '"creeps":[]', "a throwing creep list sends an empty creep list, never breaks Think")
+eq(count_logs("[Mirx] creep feed error:"), 0, "a guarded creep getter prints no error line")
+creep_units_enemy = {}
+creep_units_ally = {}
+for _, r in ipairs(pending) do
+    if r.url == "http://127.0.0.1:8780/creeps" and r.cb then r.cb({ StatusCode = 200, Body = '{"ok":true}' }) end
+end
+pending = {}
+Mirx.SetCreepFeed(false)
 
 -- 19. Timing: one Think with the team feed on vs off (stub getters, callback each step)
 team, bot_id = 2, 2

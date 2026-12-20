@@ -1,0 +1,255 @@
+"""Rung 0 fast hands: the decisions, with no input code in it.
+
+In: the newest game-state post, the team table, the creep feed from our bot script, the plan
+(skill order, build parts, intent) and the mode ("off" | "assist" | "full").
+Out: a list of actions, each a plain dict:
+    {"kind": "key", "key": "q"}
+    {"kind": "combo", "keys": ["ctrl", "q"]}
+    {"kind": "world", "wx": <map x>, "wy": <map y>, "button": 3}     move order on the map
+    {"kind": "buy", "item": "item_boots", "name": "Boots of Speed"}
+No model call and no picture sits between a trigger and its action. Input (X11, calibration,
+the hands thread) lives in live.py and agents/linux_dota.py, not here.
+
+Rules (docs/fleet/planner/TO_SPARK.md, S-04 and S-05):
+- The hands act only while the team feed from our own bot script is fresh (checked in live.py).
+- Skills (0a): the trigger is the hero's level rising; one point per level; Morphling's paired
+  abilities morph_agi/morph_str share one level and are counted once.
+- Items (0b): the next part of the build order he does not own, when gold covers its price.
+- Lane (0c): last hit an enemy creep the game says dies to one hit (kill_now) inside reach;
+  step back when hurt; otherwise stand behind our wave. Never stand under an enemy tower.
+- Never repeat an order just to raise a count.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+MODE_OFF, MODE_ASSIST, MODE_FULL = "off", "assist", "full"
+MODES = (MODE_OFF, MODE_ASSIST, MODE_FULL)
+
+LOW_HP = 0.35                 # pull back under this health fraction
+HIGH_HP = 0.70                # go back in above this one
+REACH_MARGIN = 150            # a creep is in reach inside attack_range + this
+STEP_BACK = 550               # how far behind himself he steps out
+ATTACK_COOLDOWN = 0.85        # seconds between two attack clicks (at most)
+PAIR = {"morphling_morph_agi": "morphling_morph", "morphling_morph_str": "morphling_morph"}
+FOUNTAIN = {"radiant": (-7104.0, -6088.0), "dire": (7104.0, 6088.0)}
+
+
+def canonical_ability(name: str | None) -> str:
+    n = str(name or "")
+    return PAIR.get(n, n)
+
+
+def ability_levels(post: dict) -> dict[str, int]:
+    """Ability name (pairs merged) -> level from the post's abilities block."""
+    out: dict[str, int] = {}
+    for a in (post.get("abilities") or {}).values():
+        if not isinstance(a, dict):
+            continue
+        name = canonical_ability(a.get("name"))
+        if not name:
+            continue
+        try:
+            lvl = int(a.get("level") or 0)
+        except (TypeError, ValueError):
+            lvl = 0
+        if lvl > out.get(name, 0):
+            out[name] = lvl
+    return out
+
+
+def item_names(post: dict) -> set[str]:
+    out = set()
+    for v in (post.get("items") or {}).values():
+        if isinstance(v, dict) and v.get("name") and v.get("name") not in ("empty", "item_none"):
+            out.add(str(v["name"]))
+    return out
+
+
+def skill_actions(post: dict, skill_order: list[str], bindings: dict, owed: int) -> tuple[list[dict], int]:
+    """Spend owed skill points along skill_order. Returns (actions, still_owed)."""
+    if owed <= 0 or not skill_order:
+        return [], owed
+    levels = ability_levels(post)
+    keys = bindings.get("ability_keys") or {}          # canonical ability name -> key
+    learn = bindings.get("learn_ability")              # e.g. "ctrl+alt+space", or None
+    ctrl = bindings.get("ctrl_key") or "ctrl"
+    # how many entries of the order are already leveled
+    have = {k: v for k, v in levels.items() if v > 0}
+    spent_entries = 0
+    remaining: list[str] = []
+    for entry in skill_order:
+        c = canonical_ability(entry)
+        if have.get(c, 0) > 0:
+            have[c] -= 1
+            spent_entries += 1
+        else:
+            remaining.append(c)
+    actions: list[dict] = []
+    for name in remaining:
+        if owed <= 0:
+            break
+        key = keys.get(name)
+        if not key:
+            break                                     # bindings not learned yet: do not guess
+        if learn:
+            actions.append({"kind": "key", "key": learn})
+            actions.append({"kind": "key", "key": key, "ability": name})
+        else:
+            actions.append({"kind": "combo", "keys": [ctrl, key], "ability": name})
+        owed -= 1
+    return actions, owed
+
+
+def buy_action(post: dict, build_parts: list[dict]) -> dict | None:
+    """0b: the next part of the build order he does not own, when the gold covers it.
+    build_parts: [{"item": "item_boots", "name": "Boots of Speed", "cost": 500}, ...] in order."""
+    owned = item_names(post)
+    gold = int(((post.get("player") or {}).get("gold")) or 0)
+    for part in build_parts or []:
+        item = part.get("item")
+        if not item or item in owned:
+            continue
+        cost = int(part.get("cost") or 0)
+        if gold >= cost:
+            return {"kind": "buy", "item": item, "name": part.get("name") or item}
+        return None                                   # the next part is not affordable yet
+    return None
+
+
+def _dist(ax: float, ay: float, bx: float, by: float) -> float:
+    return ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
+
+
+def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[dict]:
+    """0c: last hits, stepping in and out, pulling back when hurt. `state` holds last_click_clock."""
+    if not isinstance(feed, dict):
+        return []
+    h = feed.get("hero") or {}
+    hx, hy = h.get("x"), h.get("y")
+    if hx is None or hy is None:
+        return []
+    clock = float(feed.get("clock") or (post.get("map") or {}).get("clock_time") or 0)
+    hhp, hmhp = h.get("health"), h.get("max_health")
+    hp_frac = (hhp / hmhp) if (hhp is not None and hmhp) else 1.0
+    rng = h.get("attack_range") or 500
+    creeps = feed.get("creeps") or []
+    enemies = [c for c in creeps if c.get("side") == "enemy"]
+    fx, fy = FOUNTAIN.get(side, FOUNTAIN["radiant"])
+
+    def away(dist: float) -> dict:
+        dx, dy = fx - hx, fy - hy
+        d = (dx * dx + dy * dy) ** 0.5 or 1.0
+        return {"kind": "world", "wx": hx + dx / d * dist, "wy": hy + dy / d * dist, "button": 3}
+
+    # hurt: pull back toward our base (above HIGH_HP he goes back in through the kill rule)
+    if hp_frac < LOW_HP and state.get("was_low", False) is False:
+        state["was_low"] = True
+        return [away(STEP_BACK)]
+    if hp_frac >= HIGH_HP:
+        state["was_low"] = False
+    if state.get("was_low"):
+        return []
+
+    # last hit: an enemy creep the game says one hit kills, inside reach, off cooldown
+    killable = [c for c in enemies if c.get("kill_now") and
+                _dist(hx, hy, c["x"], c["y"]) <= rng + REACH_MARGIN]
+    if killable:
+        target = min(killable, key=lambda c: c["health"])
+        last = state.get("last_click_clock")
+        if last is not None and clock - last < ATTACK_COOLDOWN:
+            return []
+        state["last_click_clock"] = clock
+        return [{"kind": "world", "wx": target["x"], "wy": target["y"], "button": 1}]
+
+    # nothing to hit: if no enemy creep is within reach, step toward our wave's front (nearest
+    # enemy creep) when it is still ahead of our tower; otherwise hold position
+    if enemies and not state.get("stepped"):
+        nearest = min(enemies, key=lambda c: _dist(hx, hy, c["x"], c["y"]))
+        d = _dist(hx, hy, nearest["x"], nearest["y"])
+        if d > rng + 400:
+            state["stepped"] = True
+            return [{"kind": "world", "wx": nearest["x"], "wy": nearest["y"], "button": 3}]
+    if not enemies:
+        state["stepped"] = False
+    return []
+
+
+def load_bindings(path: str | Path | None) -> dict:
+    """Real key bindings from the controls pass (runs/dota/controls.json). Empty when not learned."""
+    if path is None:
+        return {}
+    p = Path(path)
+    if not p.exists():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+class Hands:
+    """Stateful decisions for one match: mode, owed skill points, the last action. No input code."""
+
+    def __init__(self, mode: str = MODE_OFF, bindings: dict | None = None,
+                 skill_order: list[str] | None = None, build_parts: list[dict] | None = None,
+                 side: str = "radiant"):
+        self.mode = mode if mode in MODES else MODE_OFF
+        self.bindings = dict(bindings or {})
+        self.skill_order = list(skill_order or [])
+        self.build_parts = list(build_parts or [])
+        self.side = side
+        self.last_level: int | None = None
+        self.owed = 0
+        self._skill_wait = 0
+        self.lane_state: dict = {}
+        self.bought: list[str] = []
+
+    def set_mode(self, mode: str) -> bool:
+        if mode not in MODES:
+            return False
+        self.mode = mode
+        return True
+
+    def step(self, post: dict, feed: dict | None) -> list[dict]:
+        """One decision pass on the newest post. Returns actions to send now (possibly empty)."""
+        if self.mode == MODE_OFF or not isinstance(post, dict):
+            return []
+        hero = post.get("hero") or {}
+        if not hero.get("alive", True):
+            return []
+        actions: list[dict] = []
+        # 0a skills: one point per level; points owed = hero level minus the levels the abilities
+        # block already shows along the skill order (paired morph abilities counted once)
+        try:
+            level = int(hero.get("level") or 0)
+        except (TypeError, ValueError):
+            level = 0
+        if level > 0:
+            levels = ability_levels(post)
+            order_c = [canonical_ability(e) for e in self.skill_order]
+            spent = sum(min(levels.get(c, 0), order_c.count(c)) for c in set(order_c)) if order_c else 0
+            target = max(0, level - spent)
+            if self._skill_wait > 0:
+                self._skill_wait -= 1
+            elif target > self.owed:
+                self.owed = target
+            if self.owed > 0:
+                acts, left = skill_actions(post, self.skill_order, self.bindings, self.owed)
+                if acts:
+                    actions.extend(acts)
+                    self.owed = left
+                    self._skill_wait = 3             # let the next few posts show the new levels
+            self.last_level = level
+        # 0b items
+        buy = buy_action(post, self.build_parts)
+        if buy is not None and buy["item"] not in self.bought:
+            self.bought.append(buy["item"])
+            actions.append(buy)
+        # 0c lane (full mode only: assist leaves the mouse to Franco)
+        if self.mode == MODE_FULL:
+            actions.extend(lane_actions(post, feed, self.side, self.lane_state))
+        return actions

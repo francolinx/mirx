@@ -72,6 +72,9 @@ _KEYCODES = {
     "enter": 36, "return": 36, "tab": 23, "esc": 9, "escape": 9, "backspace": 22, "delete": 119,
     "up": 111, "down": 116, "left": 113, "right": 114, "home": 110, "end": 115, "space": 65,
     "`": 49, "grave": 49, "backtick": 49,
+    "ctrl": 37, "control": 37, "shift": 50, "alt": 64,
+    "f1": 67, "f2": 68, "f3": 69, "f4": 70, "f5": 71, "f6": 72,
+    "f7": 73, "f8": 74, "f9": 75, "f10": 76, "f11": 95, "f12": 96,
     **dict(zip("abcdefghijklmnopqrstuvwxyz",
                (38, 56, 54, 40, 26, 41, 42, 43, 31, 44, 45, 46, 58, 57, 32, 33, 24, 27, 39,
                 28, 30, 55, 25, 53, 29, 52))),
@@ -412,6 +415,114 @@ class DotaTarget:
                 x.x11.XFlush(x.dpy)
                 if delay_s:
                     time.sleep(delay_s)
+
+    def pointer_pos(self) -> tuple[int, int] | None:
+        """Current root pointer position (saved before a mouse burst in assist mode)."""
+        try:
+            with _X11() as x:
+                x11 = x.x11
+                x11.XDefaultRootWindow.restype = ctypes.c_ulong
+                x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+                x11.XQueryPointer.argtypes = [ctypes.c_void_p, ctypes.c_ulong,
+                                              ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_ulong),
+                                              ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
+                                              ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
+                                              ctypes.POINTER(ctypes.c_uint)]
+                root = x11.XDefaultRootWindow(x.dpy)
+                r, c = ctypes.c_ulong(), ctypes.c_ulong()
+                rx, ry, wx, wy = (ctypes.c_int(), ctypes.c_int(), ctypes.c_int(), ctypes.c_int())
+                m = ctypes.c_uint()
+                if not x11.XQueryPointer(x.dpy, root, ctypes.byref(r), ctypes.byref(c), ctypes.byref(rx),
+                                         ctypes.byref(ry), ctypes.byref(wx), ctypes.byref(wy), ctypes.byref(m)):
+                    return None
+                return int(rx.value), int(ry.value)
+        except Exception:  # noqa: BLE001
+            return None
+
+    def move_pointer(self, root_x: int, root_y: int) -> None:
+        with _X11() as x:
+            x.xtst.XTestFakeMotionEvent(x.dpy, -1, int(root_x), int(root_y), 0)
+            x.x11.XFlush(x.dpy)
+
+    def burst(self, events: list[dict], gap_ms: float = 20.0, restore_pointer: bool = False) -> int:
+        """Send a list of events through ONE open X11 handle with ONE active-window check at the
+        start (S-04 rules 3 and 4). Events:
+          {"key": "q"}                    one key (shift applied when the character needs it)
+          {"keys": ["ctrl", "q"]}         keys held together, released in reverse
+          {"click": [x, y], "button": 1}  pointer move + button press/release inside the window
+          {"wait_ms": 50}                 pause
+        gap_ms is the gap after each event. Returns the number of events sent."""
+        if not events:
+            return 0
+        if not (0 <= gap_ms <= 2000):
+            raise RuntimeError("refused: gap_ms out of range")
+        self._require_active()
+        saved = self.pointer_pos() if restore_pointer else None
+        gap = float(gap_ms) / 1000.0
+        sent = 0
+        try:
+            with _X11() as x:
+                for ev in events:
+                    if not isinstance(ev, dict):
+                        raise RuntimeError("refused: bad burst event")
+                    if "wait_ms" in ev:
+                        time.sleep(max(0.0, float(ev["wait_ms"]) / 1000.0))
+                        continue
+                    if "keys" in ev:
+                        codes = []
+                        for k in ev["keys"]:
+                            kc = keycode_for(str(k))
+                            if kc is None:
+                                raise RuntimeError(f"refused: unsupported key {k!r} for Dota")
+                            codes.append(kc[0])
+                        for code in codes:
+                            x.xtst.XTestFakeKeyEvent(x.dpy, code, 1, 0)
+                        x.x11.XFlush(x.dpy)
+                        time.sleep(0.03)
+                        for code in reversed(codes):
+                            x.xtst.XTestFakeKeyEvent(x.dpy, code, 0, 0)
+                        x.x11.XFlush(x.dpy)
+                    elif "key" in ev:
+                        kc = keycode_for(str(ev["key"]))
+                        if kc is None:
+                            raise RuntimeError(f"refused: unsupported key {ev['key']!r} for Dota")
+                        code, shift = kc
+                        if shift:
+                            x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 1, 0)
+                        x.xtst.XTestFakeKeyEvent(x.dpy, code, 1, 0)
+                        x.x11.XFlush(x.dpy)
+                        time.sleep(0.03)
+                        x.xtst.XTestFakeKeyEvent(x.dpy, code, 0, 0)
+                        if shift:
+                            x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 0, 0)
+                        x.x11.XFlush(x.dpy)
+                    elif "click" in ev:
+                        cx, cy = int(ev["click"][0]), int(ev["click"][1])
+                        if not (0 <= cx < self.w and 0 <= cy < self.h):
+                            raise RuntimeError(f"refused: ({cx},{cy}) is outside the Dota window ({self.w}x{self.h})")
+                        button = int(ev.get("button", 1))
+                        if button not in (1, 2, 3):
+                            raise RuntimeError("refused: only mouse buttons 1-3 are used in Dota")
+                        x.xtst.XTestFakeMotionEvent(x.dpy, -1, self.x + cx, self.y + cy, 0)
+                        x.x11.XFlush(x.dpy)
+                        time.sleep(0.02)
+                        x.xtst.XTestFakeButtonEvent(x.dpy, button, 1, 0)
+                        x.x11.XFlush(x.dpy)
+                        time.sleep(0.03)
+                        x.xtst.XTestFakeButtonEvent(x.dpy, button, 0, 0)
+                        x.x11.XFlush(x.dpy)
+                    else:
+                        raise RuntimeError("refused: bad burst event")
+                    sent += 1
+                    if gap:
+                        time.sleep(gap)
+        finally:
+            if saved is not None:
+                try:
+                    self.move_pointer(*saved)
+                except Exception:  # noqa: BLE001
+                    pass
+        return sent
 
     def click(self, x: int, y: int, button: int = 1) -> None:
         if not (0 <= x < self.w and 0 <= y < self.h):

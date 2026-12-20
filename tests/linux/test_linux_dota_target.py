@@ -201,3 +201,63 @@ def test_close_detaches_dota_without_killing_it(monkeypatch):
     a._dota = FakeTarget()
     a.close()
     assert a._dota is None and a._procs == []
+
+
+class _FakeX11:
+    """Records XTest calls instead of touching a display."""
+    calls = []
+
+    def __init__(self):
+        self.x11 = SimpleNamespace(XFlush=lambda d: None, XCloseDisplay=lambda d: None)
+        self.xtst = SimpleNamespace(
+            XTestFakeKeyEvent=lambda d, code, down, delay: _FakeX11.calls.append(("key", code, down)),
+            XTestFakeButtonEvent=lambda d, b, down, delay: _FakeX11.calls.append(("button", b, down)),
+            XTestFakeMotionEvent=lambda d, scr, x, y, delay: _FakeX11.calls.append(("move", x, y)))
+        self.dpy = 1
+
+    def close(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+def test_burst_uses_one_handle_and_sends_keys_and_clicks(monkeypatch):
+    _FakeX11.calls = []
+    monkeypatch.setattr(D, "_X11", _FakeX11)
+    t = D.DotaTarget(xid=1, pid=2, x=100, y=50, w=800, h=600)
+    checks = []
+    monkeypatch.setattr(t, "_require_active", lambda: checks.append(1))
+    n = t.burst([{"key": "q"}, {"keys": ["ctrl", "w"]}, {"click": [10, 20], "button": 3}], gap_ms=0)
+    assert n == 3 and len(checks) == 1                   # one active-window check for the whole burst
+    assert ("key", D._KEYCODES["q"], 1) in _FakeX11.calls and ("key", D._KEYCODES["q"], 0) in _FakeX11.calls
+    # combo: ctrl down, w down, w up, ctrl up
+    ctrl, w = D._KEYCODES["ctrl"], D._KEYCODES["w"]
+    i = _FakeX11.calls.index(("key", ctrl, 1))
+    assert _FakeX11.calls[i:i + 4] == [("key", ctrl, 1), ("key", w, 1), ("key", w, 0), ("key", ctrl, 0)]
+    assert ("move", 110, 70) in _FakeX11.calls and ("button", 3, 1) in _FakeX11.calls
+    # refused events never reach X11
+    _FakeX11.calls = []
+    with pytest.raises(RuntimeError, match="outside"):
+        t.burst([{"click": [900, 10]}], gap_ms=0)
+    with pytest.raises(RuntimeError, match="bad burst event"):
+        t.burst([{"nope": 1}], gap_ms=0)
+    with pytest.raises(RuntimeError, match="gap_ms"):
+        t.burst([{"key": "q"}], gap_ms=5000)
+    assert _FakeX11.calls == []
+    # not the active window: nothing is sent
+    def _not_active():
+        raise RuntimeError("refused: the Dota 2 window is not active")
+    monkeypatch.setattr(t, "_require_active", _not_active)
+    with pytest.raises(RuntimeError, match="not active"):
+        t.burst([{"key": "q"}], gap_ms=0)
+    assert _FakeX11.calls == []
+
+
+def test_control_and_function_keys_are_known_and_super_stays_refused():
+    assert D.keycode_for("ctrl") == (D._KEYCODES["ctrl"], False)
+    assert D.keycode_for("f1") and D.keycode_for("f12")
+    assert D.keycode_for("super") is None
