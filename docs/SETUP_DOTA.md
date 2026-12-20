@@ -254,3 +254,8 @@ Dota 2 window (`dota2` process), reads it through the picture lane and sends sin
 text and clicks inside that window only, after confirming the Dota window is active. It still
 refuses to launch Dota 2 or Steam, refuses system chords, and is refused again as soon as the flag
 is off. Never use it for matchmaking, public chats, the store or account screens.
+
+`dota_install.py --apply` also writes `ability_item_usage_generic.lua`: while the strategist or the
+captain picks `group`, each bot walks to the first team member (so the team actually gathers);
+every call is inside `pcall` and it does nothing for any other intent. `strategy_bridge.lua` adds
+`desire_calls` and `diag` fields to the intent state for debugging (`/status` `bot.latest_state`).
