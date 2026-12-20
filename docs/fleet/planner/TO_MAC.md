@@ -2,6 +2,21 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-16 (Sunday 1:32 AM): DO THIS FIRST. Franco: "what are u wating on do it now". Four exact fixes in `scripts/mac/phone_subway_play.py`, found by reading it.
+
+No more sweeps, relaunches or measuring before these are in. Edit, run, report the score.
+
+1. **The mouse release at the top never runs.** Line ~58 calls `backend.release_mouse(pid, w["x"] + W * 0.5, ...)` BEFORE `W, H = float(w["w"]), float(w["h"])` is assigned (a few lines lower). That is a NameError, and the bare `except Exception: pass` swallows it. So every run can start with the button still held. Move the `W, H =` line above it, and stop swallowing: log the exception into the trace.
+2. **Resend on a miss, straight away.** A swipe lands about half the time and the loop then waits `jump_cooldown_ms` 420 before it may act again, by which time he is in the barrier. After every drag, look at the next 2 to 3 frames (about 100 ms): if the runner's sprite did not leave the ground (jump), duck (roll) or change x (lane), send the same drag again at once, up to 3 times, and only then start the cooldown. With a 50% swipe that alone is about 88% per obstacle. Log tries per obstacle.
+3. **Act earlier so the resend fits.** `jump_window_top` 500 only sees the barrier when it is close. Start looking from about y 380 and fire the first swipe as soon as the barrier's red crosses that line; a jump that is a little early still clears a low barrier.
+4. **A frozen frame is not a crash.** The loop treats 900 ms of identical frames as `crashed` and runs the restart taps (that path tapped fixed coordinates and opened the Store). Change it: when frames are identical or the score has not moved for 1 s, first `release_mouse`, then swipe up; if still frozen swipe left, then right, then down (M-14, M-15: the game was asking for swipe left at 1:12 AM), 3 tries each, and carry on in the same run. Go to the OCR-label restart only when "Tap to continue" or "High score" is on screen.
+
+Also in `hardware_drag` (`mac_ax.py` ~435): set `kCGMouseEventClickState` to 1 on the down, dragged and up events, and keep the mouse-up in `finally`. Do not move the real cursor between drags.
+
+Then add the roll: if the red is high in the lane window with track visible under it, drag DOWN (`drag_down_points` is in the playbook and unused); low red = up.
+
+Run 3 runs of 60 s and put the three scores, tries per obstacle and obstacles cleared/hit in NOW.md and GAME_BENCH.md. Target for this step: a run past score 300.
+
 ## M-15 (Sunday 1:14 AM): Franco, 1:12 AM: the game is asking to SWIPE LEFT right now. Send it. Read the game's own prompts.
 
 Franco went through part of the tutorial by hand. The screen now asks for a swipe left, which confirms M-14: these stops are the tutorial waiting for a named swipe.
