@@ -84,14 +84,14 @@ def death_card(title: str, c: dict) -> Image.Image:
     return im
 
 
-def list_card(lines: list[str], hdr_fill) -> Image.Image:
+def list_card(hdr: str, lines: list[str], hdr_fill) -> Image.Image:
     im = Image.new("RGB", (W, H), (18, 20, 28))
     d = ImageDraw.Draw(im)
     d.rectangle((0, 0, W, 140), fill=hdr_fill)
-    d.text((70, 40), str(lines[0]) if lines else "", font=font(52), fill=(255, 255, 255))
+    d.text((70, 40), hdr, font=font(52), fill=(255, 255, 255))
     yy = 190
-    for ln in lines[1:]:
-        yy = wrap(d, "- " + str(ln), 80, yy, font(36), 1760, (235, 235, 235)) + 14
+    for ln in lines:
+        yy = wrap(d, "- " + str(ln), 80, yy, font(34), 1760, (235, 235, 235)) + 12
     return im
 
 
@@ -122,9 +122,7 @@ def main() -> int:
     segs, changed = [], []
     for i, c in enumerate(data["cards"], 1):
         t = by_card.get(i)
-        title, old = title_with_clock(c["title"], t.get("client_clock") if t else None)
-        if old:
-            changed.append(f"card {i}: Minute {old} -> {t['client_clock']}")
+        title = c["title"]  # S-84: every title already carries the client clock; render verbatim
         png = WORK / f"card_{i:02d}.png"
         death_card(title, c).save(png)
         seg = WORK / f"seg_{i:02d}a.mp4"
@@ -136,9 +134,10 @@ def main() -> int:
                 seg = WORK / f"seg_{i:02d}b.mp4"
                 clip_segment(clip, seg)
                 segs.append(seg)
-    for name, fill in (("patterns", (60, 40, 90)), ("closing", (70, 50, 40))):
+    for name, hdr, fill in (("patterns", "Patterns across the deaths", (60, 40, 90)),
+                            ("closing", "Closing", (70, 50, 40))):
         png = WORK / f"{name}.png"
-        list_card(data.get(name) or [], fill).save(png)
+        list_card(hdr, data.get(name) or [], fill).save(png)
         seg = WORK / f"seg_{name}.mp4"
         still_segment(png, per, seg)
         segs.append(seg)
