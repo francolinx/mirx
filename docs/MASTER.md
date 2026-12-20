@@ -140,6 +140,16 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 7. Append one line to the night log below and push this file.
 8. Message Franco only for: something on his account changed; and one morning report at about 12:30 PM (results, numbers with where they came from, what needs his hands). No Docs tools and nothing else that could wait on an approval while he sleeps.
 
+## 8a. Current check protocol (written 3:30 PM Sunday; the scheduled check points here)
+
+1. `cd /home/claude/mirx && git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'`; print the real time, the last commit of `origin/machine/spark` and `origin/machine/mac`, and the commit time of `docs/fleet/status/spark/figures/clip_frames.jpg`. Read a machine's NOW.md (Doing / Stuck / Need) only when it has a new commit.
+2. **Spark.** Silent since 1:03 PM: needs Franco to look at its terminal. If it reports again: the hard gate is the HUD hero name MORPHLING; a clip counts only when clip_frames.jpg (commit newer than 12:45) shows three frames for it: 10 s before (MORPHLING, hp above 0, D = n), the death frame (hp 0 or grey portrait, D = n + 1), 5 s after, with a readable clock. Crop and enlarge the clock, K/D/A and HUD from the sheet and check them yourself; do not take NOW.md's word. Order: 9147008536 (cards 4, 5), clip 1 again (9156417103, death at 14:36), 9156174496, 9147121412, 9146476397. Limits on his account: his History, match pages, Download Replay, Watch Replay, the replay viewer, screen recording. A match, lobby, Play or setting change: stop note at once and SendUserMessage. A click its permission system denies is a blocked step for Franco, never worked around.
+3. **Mac.** iPhone Mirroring is locked (Mac login password: Franco's). After he unlocks: one set of 6, then the lane-planning change of M-46, version table, median against the 20 s bar.
+4. **Laptop.** The live strip runs muted on 42e40ee. Stop only python.exe with mirx_voice.py or mirx.overlay in its command line; never touch Paint windows that are not the strip's own.
+5. Notes go in docs/fleet/planner/TO_SPARK.md (next id S-79) and TO_MAC.md (next id M-47), newest first, real clock in the header; push only `planner`.
+6. Add a line to section 9 only when something changed. No Docs tools; nothing that can wait on an approval.
+7. **Already sent to Franco, do not repeat:** wake-up report 12:30 PM with the master file; correction 12:55 (clips 2 to 5 were Lich and Slark); correction 1:04 (clip 1 cut a minute late, no clip verified); Spark-silent notice 1:49; demo shot list 2:47 (docs/DEMO_SCRIPT.md). Message him only for: a change on his account, the first verified clip, when he writes, and one short reminder at about 5 PM of what needs his hands if he has not written by then (deadline 11:59 PM tonight).
+
 ## 9. Night log
 
 - 6:44 AM: three pre-sleep asks sent to Franco (Spark go-ahead, phone stays put, laptop stays on).
