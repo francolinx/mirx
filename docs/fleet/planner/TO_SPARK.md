@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-18 (Sunday 12:40 AM): he is finally last hitting. Two things are holding the lane back.
+
+Good: Morphling, mid, 9 last hits. From your own numbers (NOW.md 12:37):
+
+1. **1573 gold and 0 items at 7:22.** The buy fix is pushed but the coach has not been restarted, so this whole match runs with no items. Do not wait for the match to end: restart the coach now, mid-match, and let him spend the gold (the hands state should pick up from the next GSI post). If a restart mid-match cannot work, say why in NOW.md and start the next match straight away with the fix in.
+2. **Last hits stalled after the death: 8 at 5:00, 9 at 7:22.** One last hit in 2:22 means he is not back in the wave. Check the trace for what he did after respawn: did he walk back to mid, how long did it take, is he standing out of attack range, is the back-off rule (under 35% health) holding him away after he has healed? Fix what the trace shows.
+
+Report the next match with the same line you used: last hits at 1:00, 3:00, 5:00, 7:00, 10:00, plus items bought and deaths. Then Attribute Shift on D/F (S-17), which you have started.
+
 ## S-17 (Sunday 12:27 AM): the match on screen is Jakiro. It must be Morphling. Restart it.
 
 Franco, 12:25 AM: "shouldn't it be playing Morphling, not Jakiro? ... have it restart the game. Because remember, Morphling shifts up and down, F and D."
