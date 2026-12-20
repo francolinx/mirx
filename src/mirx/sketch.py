@@ -86,6 +86,8 @@ SKETCH_SYSTEM = (
     "every point between x {m} and {xmax} and between y {m} and {ymax}.\n"
     "- Build it from a few big simple shapes with correct proportions first, then add the small features that "
     "make it recognisable. Use 12 to 40 shapes in all.\n"
+    "- Nothing floats: every part touches or overlaps the part it is attached to (a foot overlaps the end of "
+    "its leg or the lower edge of the body, a hand overlaps the end of its arm, a held object overlaps the hand).\n"
     "- Leave the background empty (white) unless the request asks for a scene.\n"
     "- An eye is a Black ellipse with a small White ellipse on top of it. Mouths and creases are curve lines.\n"
     "- Put a note line before each part, for example: note left ear\n"

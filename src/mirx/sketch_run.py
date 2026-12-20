@@ -5,11 +5,33 @@ benchmark) and scripts/mirx_voice.py (the voice strip), so both run exactly the 
 from __future__ import annotations
 
 import json
+import threading
 import time
 from pathlib import Path
 
 from . import sketch
 from .ledger import read as read_ledger
+
+
+PALETTE_FILE = Path(__file__).resolve().parents[2] / "runs" / "paint_palette.json"
+
+
+def _load_palette() -> dict | None:
+    """The toolbar colours read from this machine's Paint on an earlier run (names and colours), if any."""
+    try:
+        data = json.loads(PALETTE_FILE.read_text(encoding="utf-8"))
+        colours = {str(k): tuple(int(c) for c in v) for k, v in data.items()}
+        return colours if len(colours) >= 4 else None
+    except Exception:  # noqa: BLE001 - no cache: the plan waits for the window
+        return None
+
+
+def _save_palette(colours: dict) -> None:
+    try:
+        PALETTE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        PALETTE_FILE.write_text(json.dumps({k: list(v) for k, v in colours.items()}), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000, 600), point_delay: float = 0.002,
@@ -27,6 +49,21 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
     stop = overlay.stop if overlay is not None else None
     say_state = (lambda *a, **k: overlay.state(*a, **k)) if overlay is not None else (lambda *a, **k: None)
     recorder = None
+    early = None
+    known = _load_palette() if plan_text is None else None
+    if known:
+        # this machine's toolbar colours are known from an earlier picture: ask for the plan now, while Paint opens
+        early = {}
+
+        def ask():
+            try:
+                early["plan"] = sketch.plan_sketch(router, what, known, (w, h), task_id=task_id, effort=effort,
+                                                   on_note=lambda n: say_state("Planning", n, "thinking"))
+            except Exception as exc:  # noqa: BLE001 - raised again on the main thread
+                early["error"] = exc
+
+        early["thread"] = threading.Thread(target=ask, name="mirx-sketch-plan", daemon=True)
+        early["thread"].start()
     try:
         canvas_file = out / "canvas.png"
         Image.new("RGB", (w, h), (255, 255, 255)).save(canvas_file)
@@ -39,13 +76,23 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
         result["canvas_on_screen"] = list(info["canvas"])
         result["colours"] = len(colours)
 
-        t_plan = time.time()
-        if plan_text is not None:
+        _save_palette(colours)
+        if early is not None:
+            # the plan was asked for while Paint was opening: bind it to the colours this window really has
+            early["thread"].join()
+            if "error" in early:
+                raise early["error"]
+            plan = sketch.parse_plan("\n".join(early["plan"].lines), colours, (w, h), what)
+            plan.refused = early["plan"].refused
+            result["plan_s"], result["plan_in_parallel"] = early["plan"].seconds, True
+        elif plan_text is not None:
             plan = sketch.parse_plan(plan_text, colours, (w, h), what)
+            result["plan_s"] = 0.0
         else:
+            t_plan = time.time()
             plan = sketch.plan_sketch(router, what, colours, (w, h), task_id=task_id, effort=effort,
                                       on_note=lambda n: say_state("Planning", n, "thinking"))
-        result["plan_s"] = round(time.time() - t_plan, 2)
+            result["plan_s"] = round(time.time() - t_plan, 2)
         (out / "plan.txt").write_text("\n".join(plan.lines) + "\n", encoding="utf-8")
         result.update(shapes=len(plan.shapes), refused_lines=plan.refused[:6])
         led_path = getattr(getattr(router, "ledger", None), "path", None)
