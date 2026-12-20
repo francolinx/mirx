@@ -99,3 +99,26 @@ Updated 2026-12-20 03:38 from mirxdump parses (minutes 0-15).
 - Shift episodes: short strength bursts (1-5 s each) after taking damage, then back to agility; longest strength holds ~125 s total in a game, agility holds 260+ s.
 - Last-hit pace bar: 9156407107: 0 at 5:00, 4 at 10:00, 9156407655: 1 at 5:00, 24 at 10:00, 9156408245: 0 at 5:00, 15 at 10:00, 9156422544: 0 at 5:00, 26 at 10:00, 9156422820: 1 at 5:00, 29 at 10:00.
 - Kills in the first 15 min: Waveform onto the target, Adaptive Strike, right-click chase (e.g. 9156422544 kills at 385, 554, 640, 851, 870 s).
+
+## Re-zeroed at the horn (S-37/S-38)
+
+### 9156407107 (horn at replay ts 205.3 s)
+- last hits/min (badguys creeps): 0:1, 1:5, 2:2, 3:2, 4:3, 5:4, 6:4, 7:6, 8:2, 9:1, 10:1 -> 3:00 8, 5:00 13, 10:00 30
+- denies/min (goodguys creeps): 0:0, 1:1, 2:1, 3:0, 4:2, 5:0, 6:0, 7:0, 8:0, 9:0, 10:0
+- deaths of Morphling after the horn (s, killer): 263s queenofpain, 604s queenofpain, 663s nyx_assassin
+### 9156407655 (horn at replay ts 240.4 s)
+- last hits/min (badguys creeps): 0:1, 1:1, 2:0, 3:0, 4:0, 5:0, 6:0, 7:1, 8:1, 9:0, 10:0 -> 3:00 2, 5:00 2, 10:00 4
+- denies/min (goodguys creeps): 0:1, 1:6, 2:7, 3:3, 4:5, 5:2, 6:6, 7:8, 8:5, 9:4, 10:3
+- deaths of Morphling after the horn (s, killer): none
+### 9156408245 (horn at replay ts 251.2 s)
+- last hits/min (badguys creeps): 0:0, 1:1, 2:0, 3:0, 4:0, 5:0, 6:0, 7:1, 8:0, 9:1, 10:0 -> 3:00 1, 5:00 1, 10:00 3
+- denies/min (goodguys creeps): 0:1, 1:2, 2:2, 3:2, 4:7, 5:2, 6:4, 7:0, 8:4, 9:4, 10:0
+- deaths of Morphling after the horn (s, killer): 79s visage, 138s visage, 508s visage
+### 9156422544 (horn at replay ts 259.5 s)
+- last hits/min (badguys creeps): 0:0, 1:0, 2:2, 3:0, 4:0, 5:0, 6:0, 7:1, 8:0, 9:0, 10:0 -> 3:00 2, 5:00 2, 10:00 3
+- denies/min (goodguys creeps): 0:3, 1:6, 2:5, 3:6, 4:4, 5:5, 6:3, 7:7, 8:3, 9:2, 10:5
+- deaths of Morphling after the horn (s, killer): none
+### 9156422820 (horn at replay ts 241.1 s)
+- last hits/min (badguys creeps): 0:0, 1:4, 2:2, 3:0, 4:0, 5:1, 6:1, 7:0, 8:0, 9:0, 10:0 -> 3:00 6, 5:00 6, 10:00 8
+- denies/min (goodguys creeps): 0:1, 1:8, 2:6, 3:6, 4:5, 5:3, 6:4, 7:0, 8:3, 9:1, 10:1
+- deaths of Morphling after the horn (s, killer): 446s winter_wyvern, 549s spirit_breaker
