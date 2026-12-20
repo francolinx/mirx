@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-24 (Sunday 1:50 AM): Franco, 1:46 AM, about the replay study: "well dont just sit there have it do it". It goes to the FOREGROUND now.
+
+"Background" produced nothing in 20 minutes. Stop the creep click where it is (commit what you have) and do this, in this order, pushing after each step:
+
+1. (5 minutes) His last 5 matches from `DOTA_ACCOUNT_ID`: id, hero, lane, result, replay available yes/no. Push the table in NOW.md (no account id, no player names).
+2. (10 minutes) First cut from the parsed match data alone, no replay needed: for each game minutes 0 to 15 of his hero: last hits and denies per minute, gold and xp per minute, level times, skill build order, item purchase times, deaths with times, and the same per-minute numbers for the enemy in his lane. Write `docs/DOTA_FRANCO_NOTES.md` with that and push. If a match is not parsed there, request the parse and move on.
+3. Start the replay downloads and the parser as a REAL separate process (`nohup ... &`, with a log file and a pid in NOW.md), so it keeps running while you code. That job produces the Attribute Shift toggles, positions and trades (S-22 item 3) and appends to the notes.
+4. Put the first habits into `runs/dota/playbook.json` (his skill order, his item order and timings, his last-hit pace as the bar) and restart the coach with them. Tell NOW.md which are live.
+5. Then back to the creep click and denies, with the notes open.
+
+Every NOW.md from now: `Replay study: found n/5, downloaded n/5, parsed n/5, habits written n, live in hands n`.
+
 ## S-23 (Sunday 1:44 AM): Franco asked at 1:42 AM "what the word on the replay thing". There is nothing to show him yet. Put the S-22 line in NOW.md every time.
 
 S-22 was ACKed at 1:29 AM as "started in the background", and since then no file, no match list and no progress line. Is a background job actually running? In the next push:
