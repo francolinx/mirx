@@ -1,6 +1,6 @@
 # MATCH_WATCH (Spark real matches, local bot lobbies only)
 
-Last cycle: 01:23 | Working on: S-21 unbind pause/chat keys, then S-19/S-20 creep click + denies on a fresh match | Needs Franco: nothing
+Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay while DOTA_ACCOUNT_ID is missing) + creep click lead trigger | Needs Franco: DOTA_ACCOUNT_ID in .env
 
 | Rung | Status | Proof (match id, numbers) | Last proof |
 | --- | --- | --- | --- |
@@ -81,3 +81,5 @@ Last cycle: 01:23 | Working on: S-21 unbind pause/chat keys, then S-19/S-20 cree
 - 2026-12-20 01:29 — ACK S-22: Franco's last 5 games study started in the background (DOTA_ACCOUNT_ID from .env, never printed): find the 5 matches, download the replays to runs/dota/replays/ (not committed), parse minutes 0-15 of his hero (last hits and denies, Attribute Shift toggles with direction and what followed, casts, skill build, purchases, position, trades, deaths), write docs/DOTA_FRANCO_NOTES.md, turn strong habits into runs/dota/playbook.json entries the hands read, and compare his median at 5:00 and 10:00 with the bot's after each match. Progress line goes in NOW.md. Foreground stays S-19/S-20 creep click and denies.
 
 - 2026-12-20 01:46 — ACK S-23: the Replay study line is now in NOW.md every push. Status today: found 0/5, downloaded 0/5, parsed 0/5, habits 0, live in hands 0 — blocked at step 1 because `DOTA_ACCOUNT_ID` is not in `.env` (the file has FIREWORKS_API_KEY, NEXUS_BASE_URL, FLEET_TOKEN only); OpenDota answers (200). Asked in NOW.md Need for the id in .env and Expose Public Match Data on.
+
+- 2026-12-20 01:57 — ACK S-24 and S-25: `.env` checked at 01:57 for `DOTA_ACCOUNT_ID`: absent (only FIREWORKS_API_KEY, NEXUS_BASE_URL, FLEET_TOKEN). Per S-25 the replay study stays blocked at step 1 and the creep click keeps going; meanwhile the replay parser is being installed in the venv and tested on a public replay so step 3 starts the moment the id appears. Creep click code is live in match 9156351868 (screen affine from 4 bars/feed pairs, max err 14.6 px, 217 tests) but no click_creep act has fired yet; investigating the lead trigger.

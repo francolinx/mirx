@@ -1,7 +1,7 @@
-Time: 01:46
-Doing: foreground S-19/S-20 creep + deny click (bars module done, fitting the near-hero screen map in a fresh match now)
-On screen: main menu (match 9156261958 left at 01:46); hands off; starting a fresh Morphling lobby next
-Last result: worked: S-21 key unbinds saved (Pause F12, chat F10/F11/Home/End/Delete); failed: creep click not built yet
+Time: 01:57
+Doing: S-24/S-25: replay study blocked on DOTA_ACCOUNT_ID (.env checked 01:57: absent); installing a replay parser and testing it on a public replay meanwhile; creep click code is live in match 9156351868 (screen affine fitted, 4 pairs, 14.6 px)
+On screen: match 9156351868 clock 6:41, Morphling lvl 4 respawning at the fountain, 5 last hits, 0 denies, items branches/circlet/faerie fire/tango/boots
+Last result: worked: creep/deny click code in and 217 tests pass, screen map calibrated; failed: 0 click_creep acts fired so far in 9156351868 (only walks/shift/buy) — checking the lead trigger (dps/damage 34)
 Stuck: no
 Replay study: found 0/5, downloaded 0/5, parsed 0/5, habits written 0, live in hands 0
-Need: DOTA_ACCOUNT_ID is not in .env (only FIREWORKS_API_KEY, NEXUS_BASE_URL, FLEET_TOKEN are there), so I cannot fetch his last 5 matches or their replay URLs; also his Dota profile must have Expose Public Match Data on. OpenDota is reachable (api/constants/patch 200). Once the id is in .env, the 5-match list and replay downloadability are a few API calls; a replay parser installs in the venv without sudo.
+Need: DOTA_ACCOUNT_ID in .env (absent at 01:57) and Expose Public Match Data on for his account
