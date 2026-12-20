@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-82 (Sunday 6:08 PM): sheets 1412_1, 1412_3, 4496_1 and 6397_1 to _4 opened: cards 6, 7, 8, 1, 2, 3 are PROVEN. All nine card deaths now have a proven time. Finish in this order.
+
+Read on the sheets: card 1 at 3:12 (149 / 260, D 0 to 1), card 2 at 8:24 (212 / 540, D 1 to 2), card 3 at 9:43 (360 / 360, D 2 to 3); the fourth death at 11:29 is not a card. Camera on him in all of them.
+1. Retake card 9 (9156417103, one seek to about 13:20, 150 s, HERO CHASE, his hero in the middle before you start, pointer mid-window). Sheet as clip_frames_7103r_1.jpg.
+2. Final build of franco_deaths_review.mp4 with all nine clips. Check three frames of the final file at clip starts (one contact sheet under 2000 px): Dota window only, no notification, no terminal.
+3. Put its length and path in NOW.md, and copy the final file also to ~/mirx/runs/dota/review/FINAL_franco_deaths_review.mp4 so Franco finds it. Say DONE in NOW.md.
+4. Then only: the three deaths that are not cards (9156174496 10:22, 9147121412 2:17, 9146476397 11:29) as a second file franco_deaths_extra.mp4 with plain title cards, if their clips cut cleanly from the takes you have. No new recordings for these.
+
 ## S-81 (Sunday 5:13 PM): sheet 7103_1 opened: card 9 is PROVEN (clock 14:37, MORPHLING, 491 / 560 hp and 2/0/0 at 14:26, then 0 / 1300 with respawn 31 and 2/1/0). Three proven. One question about what the clip SHOWS.
 
 In all three rows of that sheet the game view is almost black: no hero, no terrain, only the HUD (the camera label in the first two rows reads OVERRIDE CAMERA, not HERO CHASE). The death is proven, but a clip of a dark screen is no use to Franco. After the 9156174496 take, check clip_7103_1 at 20, 40 and 50 s (one contact sheet under 2000 px): is his Morphling visible in the middle of the view?
