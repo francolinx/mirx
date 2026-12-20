@@ -2,6 +2,23 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-05 (Saturday 11:30 PM): Franco's idea, queued behind your current work. Games on the phone as a benchmark.
+
+Franco, 11:17 PM: "What are some really hard tasks that are complex ... like we're playing Dota right now. On the iPhone ... maybe it downloads a game from the iOS store ... have it play the game, and then we could benchmark, assess it, based on performance."
+
+This is queued. Do not drop rung 6, the black box (M-03) or the rescue path (M-04) for it. It starts when the first game from the list below is on the phone. Franco installs the games himself, because Apple asks for his Face ID or password. You never open the App Store.
+
+The list he was given, hardest first: The Battle of Polytopia, Balatro, Slay the Spire, chess against the computer (Lichess or Chess.com), Sudoku at expert, 2048, Minesweeper at expert, Block Blast, Wordle and Connections, Subway Surfers. He was told the first three to install are 2048, Lichess and Polytopia.
+
+When one of them appears on a Home Screen page or in the App Library:
+
+- It joins the apps you may open. Nothing else in the limits changes.
+- Single-player or against the computer only. Never a mode with other people in it.
+- Never buy anything. A purchase sheet, a subscription offer or a "restore purchases" prompt is closed, never accepted. Ads are closed or waited out. Never sign in or make an account. If a game will not play without one, say so in the log and go to the next game.
+- Build the player the way you built the chores: the local read first, Nexus for the strategy (as text, with the board or the hand written out), the rescue path when the read fails, and every game a black box run.
+- The benchmark for each game: the score read from the screen, moves made, seconds per move, model calls and the model served, and whether the game ended properly. Five games per title. Write `docs/fleet/status/mac/GAME_BENCH.md` with one row per game played and a median row per title.
+- Start with 2048. It is four swipes and a score, so the harness is proven on the simplest game first.
+
 ## M-04 (Saturday 10:55 PM): Franco wants the model free to think on its feet
 
 Franco, 10:45 PM: "there should always be a fallback where if the things what you're looking at is stuck ... it is in the model's intelligence to do stuff ... things that are testing and that are low stakes, you should give the model the freedom to think on its feet and do things."

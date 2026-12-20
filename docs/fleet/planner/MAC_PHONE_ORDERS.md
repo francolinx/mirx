@@ -85,7 +85,7 @@ At most 40 plain characters. The check that the screen is not a password, passco
 
 ## Limits, no exceptions
 
-- **Apps you may open:** Clock, Calculator, Weather, Maps. Nothing else without a new note from the planner. Notes, Reminders, Calendar, Photos and Settings are left out on purpose: their screens show his own things, and every picture you take goes to the model.
+- **Apps you may open:** Clock, Calculator, Weather, Maps, and any game from the list in note M-05 once Franco has installed it, under that note's rules (single-player only, never buy, never sign in, never the App Store). Nothing else without a new note from the planner. Notes, Reminders, Calendar, Photos and Settings are left out on purpose: their screens show his own things, and every picture you take goes to the model.
 - **Never:** Messages, Mail, Phone, FaceTime, any messenger or social app, any banking, wallet, password or payment app, the App Store, Health, Find My, Contacts.
 - Never buy, send, post, call, share or delete anything that was not made by you in this session. Never change a setting on the phone. Never press Go in Maps.
 - Never type or read out a password, passcode or code. If the phone or the Mac asks for one, or for a permission or a sign-in, stop that run and write a `FRANCO:` line.
