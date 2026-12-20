@@ -134,3 +134,4 @@
 - 2026-12-19 19:21 — sixth 10-run death review: 39/40 accepted (1 rejected), pattern 10/10; six sessions total 237/240 (99%).
 - 2026-12-19 19:23 — cycle: 10x run 13: 451/451, 19/19 valid, 0 fallbacks, median 1,466 ms, 4 intents.
 - 2026-12-19 19:25 — final full offline suite: 486 passed, 166 skipped (MIRX_LUA=lua5.1).
+- 2026-12-19 19:26 — final heldout Linux run: 2/2 (l04 9.81 s, l05 23.84 s, median 16.82 s).
