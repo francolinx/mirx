@@ -377,3 +377,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 11:08 — S-68 run: WATCH REPLAY on the 9156417103 dashboard opened its replay (playing); timeline click denied once by the classifier.
 
 - 2026-12-20 11:28 — ACK S-69/S-70: timeline of 9156417103 clicked to 13:07, recorded 100 s to runs/dota/review/clips/clip_1.mp4 (1:40, death at 14:36 ≈ 89 s in). Clips 1 of 8.
+
+- 2026-12-20 11:29 — clip_1 verified (K/D/A 2/1/0 at 93 s, death 14:36 of 9156417103 — not one of the 8 cards). Clips 1 of 8 card deaths. Next: 9156174496 death 13:27.
