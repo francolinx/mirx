@@ -127,3 +127,4 @@
 - 2026-12-19 19:10 — cycle: 10x run 10: 451/451, 18/18 valid, 0 fallbacks, median 1,393 ms, 3 intents.
 - 2026-12-19 19:11 — cycle: item coach run D: 2 item tips, 1/5 rejected (post-fix total 4/20 = 20%), 5 silent, median 994 ms; watcher 9/9 accepted median 1,023 ms.
 - 2026-12-19 19:13 — fifth 10-run death review: 38/40 accepted (2 rejected), pattern 10/10; five sessions total 198/200 (99%).
+- 2026-12-19 19:15 — cycle: 10x run 11: 451/451, 18/18 valid, 0 fallbacks, median 1,408 ms, 2 intents; SETUP_DOTA notes first-contact e2e proof.

@@ -4,7 +4,7 @@ These are the steps for Franco on the DGX Spark (Linux, user `darkstar`). Nothin
 matchmaking or plays against people. Mirx never starts Steam or Dota 2; you do, in a **local lobby
 with bots**. Steps marked **[you]** are the ones only you can do with the game open.
 
-What was tested on 2026-12-18/19 without the game: the whole loop on the simulator
+What was tested on 2026-12-18/19 without the game: `scripts/linux/dota_first_contact_e2e.py` (real coach page app + scripted match over /gsi, /team and /intent, then `dota_first_contact.py` as a subprocess: all 12 lines PASS, death card on /deaths 9.0 s after the death, exit 0, simulator only), the whole loop on the simulator
 (`scripts/linux/dota_start.py --sim`, `scripts/linux/dota_sim_e2e.py`), the Lua files in a harness
 with the game's asynchronous request objects on Lua 5.1.5 (`tests/linux/lua_bridge_harness.lua`),
 `dota_install.py --check/--apply/--undo` on a temporary fake game tree, the coach page in
