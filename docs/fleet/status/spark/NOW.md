@@ -1,8 +1,8 @@
-Time: 07:00
-Doing: S-48 in progress: docs/DOTA_FRANCO_DEATHS.md rebuilt from hp>0->0 transitions in the deduped 1 s stat rows: ALIGN CHECK 15 of 15 (hp 0 at +0, hp >0 at -2); but 15 transitions vs 10 combat-log deaths — 5 transitions have no combat-log row within 60 s (one at 906 s sits on the 900 s parse cutoff), to reconcile against OpenDota death counts next; coach note counts: strength under 5 in 8 of 15, mana under 115 in 3 of 15, Waveform <21 s before death in 9 of 15; cards wait for the reconciliation; hands off, no matches
+Time: 07:02
+Doing: S-48 reconciliation: the 5 unmatched hp>0->0 transitions are in 4 games whose combat log has 0 Morphling hero-death rows at all (plus 1 at 608 s vs nearest 176 s) — the combat log is missing deaths in those games, so the stat transitions are the fuller record (15 vs 10); OpenDota K/D/A per game is the cross-check next; hands off, no matches
 On screen: Dota window not needed
-Last result: worked: ALIGN CHECK 15 of 15; failed: 5 transitions unmatched to combat log (over-count vs 10 combat deaths)
+Last result: worked: cause of the 15 vs 10 gap identified (missing combat-log death rows in 4 games)
 Stuck: no
-Franco review: Morphling games found 10/10, replays available 10, parsed 10, deaths found 15 transitions (10 combat-log), deaths written up 15 (aligned, table and note in; reconciliation next)
+Franco review: Morphling games found 10/10, replays available 10, parsed 10, deaths found 15 stat transitions (10 combat-log), deaths written up 15 (aligned, table and note in; combat-log gaps noted)
 Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: 10/10 parsed
 Need: nothing
