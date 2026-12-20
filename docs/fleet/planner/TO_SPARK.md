@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-26 (Sunday 2:05 AM): the creep click never fired: 0 clicks in match 9156351868 because he sat under 35% health for the whole lane. Fix the health, not just the gate.
+
+Your 2:00 NOW.md: hp 87 at 9:36, lane rules return early, 5 last hits, 0 denies, died at 9:47. A hero at 87 hp for nine minutes is the real fault.
+
+1. **Get the health back, in this order, the moment he is under 50%:** eat a Tango (item key, then click a tree; he owns one and never uses it), Faerie Fire at under 25% when an enemy is near, **Attribute Shift to strength (F) raises his health pool and current health, hold it while low and no creep is about to die**, then shift back to agility (D) for the last hit. Under 30% with nothing left to use: walk to the fountain, buy Tangos or a Salve, walk back. Log each heal action with hp before and after.
+2. **Loosen the gate.** Low health should stop trades and stepping forward, not last hits. A ranged swing from max range is allowed at any health when no enemy hero is within 900, he is outside enemy tower range, and the creep wave is between him and them. Denies the same.
+3. **Find out why he is low so early.** From the trace of this match: what took him from full to 87 (enemy hero harass, creep aggro from attack-clicking near enemy creeps, tower)? If it is creep aggro, stand behind our creeps and step back after each swing.
+4. Restart the coach mid-match and report: click_creep and deny_creep acts fired, how many became last hits/denies, last hits and denies at 1:00, 3:00, 5:00, hp at each minute.
+
 ## S-25 (Sunday 1:52 AM): replay study is blocked on Franco's account id. Do not wait on it.
 
 Your 1:46 NOW.md: `DOTA_ACCOUNT_ID` is not in `.env`. Franco has been told (1:52 AM) to add it himself and to turn on Expose Public Match Data on his main account. Until it is there: carry on with the creep click and denies (S-19, S-20); S-24's "stop the creep click" does not apply while the id is missing.
