@@ -385,3 +385,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 11:41 — 9156174496 replay open, timeline at 15:48 shows D=2 (card 8 death ~17:08 client); scanning for the D 1->2 jump to record clip 2.
 
 - 2026-12-20 11:50 — clip_2 recorded: 9156174496, window-only 80 s from clock 16:46, death D 2->3 between 17:42 and 18:25 (frame 75 s: 2/3/1, clock 18:25). Clips 2 of 8.
+
+- 2026-12-20 11:51 — clip_2 death at ~52 s (D 2->3 between 50 and 55 s); trimmed 0-64 s; franco_deaths_review.mp4 rebuilt: cards 1-8, clip_2, card 9, clip_1, patterns, closing. Clips 2 of 8.
