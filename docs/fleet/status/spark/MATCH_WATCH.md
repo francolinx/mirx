@@ -261,3 +261,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 07:22 — S-49/S-47: cross-check table in place; imageio-ffmpeg installed (ffmpeg binary in venv) and a Pillow card rendered; cards-only video next.
 
 - 2026-12-20 07:26 — S-49/S-47: cards-only video runs/dota/review/franco_deaths_cards.mp4 built (15 cards, 12 s each, from the aligned table); replay clips next.
+
+- 2026-12-20 07:30 — Cycle check: no new notes; cards-only video built, replay clips next.
