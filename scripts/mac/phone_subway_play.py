@@ -941,6 +941,10 @@ def main() -> int:
                 lanes = SR.read_lanes(im, W, runner=pos)
                 dec_state = {"lane": lane, "run_start_t": 0.0, "runner": pos, "hist": dec_hist}
                 action, why_dec = SD.decide(im, t_frame - t_start, dec_state)
+                if not hasattr(SD.decide, "_last_log") or t_frame - SD.decide._last_log > 0.4:
+                    SD.decide._last_log = t_frame
+                    bb.write("look", want="decide", how="local_text", found=(action != "none"),
+                             box=[action], note=f"lane {lane}: {why_dec[:70]}")
                 if action in ("left", "right"):
                     sl = lane - 1 if action == "left" else lane + 1
                     drag(action)
