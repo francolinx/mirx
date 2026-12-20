@@ -123,11 +123,11 @@ def main() -> int:
         session.click(it["x"] + it["w"] / 2.0, it["y"] + it["h"] / 2.0)
         time.sleep(wait)
 
-    def ensure_running():
+    def ensure_running(force_restart=False):
         items = OCR.ocr_items(cap())
         texts = " | ".join(it["text"] for it in items).lower()
         a = cap(); time.sleep(0.35); b = cap()
-        frozen = bool(a and b and frame_distance(grey_grid(a, 32), grey_grid(b, 32)) < 0.002)
+        frozen = bool(a and b and frame_distance(grey_grid(a, 32), grey_grid(b, 32)) < 0.002) or force_restart
         paused = "resume" in texts or "mission set" in texts
         if "tap to continue" in texts or "high score" in texts:
             cont = find(items, r"tap to continue")
@@ -211,7 +211,8 @@ def main() -> int:
                             sc2 = m[-1]
                 if sc2 is not None and sc2 != sc1:
                     break
-                ensure_running()          # stuck at a barrier: pause -> QUIT -> Leave -> continue -> PLAY
+                print(f"  [{i}] score frozen at {sc1}: restarting the run", flush=True)
+                ensure_running(force_restart=True)   # stuck: pause -> QUIT -> Leave -> continue -> PLAY
                 time.sleep(0.5)
             time.sleep(0.3)
         # wait until the runner is on the ground (a swipe while airborne does nothing)
@@ -243,6 +244,8 @@ def main() -> int:
                 break
         results.append({"ok": ok, "send_ms": round(send_ms, 1),
                         "seen_ms": round(seen_ms, 1) if seen_ms is not None else None})
+        print(f"  [{i}] {'ok' if ok else 'miss'} send {send_ms:.0f} ms"
+              + (f" seen {seen_ms:.0f} ms" if seen_ms is not None else ""), flush=True)
         bb.write("act", what="swipe", where=[args.direction, 212, 700], why="swipe measurement",
                  sent=1, ms_to_sent=round(send_ms, 1), responded=ok,
                  ms_to_seen=round(seen_ms, 1) if seen_ms is not None else None)

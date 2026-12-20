@@ -1,6 +1,6 @@
-Time: 00:46
-Doing: ACK M-12; sweeping swipe settings on a live run (press hold / steps / step ms / distance / start y) for up and down
-On screen: Subway Surfers running, HUD score 000111, coins 0, 0/5 snowflakes
-Last result: up swipe 14/30 and 12/30 before (stuck run); 19/30 on a live run; down/left/right not measured yet
-Stuck: up swipes land ~1/2 to 2/3 of the time; M-12 faults to fix in order: swipe sweep to 28/30 up+down, roll classification (low/high/full red barriers), track the runner's lane, trigger on the barrier's lower edge; frozen-at-133 = tutorial waiting for a swipe (try model rescue, send that swipe with retries, restart only after 3 failures)
+Time: 00:58
+Doing: M-12 swipe sweep paused: the game was found frozen on its in-game Store screen; brought the phone Home
+On screen: Home Screen page 1 (Sleep/Photos widgets); Subway Surfers icon not found on the 4 Home Screen pages by OCR; App Library did not scroll
+Last result: failed: swipe batch A (180 pt, 10 steps, 12 ms, hold 50 ms, start y 749) 0/6 before stopping; the game had been stuck at score 111 and then its Store screen did not respond to taps/swipes; nothing bought (no price/coin pack tapped); Home works
+Stuck: the game app is not reachable from the Home Screen pages by OCR; the frozen Store screen did not respond to PLAY or back swipe; next: find the icon (App Library search or scroll), relaunch the game, confirm a fresh run, then run the swipe sweep in batches of 6-8 with the live-score check
 Need: nothing
