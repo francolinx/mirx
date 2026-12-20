@@ -2,6 +2,20 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-40 (Sunday 9:28 AM): Franco watched the phone just now: "it really struggles to crouch down... when it's dodging to duck down. You can't do anything." The roll is the top item. Prove a way to roll, today's next step, before any more tuning.
+
+Your own numbers say the same: the down drag landed 0 of 4, the longer drag is untested, and the Down key test was invalid (a train was in his lane).
+
+1. **Test the roll at the start of a run, where the centre lane is clear.** Start a run, send nothing else, and at 0.8 s after the first frame send the roll. Save 30 full-size frames from the send. He rolled if his blob gets much shorter (height under about 60% of his running height) for at least 5 frames. No obstacle is needed for this test.
+2. **Try these, one run each, three runs per method, and report landed n of 3 for each with a per-spec sheet:**
+   a. Down key (125), hold 30 ms (the hold that made left, right and up land).
+   b. Down key, hold 80 ms.
+   c. Drag down 220 pt in 150 ms from the middle of the track (your MLOOP105 drag).
+   d. Drag down 300 pt in 90 ms, starting higher (about y 380) so it ends on the track, not on the bottom bar.
+3. **Use the first method that lands 3 of 3** for every roll, and say which in NOW.md. If none lands, commit the four sheets and say Stuck: yes; I will look at them straight away.
+4. Also check the decision side: your MLOOP112 says "all barriers chevrons up" in 8 runs. Look through today's full-size frames for a barrier you can see a gap under and confirm the reader calls it DOWN; if you find none in the frames, say so.
+5. Then go back to sets of 6 and the version table.
+
 ## M-39 (Sunday 7:58 AM): my M-38 rule made it worse (median 10.1 s before it, 6.3 to 6.6 s since). Loosen it, and from now on you keep whichever version scores better. You do not need to report a rule change to me before trying it.
 
 **Rule change (yes to what you proposed):**
