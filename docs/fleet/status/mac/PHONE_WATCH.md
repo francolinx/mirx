@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 05:12 | Working on: M-28 A/B ttc vs early trigger | Needs Franco: nothing
+Last cycle: 05:56 | Working on: M-29 death diagnosis | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -115,3 +115,4 @@ Last cycle: 05:12 | Working on: M-28 A/B ttc vs early trigger | Needs Franco: no
 - 05:31 M-28 A/B (same fast loop, 30 s cap): ttc trigger: 676bfed529 score 93, 11.4 s alive; a2376a0c59 score 205, 15.0 s alive, cleared 11, rolls 0/2; 5cf337da2b score 23, 9.6 s alive -> median alive 11.4 s, median score 93. Early trigger (trigger_mode early): ebc24280bb score 70, 11.0 s alive; fd45478e40 score 147, 12.4 s alive, cleared 7; 5b4844e99a score 137, 13.1 s alive, cleared 7 -> median alive 12.4 s, median score 137. Early kept in the playbook; 3 more runs each pending.
 - 05:28 M-28 A/B 6 each: early trigger median alive 11.7 s (11.0, 12.4, 13.1, 10.2, 12.6, 11.0), median score 91.5; ttc trigger median alive 10.3 s (11.4, 15.0, 9.6, 9.6, 10.6, 10.0), median score 30. Early kept in the playbook. Per-death line added; all 12 runs died the same way: low barrier lane 2, ttc no swipe, confirmed no, runner air.
 - 05:44 M-28 follow-up: death line prints the swipe tried/tries/landed, ttc, runner state and x/y/lane; in-air runner prefers a lane change; up/down swipes suppressed while airborne (they do nothing). Runs: 227d9d22c4 score 93, 12.0 s alive, 11.3 fps, cleared 5, hit 0; deeb276e4c score 25, 10.3 s alive, death low barrier lane 2 up x1 landed yes runner air (jump confirmed but too late); 193792c139 score 63, 11.0 s alive, death lane change left x2 landed no runner air.
+- 05:55 ACK M-29: ground-line air detection (runner's own lowest y over the last 1 s, in_air = y < ground_y - 45), never hold back a jump for a barrier at oy >= 520, no second up-swipe within 700 ms, death frames saved (runs/subway/deaths/<run>_death_NN.png with the blob cross and ground line), "continue?"/"points to enter" (Continue? screen) now ends the run. With that, true runs are 2-3.6 s (the earlier 10-12 s "alive" was the loop steering on the Continue? screen): 3fb8356079 score 77, 3.2 s, 22.9 fps, cleared 3, death lane change left x2 landed no; 9bddacc04b score 62, 2.8 s, cleared 3; 331f845b5f score 50, 2.2 s, 21.8 fps, cleared 2, death lane change right x1 landed no.

@@ -684,6 +684,11 @@ def main() -> int:
         obs_track: dict[int, list] = {}
         last_unfreeze = 0.0
         last_pos = None
+        gameover_at = None
+        y_hist: list[tuple[float, float]] = []          # (t, runner y) last 1 s -> ground line
+        recent_frames: list[tuple[float, object, object, str]] = []
+        jump_times: list[float] = []
+        last_up_time = -10.0
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -738,8 +743,10 @@ def main() -> int:
                 sc = hud_score(items)
                 texts_low = " ".join(it["text"] for it in items).lower()
                 if any(k in texts_low for k in ("tap to continue", "high score", "new high", "game over",
-                                                "save me", "play again", "retry")):
+                                                "save me", "play again", "retry", "continue?",
+                                                "points to enter")):
                     end_reason = "game over screen"
+                    gameover_at = ocr_at
                     break
                 if sc is None:
                     # M-28: one missed OCR read must not end a run; keep steering on the last score
@@ -789,6 +796,14 @@ def main() -> int:
             if pos is not None:
                 runner_pos.last_x = pos[0]
                 last_pos = pos
+                y_hist.append((t_frame, pos[1]))
+            while y_hist and t_frame - y_hist[0][0] > 1.0:
+                y_hist.pop(0)
+            ground_y = max((y for _t, y in y_hist), default=None)
+            in_air = bool(pos is not None and ground_y is not None and pos[1] < ground_y - 45)
+            recent_frames.append((t_frame, im.copy(), pos, "air" if in_air else "ground"))
+            if len(recent_frames) > 30:
+                recent_frames.pop(0)
             # M-24 Step 3: non-blocking confirmation. The drag went out on an earlier frame; the
             # runner state change is confirmed within 320 ms from the frames the loop already has.
             if pending_swipe is not None:
@@ -868,8 +883,8 @@ def main() -> int:
                 # lane is better and clear beside him
                 better = None
                 lane_window = (ttc is not None and ttc < 1.2) or (ttc is None and bool(obs_cur) and obs_cur[0]["y"] > 460)
-                in_air = pos is not None and pos[1] < 690
-                # M-24/M-28: a jump swipe does nothing while he is in the air, so prefer a lane
+                # M-24/M-28/M-29: in_air comes from the runner's own ground line over the last
+                # second; a jump swipe does nothing while he is in the air, so prefer a lane
                 # change when an obstacle is ahead and a side lane is clear
                 if cur_score < 3 and (lane_window or in_air):
                     for side, sl in (("left", lane - 1), ("right", lane + 1)):
@@ -904,9 +919,12 @@ def main() -> int:
                             fire = oy <= early + 120
                         else:
                             fire = (ttc is not None and ttc <= 0.42) or (ttc is None and oy >= 500)
-                        # a jump or roll swipe does nothing while he is in the air: wait for landing
-                        if fire and in_air and direction_guess_updown(first["kind"]):
+                        # a jump or roll swipe does nothing while he is in the air: wait for landing,
+                        # except never hold back a jump for a barrier that is already close (M-29)
+                        if fire and in_air and direction_guess_updown(first["kind"]) and oy < 520:
                             fire = False
+                        if fire and first["kind"] != "high" and (time.time() - last_up_time) < 0.7:
+                            fire = False                       # no second up-swipe within 700 ms
                         if fire:
                             if first["kind"] == "high":
                                 direction = "down"
@@ -918,6 +936,9 @@ def main() -> int:
                                 kind = "low barrier" if first["kind"] == "low" else "blocked->jump"
                                 why = f"{first['kind']} barrier jump at y {oy}"
                             drag(direction)
+                            if direction == "up":
+                                last_up_time = time.time()
+                                jump_times.append(last_up_time)
                             acts += 1
                             pending = {"kind": kind, "action": direction, "tries": 1, "landed": False,
                                        "outcome": "unknown", "score": score_ref[0], "y_swipe": oy,
@@ -982,9 +1003,29 @@ def main() -> int:
             rx = f"{last_pos[0]:.0f}" if last_pos is not None else "?"
             ry = f"{last_pos[1]:.0f}" if last_pos is not None else "?"
             rl = lane_of(last_pos) if last_pos is not None else "?"
+            jumps15 = sum(1 for jt in jump_times if t_frame - jt <= 1.5)
             print(f"  death: {death['kind']} lane {death.get('lane')} swipe {death.get('action')} x{death.get('tries')} "
-                  f"landed {'yes' if death.get('landed') else 'no'} ttc {death.get('ttc')} runner {state} x={rx} y={ry} lane_now={rl}",
+                  f"landed {'yes' if death.get('landed') else 'no'} ttc {death.get('ttc')} runner {state} x={rx} y={ry} "
+                  f"lane_now={rl} ground_y={None if ground_y is None else round(ground_y)} jumps_1.5s={jumps15}",
                   flush=True)
+            try:
+                dd = frames_dir / "deaths"
+                dd.mkdir(parents=True, exist_ok=True)
+                from PIL import ImageDraw
+                cut = gameover_at if gameover_at is not None else (recent_frames[-1][0] if recent_frames else 0)
+                pre = [f for f in recent_frames if f[0] <= cut][-15:]
+                for fi, (ft, fim, fpos, fstate) in enumerate(pre):
+                    im2 = fim.copy()
+                    dr = ImageDraw.Draw(im2)
+                    if fpos is not None:
+                        dr.line([(fpos[0] - 12, fpos[1]), (fpos[0] + 12, fpos[1])], fill=(255, 0, 0), width=3)
+                        dr.line([(fpos[0], fpos[1] - 12), (fpos[0], fpos[1] + 12)], fill=(255, 0, 0), width=3)
+                    if ground_y is not None:
+                        dr.line([(0, ground_y), (im2.size[0], ground_y)], fill=(0, 255, 0), width=1)
+                    dr.text((8, 40), f"{fstate} y={None if fpos is None else round(fpos[1])}", fill=(255, 255, 0))
+                    im2.save(dd / f"{bb.run_id}_death_{fi:02d}.png")
+            except Exception:  # noqa: BLE001
+                pass
         print("  obstacles: " + ", ".join(
             f"{o['kind']}:{o['action']}x{o['tries']}{'' if o.get('landed') else '(no try registered)'}"
             f"@y{o.get('y_swipe')}->{o['outcome']}" for o in obstacles))
