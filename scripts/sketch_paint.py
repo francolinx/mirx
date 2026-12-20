@@ -39,6 +39,7 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--plan-only", action="store_true")
     ap.add_argument("--plan-file", default="")
+    ap.add_argument("--change", default="", help="with --plan-only: then ask for this change to the planned picture")
     ap.add_argument("--no-overlay", action="store_true")
     ap.add_argument("--no-takeover", action="store_true")
     ap.add_argument("--effort", default="low")
@@ -67,6 +68,23 @@ def main() -> int:
         print("RESULT " + json.dumps({"what": args.what, "ok": True, "plan_s": round(time.time() - t0, 2),
                                       "shapes": len(plan.shapes), "pieces": len(regions),
                                       "refused_lines": plan.refused[:6], "preview": str(out / "preview.png")}), flush=True)
+        if args.change:
+            from mirx.sketch_run import change_note
+            t1 = time.time()
+            plan2 = sketch.plan_sketch(router, f"{args.what}; {args.change}", dict(sketch.DEFAULT_PALETTE), (w, h),
+                                       task_id="sketch-change", effort=args.effort,
+                                       extra=change_note(plan.lines, args.change))
+            (out / "plan_changed.txt").write_text("\n".join(plan2.lines) + "\n", encoding="utf-8")
+            label2 = sketch.rasterise(plan2)
+            regions2 = sketch.find_regions(plan2, label2)
+            sketch.simulate(plan2, regions2, sketch.outer_rings(label2),
+                            sketch.visible_runs(plan2, label2)).convert("RGB").save(out / "preview_changed.png")
+            kept = len(set(plan.lines) & set(plan2.lines))
+            print("RESULT " + json.dumps({"change": args.change, "ok": True, "plan_s": round(time.time() - t1, 2),
+                                          "shapes": len(plan2.shapes), "pieces": len(regions2),
+                                          "lines_kept": kept, "lines_before": len(plan.lines),
+                                          "lines_after": len(plan2.lines),
+                                          "preview": str(out / "preview_changed.png")}), flush=True)
         return 0
 
     from mirx.agents.guards import TakeoverWatch
