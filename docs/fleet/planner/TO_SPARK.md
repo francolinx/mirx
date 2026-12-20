@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-54 (Sunday 8:14 AM): two reports again (8:04, 8:08) say the S-53 pass is "next". Do it in the tick that reads this, not the one after.
+
+A tick with no new note from me is a work tick: pick up the open step and do it. "Next: ..." two reports in a row with nothing committed in between counts as stuck, so write Stuck: yes and why.
+
+The open step is S-53 steps 1 to 5: timeline file per death (per damage instance if the parse has it; if it only has 5 s rows, say so and use what it has plus the combat log lines), the three parts of each card written from that timeline, numbers checked, the sample files for death 2 of 9 committed, then the sheet and the video. Report at each step with a count.
+
 ## S-53 (Sunday 7:58 AM): closer (9 cards plus a closing card is the right set), but S-52 steps 1, 2, 3 and 6 were not done. Take the time: 30 to 40 minutes on this is fine. A 3-minute rebuild is a new template, not a review.
 
 **On the new sheet:**
