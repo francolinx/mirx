@@ -1,12 +1,14 @@
-// mirxdump: dump what the Dota lane study needs from a .dem replay as JSON lines.
+// mirxdump: dump what the Dota laning study needs from a .dem replay as JSON lines.
 package main
 
 import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/dotabuff/manta"
+	"github.com/dotabuff/manta/dota"
 )
 
 func out(kind string, fields map[string]interface{}) {
@@ -17,8 +19,12 @@ func out(kind string, fields map[string]interface{}) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: mirxdump replay.dem")
+		fmt.Fprintln(os.Stderr, "usage: mirxdump replay.dem [max_seconds]")
 		os.Exit(2)
+	}
+	maxT := float32(900)
+	if len(os.Args) > 2 {
+		fmt.Sscanf(os.Args[2], "%f", &maxT)
 	}
 	f, err := os.Open(os.Args[1])
 	if err != nil {
@@ -29,36 +35,83 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	counts := map[string]int{}
-	p.OnGameEvent("dota_combatlog", func(ge *manta.GameEvent) error {
-		t, _ := ge.GetString("type")
-		counts[t]++
-		if counts[t] <= 50 || t == "DOTA_COMBATLOG_DEATH" || t == "DOTA_COMBATLOG_GOLD" {
-			fields := map[string]interface{}{"tick": p.Tick, "type": t}
-			for _, k := range []string{"sourcename", "targetname", "attackerhero", "targethero", "attackerillusion", "targetillusion", "value", "gold_reason", "xp_reason", "damage", "health", "attackerplayer", "targetplayer", "is_target_hero", "is_source_hero"} {
-				if s, err := ge.GetString(k); err == nil && s != "" {
-					fields[k] = s
-					continue
-				}
-				if v, err := ge.GetInt32(k); err == nil {
-					fields[k] = v
-					continue
-				}
-				if v, err := ge.GetFloat32(k); err == nil {
-					fields[k] = v
-				}
-			}
-			out("combatlog", fields)
+	nameOf := func(v uint32) string {
+		if v == 0 {
+			return ""
+		}
+		if s, ok := p.LookupStringByIndex("CombatLogNames", int32(v)); ok {
+			return s
+		}
+		return ""
+	}
+	perType := map[string]int{}
+	entSeen := map[string]int{}
+	emit := func(m *dota.CMsgDOTACombatLogEntry) error {
+		ts := m.GetTimestamp()
+		if ts > maxT {
+			return nil
+		}
+		tn := m.GetType().String()
+		perType[tn]++
+		if perType[tn] > 4000 {
+			return nil
+		}
+		fields := map[string]interface{}{"tick": p.Tick, "ts": ts, "type": tn}
+		if v := nameOf(m.GetAttackerName()); v != "" {
+			fields["attacker"] = v
+		}
+		if v := nameOf(m.GetTargetName()); v != "" {
+			fields["target"] = v
+		}
+		if v := nameOf(m.GetInflictorName()); v != "" {
+			fields["inflictor"] = v
+		}
+		if v := m.GetValue(); v != 0 {
+			fields["value"] = v
+		}
+		if v := m.GetHealth(); v != 0 {
+			fields["health"] = v
+		}
+		if m.GetIsAttackerHero() {
+			fields["attacker_hero"] = true
+		}
+		if m.GetIsTargetHero() {
+			fields["target_hero"] = true
+		}
+		if m.GetIsAbilityToggleOn() {
+			fields["toggle"] = "on"
+		}
+		if m.GetIsAbilityToggleOff() {
+			fields["toggle"] = "off"
+		}
+		if m.GetGoldReason() != 0 {
+			fields["gold_reason"] = m.GetGoldReason()
+		}
+		if x, y := m.GetLocationX(), m.GetLocationY(); x != 0 || y != 0 {
+			fields["x"], fields["y"] = x, y
+		}
+		out("combatlog", fields)
+		return nil
+	}
+	p.Callbacks.OnCMsgDOTACombatLogEntry(emit)
+	p.Callbacks.OnCDOTAUserMsg_CombatLogBulkData(func(m *dota.CDOTAUserMsg_CombatLogBulkData) error {
+		for _, e := range m.GetCombatEntries() {
+			_ = emit(e)
 		}
 		return nil
 	})
 	p.OnEntity(func(e *manta.Entity, op manta.EntityOp) error {
 		cn := e.GetClassName()
-		if cn == "CDOTA_PlayerResource" || cn == "CDOTA_PlayerData" || cn == "CDOTA_Unit_Hero_Morphling" {
-			if counts[cn] < 3 {
-				counts[cn]++
-				out("entity", map[string]interface{}{"tick": p.Tick, "class": cn, "map": e.Map()})
+		if strings.HasPrefix(cn, "CDOTA_Unit_Hero_") && entSeen[cn] < 2 {
+			entSeen[cn]++
+			mm := e.Map()
+			pick := map[string]interface{}{}
+			for k, v := range mm {
+				if strings.Contains(k, "LastHit") || strings.Contains(k, "Denies") || strings.Contains(k, "Kills") || strings.Contains(k, "Deaths") || strings.Contains(k, "CurrentLevel") || strings.HasSuffix(k, "m_iHealth") || strings.HasSuffix(k, "m_iMaxHealth") || strings.HasSuffix(k, "m_flMana") || strings.HasSuffix(k, "m_cellX") || strings.HasSuffix(k, "m_cellY") {
+					pick[k] = v
+				}
 			}
+			out("hero_entity", map[string]interface{}{"tick": p.Tick, "class": cn, "fields": pick})
 		}
 		return nil
 	})
