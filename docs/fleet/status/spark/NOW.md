@@ -1,8 +1,8 @@
-Time: 06:01
-Doing: ACK S-44: the death-review write-up needs its numbers fixed (mana from the morph_stat row nearest the option; real Waveform level/cooldown/mana per level from docs/DOTA_MORPH_ABILITIES.md, not level 1; no cut-off names; computed strength shift), an as-is row every 5 s for the 60 s before the death (hp/max, mana, str, agi, casts, toggles, damage by source), and at least four to-be options with arithmetic (shift-to-strength hp gain vs damage taken; strength floor vs last-3-s burst; etc.); then run on all 10 deaths; hands off
+Time: 06:06
+Doing: S-44 partial: death_review.py wrong numbers fixed (mana from the stat row nearest the death; Waveform cooldown/mana per level from the OpenDota constants with level unknown stated; computed shift points from the first enemy hero damage with the observed hp/strength ratio; full toggle names); sample regenerated for 9146476397; next: 5 s as-is rows and a fourth to-be option, then all 10 deaths; hands off
 On screen: Dota window not needed
-Last result: detailed reviews appended for 6 of his games (9146476397, 9147008536, 9147121412, 9156174496 and the 2 zero-death games); S-44 rewrite of the script next
+Last result: worked: numbers fixed (70 dota tests pass); failed: stat rows are sparse (~34 s) so the 5 s as-is table needs the combat log for the gaps
 Stuck: no
-Franco review: Morphling games found 10/10, replays available 10, parsed 10, deaths found 10, deaths written up 10 (detailed 10 in template form; S-44 rewrite next)
+Franco review: Morphling games found 10/10, replays available 10, parsed 10, deaths found 10, deaths written up 10 (numbers fixed for the first death; 5 s rows next)
 Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: 10/10 parsed
 Need: nothing
