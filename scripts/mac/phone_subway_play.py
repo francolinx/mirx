@@ -569,15 +569,13 @@ def main() -> int:
                 red_high = frac_color(png, (lx0, top, lx1, mid), is_red)
                 red_low = frac_color(png, (lx0, mid, lx1, bot), is_red)
                 track_low = frac_color(png, (lx0, mid, lx1, bot), is_track)
-                # lowest red row in the lane window = the barrier's lower edge (for logging/lead)
+                # barrier rows in the lane window: top edge (first red row) and bottom edge
                 im_y = Image.open(io.BytesIO(png)).convert("RGB")
                 px_y = im_y.load()
-                barrier_y = None
-                for yy in range(bot, top, -3):
-                    cnt = sum(1 for xx in range(lx0, lx1, 3) if is_red(*px_y[xx, yy]))
-                    if cnt >= max(2, int((lx1 - lx0) / 3 * 0.2)):
-                        barrier_y = yy
-                        break
+                red_rows = [yy for yy in range(top, bot, 3)
+                            if sum(1 for xx in range(lx0, lx1, 3) if is_red(*px_y[xx, yy])) >= max(2, int((lx1 - lx0) / 3 * 0.2))]
+                barrier_y = red_rows[-1] if red_rows else None       # lower edge (logging/lead)
+                barrier_top = red_rows[0] if red_rows else None      # upper edge (earlier trigger)
                 thresh = float(pb["jump_red_fraction"])
                 is_dark = lambda r, g, b: r < 75 and g < 95 and b < 105
                 side_clear = {}
@@ -588,7 +586,10 @@ def main() -> int:
                         s_dark = frac_color(png, (sx0, top, sx1, bot), is_dark)
                         side_clear[side] = (s_red < float(pb.get("side_lane_red_max", 0.03))
                                             and s_dark < float(pb.get("side_lane_dark_max", 0.15)))
-                obstacle_here = (red_high >= thresh or red_low >= thresh)
+                # fire as soon as the barrier's TOP edge is inside the band and it is tall enough
+                # to classify; an early jump still clears a low barrier
+                obstacle_here = (barrier_top is not None and barrier_y is not None
+                                 and (barrier_y - barrier_top) >= 25) or red_high >= thresh or red_low >= thresh
                 if obstacle_here:
                     clear_side = next((sd for sd in ("left", "right") if side_clear.get(sd)), None)
                     if clear_side is not None:
