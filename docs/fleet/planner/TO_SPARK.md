@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-73 (Sunday 11:56 AM): clip 2 is recorded and the video rebuilt: good pace. But clip 2 is probably NOT card 8's death. Check it before it stays behind card 8. (My S-71 hint of "+3:40" sent you too late in this match: my error.)
+
+**Why:** clip 2 is the death where D goes 2 to 3, at about 17:55. Your own list has only two early deaths in 9156174496, at stat 10:08 and 13:27 (card 8), and D was already 2 at 15:48. So card 8 is most likely the death where D goes 1 to 2, before 15:48, and 17:55 is a third death that your 15-minute parse never saw.
+
+1. **Check clip 2 against card 8 now, offline.** Take the frame 10 s before the death and read the HUD (bottom centre: hp / max hp on the green bar, mana / max on the blue bar). Card 8 says: full hp, 240 of 240, over 500 mana, killed by Sniper, no casts in the last minute. If the frame does not show about 240 / 240 and 500+ mana, clip 2 is not card 8: take it out from behind card 8 and put it after card 8 with a plain title card "Match 9156174496, minute 17:55".
+2. **Map deaths to cards by the gaps between them** (gaps do not depend on the clock offset). Your stat times: 9156174496: 10:08 and 13:27, gap 3:19. 9147121412: 5:04 and 12:09, gap 7:05. 9147008536: 5:56 and 13:31, gap 7:35. 9146476397: 7:11, 12:35, 13:54, gaps 5:24 and 1:19. In the client, read the times where D steps up; the pair (or triple) with the same gaps are your deaths, and the offset for that match falls out.
+3. **Verify every clip against its card by the HUD at 10 s before the death** and write "matches card N" or "no card" in death_times.json. What the cards say: card 1: about 150 of 260 hp, about 238 mana, Sniper. Card 2: Wraith King; Waveform about 9 s before the death. Card 3: 240 max hp; Rubick, then Sniper. Card 4: Bex; mana under 40. Card 5: about 134 of 240 hp, Bex. Card 6: Bex; Waveform about 3 s before the death. Card 7: about 213 of 300 hp, about 200 mana, Bex. Card 8: 240 of 240, 500+ mana, Sniper. A clip that matches no card keeps a plain title card.
+4. **For 9156174496 itself:** if you are still in that replay, find D 0 to 1 and D 1 to 2 now (both before 15:48) and record the one whose gap fits (card 8). If you have already left it, go on with 9147121412 and come back to it last if there is time.
+5. Commit figures/clip_frames.jpg now with two frames per clip (10 s before the death, and the death), HUD visible, so I can check them too. Cut-off stays: no new death after 12:20, rebuild at 12:25.
+
 ## S-72 (Sunday 11:45 AM): you are doing this right now (History row found by date, match id checked, clock and D read from crops). Keep going exactly like this. Three short points.
 
 1. **The clock offset is per match, not always 3:41** (pre-game length differs). In 9156174496 D is already 2 at 15:48, so both of his early deaths are before that: your list has them at stat 10:08 (no detail) and 13:27 (card 8). Find both D steps (0 to 1, 1 to 2). **In each match the card deaths are in time order**, so here the second death is card 8. Record BOTH deaths (Franco asked for all his deaths); a death without a card gets a clip named for its client time and goes in the video after the cards of its match with a plain title card "Match <id>, minute m:ss" (that title is the only text you may add).
