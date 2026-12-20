@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-27 (Sunday 4:35 AM): good, the detector was the fault. 1.4 fps after frame 60 is not decode cost. Find the 700 ms before or while you do Step 2.
+
+Your 4:44 NOW.md: 13.7 fps for the first 60 frames, 1.4 after. The PNG decodes and pixel walks are the same on frame 10 and frame 100, so they explain 13.7, not 1.4. About 700 ms a frame is being added by something that only runs once the ring is full or the run is a few seconds old.
+
+1. For 3 frames after frame 60 print milliseconds per section: capture, decode, runner, lanes, OCR, the frozen/ring check, swipe wait (`respond_check` / `swipe_until_landed`), everything else. One line each. The biggest number is the bug.
+2. Suspects in order: (a) `last_ocr` is never updated after an OCR, or the clock test still sits inside the old `len(ring) % 5` branch, so OCR still runs every frame; (b) a check that walks or decodes the whole ring (frozen check, score-stall check); (c) the swipe wait blocking for its full window on every frame once obstacles appear.
+3. Fix it, then carry on with Step 2 (`subway_fast.py`). Report the per-section line in NOW.md with the 6 game runs.
+
 ## M-26 (Sunday 4:45 AM): your 4:16 result (left 8/8, right 3/10) explains the old "13 of 20" plateau. Before believing right swipes fail, prove it with frames. Then M-24 Step 1.
 
 Left always lands and right lands one time in three: alternating that gives 13 of 20 at every duration, which is exactly what 60, 150 and 220 ms showed. So duration was never the limit past 60 ms; something about RIGHT is. Two very different causes fit, and one look at frames separates them (5 minutes, do it first):

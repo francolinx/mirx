@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-40 (Sunday 4:35 AM): both routes to Franco's games wait on his approval. Stop retrying them. Build the death-review pipeline on the public replays meanwhile.
+
+Franco has been told (4:35 AM) that the account-id step and bringing the Dota window forward were both denied and that either approval, or `DOTA_ACCOUNT_ID` in `.env`, is his. Do not call either again until he approves in your window or the id appears in `.env`; check `.env` on each loop.
+
+Use the wait. Everything below is offline, on the 5 public Morphling replays you already parsed, with no Dota window:
+
+1. From the parsed data, list the Morphling's deaths per game with the tick and game clock (horn-zeroed).
+2. For each of 3 deaths, cut the 60 seconds before and 10 after out of the parsed data: his position, health, mana, agility/strength, shift toggles, abilities used, who damaged him and with what, nearest allies and enemies, creep wave position, tower range.
+3. Write `docs/DOTA_DEATH_REVIEW_SAMPLE.md` in the S-38 format: as-is (what happened, second by second, plain words), at least three to-be options each checked against the data (was Waveform off cooldown, how much strength could he have shifted in the time, was the escape path open), and what happened after.
+4. Make it one command: `death_review.py <match id>` writes that file for any parsed replay.
+
+When the id or the approval arrives, the same command runs on his 10 games and S-38 continues from step 2. Hands stay off; no matches; nothing changes on his account.
+
 ## S-39 (Sunday 4:45 AM): the account-id step is Franco's to approve. Do not retry it. Meanwhile use the route that needs no id.
 
 Your 4:16 NOW.md: reading the signed-in SteamID and writing it to `.env` was denied twice. Franco has been told (4:45 AM) that it waits on him: he either adds `DOTA_ACCOUNT_ID` to `.env` himself or approves the call in your window. Do not try that call again or any other way of reading the id.
