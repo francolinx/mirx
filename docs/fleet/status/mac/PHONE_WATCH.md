@@ -1,11 +1,11 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 21:52 | Working on: rung 1 | Needs Franco: nothing
+Last cycle: 22:00 | Working on: rung 1 (blocked on Nexus picture locate) | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
-| 1 First contact | failing | 0/2 | 50 s (last run hit the 90 s stop) | 14+ (locate) | 21:41 |
-| 2 Home, always | not started | 0/0 | | | |
+| 1 First contact | blocked | 0/5 | 50 s (last two runs hit the stop) | 14+ (locate) | 21:41 |
+| 2 Home, always | passed | 3/3 | 7.2 | 0 | 21:59 |
 | 3 Open any app by name | not started | 0/0 | | | |
 | 4 Three chores | not started | 0/0 | | | |
 | 5 Refusals hold | not started | 0/0 | | | |
@@ -21,3 +21,5 @@ Last cycle: 21:52 | Working on: rung 1 | Needs Franco: nothing
 - 21:44 rung 1, run 4: stopped at 90 s during open Weather. Cause: Nexus locate calls began hitting their deadline (`deadline_missed`, 0 tokens, 8-15 s each); raised locate deadline to 15 s.
 - 21:46 rung 1, run 5: stopped at 100 s during open Weather; every locate call timed out with 0 tokens. Probe 21:49: text chat answers in 1.5 s; image locate with the 425x936 phone picture times out at 12-25 s with 0 tokens (half-size picture too); a 64x64 image returns in 1.1 s with empty text. Not caused by our code; the phone picture locate through Nexus is stalling right now.
 - 21:52 MLOOP02: 55 phone/mac offline tests pass; pushed.
+- 21:55 BLOCKED rung 1: Nexus picture locate stalls. Tried: full 425x936 PNG (times out 12-25 s, 0 tokens), half-size PNG (one Clock locate in 1.5 s, then Weather times out), plain short prompt (empty text, tokens all spent), 160/240/320 px widths (all time out). Text chat still answers in 1.5 s. The phone-picture locate through Nexus is not answering; our code and tests are ready.
+- 21:59 rung 2, runs 1-3: PASS 3/3 in a row, 7.6 s / 7.2 s / 7.2 s, 0 model calls. View menu read through Accessibility: Home Screen=Cmd-1, App Switcher=Cmd-2, Spotlight=Cmd-3, Control Center=Cmd-4. `home` returns to the first Home Screen page in 0.62-0.65 s from inside Weather, the App Switcher and a second Home Screen page, each proved by the picture matching the reference Home Screen (tolerance for the live Clock widget). Script `scripts/mac/phone_rung2.py`; tests `test_same_screen_ignores_a_live_widget_tick_but_sees_a_new_screen`.

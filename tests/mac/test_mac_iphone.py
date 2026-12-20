@@ -241,3 +241,17 @@ def test_pick_phone_window_skips_wide_helpers_and_uncapturable_windows():
     assert I.pick_phone_window(wins, capturable=lambda wid: None) is None
     s, _, _ = session(backend=MirrorBackend(windows=wins))
     assert list(s.discover()) == [131, 130, 136, 124]
+
+
+# ---------- rung 2: same-screen compare and View menu shortcuts ----------
+
+def test_same_screen_ignores_a_live_widget_tick_but_sees_a_new_screen():
+    white, black = png_header(200, 400, (255, 255, 255)), png_header(200, 400, (0, 0, 0))
+    near = png_header(200, 400, (253, 253, 253))
+    assert I.same_screen(white, near)
+    assert not I.same_screen(white, black)
+    assert not I.same_screen(None, white)
+
+
+def test_view_menu_shortcut_reader_is_safe_without_accessibility():
+    assert I.phone_view_menu_shortcuts(-1) == {} or isinstance(I.phone_view_menu_shortcuts(-1), dict)

@@ -206,6 +206,60 @@ def owned_iphone_windows(cg_windows: list[dict], bundle_of_pid) -> list[dict]:
     return out
 
 
+def same_screen(a: bytes | None, b: bytes | None, threshold: float = 0.01) -> bool:
+    """True when two pictures of the mirrored phone show the same screen. Mean grid distance below
+    `threshold`: a live Home Screen widget (the Clock hand, the status-bar time) changes a few
+    pixels every second and must not count as a different screen."""
+    if not a or not b:
+        return False
+    try:
+        from .frames import frame_distance, grey_grid
+        return frame_distance(grey_grid(a, 32), grey_grid(b, 32)) < threshold
+    except Exception:  # noqa: BLE001
+        return a == b
+
+
+PHONE_VIEW_ITEMS = ("Home Screen", "App Switcher", "Spotlight", "Control Center")
+
+
+def phone_view_menu_shortcuts(pid: int) -> dict[str, str]:
+    """Read the iPhone Mirroring app's own View menu through Accessibility (macOS only): the
+    command key shown next to Home Screen, App Switcher, Spotlight and Control Center, e.g.
+    {"Home Screen": "1", "App Switcher": "2", "Spotlight": "3", "Control Center": "4"}.
+    Returns {} when the menu cannot be read."""
+    out: dict[str, str] = {}
+    try:
+        import ApplicationServices as AS
+    except Exception:  # noqa: BLE001
+        return out
+    try:
+        app = AS.AXUIElementCreateApplication(int(pid))
+
+        def attr(el, name):
+            err, v = AS.AXUIElementCopyAttributeValue(el, name, None)
+            return v if err == 0 else None
+
+        def walk(el, depth=0):
+            if depth > 5:
+                return
+            for c in attr(el, "AXChildren") or []:
+                role = attr(c, "AXRole")
+                if role == "AXMenuBarItem" and attr(c, "AXTitle") == "View":
+                    for menu in attr(c, "AXChildren") or []:
+                        for item in attr(menu, "AXChildren") or []:
+                            title = str(attr(item, "AXTitle") or "")
+                            ch = attr(item, "AXMenuItemCmdChar")
+                            if title in PHONE_VIEW_ITEMS and ch:
+                                out[title] = str(ch)
+                elif role in ("AXMenuBar", "AXMenuBarItem", "AXMenu", "AXMenuItem"):
+                    walk(c, depth + 1)
+
+        walk(app)
+    except Exception:  # noqa: BLE001
+        return out
+    return out
+
+
 def _png_size(png: bytes) -> tuple[int, int] | None:
     try:
         if png[:8] == b"\x89PNG\r\n\x1a\n" and png[12:16] == b"IHDR":
