@@ -359,3 +359,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 10:22 — Click (26,23) on summary returned to the replay viewer; need another way to the dashboard/profile (Escape or avatar).
 
 - 2026-12-20 10:40 — Replay clip capture blocked: up-arrow toggles replay<->summary; Escape/X/Back-to-Dashboard click do nothing; console not enabled and settings not allowed. Need: Franco opens History -> 9156174496 -> Watch Replay (or enables the console). Clips 0 of 8.
+
+- 2026-12-20 10:41 — ACK S-66: the match summary page is the dashboard; screenshot committed as docs/fleet/status/spark/figures/dashboard.png.
