@@ -365,3 +365,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 10:45 — Franco: stop clicking in Dota; he puts each death on screen and types 'rec'; I record the full screen 80 s to runs/dota/review/clips/clip_N.mp4 and print 'done N' only. x11grab (1920x1080) tested; waiting for 'rec'.
 
 - 2026-12-20 10:50 — Waiting for 'rec'; no clicks.
+
+- 2026-12-20 10:50 — ACK S-67: core rule noted — when a person takes the mouse or keyboard the agent backs off at once and stays passive until the person is done; in this session Franco has the mouse (I do not click, type or move the pointer in Dota; only record on his 'rec' cue).
