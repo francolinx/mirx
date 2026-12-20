@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 04:38 | Working on: M-26 detector fix + M-24 Step 1 runs | Needs Franco: nothing
+Last cycle: 04:44 | Working on: M-27 timing + M-24 Step 3 non-blocking confirmation | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -106,3 +106,4 @@ Last cycle: 04:38 | Working on: M-26 detector fix + M-24 Step 1 runs | Needs Fra
 - 04:36 ACK M-25: fps split added (first 60 frames / after) in the play loop result. ACK M-26: built `scripts/mac/phone_subway_right_probe.py`, recorded a right swipe from the left lane with frames from -100 to +500 ms and the runner_pos blob drawn (runs/subway/right_probe/042731_r1_*.png). By eye: the runner moved from the left lane (x=138) to the centre lane (x=220) by +310 ms -> right swipes work; the detector's cross jumped to a yellow coin at x=336 (frame 042731_r1_05_+310ms.png) -> the 'miss right' counts were detector false misses. Next: fix runner_pos (track the blob nearest the last known x, ignore coins) then 6 single game runs.
 - 04:43 M-24 Step 1 + M-26: runner_pos now rejects big yellow blobs (coins > 65 px wide or > 30 rows) and prefers the blob nearest the last runner x. Run 46fcd81960 single game run: score 132, 22.5 s alive, 5.9/s, 3.5 fps (13.7 first 60 frames, 1.4 after) NOT CLEAN, cleared 4, hit 3, tries [1,1,1,1,1,1,2,3], game over. fps split confirms the after-60 collapse (PNG decodes + Python pixel walks per frame).
 - 04:47 M-24 Step 2 (PIL path; pip install numpy was refused by the auto-mode classifier): single decode per frame (shared im), frozen check from a 32x32 PIL grid, OCR in an OcrWorker thread (submit latest PNG, read latest result without waiting). Run 68aacad1bb: best 249, total 322, resets 2, 45.4 s alive, 7.1/s, 4.5 fps (20.5 first 60 frames, 3.5 after) NOT CLEAN, 11 actions, cleared 9, tries [1,1,1,1,1,1,1,3,3,2,2].
+- 04:43 ACK M-27: per-section timing for frames 61-63 printed: frame 61 capture 1364 ms, decode 282, frozen 29, ocr 0, decision+swipe 1489 ms; frame 62 capture 21, decode 5, frozen 1, ocr 0, decision+swipe 1141 ms; frame 63 18/5/1/0/0. The 700 ms/frame is the swipe wait blocking (swipe_until_landed + respond_check) and an occasional slow capture; OCR is off the loop (0 ms). Run b3e06c7b70: best 265, total 363, resets 1, 32.2 s alive, 11.3/s, 3.8 fps (17.3 first 60, 2.8 after), 15 actions, cleared 13, hit 1, unfreezes 1.

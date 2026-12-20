@@ -666,16 +666,23 @@ def main() -> int:
         ocr_worker = OcrWorker(OCR.ocr_items)
         last_ocr_at = 0.0
         prev_grid = None
+        sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
+            t_a = time.perf_counter()
             png = cap()
+            t_b = time.perf_counter()
+            sec["capture"] += t_b - t_a
             if png is None:
                 break
             frames_n += 1
             if frames_n == 60 and first60_end is None:
                 first60_end = t_frame
             # one decode per frame; the pixel access object is shared by every read below
+            t_c = time.perf_counter()
             im = Image.open(io.BytesIO(png)).convert("RGB")
+            t_d = time.perf_counter()
+            sec["decode"] += t_d - t_c
             grid = im.convert("L").resize((32, 32)).tobytes()
             if prev_grid is not None:
                 diff = sum(abs(a - b) for a, b in zip(prev_grid, grid)) / (len(grid) * 255.0)
@@ -684,14 +691,17 @@ def main() -> int:
                 else:
                     frozen_since = None
             prev_grid = grid
+            sec["frozen"] += time.perf_counter() - t_d
             ring.append((t_frame, png))
             if len(ring) > int(pb.get("capture_fps", 30)) * 2:
                 ring.pop(0)
             if (t_frame - score_since) < 1.0:          # seconds alive = while the score is advancing
                 alive_s += max(0.0, t_frame - prev_t)
             prev_t = t_frame
+            t_e = time.perf_counter()
             ocr_worker.submit(png)
             items, ocr_at = ocr_worker.latest()
+            sec["ocr"] += time.perf_counter() - t_e
             if not hud_saved and items:
                 if hud_score(items) is not None:
                     (frames_dir / f"{bb.run_id}_hud.png").write_bytes(png)
@@ -754,6 +764,7 @@ def main() -> int:
                     unfreeze(bb, score_ref)
                     frozen_since = None
                     score_since = time.time()
+            t_sw = time.perf_counter()
             if t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
                 pos = runner_pos(png, im=im)
                 if pos is not None:
@@ -816,6 +827,13 @@ def main() -> int:
                             last_act = time.time()
                             bb.write("gate", action="jump/roll", verdict="allow",
                                      rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} stays ({cur_why}); {kind} {direction} x{tries}")
+            t_end = time.perf_counter()
+            if 61 <= frames_n <= 63:
+                tot = (t_end - t_frame) * 1000
+                print(f"  frame {frames_n}: total {tot:.0f} ms | capture {sec['capture']*1000:.0f} decode {sec['decode']*1000:.0f} "
+                      f"frozen {sec['frozen']*1000:.0f} ocr {sec['ocr']*1000:.0f} decision+swipe {sec['swipe']*1000:.0f}", flush=True)
+                sec = {k: 0.0 for k in sec}
+            sec["swipe"] += t_end - t_sw
             time.sleep(max(0.0, 1.0 / float(pb.get("capture_fps", 30)) - (time.time() - t_frame)))
         total = time.time() - t_start
         end_items = OCR.ocr_items(cap())
