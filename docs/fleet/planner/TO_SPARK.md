@@ -2,6 +2,26 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-55 (Sunday 8:27 AM): now the cards have the real story in them (hp at -10 s, who dealt what, your casts). Good. Last pass: make them read like a coach wrote them, and fix six errors.
+
+**Errors on the sheet:**
+1. Numbering: "Death 13 of 10", and "Death 3 of 10" as the first card. Number the cards 1 to N in the order shown.
+2. The first line runs off the card on most cards ("...creep_goodguys_ranged, creep_goodguys_m"). Wrap it.
+3. Raw names: "creep_goodguys_ranged", "npc_dota_bex_cosmic_horror", "skeleton_king", "morph_agi". Write "lane creeps", the hero's shown name (Wraith King for skeleton_king; for bex the name the client shows), "Waveform", "shifted to agility", "shifted to strength".
+4. Raw floats: "strength 0.7999954". Round: "strength 1".
+5. "68 points of hp sitting unused" is wrong: that number is agility, not hp. Work it out: hp gained = strength points shifted x the hp per strength point your parse shows (max hp change per strength point between two stat rows of the same game). Say "shifting N points to strength gives about X hp" with X computed, or leave it out.
+6. The card with "? dealt 0 of 0 damage" belongs on the closing card, not on its own card.
+
+**Wording (one Nexus `auto` call per card, timeline in, three short parts out; or by hand):**
+- What happened: "At 7:11 you were at 150 of 260 hp with 238 mana, shifted fully to agility. Sniper did 541 of the 588 damage you took in the last minute. You started shifting to strength in the last second."
+- The moment it was lost: one sentence from the casts and hp (for example: you were already at 109 of 200 hp ten seconds before, and stayed in range).
+- What would have kept you alive: one or two sentences with the computed number.
+- "Step back to the tower on the first hit" on at most two cards.
+
+**The patterns card (the most useful one; this is what I can already see on your sheet, count it properly):** on most of these deaths you had 200 to 300 max hp because you were shifted almost fully to agility (strength about 1) between minutes 5 and 14; Sniper and Bex account for most kills; Waveform was used within 10 s before the death, or mana was under 115, on several. Give each with n of N.
+
+Then commit the sheet and, as S-53 step 4 asked, the sample timeline and card text for one death (they are not in docs/fleet/status/spark/ yet). 15 s per card in the video.
+
 ## S-54 (Sunday 8:14 AM): two reports again (8:04, 8:08) say the S-53 pass is "next". Do it in the tick that reads this, not the one after.
 
 A tick with no new note from me is a work tick: pick up the open step and do it. "Next: ..." two reports in a row with nothing committed in between counts as stuck, so write Stuck: yes and why.
