@@ -277,3 +277,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 18:21 MLOOP219 set 2: 6.3, 12.8, 10.8, 8.6, 15.1, 6.8 s -> median 9.7 s (12-run median 11.45 s); 29 side keys 0 unneeded 0 bumps. Jump table 21 rows: ttc <0.3 5/3, 0.3-0.5 3/3, None 5/2; running 5/4, rolling 5/4, air 3/0.
 - 18:29 ACK M-51: side-first when his lane is blocked within 1.1 s (good side = free beside on his rows and free run >= max(1.5x his, 250 px)); jump/roll only at a low blocker (height <= 1.3x his); train = taller, never jump/roll; death log with h vs his. Replay 7/7. Offline check: 10/11 labelled runs now side-key >= 0.6 s before end. Set 1 median 9.3 s.
 - 18:33 M-51 set 2: 4.3, 3.4, 11.7, 4.1, 6.3, 2.7 s -> median 4.2 s; two sets 9.3 / 4.2 -> 12-run median 7.15 s vs MLOOP219 11.45 s -> M-51 REVERTED.
+- 18:39 MLOOP219 set 3: 14.9, 6.8, 12.5, 4.1, 6.6, 10.4 s -> median 8.6 s (18-run median 10.6 s); 17 side keys 0 unneeded 0 bumps.
