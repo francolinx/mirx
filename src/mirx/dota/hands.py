@@ -657,13 +657,13 @@ class Hands:
                            and _dist(hx, hy, c["x"], c["y"]) <= 900]
             fx, fy = FOUNTAIN.get(self.side, FOUNTAIN["radiant"])
             if not lane_creeps:
-                if hp_frac < 0.50 and (enemy_dmin is None or enemy_dmin > 1200) and _dist(hx, hy, fx, fy) > 400:
+                if hp_frac <= 0.60 and (enemy_dmin is None or enemy_dmin > 1200) and _dist(hx, hy, fx, fy) > 400:
                     lastf = self.lane_state.get("last_fountain_clock")
                     if lastf is None or clock - lastf >= 8.0:
                         self.lane_state["last_fountain_clock"] = clock
                         return actions + [{"kind": "walk", "wx": fx, "wy": fy}]
                     return actions
-                if hp_frac > 0.50 and (enemy_dmin is None or enemy_dmin > 1500) and not under_tower:
+                if hp_frac > 0.60 and (enemy_dmin is None or enemy_dmin > 1500) and not under_tower:
                     camps = JUNGLE_CAMPS.get(self.side, JUNGLE_CAMPS["radiant"])
                     camp = min(camps, key=lambda c: _dist(hx, hy, c[0], c[1]))
                     if _dist(hx, hy, camp[0], camp[1]) > 500:
