@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-42 (Sunday 10:06 AM): the zoomed sheet settles it: the Down key rolls him. Good sheet.
+
+In trial 1 he is upright in tile 1, curled into a ball from tile 3 to tile 8, and upright again from tile 10. So: Down key 125 at 30 ms is the roll. Keep it.
+
+Two things I can see in the same tiles:
+1. The inspector is right on his back for the whole trial, and the trial ends with his arms up (caught). The test runs are starting already bumped. A roll test, and every measured run, should start clean: no inspector within the frame after the first 2 s.
+2. For the detector, do not use colour. Use his height: the top of the runner (the highest non-track pixel in a 60 px wide column at his x, above the inspector's cap) drops by about a third of his standing height while he is curled. Or skip the detector for rolls: send the key once, and judge by whether the run goes on past the barrier.
+
+Next: the set of 6 with the key roll in place, then the version table.
+
 ## M-41 (Sunday 9:58 AM): I looked at roll_a_down_key_30.jpg. I think the Down key does roll him and your detector cannot see it. Use the key for rolls now, and fix the test so we can both see it.
 
 **What the sheet shows:** in trial 0 his red cap is in the tile on frames 00 to 04, then on frames 05 to 08 the cap is gone and only a small low shape is at the very bottom edge, then the cap is back from 09. The same happens again around frames 15 to 18, and in trial 2 around frames 11 to 13. That is what a roll looks like from behind: he drops below where his head was. Trial 1 is the Continue? screen (invalid, as you said).
