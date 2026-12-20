@@ -25,5 +25,14 @@
   "clip": "runs/dota/review/clips/clip_7103_1.mp4",
   "sheet": "docs/fleet/status/spark/figures/clip_frames_7103_1.jpg",
   "how": "S-79 take_7103 from clock 13:45 (Hero Chase Morphling; Player View had gone to Francis/Jakiro), portrait grey at file 0:52; sheet: MORPHLING, K/D/A 2/1/0, clock 14:37. Clip starts 52 s before the death (take started 51 s before it)."
+ },
+ {
+  "card": 8,
+  "match": "9156174496",
+  "card_minute": "13:27",
+  "client_clock": "9:40",
+  "clip": "runs/dota/review/clips/clip_4496_1.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_4496_1.jpg",
+  "how": "S-79 take_4496 (Hero Chase Morphling, camera on him), first death in the take, portrait grey at file 4:16; sheet: MORPHLING, K/D/A 0/1/0, clock 9:40 (my start-clock read was 42 s off; the sheet clock counts). Card stat 13:27 minus the 3:43 offset seen in 9147008536 = 9:44. His next death, 10:22 (clip_4496_2, D 2), matches the closing card's 'counted twice' row at stat 14:09; not a card."
  }
 ]
