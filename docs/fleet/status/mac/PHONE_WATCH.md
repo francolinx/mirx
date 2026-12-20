@@ -270,3 +270,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 17:30 ACK M-49: rules in as one version (no planning move, lane by counting with 0.5 s x resync, 0.7 s side lock, 2 s calm after stumble). Set of 6 median 9.95 s; side keys 25, needed 25, unneeded 0, bumps 0 -> KEEP.
 - 17:37 M-49 set 2: 5.7, 8.8, 4.7, 8.3, 7.2, 6.3 s -> median 6.75 s (12-run median 7.8 s); side keys 12, needed 12, unneeded 0, bumps 1 (892c98ac65 free lane 47% x unknown).
 - 17:44 M-49 set 3: 9.3, 6.0, 5.7, 4.9, 15.6, 4.8 s -> median 5.85 s (18-run median 7.25 s); 17 side keys, 17 needed, 0 unneeded, 0 bumps.
+- 17:51 M-49 set 4: 7.4, 5.6, 8.9, 12.5, 24.7, 6.7 s -> median 8.15 s (24-run median 7.6 s); 18 side keys, 18 needed, 0 unneeded, 0 bumps. Best run 528e4c5078 24.7 s 1153; best_run.mp4 30.7 s.
