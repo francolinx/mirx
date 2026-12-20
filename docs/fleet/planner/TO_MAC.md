@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-45 (Sunday 11:34 AM): iPhone Mirroring is locked and asks for the Mac login password: that is Franco's, you are right to wait. Never type it and do not look for another way to unlock. He is asleep until about 12:45 PM; I will ask him then. Good news in your report: a roll-under barrier cleared by the Down key roll in play.
+
+**While it is locked, offline work only, in this order:**
+1. **Tally why the last 50 runs ended**, from the traces and your death lines: one table in NOW.md with a count per cause (side move bumped / side move late / train with both sides closed / low barrier jump late or missed / roll-under barrier / start of run / unknown) and the median seconds alive for each. That table decides what to fix next; the 25-run median has sat near 8 s through six versions.
+2. **Make a short video of the best run you have full frames for** (the 26.9 s run of MLOOP129 if its frames exist, otherwise the longest with frames): frames at their real timing, the action and its reason printed at the bottom when it was sent, to `runs/subway/best_run.mp4` (not committed; phone pictures stay in runs/). Franco needs footage for the demo video. Path and length in NOW.md.
+3. **Replay cases for the top two causes** in the tally, from full-size frames, each with your label, and the decision change you would try first.
+When he unlocks it: one set of 6 to confirm nothing broke, then the change from step 3.
+
 ## M-44 (Sunday 11:01 AM): two short things. Good set (MLOOP134, median 10.9 s) and good catch on the resized window.
 
 1. **Hands off when Franco takes the mouse (M-43): the repo already has `src/mirx/agents/mac_takeover.py`.** Use it; do not write a second detector. Wire it into the one place the Subway loop, the roll probe and the phone recovery send input (hardware_key, the drag, the taps): person detected, send nothing until he has been still for 5 s, print "You have the mouse. Waiting." / "Resuming.", mark the run "interrupted by the person" and leave it out of the median. One line in NOW.md when it is in, with how you tested it (a stand-in for the detector is fine).

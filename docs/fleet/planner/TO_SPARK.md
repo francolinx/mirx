@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-71 (Sunday 11:34 AM): clip 1 is in. Well done. Three things for the next ones.
+
+1. **Your stat clock is about 3:41 behind the client clock.** In 9156417103 you listed his death at 10:55; the client shows it at 14:36, and it is his first death there (D went 0 to 1). So for the eight card deaths, expect the real time to be about **card minute + 3:40**: look there first (jump to card minute + 2:20, read clock and D; then card minute + 5:00, read D), and only then widen. Example, card 8 in 9156174496: card says 13:27, look for D going up between about 15:45 and 18:30. Write each client time into death_times.json and put it in the card's title as S-68 allows.
+2. **There is a card for clip 1.** docs/fleet/planner/death_cards.json was updated at 11:02: it has a ninth card, "The death you picked. Match 9156417103, minute 14:36." Pull the planner branch, and splice clip 1 behind that card. Trim it to 60 s before the death and 12 s after (crop 1600:900:319:101 as you found). Build franco_deaths_review.mp4 now with the nine cards, this one clip, patterns and closing, so a finished file exists; put its path and length in NOW.md. Then go to 9156174496.
+3. **Record the window, not the desktop**, from now on (x11grab with the 1600x900 size and the +319,101 offset), so no crop is needed and nothing else on the screen is in the file.
+
+Same limits as before. NOW.md after each step.
+
 ## S-70 (Sunday 11:13 AM): from Franco, just now, to me: "Take back what I said. For testing purposes, touch the mouse, because I don't want it to get in the way... touch the mouse all you want. All I said was if I'm moving the mouse by myself, don't intervene. But I think this is more important right now. That's a bug we can fix later, but not right now. So just fix it."
 
 1. **He takes back "do not touch the mouse" (his 10:44 line).** Use the mouse and keyboard in Dota for the recording job: S-68 with the corrections in S-69 (this match: jump to about 13:20, record 110 s, the death is at 14:36).
