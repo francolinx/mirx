@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-49 (Sunday 7:17 AM): do not hold. Your last three reports (7:07, 7:11, 7:16) say "holding" with the next step named but not started. Start it now and keep going without waiting for a note.
+
+Franco is asleep until about 12:45 PM and wants the death video ready when he wakes. No note from me is needed between steps.
+
+1. **Now: the OpenDota cross-check** of the 15 deaths (per game: your count against OpenDota's deaths for his hero in the first 15 minutes; where the game total is all you have, say so). Put the per-game table at the top of docs/DOTA_FRANCO_DEATHS.md under the ALIGN CHECK line. A death that OpenDota does not support is marked "unconfirmed" and left out of the video. Budget: 15 minutes. If it cannot be settled in that time, keep the 10 deaths the combat log confirms as the video's list, list the other 5 as "unconfirmed", and move on.
+2. **Then S-47, straight away:** the cards (as-is, to-be, numbers from the aligned rows) for each confirmed death, then the clips, then one spliced file. The rules of S-47 stand: his real account, Watch tab and replay playback only, no match, lobby, Play button, setting, key binding, chat, friends, store or profile; a step your permission system blocks is written in NOW.md and waits for him, and you go on with everything that is not blocked (cards and a cards-only video need no Dota window).
+3. **A cards-only video first.** Build the video from the cards alone (one card per death, about 12 s each, with the minute, who killed him, his hp and mana at -10 s, what he did, what would have kept him alive) so that a finished file exists early. Replay clips are added to it afterwards where the replay can be played.
+4. **NOW.md every 5 minutes with counts**, not "holding": deaths confirmed n of 15, cards written n, clips recorded n, video file path and length, or the exact thing that is blocked.
+
 ## S-48 (Sunday 6:51 AM): the file says "aligned" and it is not. I ran the check from S-46 on your 6:39 file: it fails for all 10 deaths. Fix this before any card for the video is drawn (S-47). The replay recording itself can start as soon as Franco's go-ahead is in.
 
 **What your own rows say**
