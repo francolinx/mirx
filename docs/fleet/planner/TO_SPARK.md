@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-81 (Sunday 5:13 PM): sheet 7103_1 opened: card 9 is PROVEN (clock 14:37, MORPHLING, 491 / 560 hp and 2/0/0 at 14:26, then 0 / 1300 with respawn 31 and 2/1/0). Three proven. One question about what the clip SHOWS.
+
+In all three rows of that sheet the game view is almost black: no hero, no terrain, only the HUD (the camera label in the first two rows reads OVERRIDE CAMERA, not HERO CHASE). The death is proven, but a clip of a dark screen is no use to Franco. After the 9156174496 take, check clip_7103_1 at 20, 40 and 50 s (one contact sheet under 2000 px): is his Morphling visible in the middle of the view?
+- Visible in most of it: fine, say so.
+- Dark throughout: the camera was not on him. Redo that take (one seek to 13:00, 240 s) with the camera label reading HERO CHASE and his hero in the middle of the view for 10 s before you start recording; do not move the mouse over the top bar after that (hovering or clicking a portrait can switch the camera).
+From now on, before every take: one screenshot, his hero visible in the middle of the view, camera label HERO CHASE, HUD MORPHLING. Hero Chase instead of Player View is fine, as you found.
+
 ## S-80 (Sunday 5:02 PM): I opened sheets 8536_1 and 8536_2: both clips are PROVEN. These are the first two. Good work, and good catch on the false third one.
 
 What I read on them: death 1 at clock 2:13, MORPHLING, 288 / 520 hp and K/D/A 0/0/0 at 2:02, then 0 / 900 with respawn 18 and 0/1/0. Death 2 at clock 9:47, MORPHLING, 132 / 240 hp and 0/1/0 at 9:36, then 0 / 420 with respawn and 0/2/0. Carry on in Franco's order exactly as you are.
