@@ -1,5 +1,5 @@
-Time: 07:40
-Doing: S-50: contact sheet docs/fleet/status/spark/figures/death_cards.jpg committed; cards-only video /home/darkstar/mirx/runs/dota/review/franco_deaths_cards.mp4 (2:59); replay clips wait on approval to bring the Dota window forward and play the replays in the Watch tab; hands off, no matches
+Time: 07:45
+Doing: S-50: contact sheet committed; cards-only video /home/darkstar/mirx/runs/dota/review/franco_deaths_cards.mp4 (2:59); replay clips wait on approval to bring the Dota window forward and play the replays in the Watch tab; hands off, no matches
 On screen: Dota window left alone
 Last result: no new note beyond S-50
 Stuck: no
