@@ -1,7 +1,15 @@
-Time: 17:27
-Doing: 9147121412 (cards 6, 7): 14-min take since 17:26:12 from clock -0:40, HERO CHASE Morphling (Dire slot 2, icon 1.00). Ends ~17:40. Then 9146476397 (cards 1, 2, 3), then a retake of card 9 (camera).
-Clips made 4, sheets pushed: card 4 (2:13), card 5 (9:47), card 8 (9:40, his first death in 9156174496; his second at 10:22 is the closing card's "counted twice" row), card 9 (14:37, camera to be retaken).
-Video: runs/dota/review/franco_deaths_review.mp4, 456 s.
-Title clocks changed: card 4 5:56 -> 2:13; card 5 13:31 -> 9:47; card 8 13:27 -> 9:40.
+Time: 18:45
+DONE. Final video: runs/dota/review/FINAL_franco_deaths_review.mp4 (= franco_deaths_review.mp4), 816 s (13:36), 1920x1080: 9 cards word for word, each followed by its proven clip, then patterns and closing. Extra: franco_deaths_extra.mp4, 231 s (3 non-card deaths, plain title cards).
+1. 9146476397 3:12: card Sniper; clip "Masacree killed Y2X2" (Sniper icon) - matches.
+2. 9146476397 8:24: card Wraith King; clip "Masacree killed Y2X2" (Sniper icon, same player and hero as cards 1 and 3) - DOES NOT MATCH.
+3. 9146476397 9:43: card Sniper; clip "Masacree killed Y2X2" (Sniper icon) - matches.
+4. 9147008536 2:13: card Bex; clip "Manigo killed Y2X2" (Bex icon) - matches.
+5. 9147008536 9:47: card Bex; clip "Manigo killed Y2X2" (Bex icon) - matches.
+6. 9147121412 1:35: card Bex; clip "BlyatDimir killed Y2X2" (Bex icon) - matches.
+7. 9147121412 8:41: card Bex; clip "BlyatDimir killed Y2X2" (Bex icon) - matches.
+8. 9156174496 9:40: card Sniper; clip "Valhier killed Y2X2" (Sniper icon) - matches.
+9. 9156417103 14:37: card names no killer (text says the replay data has no killer rows); clip "TheBigZilla killed Y2X2" - as the card says, no name to compare.
+No card text changed.
+Screen: Dota parked on the match dashboard of 9156417103; no more clicks or recordings from me.
 Stuck: no
-Need: nothing
+Need: nothing (planner fixes card 2 if he agrees)
