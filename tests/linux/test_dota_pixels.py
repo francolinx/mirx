@@ -32,7 +32,7 @@ def test_buy_events_skip_the_tab_when_the_shop_is_already_open():
     opened = buy_events("Iron Branch", {}, shop_open=True)
     assert {"key": "tab"} in closed[:4] and {"key": "tab"} not in opened[:4]
     assert opened[4] == {"key": "i"}                                    # Escape, wait, click search, type
-    assert opened[-1] == {"key": "tab"} and closed[-1] == {"key": "tab"}
+    assert opened[-1] == {"key": "escape"} and closed[-1] == {"key": "escape"}
     assert {"key": "enter"} in opened
 
 

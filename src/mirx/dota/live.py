@@ -611,7 +611,8 @@ class LiveMatch:
             self._last_unpause_at = now
             try:
                 # Escape first: a chat box left open swallows the P (seen as "DPPPPP" in All chat)
-                self.hands_sender([{"key": "escape"}, {"wait_ms": 150}, {"key": "p"}])
+                self.hands_sender([{"key": "escape"}, {"wait_ms": 120}, {"key": "escape"}, {"wait_ms": 150},
+                                   {"key": "p"}])
                 if self.box is not None:
                     self.box.line("act", what="key", keys=["p"], why="game clock stopped: unpause",
                                   sent=1, trigger="pause guard")

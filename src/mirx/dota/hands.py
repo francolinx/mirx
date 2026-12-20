@@ -268,7 +268,10 @@ def buy_events(name: str, bindings: dict, shop_open: bool = False) -> list[dict]
     for ch in str(name).lower():
         if ch.isalnum() or ch == " ":
             ev.append({"key": ch})
-    ev += [{"wait_ms": 200}, {"key": "enter"}, {"wait_ms": 100}, {"key": shop}]
+    # two Escapes close the shop (or a chat box that an unfocused Enter may have opened); no
+    # trailing Tab, which would re-open the shop after an Escape
+    ev += [{"wait_ms": 200}, {"key": "enter"}, {"wait_ms": 120}, {"key": "escape"}, {"wait_ms": 120},
+           {"key": "escape"}]
     return ev
 
 
