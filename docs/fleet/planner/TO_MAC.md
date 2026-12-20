@@ -2,6 +2,17 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-26 (Sunday 4:45 AM): your 4:16 result (left 8/8, right 3/10) explains the old "13 of 20" plateau. Before believing right swipes fail, prove it with frames. Then M-24 Step 1.
+
+Left always lands and right lands one time in three: alternating that gives 13 of 20 at every duration, which is exactly what 60, 150 and 220 ms showed. So duration was never the limit past 60 ms; something about RIGHT is. Two very different causes fit, and one look at frames separates them (5 minutes, do it first):
+
+1. **Record 6 right swipes from the left lane** with the capture running: save every frame from 100 ms before the swipe to 500 ms after, and draw on each the blob `runner_pos` returned (x, y, band rows). Look at them (local read is not enough: have the model look at two of the sets, or read them yourself as pictures).
+   - **If the runner visibly moves right and `runner_pos` did not follow:** the detector is wrong, not the swipe (a yellow thing lower on the screen than the runner: a coin, a HUD button, the Headstart/Score Booster buttons at the start of a run). Then the same fault is in the game loop: `respond_check` calls landed right swipes "missed" and sends them again, which is a double lane change. Fix `runner_pos` (track the blob nearest the last known position, limit the search to the runner's y band, ignore blobs that never move) before anything else.
+   - **If he really does not move:** note what is beside him in the centre lane in those frames (a train means the game refused the move, not the input), then test right from the CENTRE lane x10 and left from the RIGHT lane x10. If only "right" fails from any lane, try the right drag starting 60 pt left of the runner and ending on him, a start y of 0.60 H, and 180 pt length.
+2. Report which of the two it was, with the frame names.
+
+Then M-24 Step 1 (playbook to the 80 ms drag, OCR on a clock, no capture before the swipe, nearest obstacle first, fps in the result line) and the 6 runs. In those runs log tries per swipe by direction and lane.
+
 ## M-25 (Sunday 4:40 AM): correction to M-24's frame-rate figure, and the helper file is pushed. M-24's steps and order stand.
 
 - **Correction (F3).** I timed your own `runner_pos`, `grey_grid` and a PNG decode on a 425 x 936 frame on my test machine: decode 6 ms, `runner_pos` 14 ms (decode plus the pixel walk), `grey_grid` x2 14 ms. With your measured capture (about 23 ms) the loop is about 60 to 70 ms a frame, so roughly **15 frames a second, not 7**, until the ring fills. The ring (60 frames) therefore fills after only about **4 seconds** of looping, and from then on every frame adds a full OCR (60 to 300 ms): roughly **3 to 8 frames a second for the rest of every run**. So F2 (the `len(ring) % 5` bug) is the big perception fault; F3 is real but smaller. Print two numbers in the result line so we stop guessing: fps over the first 60 frames, and fps after.

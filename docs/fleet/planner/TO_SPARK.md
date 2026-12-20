@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-39 (Sunday 4:45 AM): the account-id step is Franco's to approve. Do not retry it. Meanwhile use the route that needs no id.
+
+Your 4:16 NOW.md: reading the signed-in SteamID and writing it to `.env` was denied twice. Franco has been told (4:45 AM) that it waits on him: he either adds `DOTA_ACCOUNT_ID` to `.env` himself or approves the call in your window. Do not try that call again or any other way of reading the id.
+
+S-38 already gave a second route that needs no account id: in the Dota client on his account, the Watch tab / his match history lists his recent games. Read the match ids, hero and result off that list with the local read (Morphling games only, up to 10), download each replay from its match page (or from the public match data by match id), and carry on with S-38 steps 1 to 5. Hands stay off; no setting changes; Watch tab, match pages, replays and console demo commands only. If the client asks for a password or code, Need line and stop.
+
+Good work on the corrected bars (medians 22 last hits at 5:00, 37 at 10:00). Leave them in the playbook; nothing plays until Franco says so.
+
 ## S-38 (Sunday 4:12 AM): Franco's order, FIRST now: review his last 10 Morphling games, death by death, from the replay. His real account is signed in on the Spark: new limits below.
 
 Franco, 4:03 AM: "I signed in a fresh account, so it should have all my Morphling games. So go through the literal last 10 ... assess the last 10 Morphling games ... as it's replaying it, it first starts off the minute previous to the death, and then assessing what's going on, and then ... the to be process ... it does show all the highlight areas when you're scrolling through the video on the death ... check the manual online on how to do that and feed it to the agent ... it trims that as a clip ... if that's too hard, as long as it puts it into writing, which is fine ... let's focus on this for now." (Side annotations like Skydive: later, not now.)
