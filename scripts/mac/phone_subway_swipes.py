@@ -57,6 +57,11 @@ def main() -> int:
     while time.time() < end and backend.front_pid() != pid:
         backend.activate(pid)
         time.sleep(0.05)
+    try:
+        backend.release_mouse(pid, w["x"] + W * 0.5, w["y"] + H * 0.5,
+                              frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+    except Exception:  # noqa: BLE001 - a backend without release_mouse is fine
+        pass
     if backend.front_pid() != pid:
         print("FAIL: iPhone Mirroring is not the front app")
         bb.finish(False, "not front")

@@ -468,19 +468,42 @@ class PyObjCBackend:
         down = make(Q.kCGEventLeftMouseDown, x1, y1)
         if down is None:
             raise RuntimeError("refused: could not build the mouse-down event")
-        Q.CGEventPost(tap, down)
-        time.sleep(max(0.0, hold_ms / 1000.0))
-        n = max(1, int(steps))
-        for i in range(1, n + 1):
-            ev = make(Q.kCGEventLeftMouseDragged, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
-            if ev is not None:
-                Q.CGEventPost(tap, ev)
-            if step_ms:
-                time.sleep(step_ms / 1000.0)
-        time.sleep(max(0.0, hold_ms / 1000.0))
-        up = make(Q.kCGEventLeftMouseUp, x2, y2)        # built after the hold: its timestamp is now
+        released = False
+        try:
+            Q.CGEventPost(tap, down)
+            time.sleep(max(0.0, hold_ms / 1000.0))
+            n = max(1, int(steps))
+            for i in range(1, n + 1):
+                ev = make(Q.kCGEventLeftMouseDragged, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
+                if ev is not None:
+                    Q.CGEventPost(tap, ev)
+                if step_ms:
+                    time.sleep(step_ms / 1000.0)
+            time.sleep(max(0.0, hold_ms / 1000.0))
+            up = make(Q.kCGEventLeftMouseUp, x2, y2)        # built after the hold: its timestamp is now
+            if up is not None:
+                Q.CGEventPost(tap, up)
+                released = True
+        finally:
+            if not released:                               # a held button swallows every later tap
+                try:
+                    up = make(Q.kCGEventLeftMouseUp, x2, y2)
+                    if up is not None:
+                        Q.CGEventPost(tap, up)
+                except Exception:  # noqa: BLE001
+                    pass
+
+    def release_mouse(self, pid: int, x: float, y: float, *, frame=None, owned: bool = True) -> None:
+        """Post a plain left-mouse-up at (x, y) to release a button that a cut-short drag left held
+        (M-13: a held button swallows every later tap). Same refusal table as the click."""
+        reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
+        if reason is not None:
+            raise RuntimeError(f"refused: {reason}")
+        Q = self.Q
+        up = Q.CGEventCreateMouseEvent(None, Q.kCGEventLeftMouseUp, (float(x), float(y)), Q.kCGMouseButtonLeft)
         if up is not None:
-            Q.CGEventPost(tap, up)
+            self._tag(up)
+            Q.CGEventPost(Q.kCGHIDEventTap, up)
 
     def hardware_scroll(self, pid: int, x: float, y: float, dy: int, *, frame=None, owned: bool = True,
                         steps: int = 6, step_dy: int = 40, step_ms: int = 30) -> None:

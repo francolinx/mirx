@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 00:47 | Working on: M-12 swipe sweep + roll + lane tracking | Needs Franco: nothing
+Last cycle: 01:14 | Working on: M-13 touch proof + M-12 sweep | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -71,3 +71,4 @@ Last cycle: 00:47 | Working on: M-12 swipe sweep + roll + lane tracking | Needs 
 - 00:46 ACK M-12: doing the four faults in order: (1) sweep swipe settings on a live run to 28/30 for up and down, winning numbers into `subway_playbook.json`; (2) classify red barriers (low = jump, high with track under = roll, full = lane change) on collected frames; (3) track the runner's lane from landed side swipes + sprite x; (4) trigger on the barrier's lower edge with a learned lead. Frozen score with animated HUD = tutorial asking for a swipe -> model rescue + retries, restart only after 3 failures.
 - 00:55 M-12: after the stuck-at-111 run, the game was found frozen on its in-game Store screen (coins packs with prices shown, none tapped); PLAY and back swipe did not respond; Home worked and the phone is on Home Screen page 1. Subway Surfers icon not found by OCR on the 4 Home Screen pages (1x and 2x); App Library scroll did not move. Swipe sweep batch A (180 pt, 10 steps, 12 ms, hold 50 ms, start y 749) was 0/6 on the stuck state before stopping.
 - 01:08 M-12: the stuck-at-44 state and the fixed-coordinate restart taps opened the game's Store modal (coin packs with prices shown; nothing tapped, closed with X at (383,202)). Relaunched the game via App Store page Open (icon not found on Home pages/App Library), closed the Store modal, PLAY started a fresh run (score 000002). Lesson: all restart/launch taps must come from OCR labels, and the in-game Store modal must be closed with its X if it appears. Sweep batch A 0/7 on the stuck run.
+- 01:12 ACK M-13: touch proven alive in 20 s: posted a plain left-mouse-up at the window, then a touch swipe on the Home Screen changed the page (frame diff 0.061). Window frame (635,45,425,936), front pid 1496 current. Cause of the frozen 133/111/44 screens and the unresponsive Store modal: a drag cut short when a command was killed by the 90 s timeout left the mouse button held down, swallowing later taps. Fix: `hardware_drag` posts mouse-up in a `finally`; new `PyObjCBackend.release_mouse`; tests pass.
