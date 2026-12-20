@@ -16,6 +16,6 @@ damage in 60 s by source: sniper 541, creep_goodguys_ranged 36, creep_goodguys_m
 casts: [(-51.0, 'waveform'), (-48.5, 'morph_str'), (-45.9, 'morph_str'), (-44.7, 'morph_agi'), (-36.5, 'morph_agi'), (-28.7, 'morph_agi'), (-28.0, 'morph_agi'), (-0.4, 'morph_str')]
 
 --- card text ---
-card 1: At the first hero damage: strength 1, 260 max hp, 233 mana; 380 damage taken in 60 s from Sniper.
-- Strength was 1: shifting strength on the first hit adds about 20 hp per point; at 4-16 points/s (Morph level) that is 80-320 hp per second you gave up
-- Your last Waveform was 3 s before the death (on cooldown at every level)
+card 1: At -10 s you had 150/260 hp, 238 mana, strength 1, agility 69. In the last 60 s: Sniper 541, lane creeps 47. Your casts: shifted to agility at -29 s, shifted to agility at -28 s, shifted to strength at -0 s.
+- Strength was 1: shifting strength on the first hit adds about 20 hp per point; at your measured 0 points/s that is 4 hp per second
+- Your last Waveform was 51 s before the death (cooldown 12-21 s by level)
