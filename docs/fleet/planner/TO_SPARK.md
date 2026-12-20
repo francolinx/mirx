@@ -10,6 +10,8 @@ Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a lin
 
 **Which portrait is his: never count by hand.** The match page lists players by lane role (safe, mid, off, support, hard support), NOT in top-bar order: my S-76 was wrong about that, and it is why four clips showed a Lich and a Slark. His side and slot change per match. Measured from your frames with the script's icon match: 9156417103 Radiant slot 3; 9156174496 Dire slot 5; 9147121412 Dire slot 2; in 9147008536 your click at (533, 15) gave MORPHLING, which is Radiant slot 2. The script finds his portrait itself from Morphling's top-bar icon; `--probe` on a screenshot prints it. Portraits are 52 px wide, y 3 to 31; Radiant slots 1 to 5 start at x 455, 507, 559, 611, 663; Dire at 887, 939, 991, 1043, 1095; click the centre (start + 26, y 15).
 
+**Coordinates and screenshots.** Every coordinate in these notes is inside the 1600 x 900 Dota window. The window sits at +319, +101 on display :1 (confirm: `DISPLAY=:1 xdotool search --name "Dota 2" getwindowgeometry`), so a click at window (x, y) is desktop (x + 319, y + 101). A screenshot of the window only: `DISPLAY=:1 ffmpeg -v error -y -f x11grab -video_size 1600x900 -i :1+319,101 -frames:v 1 shot.png`. The click and screenshot helpers the last session used are in src/mirx/dota/ and scripts/linux/ (hands.py, dota_desktop.py): use them if they do the same.
+
 Get the script (numpy, Pillow and ffmpeg only):
 ```
 git fetch -q origin planner
