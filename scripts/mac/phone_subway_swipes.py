@@ -188,13 +188,31 @@ def main() -> int:
     results = []
     restarts = 0
     for i in range(args.count):
-        # make sure a live run is on screen (restart when crashed/menu)
+        # make sure a live run is on screen: HUD score present AND advancing (a score frozen for
+        # 1.5 s means the runner is stuck at a barrier: restart the run)
         t_wait = time.time()
-        while time.time() - t_wait < 8:
+        while time.time() - t_wait < 12:
             ensure_running()
             items = OCR.ocr_items(cap())
-            if any(re.search(r"\d{6}", it["text"]) for it in items if it["y"] < 0.2 * H):
-                break
+            sc1 = None
+            for it in items:
+                if it["y"] < 0.2 * H:
+                    m = re.findall(r"\d{6}", it["text"].replace(" ", ""))
+                    if m:
+                        sc1 = m[-1]
+            if sc1 is not None:
+                time.sleep(1.2)
+                items2 = OCR.ocr_items(cap())
+                sc2 = None
+                for it in items2:
+                    if it["y"] < 0.2 * H:
+                        m = re.findall(r"\d{6}", it["text"].replace(" ", ""))
+                        if m:
+                            sc2 = m[-1]
+                if sc2 is not None and sc2 != sc1:
+                    break
+                ensure_running()          # stuck at a barrier: pause -> QUIT -> Leave -> continue -> PLAY
+                time.sleep(0.5)
             time.sleep(0.3)
         # wait until the runner is on the ground (a swipe while airborne does nothing)
         t_ground = time.time()
