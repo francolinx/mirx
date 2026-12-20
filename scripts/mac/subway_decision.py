@@ -79,7 +79,7 @@ def decide(im, t, state):
     bar = state.setdefault("bar", {"readings": [], "acted": None, "last_bottom": None, "last_t": None})
     obs = lanes.get(lane) or []
     # a train whose box is still partly open track: the band y 440..520 of his lane is covered
-    if not obs and SR.ground_fraction(im, lane, 440, 520, W) < 0.30:
+    if not obs and SR.ground_fraction(im, lane, 440, 520, W) < 0.15:
         obs = [{"kind": "blocked", "top": 440, "bottom": 520, "y": 440, "lane": lane, "why": "train (near band)"}]
     if not obs:
         if bar["last_t"] is not None and t - bar["last_t"] > 0.4:
@@ -98,28 +98,29 @@ def decide(im, t, state):
         if not (near_g < 0.30 or (ttc is not None and ttc <= 0.8)):
             return "none", f"train ahead, far (band 440-520 ground {near_g:.0%})"
         ttc = ttc if ttc is not None else 0.8
-        feet_y = ((runner[1] + runner[2]) if runner is not None else 760.0) + 60.0
+        feet_y = ((runner[1] + runner[2]) if runner is not None else 760.0) + 30.0
+        # M-38: beside = no train colours at his own rows (y 520..700); side = the longer free run
+        # of open track walking up from his row; the run must be at least 120 px
         best = None
+        runs = {}
         for side, sl in (("left", lane - 1), ("right", lane + 1)):
             if not (0 <= sl <= 2):
                 continue
-            if not SR.lane_free_beside(im, sl, feet_y, W):
+            if SR.lane_beside_closed(im, sl, W):
+                runs[side] = "closed"
                 continue
-            # ahead = the stretch between the train's base and him (rows above it show the train's
-            # own tall body leaning into the side lane's column)
-            if SR.ground_fraction(im, sl, 520, 660, W) < 0.45:
-                continue
-            stretch = lanes[sl][0]["bottom"] if lanes[sl] else 999
-            if stretch <= bottom:
+            run = SR.free_run(im, sl, min(700.0, feet_y), W)
+            runs[side] = run
+            if run < 120:
                 continue
             centre_tie = 0 if sl == 1 else 1
-            key = (stretch, -centre_tie)
+            key = (run, -centre_tie)
             if best is None or key > best[0]:
-                best = (key, side, sl)
+                best = (key, side, sl, run)
         if best is None:
-            return "none", f"train ahead {round(ttc, 2)} s, no free side lane"
-        _, side, sl = best
-        return side, f"train ahead {round(ttc, 2)} s"
+            return "none", f"train ahead {round(ttc, 2)} s, no free side lane {runs}"
+        _, side, sl, run = best
+        return side, f"train ahead {round(ttc, 2)} s, free run {run}"
     # a barrier: new one when the previous was acted on and this one is much farther, or after a gap
     if bar["acted"] is not None and bar["last_bottom"] is not None and bottom < bar["last_bottom"] - 25:
         bar = state["bar"] = {"readings": [], "acted": None, "last_bottom": None, "last_t": None}

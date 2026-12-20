@@ -286,3 +286,42 @@ def lane_free_beside(im, lane, feet_y, W=425.0):
 
 def lane_free_ahead(im, lane, W=425.0, y0=380, y1=470):
     return ground_fraction(im, lane, y0, y1, W) >= 0.45
+
+
+def lane_beside_closed(im, lane, W=425.0, y0=520, y1=700):
+    """M-38 rule 1: a side lane is closed beside him when its box at his own rows (y 520..700)
+    has over 20% train colours: dark pixels (max channel < 105) or red gift-box colours."""
+    px = im.load()
+    n = bad = 0
+    for y in range(y0, y1, 4):
+        x0, x1 = lane_bounds(lane, y, W)
+        if x1 - x0 < 4:
+            continue
+        for x in range(x0, x1, 3):
+            r, g, b = px[x, y]
+            n += 1
+            if max(r, g, b) < 105 or (r > 140 and g < 120 and b < 90):
+                bad += 1
+    return n > 0 and bad / n > 0.20
+
+
+def free_run(im, lane, from_y, W=425.0):
+    """M-38 rule 2: walk up from his row along the lane and measure how far open track (ground or
+    coins on ground) continues before a train or barrier starts. Returns the run in rows (px)."""
+    px = im.load()
+    y = int(from_y)
+    start = y
+    while y > SCAN_Y0:
+        x0, x1 = lane_bounds(lane, y, W)
+        if x1 - x0 < 4:
+            break
+        n = g = 0
+        for x in range(x0, x1, 2):
+            r, gg, b = px[x, y]
+            n += 1
+            if is_ground(r, gg, b):
+                g += 1
+        if n and g / n < 0.45:
+            break
+        y -= 4
+    return start - y

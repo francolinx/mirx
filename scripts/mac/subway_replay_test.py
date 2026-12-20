@@ -70,6 +70,11 @@ def run_case(rid, expected_fn, alive_s=6.0):
     for t_ms, im in frames:
         pos = SR.runner_pos(im)
         state["runner"] = pos
+        if pos is not None and pos[1] > 600:
+            # the frames show the runner's real lane; keep the state lane on it
+            tw = SR.TRACK_SLOPE * (pos[1] - SR.TRACK_Y0)
+            cx = 0.48 * 425.0 + float(state.get("shift") or 0.0) * (pos[1] - SR.TRACK_Y0)
+            state["lane"] = max(0, min(2, int(round((pos[0] - cx) / (tw / 3.0))) + 1))
         t = t_ms / 1000.0
         lanes = SR.read_lanes(im, runner=pos)
         desc = " ".join(f"L{ln}:{'-' if not lanes[ln] else lanes[ln][0]['kind'][0].upper() + str(lanes[ln][0]['bottom'])}"
@@ -127,10 +132,25 @@ def exp_c4b4c9f74c(acts):
     return ok, f"sides={sides} early={early} downs={[int(d) for d in downs]}"
 
 
+def exp_side_right(acts):
+    lefts = [a for _, a in acts if a == "left"]
+    rights = [t for t, a in acts if a == "right"]
+    ok = not lefts and any(-1900 <= t <= -1500 for t in rights)
+    return ok, f"lefts={lefts} rights={[int(r) for r in rights]}"
+
+
+def exp_not_left(acts):
+    lefts = [t for t, a in acts if a == "left"]
+    return (not lefts), f"lefts={[int(l) for l in lefts]} actions={[(int(t), a) for t, a in acts][:8]}"
+
+
 # M-36: the four old cases with only JPEG tiles or post-crash frames are skipped (kept for reference)
 CASES = [
     ("c4b4c9f74c", exp_c4b4c9f74c, 4.7),
     ("1b3c7a8974", exp_none, 3.6),
+    ("4c2a58c0b3", exp_side_right, 6.0),
+    ("dc01ceeb4e", exp_side_right, 6.0),
+    ("471d2e2dbc", exp_not_left, 13.7),
 ]
 SKIPPED = ["11e916982a", "4d59a4c92a", "8793427d9e", "a0e435de79", "f7b269e6bf"]
 
