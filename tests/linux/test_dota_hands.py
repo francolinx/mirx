@@ -146,3 +146,22 @@ def test_a_lost_buy_is_retried_after_three_seconds_and_never_spammed(monkeypatch
     assert [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]         # lost: retried
     clock[0] += 5
     assert not [a for a in h.step(_post(gold=545, items=["item_branches"]), None) if a["kind"] == "buy"]
+
+
+def test_a_learn_that_does_not_take_moves_to_the_next_ability(monkeypatch):
+    import time as _t
+    clock = [1000.0]
+    monkeypatch.setattr(_t, "time", lambda: clock[0])
+    order = ["morphling_waveform", "morphling_morph_agi", "morphling_waveform"]
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=BIND, skill_order=order)
+    lvl2 = _post(level=2, abilities={"a": {"name": "morphling_waveform", "level": 1},
+                                     "b": {"name": "morphling_morph_agi", "level": 0}})
+    first = h.step(lvl2, None)
+    assert first[-1]["ability"] == "morphling_morph"
+    for _ in range(3):
+        clock[0] += 0.2
+        assert h.step(lvl2, None) == []                       # waiting for the level to show up
+    clock[0] += 1.0                                           # it never did: next in the order
+    nxt = h.step(lvl2, None)
+    assert nxt and nxt[-1]["ability"] == "morphling_waveform"
+    assert h.skill_log and "did not take" in h.skill_log[-1]

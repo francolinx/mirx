@@ -11,8 +11,7 @@ The machine-readable copy the hands load is `runs/dota/controls.json`.
 
 | Action | Key |
 | --- | --- |
-| Abilities by slot (GSI ability0..5) | Q, W, E, D, R(ult), F |
-| Morphling | Waveform Q, Adaptive Strike W, Attribute Shift E (agi) / D (str, shares the level), Morph R |
+| Morphling (read from the HUD in match 9156111860, 22:38) | Waveform Q, Adaptive Strike W, Attribute Shift D (agi) / F (str, one shared level), Morph R; E is empty |
 | Learn ability (then the ability key) | G; Ctrl + ability key also learns |
 | Upgrade talents / left / right / attributes | U / 1 / 2 / 3 |
 | Select hero / courier / courier burst | F1 / F2 / F3 |

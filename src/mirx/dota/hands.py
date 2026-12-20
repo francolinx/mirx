@@ -68,8 +68,10 @@ def item_names(post: dict) -> set[str]:
     return out
 
 
-def skill_actions(post: dict, skill_order: list[str], bindings: dict, owed: int) -> tuple[list[dict], int]:
-    """Spend owed skill points along skill_order. Returns (actions, still_owed)."""
+def skill_actions(post: dict, skill_order: list[str], bindings: dict, owed: int,
+                  skip: set | None = None) -> tuple[list[dict], int]:
+    """Spend owed skill points along skill_order. Returns (actions, still_owed). Abilities in
+    `skip` (a learn that did not take) are passed over for the next one in the order."""
     if owed <= 0 or not skill_order:
         return [], owed
     levels = ability_levels(post)
@@ -91,6 +93,8 @@ def skill_actions(post: dict, skill_order: list[str], bindings: dict, owed: int)
     for name in remaining:
         if owed <= 0:
             break
+        if skip and name in skip:
+            continue
         key = keys.get(name)
         if not key:
             break                                     # bindings not learned yet: do not guess
@@ -239,6 +243,9 @@ class Hands:
         self.last_level: int | None = None
         self.owed = 0
         self._skill_wait = 0
+        self.skill_tries: list[dict] = []          # {"ability", "before", "at"} waiting to show up
+        self.skill_failed: dict[str, int] = {}     # ability -> learns that did not take
+        self.skill_log: list[str] = []
         self.lane_state: dict = {}
         self.bought: list[str] = []
         self.buy_sent_at: dict[str, float] = {}
@@ -266,6 +273,18 @@ class Hands:
             level = 0
         if level > 0:
             levels = ability_levels(post)
+            # a learn that has not shown up within a second did not take: try the next ability
+            import time as _t0
+            nowt = _t0.time()
+            for tr in list(self.skill_tries):
+                if levels.get(tr["ability"], 0) > tr["before"]:
+                    self.skill_tries.remove(tr)
+                    self.skill_failed.pop(tr["ability"], None)
+                elif nowt - tr["at"] >= 1.0:
+                    self.skill_tries.remove(tr)
+                    self.skill_failed[tr["ability"]] = self.skill_failed.get(tr["ability"], 0) + 1
+                    self.skill_log.append(f"learn {tr['ability']} did not take; next in the order")
+                    self._skill_wait = 0
             order_c = [canonical_ability(e) for e in self.skill_order]
             spent = sum(min(levels.get(c, 0), order_c.count(c)) for c in set(order_c)) if order_c else 0
             target = max(0, level - spent)
@@ -273,12 +292,18 @@ class Hands:
                 self._skill_wait -= 1
             elif target > self.owed:
                 self.owed = target
-            if self.owed > 0:
-                acts, left = skill_actions(post, self.skill_order, self.bindings, self.owed)
+            if self.owed > 0 and not self.skill_tries:
+                skip = {a for a, n in self.skill_failed.items() if n >= 1}
+                acts, left = skill_actions(post, self.skill_order, self.bindings, self.owed, skip=skip)
                 if acts:
                     actions.extend(acts)
                     self.owed = left
                     self._skill_wait = 3             # let the next few posts show the new levels
+                    for a in acts:
+                        if a.get("ability"):
+                            self.skill_tries.append({"ability": canonical_ability(a["ability"]),
+                                                     "before": levels.get(canonical_ability(a["ability"]), 0),
+                                                     "at": nowt})
             self.last_level = level
         # 0b items: one try per item; if the item has not shown up buy_retry_s later, try again
         # (a buy sent before the horn or while a panel had focus is lost, not done)
