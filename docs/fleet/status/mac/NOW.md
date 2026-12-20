@@ -1,6 +1,6 @@
-Time: 15:20
-Doing: M-42: Down key 125 / 30 ms kept as the roll (planner confirmed on the zoom sheet). 6 runs with the key roll in place: ffc59a9ebb 11.5 s 470 (5 actions, cleared 5, hit 0); f72d89a300 7.0 s 276 (4 actions, cleared 4, hit 0); 8134399767 5.0 s 166 (2 actions, cleared 1, hit 1, death right x1 landed no); 95174e845f 12.6 s 531 (10 actions, cleared 9, hit 1, rolls 0/1 - the one roll was sent via key 125 and landed no; death right x1 landed yes); 937b24352f 5.0 s 170 (2 actions, cleared 1, hit 1, death left x1 landed no); 0fec00cc24 9.4 s 375 (5 actions, cleared 4, hit 1, death right x1 landed no) -> median 8.2 s, median score 325.5, fps 27.0-27.8, unfreezes 0
-On screen: Subway Surfers after run 0fec00cc24 (Continue? -> menu)
-Last result: 6-run median 8.2 s with the key roll (rolls 0/1); version table: MLOOP116 (side+up hold 30 ms, down drag 220) 8.45 s; MLOOP119 (flicker fix) 9.3 s (n=5); MLOOP125/127 (down key 125/30 ms roll) 8.2 s, best 12.6 s (531)
-Stuck: no; next: roll-under barriers are rare (1 roll attempt in 6 runs); keep running sets of 6; also the chevron vote mis-fires on bars (M-40 step 4) - a fix would make rolls be sent at real chevron-down barriers only
+Time: 15:30
+Doing: tried a chevron height guard (short crimson box < 35 px = bar on posts -> UP): the two mis-called bars (09ae2969cd_death_48 h 24, 0780bddd59_death_64 h 20) then read "low", but the true chevron-down barrier in c4b4c9f74c (h 46 at -1529, ~35-40 at the decision frame -1603) flipped to "chevrons up" -> replay FAIL -> reverted (replay 5/5 PASS). Measured: bars white 0.03-0.05, panel white 0.16; the vote sign on the true panel is -4.8 at -1529 (flips). 3 runs: eab4da14ef 5.1 s 134 (2 actions, cleared 2); b500a09347 7.3 s 259 (7 actions, cleared 5, hit 2, rolls 0/2); 3d8096406a 7.3 s 245 (4 actions, cleared 4, hit 0, rolls 0/2)
+On screen: Subway Surfers after run 3d8096406a (Continue? -> menu)
+Last result: rolls are now being sent via key 125 (0/2, 0/2) but the confirm rule cannot see a roll (blob height 1-3 px, 0.7*height is 1 px) -> they are logged "landed no" even if they land
+Stuck: no; next: the down confirmation should not use the blob height; treat a roll as landed if no crash follows within ~0.4 s (or leave it unconfirmed)
 Need: nothing
