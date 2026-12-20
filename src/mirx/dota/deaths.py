@@ -203,14 +203,27 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         allies[str(back)] = [r["hero"] for r in s["team"] if r.get("team") == side and r is not f
                              and r.get("hero") != hero and p is not None and _xy(r) is not None
                              and _dist(_xy(r), p) <= NEAR_ALLIES]
-    # killer: enemies within 1200 at the death whose kills went up at that second
+    # killer: enemies within 1200 at the death whose kills went up at that second or the next two
+    # (in a real game the bot table's kill counter updates a second after the death event: match
+    # 9156063804 death at clock 84, Nevermore kills 0 -> 1 at clock 85)
     before = _at(samples, t - 1)
     kills_before = {r["hero"]: r.get("kills", 0) for r in before["team"]} if before else {}
     killer = None
     for r in me_t["team"]:
         rp = _xy(r)
-        if (r.get("team") == enemy_side and r.get("kills", 0) > kills_before.get(r["hero"], 0)
-                and rp is not None and pos is not None and _dist(rp, pos) <= NEAR_AT_DEATH):
+        if (r.get("team") != enemy_side or rp is None or pos is None
+                or _dist(rp, pos) > NEAR_AT_DEATH):
+            continue
+        kills = [r.get("kills", 0)]
+        for ahead in (1, 2):
+            s_a = _at(samples, t + ahead)
+            if s_a is None:
+                continue
+            ra = next((x for x in s_a["team"]
+                       if x.get("hero") == r["hero"] and x.get("team") == enemy_side), None)
+            if ra is not None:
+                kills.append(ra.get("kills", 0))
+        if max(kills) > kills_before.get(r["hero"], 0):
             killer = r["hero"]
             break
     enemy_mid = next((r for r in me_t["team"] if r["team"] == enemy_side and r.get("lane") == "mid"), None)

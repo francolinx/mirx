@@ -354,3 +354,53 @@ def test_watcher_does_not_call_a_dead_enemy_missing():
     rows[0].update({"x": 0, "y": 0, "health": 500, "max_health": 520})
     rows[2].update({"lane": "mid", "visible": False, "last_seen_s": 12.0, "alive": False})
     assert w.on_table(100, rows, HERO, "radiant") == []
+
+
+def _kill_lag_samples(death_t=84, kill_rise_at=85, near=True, unseen_other=True):
+    """Real match 9156063804 shape: the death event lands at clock 84 while the enemy mid (Nevermore)
+    stands 281 away, and his kill counter goes 0 -> 1 only at clock 85. Another enemy (Mirana) is
+    unseen far away."""
+    samples = []
+    for t in range(death_t - 3, death_t + 4):
+        alive = t < death_t
+        nevermore_kills = 1 if t >= kill_rise_at else 0
+        rows = [
+            {"player_id": 0, "team": "radiant", "hero": HERO, "bot": False, "human": True, "alive": alive,
+             "level": 1, "kills": 0, "deaths": 0 if alive else 1, "assists": 0,
+             "health": 520 if alive else 0, "max_health": 520, "net_worth": 600,
+             "x": 1305, "y": 631, "visible": True},
+            {"player_id": 9, "team": "dire", "hero": "npc_dota_hero_nevermore", "bot": True, "human": False,
+             "alive": True, "level": 2, "kills": nevermore_kills, "deaths": 0, "assists": 0,
+             "health": 620, "max_health": 620, "net_worth": 700, "visible": True,
+             "x": 1026 if near else 6000, "y": 672 if near else 6000, "last_seen_s": None},
+            {"player_id": 8, "team": "dire", "hero": "npc_dota_hero_mirana", "bot": True, "human": False,
+             "alive": True, "level": 1, "kills": 0, "deaths": 0, "assists": 0,
+             "health": 560, "max_health": 560, "net_worth": 600, "visible": not unseen_other,
+             "x": 6181, "y": -3912, "last_seen_s": 0.4 if unseen_other else None},
+        ]
+        samples.append({
+            "clock": t, "team": rows,
+            "events": [{"type": "death"}] if t == death_t else [],
+            "player": {"hero": {"name": HERO, "alive": alive, "health": 520 if alive else 0,
+                                "max_health": 520, "mana": 303, "max_mana": 303},
+                       "player": {"team_name": "radiant", "player_slot": 0, "gold": 822, "deaths": 0 if alive else 1},
+                       "items": {}, "abilities": {}},
+        })
+    return samples
+
+
+def test_killer_named_when_the_kill_counter_rises_the_second_after_the_death():
+    from mirx.dota.deaths import compute_deaths
+    f = compute_deaths(_kill_lag_samples(kill_rise_at=85))[0]["facts"][0]
+    assert f["death_t"] == 84
+    assert f["killer"] == "npc_dota_hero_nevermore" and f["no_enemy_near"] is False
+
+
+def test_killer_not_named_when_no_enemy_kill_counter_rises():
+    from mirx.dota.deaths import compute_deaths
+    f = compute_deaths(_kill_lag_samples(kill_rise_at=999))[0]["facts"][0]
+    # Mirana is unseen at the death, so the coach cannot claim nobody was near
+    assert f["killer"] == "not known (enemy heroes unseen)" and f["no_enemy_near"] is False
+    # all enemies visible and no kill rose: no enemy hero near
+    f2 = compute_deaths(_kill_lag_samples(kill_rise_at=999, unseen_other=False))[0]["facts"][0]
+    assert f2["killer"] == "no enemy hero near" and f2["no_enemy_near"] is True
