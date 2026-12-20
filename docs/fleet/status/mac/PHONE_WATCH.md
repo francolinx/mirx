@@ -201,3 +201,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 18:15 offline: hit-0 runs (death_8300556091) = repeated right moves for a train (free run 288/352/224) ending in the right lane with a train ahead and no lane left; same family as train with both sides closed. Still locked.
 - 18:40 ACK M-46: offline. Planning move for far trains (free run < 300 px, reachable side >= 1.5x and >= 80 px, beside on his rows) - replay cases 07061b2b34 and 12d735b31d from runs/subway/boxed PASS, replay 7/7. End line per run (lane content in the last running frame + last action). All frames kept in memory and saved to runs/subway/full/<run>/ when alive > 15 s; video script reads that.
 - 18:50 offline: planning move over 96 boxed-in runs with frames -> side move >= 1 s before the boxed-in line in 67 of 96 (70%). Still locked.
+- 19:00 still locked; no runs; best_run.mp4 verified valid (h264, 2.79 s, 28 fps).
