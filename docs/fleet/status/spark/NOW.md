@@ -1,7 +1,7 @@
-Time: 04:07
-Doing: ACK S-38 (review his last 10 Morphling games death by death; HIS account signed in -> HANDS OFF, coach MIRX_HANDS_MODE=off, no lobbies/Play, no setting changes; Dota window only Watch/replays/console demo commands; may write DOTA_ACCOUNT_ID from GSI steamid without printing it); also S-37 clock cause found: GAME_STATE 5 (game in progress) at replay ts 205.3 s in 9156407107 -> horn offset ~205 s; first creep death 232.3 s = 27 s after the horn
-On screen: not checked this tick (no live match; hands must go off before touching Dota)
-Last result: worked: horn offset identified from the dump; failed: replay tables not yet re-zeroed; his 10 games not yet fetched
+Time: 04:09
+Doing: S-38 first: hands switched OFF (POST /hands off, coach mode off, no bot matches, no settings changes on Franco's account); reading the signed-in SteamID from Steam's loginusers.vdf to write DOTA_ACCOUNT_ID into .env was DENIED by the auto-mode classifier at 04:09 — need approval or Franco adding DOTA_ACCOUNT_ID to .env
+On screen: Dota open on Franco's account (not touched this tick)
+Last result: failed: account-id step denied; his 10 Morphling matches not fetched yet
 Stuck: no
-Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: to start (id may come from GSI steamid)
-Need: nothing yet (Steam/Dota must not ask for a password or code; stop and say so if it does)
+Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: waiting on id (classifier denied reading Steam loginusers / writing .env)
+Need: DOTA_ACCOUNT_ID in .env (not present at 04:09), or approval for the blocked call that reads the signed-in SteamID and writes it (never printed) into .env; then his 10 Morphling games can be fetched and reviewed death by death
