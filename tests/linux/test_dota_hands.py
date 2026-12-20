@@ -80,10 +80,13 @@ def test_lane_clicks_a_creep_the_game_says_dies_to_one_hit():
 
 def test_lane_ignores_a_kill_now_creep_out_of_reach():
     st = {}
-    feed = _feed(100, creeps=[{"side": "enemy", "x": 1200, "y": 0, "health": 40, "kill_now": True}])
+    feed = _feed(100, creeps=[{"side": "enemy", "x": -500, "y": 600, "health": 40, "kill_now": True}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
     assert all(a["kind"] == "walk" for a in acts)   # walks toward the wave, no attack-move
-    assert acts and acts[0]["wx"] == 1200
+    assert acts and acts[0]["wx"] == -500 and acts[0]["wy"] == 600
+    # a creep past the river is never walked to (S-29): last hit from range only
+    feed2 = _feed(100, creeps=[{"side": "enemy", "x": 1200, "y": 0, "health": 40, "kill_now": True}])
+    assert H.lane_actions(_post(), feed2, "radiant", {}) == []
 
 
 def test_lane_steps_back_when_hurt_toward_our_base():
@@ -197,10 +200,13 @@ def test_a_consumable_that_lands_is_not_bought_again_when_used(monkeypatch):
 
 def test_lane_walks_to_mid_when_no_creeps_are_in_reach():
     st = {}
-    feed = _feed(100, hx=5000, hy=-4000, creeps=[])
-    assert H.lane_actions(_post(), feed, "radiant", st) == [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
-    assert H.lane_actions(_post(), _feed(104, hx=5000, hy=-4000, creeps=[]), "radiant", st) == []
+    feed = _feed(100, hx=5000, hy=-4000, creeps=[])          # past the river: walk back to the hold point
+    assert H.lane_actions(_post(), feed, "radiant", st) == [{"kind": "walk", "wx": -500.0, "wy": -500.0}]
+    assert H.lane_actions(_post(), _feed(101, hx=5000, hy=-4000, creeps=[]), "radiant", st) == []
     assert H.lane_actions(_post(), _feed(109, hx=5000, hy=-4000, creeps=[]), "radiant", st) == [
+        {"kind": "walk", "wx": -500.0, "wy": -500.0}]
+    # on our side with no creeps: walks to mid
+    assert H.lane_actions(_post(), _feed(100, hx=-3000, hy=-3000, creeps=[]), "radiant", {}) == [
         {"kind": "walk", "wx": 0.0, "wy": 0.0}]
 
 
@@ -233,8 +239,10 @@ def test_attribute_shift_toward_strength_when_hurt_or_enemy_near_and_back_to_agi
         return [(a.get("shift"), a.get("key")) for a in acts if a.get("kind") == "shift"]
     acts = h.step(post, None, rows=[])
     assert ("str", "f") in shifts(acts)
-    # healthy and no enemy near: back to agility, and not repeated
+    # healthy and no enemy near, 2 s after the threat: back to agility, and not repeated
     post["hero"]["health"] = 500
+    assert not shifts(h.step(post, None, rows=[]))                 # hysteresis: still within 2 s
+    h._threat_until = 0.0
     acts2 = h.step(post, None, rows=[])
     assert ("agi", "d") in shifts(acts2)
     assert not shifts(h.step(post, None, rows=[]))

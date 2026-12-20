@@ -259,10 +259,24 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
                 state["last_fountain_clock"] = clock
                 return [{"kind": "walk", "wx": fx, "wy": fy}]
         return []
+    if hp_frac < 0.50:
+        return []                               # hurt: do not step forward while under half health
+    # S-29 point 4: stop following the wave past the river. Stand behind our front creep; never
+    # further than the river line toward their tower unless a kill is on; hold at the river.
+    sign = 1.0 if side == "radiant" else -1.0
+    river_hold = (-500.0, -500.0) if side == "radiant" else (500.0, 500.0)
+    if (hx + hy) * sign > 300:                  # he is past the river: walk back to the hold point
+        lastb = state.get("last_river_clock")
+        if lastb is None or clock - lastb >= 3.0:
+            state["last_river_clock"] = clock
+            return [{"kind": "walk", "wx": river_hold[0], "wy": river_hold[1]}]
+        return []
     # stand right (S-19 point 4): no attack-move; stay inside range of the lowest enemy creep,
     # walk toward it when it is out of reach, otherwise hold position and wait for the lead
     if enemies:
         low = min(enemies, key=lambda c: c["health"])
+        if (low["x"] + low["y"]) * sign > 300:
+            return []                           # the creep is past the river: last hit from range only
         if _dist(hx, hy, low["x"], low["y"]) > rng + 150:
             lastw = state.get("last_walk_clock")
             if lastw is None or clock - lastw >= 3.0:
@@ -377,6 +391,8 @@ class Hands:
         self._last_clock: float | None = None
         self.kill: dict | None = None             # active kill attempt: target, until, x, y, est, their_hp
         self.kills: list[dict] = []               # finished attempts (target, est, their_hp, result, clock)
+        self._hp_hist: list[tuple[float, float]] = []   # (wall time, hp_frac) for the 2 s damage read
+        self._threat_until = 0.0                  # S-29 hysteresis: back to agility 2 s after a threat
         self.gave_up: set[str] = set()            # parts the rescue could not buy: not retried again
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
@@ -541,11 +557,37 @@ class Hands:
                 if isinstance(tx, (int, float)) and isinstance(ty, (int, float)) and _dist(hx, hy, tx, ty) <= SHIFT_TOWER:
                     under_tower = True
                     break
-        threatened = (enemy_dmin is not None and enemy_dmin <= SHIFT_ENEMY_NEAR) or under_tower or hp_frac < SHIFT_THREAT_HP
-        safe = ((enemy_dmin is None or enemy_dmin > SHIFT_SAFE_ENEMY) and not under_tower
-                and hp_frac > SHIFT_SAFE_HP)
+        # S-29: threat = being hurt, not distance. Strength only when hp < 45%, or lost > 15% of
+        # max health in the last 2 s, or an enemy hero is inside 450 with our wave gone, or two
+        # enemy heroes are within 1200, or under their tower. Otherwise agility is held.
+        import time as _ts
+        nowt = _ts.time()
+        self._hp_hist.append((nowt, hp_frac))
+        self._hp_hist = [(t, f) for (t, f) in self._hp_hist if nowt - t <= 2.5]
+        lost2 = max(0.0, self._hp_hist[0][1] - hp_frac) if self._hp_hist else 0.0
+        enemies_near = []
+        for r in rows or []:
+            if r.get("team") != enemy_side or not r.get("visible", True):
+                continue
+            rx, ry = r.get("x"), r.get("y")
+            if isinstance(rx, (int, float)) and isinstance(ry, (int, float)) and isinstance(hx, (int, float)) \
+                    and r.get("alive", True):
+                enemies_near.append(_dist(hx, hy, rx, ry))
+        our_wave = any(c.get("side") == "ally" and isinstance(hx, (int, float))
+                       and _dist(hx, hy, c["x"], c["y"]) <= 600 for c in ((feed or {}).get("creeps") or []))
+        close_enemy = any(d <= 450 for d in enemies_near)
+        two_enemies = len([d for d in enemies_near if d <= 1200]) >= 2
+        threatened = (hp_frac < 0.45 or lost2 > 0.15 or under_tower or two_enemies
+                      or (close_enemy and not our_wave))
+        if threatened:
+            self._threat_until = nowt + 2.0
         if levels.get("morphling_morph", 0) > 0:
-            want = "str" if threatened else ("agi" if safe else None)
+            if threatened:
+                want = "str"
+            elif self.shift_mode is None or (hp_frac > 0.55 and nowt >= self._threat_until):
+                want = "agi"                    # safe: hold agility, never sit at none
+            else:
+                want = None                     # hysteresis: hold strength until 2 s clear and hp > 55%
             if want is not None and want != self.shift_mode:
                 keys = self.bindings.get("ability_keys") or {}
                 key = keys.get("morphling_morph_str" if want == "str" else "morphling_morph_agi")
@@ -607,11 +649,11 @@ class Hands:
                         return actions + [{"kind": "kill", "target": r.get("hero"), "wx": r["x"], "wy": r["y"],
                                            "wave_key": wkey, "adapt_key": akey, "est": burst, "their_hp": thp}]
         # S-28 jungle walk: after minute 7 or with boots, wave dead, safe: walk to nearest own camp
-        if self.mode == MODE_FULL and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
+        if self.mode == MODE_FULL and feed is not None and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
             has_boots = "item_boots" in item_names(post)
             lane_creeps = [c for c in (feed or {}).get("creeps", []) if c.get("side") == "enemy"
                            and _dist(hx, hy, c["x"], c["y"]) <= 900]
-            if (clock / 60.0 >= JUNGLE_FROM_MIN or has_boots) and not lane_creeps and hp_frac > 0.60 \
+            if not lane_creeps and hp_frac > 0.60 \
                     and (enemy_dmin is None or enemy_dmin > 1500) and not under_tower:
                 camps = JUNGLE_CAMPS.get(self.side, JUNGLE_CAMPS["radiant"])
                 camp = min(camps, key=lambda c: _dist(hx, hy, c[0], c[1]))
