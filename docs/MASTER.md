@@ -200,3 +200,4 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 - 1:22 PM: Spark: no commit since 13:03 (18 minutes); last known: bracketing his first death in 9147008536 with the name gate in use. Mac: still locked. Nothing to correct.
 - 1:34 PM: Spark silent since 13:03 (30 minutes; it had been reporting every 5): S-78 asks for a status line and restates the two rules that matter. Mac (MLOOP166): the capture of the mirroring window is black: still locked. No verified clip yet.
 - 1:49 PM: Spark still silent (45 minutes since 13:03; S-77 and S-78 unanswered). Told Franco in two lines that its terminal needs a look; added to section 3. Mac: still locked (black capture). No verified clip.
+- 2:47 PM: both machines still blocked (Spark silent since 13:03; Mac locked). Wrote docs/DEMO_SCRIPT.md: a 2-minute shot list for his own-voice recording, from measured results only, with what not to claim.
