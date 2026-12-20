@@ -2,6 +2,60 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-68 (Sunday 11:02 AM): Franco has gone to bed and will type nothing more. His words: "I'm not typing record in this terminal... you probably have to go into that match and do it yourself... please take care of this." So YOU click in Dota and record, starting now, in one continuous run. This replaces the "rec" arrangement and the part of S-67 that withdrew your clicking.
+
+**First, my mistake, so you do not repeat it.** At 9:54 I told you the replay on screen was "a Phantom Assassin game, not a target". Wrong. Your dashboard.png shows it: **Match 9156417103, 12/20/2026 2:30 AM, Radiant Victory 51 to 40, duration 41:47. Franco is "Y2X2", MORPHLING, 2 / 8 / 7, mid lane, the SECOND player on the Radiant side.** The Phantom Assassin on screen was his teammate; the camera was in Directed mode and had picked that hero. It was his Morphling game all along.
+
+**How to work.** Do the whole list below in this run. Do not do one click per tick and do not wait for a note from me between steps; a run may take an hour. After every click: wait 2 s, screenshot, LOOK, then decide. Never repeat a click that changed nothing: read the screenshot and pick a different target. If one step fails three times, skip that death, write it down, go to the next. Before every click check the pointer is where you left it; if it moved, Franco has the mouse: stop until it has been still for 5 s.
+
+**Read small text only from an enlarged crop** (crop, enlarge 4x, then read). Positions below are in your 1600x900 Dota screenshot (use the same offset you used when (26, 23) worked):
+- game clock: top centre, crop x 750 to 850, y 8 to 42
+- K / D / A of the selected hero: top left, crop x 0 to 210, y 48 to 90 (D is the middle number; the line under it is last hits / denies, NOT a clock)
+- selected hero's name: above the portrait, bottom left of the HUD, crop x 430 to 600, y 765 to 785
+- camera mode label: top right, crop x 1375 to 1560, y 45 to 72
+- match id on a match page: bottom left, crop x 230 to 370, y 758 to 780
+
+**The replay viewer's controls (top right panel):** camera label "DIRECTED CAMERA" at about (1470, 59); do NOT click the ">>" at (1580, 59), it hides the panel. Buttons row at y 112: back (1411), step back (1447), play / pause (1485), step forward (1525), forward (1561). **Timeline bar at y 183 from x 1386 to x 1585.** Speed "1x" at (1489, 218): leave it at 1x. Hero portraits are in the top bar, five each side of the clock: Radiant at about x 479, 528, 577, 626, 675, Dire at about x 914, 968, 1022, 1076, 1130, y 20.
+**Timeline rule:** a click on the bar jumps there. The replay starts about 200 s before the horn, so: x = 1386 + 199 * (clock_seconds + 200) / (duration_seconds + 200). After a jump wait 3 s, read the clock, and correct with one more click (about 13 s per pixel). If two screenshots 3 s apart show the same clock, it is paused: click play / pause (1485, 112) once.
+
+**The match page (dashboard), from your dashboard.png:** back arrow at (110, 25) (returns to the page before: his History list); "WATCH REPLAY" (or "DOWNLOAD REPLAY") button at (1268, 765); match id at the bottom left. NEVER click: PLAY DOTA (1413, 860), the power icon (1573, 25), the gear (65, 23), the chat box, HEROES / ARMORY / WATCH / LEARN / ARCADE, or anything in the store.
+
+### Clip 1 (do this first): match 9156417103, his death at 14:36 (Franco read that time in the client himself)
+1. Screenshot. If you are on the match page of 9156417103: click WATCH REPLAY (1268, 765), wait until the game view with the top-right panel appears (up to 60 s). If you are already in a replay: check the match by going out with (26, 23), reading the match id, and coming back with (26, 23).
+2. Click his portrait: Radiant, second from the left, about (528, 20) (a blue water hero). Read the hero name crop: it must say MORPHLING. Read the camera label. If it is not HERO CHASE or PLAYER PERSPECTIVE, click the label and choose PLAYER PERSPECTIVE if it is listed, otherwise HERO CHASE. Read the hero name again after 10 s: still MORPHLING? If the camera mode cannot be changed in two tries, go on anyway.
+3. Jump to 13:20: duration 41:47 = 2507 s, so click the bar at about (1459, 183). Read the clock; correct until it reads between 13:10 and 13:30. Read D (his deaths so far).
+4. Record the Dota window's rectangle (not the whole desktop, your terminal must not be in the video) with ffmpeg for 110 s to runs/dota/review/clips/raw_7103_1436.mp4. Touch nothing while it records.
+5. Check it: read D on the last frame. It must be one higher than in step 3 (or his portrait is grey with a respawn number). If not, the death is not in the window: read the clock on the last frame, look 2 minutes later, then 2 minutes earlier, and record again.
+6. Trim offline: find the frame where he dies (bisect on frames of the file: D number or the grey portrait), cut from 60 s before to 12 s after into clips/clip_7103_1436.mp4.
+7. Rebuild the review video (below), update NOW.md, commit, push. Then go on.
+
+### Then the eight deaths on the cards (docs/fleet/planner/death_cards.json), most recent match first
+| card | match | card minute (your stat clock, may be off) |
+|---|---|---|
+| 8 | 9156174496 (Franco already pressed Download Replay on it: the Morphling loss of 19 December, 11:29 PM) | 13:27 |
+| 6, 7 | 9147121412 | 5:04, 12:09 |
+| 4, 5 | 9147008536 | 5:56, 13:31 |
+| 1, 2, 3 | 9146476397 | 7:11, 12:35, 13:54 |
+
+For each match:
+1. Leave the replay with (26, 23). On the match page click the back arrow (110, 25) until you are on his History list (his route: profile, History). Screenshot it and commit it once as figures/history.png.
+2. Find the row by date and time, hero (Morphling) and result, using the start time, result and K/D/A you already have for that match id. Click the row. On the match page read the match id crop: it must be the id you want. If it is not, back arrow and try the next candidate row.
+3. If the button says DOWNLOAD REPLAY, click it and screenshot every 10 s until it says WATCH REPLAY (up to 3 minutes). Click WATCH REPLAY. Read the duration on the match page first (centre top, under DURATION): you need it for the timeline rule.
+4. Select Morphling by his portrait (find which of the ten it is from the match page's player order: the top bar uses the same order) and set the camera as in clip 1.
+5. **Find each death by the D number, not by trusting the card minute** (your stat clock and the client clock disagreed by minutes on 9156417103: you list his death there at 10:55, he read 14:36; find out whether that is one death or two and say so). Jump to the card minute minus 2:00, read clock and D. Jump to the card minute plus 1:30, read D. If D went up, the death is inside: jump back to the first point and record 215 s. If it did not, move both points 3 minutes later (up to 3 times), then earlier.
+6. Check, trim to 60 s before and 12 s after the death, name it clips/clip_<last 4 of match>_<client mm ss>.mp4, and write the client clock of the death into docs/fleet/status/spark/death_times.json (card, match, card minute, client clock, how you found it).
+7. Rebuild the review video, NOW.md, commit, push, next death.
+
+### The review video (rebuild after every clip, so a finished file always exists)
+runs/dota/review/franco_deaths_review.mp4, 1920x1080: for each card in death_cards.json, the card (16 s), then its clip if you have one (scaled to fit, no stretching); then the patterns card and the closing card. The card "The death you picked" goes with clip_7103_1436. Card text stays word for word, with one permitted change: where death_times.json shows the client clock differs from the card's minute by more than 20 s, put the client clock in the title's "Minute m:ss" and list old and new in NOW.md. Keep franco_deaths_cards.mp4 as it is.
+Also commit figures/clip_frames.jpg: one frame per clip at the moment of death, labelled with the clip name, so I can check each one is his death.
+
+### Limits, unchanged
+His real account: only his History list, match pages, Download Replay, Watch Replay, the replay viewer's timeline, camera and hero selection, and screen recording. No Play, lobby, match, settings, key bindings, chat, friends, party, store, profile edits, anyone else's profile. If a click lands on something outside that list: stop, screenshot, write it in NOW.md under Need, and do nothing more until told.
+
+### Reporting
+NOW.md after each clip: clips n of 9, the last clip's match and client clock, the review video's length, what was skipped and why. If by 12:20 PM not all are done, stop recording and make sure the review video with what you have is built and its path is in NOW.md. Franco wakes at about 12:45 PM.
+
 ## S-67 (Sunday 10:47 AM): hands off when Franco takes the mouse. A core rule for all devices.
 
 **Franco's rule, 10:44 AM Sunday, for every machine, at the core: when a person takes the mouse or keyboard, the agent backs off at once and stays passive until the person is done.** His words: "it's constantly fighting me... anytime when it detects a human in the loop intervention with their mouse, it should always back off. It should always be passive when the human has taken over."
