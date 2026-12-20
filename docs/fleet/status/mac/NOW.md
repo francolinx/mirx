@@ -1,7 +1,7 @@
-Time: 18:40
-FRANCO: iPhone Mirroring still locked (Mac login password prompt) - waiting; offline work done (M-46 steps 1-3).
-Doing: M-46 offline. 1) Planning move in decide(): while a TRAIN is ahead in his lane and it is more than 1.2 s away (ttc), if his lane's free run (measured from just above his sprite) is under 300 px and a reachable side lane (beside check on his own rows, free run >= 80 px) has a free run at least 1.5x longer -> move there now. Not for barriers (M-36: barriers are jumped/rolled) and only with a detected runner. Replay cases from runs/subway/boxed/: 07061b2b34 (boxed at 17 s of 19.7 s -> side move <= -3700 ms, no LEFT after -2500) PASS; 12d735b31d (boxed at 13 s of 14.0 s -> side move <= -2000 ms) PASS; replay 7/7 PASS. 2) End line: every run now prints and logs "end line: lane K has train / barrier up / barrier down / nothing; last action X" from the last frame he was running. 3) Footage: all frames of a run are kept in memory (JPEG) and written to runs/subway/full/<run>/NNN.jpg + times.json + meta.json when alive > 15 s; subway_best_video.py reads that dir first
+Time: 18:50
+FRANCO: iPhone Mirroring still locked (Mac login password prompt) - waiting; offline work only.
+Doing: M-46 offline check: ran the new decision over all 96 boxed-in runs that have full frames (runs/subway/boxed/ + deaths frames): 67 of 96 (70%) now get a side move at least 1 s before the boxed-in line. The 29 without: mostly runs where the plan move had no reachable lane >= 1.5x the free run or the runner was not detected (e.g. 40fd91e4ed, 517d1d325f, 53890e3c16, 723c81d53e, e4c6cc884a, e7d086f713, ecaeb9813e)
 On screen: iPhone Mirroring locked
-Last result: replay 7/7 PASS (incl. the two boxed-in cases); offline steps done; when unlocked: one set of 6 on the current version, then the planning-move change (already in) for one set of 6, keep or revert
+Last result: replay 7/7 PASS; boxed-in plan check 67/96; when unlocked: one set of 6 on the current version (MLOOP134 + beside check + planning move), then keep or revert the planning move
 Stuck: yes - waiting for Franco to unlock iPhone Mirroring
 Need: unlock iPhone Mirroring (Mac login password)
