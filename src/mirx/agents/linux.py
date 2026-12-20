@@ -529,7 +529,8 @@ class LinuxAgent:
         """A window (identified by the pid of the process we launched) may be acted on only if
         this agent launched it and the process behind it is still the allow-listed app. An attached
         Dota 2 window is allowed only when the local-lobby flag is on and the process is dota2."""
-        if self._dota is not None and window_id == self._dota.pid:
+        dota = getattr(self, "_dota", None)
+        if dota is not None and window_id == dota.pid:
             from .linux_dota import is_dota_process
             return self.allow_dota_local_lobby and is_dota_process(window_id)
         if window_id not in self.owned or self.owned[window_id] not in self.allowed_apps:
