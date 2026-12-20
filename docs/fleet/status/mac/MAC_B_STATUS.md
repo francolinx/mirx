@@ -1,0 +1,40 @@
+# Mac B session status
+
+- machine: second Mac session, working clone `/Users/x2yx/mirx_b`
+- user: `x2yx` (offline work only; no real actuation)
+- branch: `machine/mac-b` (push only this branch)
+- stop_time: 2026-12-20 23:30 EST
+- nexus: Claude Code connected through Fireworks, main model `auto`
+- source access: read only under `/Users/x2yx/mirx/runs/subway`; no screen capture, keys, clicks, or iPhone Mirroring interaction
+
+## Current work
+
+- `scripts/mac/subway_death_labeler.py` labels each completed run from its last 12 saved frames,
+  records the Nexus served model, and rewrites `DEATH_LABELS.md` newest-first.
+- Text checkpoints are in ignored `runs/subway_death_labels/`; phone pictures are never committed.
+- `docs/MAC_CODE_MAP.md` documents the phone-loop files and commands.
+
+## Verification
+
+- 2026-12-20 17:40 EST: `tests/mac tests/conformance -m 'not mac'` -> 163 passed, 22 deselected.
+- 2026-12-20 17:44 EST: `tests/mac/test_subway_death_labeler.py` -> 5 passed.
+- 2026-12-20 17:45 EST, after the first 30-run batch: `tests/mac tests/conformance -m 'not mac'`
+  -> 165 passed, 22 deselected.
+- The two no-URL fleet tests initially failed because a fresh clone had no `.env`; with an empty,
+  credential-free, Git-ignored `.env` present, both pass.
+- The first full `-m 'not mac'` attempt also selected browser tests and failed because Playwright
+  Chromium is not installed (520 passed, 23 failed, 7 errors, 226 skipped, 22 deselected). Browser
+  actuation is intentionally not installed or run in this session; the offline command excludes both
+  `mac` and `browser` markers.
+
+## Resume
+
+```bash
+cd /Users/x2yx/mirx_b
+.venv/bin/python scripts/mac/subway_death_labeler.py --until 23:30 --workers 4
+.venv/bin/python -m pytest -q tests/mac tests/conformance -m 'not mac'
+.venv/bin/python -m pytest -q -m 'not mac and not browser'
+```
+
+The labeler skips existing checkpoints, waits for new completion markers, prints a heartbeat every
+15 minutes, and stops at 23:30. Do not run any real-phone command from this session.
