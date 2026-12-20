@@ -579,7 +579,7 @@ def test_hands_act_only_while_the_bot_feed_is_fresh(tmp_path):
     while time.time() < end and len(sent) < 2:
         time.sleep(0.02)
     # first the camera lock (console), then the skill point
-    assert sent[0][0] == {"key": "\\"} and any(e.get("key") == "enter" for e in sent[0])
+    assert any(e.get("key") == "\\" for e in sent[0]) and any(e.get("key") == "enter" for e in sent[0])
     assert sent[1] == [{"keys": ["ctrl", "q"]}]
     acts = live.hands_status()["actions"]
     assert acts[-1]["sent"] is True and acts[-1]["kind"] == "combo" and acts[-1]["ms_to_sent"] >= 0

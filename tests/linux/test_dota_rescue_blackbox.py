@@ -102,7 +102,7 @@ def test_camera_lock_goes_out_once_the_feed_is_fresh_and_gates_are_logged(tmp_pa
     end = time.time() + 2
     while time.time() < end and len(sent) < 2:
         time.sleep(0.02)
-    assert any(ev and ev[0].get("key") == "\\" for ev in sent), sent     # console opened for the camera lock
+    assert any(ev and any(e.get("key") == "\\" for e in ev) for ev in sent), sent   # console opened for the camera lock
     assert any(ev == [{"keys": ["ctrl", "q"]}] for ev in sent), sent
     box_dir = live.match_dir / "blackbox" if live.match_dir else None
     if live.box is not None:

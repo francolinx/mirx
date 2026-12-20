@@ -275,7 +275,7 @@ def buy_events(name: str, bindings: dict, shop_open: bool = False) -> list[dict]
 def camera_lock_events() -> list[dict]:
     """Console command that keeps the camera on the hero (verified in match 9156123833: the hero
     stayed centred while walking). Sent at the start of a match and after a respawn."""
-    ev = [{"key": "\\"}, {"wait_ms": 300}]
+    ev = [{"key": "escape"}, {"wait_ms": 120}, {"key": "\\"}, {"wait_ms": 300}]
     ev += [{"key": ch} for ch in "dota_camera_lock 1"]
     ev += [{"key": "enter"}, {"wait_ms": 150}, {"key": "\\"}]
     return ev
