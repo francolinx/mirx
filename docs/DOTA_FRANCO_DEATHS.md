@@ -2,6 +2,23 @@
 
 Generated 2026-12-20 07:00 from the 1 s mirxdump parses (first 15 min after the horn of each game). Each death is the hp>0 -> 0 moment in the 1 s stat rows (the combat-log death row nearest it within 60 s, clocks differ, gives killer, damage and casts; the difference is printed as combat-log lag).
 
+## OpenDota cross-check (S-49 item 1)
+
+| match | deaths in first 15 min (our 1 s stat rows) | his deaths in the whole game (OpenDota) | note |
+| --- | --- | --- | --- |
+| 9156417103 | 1 | 8 | first-15-min count <= game total |
+| 9156174496 | 3 | 8 | first-15-min count <= game total |
+| 9147121412 | 3 | 9 | first-15-min count <= game total |
+| 9147008536 | 2 | 10 | first-15-min count <= game total |
+| 9146953474 | 0 | 7 | first-15-min count <= game total |
+| 9146708300 | 0 | 6 | first-15-min count <= game total |
+| 9146565766 | 1 | 5 | first-15-min count <= game total |
+| 9146476397 | 3 | 8 | first-15-min count <= game total |
+| 9146370800 | 1 | 2 | first-15-min count <= game total |
+| 9146274997 | 1 | 9 | first-15-min count <= game total |
+
+Totals: our first-15-min stat deaths 15; OpenDota whole-game deaths 72 (whole-game totals only; OpenDota has no per-death times here, so the 15-minute split cannot be checked against it directly).
+
 ALIGN CHECK: 15 of 15 deaths have hp 0 at +0 s and hp above 0 at -2 s. Copies/illusions dropped: 0.
 
 ## Table
