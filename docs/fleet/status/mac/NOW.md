@@ -1,6 +1,6 @@
-Time: 17:30
-Doing: M-49 rules in as one version (no side move without a train in his lane - M-46 planning move removed; lane by counting, x trusted only after 0.5 s disagreement; 0.7 s side lock after any side key; 2 s calm after a stumble; no side decision while x travels). Set of 6: b1645ee21e 11.0 s 467 (side keys 5, needed 5, unneeded 0, bumps 0); 55c9e169a8 8.9 s 35 (3/3/0/0); 54af84d9ec 7.3 s 280 (4/4/0/0); 865b6c021f 20.9 s 838 (8/8/0/0, 20 actions, cleared 15, hit 5, 583 frames saved); a92a8100e8 12.6 s 554 (4/4/0/0); 4abc76f400 5.6 s 213 (1/1/0/0) -> median 9.95 s, median score 373.5, fps 26.7-27.9, unfreezes 0. Totals: 25 side keys, 25 needed, 0 unneeded, 0 bumps. 1 run interrupted by the person (07037b973e, not counted). KEEP (target zero unneeded / zero bumps met; median 9.95 vs 9.85 set 2 / 13.75 set 1 on MLOOP209)
-On screen: Subway Surfers after run 4abc76f400 (Continue? -> menu)
-Last result: M-49 set median 9.95 s, 0 unneeded side keys, 0 bumps; deaths: up x3 landed no (a92a8100e8), down x1 landed no x2, left x1 landed no x2, right x1 landed yes; footage runs/subway/best_run.mp4 27.0 s (f2c82e367f 24.3 s 1056); 865b6c021f 20.9 s 583 frames saved (not longer)
-Stuck: no; next: keep M-49; no unneeded move to sheet (0)
+Time: 17:37
+Doing: M-49 set 2: 67a49848b5 5.7 s 282 (side keys 1, needed 1, unneeded 0, bumps 0); b5a47a8953 8.8 s 356 (3/3/0/0); 0c5b62f7b3 4.7 s 190 (2/2/0/0); 892c98ac65 8.3 s 296 (1/1/0, bumps 1); 10d96a2af4 7.2 s 257 (3/3/0/0); 8f91be4a5d 6.3 s 200 (2/2/0/0) -> median 6.75 s (set 1 9.95 s; 12-run median 7.8 s), median score 269.5, fps 27.3-28.6, unfreezes 0. Totals set 2: 12 side keys, 12 needed, 0 unneeded, 1 bump (892c98ac65: side-fail left target lane 1 free 47% at ground, x unknown - a bump with a free target lane)
+On screen: Subway Surfers after run 8f91be4a5d (Continue? -> menu)
+Last result: set 2 median 6.75 s; 0 unneeded side keys, 1 bump; version MLOOP215 (M-49 rules) kept; footage runs/subway/best_run.mp4 27.0 s (f2c82e367f 24.3 s 1056)
+Stuck: no; next: the one bump (892c98ac65) is a free-lane bump - check its frames for a contact sheet; keep running sets of 6
 Need: nothing
