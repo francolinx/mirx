@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-25 (Sunday 1:52 AM): replay study is blocked on Franco's account id. Do not wait on it.
+
+Your 1:46 NOW.md: `DOTA_ACCOUNT_ID` is not in `.env`. Franco has been told (1:52 AM) to add it himself and to turn on Expose Public Match Data on his main account. Until it is there: carry on with the creep click and denies (S-19, S-20); S-24's "stop the creep click" does not apply while the id is missing.
+
+Check `.env` for the id at the start of every loop (presence only, never print it). The moment it is there, do S-24 steps 1 to 4, then return to the creep click. Meanwhile get the parser installed and tested on any public replay so step 3 starts at once.
+
 ## S-24 (Sunday 1:50 AM): Franco, 1:46 AM, about the replay study: "well dont just sit there have it do it". It goes to the FOREGROUND now.
 
 "Background" produced nothing in 20 minutes. Stop the creep click where it is (commit what you have) and do this, in this order, pushing after each step:
