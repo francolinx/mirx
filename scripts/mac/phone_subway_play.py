@@ -1021,6 +1021,35 @@ def main() -> int:
                     # M-32 D2: a side move is never resent (a second one is the bump that gets him
                     # caught); it is confirmed or it fails after 450 ms
                     if elapsed_ms > 450:
+                        # M-48: one line from the frames for every side key that did not land
+                        try:
+                            t_sent = ps["sent_at"]
+                            pre = [f for f in recent_frames if f[0] <= t_sent + 0.02]
+                            f0 = pre[-1] if pre else (recent_frames[0] if recent_frames else None)
+                            sl = lane_count - 1 if ps["direction"] == "left" else lane_count + 1
+                            if f0 is not None and 0 <= sl <= 2:
+                                _t0, _im0, _p0, _st0, _l0, _lc0 = f0
+                                ry0 = float(_p0[1]) if _p0 is not None else 700.0
+                                g_t = SR.ground_fraction(_im0, sl, max(0.0, ry0 - 60.0), min(936.0, ry0 + 140.0), W)
+                                tgt = "train" if g_t < 0.30 else "free"
+                                post = [f for f in recent_frames if t_sent <= f[0] <= t_sent + 0.4 and f[2] is not None]
+                                x0 = _p0[0] if _p0 is not None else (post[0][2][0] if post else None)
+                                if x0 is not None and post:
+                                    dxs = [f[2][0] - x0 for f in post]
+                                    mx = max(abs(d) for d in dxs)
+                                    if mx <= 10:
+                                        moved = "x never moved"
+                                    elif abs(dxs[-1]) <= 10:
+                                        moved = f"bump (x moved {mx:.0f} px and came back)"
+                                    else:
+                                        moved = f"x moved {dxs[-1]:+.0f} px (no confirm)"
+                                else:
+                                    moved = "x unknown"
+                                line = f"  side-fail: {ps['direction']} target lane {sl} {tgt} (ground {g_t:.0%}) at {_st0}; {moved}"
+                                print(line, flush=True)
+                                bb.write("look", want="side_fail", how="local_text", found=True, note=line.strip())
+                        except Exception:  # noqa: BLE001
+                            pass
                         ps["obstacle"]["landed"] = False
                         ps["obstacle"]["tries"] = ps["tries"]
                         tries_log.append(ps["tries"])
@@ -1083,7 +1112,7 @@ def main() -> int:
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": None,
                                "lane": lane, "ttc": None}
                     obstacles.append(pending)
-                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos if pos is not None else last_pos,
                                      "why": f"decide: {why_dec}", "y_swipe": None, "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="decide side", verdict="allow", rule=f"lane {lane} -> {sl} ({action}): {why_dec}")
@@ -1103,7 +1132,7 @@ def main() -> int:
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": oy,
                                "lane": lane, "ttc": None}
                     obstacles.append(pending)
-                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos if pos is not None else last_pos,
                                      "why": f"decide: {why_dec}", "y_swipe": oy, "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="decide jump/roll", verdict="allow", rule=f"lane {lane}: {why_dec}")
