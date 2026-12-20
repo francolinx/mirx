@@ -63,6 +63,8 @@ def test_apply_writes_everything_and_undo_removes_it(tmp_path, monkeypatch):
     hero_sel = (bots / "hero_selection.lua").read_text(encoding="utf-8")
     assert hero_sel == (ROOT / "src" / "mirx" / "dota" / "hero_selection.lua").read_text(encoding="utf-8")
     assert "IsPlayerBot" in hero_sel and "SelectHero" in hero_sel
+    ability = (bots / "ability_item_usage_generic.lua").read_text(encoding="utf-8")
+    assert "group_move" in ability and ability == (ROOT / "src" / "mirx" / "dota" / "ability_item_usage_generic.lua").read_text(encoding="utf-8")
     assert hero_sel != "-- valve example selection\n"
     cfg = dota / "cfg" / "gamestate_integration" / "gamestate_integration_mirx.cfg"
     cfg_text = cfg.read_text(encoding="utf-8")

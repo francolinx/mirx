@@ -28,7 +28,8 @@ from mirx.env import load_dotenv  # noqa: E402
 
 MANIFEST_DEFAULT = ROOT / "runs" / "dota_install_manifest.json"
 BACKUP_DIR_DEFAULT = ROOT / "runs" / "dota_install_backup"
-LUA_FILES = ("strategy_bridge.lua", "team_desires.lua", "hero_selection.lua")
+LUA_FILES = ("strategy_bridge.lua", "team_desires.lua", "hero_selection.lua",
+             "ability_item_usage_generic.lua")
 STRONGER_FILES = ("mode_mirx_roam.lua", "mode_mirx_push.lua")
 
 
@@ -100,8 +101,9 @@ def check_text(info: dict, manifest: Path = MANIFEST_DEFAULT) -> str:
         "",
         "--apply would:",
         f"  1. copy {bots_example}/* into {bots}/ (skipping files already there)",
-        f"  2. write strategy_bridge.lua (with BOT_TOKEN), team_desires.lua and hero_selection.lua "
-        f"(never picks a hero for a human slot) into {bots}/",
+        f"  2. write strategy_bridge.lua (with BOT_TOKEN), team_desires.lua, hero_selection.lua "
+        f"(never picks a hero for a human slot) and ability_item_usage_generic.lua (group movement) "
+        f"into {bots}/",
         f"  3. write the GSI config (with GSI_TOKEN) to {cfg}",
         "  4. (optional, off by default) --stronger-desires adds mode_mirx_roam.lua and mode_mirx_push.lua",
         "Then run .venv/bin/python scripts/linux/dota_start.py and open http://127.0.0.1:8780/",
@@ -179,6 +181,9 @@ def apply(info: dict, manifest_path: Path = MANIFEST_DEFAULT,
                                   manifest, backup_dir))
     out.append(_write_with_backup(bots / "hero_selection.lua",
                                   (src_lua / "hero_selection.lua").read_text(encoding="utf-8"),
+                                  manifest, backup_dir))
+    out.append(_write_with_backup(bots / "ability_item_usage_generic.lua",
+                                  (src_lua / "ability_item_usage_generic.lua").read_text(encoding="utf-8"),
                                   manifest, backup_dir))
     if stronger_desires:
         for name in STRONGER_FILES:
