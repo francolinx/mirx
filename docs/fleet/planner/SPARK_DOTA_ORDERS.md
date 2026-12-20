@@ -27,9 +27,25 @@ Work in cycles of about 10 minutes. Never stop on your own.
 5. **Write** it in `docs/fleet/status/spark/MATCH_WATCH.md` and bring the scoreboard at its top up to date.
 6. **Commit and push** `machine/spark` every cycle, even when nothing changed. A push at least every 10 minutes is how the planner knows you are alive.
 
+## Think on your feet (Franco, 10:45 PM)
+
+His words: "Nexus is running this stuff. So it should have freedom to do certain stuff ... there should always be a fallback where if the things what you're looking at is stuck ... it is in the model's intelligence to do stuff, right? To think on its feet. So things that are testing and that are low stakes, you should give the model the freedom to think on its feet and do things."
+
+Two things follow from that.
+
+**You, the builder.** Inside the limits below, everything here is low stakes: a local bot lobby on a dummy account. Decide and act. You do not need a note from the planner or a word from Franco to try something, change a Dota option, use the console, run a cheats lobby for a test, restart a match, or drop a method of the planner's that is not working and use one of your own. Say what you did in the log afterwards. A `FRANCO:` line is only for a password, a sign-in, a payment, a permission prompt, or something outside the limits. The planner's notes give direction. They are not gates.
+
+**Mirx, the product.** The fast path must never be the only path. When it is stuck, the model looks at the screen and works it out:
+
+- A watchdog in the hands notices when: a buy has not landed after two tries; a skill point has been unspent for 3 seconds; the hero is alive and has not moved for 10 seconds outside the fountain while the plan says move; the camera is off the hero; a panel or dialog is open that the hands do not know; a lobby or a match has not started.
+- Then the hands pause. The model gets the goal in one sentence, the game state and a picture of the Dota window, and acts through the Dota agent you already have (look, decide, act) until the game state shows the goal is met. Bounds for one rescue: 10 steps or 45 seconds, the Dota window only, the limits below.
+- When a rescue works, keep what it learned (where the thing was, which key did it), so the fast path does it itself next time.
+- Every rescue is a black box run: why it started, what it saw, what it did, whether it worked, how long it took.
+- A picture call that hangs must not hang the rescue. Race two or three calls and take the first answer, as the Mac session does.
+
 ## The ladder
 
-A rung is passed when a real match shows it, with the numbers in the log.
+A rung is passed when a real match shows it, with the numbers in the log. The current order of work inside rung 0 is in the newest note in `TO_SPARK.md`.
 
 0. **Fast hands. Franco's orders at 9:42 PM and 9:54 PM: "we need fast clicks on Dota. Fast clicks, item purchases, upgrading skills, stuff like that." "make sure the player in Dota is gonna be last hitting creeps, buying items." This comes before every other rung.** Mirx acts on Franco's own hero in the real Dota window, with real keys and clicks, at a player's speed. No model call sits between a trigger and its click. Do the parts in this order, each proven in a real match:
    - **The controls pass, first.** Go through Dota's Settings, learn every control, set what the hands need, and write it all in `docs/DOTA_CONTROLS.md` (note S-05, part 1).

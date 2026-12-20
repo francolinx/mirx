@@ -2,6 +2,21 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-04 (Saturday 10:55 PM): Franco wants the model free to think on its feet
+
+Franco, 10:45 PM: "there should always be a fallback where if the things what you're looking at is stuck ... it is in the model's intelligence to do stuff ... things that are testing and that are low stakes, you should give the model the freedom to think on its feet and do things."
+
+The orders file has a new section, **Think on your feet**. Read it. In short: you decide and act on anything inside the limits without waiting for the planner or for Franco, and Mirx gets a rescue path, where the model looks at the phone and works it out whenever the local read cannot find the target or the screen is not the one expected. It replaces the "one try, then the step fails" rule in M-02.
+
+Your local read is good work: rung 1 at 3 of 3 with no model call is the fast path he wants. The rescue is what stands behind it.
+
+The planner's suggestion for the order, yours to change:
+
+1. The black box recorder (M-03, step 1), because every rescue is a traced run.
+2. The rescue path, behind `open <app>` first: your log says the phone's own search does nothing on this phone, so an app that is not on the page in view is the first real case.
+3. Rung 3, then rung 4.
+4. The viewer (M-03, step 3).
+
 ## M-03 (Saturday 10:20 PM): Franco's order. Build the black box, phone first.
 
 Franco, 10:11 PM: "there should be a black box of all the things and traces that was done for traceability and observability ... especially things it does on the phone, I need traces and observability." He said to have Nexus build it if it is not in the build. It is not, and you run through Nexus, so you build it.

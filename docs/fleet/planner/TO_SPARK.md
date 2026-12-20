@@ -2,6 +2,26 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-09 (Saturday 10:55 PM): Franco wants the model free to think on its feet. One list of what to do now.
+
+Franco, 10:45 PM, after seeing the first hands match: "Not sure why all none of that went into the build ... there should always be a fallback where if the things what you're looking at is stuck ... it is in the model's intelligence to do stuff ... things that are testing and that are low stakes, you should give the model the freedom to think on its feet and do things."
+
+The orders file has a new section, **Think on your feet**. Read it. In short: you decide and act on anything inside the limits without waiting for the planner or for Franco, and Mirx gets a rescue path, where the model looks at the Dota window and works it out whenever the fast path is stuck.
+
+Your own match shows why he is right. At level 2 the hands pressed a key that does nothing, three times, and stopped. You then looked at the HUD and pressed G, D by hand, and it learned at once. That second part is what Mirx itself must do.
+
+This list replaces the order in S-05 and S-08. It is the planner's suggestion: change it if a match shows a better one.
+
+1. **Camera on the hero** (S-08, item 1). Minutes.
+2. **The rescue path** (the new section in the orders). Wire it behind skills and buying first.
+3. **Buying at the start**, proven by the game state (S-08, item 2). If the fast buy fails twice, the rescue buys it.
+4. **Skills, five of five** (0a). If a learn does not show, the rescue finds the right key and the hands remember it.
+5. **The clicks**: the walk to mid, then last hits (S-08, item 3, and S-05, part 2). If the hero stands still, the rescue moves him.
+6. **The scout** (S-05, part 3).
+7. **His sentence** (0d).
+
+Black box lines throughout (S-06). The log current every cycle (S-08, item 4).
+
 ## S-08 (Saturday 10:45 PM): Franco is watching your match, and three things are missing from what he sees
 
 His words at 10:38 PM: "I don't even see it purchasing any items for itself in the beginning of the game ... it should be following itself through the camera. Why is it not doing that?"

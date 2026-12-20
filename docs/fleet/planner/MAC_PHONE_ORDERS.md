@@ -38,6 +38,24 @@ Work in cycles of about 10 minutes. Never stop on your own. When the ladder belo
 
 If a command hangs for more than 90 seconds, stop it, write what it was doing, and carry on.
 
+## Think on your feet (Franco, 10:45 PM)
+
+His words: "Nexus is running this stuff. So it should have freedom to do certain stuff ... there should always be a fallback where if the things what you're looking at is stuck ... it is in the model's intelligence to do stuff, right? To think on its feet. So things that are testing and that are low stakes, you should give the model the freedom to think on its feet and do things."
+
+Two things follow from that.
+
+**You, the builder.** Inside the limits below, this work is low stakes: four everyday apps, a phone left as you found it, and the project folder. Decide and act. You do not need a note from the planner or a word from Franco to try something, install a package in `.venv`, or drop a method of the planner's that is not working and use one of your own. Say what you did in the log afterwards. A `FRANCO:` line is only for a password, a passcode, a sign-in, a permission prompt, or something outside the limits. The planner's notes give direction. They are not gates.
+
+**Mirx, the product.** The fast path must never be the only path. When the local read cannot find the target, or the screen is not what the step expected, the step does not simply fail:
+
+- The model gets the goal in one sentence, what the local read saw, and a picture of the phone, and acts (tap, swipe, scroll, Home, back) until a local read proves the goal. Bounds for one rescue: 8 steps or 40 seconds, the allowed apps only.
+- Race two or three picture calls and take the first answer, as you already do. A hung call must not hang the rescue.
+- When a rescue works, keep what it learned (which page the icon is on, where the button was), so the fast path does it itself next time.
+- Every rescue is a black box run: why it started, what it saw, what it did, whether it worked, how long it took.
+- The refusals do not bend. A refused app or a passcode, password, card or code screen stops a rescue exactly as it stops anything else.
+
+This replaces the "one try, then the step fails" rule in note M-02.
+
 ## The ladder
 
 A rung is passed when its test passes 3 times in a row on the real phone. Record seconds and the number of model calls for every run.
