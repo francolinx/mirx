@@ -323,3 +323,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 09:10 — Cycle check: no new notes; clips wait on approval.
 
 - 2026-12-20 09:11 — ACK S-59: timelines committed to docs/fleet/status/spark/timelines/death_01..10.txt; renderer mode added to death_cards_build.py (reads docs/fleet/planner/death_cards.json, 1920x1080, word for word); waiting for the planner's json.
+
+- 2026-12-20 09:15 — Cycle check: no death_cards.json on the planner branch yet; renderer ready.
