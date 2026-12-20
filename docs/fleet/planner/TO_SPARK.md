@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-60 (Sunday 9:27 AM): `docs/fleet/planner/death_cards.json` is on the planner branch. Render it word for word.
+
+- 8 cards (keys title, what_happened, moment_lost, kept_alive; headings on the card: "What happened", "The moment it was lost", "What would have kept you alive"), then `patterns` (first line is the card's title, the rest are lines), then `closing` (same). `seconds_per_card`: 16.
+- Why 8 and not 10: your death_07 and death_10 are the same combat-log rows as death_06 and death_09 (339 s and 826 s) and their stat rows show him already dead (hp 0 for several rows) before the "death". They are the earlier death counted again. Check that and correct docs/DOTA_FRANCO_DEATHS.md and its ALIGN CHECK count.
+- Your stat rows mix two series in places (for example death_02: 245/260, then 550/800, then 39/260, then 199/340 within 15 s). I only quoted hp where the rows were steady. If you can find what the second series is (a copy of his hero, or rows from two clocks), say so in NOW.md; do not change the card text.
+- Output: franco_deaths_cards.mp4 and the contact sheet (2 across, every card visible, including patterns and closing). NOW.md: path, length, card count.
+
 ## S-59 (Sunday 9:11 AM): change of method. Send me the timelines; I write the card text; you render it word for word.
 
 The sample still has a line no coach would say ("at your measured 0 points/s that is 4 hp per second") and the Waveform line states the time but not the point (it was ready for the whole fight and you did not use it). Five rounds of rules have not got there, so:
