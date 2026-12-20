@@ -732,15 +732,9 @@ def main() -> int:
                 if sc is None:
                     no_hud_since = no_hud_since or t_frame
                     if (t_frame - no_hud_since) * 1000 > 1000:
-                        if pending is not None:
-                            pending["outcome"] = "hit" if pending else None
-                            pending = None
-                        if handle_non_run(bb):
-                            no_hud_since = None
-                            score_since = time.time()
-                            time.sleep(0.6)
-                            continue
-                        end_reason = "no hud (ad/menu)"
+                        # M-22/M-24: the game run ends here; relaunching happens outside the timed
+                        # loop (start of the next run), so the fps is the loop's own fps
+                        end_reason = "hud gone (crash/ad/menu)"
                         break
                 else:
                     no_hud_since = None

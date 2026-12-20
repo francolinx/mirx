@@ -1,6 +1,6 @@
-Time: 05:07
-Doing: M-24 Step 2/3: raw capture (no PNG, 24 ms/frame via capture_window_image), non-blocking swipe confirmation (320 ms from the loop's own frames, resend only if unconfirmed), faster runner_pos (step 2, band 0.55-0.97H, +/-90 px around last x)
-On screen: Subway Surfers after run 9b18042c21 (menu)
-Last result: 9b18042c21: best 52, total 125, 3 game runs, 35.0 s alive, 3.6/s, 4.7 fps (20.3 first 60, 3.7 after) NOT CLEAN, 9 actions, cleared 6, tries [1,2,2,2,2,1,1,1,1]; run 794176aaea: best 116, 4.4 fps
-Stuck: no; the "after 60" fps includes the synchronous crash handling inside the loop (handle_non_run / kill+relaunch ~40 s), not per-frame cost; per-frame is now capture 11-24 ms + reads; next: end the game run when the HUD disappears (one row per game run, relaunch outside the timed loop), then the 6 single game runs
+Time: 04:59
+Doing: M-24 Step 1 runs with the fast loop (raw capture, non-blocking confirmation, OCR worker, run ends on HUD loss): fps now 23-25
+On screen: Subway Surfers after run 3a8389cbdf (menu/ad)
+Last result: per game run: ed0afcfe95 score 72, 3.2 s alive, 22.7/s, 23.2 fps (21.5 first 60, 18.5 after), cleared 2, hit 2, tries [1,2,2,2], hud gone; 3593fed820 score 98, 4.2 s alive, 23.5/s, 23.6 fps, cleared 3, hit 1, tries [3,1,1,2]; 3a8389cbdf score 23, 1.8 s alive, 12.2/s, 25.6 fps, cleared 1, hit 1, tries [1,1]
+Stuck: no; runs end in 2-5 s because the jump fires as soon as a barrier enters the band (oy <= early+120 always true -> too early/too late); next: Step 3 time-to-contact trigger (fire at ttc ~0.4 s) + lane-first, then runs 4-6
 Need: nothing
