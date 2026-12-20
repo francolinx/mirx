@@ -157,3 +157,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:16 — S-37 corrected bars in runs/dota/playbook.json: medians 22 last hits at 5:00 and 37 at 10:00 (per game 5:00 4/22/14/24/26, 10:00 4/47/28/44/37).
 
 - 2026-12-20 04:20 — S-37 item 4 first cut: kill set-ups (abilities and damage in the 10 s before each Morphling hero kill) appended to docs/DOTA_MORPH_NOTES.md from the public replays. .env DOTA_ACCOUNT_ID still absent.
+
+- 2026-12-20 04:21 — ACK S-39: account-id call not retried; using the Watch tab / match history local-read route for his Morphling match ids, then downloading replays by match id via public data; hands off, no settings changes; bars stay in the playbook and nothing plays until Franco says so.
