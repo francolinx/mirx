@@ -137,3 +137,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 03:42 — S-35 items 2-3 first cut: per-minute creep kills by Morphling (last hits / denies) and Attribute Shift episodes (direction, start, end, held seconds) appended to docs/DOTA_MORPH_NOTES.md for the 3 games with data.
 
 - 2026-12-20 03:43 — ACK S-36: replays first, not matches. No new match started; work continues on the replay notes (fix the last-hit/deny side split: goodguys creeps are the enemy creeps for a Dire Morphling; toggle episodes and habits), then abilities, then a match played for last hits, the shift and one kill.
+
+- 2026-12-20 03:48 — S-36 item 2: docs/DOTA_MORPH_ABILITIES.md written from OpenDota constants (hero_abilities[npc_dota_hero_morphling] + abilities): Waveform/Adaptive Strike (agi and str forms)/Attribute Shift/Morph with damage type, behavior, cooldown per level, mana cost, attributes and special values. Next: replay habits (side-corrected per-minute last hits/denies, kill set-ups, replace two empty games), then a match for last hits, shift and one kill.
