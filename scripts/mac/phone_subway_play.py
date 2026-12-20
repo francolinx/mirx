@@ -164,8 +164,9 @@ def main() -> int:
             backend.hardware_key(pid, 126, 0, owned=True, hold_ms=int(pb.get("up_key_hold_ms", hold)))
             return (time.perf_counter() - t0) * 1000.0
         if direction == "down" and pb.get("down_via_key", False):
+            # M-41: the Down key (125, 30 ms) is the roll; no drag for down
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 125, 0, owned=True, hold_ms=hold)
+            backend.hardware_key(pid, 125, 0, owned=True, hold_ms=int(pb.get("down_key_hold_ms", 30)))
             return (time.perf_counter() - t0) * 1000.0
         y0 = H * float(pb.get("drag_start_y_fraction", 0.80))
         x0 = W * 0.5

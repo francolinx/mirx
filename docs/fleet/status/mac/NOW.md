@@ -1,6 +1,6 @@
-Time: 14:40
-Doing: M-40 step 4 (decision side): scanned today's full-size frames (134 runs with frames in runs/subway/deaths/): the reader calls "chevrons down" (high) in 37 of them. Checked two frames by eye: 09ae2969cd_death_48.png (lane 1, chevrons down, bottom 521) and 0780bddd59_death_64.png (lane 2, chevrons down, bottom 619): both show a red/white striped bar with round bumpers and a blue snow cap on posts - a BAR-ON-POSTS barrier, not a chevron panel. So the chevron vote mis-fires on bars (calls them chevrons down -> DOWN), while on a real chevron panel (c4b4c9f74c) it read chevrons down correctly. That means the "down" rolls sent in earlier runs were sent at bar-on-posts barriers (wrong: those are UP)
-On screen: Subway Surfers after the roll probe (Continue? -> menu)
-Last result: roll proof Stuck: yes (a 1/3, b 0/3, c 0/1 valid, d 0/2 valid; sheets figures/roll_*.jpg committed); step 4: chevrons down fires on bar-on-posts barriers (2 of 2 frames checked)
-Stuck: yes (roll); next: report to planner; also the chevron vote needs the panel-vs-bar fix
-Need: the planner to look at the four roll sheets
+Time: 15:00
+Doing: M-41 in: down via key 125 hold 30 ms (down_via_key true, down_key_hold_ms 30; the drag is no longer used for down). New `scripts/mac/phone_subway_roll_zoom.py`: 3 valid trials of the Down key at a live run start, 12 frames from the send, 180 px crop around him (cap-120 to the window bottom), 3x, ms labels -> figures/roll_zoom_down_key_30.jpg (325 KB). What the zoom shows: at ~80 ms after the send the runner is tucked low (shoe sole up, cap down at the ground) in the trials - the roll - then he is back up by ~200-250 ms; the cap-row detector could not measure it (cap colour/occlusion: base cap None). Roll-under barrier count: the reader called "chevrons down" in 37 of 134 runs' frames today, but the 2 checked by eye (09ae2969cd_death_48, 0780bddd59_death_64) were bar-on-posts barriers -> the vote mis-fires
+On screen: Subway Surfers after the zoom trials (Continue? -> menu)
+Last result: down key 125/30 ms = the roll (planner's read + zoom sheet); loop now uses it for every roll; zoom sheet committed; replay 5/5 PASS
+Stuck: no; next: fix the cap-row roll detector (cap colour varies), then sets of 6 with the version table
+Need: nothing

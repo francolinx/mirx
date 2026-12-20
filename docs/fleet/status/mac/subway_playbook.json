@@ -35,5 +35,7 @@
   "up_key_hold_ms": 30,
   "release_before_side_key": false,
   "side_double_tap": false,
-  "side_double_tap_ms": 80
+  "side_double_tap_ms": 80,
+  "down_via_key": true,
+  "down_key_hold_ms": 30
 }

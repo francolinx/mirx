@@ -202,7 +202,7 @@ def runner_pos(im, W=425.0, H=936.0, last_x=None):
     px = im.load()
     x0, x1 = int(W * 0.20), int(W * 0.80)
     rows = {}
-    for y in range(int(H * 0.50), int(H * 0.97), 2):
+    for y in range(int(H * 0.50), int(H * 0.995), 2):
         n = 0
         for x in range(x0, x1, 2):
             r, g, b = px[x, y]
