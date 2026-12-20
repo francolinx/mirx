@@ -407,3 +407,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 12:45 — ACK S-75: 9147008536 is in PLAYER VIEW of Shushinas (Lion); clicked Hero Chase (1487,212) -> shows Hero Chase / Lion; switched to Directed Camera (1487,131) and clicked top-bar portrait (572,20) -> hero crop still LION. Committed figures/clip_frames.jpg (2 frames per clip: -10 s and death, clip_1..clip_5). HUD hp/mana at -10 s for clips 3-5 still to add.
 
 - 2026-12-20 12:50 — 9147008536: Morphling selected via portrait (533,15) (572 was Lion); K/D/A 2/7/2 at 23:18; after timeline seek to 3:16 the K/D/A read was stale (2/8/2) — wait after seeks.
+
+- 2026-12-20 12:53 — ACK S-76: clip_2..5 were other heroes (wrong Player View) -> moved to clips/wrong_hero/; franco_deaths_review.mp4 rebuilt with clip_1 only (4:07) + figures/review_clip1_frame.jpg; hard gate: hero-name crop must read MORPHLING before every recording. Clips 1 of 8 (+card 9).
