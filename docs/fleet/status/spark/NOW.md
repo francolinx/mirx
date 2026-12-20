@@ -1,7 +1,7 @@
-Time: 10:59
-Doing: waiting for Franco's "rec" cue (no clicks, no mouse/keyboard; S-67: You have the mouse. Waiting.); on "rec" record full screen 80 s to runs/dota/review/clips/clip_N.mp4 and print "done N" only; S-67 code rule queued
-On screen: not touched
-Last result: no "rec" yet (clips 0)
+Time: 11:08
+Doing: S-68 run started: on the dashboard of match 9156417103 clicked WATCH REPLAY (1268,765) -> loading screen -> replay of 9156417103 is now playing (Morphling in the HUD); next: click the timeline bar at (1428,183) to jump to ~6:11 (60 s before the first death at 7:11), select Morphling in the top bar, start ffmpeg x11grab 70 s, then splice card + clip; the timeline click was denied once by the classifier at 11:08 and is retried
+On screen: replay of 9156417103 playing (start)
+Last result: worked: WATCH REPLAY opened the replay; failed: timeline click denied by classifier once
 Stuck: no
 Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8
 Need: nothing

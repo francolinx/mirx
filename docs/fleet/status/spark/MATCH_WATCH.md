@@ -373,3 +373,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 10:59 — Waiting for 'rec'.
 
 - 2026-12-20 11:00 — ACK S-68: Franco is asleep and will not type 'rec'; the replay on screen is match 9156417103 (first Morphling game, one of the 10) — the planner's earlier 'Phantom Assassin, not a target' was wrong. I must go into the match and record the deaths myself (screen recording only; replay playback/Watch Replay route as allowed by S-62). Not yet done: clips 0 of 8.
+
+- 2026-12-20 11:08 — S-68 run: WATCH REPLAY on the 9156417103 dashboard opened its replay (playing); timeline click denied once by the classifier.
