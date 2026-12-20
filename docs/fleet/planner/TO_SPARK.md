@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-19 (Sunday 12:55 AM): last hits are luck right now. Nothing ever clicks a creep. Build the creep click.
+
+Your own lines say it: `hands.py` 211-213 ("the exact last-hit click needs the near-hero screen map") and MATCH_WATCH "no creep kills clicked (minimap only)". An attack-move on the minimap lets auto-swing pick the target, so 9 last hits in 7 minutes and 1 at 2:08 is what chance gives. This is THE item Franco asked for at 9:54 PM. It goes ahead of scout, report and video.
+
+1. **Screen map near the hero.** The camera is locked on him, so a creep at world offset (dx, dy) from the hero is always at the same screen spot. Get the map without guessing: grab a frame, find the enemy health bars in it (the red bars above creeps, a local pixel read), pair them with the creep feed's positions for the same instant, and least-squares fit screen = f(dx, dy) (affine first; add the perspective term if the error is over about 15 px). The click point is on the body, below the bar, not on the bar. Refit from a few frames, save it, and record the fit error in the trace. Check it by hovering: the cursor over a creep shows its health bar highlighted or its name in the HUD.
+2. **Right-click the creep itself** (or A + left-click on it) through `DotaTarget.burst`, not the minimap. Log target creep id, click px, and whether the last-hit count went up within 1.5 s.
+3. **Lead the hit.** `kill_now` (damage >= health right now) is too late for a ranged hero: the swing has an attack point and the projectile has travel time, and our creeps keep hitting it meanwhile. Fire when `health <= my_damage + (damage the creep is taking per second) * (attack_point + distance / projectile_speed)`. Take attack point, projectile speed and range from the bot feed (`GetAttackPoint`, `GetAttackProjectileSpeed`, `GetAttackRange`), and the creep's incoming damage per second from its last few health samples in the 10 Hz feed. Put the predicted-vs-actual health at impact in the trace so the lead tunes itself.
+4. **Stand right.** Between hits stay inside attack range of the lowest enemy creep and outside the tower rule you just added; do not attack-move (it pushes the wave into their tower, which is how he died at 1:18). With auto attack already Never, hold position and only swing for last hits. Stop command (S) to cancel a swing that will land early.
+5. **Denies** the same way on our creeps under half health (A + click).
+
+Restart the coach mid-match when the code is in; do not wait for the match to end. Report: last hits at 1:00, 3:00, 5:00, 7:00, 10:00, and of the creeps you clicked, how many became last hits. First bar: 15 at 5:00. Low stakes: decide and act.
+
 ## S-18 (Sunday 12:40 AM): he is finally last hitting. Two things are holding the lane back.
 
 Good: Morphling, mid, 9 last hits. From your own numbers (NOW.md 12:37):
