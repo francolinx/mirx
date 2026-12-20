@@ -1,6 +1,6 @@
-Time: 00:37
-Doing: match 9156240391 IS Morphling (GSI hero npc_dota_hero_morphling) in full mode, playing mid by minimap clicks; adding Attribute Shift (F strength when low/enemy near, D agility when safe) and a certain-pick check
-On screen: Morphling lvl 4 at (-410,-262) mid, 9 last hits, 1 death at 5:00, 0 items bought, gold 1573, clock 7:22
-Last result: worked: last hits 1 at 1:00, 4 at 3:00, 8 at 5:00, 9 at 7:22; 3 skill points; failed: 0 buys (pre-game typing; fix pushed, coach restart pending), 1 death at 5:00
+Time: 00:43
+Doing: fresh match 9156261958 picked with the certain-pick script (name read MORPHLING, banner read ENTERING BATTLE AS MORPHLING, GSI hero npc_dota_hero_morphling); coach restarted 00:41 with buys after the horn, Attribute Shift D/F and the give-up rule
+On screen: strategy screen, clock -72, Morphling lvl 1 at fountain, 0 last hits, 0 gold spent
+Last result: worked: certain pick (name diff 2.5, banner diff 0.3); 9156240391 ended at 9 last hits, lvl 4, 0 items; failed there: 0 buys (fixed), no Attribute Shift (added)
 Stuck: no
 Need: nothing
