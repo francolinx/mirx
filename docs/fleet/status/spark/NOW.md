@@ -1,6 +1,5 @@
 Time: 18:45
 DONE. Final video: runs/dota/review/FINAL_franco_deaths_review.mp4 (= franco_deaths_review.mp4), 816 s (13:36), 1920x1080: 9 cards word for word, each followed by its proven clip, then patterns and closing. Extra: franco_deaths_extra.mp4, 231 s (3 non-card deaths, plain title cards).
-3. 9146476397 9:43: card Sniper; clip "Masacree killed Y2X2" (Sniper icon) - matches.
 1. 9146476397 3:12: card Sniper; clip "Masacree killed Y2X2" (Sniper icon) - matches.
 2. 9146476397 8:24: card Wraith King; clip "Masacree killed Y2X2" (Sniper icon, same player and hero as cards 1 and 3) - DOES NOT MATCH.
 3. 9146476397 9:43: card Sniper; clip "Masacree killed Y2X2" (Sniper icon) - matches.
