@@ -144,22 +144,33 @@ def main() -> int:
             if pl:
                 tap_item(pl, 1.0)
                 return True
+        # in-game Store modal: close it with its X (never tap inside it)
+        if "most popular" in texts or "$0.99" in texts or "$4.99" in texts:
+            session.click(383.0, 202.0)
+            time.sleep(0.9)
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
+            paused = "resume" in texts or "mission set" in texts
         if paused or frozen:
             if not paused:
                 session.click(44.0, 135.0)
-                time.sleep(0.8)
+                time.sleep(0.9)
                 items = OCR.ocr_items(cap())
+                if "most popular" in " ".join(it["text"].lower() for it in items):
+                    session.click(383.0, 202.0)          # the pause icon spot opened the Store modal
+                    time.sleep(0.9)
+                    items = OCR.ocr_items(cap())
             q = find(items, r"^QUIT$", ymin=0.8 * H)
             if q:
-                tap_item(q, 0.8)
+                tap_item(q, 0.9)
                 items = OCR.ocr_items(cap())
             lv = find(items, r"^Leave$")
             if lv:
-                tap_item(lv, 1.0)
+                tap_item(lv, 1.1)
                 items = OCR.ocr_items(cap())
             cont = find(items, r"tap to continue")
             if cont:
-                tap_item(cont, 0.9)
+                tap_item(cont, 1.0)
                 items = OCR.ocr_items(cap())
             pl = find(items, r"^PLAY$")
             if pl:

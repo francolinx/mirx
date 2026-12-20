@@ -1,6 +1,6 @@
-Time: 01:13
-Doing: M-13 touch check: touch is ALIVE after posting a plain left-mouse-up; cause of the frozen screens was a held mouse button from a drag cut short by a timed-out command
-On screen: Home Screen page 1 (after the touch test swipe changed pages and Home returned)
-Last result: worked: release_mouse (left-mouse-up) + touch swipe changed the Home page (frame diff 0.061); window frame (635,45,425,936) and front pid 1496 current
-Stuck: no; fixed `hardware_drag` to always post mouse-up in finally and added `release_mouse`; next: add the mouse-up release at the start of the swipe/play scripts, relaunch Subway Surfers, resume the swipe sweep on a live run
+Time: 01:26
+Doing: M-13/M-12: game relaunched fresh (killed from App Switcher after an ad, opened via App Store Open, Tap to Play); swipe sweep next on the live run
+On screen: Subway Surfers running fresh, HUD score 000013, coins 0, 0/5 snowflakes
+Last result: worked: touch alive after release_mouse; a swipe up at the stuck barrier moved the score 44 -> 53 on the 3rd try; killed the game from App Switcher when a "Magic Sort" ad with an Open Store button appeared (not tapped); fresh run live
+Stuck: up swipes land ~1/3 to 2/3; the game stuck at a red/white barrier each run until a swipe up lands (no tutorial words on screen); a swipe left the mouse button held again after the App Switcher swipe -> release_mouse before every tap; next: run the sweep in batches of 8-10 with release_mouse at start and no restart taps unless OCR finds QUIT/Leave/PLAY
 Need: nothing
