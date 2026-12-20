@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 00:04 | Working on: M-07 get the runner to jump | Needs Franco: nothing
+Last cycle: 00:08 | Working on: M-07 jump / gestures | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -61,3 +61,4 @@ Last cycle: 00:04 | Working on: M-07 get the runner to jump | Needs Franco: noth
 - 23:56 FRANCO: Subway Surfers is open on the phone at "Please enter your age" (age field + Confirm, Privacy Policy / Terms of Service link below). Please enter your age and tap Confirm; I will look again every 20 seconds and go on with Notifications Don't Allow / Ask App Not to Track.
 - 23:58 ACK M-07: started. The game is running (no lesson words on screen: OCR reads only score/coins/x1). A real mouse drag up works: mouse down at window (212,700), 7 left-mouse-dragged events straight up to (212,520) (180 pt over ~70 ms, 15 ms holds), mouse up, all at the HID tap with the phone window in front. Picture 00:01:58 `m07_ry_mid.png` shows the runner airborne over the red/white barrier and `m07_ry_after.png` over it; score continued 44 -> 66. Gesture send took 127 ms total (needs tuning under 80 ms). Capture rate measured 44 fps.
 - 00:02 M-07: picture delay: the first changed frame arrived 44.8 ms after the drag started (scene moves every frame; the jump itself was checked from the runner's position in the pictures). Next: measure the shorter drag (100 pt / 40 ms) and down / left / right, then the local play loop.
+- 00:03 M-07 gesture measurements on the live game (real mouse drags at the HID tap): left drag 300->120 moved the runner 239->116 (lane change); right drag 120->300 moved 201->255; down drag 300->480 moved the runner lower (roll); up drag 180 pt in ~70 ms (7 dragged events, 15 ms holds, send 127 ms) jumped the barrier (frames `m07_ry_mid/after`), while a 100 pt / 40 ms drag (send 80.5 ms) sent at close range ended in a crash (inconclusive: too short or too late). Score reached 111 before a crash into a barrier; the crash frame stays on screen for a while (`m07_j2_end.png`).
