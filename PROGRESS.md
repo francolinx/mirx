@@ -4,6 +4,12 @@
 - Session (Night, hub): started 2026-12-18 23:38 EST; **stop time Saturday 19 December 2026, 08:00 Eastern**.
 - Nexus check (`nexus claude status`, 23:38): Claude Code connection **on**, provider Fireworks, model **auto**.
 
+## Summary for Franco (Sunday 20 December, hub)
+
+Order: 6 steps, one commit each, pushed when green. Reports are added here after each step.
+
+**Step 1/6 - MERGE (done, pushed `b887a34`).** `git fetch`, then merged `origin/planner`, `origin/machine/spark` and `origin/machine/mac` into `main` with `--no-ff`: **no conflicts** (planner `282c54c`, spark `c39e261`, mac `65a2318`). Fixed `src/mirx/agents/linux.py` `is_allowed`: `_dota` is read with `getattr(self, "_dota", None)`. One more collection error surfaced: `tests/test_deaths_from_take.py` (from planner) imports numpy, which was not declared anywhere; added `numpy>=1.26` to the `frames` and `linux` extras in `pyproject.toml` and installed it. **`pytest -q`: 416 passed, 375 skipped, 0 failed** (3 min 27 s; no test failed for `.env` here because the hub has one). Nothing needs you.
+
 ## Day session (hub, Saturday 19 December, from 17:20; no stop time)
 
 **State:** `main` pushed through the Spark merge 032d920. Full offline suite **383 passed, 265 skipped** (19 Dec 18:00). Spark `machine/spark` merged twice today: 58e13d7 (S-P2 Lua team feed) and 76441d3 (S-P9 recording/clips, S-P10 kit); requests #10 and #11 answered in `NOTES_FOR_SPARK.md`; Spark results copied into `docs/RESULTS.md` ("Spark builder results, 19 Dec evening"). Mac branch had no new commits.
