@@ -15,7 +15,10 @@ MORPH_RATE = {1: 4, 2: 8, 3: 12, 4: 16}   # points per tick (0.1 s) at full shif
 def main():
     mid = sys.argv[1]
     rows = []
-    for l in (ROOT / "runs" / "dota" / "replays" / f"{mid}.dump.jsonl").open():
+    cand = [ROOT / "runs" / "dota" / "replays" / f"{mid}.dump.jsonl",
+            ROOT / "runs" / "dota" / "replays" / f"franco_{mid}.dump.jsonl"]
+    src = next((c for c in cand if c.exists()), cand[0])
+    for l in src.open():
         try: rows.append(json.loads(l))
         except Exception: pass
     horn = next((r["ts"] for r in rows if r.get("k") == "combatlog" and r.get("type") == "DOTA_COMBATLOG_GAME_STATE" and r.get("value") == 5), None)
@@ -63,8 +66,11 @@ def main():
         out.append("### What happened in the 10 s after")
         out.append("- " + ("; ".join(f"{r['ts']-t0:+.1f} s {r.get('type','').replace('DOTA_COMBATLOG_','')} {(r.get('attacker') or '').replace('npc_dota_hero_','')} -> {(r.get('target') or '').replace('npc_dota_hero_','')}" for r in after[:6]) or "no combat log entries"))
         out.append("")
-    dest = ROOT / "docs" / "DOTA_DEATH_REVIEW_SAMPLE.md"
-    dest.write_text("\n".join(out) + "\n")
+    dest = ROOT / "docs" / ("DOTA_FRANCO_DEATHS.md" if src.name.startswith("franco_") and len(sys.argv) > 2 and sys.argv[2] == "append" else "DOTA_DEATH_REVIEW_SAMPLE.md")
+    if len(sys.argv) > 2 and sys.argv[2] == "append" and dest.exists():
+        dest.write_text(dest.read_text() + "\n" + "\n".join(out) + "\n")
+    else:
+        dest.write_text("\n".join(out) + "\n")
     print("written", dest, len(out), "lines")
     return 0
 
