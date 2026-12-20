@@ -6,11 +6,11 @@ Horn at replay ts 251 s. Morphling deaths after the horn: #1 tick 8608 clock 1.3
 ### As-is (second by second, from the data)
 - -57.1 s: hp 160/340, mana 291.12527, agility 48.2, strength 7.8, level 2
 - -23.0 s: hp 540/540, mana 384.50037, agility 43.2, strength 12.799999, level 2
-- Ability casts in the 60 s before (s, ability): []
+- Ability casts in the 60 s before (s, ability): [(-16.9, 'morph_str'), (-16.0, 'morph_str'), (-9.3, 'morph_str'), (-8.3, 'morph_str'), (-7.0, 'waveform'), (-4.3, 'morph_str'), (-3.0, 'morph_str'), (-2.2, 'morph_str')]
 - Damage taken in the 60 s before by source: visage 687, windrunner 167, creep_goodguys_melee 64
 ### To-be options (each checked against the data)
-1. Waveform as the exit: no Waveform cast in the 60 s before -> likely off cooldown; needs 115 mana (see mana above).
-2. Shift to strength earlier: Morph Rate at level 1-4 is 4/8/12/16 points per tick (0.1 s); in the 0 s between the first cast and the death he could shift 1-2 points more if toggled at the first damage (the first strength toggle in the 60 s: n Morph_Agi, -22.6 s off Morph_Agi, -7.8 s on Morph_Agi, -7.5 s off Morph_Agi, -6.6 s on Morph_Agi, -6.2 s off Morph_Agi).
+1. Waveform as the exit: last Waveform was 7.0 s before the death; cooldown 21/18/15/12 s by level -> NOT off cooldown at level 1 (21 s); mana 55.500053 vs 115 needed.
+2. Shift to strength earlier: Morph Rate at level 1-4 is 4/8/12/16 points per tick (0.1 s); in the 40 s between the first cast and the death he could shift 1-2 points more if toggled at the first damage (the first strength toggle in the 60 s: n Morph_Agi, -22.6 s off Morph_Agi, -7.8 s on Morph_Agi, -7.5 s off Morph_Agi, -6.6 s on Morph_Agi, -6.2 s off Morph_Agi).
 3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from visage, windrunner — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).
 ### What happened in the 10 s after
 - +0.4 s DEATH monkey_king -> npc_dota_creep_badguys_melee; +0.7 s ABILITY rubick -> visage; +1.0 s ABILITY beastmaster -> ; +1.6 s ABILITY pudge -> ; +2.3 s DEATH pudge -> npc_dota_beastmaster_boar; +2.7 s DEATH beastmaster -> npc_dota_creep_goodguys_ranged
@@ -19,11 +19,11 @@ Horn at replay ts 251 s. Morphling deaths after the horn: #1 tick 8608 clock 1.3
 ### As-is (second by second, from the data)
 - -48.2 s: hp 267/600, mana 264.00024, agility 40.2, strength 15.799999, level 2
 - -14.1 s: hp 300/300, mana 387.00037, agility 55.2, strength 0.79999924, level 2
-- Ability casts in the 60 s before (s, ability): []
+- Ability casts in the 60 s before (s, ability): [(-22.8, 'morph_agi'), (-22.3, 'morph_agi'), (-10.5, 'waveform'), (-8.4, 'morph_agi'), (-8.3, 'morph_agi'), (-6.5, 'morph_str'), (-4.9, 'morph_str'), (-1.6, 'morph_str')]
 - Damage taken in the 60 s before by source: visage 710, windrunner 194, creep_goodguys_ranged 41
 ### To-be options (each checked against the data)
-1. Waveform as the exit: no Waveform cast in the 60 s before -> likely off cooldown; needs 115 mana (see mana above).
-2. Shift to strength earlier: Morph Rate at level 1-4 is 4/8/12/16 points per tick (0.1 s); in the 0 s between the first cast and the death he could shift 1-2 points more if toggled at the first damage (the first strength toggle in the 60 s: rph_Str, -48.2 s off Morph_Str, -44.8 s on Morph_Str, -43.2 s off Morph_Str, -27.4 s on Morph_Agi, -16.2 s off Morph_Agi).
+1. Waveform as the exit: last Waveform was 10.5 s before the death; cooldown 21/18/15/12 s by level -> NOT off cooldown at level 1 (21 s); mana 55.500053 vs 115 needed.
+2. Shift to strength earlier: Morph Rate at level 1-4 is 4/8/12/16 points per tick (0.1 s); in the 42 s between the first cast and the death he could shift 1-2 points more if toggled at the first damage (the first strength toggle in the 60 s: rph_Str, -48.2 s off Morph_Str, -44.8 s on Morph_Str, -43.2 s off Morph_Str, -27.4 s on Morph_Agi, -16.2 s off Morph_Agi).
 3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from visage, windrunner — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).
 ### What happened in the 10 s after
 - +0.3 s ABILITY pudge -> ; +0.5 s ABILITY pudge -> ; +1.2 s DEATH monkey_king -> npc_dota_neutral_eimermole_foreman; +2.6 s DEATH npc_dota_creep_badguys_ranged -> npc_dota_creep_goodguys_ranged; +4.8 s ABILITY npc_dota_courier -> morphling; +5.0 s ABILITY npc_dota_courier -> morphling
@@ -32,11 +32,11 @@ Horn at replay ts 251 s. Morphling deaths after the horn: #1 tick 8608 clock 1.3
 ### As-is (second by second, from the data)
 - -42.2 s: hp 0/660, mana 131.87512, agility 58.800003, strength 18.199997, level 5
 -  -8.0 s: hp 300/300, mana 459.00043, agility 76.8, strength 0.19999695, level 5
-- Ability casts in the 60 s before (s, ability): []
+- Ability casts in the 60 s before (s, ability): [(-23.0, 'morph_agi'), (-22.7, 'morph_agi'), (-21.5, 'morph_str'), (-20.6, 'morph_str'), (-15.0, 'morph_agi'), (-14.8, 'morph_agi'), (-1.3, 'morph_agi'), (-1.1, 'morph_agi')]
 - Damage taken in the 60 s before by source: windrunner 351, visage 213, creep_goodguys_melee 75, creep_goodguys_ranged 29
 ### To-be options (each checked against the data)
-1. Waveform as the exit: no Waveform cast in the 60 s before -> likely off cooldown; needs 115 mana (see mana above).
-2. Shift to strength earlier: Morph Rate at level 1-4 is 4/8/12/16 points per tick (0.1 s); in the 0 s between the first cast and the death he could shift 1-2 points more if toggled at the first damage (the first strength toggle in the 60 s: rph_Agi, -58.1 s off Morph_Agi, -44.5 s on Morph_Agi, -44.4 s off Morph_Agi, -18.5 s on Morph_Agi, -13.0 s off Morph_Agi).
+1. Waveform as the exit: last Waveform was 41.6 s before the death; cooldown 21/18/15/12 s by level -> off cooldown; mana 55.500053 vs 115 needed.
+2. Shift to strength earlier: Morph Rate at level 1-4 is 4/8/12/16 points per tick (0.1 s); in the 59 s between the first cast and the death he could shift 1-2 points more if toggled at the first damage (the first strength toggle in the 60 s: rph_Agi, -58.1 s off Morph_Agi, -44.5 s on Morph_Agi, -44.4 s off Morph_Agi, -18.5 s on Morph_Agi, -13.0 s off Morph_Agi).
 3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from windrunner, visage — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).
 ### What happened in the 10 s after
 - +0.1 s ABILITY monkey_king -> ; +1.1 s DEATH marci -> npc_dota_creep_goodguys_flagbearer; +1.6 s ABILITY monkey_king -> ; +1.9 s ABILITY windrunner -> rubick; +3.2 s ABILITY monkey_king -> ; +3.5 s ABILITY npc_dota_courier -> ringmaster

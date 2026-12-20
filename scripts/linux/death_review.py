@@ -40,7 +40,7 @@ def main():
             if r.get("type") == "DOTA_COMBATLOG_DAMAGE" and "morphling" in r.get("target", ""):
                 src = (r.get("attacker") or r.get("inflictor") or "?").replace("npc_dota_hero_", "").replace("npc_dota_creep_", "creep_")
                 dmg[src] = dmg.get(src, 0) + int(r.get("value", 0))
-            if r.get("type") == "DOTA_COMBATLOG_ABILITY" and "morphling" not in r.get("attacker", "") and "morphling" in r.get("attacker", ""):
+            if r.get("type") == "DOTA_COMBATLOG_ABILITY" and "morphling" in r.get("attacker", ""):
                 casts.append((round(ts - t0, 1), (r.get("inflictor") or "").replace("morphling_", "")))
         for s in stats:
             if tlo <= s["ts"] <= thi:
