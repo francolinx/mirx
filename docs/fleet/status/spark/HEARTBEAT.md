@@ -137,3 +137,4 @@
 - 2026-12-19 19:26 — final heldout Linux run: 2/2 (l04 9.81 s, l05 23.84 s, median 16.82 s).
 - 2026-12-19 19:27 — final marked tests: conformance Linux 8 passed (21.80 s); linux desktop+live 19 passed (30.71 s).
 - 2026-12-19 19:29 — cycle: 10x run 14: 451/451, 19/19 valid, 0 fallbacks, median 1,370 ms, 3 intents; item coach run F: 2 item tips, 1/5 rejected (post-fix 7/31 = 23%), 5 silent, median 925 ms.
+- 2026-12-19 19:29 — final status/resume note written (branch affe0b6, full suite 486 passed, heldout 2/2, conformance 8, marked 19, first-contact e2e 12/12).
