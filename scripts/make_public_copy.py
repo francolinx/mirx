@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Make a clean copy of the repository for a PUBLIC repo: one commit, no history.
+
+The private history holds things that must not be published (a game account id in the
+planner notes). This copies the tracked files of the current checkout into a new folder,
+removes what should not go out, replaces the account id, scans the result, and makes one
+commit there. It never pushes and never changes this repository.
+
+    python scripts/make_public_copy.py --out ../mirx_public
+    # then, by Franco: create an empty public repo and push ../mirx_public to it
+"""
+from __future__ import annotations
+import argparse, re, shutil, subprocess, sys
+from pathlib import Path
+
+# files that show other players' names from match pages and replays, or are only scratch
+DROP = [
+    "docs/fleet/status/spark/figures/dashboard.png",
+    "docs/fleet/status/spark/figures/replay_screen.png",
+    "docs/fleet/status/spark/figures/clip_frames.jpg",
+    "docs/fleet/status/spark/figures/dota_clip_frame.png",
+    "docs/fleet/status/spark/figures/review_clip1_frame.jpg",
+]
+DROP_PREFIX = ["runs/", ".nexus/", "docs/fleet/status/spark/figures/clip_frames_"]
+REDACT = [(re.compile(r"(?<!\d)\d{9}(?=\b)(?<=181617941)"), "<account id removed>")]
+SECRET = re.compile(r"(fw_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|"
+                    r"(FIREWORKS_API_KEY|FLEET_TOKEN)\s*=\s*[\"']?[A-Za-z0-9_\-]{16,})")
+TEXT_EXT = {".md", ".py", ".txt", ".json", ".toml", ".ps1", ".sh", ".yml", ".yaml", ".html", ".js", ".css", ".go", ".lua", ".cfg", ".ini", ""}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--account-id", default="181617941", help="digits to remove from every text file")
+    a = ap.parse_args()
+    root = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
+    out = Path(a.out).resolve()
+    if out.exists() and any(out.iterdir()):
+        print(f"{out} exists and is not empty", file=sys.stderr); return 2
+    out.mkdir(parents=True, exist_ok=True)
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout.decode().split("\0")
+    kept = dropped = redacted = 0
+    hits = []
+    for f in filter(None, files):
+        name = Path(f).name
+        if f in DROP or any(f.startswith(p) for p in DROP_PREFIX) or name == ".env" or (name.startswith(".env.") and name != ".env.example"):
+            dropped += 1; continue
+        src, dst = root / f, out / f
+        if not src.is_file():
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.suffix.lower() in TEXT_EXT:
+            try:
+                t = src.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                shutil.copy2(src, dst); kept += 1; continue
+            if a.account_id in t:
+                t = t.replace(a.account_id, "<account id removed>"); redacted += 1
+            for n, line in enumerate(t.splitlines(), 1):
+                if SECRET.search(line) and "example" not in f and "test" not in f:
+                    hits.append(f"{f}:{n}")
+            dst.write_text(t, encoding="utf-8")
+        else:
+            shutil.copy2(src, dst)
+        kept += 1
+    left = subprocess.run(["grep", "-rl", a.account_id, str(out)], capture_output=True, text=True).stdout.strip()
+    print(f"kept {kept} files, dropped {dropped}, account id replaced in {redacted} file(s)")
+    if left:
+        print("STOP: the account id is still in:\n" + left); return 3
+    if hits:
+        print("STOP: secret-shaped text at:\n  " + "\n  ".join(hits)); return 3
+    for cmd in (["git", "init", "-q", "-b", "main"], ["git", "add", "-A"],
+                ["git", "-c", "user.name=Mirx", "-c", "user.email=mirx@users.noreply.github.com", "commit", "-q", "-m", "Mirx: public copy for the Fireworks Ultra-fast Buildathon"]):
+        subprocess.run(cmd, cwd=out, check=True)
+    print(f"clean copy with one commit at {out}. Nothing was pushed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
