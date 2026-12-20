@@ -1,6 +1,6 @@
-Time: 03:33
-Doing: M-20 lane planner series: e26322561e total 348 best 129 (8.4/s CLEAN, cleared 12); e1fef3cc16 total 433 best 147 (9.7/s CLEAN, cleared 16, 18 actions, rolls 1/1)
-On screen: Subway Surfers after run e1fef3cc16 (menu)
-Last result: e1fef3cc16: 4 game runs (resets 3), 44.8 s alive, 9.7/s, cleared 16, tries [1,2,1,2,1,1,1,2,2,3,1,2,3,1,2,2,2,3]; low barriers mostly cleared on try 1-2; ends on a low barrier at y 591 with up x3 no try registered
-Stuck: close-range low barrier at y ~590 still sometimes gets 3 failed up tries; 'blocked->jump' at y 420 (far band top) remains occasional; next: more 1-run commands for the 10-run series median (score, alive s, early lane changes vs jumps/rolls)
+Time: 03:35
+Doing: M-20 lane planner series: e8fd74e5a9 total 253 best 137 (34.7 s alive, 7.3/s, cleared 10); 1449a191b4 total 87 best 56 (41.7 s alive, 2.1/s, cleared 5)
+On screen: Subway Surfers after run 1449a191b4 (menu)
+Last result: 7 lane-planner runs so far: totals 74, 87, 146, 253, 348, 380, 433 -> median 253; alive s 30.3, 34.2, 34.7, 36.3, 41.3, 41.7, 44.8 -> median 36.3 s (bar 30 s passed on 7 runs); best cleared 16 (e1fef3cc16)
+Stuck: no; 'blocked->jump' at y 420 (dark far band) still fires often (reads as a barrier at the band top) and costs tries; close-range low barrier at y 420/591 gets up x3 no try registered; next: 3 more 1-run commands for 10, then report the median table
 Need: nothing
