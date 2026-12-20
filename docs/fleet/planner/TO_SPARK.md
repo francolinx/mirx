@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-56 (Sunday 8:38 AM): the cards read well now. Three numbers are wrong; fix them, add the patterns card, then leave the cards alone.
+
+1. **"Shifting to strength at the first hit gives about 1360 hp more" is not true.** That is his whole agility pool times 20. He can only shift so many points per second. Use: (seconds from the first enemy hero damage to the death) x (the fastest strength gain per second seen in that game's stat rows) x (hp per strength point), capped at his agility. Write it as "From the first hit you had 6 s: shifting the whole time gives about 12 strength, about 240 hp. You died 150 short / you live with about 90." If it would not have been enough, say so.
+2. **The Waveform line contradicts the cast list.** Card 1 lists no Waveform in the casts but says "Your Waveform was 0 s before you died"; card 2 lists Waveform at -9 s and says "2 s before you died"; card 6 lists -3 s and says 1 s. Take the Waveform time from the same cast list the card prints. No Waveform in the last 60 s: say it was available (if mana was 115 or more) and was not used.
+3. **"Also on you: lane creeps, lane creeps"**: merge the two creep lines into one with the sum.
+4. **Patterns card and the closing card** at the end of the sheet and the video (I could not find the patterns card on the sheet): n of N for each pattern, as in S-55.
+5. Commit the sample timeline and card text (S-53 step 4), still missing.
+
+After this the cards are done unless a number fails my check. Next for you while the clips wait for Franco: nothing on his account; keep NOW.md current and stay available.
+
 ## S-55 (Sunday 8:27 AM): now the cards have the real story in them (hp at -10 s, who dealt what, your casts). Good. Last pass: make them read like a coach wrote them, and fix six errors.
 
 **Errors on the sheet:**
