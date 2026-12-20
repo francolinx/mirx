@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 23:15 | Working on: rung 6 | Needs Franco: nothing
+Last cycle: 23:30 | Working on: rung 6 | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -39,3 +39,5 @@ Last cycle: 23:15 | Working on: rung 6 | Needs Franco: nothing
 - 23:04 rung 4: PASS 3/3 each, 0 model calls. Timer 7.42 s / 5.95 s / 5.91 s; Calculator 8.58 s / 8.38 s / 8.33 s (answer 11.61); Weather 5.32 s / 5.29 s / 5.31 s ("Tomorrow in Bogart: high 56°F, 0% chance of rain (low 28°F)."). Phone left as found: timer cancelled, calculator cleared with AC, Weather detail closed, phone on Home Screen. Script `scripts/mac/phone_rung4.py`.
 - 23:12 rung 6 work: `observe` now reads the screen with local OCR (no model call) and lists text elements plus the icon-only controls (timer play/X, day-detail X, Calculator keypad), numbered top-to-bottom; Nexus picture call only when OCR reads nothing (one try, 4 s). `open` presses home twice (an app's home press returns to its icon's page, not page 1) and no longer asks Nexus on a page whose local read succeeded; cross-page opens verified: Calculator 6.73 s, Clock from Calculator 2.09 s, Maps from Clock 6.43 s.
 - 23:14 rung 6 probe: sentence -> planner -> executor -> phone agent runs (text calls 1.2-2.2 s to first line, first action 1.4-8.3 s); the planner is not yet completing the Calculator chore through the OCR observation (it clicks the wrong #N); investigating.
+- 23:22 rung 6 probe: a planner run started a 15-minute timer on the real phone and did not reach the cancel step before the probe stopped; cancelled it by hand through the same Clock screens and returned the phone to the Home Screen. The planner clicked a Home Screen app icon (only the four allowed apps are openable tonight), so the phone session now refuses any app outside Clock, Calculator, Weather, Maps (`PHONE_SESSION_APPS`) and hides other app icons from the observation. Tests `test_session_refuses_apps_outside_tonights_allowed_four`, `test_observation_hides_app_icons_outside_the_allowed_four`.
+- 23:27 rung 6 work: Home Screen app labels are now offered as "Button: <name> (app icon)" at the icon above the label (a tap on the label itself does nothing); Calculator elements are the keypad keys only, numbered top-to-bottom and stable across taps, the display is in the text.

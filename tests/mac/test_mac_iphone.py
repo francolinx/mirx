@@ -335,3 +335,36 @@ def test_observe_reads_the_screen_locally_when_no_observe_fn_is_given():
     obs = s.observe()
     assert s.model_calls == 0 and obs["picture"] is True and "Clock" in obs["text"]
     assert any("Text: Clock at (166,411)" in l for l in obs["elements"].values())
+
+
+def test_session_refuses_apps_outside_tonights_allowed_four():
+    backend = MirrorBackend()
+    s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                              ocr_fn=lambda png: [], locate_fn=lambda png, t: (100.0, 100.0, 200.0, 400.0))
+    s.discover()
+    for name in ("Notes", "Settings", "App Store", "Photos"):
+        with pytest.raises(RuntimeError, match="refused"):
+            s.act(parse(f'open "{name}"'))
+    assert I.PHONE_SESSION_APPS == ("Clock", "Calculator", "Weather", "Maps")
+    s.close()
+
+
+def test_observation_hides_app_icons_outside_the_allowed_four():
+    backend = MirrorBackend()
+    items = [{"text": "Notes", "x": 240, "y": 404, "w": 40, "h": 13},
+             {"text": "Clock", "x": 148, "y": 404, "w": 36, "h": 13},
+             {"text": "Search", "x": 185, "y": 764, "w": 56, "h": 15}]
+    s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                              ocr_fn=lambda png: items)
+    obs = I.phone_ocr_observation(items, 425, 936)
+    labels = list(obs["elements"].values())
+    assert any("Button: Clock (app icon)" in l for l in labels)
+    assert any("Notes (app icon)" in l for l in labels)
+    small = [{"text": "Notes", "x": 120, "y": 200, "w": 20, "h": 6},
+             {"text": "Clock", "x": 74, "y": 200, "w": 18, "h": 6},
+             {"text": "Search", "x": 92, "y": 380, "w": 28, "h": 7}]
+    s2 = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                               ocr_fn=lambda png: small)
+    kept = list(s2.observe()["elements"].values())
+    assert any("Clock (app icon)" in l for l in kept)
+    assert not any("Notes" in l for l in kept)

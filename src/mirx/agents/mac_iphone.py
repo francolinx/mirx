@@ -126,6 +126,8 @@ def phone_app_forbidden(label: str) -> bool:
 _APP_NAME = re.compile(r"^[A-Za-z0-9 &.\-]+$")
 MAX_APP_NAME = 30
 PHONE_PRESS = {"home": "cmd+1", "switcher": "cmd+2", "spotlight": "cmd+3"}
+# Tonight's watched-session limit (planner orders): only these apps may be opened on the phone.
+PHONE_SESSION_APPS = ("Clock", "Calculator", "Weather", "Maps")
 
 
 def phone_open_refusal(name: str) -> str | None:
@@ -253,6 +255,10 @@ def phone_ocr_observation(items: list[dict], w_px: int, h_px: int) -> dict:
     entries: list[tuple[float, float, str]] = []          # (y, x, element label)
     lines: list[str] = []
     all_low = " ".join(str(it.get("text", "")).lower() for it in (items or []))
+    # On the Home Screen (the Search pill at the bottom marks it) the app name under an icon is
+    # the app's button: the tap has to land on the icon right above the label, not on the label.
+    home_like = any(re.match(r"^(q\.?\s*)?search$", str(it.get("text", "")).strip(), re.I)
+                    and float(it["y"]) + float(it["h"]) / 2.0 > 0.78 * h_px for it in (items or []))
 
     for it in items or []:
         text = str(it.get("text", "")).strip()
@@ -264,6 +270,11 @@ def phone_ocr_observation(items: list[dict], w_px: int, h_px: int) -> dict:
             continue                                    # the status bar (time, battery) is not a control
         if not re.search(r"[A-Za-z0-9\u00b0]", text):
             continue                                    # a stray glyph (bullet, tick) is not a control
+        if home_like and 0.28 * h_px <= cy <= 0.78 * h_px:
+            iy = cy - 3.0 * float(it["h"])              # the icon sits directly above its label
+            entries.append((iy, cx, f"Button: {text} (app icon) at ({cx:.0f},{iy:.0f})"))
+            lines.append(text)
+            continue
         entries.append((cy, cx, f"Text: {text} at ({cx:.0f},{cy:.0f})"))
         lines.append(text)
 
@@ -273,10 +284,9 @@ def phone_ocr_observation(items: list[dict], w_px: int, h_px: int) -> dict:
     low = all_low
     calc_hits = sum(1 for w in ("ac", "\u0430c", "%", "\u00f7", "\u00d7", "+", "=", "+/-", "+/_", "+/") if w in low)
     if calc_hits >= 2:
-        # Calculator: keep only the display lines as text; the keypad glyphs become the keys below
-        entries = [e for e in entries
-                   if not (e[2].startswith("Text: ")
-                           and (e[0] >= 0.42 * h_px or not re.search(r"\d|%|\u00d7|\u00f7|[+=-]", e[2])))]
+        # Calculator: the display is read from the observation text; the elements are the keypad
+        # keys only, numbered top-to-bottom so the same key keeps its #N after every tap
+        entries = [e for e in entries if not e[2].startswith("Text: ")]
         for label, (fx, fy) in {
             "AC": (0.379, 0.461), "7": (0.153, 0.567), "8": (0.379, 0.567), "9": (0.605, 0.567),
             "÷": (0.829, 0.461), "×": (0.829, 0.567), "4": (0.153, 0.673), "5": (0.379, 0.673),
@@ -430,7 +440,7 @@ class IPhoneMirrorSession:
 
     def __init__(self, backend, router=None, *, allow_iphone_mirror: bool = False, confirmed: bool = False,
                  observe_fn=None, capture_fn=None, allow_phone_typing: bool = False,
-                 typing_confirmed: bool = False, locate_fn=None, ocr_fn=None):
+                 typing_confirmed: bool = False, locate_fn=None, ocr_fn=None, allowed_apps=None):
         if not (allow_iphone_mirror and confirmed):
             raise RuntimeError("refused: iPhone Mirroring needs --allow-iphone-mirror and the typed confirmation "
                                "phrase at the keyboard")
@@ -442,6 +452,7 @@ class IPhoneMirrorSession:
         self.observe_fn = observe_fn
         self.locate_fn = locate_fn            # (png, target) -> (px, py, w, h) | None, or None for router locate
         self.ocr_fn = ocr_fn                  # png -> [{"text", ...}], or None for mac_ocr.ocr_items
+        self.allowed_apps = tuple(PHONE_SESSION_APPS if allowed_apps is None else allowed_apps)
         self.capture_fn = capture_fn or backend.capture_window
         self.owned: dict[int, dict] = {}          # window id -> {"pid", "x", "y", "w", "h", "label"}
         self.last_observation: dict | None = None
@@ -506,7 +517,11 @@ class IPhoneMirrorSession:
                 obs["text"] = "The mirrored phone picture shows no readable text."
         # phone apps that must never be touched are not offered as targets
         obs = dict(obs)
-        obs["elements"] = {r: l for r, l in (obs.get("elements") or {}).items() if not phone_app_forbidden(l)}
+        allowed_low = {a.lower() for a in self.allowed_apps}
+        obs["elements"] = {r: l for r, l in (obs.get("elements") or {}).items()
+                           if not phone_app_forbidden(l)
+                           and not ("(app icon)" in l and l.split("Button: ", 1)[-1].split(" (app icon)")[0].strip().lower()
+                                    not in allowed_low)}
         obs["picture"] = True
         state = phone_screen_state(obs.get("text"))
         obs["state"] = state
@@ -743,6 +758,9 @@ class IPhoneMirrorSession:
         reason = phone_open_refusal(name)
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
+        if not any(name.strip().lower() == a.lower() for a in self.allowed_apps):
+            raise RuntimeError(f"refused: {name!r} is not one of the apps allowed on this phone "
+                               f"({', '.join(self.allowed_apps)})")
         w = self._owned_target()
         if self.last_window not in self.owned:
             self.last_window = next(iter(self.owned), None)
