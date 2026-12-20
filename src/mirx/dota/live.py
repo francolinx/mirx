@@ -155,7 +155,8 @@ class LiveMatch:
 
     def __init__(self, router=None, led=None, root: str | Path | None = None, memory=None,
                  watcher: Watcher | None = None, reviewer=None, hands_sender=None,
-                 hands_bindings_path: str | Path | None = None, skill_order=None, build_parts=None):
+                 hands_bindings_path: str | Path | None = None, skill_order=None, build_parts=None,
+                 hands_capture=None):
         self.router, self.led = router, led
         self.root = Path(root) if root else ROOT / "runs" / "dota"
         self.memory = memory
@@ -200,6 +201,7 @@ class LiveMatch:
         self.hands = Hands(mode=MODE_OFF, bindings=load_bindings(hands_bindings_path),
                            skill_order=skill_order, build_parts=build_parts)
         self.hands_sender = hands_sender
+        self.hands_capture = hands_capture            # callable -> PNG bytes of the Dota window (pixel reads)
         self._hands_q: "queue.Queue[tuple]" = queue.Queue(maxsize=1)
         self._hands_actions: list[dict] = []
         self._hands_pending: list[dict] = []
@@ -441,12 +443,28 @@ class LiveMatch:
                             "gold": int(((post.get("player") or {}).get("gold")) or 0)})
                 if self.hands_sender is not None:
                     try:
-                        n = self.hands_sender(buy_events(a.get("name") or a.get("item"), self.hands.bindings))
-                        rec["sent"] = bool(n)
-                        rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
-                        if rec["sent"]:
-                            self._hands_pending.append({"kind": "buy", "item": a.get("item"),
-                                                        "sent_at": time.time(), "action": rec})
+                        from .pixels import shop_is_open
+                        ok_shop = False
+                        if self.hands_capture is not None:
+                            if shop_is_open(self.hands_capture()):
+                                ok_shop = True
+                            else:
+                                self.hands_sender([{"key": self.hands.bindings.get("shop_toggle") or "tab"},
+                                                   {"wait_ms": 450}])
+                                ok_shop = shop_is_open(self.hands_capture())
+                        if not ok_shop:
+                            rec["reason"] = "shop not confirmed open (local pixel read): nothing typed"
+                            if self.box is not None:
+                                self.box.line("gate", action="buy", verdict="refuse",
+                                              rule="shop not confirmed open by local pixel read")
+                        else:
+                            n = self.hands_sender(buy_events(a.get("name") or a.get("item"),
+                                                             self.hands.bindings, shop_open=True))
+                            rec["sent"] = bool(n)
+                            rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
+                            if rec["sent"]:
+                                self._hands_pending.append({"kind": "buy", "item": a.get("item"),
+                                                            "sent_at": time.time(), "action": rec})
                     except Exception as exc:  # noqa: BLE001
                         rec["reason"] = f"{type(exc).__name__}: {exc}"
                 else:

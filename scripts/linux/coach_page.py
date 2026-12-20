@@ -514,8 +514,15 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     router = Router(led)
     from mirx.dota.live import LiveMatch, make_dota_sender
     from mirx.dota.hands import DEFAULT_SKILL_ORDER, default_build_parts
+    def _capture():
+        from mirx.agents import linux_dota as ld
+        w = ld.find_dota_window()
+        if w is None:
+            raise RuntimeError("Dota 2 window not found")
+        return ld.DotaTarget(xid=w["xid"], pid=w["pid"], x=w["x"], y=w["y"], w=w["w"], h=w["h"]).capture_png()
+
     live = LiveMatch(router, led, root=ROOT / "runs" / "dota", memory=mem,
-                     hands_sender=make_dota_sender(),
+                     hands_sender=make_dota_sender(), hands_capture=_capture,
                      hands_bindings_path=ROOT / "runs" / "dota" / "controls.json",
                      skill_order=DEFAULT_SKILL_ORDER, build_parts=default_build_parts()).start()   # P7 + rung 0
     hands_mode = os.environ.get("MIRX_HANDS_MODE", "").strip().lower()

@@ -1,0 +1,34 @@
+"""Local pixel reads on the Dota window for the hands (no model, no saved picture; S-08 item 2).
+
+Used before typing an item name into the shop: the letters are hotkeys when the search box does
+not have focus, so the hands confirm the shop is open first. The shop panel is dark; the game
+world behind it is bright."""
+from __future__ import annotations
+
+import io
+
+# patch inside the shop panel's left header, away from text and icons (1600x900 window)
+SHOP_PATCH = (1015, 95, 1065, 115)
+SHOP_LUMA_MAX = 70.0
+
+
+def _mean_luma(png_bytes: bytes, box: tuple[int, int, int, int]) -> float | None:
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(png_bytes)).convert("L")
+        w, h = im.size
+        x0, y0, x1, y1 = box
+        if w != 1600 or h != 900:                       # scale the patch for another window size
+            sx, sy = w / 1600.0, h / 900.0
+            x0, y0, x1, y1 = int(x0 * sx), int(y0 * sy), int(x1 * sx), int(y1 * sy)
+        px = im.crop((x0, y0, x1, y1))
+        data = list(px.getdata())
+        return sum(data) / max(1, len(data))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def shop_is_open(png_bytes: bytes) -> bool:
+    """True when the shop panel is on screen (dark patch where the game world would be bright)."""
+    luma = _mean_luma(png_bytes, SHOP_PATCH)
+    return luma is not None and luma <= SHOP_LUMA_MAX

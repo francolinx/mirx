@@ -203,15 +203,17 @@ def default_build_parts() -> list[dict]:
         return []
 
 
-def buy_events(name: str, bindings: dict) -> list[dict]:
+def buy_events(name: str, bindings: dict, shop_open: bool = False) -> list[dict]:
     """0b, way 2 (keyboard only): open the shop, type the item name into the focused search box
-    (Shop Search Gets Focus On Open is on), Enter buys the first result, close the shop."""
+    (Shop Search Gets Focus On Open is on), Enter buys the first result, close the shop. When the
+    shop is already open (confirmed by a local pixel read) the leading Tab is left out, so the
+    shop is not toggled shut and the letters never fall on the game's hotkeys."""
     shop = bindings.get("shop_toggle") or "tab"
-    ev: list[dict] = [{"key": shop}, {"wait_ms": 120}]
+    ev: list[dict] = [] if shop_open else [{"key": shop}, {"wait_ms": 350}]
     for ch in str(name).lower():
         if ch.isalnum() or ch == " ":
             ev.append({"key": ch})
-    ev += [{"wait_ms": 150}, {"key": "enter"}, {"wait_ms": 80}, {"key": shop}]
+    ev += [{"wait_ms": 200}, {"key": "enter"}, {"wait_ms": 100}, {"key": shop}]
     return ev
 
 
