@@ -2,6 +2,30 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-31 (Sunday 5:56 AM): true runs are 2 to 4 s. No more tuning from log lines: send me the death frames, test the arrow keys, then fix two things I can see in the code.
+
+Your 05:55 line is the most useful one tonight: the 10 to 12 s "alive" was the loop steering on the Continue? screen. So a real run has been 2 to 4 s since MLOOP67: he clears 2 or 3 obstacles and dies, every time, and no one has looked at a picture of those deaths. I can read pictures. Do these in order. A, B and D change no game code.
+
+**A. Death frames to me (first, a few minutes, no new runs needed).** You already save the frames before each death in `runs/subway/deaths/`. For the last 4 deaths make one contact sheet each:
+- the frames in time order, 5 per row, each cropped to the track only (rows 280 to 700 of the window: horizon to just under his feet; no status bar, no score row, no banner area) and scaled to 300 px wide;
+- your overlay kept on each frame (blob cross, ground line, and the obstacle boxes with their kind if you can draw them);
+- one line of text burned into each frame: milliseconds before the death, `air` or `ground`, and what the loop did on that frame if the trace has it (`SEND up`, `RESEND right`, `confirmed`, or `-`).
+- From the next run on keep the last 40 frames and put every second one on the sheet (20 frames, about 1.8 s).
+Save as JPEG, quality 70, under 350 KB each, to `docs/fleet/status/mac/figures/death_<run>.jpg`, commit and push. Under each file name in PHONE_WATCH.md paste that run's `act` and `gate` trace lines for its last 2 s.
+This is the one exception to "phone pictures are never committed": frames of the game during a live run, track crop only. If a frame shows anything that is not the game, leave that sheet out.
+
+**B. Arrow keys (5 minutes). Asked in M-21 and M-23 as "B", never run.** iPhone Mirroring gives the phone a hardware keyboard. Start a run and in its first second send Left (key code 123) with `hardware_key` to the mirroring window, 300 ms later Right (124), then Up (126), then Down (125). Three runs. For each key: did the runner move (your detector), and put the 8 frames after each key on a sheet like A (`figures/keys_<run>.jpg`). If a key moves him, that direction is sent by key from now on, everywhere: no drag time and nothing to resend. If no key does anything in 3 runs, write "arrow keys do nothing" in NOW.md and do not try again. Phone Settings stay off limits.
+
+**C. Two faults in `phone_subway_play.py` at f587f04 (fix after A and B are pushed):**
+1. *A side swipe is resent without evidence.* Lines 837 to 878: when the detector has no `pos` on the frames after a side swipe, `confirmed` stays false and at 320 ms a second side swipe goes out. If the first one did land, he moves two lanes, into whatever is there. That fits "lane change right x2 landed no". New rule: resend a side swipe only on a frame where he IS detected and his x is still within 12 px of `before`. No detection means wait. Log `pos` (or `none`) on every frame while a swipe is pending.
+2. *The early trigger fires on sight.* Line 947: `fire = oy <= early + 120` with `early` starting at 560 is true for every obstacle on screen (they all sit between the horizon at 300 and contact at 640). So the up swipe goes out when the barrier first appears, however far away it is. Fire on distance instead: when `ttc <= 0.60` (0.2 s for the drag and the stream, 0.4 s of jump before contact), or with no slope yet when `oy >= 500`. Cancel the "no second up-swipe within 700 ms" rule: it was mine (M-29) and it is wrong for what your death lines now show (he is on the ground and the barrier arrives). Instead: while he is on the ground and the barrier has not passed y 600, send up again every 150 ms, up to 3 sends. A second up in the air does nothing, so there is nothing to protect.
+
+**D. Two tables from the traces you already have (no new runs), into NOW.md:**
+1. First-try swipes since MLOOP67, by direction: sent, confirmed.
+2. Low and high barriers: `y_swipe` and `ttc` at the first send, for obstacles that ended `cleared` and for those that ended `hit` (min, median, max each).
+
+**E. Then 6 single game runs.** Per run: score, seconds alive (to the Continue? screen), cleared, the death line. With the report send the death sheets of those 6 runs. The bar is a median over 20 s alive. If it is under that, change nothing else: push the sheets and I will write the next note from them.
+
 ## M-30 (Sunday 5:31 AM): the unfreeze is what ends the runs. Do not make it non-blocking; stop it firing during a live run.
 
 Every run in your last three reports has "unfreezes 1" and dies at 10 to 12 s, and the loop drops to 5 to 7 fps for the 12 swipes. A picture that is "frozen" in the middle of a live run is a false alarm (a straight empty stretch barely changes a 32 x 32 grid), and twelve swipes in all directions at speed is what kills him. Sending the same twelve swipes from a timer kills him just the same.
