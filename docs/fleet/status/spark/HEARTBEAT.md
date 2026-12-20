@@ -123,3 +123,4 @@
 - 2026-12-19 19:04 — heldout second run after X11 focus fix: 2/2 (l04 8.21 s, l05 15.03 s, median 11.62 s).
 - 2026-12-19 19:05 — after X11 focus fix: conformance Linux 8 passed (21.28 s); marked linux desktop+live 19 passed (30.31 s).
 - 2026-12-19 19:07 — full offline suite on merged main + fixes: 485 passed, 166 skipped (MIRX_LUA=lua5.1); status header updated.
+- 2026-12-19 19:08 — new dota_first_contact_e2e.py: real coach page app + scripted match over HTTP + dota_first_contact.py subprocess: all 12 lines PASS, exit 0; death card on /deaths 9.0 s after the death (20x); first_post.json saved.

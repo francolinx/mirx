@@ -1031,3 +1031,16 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
 - After the X11 focus fix (19:05 EST): conformance Linux **8 passed in 21.28 s**;
   `tests/linux/test_linux_desktop.py` + `tests/linux/test_linux_live.py` **19 passed in 30.31 s**
   (real gedit/gnome-calculator windows launched and closed by the agent).
+- Saturday first-contact kit end to end on the simulator (19:08 EST, new script
+  `scripts/linux/dota_first_contact_e2e.py`, port 18790, live `auto` for the one review): the real
+  coach page app (coach_page.build_app + live.LiveMatch + Strategist) received the scripted match
+  through /gsi, /team and /intent at 20x up to 4:10 (card on /status after 16.3 s wall), then
+  `dota_first_contact.py --url http://127.0.0.1:18790` ran while the next 9 seconds arrived at real
+  speed. **All 12 lines PASS, exit code 0**: service up; game state arriving (posts 260, last
+  2.33 s ago); bots asking (65 requests, 65 req/min); intent delivered (farm seq 3, model, 5.0 s ago);
+  his hero and side (npc_dota_hero_morphling on radiant); one sample a second being written
+  (260 lines, +5 in 5 s); recorder running (samples.jsonl 265 lines); team feed rows 10 of 10; team
+  feed fields (identity/status/human row/ally stats/enemy vision seen, enemy last seen not seen -
+  the scripted unseen moment is at 9:20, after the 4:10 stop); death card shown (newest death 4:10);
+  **death card on /deaths within 10 s (9.0 s after the death)**; first post saved
+  (runs/dota/first_post.json). Simulator only: no Steam or Dota was started.
