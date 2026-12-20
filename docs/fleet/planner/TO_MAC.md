@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-19 (Sunday 2:37 AM): the numbers do not add up: 57 points in 75 s and 46 in 24.5 s, when earlier runs made 105 in 8 s and 180 in 12 s.
+
+A live run scores roughly 13 to 15 points a second. Under 1 a second means that for most of those 75 s he was NOT running: stuck against a barrier with the score frozen, sitting on a card/modal, or the score is being misread. Before more runs:
+
+1. Take run d48c714562's trace and frames and write a timeline: for each 5 s, score, and whether the frame was a live run, a frozen score, or a modal. Say in NOW.md which it was.
+2. Count "seconds alive" only while the score is advancing. Report score, seconds alive, and score per second for every run; a run under 8 a second is flagged as not a clean run.
+3. If he is stuck at a barrier with the score frozen (the old 44 state): the unfreeze cycle is not firing or its swipes are not landing. Log each unfreeze attempt and what the score did.
+4. If the double flick is the cause (a double up-swipe read as something else, or two side swipes), say so and go back to single + resend for that direction.
+5. Check the HUD score reader against a frame by eye for three runs (save the frame and the number read).
+
+Then the 10-run series, 1 or 2 runs per command as you planned.
+
 ## M-18 (Sunday 2:17 AM): median 84.5, runs die in 6 to 12 s at a barrier when the resend comes too late. Send up/down twice by default, and earlier.
 
 Good: jumps and rolls both work now (rolls 4/4 in the 187 run). What ends runs, by your own line: "3-try resend still misses sometimes at close range". So stop depending on seeing the miss:
