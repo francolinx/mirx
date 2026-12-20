@@ -1,4 +1,4 @@
-Time: 07:49
+Time: 07:54
 Doing: S-51 cards rebuilt (readable text, honest killer wording, per-death advice); cards-only video /home/darkstar/mirx/runs/dota/review/franco_deaths_cards.mp4 (2:59); replay clips wait on approval for bringing the Dota window forward and playing the replays in the Watch tab; hands off, no matches
 On screen: Dota window left alone
 Last result: no new note beyond S-51
