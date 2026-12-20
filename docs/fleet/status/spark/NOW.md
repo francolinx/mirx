@@ -1,7 +1,7 @@
-Time: 11:29
-Doing: clip_1 verified: frame at 93 s (clock ~14:39) shows K/D/A 2/1/0 (D=1) — the 14:36 death of match 9156417103 is in clip_1 (runs/dota/review/clips/clip_1.mp4, 1:40, full screen; Dota window at x319 y101 1600x900 so crop=1600:900:319:101 when splicing). Note: 9156417103 is NOT one of the 8 planner cards (cards are 7:11/12:35/13:54 = 9146476397, 5:56/13:31 = 9147008536, 5:04/12:09 = 9147121412, 13:27 = 9156174496); next: leave this replay and record the 8 card deaths (start with 9156174496 at 13:27, card 8)
-On screen: replay 9156417103 (clock ~14:47)
-Last result: worked: clip_1 confirmed contains the death
+Time: 11:34
+Doing: ACK S-71: (1) stat clock is ~3:41 behind the client clock -> for the 8 card deaths look at card minute + 3:40 first; (2) pulled planner death_cards.json (9 cards, 9th = match 9156417103 minute 14:36), rendered 9 cards (16 s each), trimmed clip_1 to 60 s before the death to 12 s after (clip 29-100 s, crop 1600:900:319:101, 71 s) and built /home/darkstar/mirx/runs/dota/review/franco_deaths_review.mp4 = cards 1-9 + clip 1 after card 9 + patterns + closing, 4:07, 21 MB; (3) from now on record the window only: x11grab -video_size 1600x900 -i :1+319,101; on screen: his profile History (Y2X2) -> next: match 9156174496 (card 8, 13:27)
+On screen: Dota profile History list
+Last result: worked: review video with 9 cards + clip 1 built (fcbc14b)
 Stuck: no
-Franco review: planner cards 8 of 8 rendered, clips recorded 1 of 8 (+1 extra from 9156417103)
+Franco review: cards 9 of 9 rendered, clips recorded 1 of 8 (+card 9 clip in review video)
 Need: nothing
