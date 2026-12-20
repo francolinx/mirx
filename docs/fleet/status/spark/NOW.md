@@ -1,7 +1,7 @@
-Time: 10:41
-Doing: ACK S-66: the match summary page IS the dashboard (last page open). Screenshot committed as docs/fleet/status/spark/figures/dashboard.png for the planner to read and point at the History control; clips 0 of 8
-On screen: dashboard page (Radiant Victory 41:47 summary, WATCH REPLAY button)
-Last result: worked: dashboard screenshot committed
+Time: 10:45
+Doing: Franco's new arrangement: I do not click in Dota; he puts each death on screen and types "rec"; on "rec" I record the full screen (1920x1080, DISPLAY=:1, ffmpeg x11grab) for 80 s to runs/dota/review/clips/clip_N.mp4 (N from 1) and print "done N" only. ffmpeg x11grab tested OK; clips folder empty, waiting for "rec"
+On screen: not touched (no mouse/keyboard)
+Last result: ready for the first "rec"
 Stuck: no
-Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8
-Need: planner to point at the History control in dashboard.png
+Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8 (recording by Franco's "rec" cue)
+Need: nothing

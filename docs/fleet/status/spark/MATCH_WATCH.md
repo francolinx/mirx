@@ -361,3 +361,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 10:40 — Replay clip capture blocked: up-arrow toggles replay<->summary; Escape/X/Back-to-Dashboard click do nothing; console not enabled and settings not allowed. Need: Franco opens History -> 9156174496 -> Watch Replay (or enables the console). Clips 0 of 8.
 
 - 2026-12-20 10:41 — ACK S-66: the match summary page is the dashboard; screenshot committed as docs/fleet/status/spark/figures/dashboard.png.
+
+- 2026-12-20 10:45 — Franco: stop clicking in Dota; he puts each death on screen and types 'rec'; I record the full screen 80 s to runs/dota/review/clips/clip_N.mp4 and print 'done N' only. x11grab (1920x1080) tested; waiting for 'rec'.
