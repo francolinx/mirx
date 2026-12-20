@@ -215,6 +215,15 @@ def buy_events(name: str, bindings: dict) -> list[dict]:
     return ev
 
 
+def camera_lock_events() -> list[dict]:
+    """Console command that keeps the camera on the hero (verified in match 9156123833: the hero
+    stayed centred while walking). Sent at the start of a match and after a respawn."""
+    ev = [{"key": "\\"}, {"wait_ms": 300}]
+    ev += [{"key": ch} for ch in "dota_camera_lock 1"]
+    ev += [{"key": "enter"}, {"wait_ms": 150}, {"key": "\\"}]
+    return ev
+
+
 def load_bindings(path: str | Path | None) -> dict:
     """Real key bindings from the controls pass (runs/dota/controls.json). Empty when not learned."""
     if path is None:
@@ -249,7 +258,13 @@ class Hands:
         self.lane_state: dict = {}
         self.bought: list[str] = []
         self.buy_sent_at: dict[str, float] = {}
+        self.buy_tries: dict[str, int] = {}
         self.buy_retry_s = 3.0
+        self.stuck: dict | None = None            # the rescue path's trigger (kind, item/ability)
+        self._owed_since: float | None = None
+
+    def clear_stuck(self) -> None:
+        self.stuck = None
 
     def set_mode(self, mode: str) -> bool:
         if mode not in MODES:
@@ -292,6 +307,16 @@ class Hands:
                 self._skill_wait -= 1
             elif target > self.owed:
                 self.owed = target
+            if self.owed > 0:
+                if self._owed_since is None:
+                    self._owed_since = nowt
+                elif nowt - self._owed_since > 3.0 and self.stuck is None and self._skill_wait == 0 \
+                        and not self.skill_tries:
+                    nxt = next((canonical_ability(e) for e in self.skill_order
+                                if canonical_ability(e) not in self.skill_failed), None)
+                    self.stuck = {"kind": "skill", "ability": nxt, "owed": self.owed}
+            else:
+                self._owed_since = None
             if self.owed > 0 and not self.skill_tries:
                 skip = {a for a, n in self.skill_failed.items() if n >= 1}
                 acts, left = skill_actions(post, self.skill_order, self.bindings, self.owed, skip=skip)
@@ -312,10 +337,15 @@ class Hands:
         if buy is not None:
             sent = self.buy_sent_at.get(buy["item"])
             if sent is None or _t.time() - sent >= self.buy_retry_s:
-                self.buy_sent_at[buy["item"]] = _t.time()
-                if buy["item"] not in self.bought:
-                    self.bought.append(buy["item"])
-                actions.append(buy)
+                tries = self.buy_tries.get(buy["item"], 0)
+                if tries >= 2 and self.stuck is None:
+                    self.stuck = {"kind": "buy", "item": buy["item"], "name": buy.get("name")}
+                else:
+                    self.buy_sent_at[buy["item"]] = _t.time()
+                    self.buy_tries[buy["item"]] = tries + 1
+                    if buy["item"] not in self.bought:
+                        self.bought.append(buy["item"])
+                    actions.append(buy)
         # 0c lane (full mode only: assist leaves the mouse to Franco)
         if self.mode == MODE_FULL:
             actions.extend(lane_actions(post, feed, self.side, self.lane_state))

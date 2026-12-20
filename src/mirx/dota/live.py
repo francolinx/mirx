@@ -24,8 +24,10 @@ from . import recorder as rec_mod
 from .death_page import render_deaths_html
 from .death_review import review_window
 from .item_coach import coach_tip, hero_id_for, live_facts, sample_summary
-from .hands import (Hands, MODE_OFF, MODES, ability_levels, buy_events, canonical_ability,
-                    item_names, load_bindings)
+from .hands import (Hands, MODE_OFF, MODES, ability_levels, buy_events, camera_lock_events,
+                    canonical_ability, item_names, load_bindings)
+from .blackbox import BlackBox
+from .rescue import Rescue
 from .deaths import NEAR_AT_DEATH
 from .watcher import Watcher, explain_alert
 
@@ -203,6 +205,12 @@ class LiveMatch:
         self._hands_pending: list[dict] = []
         self._hands_skipped = 0
         self._hands_thread: threading.Thread | None = None
+        self.box: BlackBox | None = None            # black box run for this match (runs/dota/<m>/blackbox)
+        self._camera_pending = False
+        self._last_alive: bool | None = None
+        self._gate_logged_at = 0.0
+        self.rescue: Rescue | None = None           # built on first need (router + sender + capture)
+        self.rescues: list[dict] = []
 
     # ---------- feeds ----------
 
@@ -393,7 +401,33 @@ class LiveMatch:
                         self._hands_pending.remove(p)
         if not fresh_team:
             self._hands_skipped += 1
+            now = time.time()
+            if now - self._gate_logged_at >= 10.0:
+                self._gate_logged_at = now
+                if self.box is not None:
+                    self.box.line("gate", action="hands", verdict="refuse", rule="bot feed not fresh")
             return
+        hero_alive = bool((post.get("hero") or {}).get("alive", True))
+        if self._last_alive is False and hero_alive:
+            self._camera_pending = True              # respawn: camera back on the hero
+        self._last_alive = hero_alive
+        if self._camera_pending and self.hands_sender is not None and hero_alive:
+            try:
+                n = self.hands_sender(camera_lock_events())
+                self._camera_pending = False
+                rec = {"kind": "camera", "at": round(time.time(), 3), "sent": bool(n),
+                       "ms_to_sent": int((time.time() - arrived_at) * 1000)}
+                self._hands_actions.append(rec)
+                self._hands_actions = self._hands_actions[-10:]
+                if self.box is not None:
+                    self.box.line("act", what="burst", keys=["dota_camera_lock 1"], why="camera on the hero",
+                                  front_ok=True, sent=n, trigger="match start or respawn",
+                                  ms_to_sent=rec["ms_to_sent"])
+            except Exception as exc:  # noqa: BLE001
+                if self.box is not None:
+                    self.box.line("gate", action="camera", verdict="refuse", rule=f"{type(exc).__name__}: {exc}")
+        if self.hands.stuck is not None and self.router is not None and self.hands_sender is not None:
+            self._run_rescue(post)
         actions = self.hands.step(post, feed)
         if not actions:
             return
@@ -439,11 +473,73 @@ class LiveMatch:
                             "sent_at": time.time(), "action": rec})
             self._hands_actions.append(rec)
             self._hands_actions = self._hands_actions[-10:]
+            if self.box is not None:
+                self.box.line("act", what=("buy" if rec["kind"] == "buy" else "burst"),
+                              keys=(None if rec["kind"] == "buy" else [rec.get("ability") or rec.get("kind")]),
+                              where=(rec.get("item") if rec["kind"] == "buy" else None),
+                              why=f"hands {rec['kind']}", front_ok=rec.get("reason") is None,
+                              sent=bool(rec.get("sent")), trigger=str(rec.get("trigger_clock")),
+                              ms_to_sent=rec.get("ms_to_sent"), ms_to_seen=rec.get("ms_to_seen"))
+
+    def _run_rescue(self, post: dict) -> None:
+        """The fast path is stuck: the model looks at the Dota window and works it out (bounded)."""
+        stuck = dict(self.hands.stuck or {})
+        if self.rescue is None:
+            try:
+                from mirx.agents import linux_dota as ld
+                win = ld.find_dota_window()
+                w, h = (int(win["w"]), int(win["h"])) if win else (1600, 900)
+                self.rescue = Rescue(self.router, self.hands_sender, lambda: ld.DotaTarget(
+                    xid=win["xid"], pid=win["pid"], x=win["x"], y=win["y"], w=w, h=h).capture_png(),
+                    box=self.box, window=(w, h))
+            except Exception as exc:  # noqa: BLE001
+                if self.box is not None:
+                    self.box.line("error", where="rescue.build", text=f"{type(exc).__name__}: {exc}")
+                self.hands.clear_stuck()
+                return
+        if self.box is not None:
+            self.box.line("command", text=f"rescue {stuck.get('kind')} {stuck.get('item') or stuck.get('ability')}",
+                          source="watchdog", target="dota")
+        if stuck.get("kind") == "buy":
+            item = stuck.get("item")
+            goal = f"Buy {stuck.get('name') or item} from the in-match shop with the match gold (it is not in the hero's items yet)."
+            state = f"gold={((post.get('player') or {}).get('gold'))} items={sorted(item_names(post))}"
+
+            def check():
+                p = self._last_post or post
+                return item in item_names(p)
+            out = self.rescue.run(goal, state, check)
+            if out["ok"]:
+                self.hands.clear_stuck()
+                self.hands.buy_tries.pop(item, None)
+        elif stuck.get("kind") == "skill":
+            ab = stuck.get("ability")
+            before = ability_levels(post).get(ab, 0)
+            goal = (f"Learn the hero's ability {ab} (spend the unspent skill point) in the Dota window; "
+                    "the ability bar is at the bottom of the screen.")
+            state = f"level={((post.get('hero') or {}).get('level'))} abilities={ability_levels(post)} owed={stuck.get('owed')}"
+
+            def check():
+                p = self._last_post or post
+                return ability_levels(p).get(ab, 0) > before
+            out = self.rescue.run(goal, state, check)
+            if out["ok"]:
+                self.hands.clear_stuck()
+                self.hands.owed = max(0, self.hands.owed - 1)
+                self.hands._owed_since = None
+                self.hands._skill_wait = 3
+                self.hands.skill_failed.pop(ab, None)
+        else:
+            self.hands.clear_stuck()
+            return
+        self.rescues.append({"stuck": stuck, "ok": out["ok"], "ms": out["ms"], "steps": len(out["steps"])})
 
     def hands_status(self) -> dict:
         with self.lock:
             return {"mode": self.hands.mode, "actions": list(self._hands_actions),
-                    "feed_fresh": self._feed_fresh(), "skipped_not_fresh": self._hands_skipped}
+                    "feed_fresh": self._feed_fresh(), "skipped_not_fresh": self._hands_skipped,
+                    "stuck": self.hands.stuck, "rescues": list(self.rescues),
+                    "blackbox_run": (self.box.run_id if self.box is not None else None)}
 
     def _save_first_post(self, post: dict) -> None:
         """P7 point 9: keep the first post seen (personal fields and any auth section removed) in
@@ -554,6 +650,15 @@ class LiveMatch:
         self.creeps = None
         self.creeps_at = None
         self.item_tips = []
+        self._camera_pending = True
+        self._last_alive = None
+        self.hands.clear_stuck()
+        if self.box is not None:
+            self.box.close()
+        try:
+            self.box = BlackBox(self.match_dir / "blackbox", run_id=str(self.match_id or "match"))
+        except Exception:  # noqa: BLE001
+            self.box = None
         if self.memory is not None:
             try:
                 self.memory.match_id = None

@@ -38,6 +38,15 @@ Saved by Dota at 22:27:26 (`user_convars.vcfg`: `dota_player_units_auto_attack_m
 `con_enable true`, `dota_shop_search_autofocus true`, `dota_courier_autodeliver true`;
 `dotakeys_personal.lst`: `PurchaseQuickbuy F9`).
 
+## Camera on the hero (S-08 item 1)
+
+`user_keys.vcfg` binds Space to `+dota_camera_follow`. What worked in match 9156123833: open the
+console (`\`), type `dota_camera_lock 1`, Enter, close the console (`\`). Checked with no model:
+after the command the hero's health bar stayed at the centre of the window (about 800, 380 on the
+1600x900 window) while `xpos`/`ypos` changed walking up mid. The hands send this at the start of a
+match and after every respawn (`hands.camera_lock_events()`). Typing it with the console not open
+hit a hotkey and paused the game (P), so the console is opened and given 300 ms first.
+
 ## Left as found
 
 Quickcast abilities off; Right-Click Allies = To Deny (right-click on an allied creep denies);

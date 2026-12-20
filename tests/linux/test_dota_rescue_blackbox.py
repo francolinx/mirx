@@ -1,0 +1,114 @@
+"""Rung 0 rescue path and black box: hash chain, parse, bounds, camera lock, gate lines."""
+
+from __future__ import annotations
+
+import json
+import time
+from types import SimpleNamespace
+
+from mirx.dota.blackbox import BlackBox, verify
+from mirx.dota.hands import camera_lock_events
+from mirx.dota.live import LiveMatch
+from mirx.dota.rescue import Rescue, events_for, parse_rescue
+from mirx.ledger import Ledger
+
+HERO = "npc_dota_hero_morphling"
+PNG = b"\x89PNG\r\n\x1a\nfake"
+
+
+def test_blackbox_hash_chain_verifies_and_detects_edits(tmp_path):
+    box = BlackBox(tmp_path / "bb", run_id="m1")
+    box.line("command", text="rescue buy", source="watchdog", target="dota")
+    box.line("act", what="burst", keys=["g"], sent=1, trigger="rescue", ms_to_sent=12)
+    box.line("result", ok=True, total_ms=120)
+    box.close({"ok": True})
+    ok, n, why = verify(tmp_path / "bb")
+    assert ok and n == 3, why
+    assert json.loads((tmp_path / "bb" / "summary.json").read_text())["lines"] == 3
+    # editing a line breaks the chain
+    lines = (tmp_path / "bb" / "trace.jsonl").read_text().splitlines()
+    row = json.loads(lines[1]); row["sent"] = 0
+    lines[1] = json.dumps(row)
+    (tmp_path / "bb" / "trace.jsonl").write_text("\n".join(lines) + "\n")
+    ok2, n2, why2 = verify(tmp_path / "bb")
+    assert not ok2 and n2 == 3                     # the break shows at the line after the edit
+
+
+def test_rescue_parses_steps_and_builds_safe_events():
+    assert parse_rescue('noise {"action": "key", "key": "g"} tail')["key"] == "g"
+    assert parse_rescue("not json") is None
+    assert events_for({"action": "key", "key": "g"}, 1600, 900) == [{"key": "g"}]
+    assert events_for({"action": "combo", "keys": ["ctrl", "q"]}, 1600, 900) == [{"keys": ["ctrl", "q"]}]
+    assert events_for({"action": "type", "text": "dota_camera_lock 1"}, 1600, 900)[-1] == {"key": "enter"}
+    assert events_for({"action": "click", "x": 10, "y": 20, "button": 3}, 1600, 900) == [{"click": [10, 20], "button": 3}]
+    assert events_for({"action": "click", "x": 5000, "y": 20}, 1600, 900) is None   # outside the window
+    assert events_for({"action": "type", "text": "caf\u00e9"}, 1600, 900) is None     # non-ASCII refused
+    assert events_for({"action": "done"}, 1600, 900) is None
+
+
+def test_rescue_is_bounded_and_stops_when_the_goal_is_met(tmp_path):
+    box = BlackBox(tmp_path / "bb", run_id="r1")
+    state = {"done": False, "calls": 0, "sent": []}
+
+    class R:
+        def call(self, kind, messages, **kw):
+            state["calls"] += 1
+            return SimpleNamespace(text='{"action": "key", "key": "g"}', served_model="fake", prompt_tokens=1,
+                                   completion_tokens=1)
+    r = Rescue(R(), lambda ev: state["sent"].append(ev) or len(ev), lambda: PNG, box=box, max_steps=3,
+               max_seconds=10)
+    out = r.run("learn waveform", "level=2", lambda: state["done"])
+    assert not out["ok"] and state["calls"] == 3 and len(state["sent"]) == 3     # bounded by max_steps
+    state["done"] = True
+    out2 = r.run("learn waveform", "level=2", lambda: state["done"])
+    assert out2["ok"] and out2["steps"] == []
+    box.close()
+    assert verify(tmp_path / "bb")[0]
+    kinds = [json.loads(l)["kind"] for l in (tmp_path / "bb" / "trace.jsonl").read_text().splitlines()]
+    assert kinds.count("model") == 3 and kinds.count("act") == 3 and kinds.count("result") == 2
+
+
+def _rows():
+    return [
+        {"player_id": 0, "team": "radiant", "hero": HERO, "bot": False, "human": True, "alive": True,
+         "level": 1, "kills": 0, "deaths": 0, "assists": 0, "health": 520, "max_health": 520},
+        {"player_id": 5, "team": "dire", "hero": "npc_dota_hero_drow_ranger", "bot": True, "human": False,
+         "alive": True, "level": 1, "kills": 0, "deaths": 0, "assists": 0, "visible": True},
+    ]
+
+
+def _post(clock=10, level=1, gold=600, items=(), abilities=None):
+    return {"map": {"clock_time": clock, "matchid": "m-bb"},
+            "hero": {"name": HERO, "alive": True, "health": 520, "max_health": 520, "level": level,
+                     "xpos": 1, "ypos": 2},
+            "player": {"team_name": "radiant", "player_slot": 0, "gold": gold},
+            "items": {f"slot{i}": {"name": n} for i, n in enumerate(items)},
+            "abilities": abilities or {"a": {"name": "morphling_waveform", "level": 0}}}
+
+
+def test_camera_lock_goes_out_once_the_feed_is_fresh_and_gates_are_logged(tmp_path):
+    sent = []
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    live = LiveMatch(None, led, root=tmp_path, reviewer=lambda w, f: {"accepted": True, "review": None},
+                     hands_sender=lambda ev: sent.append(ev) or len(ev),
+                     skill_order=["morphling_waveform"]).start()
+    live.hands.bindings = {"ability_keys": {"morphling_waveform": "q"}, "ctrl_key": "ctrl"}
+    live.set_hands_mode("assist")
+    live.on_post(_post(5))                                   # before any team feed: refused + gate line
+    time.sleep(0.3)
+    assert sent == []
+    live.on_team({"clock": 6, "poster_team": "radiant", "rows": _rows()})
+    live.on_post(_post(6))                                   # fresh: camera lock, then the skill point
+    end = time.time() + 2
+    while time.time() < end and len(sent) < 2:
+        time.sleep(0.02)
+    assert any(ev and ev[0].get("key") == "\\" for ev in sent), sent     # console opened for the camera lock
+    assert any(ev == [{"keys": ["ctrl", "q"]}] for ev in sent), sent
+    box_dir = live.match_dir / "blackbox" if live.match_dir else None
+    if live.box is not None:
+        time.sleep(0.2)
+        live.box.close()
+        ok, n, why = verify(live.box.dir)
+        assert ok and n >= 2, why
+        kinds = [json.loads(l)["kind"] for l in (live.box.dir / "trace.jsonl").read_text().splitlines()]
+        assert "gate" in kinds and "act" in kinds

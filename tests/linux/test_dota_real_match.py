@@ -576,11 +576,14 @@ def test_hands_act_only_while_the_bot_feed_is_fresh(tmp_path):
     live.on_team({"clock": 10, "poster_team": "radiant", "rows": _real_rows()})
     live.on_post(post)
     end = time.time() + 2.0
-    while time.time() < end and not sent:
+    while time.time() < end and len(sent) < 2:
         time.sleep(0.02)
-    assert sent == [[{"keys": ["ctrl", "q"]}]]
+    # first the camera lock (console), then the skill point
+    assert sent[0][0] == {"key": "\\"} and any(e.get("key") == "enter" for e in sent[0])
+    assert sent[1] == [{"keys": ["ctrl", "q"]}]
     acts = live.hands_status()["actions"]
     assert acts[-1]["sent"] is True and acts[-1]["kind"] == "combo" and acts[-1]["ms_to_sent"] >= 0
+    assert any(a["kind"] == "camera" and a["sent"] for a in acts)
     # the switch: off stops the hands, an unknown mode is refused
     assert live.set_hands_mode("off") == "off" and live.set_hands_mode("fast") is None
 
