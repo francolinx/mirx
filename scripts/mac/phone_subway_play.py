@@ -222,6 +222,101 @@ def main() -> int:
             return True
         return False
 
+    def kill_and_relaunch(bb: Blackbox) -> None:
+        """Kill the game from the App Switcher and reopen it from the App Store page (OCR taps only)."""
+        from mirx.commands import Command
+        release_mouse(bb)
+        session.act(Command("press", "switcher", None, "press switcher"))
+        time.sleep(1.1)
+        session.swipe(W * 0.85, H * 0.53, W * 0.85, H * 0.15)      # swipe the game card (right) up
+        time.sleep(1.0)
+        release_mouse(bb)
+        time.sleep(0.2)
+        # bring the App Store card (the Subway Surfers page) forward, then tap Open (retry: the
+        # first tap after the App Switcher can be swallowed)
+        for _ in range(4):
+            items = OCR.ocr_items(cap())
+            op = _find(items, r"^Open$")
+            if op is not None:
+                for _attempt in range(3):
+                    release_mouse(bb)
+                    time.sleep(0.15)
+                    op = _find(OCR.ocr_items(cap()), r"^Open$")
+                    if op is None:
+                        break
+                    _tap_item(op, 3.5)
+                    if _find(OCR.ocr_items(cap()), r"^Open$") is None:
+                        break
+                break
+            session.click(W * 0.5, H * 0.43)                       # the remaining card
+            time.sleep(0.9)
+            release_mouse(bb)
+        # wait for the title screen, close any Store modal, tap Tap to Play
+        for _ in range(8):
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
+            if "tap to play" in texts:
+                t = _find(items, r"tap to play")
+                if t is not None:
+                    _tap_item(t, 1.2)
+                return
+            if "most popular" in texts or "$0.99" in texts:
+                session.click(383.0, 202.0)
+                time.sleep(0.8)
+            time.sleep(0.8)
+
+    def handle_non_run(bb: Blackbox) -> bool:
+        """No HUD score: an ad, a reward screen or the menu. Close/tap by OCR labels only
+        (ad X at (396,110), TAP TO CONTINUE, Tap to Play, PLAY); never tap Install/Open/price."""
+        release_mouse(bb)
+        items = OCR.ocr_items(cap())
+        texts = " | ".join(it["text"] for it in items).lower()
+        changed = False
+        ad_words = ("play now", "install", "open store", "drag to move", "ad watched", "skip", "1/10", "reward")
+        if any(k in texts for k in ad_words):
+            if "play now" in texts or "kingshot" in texts:
+                # the Kingshot ad has an orange X at the top-right; never tap Play Now/Open Store
+                session.click(396.0, 110.0)
+                time.sleep(1.0)
+                changed = True
+            else:
+                # no known X: kill the game from the App Switcher (never tap inside the ad)
+                kill_and_relaunch(bb)
+                changed = True
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
+        if "subway surfers" in texts and _find(items, r"^Open$") is not None:
+            # the App Store page for the game: tap Open (with release and retry) to launch it
+            for _attempt in range(3):
+                release_mouse(bb)
+                time.sleep(0.15)
+                op = _find(OCR.ocr_items(cap()), r"^Open$")
+                if op is None:
+                    break
+                _tap_item(op, 3.5)
+                if _find(OCR.ocr_items(cap()), r"^Open$") is None:
+                    break
+            changed = True
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
+        cont = _find(items, r"tap to continue")
+        if cont is not None and "high score" not in texts and "new high" not in texts:
+            _tap_item(cont, 1.0)
+            changed = True
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
+        if "new high" in texts or "high score" in texts:
+            c2 = _find(items, r"tap to continue")
+            if c2 is not None:
+                _tap_item(c2, 1.0)
+                changed = True
+                items = OCR.ocr_items(cap())
+        if start_from_menu(bb):
+            changed = True
+        if changed:
+            bb.write("gate", action="handle_non_run", verdict="allow", rule="ad/reward/menu closed by OCR label")
+        return changed
+
     def respond_check(before_pos, direction):
         """Look at the next frames (~120 ms): did the runner's sprite move the expected way?"""
         t0 = time.perf_counter()
@@ -282,13 +377,14 @@ def main() -> int:
         start_from_menu(bb)
         t_wait = time.time()
         score = None
-        while time.time() - t_wait < 8:
+        while time.time() - t_wait < 55:
             items = OCR.ocr_items(cap())
             score = hud_score(items)
             if score is not None:
                 break
-            start_from_menu(bb)
-            time.sleep(0.3)
+            if not start_from_menu(bb):
+                handle_non_run(bb)
+            time.sleep(0.4)
         if score is None:
             print("FAIL: the game is not in a run (no HUD score)")
             bb.finish(False, "no hud")
@@ -300,6 +396,12 @@ def main() -> int:
         cleared = 0
         hit = 0
         tries_log: list[int] = []
+        rolls_sent = 0
+        rolls_worked = 0
+        obstacles: list[dict] = []
+        pending: dict | None = None
+        no_hud_since = None
+        end_reason = "time"
         ring: list[tuple[float, bytes]] = []
         prev_png = None
         frozen_since = None
@@ -317,21 +419,48 @@ def main() -> int:
             ring.append((t_frame, png))
             if len(ring) > int(pb.get("capture_fps", 30)) * 2:
                 ring.pop(0)
-            # score tracking and the tutorial gate rule
+            # score tracking, the tutorial gate rule and no-HUD (ad/menu) handling
             if len(ring) % 5 == 0:
                 items = OCR.ocr_items(png)
                 sc = hud_score(items)
-                if sc is not None:
+                if sc is None:
+                    no_hud_since = no_hud_since or t_frame
+                    if (t_frame - no_hud_since) * 1000 > 1000:
+                        if pending is not None:
+                            pending["outcome"] = "hit" if pending else None
+                            pending = None
+                        if handle_non_run(bb):
+                            no_hud_since = None
+                            score_since = time.time()
+                            time.sleep(0.6)
+                            continue
+                        end_reason = "no hud (ad/menu)"
+                        break
+                else:
+                    no_hud_since = None
                     if sc != score_ref[0]:
                         score_ref[0] = sc
                         score_since = t_frame
+                        if pending is not None:
+                            pending["outcome"] = "cleared"
+                            cleared += 1
+                            pending = None
                     elif (t_frame - score_since) * 1000 > float(pb.get("score_stall_ms", 1000)):
+                        if pending is not None:
+                            pending["outcome"] = "hit"
+                            hit += 1
+                            pending = None
                         unfreeze(bb, score_ref)
                         score_since = time.time()
                 texts = " ".join(it["text"] for it in items).lower()
                 if "tap to continue" in texts or "high score" in texts:
+                    end_reason = "game over"
                     break
                 if (frozen_since and (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900))):
+                    if pending is not None:
+                        pending["outcome"] = "hit"
+                        hit += 1
+                        pending = None
                     unfreeze(bb, score_ref)
                     frozen_since = None
                     score_since = time.time()
@@ -347,18 +476,30 @@ def main() -> int:
                 thresh = float(pb["jump_red_fraction"])
                 if red_high >= thresh and red_low < thresh * 0.6 and track_low > 0.25:
                     ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll (hi={red_high:.2f} lo={red_low:.2f})")
+                    kind, direction = "high barrier", "down"
+                    rolls_sent += 1
+                    if ok:
+                        rolls_worked += 1
                     acts += 1
                     tries_log.append(tries)
+                    pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok, "outcome": "unknown",
+                               "score": score_ref[0]}
+                    obstacles.append(pending)
                     last_act = time.time()
                 elif red_high >= thresh or red_low >= thresh:
                     if red_high >= thresh and red_low >= thresh:
                         # tall red wall: change lane to the clearer side (simple safe rule)
                         direction = "left" if lane != 0 else "right"
                         ok, tries, ms = swipe_until_landed(direction, bb, f"tall barrier lane change (hi={red_high:.2f} lo={red_low:.2f})")
+                        kind = "tall barrier/train"
                     else:
                         ok, tries, ms = swipe_until_landed("up", bb, f"low barrier jump (hi={red_high:.2f} lo={red_low:.2f})")
+                        kind, direction = "low barrier", "up"
                     acts += 1
                     tries_log.append(tries)
+                    pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok, "outcome": "unknown",
+                               "score": score_ref[0]}
+                    obstacles.append(pending)
                     last_act = time.time()
             time.sleep(max(0.0, 1.0 / float(pb.get("capture_fps", 30)) - (time.time() - t_frame)))
         total = time.time() - t_start
@@ -373,27 +514,37 @@ def main() -> int:
         keep = [f for f in ring if f[0] >= time.time() - 2.0]
         for i, (ts, png) in enumerate(keep):
             (frames_dir / f"{bb.run_id}_last2s_{i:02d}.png").write_bytes(png)
-        bb.write("result", ok=True, reason=f"score {end_score} in {total:.1f} s, {acts} actions, tries {tries_log}",
+        if pending is not None and pending.get("outcome") == "unknown":
+            pending["outcome"] = "hit" if end_reason != "time" else "open"
+            if pending["outcome"] == "hit":
+                hit += 1
+        bb.write("result", ok=True,
+                 reason=f"score {end_score} in {total:.1f} s, {acts} actions, tries {tries_log}, "
+                        f"cleared {cleared}, hit {hit}, rolls {rolls_worked}/{rolls_sent}, end {end_reason}",
                  total_ms=int(total * 1000), score=end_score, seconds=round(total, 1), acts=acts,
-                 tries=tries_log)
+                 tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
+                 obstacles=obstacles, end_reason=end_reason)
         bb.finish(True, f"score {end_score}")
-        print(f"run {run_no}: score {end_score}, {total:.1f} s, {acts} actions, tries {tries_log}, run id {bb.run_id}")
-        results.append((run_no, end_score, round(total, 1), acts, tries_log, bb.run_id))
+        print(f"run {run_no}: score {end_score}, {total:.1f} s, {acts} actions, cleared {cleared}, hit {hit}, "
+              f"rolls {rolls_worked}/{rolls_sent}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
+        print("  obstacles: " + ", ".join(f"{o['kind']}:{o['action']}x{o['tries']}->{o['outcome']}" for o in obstacles))
+        results.append((run_no, end_score, round(total, 1), acts, tries_log, bb.run_id, cleared, hit,
+                        rolls_sent, rolls_worked))
         if "tap to continue" in end_text or "high score" in end_text:
             cont = _find(end_items, r"tap to continue")
             if cont:
                 _tap_item(cont, 1.0)
     if not BENCH.exists():
         BENCH.write_text("# GAME_BENCH\n\nSubway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).\n\n"
-                         "| Run | Time | Score | Coins | Seconds | Actions | Tries | Input | Run id |\n"
-                         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n", encoding="utf-8")
+                         "| Run | Time | Score | Coins | Seconds | Actions | Tries | Cleared | Hit | Rolls ok/sent | Input | Run id |\n"
+                         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n", encoding="utf-8")
     existing = sum(1 for l in BENCH.read_text(encoding="utf-8").splitlines()
                    if l.startswith("| ") and "Run id" not in l and not l.startswith("| ---"))
     with BENCH.open("a", encoding="utf-8") as fh:
-        for run_no, sc, secs, acts, tries_log, rid in results:
+        for run_no, sc, secs, acts, tries_log, rid, cl, ht, rs, rw in results:
             existing += 1
             fh.write(f"| {existing} | {time.strftime('%H:%M')} | {sc} | 0 | {secs} | {acts} | "
-                     f"{sum(tries_log)} | flick 160/5x6/5ms | {rid} |\n")
+                     f"{sum(tries_log)} | {cl} | {ht} | {rw}/{rs} | flick 160/5x6/5ms | {rid} |\n")
     print("Result: PASS")
     return 0
 
