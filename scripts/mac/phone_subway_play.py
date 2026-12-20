@@ -1018,9 +1018,15 @@ def main() -> int:
                     bb.write("look", want="pending_pos", how="local_text", found=pos is not None,
                              box=None if pos is None else [round(pos[0]), round(pos[1])],
                              latency_ms=round(elapsed_ms, 1))
-                    # M-32 D2: a side move is never resent (a second one is the bump that gets him
-                    # caught); it is confirmed or it fails after 450 ms
-                    if elapsed_ms > 450:
+                    # M-48 (d): if after 120 ms he is detected and has not moved (|dx| <= 12 px),
+                    # send the side key once more; otherwise it is confirmed or fails after 450 ms
+                    if elapsed_ms > 120 and pos is not None and bp is not None and abs(pos[0] - bp[0]) <= 12 and ps["tries"] < 2:
+                        frame_label = f"RESEND {ps['direction']}"
+                        ps["tries"] += 1
+                        ps["before"] = pos
+                        ps["sent_at"] = time.time()
+                        drag(ps["direction"])
+                    elif elapsed_ms > 450:
                         ps["obstacle"]["landed"] = False
                         ps["obstacle"]["tries"] = ps["tries"]
                         tries_log.append(ps["tries"])

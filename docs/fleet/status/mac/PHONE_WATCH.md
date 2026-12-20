@@ -258,3 +258,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 04:00 still black capture; no runs.
 - 16:28 ACK M-47: already unlocked and started: confirmation set of 6 done (median 9.35 s), footage runs/subway/best_run.mp4 21.6 s from 2cf6696cbc; Time line now taken from date.
 - 16:34 change (c) TTC 0.50 + up resend x3: set of 6 median 11.5 s (79480d8085 9.2; 4b165c9e74 14.3; f609deca0d 12.8; 4e7799b7a6 6.6; 9e314d6ac9 11.2; 9f28ddcd73 11.8) -> keep.
+- 16:39 change (d) side key resend once at 120 ms: tests 8 pass, replay 7/7. Runs 17d8eed345 5.6 s, 51eb9b1ca8 8.2 s; 2 runs interrupted by the person (guard printed You have the mouse. Waiting.).
