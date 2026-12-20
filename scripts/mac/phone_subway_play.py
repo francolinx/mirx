@@ -553,7 +553,7 @@ def main() -> int:
         texts = " | ".join(it["text"] for it in items).lower()
         changed = False
         ad_words = ("play now", "install", "open store", "drag to move", "ad watched", "skip", "1/10", "reward",
-                    "add friends", "play with friends")
+                    "add friends", "play with friends", "share to", "claim", "temu", "shop now")
         if any(k in texts for k in ad_words):
             if "kingshot" in texts:
                 # the Kingshot ad has an orange X at the top-right; never tap Play Now/Open Store
