@@ -45,7 +45,8 @@ def time_to_contact(hist_lane, t, bottom):
     return max(0.0, (u_now - u_c) / (-slope))
 
 
-MIN_FREE_RUN = 80   # MLOOP134: a side lane with a free run under this is a bump, not a move
+MIN_FREE_RUN = 80
+PLAN_FREE_RUN = 300   # M-46: plan a lane change early when his lane's free run is under this   # MLOOP134: a side lane with a free run under this is a bump, not a move
 READ_FROM = 340      # M-37: kind readings start once the barrier is near enough to read
 ACT_TTC_FROM = 372   # no ttc-based action while the crimson bottom is above this row
 ACT_BOTTOM = 440     # act at the latest when the bottom reaches y 440
@@ -82,6 +83,36 @@ def decide(im, t, state):
     # a train whose box is still partly open track: the band y 440..520 of his lane is covered
     if not obs and SR.ground_fraction(im, lane, 380, 520, W) < 0.35:
         obs = [{"kind": "blocked", "top": 440, "bottom": 520, "y": 440, "lane": lane, "why": "train (near band)"}]
+    # M-46 planning move: while nothing is closer than 1.2 s, pick the lane early by free run
+    is_barrier = bool(obs) and obs[0]["kind"] in ("low", "high")
+    is_train = bool(obs) and obs[0]["kind"] == "blocked"
+    if (elapsed >= 2.0 and runner is not None and is_train
+            and (time_to_contact(hist.get(lane, []), t, obs[0]["bottom"]) or 9.0) > 1.2):
+        ry = float(runner[1]) if runner is not None else 700.0
+        b0 = max(0.0, min(936.0, ry - 60.0))
+        b1 = max(b0 + 40.0, min(936.0, ry + 140.0))
+        # his own sprite covers the lane at his rows: measure his free run from just above it
+        mine = SR.free_run(im, lane, max(SR.SCAN_Y0 + 4.0, ry - 70.0), W)
+        if mine < PLAN_FREE_RUN:
+            best = None
+            runs = {}
+            for side, sl in (("left", lane - 1), ("right", lane + 1)):
+                if not (0 <= sl <= 2):
+                    continue
+                if SR.ground_fraction(im, sl, b0, b1, W) < 0.30:
+                    runs[side] = "closed"
+                    continue
+                run = SR.free_run(im, sl, min(936.0, ry + 120.0), W)
+                runs[side] = run
+                if run < MIN_FREE_RUN or run < 1.5 * mine:
+                    continue
+                centre_tie = 0 if sl == 1 else 1
+                key = (run, -centre_tie)
+                if best is None or key > best[0]:
+                    best = (key, side, sl, run)
+            if best is not None:
+                _, side, sl, run = best
+                return side, f"plan: my lane free {mine} px, {side} lane free {run} px"
     if not obs:
         # a one-frame flicker to 'clear' must not lose a barrier that is already due
         lo = bar.get("last_obs")

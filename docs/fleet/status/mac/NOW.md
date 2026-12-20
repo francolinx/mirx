@@ -1,7 +1,7 @@
-Time: 18:15
-FRANCO: iPhone Mirroring still locked (Mac login password prompt) - waiting; offline work only.
-Doing: M-45 offline: looked at the hit-0 cause (14 of the last 50 runs): death_8300556091.jpg shows "SEND right: train ahead ... free run 288 / 352 / 224" three times (-3873, -2005, -1455) - he keeps moving right for a train and ends in the right lane with a purple/teal train right in front of him and no lane left to go to; hit 0 because the last move's pending obstacle was not the one that hit him. So the "hit 0" cause is the same family as "train with both sides closed": a side move for a train into a lane whose train is further ahead (beyond the free-run window)
+Time: 18:40
+FRANCO: iPhone Mirroring still locked (Mac login password prompt) - waiting; offline work done (M-46 steps 1-3).
+Doing: M-46 offline. 1) Planning move in decide(): while a TRAIN is ahead in his lane and it is more than 1.2 s away (ttc), if his lane's free run (measured from just above his sprite) is under 300 px and a reachable side lane (beside check on his own rows, free run >= 80 px) has a free run at least 1.5x longer -> move there now. Not for barriers (M-36: barriers are jumped/rolled) and only with a detected runner. Replay cases from runs/subway/boxed/: 07061b2b34 (boxed at 17 s of 19.7 s -> side move <= -3700 ms, no LEFT after -2500) PASS; 12d735b31d (boxed at 13 s of 14.0 s -> side move <= -2000 ms) PASS; replay 7/7 PASS. 2) End line: every run now prints and logs "end line: lane K has train / barrier up / barrier down / nothing; last action X" from the last frame he was running. 3) Footage: all frames of a run are kept in memory (JPEG) and written to runs/subway/full/<run>/NNN.jpg + times.json + meta.json when alive > 15 s; subway_best_video.py reads that dir first
 On screen: iPhone Mirroring locked
-Last result: tally (M-45): side move bumped 15 (13.4 s), hit 0 14 (6.1 s), train both sides closed 12 (6.6 s), low barrier jump 7 (11.8 s), side move late 2 (11.5 s); video runs/subway/best_run.mp4 (2.8 s, 40fd91e4ed); replay 6/6 PASS incl. 07061b2b34
-Stuck: yes - waiting for Franco to unlock iPhone Mirroring; offline steps done
+Last result: replay 7/7 PASS (incl. the two boxed-in cases); offline steps done; when unlocked: one set of 6 on the current version, then the planning-move change (already in) for one set of 6, keep or revert
+Stuck: yes - waiting for Franco to unlock iPhone Mirroring
 Need: unlock iPhone Mirroring (Mac login password)

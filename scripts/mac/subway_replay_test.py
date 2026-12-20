@@ -39,7 +39,10 @@ def load_frames(rid):
         n = len(files)
         for i, f in enumerate(files):
             t_ms = times.get(i) if times else -(n - 1 - i) * 90.0
-            out.append((t_ms, Image.open(f).convert("RGB")))
+            im = Image.open(f).convert("RGB")
+            if im.size != (425, 936):
+                im = im.resize((425, 936))          # frames saved while the window was 325x718
+            out.append((t_ms, im))
         return out
     sheet = Image.open(FIGURES / f"death_{rid}.jpg").convert("RGB")
     cw, per = 300, 5
@@ -156,13 +159,23 @@ def exp_not_left(acts):
 
 # M-36: the four old cases with only JPEG tiles or post-crash frames are skipped (kept for reference)
 def exp_no_left_late(acts):
-    # M-45 top cause (side move bumped): no LEFT after -2500 ms
+    # M-45 top cause (side move bumped): no LEFT after -2500 ms; M-46: a side move at least 1 s
+    # before the boxed-in line (boxed at 17 s of 19.7 s alive -> -2700 ms -> move at <= -3700 ms)
     lefts = [t for t, a in acts if a == "left" and t > -2500]
-    return (not lefts), f"lefts_after_-2500={[int(l) for l in lefts]} actions={[(int(t), a) for t, a in acts][:8]}"
+    early = [t for t, a in acts if a in ("left", "right") and t <= -3700]
+    ok = (not lefts) and bool(early)
+    return ok, f"lefts_after_-2500={[int(l) for l in lefts]} plan_moves={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:8]}"
+
+
+def exp_plan_12d735b31d(acts):
+    # M-46: boxed in at 13 s of 14.0 s alive -> -1000 ms -> a side move at <= -2000 ms
+    early = [t for t, a in acts if a in ("left", "right") and t <= -2000]
+    return bool(early), f"plan_moves={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:8]}"
 
 
 CASES = [
     ("07061b2b34", exp_no_left_late, 19.7),
+    ("12d735b31d", exp_plan_12d735b31d, 14.0),
     ("c4b4c9f74c", exp_c4b4c9f74c, 4.7),
     ("1b3c7a8974", exp_none, 3.6),
     ("4c2a58c0b3", exp_side_right, 6.0),

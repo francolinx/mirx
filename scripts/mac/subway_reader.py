@@ -314,7 +314,7 @@ def free_run(im, lane, from_y, W=425.0):
     """M-38 rule 2: walk up from his row along the lane and measure how far open track (ground or
     coins on ground) continues before a train or barrier starts. Returns the run in rows (px)."""
     px = im.load()
-    y = int(from_y)
+    y = min(int(from_y), im.size[1] - 1)
     start = y
     while y > SCAN_Y0:
         x0, x1 = lane_bounds(lane, y, W)

@@ -24,9 +24,16 @@ def main() -> int:
 
     rid = sys.argv[1] if len(sys.argv) > 1 else "40fd91e4ed"
     out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "runs" / "subway" / "best_run.mp4"
-    files = sorted(DEATHS.glob(f"{rid}_death_*.png"))
-    times = {int(i): float(ms) for i, ms in json.loads((DEATHS / f"{rid}_times.json").read_text())}
-    frames = [(times[i], Image.open(f).convert("RGB")) for i, f in enumerate(files)]
+    full = ROOT / "runs" / "subway" / "full" / rid
+    if full.is_dir():
+        # M-46 footage: all frames of a run over 15 s, times in seconds since the run start
+        times_s = {int(i): float(t) for i, t in json.loads((full / "times.json").read_text())}
+        files = sorted(full.glob("*.jpg"))
+        frames = [(times_s[i] * 1000.0, Image.open(f).convert("RGB")) for i, f in enumerate(files)]
+    else:
+        files = sorted(DEATHS.glob(f"{rid}_death_*.png"))
+        times = {int(i): float(ms) for i, ms in json.loads((DEATHS / f"{rid}_times.json").read_text())}
+        frames = [(times[i], Image.open(f).convert("RGB")) for i, f in enumerate(files)]
     # trace: gates and acts (blackbox ms) -> ms relative to the end
     tf = glob.glob(str(ROOT / "runs" / "blackbox" / "*" / f"*_{rid}" / "trace.jsonl"))
     events = []

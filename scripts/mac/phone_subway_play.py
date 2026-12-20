@@ -818,6 +818,7 @@ def main() -> int:
         frozen_ms_now = 0.0
         last_texts = ""
         gameover_at = None
+        run_frames = []                                 # M-46: all frames of the run (jpeg bytes, in memory)
         frame_label = "-"
         y_hist: list[tuple[float, float]] = []          # (t, runner y) last 1 s -> ground line
         recent_frames: list[tuple[float, object, object, str]] = []
@@ -968,6 +969,12 @@ def main() -> int:
             ground_y = max((y for _t, y in y_hist), default=None)
             in_air = bool(pos is not None and ground_y is not None and pos[1] < ground_y - 45)
             recent_frames.append((t_frame, im.copy(), pos, "air" if in_air else "ground", frame_label, lane_count))
+            try:
+                _b = io.BytesIO()
+                im.save(_b, "JPEG", quality=70)
+                run_frames.append((round(t_frame - t_start, 3), _b.getvalue()))
+            except Exception:  # noqa: BLE001
+                pass
             if len(recent_frames) > 110:
                 recent_frames.pop(0)
             # M-24 Step 3: non-blocking confirmation. The drag went out on an earlier frame; the
@@ -1121,6 +1128,35 @@ def main() -> int:
                 if it["y"] < 0.35 * H and re.match(r"^\d{2,6}$", it["text"].strip()):
                     end_score = int(it["text"].strip())
                     break
+        # M-46: one line on what was in his lane in the last frame he was running + the last action
+        try:
+            last_run = [f for f in recent_frames if f[0] <= (gameover_at if gameover_at is not None else recent_frames[-1][0])]
+            if last_run:
+                _t, _im, _pos, _st, _lab, _lc = last_run[-1]
+                _lanes = SR.read_lanes(_im, W, runner=_pos)
+                _ob = _lanes.get(_lc) or []
+                _what = "nothing" if not _ob else {"blocked": "train", "low": "barrier up", "high": "barrier down"}.get(_ob[0]["kind"], _ob[0]["kind"])
+                _la = obstacles[-1] if obstacles else None
+                _la_ms = None if _la is None else int(((_la.get("t") if isinstance(_la, dict) else None) or 0))
+                _last_act = (f"{_la.get('action')} ({_la.get('kind')})" if _la else "none")
+                print(f"  end line: lane {_lc} has {_what}; last action {_last_act}; obstacles logged {len(obstacles)}", flush=True)
+                bb.write("look", want="end_line", how="local_text", found=True,
+                         note=f"lane {_lc}: {_what}; last action {_last_act}; alive {alive_s:.1f} s")
+        except Exception:  # noqa: BLE001
+            pass
+        # M-46 footage: keep all frames of runs over 15 s (runs/subway/full/<run>/NNN.jpg + times.json)
+        if alive_s > 15.0 and run_frames:
+            try:
+                fdir = frames_dir / "full" / bb.run_id
+                fdir.mkdir(parents=True, exist_ok=True)
+                for _i, (_t, _jb) in enumerate(run_frames):
+                    (fdir / f"{_i:04d}.jpg").write_bytes(_jb)
+                import json as _json
+                (fdir / "times.json").write_text(_json.dumps([[i, t] for i, (t, _jb) in enumerate(run_frames)]))
+                (fdir / "meta.json").write_text(_json.dumps({"run_id": bb.run_id, "alive_s": round(alive_s, 1), "score": end_score, "frames": len(run_frames)}))
+                print(f"  footage: {len(run_frames)} frames saved to runs/subway/full/{bb.run_id}", flush=True)
+            except Exception:  # noqa: BLE001
+                pass
         keep = [f for f in ring if f[0] >= time.time() - 2.0]
         for i, (ts, frame_im) in enumerate(keep):
             try:
