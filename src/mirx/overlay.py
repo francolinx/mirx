@@ -2,7 +2,7 @@
 
 A small always-on-top pill at the top of the screen says what Mirx is doing and carries two buttons:
 the microphone (mute / unmute; also Ctrl+Alt+M) and stop (also Ctrl+Alt+S). Notes appear beside the
-place the agent is working. Neither the pill nor a note ever takes the keyboard focus, and notes let
+place the agent is working. The pill can be dragged; MIRX_OVERLAY_POS=bottom starts it at the bottom. Neither the pill nor a note ever takes the keyboard focus, and notes let
 mouse clicks through, so they cannot get in the way of the agent's own mouse.
 
 The overlay is its own process (`python -m mirx.overlay --serve`): JSON lines in on stdin, events
@@ -200,10 +200,8 @@ def serve() -> int:
     # ----- the pill -----
     PW, PH = S(430), S(46)
     px, py = (sw - PW) // 2, S(8)
-    try:
-        py = int(os.environ.get("MIRX_OVERLAY_Y", py))
-    except ValueError:
-        pass
+    if os.environ.get("MIRX_OVERLAY_POS", "top").lower() == "bottom":      # e.g. when another strip owns the top
+        py = sh - S(48) - PH - S(10)
     root.geometry(f"{PW}x{PH}+{px}+{py}")
     cv = tk.Canvas(root, width=PW, height=PH, bg=KEY, highlightthickness=0, bd=0)
     cv.pack()
@@ -286,7 +284,8 @@ def serve() -> int:
         box = _round_rect(bcv, 1, 1, bw - 1, bh - 1, S(16), fill="#ffffff", outline="#d4d4d8")
         bcv.tag_lower(box)
         if x is None or y is None:
-            gx, gy = (sw - bw) // 2, root.winfo_y() + PH + S(10)
+            gx = root.winfo_x() + (PW - bw) // 2
+            gy = root.winfo_y() + PH + S(10) if root.winfo_y() < sh // 2 else root.winfo_y() - bh - S(10)
         else:
             gx, gy = int(x), int(y) - bh // 2
         gx = min(max(S(4), gx), sw - bw - S(4))
