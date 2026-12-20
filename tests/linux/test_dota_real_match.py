@@ -499,3 +499,34 @@ def test_death_card_shows_the_tower_place_when_present(tmp_path):
     f2 = dict(f, place=None)
     html2 = facts_html(f2)
     assert "enemy side of mid" in html2 and "zone table approximate" in html2
+
+
+def test_item_tips_are_logged_per_match_for_the_audit(tmp_path):
+    from mirx.dota.item_coach import live_facts, sample_summary, validate_item_tip
+    summary = sample_summary()
+    facts = live_facts(300, 600, [], summary=summary)
+    item_key = next(iter(facts["allowed_items"]))
+    name = facts["allowed_items"][item_key]["name"]
+    text = f"Consider {name}."
+    assert validate_item_tip(text, facts)[0]
+
+    class TipRouter:
+        def call(self, kind, messages, **kw):
+            return SimpleNamespace(text=text, prompt_tokens=10, completion_tokens=5, cost_usd=0.0001,
+                                   served_model="fake-auto")
+
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    live = LiveMatch(TipRouter(), led, root=tmp_path, reviewer=_review).start()
+    live._summary = summary
+    live.match_dir = tmp_path / "m1"
+    live.match_id = "m1"
+    post = _post(300)
+    post["player"]["gold"] = 600
+    live._do_coach(300, post, _real_rows())
+    assert len(live.item_tips) == 1
+    assert live.status()["item_tips"][0]["item"] == item_key
+    # the match folder keeps the tips for the audit
+    files = list(tmp_path.rglob("item_tips.jsonl"))
+    assert len(files) == 1
+    row = json.loads(files[0].read_text(encoding="utf-8").splitlines()[0])
+    assert row["item"] == item_key and row["gold"] == 600 and row["clock"] == 300

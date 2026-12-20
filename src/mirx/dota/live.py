@@ -141,6 +141,7 @@ class LiveMatch:
         self.deaths: list[dict] = []          # cards, newest first
         self.alerts: list[dict] = []          # newest first, max 10
         self.item_tip: dict | None = None
+        self.item_tips: list[dict] = []                 # every accepted tip this match, for the audit
         self.pending: list[int] = []          # death times whose window is not reviewed yet
         self._reviewed: dict[int, tuple] = {}   # window start second -> deaths tuple already reviewed
         self._prev: dict | None = None
@@ -347,6 +348,7 @@ class LiveMatch:
         self._last_tip = None
         self._team_tables = {}
         self.towers = []
+        self.item_tips = []
         if self.memory is not None:
             try:
                 self.memory.match_id = None
@@ -561,11 +563,22 @@ class LiveMatch:
                            summary=self._summary, do_not_repeat=no_repeat)
         res = coach_tip(self.router, facts, task_id="dota-live")
         if res.get("accepted"):
+            tip = {"clock": clock, "text": res["tip"], "item": res.get("item"),
+                   "ms": res.get("ms"), "served": res.get("served"),
+                   "gold": gold, "owned": list(items), "no_repeat": list(no_repeat)}
             with self.lock:
                 self.item_tip = {"clock": clock, "text": res["tip"], "item": res.get("item"),
                                  "ms": res["ms"], "served": res.get("served")}
+                self.item_tips.append(tip)
                 cost = (facts["allowed_items"].get(res.get("item")) or {}).get("cost")
                 self._last_tip = {"item": res.get("item"), "cost": cost, "fell": False}
+            if self.match_dir is not None:
+                try:
+                    self.match_dir.mkdir(parents=True, exist_ok=True)
+                    with (self.match_dir / "item_tips.jsonl").open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(tip) + "\n")
+                except Exception:  # noqa: BLE001 - a log write never breaks the receiver
+                    pass
 
     # ---------- read side ----------
 
@@ -573,6 +586,7 @@ class LiveMatch:
         with self.lock:
             return {"match": self.match_id, "samples": len(self.samples), "hero": self.hero, "side": self.side,
                     "deaths": list(self.deaths), "alerts": list(self.alerts), "item_tip": self.item_tip,
+                    "item_tips": list(self.item_tips),
                     "pending_deaths": list(self.pending), "tracebacks": list(self.tracebacks[-5:])}
 
     def deaths_html_path(self) -> Path | None:
