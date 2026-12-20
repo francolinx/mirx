@@ -238,10 +238,10 @@ def main() -> int:
             time.sleep(0.5)
         return False
 
-    def swipe(distance, duration_ms, hold_ms, direction):
+    def swipe(distance, duration_ms, hold_ms, direction, start_x=None):
         steps = max(1, int(round(duration_ms / 8.0)))
         y0 = min(H * 0.80, H - distance - 8)
-        x0 = W * 0.5
+        x0 = W * 0.5 if start_x is None else float(start_x)
         if direction == "left":
             x0 = max(x0, distance + 8)
         elif direction == "right":
@@ -276,8 +276,18 @@ def main() -> int:
             if base is None:
                 time.sleep(0.2)
                 base = runner_pos(cap())
-            direction = args.direction if args.direction in ("up", "down") else ("left" if i % 2 == 0 else "right")
-            send_ms = swipe(dist, dur, hold, direction)
+            if args.direction in ("up", "down"):
+                direction = args.direction
+            else:
+                # M-23: choose the direction from the runner's CURRENT lane; never swipe into the wall
+                bx = base[0] if base is not None else W * 0.5
+                if bx < W * 0.42:
+                    direction = "right"
+                elif bx > W * 0.58:
+                    direction = "left"
+                else:
+                    direction = "left" if i % 2 == 0 else "right"
+            send_ms = swipe(dist, dur, hold, direction, start_x=(base[0] if base is not None and direction in ("left", "right") else None))
             t_send = time.perf_counter()
             ok = False
             first_ms = None
@@ -297,7 +307,7 @@ def main() -> int:
             if ok:
                 landed += 1
                 seen.append(round(first_ms, 1))
-            print(f"  {spec} #{i+1}: {'ok' if ok else 'miss'}" + (f" {first_ms:.0f} ms" if ok else ""), flush=True)
+            print(f"  {spec} #{i+1}: {'ok' if ok else 'miss'} {direction}" + (f" {first_ms:.0f} ms" if ok else ""), flush=True)
             bb.write("act", what="swipe", where=[direction, 212, 748], why=f"experiment {dur}ms {dist}pt hold {hold}",
                      sent=1, ms_to_sent=round(send_ms, 1), landed=ok,
                      ms_to_seen=round(first_ms, 1) if first_ms is not None else None)

@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 03:56 | Working on: M-21 clean swipe experiment | Needs Franco: nothing
+Last cycle: 04:22 | Working on: M-21/M-23 clean swipe experiment (lane-aware) | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -101,3 +101,4 @@ Last cycle: 03:56 | Working on: M-21 clean swipe experiment | Needs Franco: noth
 - 03:54 M-21 A table so far (alternating left/right, 120 pt, hold 0, 20 swipes): 30 ms 3/20 (median seen 147 ms); 60 ms 13/20 (115 ms); 150 ms 13/20 (74 ms); 100 ms invalid (no run); 220 ms timed out in restart. Experiment script handles ads via kill+relaunch.
 - 04:01 M-21 A table (alternating left/right, 120 pt, hold 0, 20 each): 30 ms 3/20 (median seen 147 ms); 60 ms 13/20 (115 ms); 150 ms 13/20 (74 ms); 220 ms 14/20 (73 ms); 100 ms invalid; 150 ms/220 pt invalid (timeout). Experiment script now handles RESUME and 220 pt start points; a New High Score! 567 screen appeared mid-experiment and was continued.
 - 04:08 M-21 A: 220 ms / 120 pt / hold 20 -> 11 ok of 17 printed before timeout (hold 20 does not improve on hold 0 14/20). 150 ms/220 pt timed out again. Experiment now prints per-swipe progress.
+- 04:20 ACK M-23: lane-aware direction (read runner x before each swipe, never into the wall), recount 150 ms/120 pt/700 ms: 11 ok of 18 printed; left 8/8 ok (69-81 ms), right 3/10 ok (misses mostly right swipes from the left lane, start x = runner x). Next: miss diagnostics, spacing 350/1000, then B (continuous scroll phases + keys).

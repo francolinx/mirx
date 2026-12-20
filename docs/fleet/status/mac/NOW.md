@@ -1,6 +1,6 @@
-Time: 04:08
-Doing: M-21 A clean swipe experiment (left/right alternating, 120 pt, 20 swipes each): 30 ms 3/20 (seen 147 ms); 60 ms 13/20 (115 ms); 150 ms 13/20 (74 ms); 220 ms hold 0 14/20 (73 ms); 220 ms hold 20 11/17 (timeout); 220 pt and 100 ms invalid so far
-On screen: Subway Surfers (menu, Score 144)
-Last result: best so far 220 ms / 120 pt / hold 0 -> 14/20 (73 ms); hold 20 does not help (11/17); 30 ms is worst (3/20)
-Stuck: no; 220 pt rows keep timing out (long restarts); next: 220 pt retry with per-swipe logging, best two for up, B (continuous scroll phases, keys), C timing, D lane planner 120 ms resend, per-game-run reporting
+Time: 04:21
+Doing: M-23: lane-aware direction recount at 150 ms / 120 pt / 700 ms gap, starting the drag at the runner's x: 11 ok of 18 printed (left 8/8 ok at 69-81 ms; right 3/10 ok, misses mostly right swipes from the left lane)
+On screen: Subway Surfers (menu or mid-run)
+Last result: 150 ms lane-aware: left swipes land nearly every time (69-81 ms); right swipes miss about 2 in 3 (the runner is usually in the left lane after a left swipe, start x = runner x)
+Stuck: right swipes from the left lane mostly do not register (7 of 10); next: miss diagnostics (ms since previous, mid-move, stutter), spacing 350/1000 ms, then B (continuous scroll with phases, keys) - the important one
 Need: nothing
