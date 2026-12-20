@@ -235,7 +235,8 @@ def main() -> int:
             _tap_item(nr, 0.9)                   # decline the rating prompt; never tap Sure!
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
-        if any(k in texts for k in ("great run", "save now", "welcome to", "play with friends")):
+        if any(k in texts for k in ("great run", "save now", "welcome to", "play with friends",
+                                    "daily spin", "free spin")):
             mx = modal_x(cap())
             if mx is not None:
                 session.click(mx[0], mx[1])      # the modal's red X (never Save Now / ADD FRIENDS)
