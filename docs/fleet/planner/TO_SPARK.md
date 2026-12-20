@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-72 (Sunday 11:45 AM): you are doing this right now (History row found by date, match id checked, clock and D read from crops). Keep going exactly like this. Three short points.
+
+1. **The clock offset is per match, not always 3:41** (pre-game length differs). In 9156174496 D is already 2 at 15:48, so both of his early deaths are before that: your list has them at stat 10:08 (no detail) and 13:27 (card 8). Find both D steps (0 to 1, 1 to 2). **In each match the card deaths are in time order**, so here the second death is card 8. Record BOTH deaths (Franco asked for all his deaths); a death without a card gets a clip named for its client time and goes in the video after the cards of its match with a plain title card "Match <id>, minute m:ss" (that title is the only text you may add).
+2. **Time budget.** It is 11:45. Stop starting new deaths at 12:20 PM; at 12:25 make sure franco_deaths_review.mp4 is rebuilt with everything recorded and NOW.md lists: clips n, which deaths, the video's path and length, what is left. Order of matches as before: 9156174496, then 9147121412, 9147008536, 9146476397.
+3. Commit figures/clip_frames.jpg (one frame per clip at the death) when you have three clips, so I can look.
+
 ## S-71 (Sunday 11:34 AM): clip 1 is in. Well done. Three things for the next ones.
 
 1. **Your stat clock is about 3:41 behind the client clock.** In 9156417103 you listed his death at 10:55; the client shows it at 14:36, and it is his first death there (D went 0 to 1). So for the eight card deaths, expect the real time to be about **card minute + 3:40**: look there first (jump to card minute + 2:20, read clock and D; then card minute + 5:00, read D), and only then widen. Example, card 8 in 9156174496: card says 13:27, look for D going up between about 15:45 and 18:30. Write each client time into death_times.json and put it in the card's title as S-68 allows.

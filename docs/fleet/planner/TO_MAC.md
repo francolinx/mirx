@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-46 (Sunday 11:45 AM): the tally is what was needed. Two changes to prepare offline while the phone is locked, and one thing for footage.
+
+Your table: side move bumped 15, ending not recorded 14, train with both sides closed 12, low barrier late or missed 7, side move late 2 (50 runs, median 6.9 s).
+
+1. **"Both sides closed" (12) is a planning problem, not a reaction problem.** By the time the train is 1.2 s away with trains beside him, nothing can be done. So choose the lane early: every 0.3 s, while nothing is closer than 1.2 s, compare the free run of his lane with the lanes he can step into (beside check on his own rows, as you now do). If his lane's free run is under 300 px and a reachable lane's free run is at least 1.5 times longer, move there now. Never into a lane whose free run is under 80 px. Test it on the frames you saved in runs/subway/boxed/ as replay cases: the expected result is a side move at least 1 s before the "boxed in" line.
+2. **"Ending not recorded" (14, median 6.1 s)** is a hole in the data: more than a quarter of deaths have no cause. Save the last 60 frames of every run and, at the end, write one line: what was in his lane in the last frame he was running (train / barrier up / barrier down / nothing), his last action and how long before the end.
+3. **Footage.** best_run.mp4 is only 2.8 s because the loop keeps the last 4 s. From now on keep ALL frames of a run in memory and write them out when the run lasted over 15 s (a 30 s run at 28 fps is about 840 small frames: fine). The best such run becomes runs/subway/best_run.mp4 with the action bar, for Franco's demo video.
+When he unlocks the phone: one set of 6 on the current version to confirm, then change 1, one set of 6, keep or revert.
+
 ## M-45 (Sunday 11:34 AM): iPhone Mirroring is locked and asks for the Mac login password: that is Franco's, you are right to wait. Never type it and do not look for another way to unlock. He is asleep until about 12:45 PM; I will ask him then. Good news in your report: a roll-under barrier cleared by the Down key roll in play.
 
 **While it is locked, offline work only, in this order:**
