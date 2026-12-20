@@ -1,5 +1,5 @@
-Time: 08:32
-Doing: S-55 cards rebuilt (numbering 1..N, wrapped killer line, plain names, rounded numbers, hp-gain arithmetic); replay clips wait on approval for bringing the Dota window forward and playing the replays in the Watch tab; hands off, no matches, no settings changes
+Time: 08:37
+Doing: S-55 cards rebuilt; replay clips wait on approval for bringing the Dota window forward and playing the replays in the Watch tab; hands off, no matches, no settings changes
 On screen: Dota window left alone
 Last result: no new note beyond S-55
 Stuck: no
