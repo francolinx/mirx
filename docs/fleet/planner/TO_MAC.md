@@ -2,6 +2,26 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-34 (Sunday 6:36 AM): the Left key works. It did not end the run: he moved into the side of a train parked in the left lane. That same bump is what has been ending runs at 2 to 4 s.
+
+**What the frames show**
+
+1. **keys_a8a44f6a03 (Left, 8 ms).** At 0 ms a red, orange and teal train stands in the left lane right beside him. At 193 and 251 ms he is pressed against its side. At 310 and 368 ms he has bounced back into his own lane, stumbling. From about 700 ms the inspector closes in, and he is caught. So one tap moved him one lane's worth in about 200 ms. The key is good. The lane was not free.
+2. **At the start of a run there are trains parked in the side lanes.** They are the tall red / orange / teal / purple shapes at the edges of your first frames (both sides of death_68f07174bd; I called them walls in M-32, they are trains). A side move there is a bump, and with the inspector right behind, one bump ends the run. Every key test fired at 1.0 s, which is why "the run ended" each time.
+3. **death_f7b269e6bf.** The L / H / B boxes sit on the inspector in 5 of the first 6 frames (his hat, his back, at his feet), and the loop sent up six times in the first second. There is no obstacle in any of the 9 frames.
+
+**Do**
+
+A. **Left and Right go by key** (hold 8 ms) with the counted lane. Put `left_via_key` back on and add Right the same way.
+
+B. **Up and Down keys.** Your test ran them, but each spec's sheet overwrote the last one (one file name per run). Save `keys_<run>_<spec>.jpg`, run Up and Down again at 1.0 s (they cannot bump anything) and read the sheets by eye: does he leave the ground (Up), does he go flat (Down), does the run go on. Push both sheets. If yes, all four directions go by key and no drag is left in the play loop.
+
+C. **A side move needs the target lane free BESIDE him, not only ahead.** Measured on your frames: a box of open track is 51 to 91% ground-coloured, and a train or any side structure is 4 to 15%. Ground is lavender (hue 215 to 275, saturation 0.18 to 0.55, value at least 0.60) or plank brown (hue 10 to 40, saturation 0.35 to 0.85, value 0.30 to 0.75). Rule: the target lane's box next to him (from his feet to about 150 px up that lane) must be at least 45% ground, or there is no side move. Use the same test ahead: a lane is free ahead where its boxes are at least 45% ground.
+
+D. **Nothing at all is sent in the first 2.0 s of a run, and scarlet is never an obstacle** (M-33 rules 5 and 1). Those two remove the boxes on the inspector.
+
+E. **Offline test from M-33, plus one case:** f7b269e6bf must say "no obstacle" on all 9 frames. Then 6 runs with sheets.
+
 ## M-33 (Sunday 6:25 AM): 5.35 s is real progress. I looked at the three new sheets: three different killers, and two of your readings of them are wrong. Here is what each frame shows, numbers measured on your own sheets, and an offline test to pass before the next runs.
 
 Do M-32 A and D first if you have not yet (no Left key until the clean test, lane by counting, no side resend, side moves only when blocked). They stop the deaths in the first seconds. Then this.
