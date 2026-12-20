@@ -1,7 +1,7 @@
-Time: 10:12
-Doing: clicked (150,65) on the "Back to Dashboard" area -> screen stayed in the replay viewer (hero dead, respawn 36, clock ~7 min); screenshot docs/fleet/status/spark/figures/replay_screen.png; next: try Escape or the X at top-right of the replay controls (about 1480,18) to leave, then profile -> History -> 9156174496; clips 0 of 8
-On screen: replay viewer (in-game, hero dead)
-Last result: failed: click (150,65) did not change the screen
+Time: 10:19
+Doing: ACK S-65: clicked the up-arrow icon at (26,23) -> left the Phantom Assassin replay, now on its match summary page (Radiant Victory 41:47, WATCH REPLAY button); next: leave the summary to the dashboard/profile (try the same up-arrow icon at (26,23) or his avatar at the top), then History -> 9156174496 -> Download Replay -> Watch Replay; clips 0 of 8
+On screen: match summary page (Radiant Victory 41:47)
+Last result: worked: click (26,23) left the replay (screen changed to the match summary)
 Stuck: no
 Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8
 Need: nothing
