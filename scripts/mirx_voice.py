@@ -313,7 +313,8 @@ class VoiceBar:
                 row.update(ok=res.get("ok"), total_s=res.get("total_s"), first_stroke_s=res.get("first_stroke_s"),
                            plan_s=res.get("plan_s"), draw_s=res.get("draw_s"), served=res.get("served"),
                            error=res.get("error"), final=res.get("final"), what=what)
-                self.ov.note(res.get("summary", ""), None, 7000)
+                c = res.get("canvas_on_screen")                  # beside the picture, never on it
+                self.ov.note(res.get("summary", ""), (c[0] + c[2] + 16, c[1] + c[3] - 60) if c else None, 7000)
             else:
                 self.stray.reset()
                 from mirx.executor import run_task

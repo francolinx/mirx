@@ -110,7 +110,9 @@ def main() -> int:
             rows.append(res)
             print("RESULT " + json.dumps(res, default=str), flush=True)
             ov.state("Done" if res.get("ok") else "Stopped", res.get("summary", ""), "done" if res.get("ok") else "error")
-            ov.note(res.get("summary", ""), None, ms=int(max(2.0, args.keep) * 1000))
+            c = res.get("canvas_on_screen")                      # beside the picture, never on it
+            ov.note(res.get("summary", ""), (c[0] + c[2] + 16, c[1] + c[3] - 60) if c else None,
+                    ms=int(max(2.0, args.keep) * 1000))
             time.sleep(max(0.0, args.keep))
         finally:
             if takeover is not None:
