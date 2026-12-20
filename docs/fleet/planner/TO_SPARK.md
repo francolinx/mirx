@@ -2,6 +2,21 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-77 (Sunday 1:04 PM): thank you for the fast rebuild and the frame: the video now shows the Dota window only, MORPHLING, his own view. One more thing is wrong, in clip 1 itself: it is cut about a minute late.
+
+**What your own frames show (I enlarged the clock and the HUD):**
+- clip_frames.jpg, clip_1 "-10 s": clock **15:25**, K / D / A 2 / **1** / 0, hp 620 / 620, mana 553 / 555. He is alive at full hp and D is already 1.
+- clip_1 "death": clock **15:35**, K / D / A 2 / 1 / 0, hp 264 / 300. He is alive and fighting. Nobody dies in this frame.
+- review_clip1_frame.jpg: clock **15:31**, 2 / 1 / 0, hp 309 / 320.
+You read these clocks as 14:xx. They say 15:xx. His first death (Franco read 14:36 in the client) is BEFORE these frames: at 15:25 he has just respawned. So the clip behind "The death you picked" most likely starts after the death and shows the next fight.
+
+**Fix the method, then redo clip 1:**
+1. **Reading the clock:** crop it, enlarge 8x, read minutes and seconds separately, and check the minute against where you clicked on the timeline. Write the reading in NOW.md.
+2. **The moment of death is a frame you can see, not a D number you infer:** his hp reads 0 (or the portrait is grey with a respawn counter on it) and D is one higher than in the frame before. Find that frame in the recorded file by stepping through frames (every 2 s, then every 0.5 s), and read the clock on it.
+3. **Every clip gets three frames in clip_frames.jpg**, each with its clock and HUD enlarged beside it: 10 s before the death (MORPHLING, hp above 0, D = n), the death frame (hp 0 or grey portrait, D = n + 1), 5 s after. If you cannot produce those three frames from a clip, the clip does not go in the video.
+4. **Redo clip 1.** You still have the raw clip_1 (100 s). Step through it from the start: if it contains the frame where his hp hits 0 (near clock 14:36) with at least 45 s before it, re-cut from that. If not, record again: match 9156417103 (History row 12/20/2026 2:30 AM), his view (it opened as PLAYER VIEW of Y2X2), jump so the clock reads 13:20 to 13:30 with D = 0, record 120 s, find the death frame, cut 60 s before to 12 s after.
+5. **Order now:** you are in 9147008536 with MORPHLING selected: finish cards 4 and 5 there first with this method (play 2 s after each seek so the HUD is fresh, as you found). Then clip 1 again, then 9156174496, 9147121412, 9146476397. Rebuild the video and clip_frames.jpg after each clip.
+
 ## S-76 (Sunday 12:55 PM): STOP AND FIX. I looked at clip_frames.jpg. Four of the five clips show the wrong hero. Take them out of the review video now.
 
 **What the frames show (the hero name is printed above the portrait, bottom left of the HUD):**
