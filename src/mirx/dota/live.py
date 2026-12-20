@@ -406,6 +406,7 @@ class LiveMatch:
                 self.tracebacks.append(f"hands: {type(exc).__name__}: {exc}")
 
     def _hands_step(self, post: dict, arrived_at: float) -> None:
+        self._pause_guard(post)                  # before the feed check: bots stop posting while paused
         # S-04 rule 4: nothing is sent unless the team feed from our own bot script is fresh
         fresh_team = self._feed_fresh()
         feed = self.creeps if self.creeps_fresh() else None
@@ -592,32 +593,36 @@ class LiveMatch:
         self._minimap_cache = (now, mm)
         return mm
 
+    def _pause_guard(self, post: dict) -> None:
+        """In a running match (clock > 0) a clock that does not advance for 4 s means the game is
+        paused; press P to resume, at most every 15 s, and say so in the black box. Runs before the
+        fresh-feed check because the bots stop posting the team feed while the game is paused."""
+        clock = float(((post.get("map") or {}).get("clock_time")) or 0)
+        if clock <= 0:
+            self._last_clock_seen = None
+            return
+        now = time.time()
+        lc = self._last_clock_seen
+        if lc is None or clock != lc[0]:
+            self._last_clock_seen = (clock, now)
+            return
+        if now - lc[1] >= 4.0 and self.hands.mode == "full" and now - self._last_unpause_at >= 15.0 \
+                and self.hands_sender is not None:
+            self._last_unpause_at = now
+            try:
+                self.hands_sender([{"key": "p"}])
+                if self.box is not None:
+                    self.box.line("act", what="key", keys=["p"], why="game clock stopped: unpause",
+                                  sent=1, trigger="pause guard")
+            except Exception:  # noqa: BLE001
+                pass
+
     def _watchdog_step(self, post: dict, hero_alive: bool) -> None:
         """S-12: a hero alive and not moved for 60 s outside the fountain gets one loud line
         (/status, the page, the black box) and, in full mode, the rescue is called to move him."""
         hero = post.get("hero") or {}
         clock = float(((post.get("map") or {}).get("clock_time")) or 0)
         hx, hy = hero.get("xpos"), hero.get("ypos")
-        # pause guard: in a running match (clock > 0) a clock that does not advance for 4 s means the
-        # game is paused (a stray P from typed text did this twice); press P to resume, at most
-        # every 15 s, and say so in the black box
-        if clock > 0:
-            now = time.time()
-            lc = self._last_clock_seen
-            if lc is None or clock != lc[0]:
-                self._last_clock_seen = (clock, now)
-            elif now - lc[1] >= 4.0 and self.hands.mode == "full" and now - self._last_unpause_at >= 15.0 \
-                    and self.hands_sender is not None:
-                self._last_unpause_at = now
-                try:
-                    self.hands_sender([{"key": "p"}])
-                    if self.box is not None:
-                        self.box.line("act", what="key", keys=["p"], why="game clock stopped: unpause",
-                                      sent=1, trigger="pause guard")
-                except Exception:  # noqa: BLE001
-                    pass
-        else:
-            self._last_clock_seen = None
         if not hero_alive or clock < 0 or not isinstance(hx, (int, float)) or not isinstance(hy, (int, float)):
             self._last_hero_xy = None
             self._still_since = None
