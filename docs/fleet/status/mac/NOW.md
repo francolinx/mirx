@@ -1,6 +1,6 @@
-Time: 02:51
-Doing: M-19 accounting fixed: score resets on each relaunch were counted as one run (0.1/s artifact); now score_total, best, resets, alive s and score/s per invocation; HUD parse fixed for "x1" touching the digits
-On screen: Subway Surfers running after run d04a6126c2 (last run score 85)
-Last result: d04a6126c2: total 432 (best 188, 3 resets = 4 game runs), 46.2 s alive, 9.3/s CLEAN, 13 actions, cleared 8, rolls 3/4; previous run 6d400f3876 was 4 game runs scoring ~20/s while alive (score resets to 0 on each relaunch) - the 0.1/s was an accounting bug
-Stuck: no; the real rate while alive is ~9-20/s; runs end when a low barrier gets 3 failed up tries at y 524-560 (double flick not landing at close range) - next: check whether double flick hurts up at close range (M-19 item 4), then 1-2 runs per command for the 10-run series
+Time: 02:55
+Doing: M-19 item 4 A/B test: double flick up/down vs single up. Double up wins (9.9/s, cleared 12, 15 actions, unfreeze fired and worked); single up stuck at 71 (1.3/s, 6 unfreeze cycles no movement). Restored double up/down
+On screen: an ad ("Open Store / PLAY NOW") after the stuck-at-71 run; not tapped
+Last result: double up/down run 5d169adf52: total 430, best 171, 43.5 s alive, 9.9/s CLEAN, cleared 12, rolls 1/1, tries mostly 1; single up run 3b842c66d7: total 71, 55.6 s alive, 1.3/s NOT CLEAN, 6 unfreezes none moved the score
+Stuck: the frozen-at-71 state did not respond to 6 unfreeze cycles (up/left/right/down x3 single flicks); next: make unfreeze use double flicks for up/down and check whether the screen was a crash/ad with the HUD still showing
 Need: nothing

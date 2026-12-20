@@ -393,7 +393,7 @@ def main() -> int:
         tries = 0
         last_ms = 0.0
         limit = int(max_tries if max_tries is not None else pb.get("resend_tries", 3))
-        double = direction in ("up", "down")
+        double = direction in tuple(pb.get("double_flick_directions", ["up", "down"]))
         for attempt in range(1, limit + 1):
             before = runner_pos(cap())
             ms = drag(direction)
