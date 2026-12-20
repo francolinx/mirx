@@ -55,11 +55,27 @@ def main():
         out.append("### To-be options (each checked against the data)")
         if wf:
             last_wf = wf[-1][0]
-            out.append(f"1. Waveform as the exit: last Waveform was {abs(last_wf):.1f} s before the death; cooldown 21/18/15/12 s by level -> {'off cooldown' if abs(last_wf) >= 21 else 'NOT off cooldown at level 1 (21 s)'}; mana {stats[-1]['f'].get('m_flMana') if stats else '?'} vs 115 needed.")
+            out.append(f"1. Waveform as the exit: last Waveform was {abs(last_wf):.1f} s before the death; cooldown by level (docs/DOTA_MORPH_ABILITIES.md, OpenDota constants morphling_waveform cd): L1 21 s, L2 18 s, L3 15 s, L4 12 s -> {'off cooldown at every level' if abs(last_wf) >= 21 else ('off cooldown only if level 2+' if abs(last_wf) >= 18 else ('off cooldown only if level 3+' if abs(last_wf) >= 15 else ('off cooldown only if level 4' if abs(last_wf) >= 12 else 'on cooldown at every level')))} (Waveform level at that moment is not in the dump; unknown); mana at the death (nearest morph_stat row) {min(stats, key=lambda s: abs(s['ts']-t0))['f'].get('m_flMana') if stats else '?'} vs 115 needed (OpenDota constants /api/constants/abilities morphling_waveform mc 115).")
         else:
             out.append(f"1. Waveform as the exit: no Waveform cast in the 60 s before -> likely off cooldown; needs 115 mana (see mana above).")
-        out.append(f"2. Shift to strength earlier: Morph Rate at level 1-4 is 4/8/12/16 points per tick (0.1 s); in the {abs(casts[0][0]) if casts else 0:.0f} s between the first cast and the death he could shift 1-2 points more if toggled at the first damage (the first strength toggle in the 60 s: " +
-                   ", ".join(f"{t['ts']-t0:+.1f} s {'on' if t.get('on') else 'off'} {t['class'].replace('CDOTA_Ability_Morphling_','')}" for t in togg if tlo <= t["ts"] <= t0)[-120:] + ").")
+        # first hero damage in the 60 s before: seconds to the death times morph rate at Morph level
+        hdmg = [r['ts'] for r in cl if r.get('type') == 'DOTA_COMBATLOG_DAMAGE' and 'morphling' in r.get('target', '') and 'hero' in r.get('attacker', '') and tlo <= r.get('ts', 0) <= t0]
+        toggles_txt = ", ".join(f"{t['ts']-t0:+.1f}s {'on' if t.get('on') else 'off'} {t['class'].replace('CDOTA_Ability_Morphling_','')}" for t in togg if tlo <= t["ts"] <= t0)
+        if hdmg:
+            secs = t0 - min(hdmg)
+            # Morph level unknown in the dump: print the points gained for each level's rate (pts per 0.1 s tick)
+            gains = {f"L{l}": round(secs / 0.1 * rate) for l, rate in MORPH_RATE.items()}
+            # hp per strength point from the two nearest stat rows
+            hp_ratio = None
+            if len(stats) >= 2:
+                a, b = stats[0]['f'], stats[-1]['f']
+                ds = (b.get('m_flStrength') or 0) - (a.get('m_flStrength') or 0)
+                dh = (b.get('m_iMaxHealth') or 0) - (a.get('m_iMaxHealth') or 0)
+                if abs(ds) > 0.01:
+                    hp_ratio = round(dh / ds, 1)
+            total_taken = sum(v for v in dmg.values())
+            out.append(f"2. Shift to strength at the first enemy hero damage ({secs:.1f} s before the death): points = seconds / 0.1 s * Morph Rate (4/8/12/16 per tick at level 1-4, docs/DOTA_MORPH_ABILITIES.md) -> " +
+                       ", ".join(f"{k} {v}" for k, v in gains.items()) + f" points (Morph level unknown in the dump); observed hp per strength point {hp_ratio if hp_ratio is not None else 'n/a'} (change in max hp over change in strength between the first and last stat rows); total damage taken in the 60 s {total_taken}. Strength toggles in the 60 s: [{toggles_txt}].")
         out.append("3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from " +
                    (", ".join(f"{k}" for k, v in sorted(dmg.items(), key=lambda x: -x[1])[:2]) or "unknown") + " — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).")
         after = [r for r in cl if t0 < r.get("ts", 0) <= thi and r.get("type") in ("DOTA_COMBATLOG_DEATH", "DOTA_COMBATLOG_ABILITY")]
