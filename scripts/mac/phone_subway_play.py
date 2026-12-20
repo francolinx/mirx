@@ -30,6 +30,50 @@ def load_playbook() -> dict:
     return json.loads(PLAYBOOK.read_text(encoding="utf-8"))
 
 
+class OcrWorker:
+    """M-24 Step 2: OCR runs off the reflex loop. The loop submits the latest PNG; the worker
+    reads it (about once a second) and leaves items + a timestamp in a shared slot."""
+
+    def __init__(self, ocr_fn):
+        import threading
+        self._lock = threading.Lock()
+        self._png = None
+        self._items = None
+        self._at = 0.0
+        self._stop = False
+        self._ocr = ocr_fn
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def submit(self, png):
+        with self._lock:
+            self._png = png
+
+    def latest(self):
+        with self._lock:
+            return self._items, self._at
+
+    def _run(self):
+        while not self._stop:
+            with self._lock:
+                png = self._png
+                self._png = None
+            if png is None:
+                time.sleep(0.03)
+                continue
+            try:
+                items = self._ocr(png)
+            except Exception:  # noqa: BLE001
+                items = []
+            with self._lock:
+                self._items = items
+                self._at = time.time()
+            time.sleep(0.25)
+
+    def stop(self):
+        self._stop = True
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-iphone-mirror", action="store_true")
@@ -101,11 +145,12 @@ def main() -> int:
                               step_ms=int(pb.get("drag_step_ms", 6)))
         return (time.perf_counter() - t0) * 1000.0
 
-    def runner_pos(png):
+    def runner_pos(png, im=None):
         """(x, y, height) of the lowest bright-yellow blob (the runner's shirt), or None."""
-        if not png:
-            return None
-        im = Image.open(io.BytesIO(png)).convert("RGB")
+        if im is None:
+            if not png:
+                return None
+            im = Image.open(io.BytesIO(png)).convert("RGB")
         Wp, Hp = im.size
         px = im.load()
         x0, x1 = int(Wp * 0.20), int(Wp * 0.80)
@@ -187,11 +232,12 @@ def main() -> int:
         hw = max(6.0, HALF_BOTTOM * k)
         return int(max(0, cx - hw)), int(min(W, cx + hw))
 
-    def read_lanes(png) -> dict:
+    def read_lanes(png, im=None) -> dict:
         """M-20: walk each lane from the horizon down; record obstacles in order with y and kind.
         low = red low in the lane (jump), high = red high with track under it (roll),
         blocked = dark train or red top-to-bottom (lane change)."""
-        im = Image.open(io.BytesIO(png)).convert("RGB")
+        if im is None:
+            im = Image.open(io.BytesIO(png)).convert("RGB")
         px = im.load()
         is_dark = lambda r, g, b: r < 75 and g < 95 and b < 105
         out = {}
@@ -251,9 +297,10 @@ def main() -> int:
         second = obs[1]["kind"]
         return (1 if second != "blocked" else 1), f"{first}@{obs[0]['y']},{second}@{obs[1]['y']}"
 
-    def lane_beside_clear(png, lane: int) -> bool:
+    def lane_beside_clear(png, lane: int, im=None) -> bool:
         """Is the lane free beside the runner right now (no train/full barrier at his y)?"""
-        im = Image.open(io.BytesIO(png)).convert("RGB")
+        if im is None:
+            im = Image.open(io.BytesIO(png)).convert("RGB")
         px = im.load()
         x0, x1 = lane_bounds(lane, 760.0)
         dark = red = n = 0
@@ -616,6 +663,9 @@ def main() -> int:
         last_ocr = 0.0
         frames_n = 0
         first60_end = None
+        ocr_worker = OcrWorker(OCR.ocr_items)
+        last_ocr_at = 0.0
+        prev_grid = None
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
             png = cap()
@@ -624,28 +674,34 @@ def main() -> int:
             frames_n += 1
             if frames_n == 60 and first60_end is None:
                 first60_end = t_frame
-            if prev_png is not None and frame_distance(grey_grid(prev_png, 32), grey_grid(png, 32)) < 0.002:
-                frozen_since = frozen_since or t_frame
-            else:
-                frozen_since = None
-            prev_png = png
+            # one decode per frame; the pixel access object is shared by every read below
+            im = Image.open(io.BytesIO(png)).convert("RGB")
+            grid = im.convert("L").resize((32, 32)).tobytes()
+            if prev_grid is not None:
+                diff = sum(abs(a - b) for a, b in zip(prev_grid, grid)) / (len(grid) * 255.0)
+                if diff < 0.002:
+                    frozen_since = frozen_since or t_frame
+                else:
+                    frozen_since = None
+            prev_grid = grid
             ring.append((t_frame, png))
             if len(ring) > int(pb.get("capture_fps", 30)) * 2:
                 ring.pop(0)
             if (t_frame - score_since) < 1.0:          # seconds alive = while the score is advancing
                 alive_s += max(0.0, t_frame - prev_t)
             prev_t = t_frame
-            if not hud_saved:
-                items0 = OCR.ocr_items(png)
-                if hud_score(items0) is not None:
+            ocr_worker.submit(png)
+            items, ocr_at = ocr_worker.latest()
+            if not hud_saved and items:
+                if hud_score(items) is not None:
                     (frames_dir / f"{bb.run_id}_hud.png").write_bytes(png)
                     hud_saved = True
-                    print(f"  hud frame saved: {bb.run_id}_hud.png, read {hud_score(items0)} from "
-                          f"{[it['text'] for it in items0 if it['y'] < 0.2 * H]}", flush=True)
-            # score tracking, the tutorial gate rule and no-HUD (ad/menu) handling: on a 1 s clock
-            if t_frame - last_ocr >= 1.0:
-                last_ocr = t_frame
-                items = OCR.ocr_items(png)
+                    print(f"  hud frame saved: {bb.run_id}_hud.png, read {hud_score(items)} from "
+                          f"{[it['text'] for it in items if it['y'] < 0.2 * H]}", flush=True)
+            # score tracking, the tutorial gate rule and no-HUD (ad/menu) handling: from the OCR
+            # worker's latest result (never blocks the loop)
+            if items and ocr_at > last_ocr_at:
+                last_ocr_at = ocr_at
                 sc = hud_score(items)
                 if sc is None:
                     no_hud_since = no_hud_since or t_frame
@@ -699,11 +755,11 @@ def main() -> int:
                     frozen_since = None
                     score_since = time.time()
             if t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
-                pos = runner_pos(png)
+                pos = runner_pos(png, im=im)
                 if pos is not None:
                     runner_pos.last_x = pos[0]
                 lane = lane_of(pos)
-                lanes = read_lanes(png)
+                lanes = read_lanes(png, im=im)
                 scores = {ln: lane_score(lanes[ln]) for ln in (0, 1, 2)}
                 # debug frame every ~3 s
                 if not hasattr(read_lanes, "_last_dbg") or t_frame - read_lanes._last_dbg > 3.0:
@@ -719,7 +775,7 @@ def main() -> int:
                 better = None
                 if cur_score < 3:
                     for side, sl in (("left", lane - 1), ("right", lane + 1)):
-                        if 0 <= sl <= 2 and scores[sl][0] > cur_score and lane_beside_clear(png, sl):
+                        if 0 <= sl <= 2 and scores[sl][0] > cur_score and lane_beside_clear(png, sl, im=im):
                             if better is None or scores[sl][0] > scores[better[1]][0]:
                                 better = (side, sl)
                 if better is not None:
@@ -773,6 +829,7 @@ def main() -> int:
         keep = [f for f in ring if f[0] >= time.time() - 2.0]
         for i, (ts, png) in enumerate(keep):
             (frames_dir / f"{bb.run_id}_last2s_{i:02d}.png").write_bytes(png)
+        ocr_worker.stop()
         for o in obstacles:
             if o.get("outcome") == "unknown":
                 o["outcome"] = "hit" if end_reason != "time" else "open"
