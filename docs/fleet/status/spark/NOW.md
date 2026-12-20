@@ -1,6 +1,6 @@
-Time: 01:28
-Doing: S-19 creep click (health-bar pixel read + near-hero screen map) on match 9156261958 (hero at mid, lvl 5, creeps in view); S-21 unbind via console did not persist -> Settings UI next
-On screen: clock 12:18, Morphling lvl 5 at (-1043,-714) mid, 4 last hits, 0/5/0 K/D/A, items tango/circlet/branches/faerie fire/boots, gold 464
-Last result: worked: hero back at mid, 4 last hits, boots landed; failed: console `unbind p` / `bind p ""` did not change the key file (dotakeys_personal.lst unchanged); enemy health-bar red runs detected on a live frame (4 bars at x 1158-1235, y 149-241) but the world->screen pairing is not fitted yet
+Time: 01:29
+Doing: S-19/S-20 creep click + denies in the foreground; S-22 (study Franco's last 5 games) starting in the background; S-21 key unbinds via Settings
+On screen: match 9156261958 clock 13:00, Morphling lvl 5 at (-1353,-1004) mid, 6 creeps in reach, skill point stuck (owed 2, ability None)
+Last result: failed: skill stuck with ability None (checking); creep click not built yet
 Stuck: no
 Need: nothing
