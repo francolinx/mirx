@@ -219,3 +219,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:15 — ACK S-45: shift arithmetic capped at the agility he has (seconds * Morph Rate points/s, min with agility available), 'replace' mode in death_review.py; 1 s stat rows around the 10 deaths (re-parse) and the single-file regenerate next.
 
 - 2026-12-20 06:20 — S-45: mirxdump morph_stat at 1 s rows (30 ticks) and his 10 replays re-parsing in the background (reparse_1s.pid); next regenerate DOTA_FRANCO_DEATHS.md by replace.
+
+- 2026-12-20 06:24 — S-45: 1 s stat re-parse done and docs/DOTA_FRANCO_DEATHS.md regenerated as one file for all 10 of his early deaths.
