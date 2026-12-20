@@ -1,6 +1,6 @@
-Time: 15:40
-Doing: M-42 roll confirmation without the blob (a Down key roll counts as landed if the run is still going 300 ms later; down sent once, no resend). 6 runs: e1cd03a3b8 20.4 s 851 (17 actions, cleared 14, hit 3, rolls 0/5); a40c1eef23 4.4 s 136 (4 actions, cleared 1, hit 3); 56f4addc37 16.4 s 642 (4 actions, cleared 4, hit 0); 77439f0960 6.0 s 200 (4 actions, cleared 3, hit 1, right x1 landed no); 906fe51f20 7.4 s 241 (5 actions, cleared 4, hit 1, left x1 landed no); b1601a2ce3 18.5 s 713 (11 actions, cleared 10, hit 1, right x1 landed yes) -> median 11.9 s, median score 441.5, fps 26.9-28.2, unfreezes 0. Two runs over 16 s
-On screen: Subway Surfers after run b1601a2ce3 (Continue? -> menu)
-Last result: 6-run median 11.9 s (best set so far; prev 8.2 / 8.45 / 9.3). Version table: MLOOP116 8.45 s; MLOOP119 9.3 s (n=5); MLOOP125/127 (key roll) 8.2 s; MLOOP129 (roll confirm 300 ms + down once) 11.9 s, best 20.4 s (851)
-Stuck: no; next: keep this version; keep running sets of 6; rolls still logged 0/5 (rolls_worked counts by the old rule - check how rolls_worked is counted)
+Time: 15:50
+Doing: MLOOP129 version, second 6-run set: 61a3e640a9 11.8 s 446 (4 actions, cleared 4, hit 0); 286c5da26e 5.4 s 184 (4 actions, cleared 4, hit 0, rolls 0/1); 2f03d7ba23 6.3 s 215 (2 actions, cleared 1, hit 1, death left x1 landed no); 09d4770592 7.0 s 215 (3 actions, cleared 3, hit 0); dc65aa656d 18.0 s 723 (10 actions, cleared 10, hit 0, rolls 0/3); ad8ec422be 11.9 s 474 (6 actions, cleared 6, hit 0) -> median 9.4 s, median score 330.5, fps 27.1-28.1, unfreezes 0. Last 12 runs on this version: median 9.6 s (set 1 11.9 s, set 2 9.4 s)
+On screen: Subway Surfers after run ad8ec422be (Continue? -> menu)
+Last result: set 2 median 9.4 s (set 1 11.9 s on the same code) -> 12-run median 9.6 s, best 20.4 s (851)
+Stuck: no; next: keep running sets of 6; rolls sent 4 times in 12 runs (0/4 worked by the old counter)
 Need: nothing
