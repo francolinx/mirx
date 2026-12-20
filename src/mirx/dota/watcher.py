@@ -116,7 +116,8 @@ class Watcher:
         if enemy_mid is None and enemies and not any("lane" in r for r in enemies):
             # a real feed has no lane field: the enemy closest to the mid lane diagonal is taken as the mid
             enemy_mid = min(enemies, key=lambda r: (abs(_xy(r)[0] - _xy(r)[1]) if _xy(r) else 1e9))
-        if enemy_mid is not None and not enemy_mid.get("visible", True):
+        if (enemy_mid is not None and enemy_mid.get("alive", True)
+                and not enemy_mid.get("visible", True)):
             unseen_s = float(enemy_mid.get("last_seen_s") or 0.0)
             if unseen_s >= MISSING_S and self._ready("missing", clock):
                 alerts.append({"t": clock, "code": "missing", "place": place,

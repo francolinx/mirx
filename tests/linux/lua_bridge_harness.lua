@@ -303,7 +303,13 @@ near(UpdateDefendLaneDesires()[1], 1.0, "late callback ignored")
 -- the new request's callback applies
 now = 156.5
 fire_oldest(table_result("group", 6))
+local moves_before_group = #moves
 near(UpdateRoamDesire()[1], 1.0, "group applied after late-callback test")
+eq(#moves, moves_before_group + 1, "group issues a move order toward the first team member")
+near(UpdatePushLaneDesires()[1], 0.0, "group lowers push lane desire")
+near(UpdateFarmLaneDesires()[1], 0.0, "group lowers farm lane desire")
+near(UpdateDefendLaneDesires()[1], 0.0, "group lowers defend lane desire")
+near(UpdateRoshanDesire(), 0.0, "group lowers roshan desire")
 
 -- 7. Stale seq (older or equal) is dropped
 now = 160

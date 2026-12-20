@@ -346,3 +346,11 @@ def test_unseen_enemy_at_death_means_killer_is_not_known(tmp_path):
         assert "no enemy hero near" not in json.dumps(live.deaths[0])
     finally:
         live.stop()
+
+
+def test_watcher_does_not_call_a_dead_enemy_missing():
+    w = Watcher()
+    rows = _real_rows()
+    rows[0].update({"x": 0, "y": 0, "health": 500, "max_health": 520})
+    rows[2].update({"lane": "mid", "visible": False, "last_seen_s": 12.0, "alive": False})
+    assert w.on_table(100, rows, HERO, "radiant") == []

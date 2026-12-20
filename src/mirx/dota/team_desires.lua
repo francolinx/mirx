@@ -12,10 +12,28 @@
 
 local Mirx = require(GetScriptDirectory() .. "/strategy_bridge")
 
+local function safe(fn, default)
+	local ok, value = pcall(fn)
+	if ok and value ~= nil then return value end
+	return default
+end
+
+-- "group": every bot walks toward the first team member so the team actually gathers.
+-- The lane desires are lowered to 0 while group is active so the bots leave their lanes for it.
+local function group_move()
+	local bot = safe(function() return GetBot() end, nil)
+	local ally = safe(function() return GetTeamMember( 1 ) end, nil)
+	local loc = ally ~= nil and safe(function() return ally:GetLocation() end, nil) or nil
+	if bot ~= nil and loc ~= nil then
+		safe(function() bot:Action_MoveToLocation( loc ) end, nil)
+	end
+end
+
 ----------------------------------------------------------------------------------------------------
 
 function UpdatePushLaneDesires()
 	local intent = Mirx.Think()
+	if intent == "group" then return { 0.0, 0.0, 0.0 } end
 	if intent == "push_lane" then return { 1.0, 1.0, 1.0 } end
 	if intent == "retreat" then return { 0.0, 0.0, 0.0 } end
 	return { 0.0, 0.5, 1.0 }
@@ -25,6 +43,7 @@ end
 
 function UpdateDefendLaneDesires()
 	local intent = Mirx.Think()
+	if intent == "group" then return { 0.0, 0.0, 0.0 } end
 	if intent == "defend" then return { 1.0, 1.0, 1.0 } end
 	return { 0.1, 0.2, 0.3 }
 end
@@ -33,6 +52,7 @@ end
 
 function UpdateFarmLaneDesires()
 	local intent = Mirx.Think()
+	if intent == "group" then return { 0.0, 0.0, 0.0 } end
 	if intent == "farm" then return { 1.0, 1.0, 1.0 } end
 	if intent == "retreat" then return { 0.8, 0.8, 0.8 } end
 	return { 0.5, 0.6, 0.7 }
@@ -42,7 +62,10 @@ end
 
 function UpdateRoamDesire()
 	local intent = Mirx.Think()
-	if intent == "group" then return { 1.0, GetTeamMember( 1 ) } end
+	if intent == "group" then
+		group_move()
+		return { 1.0, GetTeamMember( 1 ) }
+	end
 	if intent == "retreat" then return { 0.0, GetTeamMember( 1 ) } end
 	return { 0.5, GetTeamMember( 1 ) }
 end
@@ -52,6 +75,6 @@ end
 function UpdateRoshanDesire()
 	local intent = Mirx.Think()
 	if intent == "attempt_objective" then return 1.0 end
-	if intent == "retreat" then return 0.0 end
+	if intent == "retreat" or intent == "group" then return 0.0 end
 	return 0.8
 end
