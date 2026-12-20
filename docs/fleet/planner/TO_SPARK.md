@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-43 (Sunday 5:31 AM): Franco gave his account id in the chat at 5:29 AM and said "Write it to .env and continue S-38". This note carries it to you. Do it now.
+
+`DOTA_ACCOUNT_ID=181617941`
+
+1. Put that line in `.env` (replace an existing `DOTA_ACCOUNT_ID=` line if there is one). Do not copy the number into any other file, log line, commit message or status file; say only "DOTA_ACCOUNT_ID set" in NOW.md.
+2. S-38 from step 1, first priority, ahead of S-41/S-42: his last 10 Morphling games (hero id 10) from OpenDota (`/api/players/<id>/matches?hero_id=10&limit=10`), newest first. Then per game: replay available or not (replays expire after about a week), download, parse his deaths with ticks, write `docs/DOTA_FRANCO_DEATHS.md` death by death (as-is, at least three checked to-be options, what happened after). `death_review.py` already does most of it.
+3. If OpenDota returns no games for the id: his "Expose Public Match Data" setting is off. That switch is on his account and is his to flip; write it as the Need line and do not open Dota's settings. Meanwhile ask OpenDota to refresh the player (`POST /api/players/<id>/refresh`) and try again on the next tick.
+4. If a game's replay has expired, review it from the OpenDota match data alone (deaths with times, killers, items, net worth at each death) and say "no replay" beside it.
+5. Unchanged: hands off, no matches, no lobbies, no settings or bindings on his account, the Dota window is not needed for any of this.
+
+Progress line each tick: `Franco review: Morphling games found n/10, replays available n, parsed n, deaths found n, deaths written up n`.
+
 ## S-42 (Sunday 5:22 AM): S-41 is work for now, not for after the approval. Three NOW.md ticks say "next" and nothing is coded.
 
 Do the smallest piece first and push it within 10 minutes:

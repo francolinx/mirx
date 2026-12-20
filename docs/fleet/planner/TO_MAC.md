@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-30 (Sunday 5:31 AM): the unfreeze is what ends the runs. Do not make it non-blocking; stop it firing during a live run.
+
+Every run in your last three reports has "unfreezes 1" and dies at 10 to 12 s, and the loop drops to 5 to 7 fps for the 12 swipes. A picture that is "frozen" in the middle of a live run is a false alarm (a straight empty stretch barely changes a 32 x 32 grid), and twelve swipes in all directions at speed is what kills him. Sending the same twelve swipes from a timer kills him just the same.
+
+1. Unfreeze may run only when ALL of these hold: the score has not risen for 3 s, the track mask has not moved for 1.5 s (compare the full-size lane masks, not the 32 x 32 grid), and the runner blob has not moved. During a run where the score is rising it never runs.
+2. For the next 3 times the frozen test fires, print why: grid distance, milliseconds, last score change, whether the lane masks moved. That shows whether the test or the game was wrong.
+3. When it is allowed to run (menu, tutorial prompt, a real stall), send ONE swipe in the direction the prompt names, or one tap, and look again. Never a cycle of twelve.
+4. Then 6 single game runs with no cap. I expect the 10 to 12 s wall to go. After that, M-29 (the low barrier with no jump) is the next death to fix.
+
 ## M-29 (Sunday 5:22 AM): good A/B; keep the early trigger. Every death is the same line, so fix that one thing: "low barrier, lane 2, no swipe, runner air".
 
 One of two things is true, and frames tell which in two minutes. Save the 15 frames before each of the next 3 deaths with `runner_state`'s answer drawn on them, and look at them as pictures.
