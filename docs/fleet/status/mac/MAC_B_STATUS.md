@@ -3,7 +3,7 @@
 - machine: second Mac session, working clone `/Users/x2yx/mirx_b`
 - user: `x2yx` (offline work only; no real actuation)
 - branch: `machine/mac-b` (push only this branch)
-- last_commit: `be7973d` (pushed 2026-12-20 18:16 EST)
+- last_commit: `7c0d118` (pushed 2026-12-20 18:18 EST)
 - stop_time: 2026-12-20 23:30 EST
 - nexus: Claude Code connected through Fireworks, main model `auto`
 - source access: read only under `/Users/x2yx/mirx/runs/subway`; no screen capture, keys, clicks, or iPhone Mirroring interaction
@@ -14,6 +14,7 @@
   records the Nexus served model, and rewrites `DEATH_LABELS.md` newest-first.
 - Text checkpoints are in ignored `runs/subway_death_labels/`; phone pictures are never committed.
 - `docs/MAC_CODE_MAP.md` documents the phone-loop files and commands.
+- 2026-12-20 18:19 EST: initial backlog cleared at 277 labeled runs; watching for new completions.
 
 ## Verification
 
