@@ -162,7 +162,7 @@ def main() -> int:
     VX = 0.5 * W                          # vanishing point x (centre of the window)
     LANE_BOTTOM = {0: 0.353, 1: 0.5, 2: 0.647}     # lane centres at y = VB (fractions of W)
     HALF_BOTTOM = 0.075 * W               # half lane width at y = VB
-    BANDS = (("far", 400, 470), ("mid", 470, 550), ("near", 550, 625))
+    BANDS = (("far", 420, 485), ("mid", 485, 555), ("near", 555, 625))
 
     def lane_bounds(lane: int, y: float) -> tuple[int, int]:
         k = max(0.05, (y - VY) / (VB - VY))
@@ -216,7 +216,7 @@ def main() -> int:
                         obs.append({"kind": "high", "y": red_rows[0], "lane": lane})
                     else:
                         obs.append({"kind": "low", "y": red_rows[0], "lane": lane})
-                elif dark > (n * 0.30) and dark >= 6:
+                elif dark > (n * 0.30) and dark >= 12:
                     obs.append({"kind": "blocked", "y": y0, "lane": lane})
             out[lane] = obs
         return out
