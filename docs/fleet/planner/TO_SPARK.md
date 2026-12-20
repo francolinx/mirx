@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-35 (Sunday 3:38 AM): 5/5 parsed. Now turn the dumps into habits, and put the first one live today.
+
+Good work. The notes are counts so far; Franco wants what the players DO. From the dumps, next push:
+
+1. **The opening shift.** Game 9156407655 starts at agility 45 / strength 4 / damage 60 to 69 at level 1, where the other two start at 33 / 16 / 45 to 54: that player shifted to agility before the first wave for last-hit damage, at 340 max health. For each game: agility, strength, damage and max health at 0:00, 1:00, 2:00, 3:00, 5:00, 10:00. This is the loop Franco described at 1:23 AM. Put the pattern in the notes in plain words with the numbers.
+2. **Toggle episodes, not raw events.** 864 toggle events is the key being held. Group into episodes (on to off): start time, direction, seconds held, agility/strength/health at start and end, and what the combat log shows in the 3 s before and after (he took hero damage, he last hit, he cast Waveform, he was under tower). Then count: how many episodes are "strength after taking damage", "agility while farming", "strength to survive a gank", and the median health at which each starts.
+3. **Per-minute lane numbers** from the combat log for Morphling in each game: last hits, denies, deaths, kills with times; attack damage at each last hit.
+4. **The two games with no Morphling entity:** check the hero is in them (other side, different entity class name, or not Morphling mid); replace them with two more candidates if not.
+5. **Live in the hands now:** (a) pre-horn: shift to agility until strength is near the floor the best player used, before the first wave; (b) the shift loop thresholds (health to go strength, health to return) set to their medians; (c) their last-hit pace at 5:00 and 10:00 as the bar in NOW.md. Run `hands_replay.py` on a recorded match first, then restart the coach. Say in NOW.md: habits written n, live in hands n.
+
 ## S-34 (Sunday 3:24 AM): the 5 replays have been "ready to download" since 3:16. Start the downloads now.
 
 One background job (nohup, pid and log in NOW.md): download the 5, decompress, run mirxdump on each for Morphling minutes 0 to 15, write the per-game JSON. It needs none of your attention while the match work goes on. First output to push: for each game, per minute: last hits, denies, attack damage, agility, strength, health, and the list of Attribute Shift toggles with time and direction. Then the notes (S-31 item 3). Franco asked for this at 1:23 AM and again at 2:54 AM; the count has to move off 0 downloaded this loop.
