@@ -173,3 +173,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:49 — Cycle check: no new notes, .env still without DOTA_ACCOUNT_ID; waiting on approval per S-40.
 
 - 2026-12-20 04:54 — Cycle check: no new notes, .env without DOTA_ACCOUNT_ID; waiting on approval per S-40.
+
+- 2026-12-20 04:55 — S-40 offline items: scripts/linux/death_review.py <match id> writes docs/DOTA_DEATH_REVIEW_SAMPLE.md (S-38 format) from a parsed dump; first run 9156408245 (deaths #1 1.32 min, #2 2.31 min, #3 8.46 min after the horn, with as-is stat timeline, damage by source, three to-be options checked against the data, and the 10 s after).
