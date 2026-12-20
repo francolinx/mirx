@@ -205,3 +205,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 05:46 — S-43: all 10 of his replays parsed; docs/DOTA_FRANCO_DEATHS.md lists 10 Morphling deaths across the 10 games (seconds after the horn, tick, killer).
 
 - 2026-12-20 05:55 — death_review.py shadowing bug fixed; detailed as-is/to-be review for 9146476397 appended to docs/DOTA_FRANCO_DEATHS.md.
+
+- 2026-12-20 06:00 — death_review.py append run on all his games with deaths in the first 15 min; docs/DOTA_FRANCO_DEATHS.md now has the detailed as-is/to-be review for each.
