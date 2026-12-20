@@ -65,7 +65,12 @@ This is the one list of what he asked for, where each thing stands, what is bein
 | 1b3c7a8974, f7b269e6bf | nothing (inspector in frame at the start) | none |
 | keys_a8a44f6a03 | Left key: one lane in about 0.2 s, into a parked train | the key works |
 
-Still to read: death_be7cf31a71, death_b53614540b, death_06ffa0ac40, death_0d6102af85. Still open: Up and Down key sheets.
+| keys_ae48bbd684_Up_30 | Up key: in the air from 215 to about 500 ms, run goes on | the key works |
+| c4b4c9f74c | roll-under barrier in the centre (chevrons down), trains further on in both side lanes; the loop went right into the train lane and then sent down at a red train | no side move; DOWN between -1600 and -1300 ms |
+
+Not read (older loop, tiles only): death_be7cf31a71, death_b53614540b, death_06ffa0ac40, death_0d6102af85. Still open: the Down key on a clean stretch.
+
+Policy since M-36 (7:00 AM): barriers are jumped or rolled in his own lane, by the direction of the chevrons (down = roll, up = jump); sideways only for a train, by key, into a lane free beside him and ahead; a red gift-box train is a train.
 
 ## 5. Spark: Dota death review
 
@@ -87,7 +92,7 @@ The strip is the small always-on-top pill with the microphone and stop buttons, 
 | # | Item | Done when | Status |
 | --- | --- | --- | --- |
 | L1 | Mute / unmute bench: 50 real clicks on the microphone and 50 presses of Ctrl+Alt+M, each must toggle exactly once; time from input to the strip changing, and from unmute to the microphone delivering sound | 100 of 100, no double toggles, numbers in the doc | not started |
-| L2 | Muted display: one word and the icon, small; the hint (Ctrl+Alt+M) only for 3 s after a change | screenshot checked | not started |
+| L2 | Muted display: one word and the icon, small; the hint (Ctrl+Alt+M) only for 3 s after a change. A close button on the strip (asked at 6:55 AM: "there's no close button") | screenshot checked; a click on close ends the strip | not started |
 | L3 | Glass look: translucent, blurred behind if Windows allows it, rounded, thin light edge | screenshots on a light and a dark background | not started |
 | L4 | Say it back: every step shown in plain words ("Opening Notepad", "Typing hello from Mirx", "Done") | a task and a picture run with every step shown | not started |
 | L5 | Point at things: a note with a pointer and a ring on the control or the part being worked on | screenshots from a Notepad task and a picture | not started |
@@ -137,3 +142,6 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 - 6:44 AM: three pre-sleep asks sent to Franco (Spark go-ahead, phone stays put, laptop stays on).
 - 6:47 AM: S-47 to the Spark (the death video). 6:51 AM: S-48 (the review's clocks are still wrong: check fails 10 of 10) and M-35 to the Mac (decision replay test, cap and coins are not obstacles, act at y 470, sideways by key first).
 - 6:52 AM: this file started. Mac at 6:46: keys for left and right in, ground-based free-lane check in, offline reader test 10/10, 10/10, 10/10, 9/9; last 6 runs median 4.6 s; the phone was on an App Store page opened by an ad and is being brought back. Spark at 6:43: "S-46 done", holding.
+
+- 6:55 AM: Franco: going to sleep; add a close button to the strip; checks every 5 to 10 minutes are fine. Confirmed to him.
+- 6:59 AM: read 3 Mac sheets. Up key jumps (in the air 215 to 500 ms, run goes on). Run c4b4c9f74c (4.7 s, first with the shared decide()): went right into a train lane, then sent down at a red train. M-36 sent: barriers handled in lane by chevron direction, sideways only for trains, red gift-box cars are trains, reasons printed on the sheets. Mac replay test 2 of 6 PASS (four old cases have no usable frames). Spark: ACK S-47 at 6:49 and S-48 at 6:53, alignment fix not coded yet, no clip yet.

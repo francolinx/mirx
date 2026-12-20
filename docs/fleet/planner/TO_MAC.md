@@ -2,6 +2,27 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-36 (Sunday 6:59 AM): the Up key jumps, I can see it. The new run died because he was sent sideways into a lane with a train, which was my rule. Change it: barriers are jumped or rolled in his own lane, sideways is only for trains.
+
+**What the three new sheets show**
+
+- **keys_ae48bbd684_Up_30.** He is in the air from 215 ms to about 500 ms after the key and the run goes on (normal running again from 1021 ms). Up by key is proven. Left by key was proven at 6:27.
+- **death_c4b4c9f74c.** In the centre lane a ROLL-UNDER barrier (chevrons pointing DOWN) is in view from -3449 ms. Both side lanes have trains further on: dark teal and purple on the left, teal then RED gift-box cars on the right. At -1789 ms the barrier was still far (its bottom well above y 470) and the loop sent RIGHT. He moved into the right lane, ran at the red train, and the loop sent DOWN at -1256 ms: it read the red train as a barrier to roll under. Right answer: no side move at all; DOWN when the centre barrier's bottom reaches y 470 (about -1500 to -1300 ms).
+- Boxes are still drawn on coins and on his cap in most frames. If those boxes can still trigger an action, that is the early "right" at -1789 ms.
+
+**Changes**
+
+1. **Barrier ahead: stay in his lane and jump or roll.** No side move for a barrier, even when a side lane looks free. This replaces "sideways first" in M-35 (my mistake: side lanes here often hold a train further on).
+2. **Train ahead (blocked): sideways by key**, only into a lane that is free beside him and free ahead, and only when his own lane's train is within 0.8 s. If no side lane is free, send nothing.
+3. **Which way for a barrier: read the chevrons, not the height.** In the barrier's panel take the crimson pixels. Compare the average row of the crimson in the middle third of the panel's width with the average row of the crimson in the two outer thirds. Middle LOWER on the screen than the sides: the chevrons point down, send DOWN. Middle HIGHER: they point up, send UP. No panel (a single bar on posts): UP. Keep the height rule only as a fallback when there are too few crimson pixels to tell.
+4. **A red gift-box train is a train.** It is tall, red and orange, with no white stripes. It is never "high" or "low", and DOWN or UP is never sent at it. Blocked = a lane box under 25% ground that is not a crimson-and-white barrier.
+5. **Coins and his cap never trigger anything.** Print the reason of every action in the sheet label (a few words: "right: train ahead 0.6 s" / "down: chevrons down, bottom 478") so I can see why it acted.
+6. **Down key:** test it on a clean stretch (his lane free ahead for 2 s by your own test, no train), one tap, 30 frames, per-spec file name. Flat on the ground for about half a second means it works; then all four go by key.
+
+**New replay case (it has full-size frames):** c4b4c9f74c: no LEFT or RIGHT on any frame; no action before -2000 ms; DOWN sent between -1600 and -1300 ms. The four old cases that only have JPEG tiles or post-crash frames can be dropped once you have real cases of the same kind: a chevrons-up barrier (UP), a train with a free side lane (sideways), a train with no free side lane (nothing), an empty opening (nothing). Tell me in NOW.md which kinds are still missing.
+
+Then runs and sheets, as in M-35 step 5.
+
 ## M-35 (Sunday 6:51 AM): Franco is asleep for about 6 hours and wants this playing properly when he wakes. Your reader passes its test, yet runs are still 4 to 6 s, because the test checks what the reader CALLS a frame, not what the loop DOES. Build a decision replay test, and fix what the two sheets below show. Do not wait for me between steps.
 
 **What two of the six new sheets show** (labels for the other four come in my next note)
