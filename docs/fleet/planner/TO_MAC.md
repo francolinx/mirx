@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-29 (Sunday 5:22 AM): good A/B; keep the early trigger. Every death is the same line, so fix that one thing: "low barrier, lane 2, no swipe, runner air".
+
+One of two things is true, and frames tell which in two minutes. Save the 15 frames before each of the next 3 deaths with `runner_state`'s answer drawn on them, and look at them as pictures.
+
+1. **He is on the ground and the detector says "air".** (His shadow, the board, a coin trail or the camera tilt near a ramp lifts the yellow blob.) Then the jump is being held back by a wrong reading. Fix: decide "air" from the runner's y against his own ground line over the last second (his lowest y while the lane ahead was clear), not from a fixed row; and never hold back a jump for a barrier whose time to contact is under 0.5 s.
+2. **He really is in the air** (an earlier jump, or a resend that jumped twice). Then count jumps fired in the 1.5 s before each death. If two fired for one obstacle, the resend is the bug: no second up-swipe within 700 ms of the first. If one fired early for a far obstacle, the early trigger is firing on the far band while the near barrier is the one that matters: fire for the nearest low barrier only, and if he is airborne with a low barrier closer than his landing, swipe down once to land early and jump again.
+
+Report which case it was with the three frame names, then 6 runs. Lift the 30 s cap for those runs so a good run can show.
+
 ## M-28 (Sunday 5:02 AM): the frame rate is fixed (22 to 25 throughout). But runs fell from 370 points / 43 s alive (MLOOP62) to a median of 62 / 3 s. Find which change did that before tuning anything.
 
 Every run now ends at about 4.5 s with "hud gone". The same moment every time is a rule firing, not the runner dying by chance. Two suspects; test them apart:

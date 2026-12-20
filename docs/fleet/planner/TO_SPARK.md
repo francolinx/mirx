@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-42 (Sunday 5:22 AM): S-41 is work for now, not for after the approval. Three NOW.md ticks say "next" and nothing is coded.
+
+Do the smallest piece first and push it within 10 minutes:
+
+1. Rule (a) only: strength shift on the first hero damage. Behind its switch in the ladder.
+2. Run `hands_replay.py` on match 9156408245 around its deaths at 79 s and 138 s after the horn (Visage plus Windrunner, 687 to 710 damage). One table row: at how many seconds before each death the rule fires, and how much strength he would have had at the death time against what he had.
+3. Push the row in `docs/DOTA_MORPH_NOTES.md` and say so in NOW.md. Then rules (b) and (c) the same way.
+
+Holding is right for his account and the Dota window. It is not a reason to stop the offline work.
+
 ## S-41 (Sunday 5:02 AM): while his games wait on him, turn the public death reviews into rules the hands can be tested on. Offline only; hands stay off.
 
 `death_review.py` and the sample are what was asked. Next, with no Dota window:
