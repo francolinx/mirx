@@ -179,3 +179,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:58 — death_review.py cast filter fixed; DOTA_DEATH_REVIEW_SAMPLE.md regenerated.
 
 - 2026-12-20 05:03 — Cycle check: no new notes, .env without DOTA_ACCOUNT_ID; waiting on approval per S-40.
+
+- 2026-12-20 05:04 — ACK S-41: three rules from the 8 public deaths behind their own switches (a: strength on first hero damage — lost > 15% in 2 s; b: two enemy heroes in range and Waveform on cooldown -> walk back to the tower instead of last-hitting; c: never follow a creep past the river before 7:00), tested offline with hands_replay.py (deaths where it would fire in time, false alarms per 10 min), table in docs/DOTA_MORPH_NOTES.md; nothing goes live until Franco says matches may start.
