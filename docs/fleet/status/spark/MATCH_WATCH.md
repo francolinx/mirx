@@ -211,3 +211,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:01 — ACK S-44: the death-review template has wrong numbers (mana from the wrong row, Waveform assumed level 1, cut-off names, uncomputed shift) and a one-row as-is; rewrite death_review.py: 5 s rows for the 60 s before each death (hp/max, mana, strength, agility, casts, toggles, damage by source), to-be options with arithmetic (shift gain in hp vs damage taken, strength floor vs last-3-s burst, Waveform cooldown/mana at his real level from docs/DOTA_MORPH_ABILITIES.md), at least four per death, then run on all 10 deaths.
 
 - 2026-12-20 06:06 — S-44 partial: death_review.py numbers fixed and the 9146476397 sample regenerated (cecf3b9).
+
+- 2026-12-20 06:10 — S-44 done: death_review.py rewritten (5 s as-is rows; four computed to-be options) and docs/DOTA_FRANCO_DEATHS.md regenerated for all 10 of his early deaths.
