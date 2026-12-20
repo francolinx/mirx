@@ -824,6 +824,7 @@ def main() -> int:
         recent_frames: list[tuple[float, object, object, str]] = []
         jump_times: list[float] = []
         last_up_time = -10.0
+        last_down_t = -10.0
         lane_count = 1                                  # M-32 D1: lane by counting confirmed side moves
         dec_hist: dict = {}                             # M-35 decide() history (per run)
         side_state: dict = {}                           # M-49: last_side_t / last_side_dir / stumble_until
@@ -1134,7 +1135,7 @@ def main() -> int:
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": None,
                                "lane": lane, "ttc": None}
                     obstacles.append(pending)
-                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos if pos is not None else last_pos,
                                      "why": f"decide: {why_dec}", "y_swipe": None, "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="decide side", verdict="allow", rule=f"lane {lane} -> {sl} ({action}): {why_dec}")
@@ -1150,11 +1151,29 @@ def main() -> int:
                         last_up_time = time.time()
                         jump_times.append(last_up_time)
                     acts += 1
+                    # M-50: log the barrier distance, ttc and his state at the moment of the key
+                    try:
+                        _ttc = SD.time_to_contact(dec_hist.get(lane, []), t_frame - t_start, oy) if oy is not None else None
+                        if in_air:
+                            _st = "air"
+                        elif (time.time() - last_down_t) < 0.6:
+                            _st = "rolling"
+                        elif (t_frame - float(side_state.get("last_side_t", -1e9))) < 0.25:
+                            _st = "mid-lane"
+                        else:
+                            _st = "running"
+                        bb.write("look", want="jump_log", how="local_text", found=True,
+                                 note=f"{action} bottom={oy} ttc={None if _ttc is None else round(_ttc, 2)} state={_st} lane={lane}")
+                    except Exception:  # noqa: BLE001
+                        _ttc = None
+                        _st = "?"
+                    if action == "down":
+                        last_down_t = time.time()
                     pending = {"kind": kind, "action": action, "tries": 1, "landed": False,
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": oy,
-                               "lane": lane, "ttc": None}
+                               "lane": lane, "ttc": None if _ttc is None else round(_ttc, 2), "state": _st}
                     obstacles.append(pending)
-                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos,
+                    pending_swipe = {"direction": action, "tries": 1, "sent_at": time.time(), "before": pos if pos is not None else last_pos,
                                      "why": f"decide: {why_dec}", "y_swipe": oy, "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="decide jump/roll", verdict="allow", rule=f"lane {lane}: {why_dec}")
@@ -1234,8 +1253,16 @@ def main() -> int:
                  alive_s=round(alive_s, 1), score_per_s=round(rate, 1), clean=clean, acts=acts,
                  fps=round(fps, 1), fps_first60=round(fps_first, 1), fps_after=round(fps_after, 1), tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
                  unfreezes=unfreezes, obstacles=obstacles, end_reason=end_reason)
-        bb.finish(True, f"score {end_score}")
         print(f"  side stats: keys {side_keys}, needed {side_needed}, unneeded {side_keys - side_needed}, bumps {side_bumps}", flush=True)
+        for _o in obstacles:
+            if _o.get("action") in ("up", "down"):
+                _ln = f"  jump row: {_o.get('action')} bottom={_o.get('y_swipe')} ttc={_o.get('ttc')} state={_o.get('state')} outcome={_o.get('outcome')}"
+                print(_ln, flush=True)
+                try:
+                    bb.write("look", want="jump_outcome", how="local_text", found=True, note=_ln.strip())
+                except Exception:  # noqa: BLE001
+                    pass
+        bb.finish(True, f"score {end_score}")
         print(f"run {run_no}: score {end_score}, total {score_total}, best {best_score}, resets {resets}, "
               f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps ({fps_first:.1f} first 60, {fps_after:.1f} after)"
               f"{'' if clean else ' NOT CLEAN'}, {acts} actions, cleared {cleared}, hit {hit}, "

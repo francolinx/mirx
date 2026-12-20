@@ -271,3 +271,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 17:37 M-49 set 2: 5.7, 8.8, 4.7, 8.3, 7.2, 6.3 s -> median 6.75 s (12-run median 7.8 s); side keys 12, needed 12, unneeded 0, bumps 1 (892c98ac65 free lane 47% x unknown).
 - 17:44 M-49 set 3: 9.3, 6.0, 5.7, 4.9, 15.6, 4.8 s -> median 5.85 s (18-run median 7.25 s); 17 side keys, 17 needed, 0 unneeded, 0 bumps.
 - 17:51 M-49 set 4: 7.4, 5.6, 8.9, 12.5, 24.7, 6.7 s -> median 8.15 s (24-run median 7.6 s); 18 side keys, 18 needed, 0 unneeded, 0 bumps. Best run 528e4c5078 24.7 s 1153; best_run.mp4 30.7 s.
+- 17:59 ACK M-50: jump/roll logging (bottom, ttc, state, outcome) + confirm fix; set of 6 median 12.45 s (12.1, 21.6, 8.2, 14.3, 12.8, 6.0) -> KEEP; 25 side keys 0 unneeded 0 bumps. Jump table (15 rows): ttc <0.3 s 4/2 cleared/hit; 0.3-0.5 2/1; None 6/1; running 8/1; air 2/0; rolling 1/2.
