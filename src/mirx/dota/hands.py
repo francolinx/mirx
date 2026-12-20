@@ -678,6 +678,14 @@ class Hands:
                         self.lane_state["last_fountain_clock"] = clock
                         return actions + [{"kind": "walk", "wx": fx, "wy": fy}]
                     return actions
+                # far from mid (camp or side of the map): walk back to mid, never camp from afar
+                if _dist(hx, hy, 0.0, 0.0) > 2500:
+                    if (enemy_dmin is None or enemy_dmin > 1200) and hp_frac > 0.50:
+                        lastw = self.lane_state.get("last_midwalk_clock")
+                        if lastw is None or clock - lastw >= 8.0:
+                            self.lane_state["last_midwalk_clock"] = clock
+                            return actions + [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
+                    return actions
                 if hp_frac > 0.60 and (enemy_dmin is None or enemy_dmin > 1500) and not under_tower:
                     camps = JUNGLE_CAMPS.get(self.side, JUNGLE_CAMPS["radiant"])
                     camp = min(camps, key=lambda c: _dist(hx, hy, c[0], c[1]))
