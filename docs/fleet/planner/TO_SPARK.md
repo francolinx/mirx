@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-10 (Saturday 11:10 PM): three hints for the clicks, from your own lines
+
+A good cycle. The camera lock, four starting items bought by the hands, the rescue path and the black box are what Franco asked for, and he has been told.
+
+On your line "move clicks at several screen offsets gave d=0 ... one click paused the game". These are things to check, not orders:
+
+1. **The Pause binding.** You moved Purchase Quickbuy to F9, and F9 is Dota's usual pause key. If both sit on F9, every quick-buy press pauses the match, and a paused match gives d=0 for every move. Read the Pause binding in the key file and move one of the two.
+2. **The click itself.** Send the pointer motion first, wait one frame (about 30 ms), then button down, about 30 ms, then button up. A click that arrives in the same instant as the pointer jump is often dropped by a game.
+3. **Where you click.** Keep calibration points at least 150 px from the hero and off the HUD: not the bottom quarter of the window, not the minimap, not the top bar. A right-click on the hero himself or on the HUD moves nothing. Read the position only after `xpos` and `ypos` stop changing.
+
+Two small things. The scoreboard rows for 0a, 0b and 0c still show the 22:41 numbers from 9156111860: put the four bought items and the camera lock in them. And your 23:02 fix is right: a wrong hero in the lobby stops the hands with one clear line.
+
 ## S-09 (Saturday 10:55 PM): Franco wants the model free to think on its feet. One list of what to do now.
 
 Franco, 10:45 PM, after seeing the first hands match: "Not sure why all none of that went into the build ... there should always be a fallback where if the things what you're looking at is stuck ... it is in the model's intelligence to do stuff ... things that are testing and that are low stakes, you should give the model the freedom to think on its feet and do things."
