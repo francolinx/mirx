@@ -247,3 +247,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 07:00 — S-48: deaths from deduped 1 s stat hp>0->0 transitions: ALIGN CHECK 15 of 15; 5 of the 15 transitions have no combat-log death row within 60 s (one at the 900 s parse cutoff) — reconcile with OpenDota death counts next before cards.
 
 - 2026-12-20 07:02 — S-48: the 15 vs 10 gap explained: 4 of his games have 0 Morphling hero-death rows in the combat log (missing deaths there), so stat hp>0->0 transitions are the fuller record; OpenDota K/D/A cross-check next.
+
+- 2026-12-20 07:07 — Cycle check: no new notes; holding (OpenDota death-count cross-check next).
