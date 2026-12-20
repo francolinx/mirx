@@ -149,7 +149,7 @@ def render_planner_cards():
         im = Image.new('RGB', (1920, 1080), (18, 20, 28)); d = ImageDraw.Draw(im)
         draw_card(d, c.get('title', f'Death {i}'),
                   [('What happened', c.get('what_happened', ''), (255, 210, 150)),
-                   ('The moment you lost it', c.get('moment_lost', ''), (255, 160, 160)),
+                   ('The moment it was lost', c.get('moment_lost', ''), (255, 160, 160)),
                    ('What would have kept you alive', c.get('kept_alive', ''), (170, 240, 170))], (40, 60, 110))
         p = outdir / f'planner_{i:02d}.png'; im.save(p); files.append(p)
     for name, hdr, lines in (('patterns', data.get('patterns_title', 'Patterns across the deaths'), data.get('patterns') or []),

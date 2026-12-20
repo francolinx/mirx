@@ -329,3 +329,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 09:20 — Cycle check: no death_cards.json yet; renderer ready.
 
 - 2026-12-20 09:30 — S-47 clips approved by Franco (Dota window forward, Watch tab replay playback, screen recording; replay playback only). Planner death_cards.json (8 deaths) rendered at 1920x1080 -> runs/dota/review/franco_deaths_planner.mp4. Watch tab opened; Replays sub-tab click not yet switching.
+
+- 2026-12-20 09:32 — ACK S-60: planner death_cards.json rendered word for word with headings 'What happened' / 'The moment it was lost' / 'What would have kept you alive' -> runs/dota/review/franco_deaths_planner.mp4.
