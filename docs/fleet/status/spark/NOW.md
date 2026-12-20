@@ -1,7 +1,7 @@
-Time: 04:58
-Doing: S-40 offline: death_review.py cast filter fixed (Morphling's own casts now listed) and the sample regenerated for 9156408245; his games wait on approval; hands off
+Time: 05:03
+Doing: S-40 offline state held: 5/5 public replays parsed, corrected bars 22/37 in playbook, death_review.py + DOTA_DEATH_REVIEW_SAMPLE.md, abilities doc, kill rule on ability numbers; his 10 games wait on approval (not retried); hands off, no matches
 On screen: Dota window left alone
-Last result: worked: casts listed; nothing new in notes/env
+Last result: nothing new this tick (.env without DOTA_ACCOUNT_ID at 05:03)
 Stuck: no
 Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: waiting on his approval / DOTA_ACCOUNT_ID
 Need: DOTA_ACCOUNT_ID in .env or approval of the account-id call / Dota window activation (per S-40, not retried)
