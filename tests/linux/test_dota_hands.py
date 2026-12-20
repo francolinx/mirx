@@ -174,3 +174,26 @@ def test_another_hero_gets_no_skill_or_buy_actions():
     assert h.step(post, None) == []
     post["hero"]["name"] = "npc_dota_hero_morphling"
     assert any(a["kind"] == "buy" for a in h.step(post, None))
+
+
+def test_a_consumable_that_lands_is_not_bought_again_when_used(monkeypatch):
+    import time as _t
+    clock = [1000.0]
+    monkeypatch.setattr(_t, "time", lambda: clock[0])
+    parts = [{"item": "item_faerie_fire", "name": "Faerie Fire", "cost": 65}]
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=BIND, skill_order=[], build_parts=parts)
+    assert [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]
+    clock[0] += 4
+    assert not [a for a in h.step(_post(gold=600, items=["item_faerie_fire"]), None) if a["kind"] == "buy"]
+    clock[0] += 10
+    # used up: gone from items, but it landed once, so it is not bought again this match
+    assert not [a for a in h.step(_post(gold=900, items=[]), None) if a["kind"] == "buy"]
+
+
+def test_lane_walks_to_mid_when_no_creeps_are_in_reach():
+    st = {}
+    feed = _feed(100, hx=5000, hy=-4000, creeps=[])
+    assert H.lane_actions(_post(), feed, "radiant", st) == [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
+    assert H.lane_actions(_post(), _feed(104, hx=5000, hy=-4000, creeps=[]), "radiant", st) == []
+    assert H.lane_actions(_post(), _feed(109, hx=5000, hy=-4000, creeps=[]), "radiant", st) == [
+        {"kind": "walk", "wx": 0.0, "wy": 0.0}]

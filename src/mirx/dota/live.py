@@ -215,6 +215,11 @@ class LiveMatch:
         self._last_hero_xy: tuple[float, float] | None = None
         self._still_since: float | None = None
         self.watchdog: dict | None = None
+        # S-13 stuck rule: three repeats of the same action with no movement -> fast path stops,
+        # the model gets the trace and a picture and says what to try instead
+        self._repeat: dict = {"sig": None, "n": 0, "pos": None}
+        self._repeat_pause_until = 0.0
+        self.repeats: list[dict] = []
         self._hands_q: "queue.Queue[tuple]" = queue.Queue(maxsize=1)
         self._hands_actions: list[dict] = []
         self._hands_pending: list[dict] = []
@@ -446,8 +451,29 @@ class LiveMatch:
         self._watchdog_step(post, hero_alive)
         if self.hands.stuck is not None and self.router is not None and self.hands_sender is not None:
             self._run_rescue(post)
+        if time.time() < self._repeat_pause_until:
+            return
         actions = self.hands.step(post, feed)
         if not actions:
+            return
+        a0 = actions[0]
+        sig = f"{a0.get('kind')}:{a0.get('item') or a0.get('ability') or (round(float(a0.get('wx', 0)) / 300), round(float(a0.get('wy', 0)) / 300))}"
+        h = post.get("hero") or {}
+        pos = (h.get("xpos"), h.get("ypos"))
+        rep = self._repeat
+        if rep["sig"] == sig and rep["pos"] is not None and pos[0] is not None and pos[1] is not None \
+                and ((pos[0] - rep["pos"][0]) ** 2 + (pos[1] - rep["pos"][1]) ** 2) ** 0.5 < 100:
+            rep["n"] += 1
+        else:
+            rep.update({"sig": sig, "n": 1, "pos": pos})
+        if rep["n"] >= 3:
+            rep["n"] = 0
+            self._repeat_pause_until = time.time() + 30.0
+            self.repeats.append({"sig": sig, "at": round(time.time(), 1), "clock": (post.get("map") or {}).get("clock_time")})
+            if self.box is not None:
+                self.box.line("gate", action="repeat", verdict="refuse",
+                              rule=f"same action {sig} three times with no movement")
+            self._diagnose(post, sig)
             return
         for a in actions:
             rec = {"kind": a.get("kind"), "trigger_clock": ((post.get("map") or {}).get("clock_time")),
@@ -580,6 +606,38 @@ class LiveMatch:
                 self.box.line("gate", action="watchdog", verdict="refuse", rule="hero has not moved for 60 s")
             if self.hands.mode == "full" and self.hands.stuck is None:
                 self.hands.stuck = {"kind": "move", "x": hx, "y": hy}
+
+    def _diagnose(self, post: dict, sig: str) -> None:
+        """S-13: the model sees the trace and a picture and says what is going wrong."""
+        if self.router is None or self.hands_capture is None:
+            return
+        try:
+            import base64
+            from .rescue import RESCUE_SYSTEM
+            png = self.hands_capture()
+            b64 = base64.b64encode(png).decode()
+            trace = self._hands_actions[-5:]
+            prompt = (f"The fast path repeated the same action {sig} three times with no change. "
+                      f"State: clock {((post.get('map') or {}).get('clock_time'))}, hero "
+                      f"{(post.get('hero') or {}).get('xpos')},{(post.get('hero') or {}).get('ypos')}, mode {self.hands.mode}. "
+                      f"Last actions: {json.dumps(trace, default=str)[:1500]}. Say what is going wrong and "
+                      "what to try instead (one or two sentences), or give one action.")
+            res = self.router.call(
+                "decide",
+                [{"role": "system", "content": RESCUE_SYSTEM},
+                 {"role": "user", "content": [{"type": "text", "text": prompt},
+                                              {"type": "image_url",
+                                               "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
+                task_id="dota-rescue", label="rescue-diagnose", max_tokens=300, reasoning_effort="low",
+                deadline_s=15)
+            if self.box is not None:
+                self.box.line("model", purpose="repeat-diagnose", requested_model="auto",
+                              served_model=getattr(res, "served_model", None), outcome="ok")
+                self.box.line("result", ok=True, reason="repeat diagnose", goal=f"repeat {sig}",
+                              text=(res.text or "")[:500])
+        except Exception as exc:  # noqa: BLE001
+            if self.box is not None:
+                self.box.line("error", where="repeat.diagnose", text=f"{type(exc).__name__}: {exc}")
 
     def _run_rescue(self, post: dict) -> None:
         """The fast path is stuck: the model looks at the Dota window and works it out (bounded)."""

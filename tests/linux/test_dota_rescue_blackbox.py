@@ -160,3 +160,28 @@ def test_world_actions_become_minimap_clicks_and_the_watchdog_fires(tmp_path):
     live._watchdog_step(post, True)
     assert live.watchdog and "has not moved for 60 s" in live.watchdog["text"]
     assert live.hands_status()["watchdog"] == live.watchdog
+
+
+def test_three_same_actions_with_no_movement_stop_the_fast_path(tmp_path):
+    import json as _json
+    cal = tmp_path / "cal.json"
+    cal.write_text(_json.dumps({"1600x900": {"minimap": {"ax": 0.0137, "bx": 112.0, "ay": -0.0137, "by": 112.0}}}))
+    sent = []
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    live = LiveMatch(None, led, root=tmp_path, reviewer=lambda w, f: {"accepted": True, "review": None},
+                     hands_sender=lambda ev: sent.append(ev) or len(ev), calibration_path=cal).start()
+    live.set_hands_mode("full")
+    live.on_team({"clock": 100, "poster_team": "radiant", "rows": _rows()})
+    for clock in (100, 101, 102):
+        live.on_creeps({"clock": clock, "hero": {"x": 0, "y": 0, "health": 520, "max_health": 520,
+                                                 "attack_range": 400, "attack_damage": 50},
+                        "creeps": [{"side": "enemy", "x": 300, "y": 0, "health": 40, "kill_now": True}]})
+        post = _post(clock)
+        post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0
+        live.on_post(post)
+        time.sleep(0.25)
+    end = time.time() + 3
+    while time.time() < end and len(sent) < 3:
+        time.sleep(0.02)
+    assert len(live.repeats) == 1 and live.repeats[0]["sig"].startswith("attack_move")
+    assert live.hands_status()["mode"] == "full"

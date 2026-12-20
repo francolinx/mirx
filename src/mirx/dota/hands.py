@@ -192,6 +192,11 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[
             return [{"kind": "attack_move", "wx": nearest["x"], "wy": nearest["y"]}]
     if not enemies:
         state["stepped"] = False
+        # no creep in reach: walk toward the mid lane (0,0) when he is far from it (at most every 8 s)
+        lastw = state.get("last_walk_clock")
+        if _dist(hx, hy, 0.0, 0.0) > 2500 and (lastw is None or clock - lastw >= 8.0):
+            state["last_walk_clock"] = clock
+            return [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
     return []
 
 
@@ -273,6 +278,7 @@ class Hands:
         self.skill_log: list[str] = []
         self.lane_state: dict = {}
         self.bought: list[str] = []
+        self.landed: set[str] = set()             # items seen in `items` after a buy: never re-bought
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
         self.buy_retry_s = 3.0
@@ -358,7 +364,15 @@ class Hands:
         # 0b items: one try per item; if the item has not shown up buy_retry_s later, try again
         # (a buy sent before the horn or while a panel had focus is lost, not done)
         import time as _t
-        buy = buy_action(post, self.build_parts)
+        # never re-buy a part that has landed in `items` this match (Faerie Fire and Tango are
+        # consumables and vanish from `items` when used: buying them again every post was a loop,
+        # S-13). A buy that has not landed is retried after 3 s.
+        owned_now = item_names(post)
+        for it in self.bought:
+            if it in owned_now:
+                self.landed.add(it)
+        parts = [p for p in self.build_parts if p.get("item") not in self.landed]
+        buy = buy_action(post, parts)
         if buy is not None:
             sent = self.buy_sent_at.get(buy["item"])
             if sent is None or _t.time() - sent >= self.buy_retry_s:
