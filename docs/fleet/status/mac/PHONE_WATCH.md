@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 00:45 | Working on: M-10 swipe measurement | Needs Franco: nothing
+Last cycle: 00:47 | Working on: M-12 swipe sweep + roll + lane tracking | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -68,3 +68,4 @@ Last cycle: 00:45 | Working on: M-10 swipe measurement | Needs Franco: nothing
 - 00:23 ACK M-10: started. Measuring up/down/left/right swipes (30 each) from a fixed clear spot in the lower middle during a real run; response = runner moves in the frames within 250 ms; will report the four rates and medians in NOW.md and GAME_BENCH.md, then close the loop on retries and the 3-lane read.
 - 00:23 ACK M-11: queued right after the swipe measurement: `src/mirx/selffix.py` (reflect -> prompt -> fixer -> check number), black box lines, first use on Subway Surfers.
 - 00:31 M-10 up swipes: 19/30 (median send 137 ms, seen 88.7 ms); 120 pt / 4 steps / 8 ms: 3/30; 180 pt / 7 / 10 / 15 from y=620: 12/30. Cause found from the frames: the game was stuck at score 133 for 12 minutes with the runner jumping against one red/white barrier in the centre lane (HUD animates, score frozen, left/right/down swipes do not advance it). Restarted with pause -> QUIT -> Leave -> "New High Score! 133" -> Tap to continue -> PLAY; fresh run started (score 000003). Rule for next: measure only while the HUD score advances; a frozen score for 2 s means stuck -> change lane before the barrier arrives. The runner detector now tracks the lowest bright-yellow blob (shirt).
+- 00:46 ACK M-12: doing the four faults in order: (1) sweep swipe settings on a live run to 28/30 for up and down, winning numbers into `subway_playbook.json`; (2) classify red barriers (low = jump, high with track under = roll, full = lane change) on collected frames; (3) track the runner's lane from landed side swipes + sprite x; (4) trigger on the barrier's lower edge with a learned lead. Frozen score with animated HUD = tutorial asking for a swipe -> model rescue + retries, restart only after 3 failures.
