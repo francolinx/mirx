@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-14 (Sunday 12:15 AM): Franco wants the video feed with the telemetry
+
+Franco, 12:11 AM: "do you have the video feed? There should be a telemetry of all of it as well, along with the video feed."
+
+Every match is recorded from the first post to the last (S-11, part 1: the coach starts and stops `match_record.py` itself). Store the wall-clock time of the first frame in the match's black box as a `video` line (file, started `t_ms`, fps). Every other line already has `t_ms`, so any moment in the trace can be found in the video and the other way round. The match report plays the video with the trace beside it: clicking a line jumps the video to that moment. Samples, creep feed, hands, rescue and scout lines are the telemetry.
+
+The planner cannot see video: it reads only what you push. So also put in `NOW.md` the path of the newest run's video and trace, and the three numbers that matter from it.
+
 ## S-13 (Sunday 12:05 AM): report every 5 minutes, and never repeat a failure
 
 Franco's order at 12:01 AM. The orders file has a new section at the top, **Report every 5 minutes, and never repeat a failure**. Read it now. In short: push `NOW.md` every 5 minutes; three identical failures in a row means stop and change method; build that same watchdog into Mirx. Your last push was 11:20 PM. Start with the report, then S-12.

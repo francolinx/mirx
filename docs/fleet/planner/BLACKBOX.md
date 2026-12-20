@@ -44,6 +44,7 @@ One JSON object per line, appended, never rewritten:
 | `wait` | `for`, `ms` |
 | `result` | `ok`, `reason`, `total_ms`, `first_action_ms`, counts: `model_calls`, `looks`, `acts`, `refused` |
 | `error` | `where`, `text` |
+| `video` | `file`, `started_t_ms` (clock time of the first frame), `fps`. One per run. It ties the recording to every other line's `t_ms`. |
 
 ## Rules
 

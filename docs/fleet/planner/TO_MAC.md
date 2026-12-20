@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-09 (Sunday 12:15 AM): Franco wants the video feed with the telemetry
+
+Franco, 12:11 AM: "do you have the video feed? There should be a telemetry of all of it as well, along with the video feed."
+
+You already grab the mirrored window 44 times a second for the loop. Keep those frames: write every run (a Subway Surfers run, a chore, a rescue) to a video file in the run's black box folder, phone window only, never the whole screen, and never committed. Add a `video` line to the trace (file, started `t_ms`, fps). Every other line already has `t_ms`. The viewer (`scripts/blackbox_view.py`) plays the video with the trace beside it: clicking a line jumps the video to that moment, and each swipe, look and death is marked on the timeline. Recording must not slow the loop: encode on another thread, and drop to a lower rate before you drop a swipe.
+
+The planner cannot see video: it reads only what you push. So also put in `NOW.md` the path of the newest run's video and trace, and the three numbers that matter from it.
+
 ## M-08 (Sunday 12:05 AM): report every 5 minutes, and never repeat a failure
 
 Franco's order at 12:01 AM. The orders file has a new section at the top, **Report every 5 minutes, and never repeat a failure**. Read it now. In short: push `NOW.md` every 5 minutes; three identical failures in a row means stop and change method; build that same watchdog into Mirx. Start with the report, then M-07: the runner still does not jump, and it has hit the same barrier over and over. That is exactly the loop this rule is for.
