@@ -328,3 +328,19 @@ def test_kill_rule_goes_when_enemy_hp_is_under_the_burst_estimate():
     rows2 = rows + [{"team": "dire", "hero": "npc_dota_hero_drow_ranger", "visible": True, "alive": True,
                      "x": 500, "y": 100, "health": 600, "max_health": 700, "level": 5}]
     assert not [a for a in h2.step(post, feed, rows=rows2, towers=[]) if a.get("kind") == "kill"]
+
+
+def test_jungle_is_off_before_seven_minutes_and_hold_point_used():
+    h = H.Hands(mode=H.MODE_FULL, bindings=BIND, skill_order=[])
+    post = _post(level=2, abilities={"a": {"name": "morphling_waveform", "level": 1}})
+    post["hero"]["xpos"], post["hero"]["ypos"] = 1500, 1500      # past the river, no creeps in feed
+    post["map"] = {"clock_time": 100}
+    feed = _feed(100, hx=1500, hy=1500, creeps=[])
+    acts = h.step(post, feed, rows=[], towers=[])
+    assert acts and acts[0]["kind"] == "walk" and acts[0]["wx"] == -500.0 and acts[0]["wy"] == -500.0
+    assert h.last_rung == "position"
+    # after 7:00 and safe with no wave: own jungle camp
+    post["map"] = {"clock_time": 500}
+    h2 = H.Hands(mode=H.MODE_FULL, bindings=BIND, skill_order=[])
+    acts2 = h2.step(post, _feed(500, hx=-500, hy=-500, creeps=[]), rows=[], towers=[])
+    assert acts2 and acts2[0].get("jungle") is True

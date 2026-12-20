@@ -916,6 +916,7 @@ class LiveMatch:
                     "watchdog": self.watchdog, "minimap": self._minimap_map() is not None,
                     "screen": self._screen_map() is not None,
                     "shift_seconds": dict(self.hands.shift_seconds), "kills": list(self.hands.kills),
+                    "rung": self.hands.last_rung,
                     "blackbox_run": (self.box.run_id if self.box is not None else None)}
 
     def _save_first_post(self, post: dict) -> None:

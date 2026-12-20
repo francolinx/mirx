@@ -400,6 +400,7 @@ class Hands:
         self.kills: list[dict] = []               # finished attempts (target, est, their_hp, result, clock)
         self._hp_hist: list[tuple[float, float]] = []   # (wall time, hp_frac) for the 2 s damage read
         self._threat_until = 0.0                  # S-29 hysteresis: back to agility 2 s after a threat
+        self.last_rung = "none"                   # S-33: which ladder rung fired last tick
         self.gave_up: set[str] = set()            # parts the rescue could not buy: not retried again
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
@@ -655,30 +656,34 @@ class Hands:
                                      "est": burst, "their_hp": thp, "clock": clock}
                         return actions + [{"kind": "kill", "target": r.get("hero"), "wx": r["x"], "wy": r["y"],
                                            "wave_key": wkey, "adapt_key": akey, "est": burst, "their_hp": thp}]
-        # No lane wave in reach (dead or pushed): one decision only — heal at the fountain when hurt
-        # and safe, else the nearest own jungle camp when safe and healthy, else walk to mid only
-        # from near our base. (Before this, the camp walk and the mid walk alternated every 3 s and
-        # the hero never moved: 9156419026 at 11:30.)
+        # S-33 one ladder (top wins): dead -> leave -> heal -> kill -> last hit/deny -> harass ->
+        # position. The position rung: before 7:00 ALWAYS the lane hold point (our side of the
+        # river); after 7:00 jungle only when the mid wave is dead/pushed, hp > 60% and safe, and
+        # back to lane when the next wave is due.
         if self.mode == MODE_FULL and feed is not None and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
             lane_creeps = [c for c in feed.get("creeps", []) if c.get("side") == "enemy"
                            and _dist(hx, hy, c["x"], c["y"]) <= 900]
             fx, fy = FOUNTAIN.get(self.side, FOUNTAIN["radiant"])
+            sign = 1.0 if self.side == "radiant" else -1.0
+            hold = (-500.0, -500.0) if self.side == "radiant" else (500.0, 500.0)
+            self.last_rung = "position"
             if not lane_creeps:
-                # before the first wave meets (clock < 45 s): wait at mid, never wander to a camp
-                if clock < 45.0:
-                    if _dist(hx, hy, 0.0, 0.0) > 800:
-                        lastw = self.lane_state.get("last_midwalk_clock")
-                        if lastw is None or clock - lastw >= 8.0:
-                            self.lane_state["last_midwalk_clock"] = clock
-                            return actions + [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
-                    return actions
                 if hp_frac <= 0.60 and (enemy_dmin is None or enemy_dmin > 1200) and _dist(hx, hy, fx, fy) > 400:
                     lastf = self.lane_state.get("last_fountain_clock")
                     if lastf is None or clock - lastf >= 8.0:
                         self.lane_state["last_fountain_clock"] = clock
+                        self.last_rung = "heal"
                         return actions + [{"kind": "walk", "wx": fx, "wy": fy}]
                     return actions
-                # far from mid (camp or side of the map): walk back to mid, never camp from afar
+                # before 7:00: hold at the mid hold point on our side of the river, never the jungle
+                if clock < 420.0:
+                    if _dist(hx, hy, hold[0], hold[1]) > 800:
+                        lastw = self.lane_state.get("last_midwalk_clock")
+                        if lastw is None or clock - lastw >= 8.0:
+                            self.lane_state["last_midwalk_clock"] = clock
+                            return actions + [{"kind": "walk", "wx": hold[0], "wy": hold[1]}]
+                    return actions
+                # after 7:00: own camp only when safe and healthy; far from mid -> back to mid
                 if _dist(hx, hy, 0.0, 0.0) > 2500:
                     if (enemy_dmin is None or enemy_dmin > 1200) and hp_frac > 0.50:
                         lastw = self.lane_state.get("last_midwalk_clock")
@@ -693,13 +698,9 @@ class Hands:
                         lastj = self.lane_state.get("last_jungle_clock")
                         if lastj is None or clock - lastj >= 6.0:
                             self.lane_state["last_jungle_clock"] = clock
+                            self.last_rung = "jungle"
                             return actions + [{"kind": "walk", "wx": camp[0], "wy": camp[1], "jungle": True}]
                     return actions
-                if _dist(hx, hy, 0.0, 0.0) > 2500 and _dist(hx, hy, fx, fy) < 3000:
-                    lastw = self.lane_state.get("last_midwalk_clock")
-                    if lastw is None or clock - lastw >= 8.0:
-                        self.lane_state["last_midwalk_clock"] = clock
-                        return actions + [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
                 return actions
         # 0c lane (full mode only: assist leaves the mouse to Franco)
         if self.mode == MODE_FULL:
