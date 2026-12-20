@@ -1,5 +1,5 @@
-Time: 07:07
-Doing: S-48 done (ALIGN CHECK 15 of 15, table + coach note in docs/DOTA_FRANCO_DEATHS.md; 5 stat deaths sit in 4 games whose combat log lacks his death rows); next: cross-check the 15 against OpenDota death counts, then S-47 video cards; hands off, no matches, no settings changes
+Time: 07:11
+Doing: S-48 done; next: cross-check the 15 stat deaths vs OpenDota death counts, then S-47 video cards/clips; hands off, no matches, no settings changes
 On screen: Dota window not needed
 Last result: no new note beyond S-48
 Stuck: no
