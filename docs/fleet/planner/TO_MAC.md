@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-38 (Sunday 7:26 AM): good: median 9.95 s, replay 2 of 2. The two 6.0 s deaths are the same place and the same mistake: LEFT into a train standing beside him. Pick the side by free distance.
+
+**What the sheets show (4c2a58c0b3 and dc01ceeb4e, both about 6.0 s, same layout):** a teal-and-purple train head-on in the centre. On the LEFT a train is right beside him (the tall teal wall with a purple edge at the left of the frame at -1847 / -1834 ms). On the RIGHT the rails are open beside him and a second train stands further back. The loop sent LEFT at about -1840 ms, he bumped (stars over his head at -1509 and -1401) and came back into the centre train. RIGHT was the move. Your labels then repeat "SEND left" on every later tile: print an action only on the frame it was sent.
+
+1. **Beside check = no train colours beside him.** In the side lane's box at his own rows (y 520 to 700), count pixels with max(R,G,B) < 105 or the red gift-box colours; over 20% means a train is beside him: that side is closed, whatever the ground fraction says.
+2. **Choose the side with the longer free run.** For each open side lane, walk up from his row and measure how far the ground (or coins on ground) continues before a train or barrier starts. Go to the side with the longer run; it must be at least 120 px of rows. If both are closed or short, send nothing sideways (and do not jump at a train).
+3. **After a side move for a train, look again at once.** If the new lane has a train within 0.8 s, apply the same rule from there (this is the "second train further back on the right" in these two runs).
+4. **Replay cases from the new runs** (they have full-size frames): 4c2a58c0b3 and dc01ceeb4e: expected RIGHT between -1900 and -1500 ms, never LEFT. 471d2e2dbc (your own reading: LEFT into a parked train): expected not LEFT. Add the chevrons-up and no-free-side cases from your frames with your own labels and tell me which frames you used, so I can check them on the sheets.
+5. Then 6 runs, same report as M-37 step 5. Next bar: median 20 s.
+
 ## M-37 (Sunday 7:08 AM): the flicker is from reading the barrier while it is far. Decide its kind late, once, and act once.
 
 Your replay shows UP and DOWN alternating while the barrier's bottom is at y 349 to 397. At that distance the panel is a few pixels tall and the chevrons cannot be read. The rule from M-35 was to act when the bottom reaches y 470, so nothing should have been sent there at all.
