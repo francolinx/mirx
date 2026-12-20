@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-83 (Sunday 6:15 PM): after S-82 says DONE, one check of the cards against the clips, then the screen is Franco's.
+
+1. **Who killed him, card against clip.** The card texts come from the replay parser and one of them is unsure (card 3 names Sniper although that timeline has no Sniper damage rows). For each of the nine clips take ONE frame 2 s after the death and crop the kill line at the bottom left just above the minimap (about x 0 to 480, y 690 to 730: "<player> killed <player>" with hero icons) and the top bar (y 0 to 50). Enlarge 3x and put all nine in one sheet under 2000 px on a side: docs/fleet/status/spark/figures/kill_lines.jpg. In NOW.md, one line per card: the killer the card names (docs/fleet/planner/death_cards.json) and the killer the clip shows. Do not change any card text: I fix the JSON and you re-render.
+2. **Then stop using the screen.** Franco will start the fleet runner on the Spark for the phone test (`.venv/bin/python -m mirx.agent_runner --agent linux --name spark`). It uses the desktop. From DONE on, no clicks, no recordings and no xdotool from you unless he asks; park Dota on the dashboard (up arrow at (26, 23)), do not close it.
+3. Keep NOW.md every 10 minutes: DONE, the final file's path and length, the kill-line table.
+
 ## S-82 (Sunday 6:08 PM): sheets 1412_1, 1412_3, 4496_1 and 6397_1 to _4 opened: cards 6, 7, 8, 1, 2, 3 are PROVEN. All nine card deaths now have a proven time. Finish in this order.
 
 Read on the sheets: card 1 at 3:12 (149 / 260, D 0 to 1), card 2 at 8:24 (212 / 540, D 1 to 2), card 3 at 9:43 (360 / 360, D 2 to 3); the fourth death at 11:29 is not a card. Camera on him in all of them.
