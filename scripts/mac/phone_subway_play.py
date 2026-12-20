@@ -411,18 +411,21 @@ def main() -> int:
         """Score not moving while the screen animates: release the mouse, then cycle the four
         swipes (3 tries each, 400 ms apart) until the score moves. Never restarts."""
         release_mouse(bb)
+        before = score_ref[0]
+        attempts = 0
         for direction in ("up", "left", "right", "down"):
             for _ in range(3):
+                attempts += 1
                 drag(direction)
                 time.sleep(0.4)
                 sc = hud_score(OCR.ocr_items(cap()))
-                if sc is not None and sc != score_ref[0]:
+                if sc is not None and sc != before:
                     score_ref[0] = sc
                     bb.write("gate", action=f"swipe {direction}", verdict="allow",
-                             rule=f"tutorial gate at score {sc} opened by {direction}")
+                             rule=f"unfreeze: score {before} -> {sc} by {direction} after {attempts} tries")
                     return
-                if sc is not None:
-                    score_ref[0] = sc
+        bb.write("gate", action="unfreeze cycle", verdict="refuse",
+                 rule=f"unfreeze: score stayed {before} after {attempts} tries (up/left/right/down x3)")
 
     results = []
     for run_no in range(1, args.runs + 1):
@@ -444,6 +447,10 @@ def main() -> int:
             continue
         score_ref = [score]
         t_start = time.time()
+        alive_s = 0.0
+        prev_t = t_start
+        unfreezes = 0
+        hud_saved = False
         last_act = 0.0
         acts = 0
         cleared = 0
@@ -472,6 +479,16 @@ def main() -> int:
             ring.append((t_frame, png))
             if len(ring) > int(pb.get("capture_fps", 30)) * 2:
                 ring.pop(0)
+            if (t_frame - score_since) < 1.0:          # seconds alive = while the score is advancing
+                alive_s += max(0.0, t_frame - prev_t)
+            prev_t = t_frame
+            if not hud_saved:
+                items0 = OCR.ocr_items(png)
+                if hud_score(items0) is not None:
+                    (frames_dir / f"{bb.run_id}_hud.png").write_bytes(png)
+                    hud_saved = True
+                    print(f"  hud frame saved: {bb.run_id}_hud.png, read {hud_score(items0)} from "
+                          f"{[it['text'] for it in items0 if it['y'] < 0.2 * H]}", flush=True)
             # score tracking, the tutorial gate rule and no-HUD (ad/menu) handling
             if len(ring) % 5 == 0:
                 items = OCR.ocr_items(png)
@@ -503,6 +520,7 @@ def main() -> int:
                             pending["outcome"] = "hit"
                             hit += 1
                             pending = None
+                        unfreezes += 1
                         unfreeze(bb, score_ref)
                         score_since = time.time()
                 texts = " ".join(it["text"] for it in items).lower()
@@ -514,6 +532,7 @@ def main() -> int:
                         pending["outcome"] = "hit"
                         hit += 1
                         pending = None
+                    unfreezes += 1
                     unfreeze(bb, score_ref)
                     frozen_since = None
                     score_since = time.time()
@@ -609,15 +628,20 @@ def main() -> int:
                 o["outcome"] = "hit" if end_reason != "time" else "open"
                 if o["outcome"] == "hit":
                     hit += 1
+        rate = (end_score / alive_s) if alive_s > 0.05 else 0.0
+        clean = rate >= 8.0
         bb.write("result", ok=True,
-                 reason=f"score {end_score} in {total:.1f} s, {acts} actions, tries {tries_log}, "
-                        f"cleared {cleared}, hit {hit}, rolls {rolls_worked}/{rolls_sent}, end {end_reason}",
-                 total_ms=int(total * 1000), score=end_score, seconds=round(total, 1), acts=acts,
+                 reason=f"score {end_score} in {total:.1f} s ({alive_s:.1f} s alive, {rate:.1f}/s), {acts} actions, "
+                        f"tries {tries_log}, cleared {cleared}, hit {hit}, rolls {rolls_worked}/{rolls_sent}, "
+                        f"unfreezes {unfreezes}, end {end_reason}",
+                 total_ms=int(total * 1000), score=end_score, seconds=round(total, 1),
+                 alive_s=round(alive_s, 1), score_per_s=round(rate, 1), clean=clean, acts=acts,
                  tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
-                 obstacles=obstacles, end_reason=end_reason)
+                 unfreezes=unfreezes, obstacles=obstacles, end_reason=end_reason)
         bb.finish(True, f"score {end_score}")
-        print(f"run {run_no}: score {end_score}, {total:.1f} s, {acts} actions, cleared {cleared}, hit {hit}, "
-              f"rolls {rolls_worked}/{rolls_sent}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
+        print(f"run {run_no}: score {end_score}, {total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s"
+              f"{'' if clean else ' NOT CLEAN'}, {acts} actions, cleared {cleared}, hit {hit}, "
+              f"rolls {rolls_worked}/{rolls_sent}, unfreezes {unfreezes}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
         print("  obstacles: " + ", ".join(
             f"{o['kind']}:{o['action']}x{o['tries']}{'' if o.get('landed') else '(no try registered)'}"
             f"@y{o.get('y_swipe')}->{o['outcome']}" for o in obstacles))

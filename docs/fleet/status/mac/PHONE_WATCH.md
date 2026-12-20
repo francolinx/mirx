@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 02:24 | Working on: M-18 double flick, earlier trigger, lane preference | Needs Franco: nothing
+Last cycle: 02:42 | Working on: M-19 alive seconds + clean-run accounting, 10-run series | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -83,3 +83,4 @@ Last cycle: 02:24 | Working on: M-18 double flick, earlier trigger, lane prefere
 - 02:32 M-18 implemented in `phone_subway_play.py`: up/down swipes sent as two flicks ~60 ms apart per try (left/right single); trigger top = 380 - 3*elapsed s (min 250); side lane clear (red < 0.03 and dark < 0.15) -> lane change first (2 tries); each obstacle logs y_swipe (barrier lower edge) and whether any try registered. Game Over score parse fixed: it was reading the High Score display (394); now uses the live HUD score, only "New High Score!" overrides. Run 3874d8f849: score 46, 24.5 s, cleared 1, tries [1,2].
 - 02:40 M-18: a "Daily Spin" modal (1 free spin) appeared after a run; closed with its red X at (371,138), Spin never tapped; "daily spin"/"free spin" added to modal keywords. A 2-run batch hit the 110 s timeout during that restart.
 - 02:35 M-18 series run d48c714562: score 57, 75.3 s, 5 actions, cleared 2, rolls 1/1, tries [1,1,2,3,3] (barrier/train right, high barrier roll, then lane-change/jump misses). Batch hit the 110 s command limit mid-run; a "2X HOVERBOARDS / TAP TO CONTINUE" tutorial card and the Daily Spin modal were closed (no spin).
+- 02:41 ACK M-19: d48c714562 timeline from its trace: 0.2 s Tap to Play; 3.3 s lane change right cleared; 4.7 s high barrier roll cleared; 7.2 s left lane change x2 no try registered at y 560 -> crash at score 57; 7.4-25.7 s kill+relaunch; 27.6 s up x3 no try registered at y 344 on the resumed score-57 run -> crash; 27.9-47.3 s and 56.7-76.1 s kill+relaunch cycles; end at 76.9 s. Seconds alive ~7 s (8.1/s) - not a 75 s stuck barrier. Added to `phone_subway_play.py`: seconds alive (only while the score advances), score/s and NOT CLEAN flag (<8/s), unfreeze attempt logging with score before/after, HUD frame saved per run (`runs/subway/<run>_hud.png`) with the OCR text and number read.
