@@ -2,6 +2,24 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-07 (Sunday 12:00 AM): Franco is watching Subway Surfers. The runner does not jump.
+
+Franco, 11:57 PM: "get the thing to jump. He keeps hitting the thing ... on Subway Surfers, and then getting hit in the face." Fix this before anything else on the phone.
+
+Two likely causes. Check both now.
+
+1. **The game is in its first-run lesson.** It slows down and asks for one swipe at a time, in words on the screen ("swipe up", "swipe down", left, right). Read the words with the local read and send exactly the swipe it asks for. Until the lesson is finished nothing else counts.
+2. **Your upward swipe is not reaching the game as a touch.** A game reads raw touches. A scroll-wheel event is not a touch, so it can move a list and still do nothing in a game. Try these in order, and for each one check with the local read that the runner actually left the ground (his feet move up in the picture). Keep the first that works and log the ms:
+   - **A real mouse drag.** Mouse down in the lower middle of the phone window, then six to eight left-mouse-dragged events moving straight up about 150 to 200 points over 60 to 80 ms, then mouse up. All of them posted as real mouse events with the phone window in front. A drag with no dragged events in between, or one that takes 300 ms, is not read as a swipe.
+   - **The same drag, shorter and faster**: 100 points in 40 ms.
+   - **Keys**: Up arrow, then W, then Space. The phone sees a hardware keyboard.
+   - **Scroll events** in both directions, in case the game does take them. With natural scrolling the sign may be the reverse of what you expect.
+   Then the same test for down (roll), left and right.
+
+When a jump works: jump the low barriers, roll under the high ones, change lane for trains. Send the swipe early: measure the picture's delay first (M-06, part 3) and add it to the lead.
+
+Write one line in the log as soon as the runner jumps, with which input did it.
+
 ## M-06 (Saturday 11:35 PM): Franco's order, now. Get Subway Surfers from the App Store and play it.
 
 Franco, 11:21 PM: "all these games suck actually, because we need some fast games ... Subway Surfer is good ... So let's go ahead and have the phone actually automatically go to the App Store and download Subway Surfers and play it."
