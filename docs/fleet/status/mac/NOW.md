@@ -1,6 +1,6 @@
-Time: 16:30
-Doing: unlocked by Franco. Confirmation set of 6 on the current version (M-39 + beside check on his rows + planning move + end line + footage; keys L123/R124/U126/D125 all 30 ms): fff6b454f9 8.1 s 331; d48a30f07f 10.6 s 477; 5d97375f86 4.7 s 212; 351cee614e 5.0 s 19; 0b87a3b7e4 13.6 s 656; 2cf6696cbc 19.7 s 855 -> median 9.35 s, median score 404, fps 27.1-28.0. FOOTAGE: runs/subway/best_run.mp4 (21.6 s, 605 frames, 6 MB, h264 426x992 28 fps, run 2cf6696cbc 19.7 s 855, action+reason bar at the bottom) - not committed
-On screen: Subway Surfers after run 2cf6696cbc (Continue? -> menu)
-Last result: confirmation set median 9.35 s; footage from the 19.7 s run. End lines: lane had nothing in the last running frame in 5 of 6 runs; fff6b454f9 runner at x 99 (lane 0) but lane count 2
-Stuck: no; next: change (c) late jumps on low barriers, then (d) side moves that bump; version table: MLOOP129 7.6 s (25 runs, best 26.9 s 1052); MLOOP134 6.9 s (18 runs); MLOOP145 (current: beside on his rows + planning move) 9.35 s (set of 6), best 19.7 s 855
+Time: 16:34
+Doing: change (c) kept: TTC_ACT 0.50 (jump/roll slightly earlier) + up resends up to 3 while on the ground. Set of 6: 79480d8085 9.2 s 364; 4b165c9e74 14.3 s 615; f609deca0d 12.8 s 559; 4e7799b7a6 6.6 s 257; 9e314d6ac9 11.2 s 414; 9f28ddcd73 11.8 s 485 -> median 11.5 s (prev 9.35 s, KEEP), median score 449.5, fps 27.1-28.8, unfreezes 0. FOOTAGE: runs/subway/best_run.mp4 (21.6 s, run 2cf6696cbc 19.7 s 855, 605 frames, action bar) - unchanged
+On screen: Subway Surfers after run 9f28ddcd73 (Continue? -> menu)
+Last result: set median 11.5 s; deaths: side swipes landed no x4 (left x1 x3, right x1 x1), high barrier down x1 landed no x1; replay 7/7 PASS
+Stuck: no; next: change (d) side moves that bump (side keys land no: try resending the side key once at ~120 ms when the runner is detected and has not moved)
 Need: nothing

@@ -1030,7 +1030,7 @@ def main() -> int:
                 elif elapsed_ms > 150:
                     # M-31 C2: on the ground, while the barrier has not passed y 600, send up again
                     # every 150 ms, up to 3 sends (a second up in the air does nothing)
-                    limit = 1 if ps["direction"] == "down" else 2   # M-42: roll sent once
+                    limit = 1 if ps["direction"] == "down" else 3   # M-42 roll once; M-48: up up to 3 while on the ground
                     can_resend = (ps["tries"] < limit and not in_air
                                   and (ps["y_swipe"] is None or ps["y_swipe"] < 600))
                     if can_resend:

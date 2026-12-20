@@ -19,7 +19,7 @@ import subway_reader as SR
 W = 425.0
 H = 936.0
 ACT_BOTTOM_Y = 470.0
-TTC_ACT = 0.45
+TTC_ACT = 0.50   # M-48: slightly earlier jump/roll (late jumps on low barriers)
 Y_CONTACT = 640.0
 VY = 300.0
 
