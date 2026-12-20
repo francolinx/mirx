@@ -1,5 +1,32 @@
 [
  {
+  "card": 1,
+  "match": "9146476397",
+  "card_minute": "7:11",
+  "client_clock": "3:12",
+  "clip": "runs/dota/review/clips/clip_6397_1.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_6397_1.jpg",
+  "how": "S-79 take_6397 (HERO CHASE Morphling), death 1 in the take; gaps 5:25 and 1:19 match cards 1-2-3 (5:24, 1:19); sheet: MORPHLING, K/D/A 0/1/0, clock 3:12."
+ },
+ {
+  "card": 2,
+  "match": "9146476397",
+  "card_minute": "12:35",
+  "client_clock": "8:24",
+  "clip": "runs/dota/review/clips/clip_6397_2.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_6397_2.jpg",
+  "how": "S-79 take_6397 (HERO CHASE Morphling), death 2 in the take; gaps 5:25 and 1:19 match cards 1-2-3 (5:24, 1:19); sheet: MORPHLING, K/D/A 0/2/0, clock 8:24."
+ },
+ {
+  "card": 3,
+  "match": "9146476397",
+  "card_minute": "13:54",
+  "client_clock": "9:43",
+  "clip": "runs/dota/review/clips/clip_6397_3.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_6397_3.jpg",
+  "how": "S-79 take_6397 (HERO CHASE Morphling), death 3 in the take; gaps 5:25 and 1:19 match cards 1-2-3 (5:24, 1:19); sheet: MORPHLING, K/D/A 0/3/0, clock 9:43."
+ },
+ {
   "card": 4,
   "match": "9147008536",
   "card_minute": "5:56",
@@ -18,13 +45,22 @@
   "how": "S-79 take_8536, portrait grey at file 9:27 (7:35 after death 1, same gap as cards 4-5); sheet: MORPHLING, D 2, clock 9:47"
  },
  {
-  "card": 9,
-  "match": "9156417103",
-  "card_minute": "14:36",
-  "client_clock": "14:37",
-  "clip": "runs/dota/review/clips/clip_7103_1.mp4",
-  "sheet": "docs/fleet/status/spark/figures/clip_frames_7103_1.jpg",
-  "how": "S-79 take_7103 from clock 13:45 (Hero Chase Morphling; Player View had gone to Francis/Jakiro), portrait grey at file 0:52; sheet: MORPHLING, K/D/A 2/1/0, clock 14:37. Clip starts 52 s before the death (take started 51 s before it)."
+  "card": 6,
+  "match": "9147121412",
+  "card_minute": "5:04",
+  "client_clock": "1:35",
+  "clip": "runs/dota/review/clips/clip_1412_1.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_1412_1.jpg",
+  "how": "S-79 take_1412 (HERO CHASE Morphling), first death, portrait grey at file 2:14; sheet: MORPHLING, K/D/A 0/1/0, clock 1:35. Next death 2:17 (D 2) is the closing card's 'counted twice' row (stat 5:48)."
+ },
+ {
+  "card": 7,
+  "match": "9147121412",
+  "card_minute": "12:09",
+  "client_clock": "8:41",
+  "clip": "runs/dota/review/clips/clip_1412_3.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_1412_3.jpg",
+  "how": "S-79 take_1412, third death, file 9:20, 7:06 after card 6 (cards 6-7 gap 7:05); sheet: MORPHLING, K/D/A 0/3/0, clock 8:41."
  },
  {
   "card": 8,
@@ -34,5 +70,14 @@
   "clip": "runs/dota/review/clips/clip_4496_1.mp4",
   "sheet": "docs/fleet/status/spark/figures/clip_frames_4496_1.jpg",
   "how": "S-79 take_4496 (Hero Chase Morphling, camera on him), first death in the take, portrait grey at file 4:16; sheet: MORPHLING, K/D/A 0/1/0, clock 9:40 (my start-clock read was 42 s off; the sheet clock counts). Card stat 13:27 minus the 3:43 offset seen in 9147008536 = 9:44. His next death, 10:22 (clip_4496_2, D 2), matches the closing card's 'counted twice' row at stat 14:09; not a card."
+ },
+ {
+  "card": 9,
+  "match": "9156417103",
+  "card_minute": "14:36",
+  "client_clock": "14:37",
+  "clip": "runs/dota/review/clips/clip_7103_1.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_7103_1.jpg",
+  "how": "S-79 retake take_7103 (HERO CHASE Morphling, camera on him; the first take's camera had been edge-panned away), portrait grey at file 1:04; sheet: MORPHLING, K/D/A 2/0/0 -> 2/1/0, clock 14:37."
  }
 ]

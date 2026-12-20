@@ -1,74 +1,74 @@
 {
  "cards": [
   {
-   "title": "Death 1 of 8. Minute 7:11. Killed by Sniper.",
+   "title": "Death 1 of 8. Minute 3:12. Killed by Sniper.",
    "what_happened": "Sniper did 541 of the 588 damage you took in the last minute. For the 15 seconds before you died you stood at about 150 of 260 hp, shifted almost fully to agility (strength 1), with about 238 mana.",
    "moment_lost": "Your last Waveform was 51 seconds earlier, so it was ready the whole time and you had the mana for it. Your first shift to strength came 0.4 seconds before you died.",
    "kept_alive": "At 150 hp in Sniper's range, Waveform out on his first shot, or start shifting to strength then. Half a second of shifting is nothing."
   },
   {
-   "title": "Death 2 of 8. Minute 12:35. Killed by Wraith King.",
-   "what_happened": "Only 358 damage in the last minute killed you: Wraith King 277, lane creeps 42, Sniper 39. You shifted to agility four times around 30 seconds before, shifted to strength at 11 seconds, and used Waveform 8.6 seconds before you died.",
-   "moment_lost": "After the Waveform you shifted back to agility twice, at 7.3 and 2.0 seconds before the death, with Wraith King still on you and almost no mana left.",
-   "kept_alive": "Once Waveform is spent and he is still hitting you, hold the shift to strength until you are out. 358 damage is a small amount to die to."
+   "title": "Death 2 of 8. Minute 8:24. Killed by Sniper, after Wraith King's damage.",
+   "what_happened": "Only 358 damage in the last minute killed you: Wraith King 277, lane creeps 42, Sniper 39, and Sniper landed the last hit. Eleven seconds before you died you were at 212 of 540 hp with 64 mana.",
+   "moment_lost": "Waveform was already used. In those 11 seconds your max hp went from 540 to 1200 and your mana to zero: you shifted to strength with Wraith King already on you.",
+   "kept_alive": "Shift to strength before you walk into his range, and leave while you still have mana for Waveform. 358 damage is a small amount to die to."
   },
   {
-   "title": "Death 3 of 8. Minute 13:54. Killed by Sniper.",
-   "what_happened": "209 damage in the whole last minute was enough: Rubick 174 and lane creeps 35, then Sniper's last hit. You were at 240 max hp, shifted fully to agility. You used Waveform 24.6 seconds before and shifted to strength at 11.7 and 9.2 seconds.",
-   "moment_lost": "You shifted back to agility at 5.5 and 3.1 seconds before you died, with three enemy heroes near you (Rubick, Wraith King, Sniper).",
-   "kept_alive": "With three of them near, stay shifted to strength or leave. At 240 hp one spell and one shot end it."
+   "title": "Death 3 of 8. Minute 9:43. Killed by Sniper.",
+   "what_happened": "Eleven seconds before you died you were at full hp, 360 of 360, with 369 mana. Sniper got the kill with two more heroes near. The replay data lists only Rubick 174 and lane creeps 35 for this death, so its damage totals are incomplete.",
+   "moment_lost": "Your max hp climbed from 360 to 860 in those 11 seconds: the shift to strength came after they had started on you. Your last Waveform was 24.6 seconds earlier, so it was ready, and you had the mana.",
+   "kept_alive": "With three of them near, Waveform out first. Strength shifted during the burst comes too late at 360 hp."
   },
   {
-   "title": "Death 4 of 8. Minute 5:56. Killed by Bex.",
+   "title": "Death 4 of 8. Minute 2:13. Killed by Bex.",
    "what_happened": "You took 570 damage in the last minute: Bex 366, Bex's Cosmic Horror 123, enemy creeps 81. You used Waveform 37 seconds before and your mana stayed under 40 for the rest of the minute.",
    "moment_lost": "You stayed in the lane trading with Bex with no mana for a second Waveform. You shifted to strength four times in the last 16 seconds, which was the right button, but there was no way out.",
-   "kept_alive": "At minute 5 with under 40 mana, walk back before the trade starts. Waveform is the escape and it costs more mana than you had."
+   "kept_alive": "At minute 2 with under 40 mana, walk back before the trade starts. Waveform is the escape and it costs more mana than you had."
   },
   {
-   "title": "Death 5 of 8. Minute 13:31. Killed by Bex.",
+   "title": "Death 5 of 8. Minute 9:47. Killed by Bex.",
    "what_happened": "For 25 seconds you sat between 72 and 143 hp out of 240, shifted fully to agility (strength 1), with 100 to 166 mana. Bex did 402, the Cosmic Horror 120, creeps 25.",
-   "moment_lost": "At 134 of 240 hp you shifted further to agility, at 9.9 and 8.1 seconds before the death. The shifts to strength started at 5.4 seconds. You did not use Waveform at all in the last minute, with enough mana for it from 15 seconds before.",
+   "moment_lost": "At about 132 of 240 hp you stayed in. Your max hp only started climbing in the last seconds (240 to 420). You did not use Waveform at all in the last minute, with enough mana for it.",
    "kept_alive": "Half hp at 240 max is one combo from dead. Shift to strength before you walk up, and Waveform away when Bex commits."
   },
   {
-   "title": "Death 6 of 8. Minute 5:04. Killed by Bex.",
-   "what_happened": "You took 396 damage in the last minute: Bex 232, the Cosmic Horror 141, creeps 23. You shifted to strength four times between 16.6 and 10.3 seconds before the death.",
-   "moment_lost": "Then you shifted back to agility at 9.8 and 8.6 seconds. Waveform came 2.7 seconds before you died, and the last shift to strength 1.1 seconds before.",
-   "kept_alive": "The strength shifts were right. Keep them until Bex backs off, and Waveform when the Cosmic Horror comes out, not after it has hit you."
+   "title": "Death 6 of 8. Minute 1:35. Killed by Bex. First blood.",
+   "what_happened": "You took 396 damage in the last minute: Bex 232, the Cosmic Horror 141, creeps 23. Eleven seconds before you died you were at 109 of 200 hp with 124 mana.",
+   "moment_lost": "You were still in the lane at half of a 200 hp bar. Waveform came 2.7 seconds before you died, and your max hp climbed (200 to 340) only in those last seconds.",
+   "kept_alive": "At 200 max hp there is no room to trade with Bex. Waveform when the Cosmic Horror comes out, not after it has hit you."
   },
   {
-   "title": "Death 7 of 8. Minute 12:09. Killed by Bex.",
-   "what_happened": "263 damage killed you: Bex 228 and the Cosmic Horror 35. You were at about 213 of 300 hp with about 200 mana, strength 3, and your hp had been steady for 30 seconds.",
-   "moment_lost": "You pressed nothing in the last 29 seconds. Your last Waveform was 36 seconds before, so it was ready, and you had the mana.",
-   "kept_alive": "This one was a burst from 218 hp to zero. At minute 12 against Bex, 300 max hp is not enough to stand in the lane: keep some strength, and Waveform the moment Bex starts."
+   "title": "Death 7 of 8. Minute 8:41. Killed by Bex.",
+   "what_happened": "263 damage killed you: Bex 228 and the Cosmic Horror 35. You were at about 215 of 300 hp with about 200 mana, and your hp had been steady for 30 seconds.",
+   "moment_lost": "The replay data shows no Waveform in your last 36 seconds, so it was ready, and you had the mana.",
+   "kept_alive": "This one was a burst from about 215 hp to zero. At minute 8 against Bex, 300 max hp is not enough to stand in the lane: keep some strength, and Waveform the moment Bex starts."
   },
   {
-   "title": "Death 8 of 8. Minute 13:27. Killed by Sniper.",
+   "title": "Death 8 of 8. Minute 9:40. Killed by Sniper.",
    "what_happened": "You were at full hp, 240 of 240, fully shifted to agility, with over 500 mana. Sniper did 196 and creeps 49: 245 damage in total, just over your whole hp bar.",
    "moment_lost": "No casts at all in the last minute. No shift to strength, no Waveform, with 536 mana unspent.",
    "kept_alive": "Any button. One Waveform, or a few seconds of shifting to strength, and 245 damage does not kill you."
   },
   {
-   "title": "The death you picked. Match 9156417103, minute 14:36.",
-   "what_happened": "This is the death you pointed to in your 2:30 AM game (Morphling, 2 kills, 8 deaths, 7 assists, a 41:47 win). The replay data has no damage or killer rows for it, so there is no breakdown on this card.",
-   "moment_lost": "Watch the clip for three things: your hp bar when the fight starts, whether you had shifted any strength back, and whether Waveform was ready.",
-   "kept_alive": "Then compare it with the pattern on the next card."
+   "title": "The death you picked. Match 9156417103, minute 14:37.",
+   "what_happened": "This is the death you pointed to in your 2:30 AM game (Morphling, 2 kills, 8 deaths, 7 assists, a 41:47 win). The replay data has no damage rows for it, so the numbers here are read from the replay picture itself.",
+   "moment_lost": "Eleven seconds before you died you had 491 of 560 hp and 264 mana. You died with your max hp at 1300 and 286 mana unspent: the shift to strength came during the fight, and there was no Waveform.",
+   "kept_alive": "Same pattern as the next card: strength before the fight, Waveform to leave it."
   }
  ],
  "patterns": [
   "What the 8 deaths have in common",
-  "Tiny hp pool: on 5 of 8 you were at 240 to 300 max hp, shifted almost fully to agility, between minutes 7 and 14.",
-  "Small damage killed you: on 5 of 8 the whole last minute was under 400 damage (209, 245, 263, 358, 396).",
+  "Tiny hp pool: 10 seconds before 5 of the 8 deaths your max hp was 300 or less (200, 240, 240, 260, 300), shifted almost fully to agility.",
+  "Small damage killed you: on 4 of 8 the whole last minute was under 400 damage (245, 263, 358, 396).",
   "Waveform not used: on 6 of 8 there was no Waveform in your last 20 seconds; on 5 of those you had the mana.",
-  "Shifting the wrong way: on 4 of 8 you shifted to agility in your last 10 seconds.",
-  "Who killed you: Bex 4, Sniper 3, Wraith King 1.",
+  "Strength came late: on 6 of 8 your max hp was still climbing when you died (540 to 1200, 360 to 860, 520 to 900): the shift started during the fight, not before it.",
+  "Who killed you: Bex 4, Sniper 4.",
   "One habit fixes most of these: before you walk up to a lane with Bex or Sniper in it, shift some strength back, and keep Waveform for leaving."
  ],
  "closing": [
   "Not in this video",
-  "5 more early deaths have no detail in the replay data (no killer or damage rows): game 9146274997 at 15:06, 9146370800 at 14:28, 9146565766 at 14:23, 9156174496 at 10:08, 9156417103 at 10:55.",
-  "2 rows that looked like deaths were the same deaths counted twice (game 9147121412 at 5:48 and game 9156174496 at 14:09) and were left out.",
-  "The hp numbers come from the replay's stat rows, which jump in places; a card only quotes hp where the rows were steady. Damage, killers and cast times come from the combat log."
+  "3 more deaths in these games are in a second file (franco_deaths_extra.mp4): game 9156174496 at 10:22, game 9147121412 at 2:17 and game 9146476397 at 11:29. The first two were first taken for double counts in the replay data; the replay shows they are real.",
+  "5 other rows in the replay data looked like early deaths but had no killer or damage rows. Two were checked in the replay and were not deaths (games 9156174496 and 9156417103); three were not checked (games 9146274997, 9146370800, 9146565766).",
+  "Where the numbers come from: damage and cast times from the replay's combat log, which is incomplete for death 3. The minute, the killer, and the hp and mana 11 seconds before each death were read from the replay picture."
  ],
  "seconds_per_card": 16
 }
