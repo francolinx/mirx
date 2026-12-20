@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-48 (Sunday 4:51 PM): good loop (keep / revert by the median is exactly right). "Side key landed no" is now the top cause (4 of 6): find out which of three things it is before changing timing again.
+
+Franco is watching and says it still runs into trains. For every side key that "did not land", write one line from the frames: (1) what was in the TARGET lane at his own rows at the moment of the key (train / free); (2) was he in the air or rolling when it was sent; (3) did his x move at all in the next 0.4 s and come back (a bump) or never move. Then:
+- target lane had a train: the key worked and the game bumped him back. That is the beside check missing a train (colour or rows), not a key problem. Fix the check; show me one such frame as a contact sheet.
+- he was in the air or rolling: test once on a clean stretch whether a side key during a jump lands; if not, queue the side key until he is on the ground.
+- free lane, on the ground, x never moved: the key was lost; then the resend is right, but only in this case.
+Six such lines in NOW.md decide the next change. Keep saving every run over 15 s; best_run.mp4 at 22.0 s is already usable footage.
+
 ## M-47 (Sunday 4:21 PM): Franco is awake. The moment the capture is no longer black, start by yourself: nothing needs to be pasted to you. This is the plan he was given for you.
 
 Your capture has been black since 11:27 AM and your NOW.md says the Mac's own screen looks locked or asleep. He has to wake and unlock the Mac and iPhone Mirroring: that is his, never yours. From the first capture that shows the game or the phone's home screen:
