@@ -63,3 +63,29 @@ def world_to_screen(screen_to_world, hero_xy, world_xy) -> tuple[int, int]:
     """Screen pixel for a world point, given the fitted screen->offset H and the hero position."""
     u, v = apply_homography(invert(screen_to_world), world_xy[0] - hero_xy[0], world_xy[1] - hero_xy[1])
     return int(round(u)), int(round(v))
+
+
+def fit_minimap(pairs: list[tuple[tuple[float, float], tuple[float, float]]]) -> dict:
+    """Straight-line world -> minimap pixel fit from two or more ((world x, y), (pixel x, y)) pairs.
+    The minimap is flat and axis-aligned: px = ax*wx + bx, py = ay*wy + by (least squares)."""
+    if len(pairs) < 2:
+        raise ValueError("need at least 2 points")
+    for idx, key in ((0, "x"), (1, "y")):
+        ws = [p[0][idx] for p in pairs]
+        ps = [p[1][idx] for p in pairs]
+        n = len(ws)
+        mw, mp = sum(ws) / n, sum(ps) / n
+        den = sum((w - mw) ** 2 for w in ws)
+        if abs(den) < 1e-9:
+            raise ValueError("points have no spread on one axis")
+        a = sum((w - mw) * (q - mp) for w, q in zip(ws, ps)) / den
+        b = mp - a * mw
+        if key == "x":
+            out = {"ax": a, "bx": b}
+        else:
+            out.update({"ay": a, "by": b})
+    return out
+
+
+def world_to_minimap(m: dict, wx: float, wy: float) -> tuple[int, int]:
+    return int(round(m["ax"] * wx + m["bx"])), int(round(m["ay"] * wy + m["by"]))

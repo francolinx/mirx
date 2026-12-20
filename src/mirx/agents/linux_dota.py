@@ -450,6 +450,7 @@ class DotaTarget:
           {"key": "q"}                    one key (shift applied when the character needs it)
           {"keys": ["ctrl", "q"]}         keys held together, released in reverse
           {"click": [x, y], "button": 1}  pointer move + button press/release inside the window
+          {"move": [x, y]}                pointer move only (e.g. onto the minimap before a click)
           {"wait_ms": 50}                 pause
         gap_ms is the gap after each event. Returns the number of events sent."""
         if not events:
@@ -467,6 +468,16 @@ class DotaTarget:
                         raise RuntimeError("refused: bad burst event")
                     if "wait_ms" in ev:
                         time.sleep(max(0.0, float(ev["wait_ms"]) / 1000.0))
+                        continue
+                    if "move" in ev:
+                        mx, my = int(ev["move"][0]), int(ev["move"][1])
+                        if not (0 <= mx < self.w and 0 <= my < self.h):
+                            raise RuntimeError(f"refused: ({mx},{my}) is outside the Dota window ({self.w}x{self.h})")
+                        x.xtst.XTestFakeMotionEvent(x.dpy, -1, self.x + mx, self.y + my, 0)
+                        x.x11.XFlush(x.dpy)
+                        sent += 1
+                        if gap:
+                            time.sleep(gap)
                         continue
                     if "keys" in ev:
                         codes = []

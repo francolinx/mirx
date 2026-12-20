@@ -123,3 +123,40 @@ def test_reopening_a_run_mid_match_keeps_the_chain_valid(tmp_path):
     b2.close()
     ok, n, why = verify(tmp_path / "bb")
     assert ok and n == 2, why
+
+
+def test_world_actions_become_minimap_clicks_and_the_watchdog_fires(tmp_path):
+    import json as _json
+    cal = tmp_path / "hands_calibration.json"
+    cal.write_text(_json.dumps({"1600x900": {"minimap": {"ax": 0.0137, "bx": 112.0, "ay": -0.0137, "by": 112.0}}}))
+    sent = []
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    live = LiveMatch(None, led, root=tmp_path, reviewer=lambda w, f: {"accepted": True, "review": None},
+                     hands_sender=lambda ev: sent.append(ev) or len(ev), calibration_path=cal).start()
+    live.set_hands_mode("full")
+    live.on_team({"clock": 100, "poster_team": "radiant", "rows": _rows()})
+    feed = {"clock": 100, "hero": {"x": 0, "y": 0, "health": 520, "max_health": 520, "attack_range": 400,
+                                   "attack_damage": 50},
+            "creeps": [{"side": "enemy", "x": 300, "y": 0, "health": 40, "kill_now": True}]}
+    live.on_creeps(feed)
+    live.on_post(_post(100))                     # hero at (1,2) is in the fountain: no lane action
+    time.sleep(0.3)
+    post = _post(110)
+    post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0      # outside the fountain
+    live.on_creeps(feed)                                   # keep the creep feed fresh
+    live.on_post(post)
+    end = time.time() + 2
+    while time.time() < end and not any(any(e.get("move") for e in ev or []) for ev in sent):
+        time.sleep(0.02)
+    moves = [ev for ev in sent if any(e.get("move") for e in ev)]
+    assert moves, sent
+    ev = moves[0]
+    assert ev[0]["move"] == [116, 112] and any(e.get("click") == [116, 112] and e.get("button") in (1, 3) for e in ev)
+    assert any(e.get("wait_ms") == 250 for e in ev)       # pointer settles on the minimap before the click
+    assert any(e.get("key") == "a" for e in ev)            # attack-move at the wave
+    # the watchdog: hero still for 60 s outside the fountain
+    live._still_since = time.time() - 61
+    live._last_hero_xy = (0, 0)
+    live._watchdog_step(post, True)
+    assert live.watchdog and "has not moved for 60 s" in live.watchdog["text"]
+    assert live.hands_status()["watchdog"] == live.watchdog

@@ -37,6 +37,18 @@ PAIR = {"morphling_morph_agi": "morphling_morph", "morphling_morph_str": "morphl
 FOUNTAIN = {"radiant": (-7104.0, -6088.0), "dire": (7104.0, 6088.0)}
 
 
+def clock_now(post: dict) -> float:
+    try:
+        return float(((post.get("map") or {}).get("clock_time")) or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def h_x_y(feed: dict) -> tuple[float | None, float | None]:
+    h = (feed or {}).get("hero") or {}
+    return h.get("x"), h.get("y")
+
+
 def canonical_ability(name: str | None) -> str:
     n = str(name or "")
     return PAIR.get(n, n)
@@ -146,7 +158,7 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[
     def away(dist: float) -> dict:
         dx, dy = fx - hx, fy - hy
         d = (dx * dx + dy * dy) ** 0.5 or 1.0
-        return {"kind": "world", "wx": hx + dx / d * dist, "wy": hy + dy / d * dist, "button": 3}
+        return {"kind": "walk", "wx": hx + dx / d * dist, "wy": hy + dy / d * dist}
 
     # hurt: pull back toward our base (above HIGH_HP he goes back in through the kill rule)
     if hp_frac < LOW_HP and state.get("was_low", False) is False:
@@ -166,7 +178,9 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[
         if last is not None and clock - last < ATTACK_COOLDOWN:
             return []
         state["last_click_clock"] = clock
-        return [{"kind": "world", "wx": target["x"], "wy": target["y"], "button": 3}]   # right-click attacks
+        # attack-move at the creep: swings with auto attack off; on the minimap path this is the
+        # front of our wave (the exact last-hit click needs the near-hero screen map)
+        return [{"kind": "attack_move", "wx": target["x"], "wy": target["y"]}]
 
     # nothing to hit: if no enemy creep is within reach, step toward our wave's front (nearest
     # enemy creep) when it is still ahead of our tower; otherwise hold position
@@ -175,7 +189,7 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[
         d = _dist(hx, hy, nearest["x"], nearest["y"])
         if d > rng + 400:
             state["stepped"] = True
-            return [{"kind": "world", "wx": nearest["x"], "wy": nearest["y"], "button": 3}]
+            return [{"kind": "attack_move", "wx": nearest["x"], "wy": nearest["y"]}]
     if not enemies:
         state["stepped"] = False
     return []
@@ -265,6 +279,7 @@ class Hands:
         self.stuck: dict | None = None            # the rescue path's trigger (kind, item/ability)
         self.hero_name: str | None = None
         self._owed_since: float | None = None
+        self.walked_to_mid = False                # the horn walk to mid is sent once
 
     def clear_stuck(self) -> None:
         self.stuck = None
@@ -358,5 +373,11 @@ class Hands:
                     actions.append(buy)
         # 0c lane (full mode only: assist leaves the mouse to Franco)
         if self.mode == MODE_FULL:
+            hx, hy = (h_x_y(feed) if feed else (None, None))
+            if not self.walked_to_mid and clock_now(post) >= 0 and hx is not None:
+                fx, fy = FOUNTAIN.get(self.side, FOUNTAIN["radiant"])
+                if _dist(hx, hy, fx, fy) < 1600:
+                    self.walked_to_mid = True
+                    actions.append({"kind": "walk", "wx": 0.0, "wy": 0.0})    # mid at the horn
             actions.extend(lane_actions(post, feed, self.side, self.lane_state))
         return actions

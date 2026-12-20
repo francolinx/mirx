@@ -24,8 +24,13 @@ from . import recorder as rec_mod
 from .death_page import render_deaths_html
 from .death_review import review_window
 from .item_coach import coach_tip, hero_id_for, live_facts, sample_summary
-from .hands import (Hands, MODE_OFF, MODES, ability_levels, buy_events, camera_lock_events,
-                    canonical_ability, item_names, load_bindings)
+from .hands import (FOUNTAIN as _FOUNTAIN, Hands, MODE_OFF, MODES, ability_levels, buy_events,
+                    camera_lock_events, canonical_ability, item_names, load_bindings)
+from .screen_map import world_to_minimap
+
+
+def deaths_mod_fountain(side: str) -> tuple[float, float]:
+    return _FOUNTAIN.get(str(side).lower(), _FOUNTAIN["radiant"])
 from .blackbox import BlackBox
 from .rescue import Rescue
 from .deaths import NEAR_AT_DEATH
@@ -156,7 +161,8 @@ class LiveMatch:
     def __init__(self, router=None, led=None, root: str | Path | None = None, memory=None,
                  watcher: Watcher | None = None, reviewer=None, hands_sender=None,
                  hands_bindings_path: str | Path | None = None, skill_order=None, build_parts=None,
-                 hands_capture=None):
+                 hands_capture=None, calibration_path: str | Path | None = None,
+                 window_key: str = "1600x900"):
         self.router, self.led = router, led
         self.root = Path(root) if root else ROOT / "runs" / "dota"
         self.memory = memory
@@ -202,6 +208,13 @@ class LiveMatch:
                            skill_order=skill_order, build_parts=build_parts)
         self.hands_sender = hands_sender
         self.hands_capture = hands_capture            # callable -> PNG bytes of the Dota window (pixel reads)
+        self.calibration_path = (Path(calibration_path) if calibration_path
+                                 else ROOT / "runs" / "dota" / "hands_calibration.json")
+        self.window_key = window_key
+        self._minimap_cache: tuple[float, dict | None] = (0.0, None)
+        self._last_hero_xy: tuple[float, float] | None = None
+        self._still_since: float | None = None
+        self.watchdog: dict | None = None
         self._hands_q: "queue.Queue[tuple]" = queue.Queue(maxsize=1)
         self._hands_actions: list[dict] = []
         self._hands_pending: list[dict] = []
@@ -430,6 +443,7 @@ class LiveMatch:
             except Exception as exc:  # noqa: BLE001
                 if self.box is not None:
                     self.box.line("gate", action="camera", verdict="refuse", rule=f"{type(exc).__name__}: {exc}")
+        self._watchdog_step(post, hero_alive)
         if self.hands.stuck is not None and self.router is not None and self.hands_sender is not None:
             self._run_rescue(post)
         actions = self.hands.step(post, feed)
@@ -469,8 +483,28 @@ class LiveMatch:
                         rec["reason"] = f"{type(exc).__name__}: {exc}"
                 else:
                     rec["reason"] = "no sender attached"
-            elif a.get("kind") == "world":
-                rec.update({"wx": a.get("wx"), "wy": a.get("wy"), "reason": "no screen calibration yet"})
+            elif a.get("kind") in ("world", "walk", "attack_move"):
+                mm = self._minimap_map()
+                if mm is None:
+                    rec.update({"wx": a.get("wx"), "wy": a.get("wy"), "reason": "no minimap calibration yet"})
+                elif self.hands_sender is not None:
+                    try:
+                        mx, my = world_to_minimap(mm, a["wx"], a["wy"])
+                        rec.update({"px": mx, "py": my, "wx": a.get("wx"), "wy": a.get("wy")})
+                        if a["kind"] == "attack_move":
+                            events = [{"move": [mx, my]}, {"wait_ms": 250},
+                                      {"key": self.hands.bindings.get("attack_move") or "a"},
+                                      {"wait_ms": 80}, {"click": [mx, my], "button": 1}]
+                        else:
+                            events = [{"move": [mx, my]}, {"wait_ms": 250},
+                                      {"click": [mx, my], "button": 3}]
+                        n = self.hands_sender(events)
+                        rec["sent"] = bool(n)
+                        rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
+                    except Exception as exc:  # noqa: BLE001
+                        rec["reason"] = f"{type(exc).__name__}: {exc}"
+                else:
+                    rec["reason"] = "no sender attached"
             else:
                 events = ([{"keys": a["keys"]}] if a.get("kind") == "combo"
                           else [{"key": a.get("key")}])
@@ -501,6 +535,52 @@ class LiveMatch:
                               sent=bool(rec.get("sent")), trigger=str(rec.get("trigger_clock")),
                               ms_to_sent=rec.get("ms_to_sent"), ms_to_seen=rec.get("ms_to_seen"))
 
+    def _minimap_map(self) -> dict | None:
+        """world -> minimap pixel fit for this window size (runs/dota/hands_calibration.json)."""
+        now = time.time()
+        if now - self._minimap_cache[0] < 5.0:
+            return self._minimap_cache[1]
+        mm = None
+        try:
+            if self.calibration_path.exists():
+                data = json.loads(self.calibration_path.read_text(encoding="utf-8"))
+                mm = (data.get(self.window_key) or {}).get("minimap")
+        except Exception:  # noqa: BLE001
+            mm = None
+        self._minimap_cache = (now, mm)
+        return mm
+
+    def _watchdog_step(self, post: dict, hero_alive: bool) -> None:
+        """S-12: a hero alive and not moved for 60 s outside the fountain gets one loud line
+        (/status, the page, the black box) and, in full mode, the rescue is called to move him."""
+        hero = post.get("hero") or {}
+        clock = float(((post.get("map") or {}).get("clock_time")) or 0)
+        hx, hy = hero.get("xpos"), hero.get("ypos")
+        if not hero_alive or clock < 0 or not isinstance(hx, (int, float)) or not isinstance(hy, (int, float)):
+            self._last_hero_xy = None
+            self._still_since = None
+            return
+        fx, fy = deaths_mod_fountain(self.side)
+        if ((hx - fx) ** 2 + (hy - fy) ** 2) ** 0.5 < 1600:
+            self._last_hero_xy = (hx, hy)
+            self._still_since = None
+            self.watchdog = None
+            return
+        last = self._last_hero_xy
+        if last is None or ((hx - last[0]) ** 2 + (hy - last[1]) ** 2) ** 0.5 > 80:
+            self._last_hero_xy = (hx, hy)
+            self._still_since = time.time()
+            self.watchdog = None
+            return
+        if self._still_since is not None and time.time() - self._still_since >= 60 and self.watchdog is None:
+            self.watchdog = {"clock": int(clock), "s": 60, "at": round(time.time(), 1),
+                             "text": f"hero has not moved for 60 s at {int(clock // 60)}:{int(clock % 60):02d} "
+                                     f"(x={int(hx)}, y={int(hy)})"}
+            if self.box is not None:
+                self.box.line("gate", action="watchdog", verdict="refuse", rule="hero has not moved for 60 s")
+            if self.hands.mode == "full" and self.hands.stuck is None:
+                self.hands.stuck = {"kind": "move", "x": hx, "y": hy}
+
     def _run_rescue(self, post: dict) -> None:
         """The fast path is stuck: the model looks at the Dota window and works it out (bounded)."""
         stuck = dict(self.hands.stuck or {})
@@ -530,7 +610,25 @@ class LiveMatch:
         if self.box is not None:
             self.box.line("command", text=f"rescue {stuck.get('kind')} {stuck.get('item') or stuck.get('ability')}",
                           source="watchdog", target="dota")
-        if stuck.get("kind") == "buy":
+        if stuck.get("kind") == "move":
+            sx, sy = stuck.get("x"), stuck.get("y")
+
+            def moved():
+                p = self._last_post or post
+                h = p.get("hero") or {}
+                px, py = h.get("xpos"), h.get("ypos")
+                if not isinstance(px, (int, float)) or not isinstance(py, (int, float)):
+                    return False
+                return ((px - sx) ** 2 + (py - sy) ** 2) ** 0.5 > 250
+            goal = ("Move the hero: the game is running and he has not moved for 60 s. Right-click on the "
+                    "minimap (bottom-left of the screen) toward the mid lane, or right-click the ground near him.")
+            state = f"hero at ({sx}, {sy}) clock={((post.get('map') or {}).get('clock_time'))}"
+            out = self.rescue.run(goal, state, moved)
+            if out["ok"]:
+                self.hands.clear_stuck()
+                self.watchdog = None
+                self._still_since = time.time()
+        elif stuck.get("kind") == "buy":
             item = stuck.get("item")
             goal = f"Buy {stuck.get('name') or item} from the in-match shop with the match gold (it is not in the hero's items yet)."
             state = f"gold={((post.get('player') or {}).get('gold'))} items={sorted(item_names(post))}"
@@ -571,6 +669,7 @@ class LiveMatch:
             return {"mode": self.hands.mode, "actions": list(self._hands_actions),
                     "feed_fresh": self._feed_fresh(), "skipped_not_fresh": self._hands_skipped,
                     "stuck": self.hands.stuck, "rescues": list(self.rescues),
+                    "watchdog": self.watchdog, "minimap": self._minimap_map() is not None,
                     "blackbox_run": (self.box.run_id if self.box is not None else None)}
 
     def _save_first_post(self, post: dict) -> None:
@@ -685,6 +784,11 @@ class LiveMatch:
         self._camera_pending = True
         self._last_alive = None
         self.hands.clear_stuck()
+        self.hands.walked_to_mid = False
+        self.hands.lane_state = {}
+        self._last_hero_xy = None
+        self._still_since = None
+        self.watchdog = None
         if self.box is not None:
             self.box.close()
         try:

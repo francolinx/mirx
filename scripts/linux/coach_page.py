@@ -323,7 +323,9 @@ DEATH_BLOCK = """
       const acts = (hd.actions||[]).slice(-5).map(a => clk(a.trigger_clock) + " " + esc(a.kind) +
         (a.sent ? " sent " + esc(a.ms_to_sent) + " ms" + (a.ms_to_seen!=null ? " -> seen " + esc(a.ms_to_seen) + " ms" : "") : " - " + esc(a.reason||"not sent")));
       document.getElementById("hands").innerHTML = "mode: <b>" + esc(hd.mode||"off") + "</b>" +
-        (hd.feed_fresh === false ? " (feed not fresh: idle)" : "") + (acts.length ? "<br>" + acts.join("<br>") : "");
+        (hd.feed_fresh === false ? " (feed not fresh: idle)" : "") +
+        (hd.watchdog ? "<br><b style='color:#e66'>" + esc(hd.watchdog.text) + "</b>" : "") +
+        (acts.length ? "<br>" + acts.join("<br>") : "");
       const rows = (s.team && s.team.rows) || [];
       document.getElementById("scoreboard").innerHTML = rows.map(r => "<tr><td>" + esc(heroName(r.hero)) + "</td><td>" + esc(r.team) +
         "</td><td>" + esc(r.level) + "</td><td>" + esc(r.kills) + "/" + esc(r.deaths) + "/" + esc(r.assists) + "</td><td>" + esc(r.net_worth) + "</td></tr>").join("");
@@ -524,7 +526,9 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     live = LiveMatch(router, led, root=ROOT / "runs" / "dota", memory=mem,
                      hands_sender=make_dota_sender(), hands_capture=_capture,
                      hands_bindings_path=ROOT / "runs" / "dota" / "controls.json",
-                     skill_order=DEFAULT_SKILL_ORDER, build_parts=default_build_parts()).start()   # P7 + rung 0
+                     skill_order=DEFAULT_SKILL_ORDER, build_parts=default_build_parts(),
+                     calibration_path=ROOT / "runs" / "dota" / "hands_calibration.json",
+                     window_key="1600x900").start()   # P7 + rung 0
     hands_mode = os.environ.get("MIRX_HANDS_MODE", "").strip().lower()
     if hands_mode:
         live.set_hands_mode(hands_mode)

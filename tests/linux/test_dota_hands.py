@@ -71,7 +71,7 @@ def test_lane_clicks_a_creep_the_game_says_dies_to_one_hit():
     feed = _feed(100, creeps=[{"side": "enemy", "x": 300, "y": 0, "health": 40, "kill_now": True},
                               {"side": "enemy", "x": 350, "y": 0, "health": 200, "kill_now": False}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
-    assert acts == [{"kind": "world", "wx": 300, "wy": 0, "button": 3}]
+    assert acts == [{"kind": "attack_move", "wx": 300, "wy": 0}]
     # attack cooldown: the same creep is not clicked again 0.2 s later
     assert H.lane_actions(_post(), _feed(100.2, creeps=feed["creeps"]), "radiant", st) == []
     # after the cooldown it can be clicked again if it still has kill_now
@@ -82,7 +82,7 @@ def test_lane_ignores_a_kill_now_creep_out_of_reach():
     st = {}
     feed = _feed(100, creeps=[{"side": "enemy", "x": 1200, "y": 0, "health": 40, "kill_now": True}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
-    assert all(a["kind"] == "world" and a["button"] == 3 for a in acts)   # walks toward the wave
+    assert all(a["kind"] == "attack_move" for a in acts)   # attack-moves toward the wave
     assert acts and acts[0]["wx"] == 1200
 
 
@@ -91,14 +91,13 @@ def test_lane_steps_back_when_hurt_toward_our_base():
     feed = _feed(100, hx=0, hy=0, hp=100, creeps=[{"side": "enemy", "x": 200, "y": 0, "health": 40,
                                                    "kill_now": True}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
-    assert len(acts) == 1 and acts[0]["kind"] == "world" and acts[0]["button"] == 3
+    assert len(acts) == 1 and acts[0]["kind"] == "walk"
     assert acts[0]["wx"] < 0 and acts[0]["wy"] < 0          # toward the radiant fountain (-7104,-6088)
     # while still low: no more clicks
     assert H.lane_actions(_post(), feed, "radiant", st) == []
     # healed: back in
     healed = _feed(110, hx=0, hy=0, hp=500, creeps=feed["creeps"])
-    assert H.lane_actions(_post(), healed, "radiant", st) == [{"kind": "world", "wx": 200, "wy": 0,
-                                                               "button": 3}]
+    assert H.lane_actions(_post(), healed, "radiant", st) == [{"kind": "attack_move", "wx": 200, "wy": 0}]
 
 
 def test_hands_mode_off_and_assist_do_not_move_or_click():
@@ -110,9 +109,9 @@ def test_hands_mode_off_and_assist_do_not_move_or_click():
     acts = h.step(_post(level=2, gold=600), feed)
     # assist: skills and items only, no lane click
     assert {"kind": "buy", "item": "item_boots", "name": "Boots of Speed"} in acts
-    assert not any(a["kind"] == "world" for a in acts)
+    assert not any(a["kind"] in ("world", "walk", "attack_move") for a in acts)
     h2 = H.Hands(mode=H.MODE_FULL, bindings=BIND, skill_order=ORDER)
-    assert any(a["kind"] == "world" for a in h2.step(_post(level=1), feed))
+    assert any(a["kind"] == "attack_move" for a in h2.step(_post(level=1), feed))
 
 
 def test_hands_spend_a_point_when_the_level_rises_and_never_while_dead():
