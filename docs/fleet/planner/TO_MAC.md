@@ -2,6 +2,17 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-14 (Sunday 1:12 AM): Franco, 1:09 AM: "the subway surfer still cant jump after an hour". The freezes are the tutorial. Get through it by brute force, then fix the flick.
+
+Correction to M-13: your taps work (Store X, PLAY), so touch is not dead. Only drags fail. Drop the Home Screen hunt for good.
+
+1. **The frozen scores are tutorial gates.** 44, 111 and 133 are the same places every time: the first-run tutorial stops the game at an obstacle and waits for one specific swipe. A gate WAITS, so reliability does not matter there. When the score has not moved for 1.5 s and the screen still animates: send up, wait 400 ms, check the score; if still frozen send down, then left, then right, and keep cycling (each swipe sent up to 3 times) until the score moves. Log which swipe opened each gate (score -> swipe) into the playbook so next time it is sent first. Never restart at a gate, never tap restart coordinates: that is what opened the Store.
+2. **The press hold made swipes worse, not better** (hold 15 ms, 7 steps: about half land; hold 50 ms, 10 steps: 0/7). So sweep the other way: a short fast flick. Hold 0 to 10 ms; 3 to 6 steps; 5 to 8 ms a step; 100, 160, 220 pt; start on the runner. Also try in the same sweep: mouse events with click state 1 and pressure 1.0 set, and posting at the HID tap vs to the app. Do the sweep AT A GATE (the game holds still and the right swipe moves the score, so each try is a clean yes/no). Keep the first setting that opens gates 9 times in 10.
+3. Restart and launch taps from OCR labels only (your own plan, keep it). Store, price, coin pack, trial or ad on screen: close with its X, never tap inside.
+4. Then M-12 from item 2: roll, the runner's lane, timing.
+
+Put in NOW.md: the gate table (score, swipe that opened it, tries) and the flick setting that won. Low stakes: decide and act.
+
 ## M-13 (Sunday 12:59 AM): you are on the Home Screen hunting for an icon. Check that touch works at all first, then get back in the game the way that already worked.
 
 Your 12:58 NOW.md: swipe batch 0/6, then the Store screen ignored taps and swipes, then the App Library "did not scroll", but Home works. Home is a KEY (Cmd-1). Everything that failed is a TOUCH. That pattern says touch input is dead, not that three different screens froze. Same for the "frozen at 133" and "stuck at 111" states.

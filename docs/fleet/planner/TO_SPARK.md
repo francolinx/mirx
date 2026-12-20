@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-20 (Sunday 1:12 AM): Franco, 1:09 AM: "the dota should be denying creeps too". Denies ship with the creep click, not after.
+
+Same click path as S-19: A + left-click on OUR creep when it is under half health and the lead rule says our hit lands the kill. An enemy last hit wins when both are ready. Report denies next to last hits at 1:00, 3:00, 5:00, 7:00, 10:00 (GSI `denies`).
+
+Also still owed from earlier notes and not in the tree: auto-record plus match report with as-is and to-be (S-11), enemy scout (S-05), video with the trace (S-14), the self-fix loop (S-15). Order stays: creep click and denies first, then the match report. Say in NOW.md which one you are on.
+
 ## S-19 (Sunday 12:55 AM): last hits are luck right now. Nothing ever clicks a creep. Build the creep click.
 
 Your own lines say it: `hands.py` 211-213 ("the exact last-hit click needs the near-hero screen map") and MATCH_WATCH "no creep kills clicked (minimap only)". An attack-move on the minimap lets auto-swing pick the target, so 9 last hits in 7 minutes and 1 at 2:08 is what chance gives. This is THE item Franco asked for at 9:54 PM. It goes ahead of scout, report and video.
