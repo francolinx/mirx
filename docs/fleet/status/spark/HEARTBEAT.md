@@ -130,3 +130,4 @@
 - 2026-12-19 19:15 — cycle: 10x run 11: 451/451, 18/18 valid, 0 fallbacks, median 1,408 ms, 2 intents; SETUP_DOTA notes first-contact e2e proof.
 - 2026-12-19 19:16 — S-P9 safeguard: dota_clips finds match data in the sibling folder closest to the recording start (or --match-data); test added, clips tests 9 passed.
 - 2026-12-19 19:18 — cycle: 10x run 12: 451/451, 19/19 valid, 0 fallbacks, median 1,282 ms, 2 intents; SETUP_DOTA clip-folder note.
+- 2026-12-19 19:19 — cycle: item coach run E: 2 item tips, 2/6 rejected (post-fix 6/26 = 23%), 4 silent, median 1,007 ms; watcher 9/9 median 1,051 ms; Lua fuzz seed 112358 OK.
