@@ -126,53 +126,24 @@ class PyObjCBackend:
         import ApplicationServices as AS
         import Quartz as Q
         self.AppKit, self.AS, self.Q = AppKit, AS, Q
-        # M-43 hands-off guard: where the agent itself last left the pointer, when it last sent an
-        # input, and how long the person must be still before the agent resumes.
-        self._last_agent_pointer: tuple[float, float] | None = None
-        self._last_agent_input_t: float = 0.0
+        # M-43/M-44 hands-off guard: the repo's own MacTakeoverWatch (mac_takeover.py) watches for
+        # a person's untagged mouse/keyboard event; it ignores Mirx's own tagged events.
+        from .mac_takeover import MacTakeoverWatch
+        self.takeover = MacTakeoverWatch().start()
+        self._takeover_override = None       # tests: a stand-in with touched() / clear()
         self.human_quiet_s: float = 5.0
-        self._pointer_reader = None          # stand-in for tests: callable -> (x, y)
-        self._hid_reader = None              # stand-in for tests: callable -> seconds since last HID event
 
-    # ---------- M-43 hands-off guard ----------
-    def pointer_pos(self) -> tuple[float, float] | None:
-        if self._pointer_reader is not None:
-            return tuple(self._pointer_reader())  # type: ignore[return-value]
-        try:
-            ev = self.Q.CGEventCreate(None)
-            loc = self.Q.CGEventGetLocation(ev)
-            return (float(loc.x), float(loc.y))
-        except Exception:
-            return None
-
-    def _hid_since(self) -> float | None:
-        """Seconds since the last HID input event (any kind), or None if unavailable."""
-        if self._hid_reader is not None:
-            return float(self._hid_reader())
-        try:
-            return float(self.Q.CGEventSourceSecondsSinceLastEventType(
-                self.Q.kCGEventSourceStateHIDSystemState, self.Q.kCGAnyInputEventType))
-        except Exception:
-            return None
-
+    # ---------- M-43/M-44 hands-off guard ----------
     def human_detected(self) -> bool:
-        """True when the person moved the pointer (> 3 px from where the agent left it) or sent a
-        key / mouse-button event the agent did not send."""
-        p = self.pointer_pos()
-        if p is not None and self._last_agent_pointer is not None:
-            if abs(p[0] - self._last_agent_pointer[0]) > 3 or abs(p[1] - self._last_agent_pointer[1]) > 3:
-                return True
-        s = self._hid_since()
-        if s is not None and self._last_agent_input_t > 0:
-            last_hid = time.time() - s
-            if last_hid > self._last_agent_input_t + 0.08:
-                return True
-        return False
+        """True when the person touched the mouse or keyboard (MacTakeoverWatch.touched())."""
+        w = self._takeover_override if self._takeover_override is not None else self.takeover
+        try:
+            return bool(w.touched())
+        except Exception:
+            return False
 
     def _note_agent_input(self, pointer: tuple[float, float] | None = None) -> None:
-        self._last_agent_input_t = time.time()
-        if pointer is not None:
-            self._last_agent_pointer = (float(pointer[0]), float(pointer[1]))
+        return None                          # the watch ignores Mirx's own tagged events
 
     def guard_input(self) -> None:
         """M-43: raise HumanTakeover (send nothing) when the person has taken the mouse/keyboard."""
@@ -181,13 +152,17 @@ class PyObjCBackend:
 
     def wait_for_human(self, quiet_s: float | None = None) -> None:
         """Stay passive until the person has been still for quiet_s seconds (default 5 s)."""
+        w = self._takeover_override if self._takeover_override is not None else self.takeover
         quiet = self.human_quiet_s if quiet_s is None else float(quiet_s)
-        still_since = time.time()
+        last = time.time()
         while True:
             if self.human_detected():
-                still_since = time.time()
-                self._last_agent_pointer = self.pointer_pos()
-            elif time.time() - still_since >= quiet:
+                last = time.time()
+                try:
+                    w.clear()
+                except Exception:
+                    pass
+            elif time.time() - last >= quiet:
                 return
             time.sleep(0.2)
 
