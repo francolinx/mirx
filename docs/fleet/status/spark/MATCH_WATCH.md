@@ -155,3 +155,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:16 — S-37 label fix: last hits = goodguys creeps (enemy for these Dire-side Morphlings), denies = badguys; horn-zeroed per-minute last hits and totals (3:00/5:00/10:00) appended to docs/DOTA_MORPH_NOTES.md.
 
 - 2026-12-20 04:16 — S-37 corrected bars in runs/dota/playbook.json: medians 22 last hits at 5:00 and 37 at 10:00 (per game 5:00 4/22/14/24/26, 10:00 4/47/28/44/37).
+
+- 2026-12-20 04:20 — S-37 item 4 first cut: kill set-ups (abilities and damage in the 10 s before each Morphling hero kill) appended to docs/DOTA_MORPH_NOTES.md from the public replays. .env DOTA_ACCOUNT_ID still absent.
