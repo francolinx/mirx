@@ -62,6 +62,11 @@ class OcrWorker:
                 time.sleep(0.03)
                 continue
             try:
+                if not isinstance(png, (bytes, bytearray)):
+                    # a PIL image from the raw capture: encode once here, in the worker thread
+                    buf = io.BytesIO()
+                    png.save(buf, "PNG")
+                    png = buf.getvalue()
                 items = self._ocr(png)
             except Exception:  # noqa: BLE001
                 items = []
@@ -153,15 +158,20 @@ def main() -> int:
             im = Image.open(io.BytesIO(png)).convert("RGB")
         Wp, Hp = im.size
         px = im.load()
-        x0, x1 = int(Wp * 0.20), int(Wp * 0.80)
+        last_x_hint = getattr(runner_pos, "last_x", None)
+        if last_x_hint is not None:
+            x0 = int(max(Wp * 0.20, last_x_hint - 90))
+            x1 = int(min(Wp * 0.80, last_x_hint + 90))
+        else:
+            x0, x1 = int(Wp * 0.25), int(Wp * 0.75)
         rows = {}
-        for y in range(int(Hp * 0.35), int(Hp * 0.97)):
+        for y in range(int(Hp * 0.55), int(Hp * 0.97), 2):
             n = 0
-            for x in range(x0, x1):
+            for x in range(x0, x1, 2):
                 r, g, bl = px[x, y]
                 if r > 200 and g > 200 and bl < 140:
                     n += 1
-            if n >= 6:
+            if n >= 3:
                 rows[y] = n
         if not rows:
             return None
@@ -169,7 +179,7 @@ def main() -> int:
         bands = []
         cur = [ys[0]]
         for y in ys[1:]:
-            if y - cur[-1] <= 4:
+            if y - cur[-1] <= 5:
                 cur.append(y)
             else:
                 bands.append(cur)
@@ -181,8 +191,8 @@ def main() -> int:
         for band in bands:
             y0, y1 = band[0], band[-1]
             xs = []
-            for y in range(y0, y1 + 1):
-                for x in range(x0, x1):
+            for y in range(y0, y1 + 1, 2):
+                for x in range(x0, x1, 2):
                     r, g, bl = px[x, y]
                     if r > 200 and g > 200 and bl < 140:
                         xs.append(x)
@@ -666,22 +676,28 @@ def main() -> int:
         ocr_worker = OcrWorker(OCR.ocr_items)
         last_ocr_at = 0.0
         prev_grid = None
+        pending_swipe = None
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
             t_a = time.perf_counter()
-            png = cap()
+            raw_im = getattr(backend, "capture_window_image", None)
+            im = raw_im(wid) if raw_im is not None else None
+            png = None
+            if im is None:
+                png = cap()
+                if png is None:
+                    break
+                im = Image.open(io.BytesIO(png)).convert("RGB")
+            else:
+                im = im.convert("RGB")
             t_b = time.perf_counter()
             sec["capture"] += t_b - t_a
-            if png is None:
-                break
             frames_n += 1
             if frames_n == 60 and first60_end is None:
                 first60_end = t_frame
-            # one decode per frame; the pixel access object is shared by every read below
             t_c = time.perf_counter()
-            im = Image.open(io.BytesIO(png)).convert("RGB")
-            t_d = time.perf_counter()
+            t_d = t_c
             sec["decode"] += t_d - t_c
             grid = im.convert("L").resize((32, 32)).tobytes()
             if prev_grid is not None:
@@ -692,19 +708,19 @@ def main() -> int:
                     frozen_since = None
             prev_grid = grid
             sec["frozen"] += time.perf_counter() - t_d
-            ring.append((t_frame, png))
+            ring.append((t_frame, im.copy()))
             if len(ring) > int(pb.get("capture_fps", 30)) * 2:
                 ring.pop(0)
             if (t_frame - score_since) < 1.0:          # seconds alive = while the score is advancing
                 alive_s += max(0.0, t_frame - prev_t)
             prev_t = t_frame
             t_e = time.perf_counter()
-            ocr_worker.submit(png)
+            ocr_worker.submit(im.copy())
             items, ocr_at = ocr_worker.latest()
             sec["ocr"] += time.perf_counter() - t_e
             if not hud_saved and items:
                 if hud_score(items) is not None:
-                    (frames_dir / f"{bb.run_id}_hud.png").write_bytes(png)
+                    im.save(frames_dir / f"{bb.run_id}_hud.png")
                     hud_saved = True
                     print(f"  hud frame saved: {bb.run_id}_hud.png, read {hud_score(items)} from "
                           f"{[it['text'] for it in items if it['y'] < 0.2 * H]}", flush=True)
@@ -765,10 +781,54 @@ def main() -> int:
                     frozen_since = None
                     score_since = time.time()
             t_sw = time.perf_counter()
-            if t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
-                pos = runner_pos(png, im=im)
-                if pos is not None:
-                    runner_pos.last_x = pos[0]
+            pos = runner_pos(png, im=im)
+            if pos is not None:
+                runner_pos.last_x = pos[0]
+            # M-24 Step 3: non-blocking confirmation. The drag went out on an earlier frame; the
+            # runner state change is confirmed within 320 ms from the frames the loop already has.
+            if pending_swipe is not None:
+                ps = pending_swipe
+                elapsed_ms = (t_frame - ps["sent_at"]) * 1000.0
+                bp = ps["before"]
+                confirmed = False
+                if pos is not None and bp is not None:
+                    dx = pos[0] - bp[0]
+                    dy = pos[1] - bp[1]
+                    d = ps["direction"]
+                    if d == "up":
+                        confirmed = dy < -35
+                    elif d == "down":
+                        confirmed = dy > 12 or pos[2] < bp[2] * 0.7
+                    elif d == "left":
+                        confirmed = dx < -25
+                    else:
+                        confirmed = dx > 25
+                if confirmed:
+                    ps["obstacle"]["landed"] = True
+                    ps["obstacle"]["tries"] = ps["tries"]
+                    tries_log.append(ps["tries"])
+                    bb.write("act", what="swipe", where=[ps["direction"], 212, int(H * 0.80)], why=ps["why"],
+                             sent=1, tries=ps["tries"], landed=True, y_swipe=ps["y_swipe"],
+                             ms_to_confirm=round(elapsed_ms, 1))
+                    pending_swipe = None
+                elif elapsed_ms > 320:
+                    limit = 3 if ps["direction"] in ("up", "down") else 2
+                    can_resend = ps["tries"] < limit
+                    if ps["direction"] in ("up", "down") and ps["y_swipe"] is not None and ps["y_swipe"] >= 545:
+                        can_resend = False          # obstacle at his feet: another jump is too late
+                    if can_resend:
+                        ps["tries"] += 1
+                        ps["before"] = pos
+                        ps["sent_at"] = time.time()
+                        drag(ps["direction"])
+                    else:
+                        ps["obstacle"]["landed"] = False
+                        ps["obstacle"]["tries"] = ps["tries"]
+                        tries_log.append(ps["tries"])
+                        bb.write("act", what="swipe", where=[ps["direction"], 212, int(H * 0.80)], why=ps["why"],
+                                 sent=1, tries=ps["tries"], landed=False, y_swipe=ps["y_swipe"])
+                        pending_swipe = None
+            if pending_swipe is None and t_frame - last_act > float(pb.get("jump_cooldown_ms", 200)) / 1000.0:
                 lane = lane_of(pos)
                 lanes = read_lanes(png, im=im)
                 scores = {ln: lane_score(lanes[ln]) for ln in (0, 1, 2)}
@@ -791,14 +851,16 @@ def main() -> int:
                                 better = (side, sl)
                 if better is not None:
                     side, sl = better
-                    ok, tries, ms = swipe_until_landed(side, bb, f"early lane change {side} -> lane {sl} (scores {[scores[i][0] for i in (0,1,2)]})",
-                                                       max_tries=2, before_pos=pos)
-                    kind, direction = "lane", side
+                    direction = side
+                    drag(side)
+                    kind = "lane"
                     acts += 1
-                    tries_log.append(tries)
-                    pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
+                    pending = {"kind": kind, "action": direction, "tries": 1, "landed": False,
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": None}
                     obstacles.append(pending)
+                    pending_swipe = {"direction": side, "tries": 1, "sent_at": time.time(), "before": pos,
+                                     "why": f"early lane change {side} -> lane {sl}", "y_swipe": None,
+                                     "obstacle": pending}
                     last_act = time.time()
                     bb.write("gate", action="lane choice", verdict="allow",
                              rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} -> {sl} ({side}); scores {[scores[i][0] for i in (0,1,2)]}")
@@ -811,22 +873,24 @@ def main() -> int:
                         early = max(300, int(560 - 4 * (t_frame - t_start)))
                         if oy <= early + 120:
                             if first["kind"] == "high":
-                                ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll at y {oy}", y_swipe=oy, before_pos=pos)
-                                kind, direction = "high barrier", "down"
+                                direction = "down"
+                                kind = "high barrier"
                                 rolls_sent += 1
-                                if ok:
-                                    rolls_worked += 1
+                                why = f"high barrier roll at y {oy}"
                             else:
-                                ok, tries, ms = swipe_until_landed("up", bb, f"{first['kind']} barrier jump at y {oy}", y_swipe=oy, before_pos=pos)
-                                kind, direction = "low barrier" if first["kind"] == "low" else "blocked->jump", "up"
+                                direction = "up"
+                                kind = "low barrier" if first["kind"] == "low" else "blocked->jump"
+                                why = f"{first['kind']} barrier jump at y {oy}"
+                            drag(direction)
                             acts += 1
-                            tries_log.append(tries)
-                            pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
+                            pending = {"kind": kind, "action": direction, "tries": 1, "landed": False,
                                        "outcome": "unknown", "score": score_ref[0], "y_swipe": oy}
                             obstacles.append(pending)
+                            pending_swipe = {"direction": direction, "tries": 1, "sent_at": time.time(), "before": pos,
+                                             "why": why, "y_swipe": oy, "obstacle": pending}
                             last_act = time.time()
                             bb.write("gate", action="jump/roll", verdict="allow",
-                                     rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} stays ({cur_why}); {kind} {direction} x{tries}")
+                                     rule=f"queues L{lanes[0]} C{lanes[1]} R{lanes[2]} | lane {lane} stays ({cur_why}); {kind} {direction}")
             t_end = time.perf_counter()
             if 61 <= frames_n <= 63:
                 tot = (t_end - t_frame) * 1000
@@ -845,8 +909,11 @@ def main() -> int:
                     end_score = int(it["text"].strip())
                     break
         keep = [f for f in ring if f[0] >= time.time() - 2.0]
-        for i, (ts, png) in enumerate(keep):
-            (frames_dir / f"{bb.run_id}_last2s_{i:02d}.png").write_bytes(png)
+        for i, (ts, frame_im) in enumerate(keep):
+            try:
+                frame_im.save(frames_dir / f"{bb.run_id}_last2s_{i:02d}.png")
+            except Exception:  # noqa: BLE001
+                pass
         ocr_worker.stop()
         for o in obstacles:
             if o.get("outcome") == "unknown":

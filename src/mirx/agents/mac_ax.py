@@ -351,6 +351,29 @@ class PyObjCBackend:
         except Exception:
             return None
 
+    def capture_window_image(self, window_id: int):
+        """Raw pixels of one window as a PIL RGBA image (no PNG encode), nominal resolution
+        (1 pixel = 1 point). None on failure. Used by the game loop (M-24 Step 2)."""
+        try:
+            from PIL import Image
+            Q = self.Q
+            opts = Q.kCGWindowImageBoundsIgnoreFraming | getattr(Q, "kCGWindowImageNominalResolution", 1 << 4)
+            img = Q.CGWindowListCreateImage(Q.CGRectNull, Q.kCGWindowListOptionIncludingWindow,
+                                            int(window_id), opts)
+            if img is None:
+                return None
+            w = int(Q.CGImageGetWidth(img))
+            h = int(Q.CGImageGetHeight(img))
+            bpr = int(Q.CGImageGetBytesPerRow(img))
+            provider = Q.CGImageGetDataProvider(img)
+            data = Q.CGDataProviderCopyData(provider) if provider is not None else None
+            if data is None:
+                return None
+            raw = bytes(data)
+            return Image.frombuffer("RGBA", (w, h), raw, "raw", "BGRA", bpr, 1)
+        except Exception:  # noqa: BLE001
+            return None
+
     # ---------- events (posted to the owned process only) ----------
     def _tag(self, ev) -> None:
         """Mark an event Mirx posts so takeover detection can ignore it."""
