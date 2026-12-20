@@ -137,27 +137,37 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
 
 
 def _barrier_kind(px, lane, top, bottom, W=425.0):
-    """Chevron direction from the crimson pixels of the panel (M-36 rule 3), height fallback."""
-    mid_y = []
-    out_y = []
+    """Chevron direction from the crimson pixels of the panel (M-36 rule 3), height fallback.
+
+    The panel's horizontal extent is taken from its own crimson pixels (a barrier may be one lane
+    wide or span the track). Signal 1: middle third crimson lower (larger y) than the outer thirds
+    = down. Signal 2: top third wider than the bottom third = down (a V), narrower = up (a ^)."""
+    pts = []
     for y in range(top, bottom + 1, 2):
-        x0, x1 = lane_bounds(lane, y, W)
-        xm = (x0 + x1) / 2.0
-        half = (x1 - x0) / 6.0
-        for x in range(x0, x1, 2):
-            r, g, b = px[x, y]
-            if is_crimson(r, g, b):
-                if abs(x - xm) <= half:
-                    mid_y.append(y)
-                elif abs(x - xm) >= half:
-                    out_y.append(y)
-    if len(mid_y) >= 10 and len(out_y) >= 10:
-        am = sum(mid_y) / len(mid_y)
-        ao = sum(out_y) / len(out_y)
-        if am > ao + 1.5:
-            return "high", "chevrons down"
-        if am < ao - 1.5:
-            return "low", "chevrons up"
+        for ln in (0, 1, 2):
+            x0, x1 = lane_bounds(ln, y, W)
+            for x in range(x0, x1, 2):
+                r, g, b = px[x, y]
+                if is_crimson(r, g, b):
+                    pts.append((x, y))
+    n = len(pts)
+    if n >= 30 and bottom - top >= 10:
+        xs = [x for x, _y in pts]
+        xmin, xmax = min(xs), max(xs)
+        xm = (xmin + xmax) / 2.0
+        third = max(4.0, (xmax - xmin) / 6.0)
+        mid = [y for x, y in pts if abs(x - xm) <= third]
+        out = [y for x, y in pts if abs(x - xm) >= third]
+        vote = 0.0
+        if len(mid) >= 10 and len(out) >= 10:
+            vote += (sum(mid) / len(mid)) - (sum(out) / len(out))
+        h3 = max(2, (bottom - top) // 3)
+        topw = [abs(x - xm) for x, y in pts if y <= top + h3]
+        botw = [abs(x - xm) for x, y in pts if y >= bottom - h3]
+        if len(topw) >= 8 and len(botw) >= 8:
+            vote += ((sum(topw) / len(topw)) - (sum(botw) / len(botw))) * 1.5
+        if abs(vote) >= 2.5:
+            return ("high", "chevrons down") if vote > 0 else ("low", "chevrons up")
     height = bottom - top
     if height > 0.6 * (bottom - 300):
         return "high", "tall (height rule)"
