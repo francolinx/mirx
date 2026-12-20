@@ -1,6 +1,6 @@
-Time: 00:35
-Doing: match 9156240391 (Morphling, full mode) is playing the lane on its own via minimap clicks; fixing buys (0 bought this match, pre-game guard pushed)
-On screen: Morphling lvl 4 at (-3147,-3108) walking to mid, 8 last hits, 0 deaths at 5:39, gold 1420, skills Waveform 2 / Adaptive 1 / Attribute Shift 1
-Last result: worked: 3 skill points spent (110 ms to sent), walk/attack-move minimap clicks (357-484 ms to sent), 8 last hits at 5:39; failed: 0 items bought this match (pre-game typing + shop pixel check), fixed in 208-test commit, coach not yet restarted (match running)
+Time: 00:37
+Doing: match 9156240391 IS Morphling (GSI hero npc_dota_hero_morphling) in full mode, playing mid by minimap clicks; adding Attribute Shift (F strength when low/enemy near, D agility when safe) and a certain-pick check
+On screen: Morphling lvl 4 at (-410,-262) mid, 9 last hits, 1 death at 5:00, 0 items bought, gold 1573, clock 7:22
+Last result: worked: last hits 1 at 1:00, 4 at 3:00, 8 at 5:00, 9 at 7:22; 3 skill points; failed: 0 buys (pre-game typing; fix pushed, coach restart pending), 1 death at 5:00
 Stuck: no
 Need: nothing
