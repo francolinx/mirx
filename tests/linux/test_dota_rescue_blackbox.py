@@ -112,3 +112,14 @@ def test_camera_lock_goes_out_once_the_feed_is_fresh_and_gates_are_logged(tmp_pa
         assert ok and n >= 2, why
         kinds = [json.loads(l)["kind"] for l in (live.box.dir / "trace.jsonl").read_text().splitlines()]
         assert "gate" in kinds and "act" in kinds
+
+
+def test_reopening_a_run_mid_match_keeps_the_chain_valid(tmp_path):
+    b1 = BlackBox(tmp_path / "bb", run_id="m1")
+    b1.line("act", what="burst", keys=["q"], sent=1)
+    b1.close()
+    b2 = BlackBox(tmp_path / "bb", run_id="m1")          # coach restarted
+    b2.line("act", what="buy", where="item_boots", sent=1)
+    b2.close()
+    ok, n, why = verify(tmp_path / "bb")
+    assert ok and n == 2, why

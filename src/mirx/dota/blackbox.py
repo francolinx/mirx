@@ -33,6 +33,15 @@ class BlackBox:
         self.t0 = time.time()
         self.seq = 0
         self.prev = ""
+        # a coach restart mid-match reopens the same run: continue the chain from the last line
+        if self.path.exists():
+            try:
+                lines = [ln for ln in self.path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                if lines:
+                    self.seq = int(json.loads(lines[-1]).get("seq") or 0)
+                    self.prev = _hash(lines[-1])
+            except Exception:  # noqa: BLE001
+                pass
         self._q: "queue.Queue[str | None]" = queue.Queue(maxsize=2048)
         self._lock = threading.Lock()
         self._thread = threading.Thread(target=self._run, name="dota-blackbox", daemon=True)
