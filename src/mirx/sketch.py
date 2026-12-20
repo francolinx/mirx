@@ -698,7 +698,7 @@ class Sketcher:
         self.driver, self._say, self.outer_ring, self.verify = driver, say, outer_ring, verify
         self.tool = self.colour = None
         self.stats = {"shapes": 0, "pieces": 0, "loops": 0, "pours": 0, "lines": 0, "redrawn": 0,
-                      "repoured": 0, "skipped_pours": 0, "leaks_prevented": 0, "pauses": 0,
+                      "repoured": 0, "skipped_pours": 0, "leaks_prevented": 0, "pauses": 0, "covered": 0,
                       "stopped": False, "unfilled_after": 0, "wrong_colour": 0, "spill_pixels": 0,
                       "line_match": None, "seconds": {}}
 
@@ -737,7 +737,8 @@ class Sketcher:
 
     def _stroke(self, pts) -> None:
         self._ready()
-        self.driver.stroke(pts)
+        if self.driver.stroke(pts) is False:                    # the stroke would have started on another window
+            self.stats["covered"] += 1
 
     def _black(self, plan: Plan) -> str:
         for n in plan.colours:
@@ -807,7 +808,10 @@ class Sketcher:
                                  (r.bbox[2], (r.bbox[1] + r.bbox[3]) // 2), "fill")
                         last_note = r.note
                     self._ready()
-                    self.driver.pour(*r.seed)
+                    if self.driver.pour(*r.seed) is False:      # something covered that point
+                        r.skipped = "covered by another window"
+                        st["covered"] += 1
+                        continue
                     r.poured = True
                     st["pours"] += 1
             st["skipped_pours"] = sum(1 for r in regions if r.seed is None and r.clear >= MIN_CLEAR)

@@ -70,3 +70,40 @@ def test_a_steady_noise_stops_counting_as_speech():
     assert len(segs) <= 1 and not seg.speaking and seg.noise > 400
     # speech well above the hum is still heard afterwards
     assert len(feed(seg, [block(9000)] * 30 + [hum] * 40)) == 1
+
+
+class FakeRouter:
+    """Answers the intent call with canned text and records what it was asked."""
+
+    def __init__(self, replies):
+        self.replies, self.asked = list(replies), []
+
+    def call(self, kind, messages, **kw):
+        self.asked.append((kind, messages[-1]["content"], kw.get("label")))
+        text = self.replies.pop(0)
+        if isinstance(text, Exception):
+            raise text
+        return type("R", (), {"text": text})()
+
+
+def test_intent_reads_the_model_answer_and_falls_back_cleanly():
+    from mirx.voice_intent import interpret
+    r = FakeRouter(['{"action":"draw","what":"a boat"}'])
+    assert interpret(r, "when you draw a boat") == {"action": "draw", "what": "a boat"}
+    assert r.asked[0][0] == "decide" and "Picture on the canvas now: none" in r.asked[0][1]
+    # a change needs a picture on the canvas; without one it is a new picture
+    assert interpret(FakeRouter(['{"action":"change","what":"a dolphin in the water"}']), "put a dolphin in it",
+                     picture="a boat at sunset") == {"action": "change", "what": "a dolphin in the water"}
+    assert interpret(FakeRouter(['{"action":"change","what":"a dolphin"}']), "a dolphin")["action"] == "draw"
+    assert interpret(FakeRouter(['Sure! {"action":"none"} hope that helps']), "for me on the paint") == {"action": "none"}
+    assert interpret(FakeRouter(['{"action":"task","text":"open Notepad"}']), "get me notepad")["action"] == "task"
+    # an empty or broken answer is asked for once more, then given up on
+    assert interpret(FakeRouter(["", '{"action":"draw","what":"a cat"}']), "cat please")["what"] == "a cat"
+    assert interpret(FakeRouter(["no json", "still none"]), "hmm") == {"action": "unknown"}
+    assert interpret(FakeRouter([TimeoutError("late")]), "draw a cat") == {"action": "unknown"}
+
+
+def test_a_change_request_carries_the_old_shape_list():
+    from mirx.sketch_run import change_note
+    note = change_note(["note hull", "poly 1,1 9,1 9,9 Brown"], "add a dolphin")
+    assert "poly 1,1 9,1 9,9 Brown" in note and "add a dolphin" in note and "complete new shape list" in note

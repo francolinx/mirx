@@ -12,7 +12,7 @@ does nothing.
 
     in:   {"op": "state", "text": "Working", "detail": "Outlining the head", "mode": "working"}
           {"op": "note", "text": "...", "x": 1500, "y": 640, "ms": 3500}     (screen pixels)
-          {"op": "hide"}   {"op": "mute", "on": true}   {"op": "quit"}
+          {"op": "hide"}   {"op": "mute", "on": true}   {"op": "avoid", "x": .., "y": .., "w": .., "h": ..}   {"op": "quit"}
     out:  {"event": "ready"}   {"event": "mute", "on": true}   {"event": "stop"}   {"event": "quit"}
 """
 
@@ -108,6 +108,11 @@ class Overlay:
 
     def hide(self) -> None:
         self._send({"op": "hide"})
+
+    def avoid(self, rect: tuple[int, int, int, int]) -> None:
+        """Keep the pill out of this screen rectangle (left, top, width, height): it moves just below it,
+        or above, when it is in the way of the agent's own mouse."""
+        self._send({"op": "avoid", "x": int(rect[0]), "y": int(rect[1]), "w": int(rect[2]), "h": int(rect[3])})
 
     def set_muted(self, on: bool) -> None:
         self.muted = bool(on)
@@ -361,6 +366,13 @@ def serve() -> int:
                     hide_note()
                 elif op == "mute":
                     set_muted(bool(m.get("on")), False)
+                elif op == "avoid":
+                    ax, ay, aw, ah = (int(m.get(k) or 0) for k in ("x", "y", "w", "h"))
+                    wx, wy = root.winfo_x(), root.winfo_y()
+                    if wx < ax + aw and wx + PW > ax and wy < ay + ah and wy + PH > ay:
+                        below, above = ay + ah + S(10), ay - PH - S(10)
+                        ny = below if below + PH <= sh - S(48) else (above if above >= 0 else sh - S(48) - PH - S(10))
+                        root.geometry(f"+{wx}+{ny}")
                 elif op == "_hot":
                     if m.get("id") == 1:
                         set_muted(not st["muted"], True)

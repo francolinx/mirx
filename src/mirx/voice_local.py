@@ -131,8 +131,10 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
     model = load_local()
     audio = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype=np.int16).astype(np.float32) / 32768.0
     t0 = time.perf_counter()
+    # the opening words bias the recogniser toward the commands ("draw", not "dry")
     segments, _info = model.transcribe(audio, language="en", beam_size=1, temperature=0.0,
-                                       condition_on_previous_text=False, without_timestamps=True)
+                                       condition_on_previous_text=False, without_timestamps=True,
+                                       initial_prompt="Mirx, draw a picture in Paint. Draw a boat. Stop. Mute.")
     text = " ".join(seg.text.strip() for seg in segments).strip()
     return {"text": text, "ms": int((time.perf_counter() - t0) * 1000),
             "model": f"whisper {_local['name']} (local)", "seconds": seconds}

@@ -34,13 +34,25 @@ def _save_palette(colours: dict) -> None:
         pass
 
 
+def change_note(lines: list[str], change: str) -> str:
+    """The extra words for the plan call when the person asks to change the picture on the canvas: the
+    list it was drawn from goes back to the model, which returns the complete new list."""
+    return ("The picture on the canvas was drawn from this shape list:\n" + "\n".join(lines)
+            + f"\nNow the person asks: {change}\nReturn the complete new shape list. Keep every line that "
+              "should stay exactly as it is, and add or change only what is asked, in the right place in the "
+              "back-to-front order.")
+
+
 def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000, 600), point_delay: float = 0.002,
                   effort: str = "low", plan_text: str | None = None, task_id: str | None = None,
-                  frames: bool = False, takeover=None, t_request: float | None = None) -> dict:
+                  frames: bool = False, takeover=None, t_request: float | None = None,
+                  base_lines: list[str] | None = None, change: str | None = None, close_first=None) -> dict:
     """Returns the result row: times, counts, the served model and where the pictures are. The caller
-    owns `agent` (and closes its windows) and the overlay."""
+    owns `agent` (and closes its windows) and the overlay. `base_lines` + `change`: redraw the last
+    picture with a change. `close_first`: the last picture's window, closed while the plan is written."""
     from PIL import Image
-    from .sketch_win import open_paint
+    from .sketch_win import close_paint, open_paint
+    extra = change_note(base_lines, change) if (base_lines and change) else ""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     w, h = int(size[0]), int(size[1])
@@ -58,13 +70,16 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
         def ask():
             try:
                 early["plan"] = sketch.plan_sketch(router, what, known, (w, h), task_id=task_id, effort=effort,
-                                                   on_note=lambda n: say_state("Planning", n, "thinking"))
+                                                   on_note=lambda n: say_state("Planning", n, "thinking"),
+                                                   extra=extra)
             except Exception as exc:  # noqa: BLE001 - raised again on the main thread
                 early["error"] = exc
 
         early["thread"] = threading.Thread(target=ask, name="mirx-sketch-plan", daemon=True)
         early["thread"].start()
     try:
+        if close_first:
+            close_paint(agent, close_first)           # the plan is already being written meanwhile
         canvas_file = out / "canvas.png"
         Image.new("RGB", (w, h), (255, 255, 255)).save(canvas_file)
         driver, info = open_paint(agent, canvas_file.resolve(), (w, h), stop=stop, point_delay=point_delay,
@@ -92,10 +107,10 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
         else:
             t_plan = time.time()
             plan = sketch.plan_sketch(router, what, colours, (w, h), task_id=task_id, effort=effort,
-                                      on_note=lambda n: say_state("Planning", n, "thinking"))
+                                      on_note=lambda n: say_state("Planning", n, "thinking"), extra=extra)
             result["plan_s"] = round(time.time() - t_plan, 2)
         (out / "plan.txt").write_text("\n".join(plan.lines) + "\n", encoding="utf-8")
-        result.update(shapes=len(plan.shapes), refused_lines=plan.refused[:6])
+        result.update(shapes=len(plan.shapes), refused_lines=plan.refused[:6], plan_lines=list(plan.lines))
         led_path = getattr(getattr(router, "ledger", None), "path", None)
         rows = [r for r in read_ledger(led_path) if r.get("kind") == "plan" and r.get("task_id") == task_id] \
             if led_path and Path(led_path).exists() else []
@@ -119,6 +134,14 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
                 time.sleep(0.09)
 
         driver.before_capture = before_capture
+        result["own_capture"] = bool(driver.own_capture)
+        if overlay is not None:
+            # the strip keeps out of the canvas and the toolbar while the agent's mouse works there
+            xs = [left, left + cw] + [p[0] for p in driver.tools.values()] + [p[0] for p in driver.swatches.values()]
+            ys = [top + ch] + [p[1] for p in driver.tools.values()] + [p[1] for p in driver.swatches.values()]
+            zone = (min(xs) - 40, min(ys) - 40, max(xs) - min(xs) + 80, max(ys) - min(ys) + 50)
+            overlay.avoid(zone)
+            driver.on_covered = lambda sx, sy: overlay.avoid(zone)
         first = {}
         real_stroke = driver.stroke
 
@@ -150,6 +173,9 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
                              + ".")
         if getattr(router, "ledger", None) is not None:
             router.ledger.record(task_id=task_id, kind="action", command="sketch in Paint", note=json.dumps(stats)[:900])
+    except sketch.SketchRefused as exc:
+        result["error"] = f"SketchRefused: {exc}"[:400]
+        result["summary"] = "The model did not return a picture plan for that. Try saying it another way."
     except Exception as exc:  # noqa: BLE001 - one line for the log; the caller cleans up
         result["error"] = f"{type(exc).__name__}: {exc}"[:400]
         result["summary"] = "Could not finish: " + result["error"][:120]

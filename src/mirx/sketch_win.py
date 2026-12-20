@@ -82,6 +82,58 @@ def _swatch_colours(agent, hwnd: int, swatches: dict) -> dict:
     return out
 
 
+def window_picture(hwnd: int):
+    """(picture, (left, top)) of a window rendered by the window itself (PrintWindow), so nothing lying
+    on top of it (the overlay strip, a note, another window) is in the picture. None when it cannot."""
+    from PIL import Image
+    u, g = ctypes.windll.user32, ctypes.windll.gdi32
+    for fn, res in ((u.GetWindowDC, ctypes.c_void_p), (g.CreateCompatibleDC, ctypes.c_void_p),
+                    (g.CreateCompatibleBitmap, ctypes.c_void_p), (g.SelectObject, ctypes.c_void_p)):
+        fn.restype = res
+    u.GetWindowDC.argtypes = [wintypes.HWND]
+    u.ReleaseDC.argtypes = [wintypes.HWND, ctypes.c_void_p]
+    u.PrintWindow.argtypes = [wintypes.HWND, ctypes.c_void_p, wintypes.UINT]
+    g.CreateCompatibleDC.argtypes = [ctypes.c_void_p]
+    g.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    g.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    g.DeleteObject.argtypes = [ctypes.c_void_p]
+    g.DeleteDC.argtypes = [ctypes.c_void_p]
+
+    class _Bih(ctypes.Structure):
+        _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
+                    ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
+                    ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", wintypes.LONG),
+                    ("biYPelsPerMeter", wintypes.LONG), ("biClrUsed", wintypes.DWORD), ("biClrImportant", wintypes.DWORD)]
+
+    g.GetDIBits.argtypes = [ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT, wintypes.UINT, ctypes.c_void_p,
+                            ctypes.POINTER(_Bih), wintypes.UINT]
+    rect = wintypes.RECT()
+    if not u.GetWindowRect(wintypes.HWND(int(hwnd)), ctypes.byref(rect)):
+        return None
+    w, h = rect.right - rect.left, rect.bottom - rect.top
+    if w < 8 or h < 8:
+        return None
+    wdc = u.GetWindowDC(wintypes.HWND(int(hwnd)))
+    if not wdc:
+        return None
+    mdc = g.CreateCompatibleDC(wdc)
+    bmp = g.CreateCompatibleBitmap(wdc, w, h)
+    old = g.SelectObject(mdc, bmp)
+    try:
+        ok = u.PrintWindow(wintypes.HWND(int(hwnd)), mdc, 2)          # 2: render the full content
+        bih = _Bih(ctypes.sizeof(_Bih), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+        buf = ctypes.create_string_buffer(w * h * 4)
+        rows = g.GetDIBits(mdc, bmp, 0, h, buf, ctypes.byref(bih), 0)
+    finally:
+        g.SelectObject(mdc, old)
+        g.DeleteObject(bmp)
+        g.DeleteDC(mdc)
+        u.ReleaseDC(wintypes.HWND(int(hwnd)), wdc)
+    if not ok or rows != h:
+        return None
+    return Image.frombuffer("RGB", (w, h), buf.raw, "raw", "BGRX", 0, 1), (int(rect.left), int(rect.top))
+
+
 class WindowsPaint:
     """The driver `sketch.Sketcher` talks to. Coordinates are canvas pixels."""
 
@@ -94,10 +146,17 @@ class WindowsPaint:
         self.stop = stop                       # a threading.Event set by the overlay's stop button
         self.takeover = takeover               # guards.TakeoverWatch: a real key or mouse event pauses the picture
         self.point_delay = float(point_delay)
-        self.before_capture = None             # optional hook: hide the overlay's notes for the capture
+        self.before_capture = None             # optional hook: hide the overlay's notes for a screen capture
+        self.on_covered = None                 # optional hook(sx, sy): something of ours is over that point
+        self.own_capture = False               # True once the window's own rendering was checked at start
+        self.covered = 0                       # clicks and strokes not made because something covered the point
         self.click_lead, self.click_hold = 0.015, 0.025
         self.points = 0
         self._mark_pos = None
+        _user32.WindowFromPoint.argtypes = [wintypes.POINT]
+        _user32.WindowFromPoint.restype = wintypes.HWND
+        _user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+        _user32.GetAncestor.restype = wintypes.HWND
 
     # ----- helpers -----
 
@@ -129,8 +188,32 @@ class WindowsPaint:
     def _mark(self) -> None:
         self._mark_pos = self._cursor()
 
-    def _click(self, sx: int, sy: int, settle: float = 0.03) -> None:
+    def _is_ours(self, sx: int, sy: int) -> bool:
+        """True when the window under this screen point is the Paint window this agent launched."""
+        top = _user32.WindowFromPoint(wintypes.POINT(int(sx), int(sy)))
+        root = _user32.GetAncestor(top, 2) if top else None
+        return int(root or top or 0) == self.hwnd
+
+    def _clear_at(self, sx: int, sy: int) -> bool:
+        """Never click through something else: when another window covers the point, ask the overlay to
+        move aside once; if it is still covered the click is not made."""
+        if self._is_ours(sx, sy):
+            return True
+        if self.on_covered is not None:
+            try:
+                self.on_covered(int(sx), int(sy))
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(0.15)
+            if self._is_ours(sx, sy):
+                return True
+        self.covered += 1
+        return False
+
+    def _click(self, sx: int, sy: int, settle: float = 0.03) -> bool:
         self._focus()
+        if not self._clear_at(sx, sy):
+            return False
         self.agent._abs_move(int(sx), int(sy))
         time.sleep(self.click_lead)
         _user32.mouse_event(0x0002, 0, 0, 0, 0)
@@ -138,6 +221,7 @@ class WindowsPaint:
         _user32.mouse_event(0x0004, 0, 0, 0, 0)
         time.sleep(settle)
         self._mark()
+        return True
 
     # ----- the driver interface -----
 
@@ -145,13 +229,15 @@ class WindowsPaint:
         pt = self.tools.get(name)
         if pt is None:
             raise RuntimeError(f"refused: Paint has no {name!r} tool here")
-        self._click(pt[0], pt[1], settle=0.06)
+        if not self._click(pt[0], pt[1], settle=0.06):
+            raise RuntimeError(f"another window covers Paint's {name} tool")
 
     def colour(self, name: str) -> None:
         pt = self.swatches.get(name)
         if pt is None:
             raise RuntimeError(f"refused: no Paint toolbar colour named {name!r}")
-        self._click(pt[0], pt[1], settle=0.06)
+        if not self._click(pt[0], pt[1], settle=0.06):
+            raise RuntimeError("another window covers Paint's colours")
 
     def stroke(self, pts, slow: bool = False) -> None:
         if not pts:
@@ -165,6 +251,8 @@ class WindowsPaint:
                 n = max(1, max(abs(x2 - x1), abs(y2 - y1)) // 6)
                 dense += [(x1 + (x2 - x1) * i // n, y1 + (y2 - y1) * i // n) for i in range(1, n + 1)]
             scr = dense
+        if not self._clear_at(*scr[0]):
+            return False                               # the stroke would start on another window
         move = self.agent._abs_move
         move(*scr[0])
         time.sleep(0.012)
@@ -180,12 +268,29 @@ class WindowsPaint:
         self.points += len(scr)
         time.sleep(0.005)
         self._mark()
+        return True
 
-    def pour(self, x: int, y: int) -> None:
-        self._click(*self._screen(x, y), settle=0.03)
+    def pour(self, x: int, y: int) -> bool:
+        return self._click(*self._screen(x, y), settle=0.03)
+
+    def _own_picture(self):
+        """The canvas as the Paint window renders it itself: overlays and other windows cannot be in it."""
+        got = window_picture(self.hwnd)
+        if got is None:
+            return None
+        img, (wx, wy) = got
+        left, top, cw, ch = self.canvas
+        box = (left - wx, top - wy, left - wx + cw, top - wy + ch)
+        if box[0] < 0 or box[1] < 0 or box[2] > img.width or box[3] > img.height:
+            return None
+        return img.crop(box)
 
     def capture(self):
         from PIL import Image
+        if self.own_capture:
+            img = self._own_picture()
+            if img is not None:
+                return img
         if self.before_capture is not None:
             try:
                 self.before_capture()
@@ -256,6 +361,15 @@ def open_paint(agent, canvas_file, size: tuple[int, int], stop=None, point_delay
     driver = WindowsPaint(agent, hwnd, found["canvas"], size,
                           {"pencil": found["pencil"], "fill": found["fill"]}, swatches, colours,
                           stop=stop, point_delay=point_delay, takeover=takeover)
+    # the blank canvas, as the window renders it itself, must come back white: then captures use the
+    # window's own rendering, and nothing on top of Paint can get into a check
+    try:
+        probe = driver._own_picture()
+        if probe is not None and probe.size == (found["canvas"][2], found["canvas"][3]):
+            lo = probe.convert("L").resize((50, 30)).getextrema()[0]
+            driver.own_capture = lo >= 232
+    except Exception:  # noqa: BLE001 - fall back to the screen capture
+        driver.own_capture = False
     if takeover is not None:
         takeover.clear()                       # opening Paint is not the person taking over
     return driver, found
