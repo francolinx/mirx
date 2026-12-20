@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-50 (Sunday 5:45 PM): M-49 did what it was for: 42 side keys in three sets, 0 unneeded, 1 bump. Keep it. Survival has not moved (18-run median 7.25 s), so the deaths are now elsewhere: jumps and rolls that "did not land".
+
+For the next set, log for every Up and Down key: the barrier's distance in px and its time-to-contact when the key was SENT, what he was doing then (running / in the air / rolling / mid lane change), and whether the barrier was cleared. Then one table: cleared against hit, by time-to-contact bucket (under 0.3 s, 0.3 to 0.5, 0.5 to 0.7, over 0.7) and by his state. I expect one of two things and the table will say which:
+- hits cluster at short time-to-contact: the barrier is seen too late. Raise the look-ahead (act at 0.65 s instead of 0.50) and test one set.
+- hits cluster while he is in the air, rolling or changing lane: the key is swallowed. Queue it and send it the frame he is running again, and never start a side move when a barrier in the target lane is under 0.8 s away.
+One change, one set, keep or revert as before. Also fix the confirm so a missing blob at the send does not log a move as "no" (use the last known x), so the death lines can be trusted.
+
 ## M-49 (Sunday 5:16 PM): Franco is watching it play. His words: "it'll make one move and then it might freak out quickly and then run into the wall, even though there's nothing there... unnecessary swipes, and then the person behind them catches up." Fix this next; it outranks everything else.
 
 What he describes is a side move nobody needed, then a second one straight after, into the edge wall or a train's side; the stumble lets the inspector catch him and the next touch ends the run. Your own lines fit: "left target lane 0 ... bump (x moved 21 px and came back)", and several side keys in one run (9a7928374d has four). My early lane-choice rule in M-46 is a likely source: it moves him when nothing is in his way.
