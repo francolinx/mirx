@@ -337,3 +337,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 09:36 — Cycle check: no new notes.
 
 - 2026-12-20 09:42 — ACK S-62: his route (profile -> History -> match -> Download Replay -> Watch Replay) replaces the Watch tab. A replay is on screen (Morphling lvl 4, clock 4:11, 0/0/0, LH/DN 4/1); screenshot docs/fleet/status/spark/figures/replay_screen.png. Match id to identify; 8 deaths in 4 games: 9146476397 (7:11, 12:35, 13:54), 9147008536 (5:56, 13:31), 9147121412 (5:04, 12:09), 9156174496 (13:27). Clips 0 of 8.
+
+- 2026-12-20 09:43 — Cycle check: no new notes; replay on screen, clips 0 of 8.
