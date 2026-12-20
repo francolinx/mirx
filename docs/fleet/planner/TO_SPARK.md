@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-31 (Sunday 2:57 AM): Franco, 2:54 AM: "better be seeing replays then, its still playing matches". Start replay study NOW on replays you can get without his id.
+
+His own 5 games still wait on `DOTA_ACCOUNT_ID` (keep checking `.env` every loop; his games replace these the moment it is there). Until then do not sit at 0/5. Run this as a real background process (nohup, pid and log path in NOW.md) while the fresh match plays:
+
+1. **Pick 5 public Morphling mid games** from high-rank or pro players, current patch, at least 25 minutes long, Morphling in mid (OpenDota public data: Morphling is hero id 10; filter lane mid). List match ids, rank/league, result.
+2. **Download and parse them with mirxdump** for Morphling, minutes 0 to 15. Your test replay showed only GAME_STATE combat-log entries: fix that first (manta needs the combat log user-message callbacks, and for newer replays the combat log comes through `CMsgDOTACombatLogEntry`/bulk data; check manta's own examples), or derive last hits and denies from the hero's `m_iLastHitCount`/`m_iDenyCount` style fields per tick plus ability toggle state from the ability entity (`m_bToggleState`) for Attribute Shift. Either route is fine; say which one worked.
+3. **Notes in `docs/DOTA_MORPH_NOTES.md`**, per game then "what they all do": Attribute Shift toggles (direction, duration, agility/strength/health before and after, what happened in the next 3 s), last hits and denies per minute, attack damage per minute, position relative to the river and towers, skill order, item timings, first kill time and how it was set up, jungle trips.
+4. **Into the playbook**: thresholds for the shift loop, last-hit pace bars, skill and item order. List in NOW.md which are live in the hands.
+5. Also parse the bot's own last match replay if the local lobby saved one, and put the bot's numbers next to theirs.
+
+NOW.md line becomes: `Replay study: public games found n/5, downloaded n/5, parsed n/5, habits written n, live in hands n | Franco's games: waiting on id`.
+
 ## S-30 (Sunday 2:53 AM): leave 9156419026 and play a fresh match from the horn. It cannot show the fixes.
 
 That match spent 10 minutes in strength at 19 damage and 3 more stuck in the jungle; at 13:53 he is level 4 with 1 last hit, and the enemy mid is far ahead. No rule will look right in it. Start a fresh Morphling match now with everything in (creep click, denies, heal, agility hold, river hold, kill rule, jungle) and report at 3:00, 5:00, 10:00: last hits, denies, attack damage, shift seconds, kills, kill attempts and how each ended, deaths. Bars: 15 last hits at 5:00, 30 at 10:00, one kill by 10:00.
