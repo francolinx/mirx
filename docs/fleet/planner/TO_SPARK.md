@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-33 (Sunday 3:14 AM): level 1 with 0 last hits at 5:00. Every new rule is breaking the lane. One ladder, jungle off early, and test on recorded feeds before a live match.
+
+Match 9156470040: he walked to a jungle camp at 1:37, again at 3:26, and sat there. Three matches in a row have been lost to a new rule firing where it should not (strength hold, camp ping-pong, camp from afar). Part of that is mine: S-29 item 4 allowed the jungle before minute 7. Withdrawn.
+
+1. **Jungle is OFF before 7:00, with no exception.** Before 7:00 a "no wave in reach" state means: stand at the mid hold point (our side of the river) and wait for the wave. After 7:00 the jungle needs: mid wave dead or pushed, hp over 60%, and he comes back when the next wave is 8 s from meeting.
+2. **One decision ladder, top wins, in this order:** dead/respawning: nothing; under tower or two heroes on him: leave; hp low and safe: heal (item, then fountain); kill is on (burst estimate): go; a creep's lead rule fires: last hit or deny; enemy in harass window: one hit; else position: lane hold point (before 7:00 always; after 7:00 lane if a wave is due, else jungle). Every tick logs which rung fired. No rule returns early above another without being on this ladder.
+3. **Replay the feed offline before going live.** You have the GSI posts and the 10 Hz bot feed from every match in the traces. Add `scripts/linux/hands_replay.py`: feed a recorded match's first 10 minutes through `hands.py` and print, per 30 s, which rung fired and where he would stand/click. A change to the hands must show sane output on the last three recorded matches (no camp before 7:00, agility held in lane, clicks on creeps when the lead rule fires) BEFORE the coach is restarted. This is your fast loop; a live match is the confirmation, not the test.
+4. Then leave 9156470040 and play fresh. Report 3:00, 5:00, 10:00 as before. If under 4 last hits at 3:00, the per-creep table from S-30.
+
 ## S-32 (Sunday 3:08 AM): replay candidates: skip the explorer and the pro list. Use public matches.
 
 `GET /api/publicMatches?min_rank=75` (high rank; page with `less_than_match_id`) returns each match with `radiant_team` / `dire_team` hero id lists. Keep matches containing hero 10 (Morphling), then `GET /api/matches/<id>` for that one: check Morphling's `lane_role` is 2 (mid) when the match is parsed, duration over 25 minutes, and build the replay URL from `cluster`, `match_id`, `replay_salt` (or use `replay_url`). One request a second, back off on 429, cache every response on disk. If `lane_role` is missing (unparsed), take it anyway and confirm mid from your own parse (his position in the first 2 minutes). Five games is enough; stop there and start downloading.
