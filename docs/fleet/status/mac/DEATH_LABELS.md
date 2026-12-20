@@ -2,27 +2,27 @@
 
 Text only. Each finished run was judged by Nexus Auto from its last 12 saved frames. The source phone pictures remain outside Git. Newest runs are first.
 
-Labeled runs: **213**. Last refresh: 2026-12-20T18:08:04-05:00.
+Labeled runs: **241**. Last refresh: 2026-12-20T18:12:27-05:00.
 
 ### Causes
 
 | Label | Runs |
 | --- | ---: |
-| train ahead | 143 |
-| train from the side after a side move | 12 |
-| low barrier | 13 |
-| high barrier | 7 |
-| wall or edge bump | 12 |
-| nothing visible | 26 |
+| train ahead | 158 |
+| train from the side after a side move | 14 |
+| low barrier | 17 |
+| high barrier | 9 |
+| wall or edge bump | 13 |
+| nothing visible | 30 |
 
 ### Last side move: needed against unneeded
 
 | Label | Runs |
 | --- | ---: |
 | needed | 0 |
-| unneeded | 21 |
-| no side move | 163 |
-| unclear | 29 |
+| unneeded | 24 |
+| no side move | 183 |
+| unclear | 34 |
 
 ## Per-run labels
 
@@ -237,5 +237,33 @@ Labeled runs: **213**. Last refresh: 2026-12-20T18:08:04-05:00.
 - `3126884f98` — 2026-12-20T07:41:01-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner is on the roof of a present-loaded train car, tumbling backward after hitting the raised snow-covered train car directly ahead in the same lane; no lane change occurs in the clip, and the Continue dialog appears once the guard catches up.
 - `3155966dd6` — 2026-12-20T07:40:38-05:00; **train from the side after a side move**; last side move: **unneeded**; served: `deepseek-v4p1-flash-1214-ultrafast`; Final gameplay frame shows the runner pressed against the side of the train in the left lane; the lanes ahead are clear, so the side move into the train was not avoiding anything.
 - `793e8f94d4` — 2026-12-20T07:40:14-05:00; **train ahead**; last side move: **unclear**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 43-46 show the runner riding the red train roof in the rightmost lane with a snow-covered train car directly ahead at the train's front edge; the scene freezes on impact and the Continue dialog appears at frame 47. No lane change is visible in the clip, so the last side move (if any) happened before these frames and cannot be evaluated.
+- `df8faf9958` — 2026-12-20T07:35:40-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 35-38 show the runner staying in the center lane and running into the rear of a red-white striped train car directly ahead (blue roof, grey buffers); the scene freezes on impact in 35-37 and the Continue dialog appears in 39-46. No lateral lane change is visible.
 - `ef1bf12c3c` — 2026-12-20T07:35:19-05:00; **train from the side after a side move**; last side move: **unneeded**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner is at the left edge of the middle lane, pressed against the side of the blue cargo train car occupying the left lane, with the guard and dog grabbing him as the Continue screen appears; the middle lane ahead is clear (coin trail, no obstacle), so the leftward move into the blocked left lane was unnecessary.
 - `386f38157b` — 2026-12-20T07:33:58-05:00; **train from the side after a side move**; last side move: **unneeded**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 42-46 show the runner tumbling on the coin lane pressed against the right side of the green train in the adjacent left lane, knocked back from it; the lane ahead is clear (only coins, distant train far off), so the sideways move into the train's lane was unneeded.
+- `b44e01ad80` — 2026-12-20T07:33:37-05:00; **low barrier**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 42-43 show the runner centered in the middle lane heading straight at a red-and-white striped low barrier on the rails with no lane change; frame 44 is already the Continue screen.
+- `3bf86dfaf0` — 2026-12-20T07:33:05-05:00; **high barrier**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner stays in the center lane between the left red train and right blue container with no lane change in frames 42-47; directly ahead is a red-white striped beam raised on two posts with an open gap below and a base frame (roll-under high barrier, taller than the runner); runner stays upright and hits it, then the Continue dialog appears.
+- `d1705ebe78` — 2026-12-20T07:32:46-05:00; **nothing visible**; last side move: **unclear**; served: `deepseek-v4p1-flash-1214-ultrafast`; All 12 frames show only the darkened 'Continue?' dialog over a frozen upside-down runner; no train, barrier, or wall collision is visible, and no side-move evidence appears.
+- `09458d3104` — 2026-12-20T07:32:24-05:00; **nothing visible**; last side move: **unclear**; served: `deepseek-v4p1-flash-1214-ultrafast`; The Continue? dialog covers the play area in all 12 frames; the game is frozen behind it and no obstacle, train, barrier, wall, or lane change is visible.
+- `3a59a233c4` — 2026-12-20T07:31:53-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 44-46 show the runner pressed against the front of the large teal gift train in the same lane, with no lateral movement before the Continue screen at frame 47.
+- `a1416f8af0` — 2026-12-20T07:28:55-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 42-47 show the runner in the center lane running straight into a large teal train car directly ahead; the Continue screen appears at frame 48. The runner stays centered in the same lane across all frames with no lateral move.
+- `021c060e3e` — 2026-12-20T07:28:33-05:00; **low barrier**; last side move: **unclear**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 41-42 already show the aftermath: runner down on the track at the base of a red/white striped barrier with blue top and round gray disc, beam sitting low (~0.3-0.5 m gap, not roll-under height), so it is a low jump barrier hit head-on; the Continue dialog then appears from frame 43 on. The collision itself and any prior lane change happened before these frames, so no side move is visible to judge.
+- `c04d6dc20b` — 2026-12-20T07:27:49-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner tumbles in the center lane directly in front of the teal train car's rear; he stays in the same lane through frames 42-49 with no lane change, then the Continue screen appears.
+- `fa4335e0d3` — 2026-12-20T07:26:35-05:00; **low barrier**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 38-44: runner stays in the center lane directly at the red-white striped low barrier, tripping over it and flipping head-down; frame 45 shows the Continue? game-over dialog. No lane change is visible in any frame.
+- `06d9479f2f` — 2026-12-20T07:25:56-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 38-39 show the runner tumbling in the left lane against the boxcar filling that lane, then frame 40 is the Continue/game-over screen; no lane change occurs in the visible frames.
+- `2366e7e584` — 2026-12-20T07:24:52-05:00; **wall or edge bump**; last side move: **unneeded**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner slides left to the left rail and snow-bank edge of the leftmost track while the inspector (Santa) and dog catch them; the world is frozen and no train, barrier, or other obstacle is at the crash point, and the lane ahead was clear (coins, train far off).
+- `09ae2969cd` — 2026-12-20T07:21:55-05:00; **nothing visible**; last side move: **unclear**; served: `deepseek-v4p1-flash-1214-ultrafast`; All 12 frames show the 'Continue?' revive popup covering the track; only the dimmed caught animation (runner down at the far-left rail, inspector behind) is visible, with no obstacle contact or lane-change motion shown.
+- `dc01ceeb4e` — 2026-12-20T07:21:28-05:00; **train from the side after a side move**; last side move: **unneeded**; served: `deepseek-v4p1-flash-1214-ultrafast`; In the last live frames (38-39) Santa is in the middle lane leaning sideways against the gift-box train in the left lane, then the Continue? screen appears; the middle lane ahead is clear (the low wooden barrier is in the right lane), so swiping left into the blocked train lane caused the crash.
+- `29d8d76eb9` — 2026-12-20T07:21:05-05:00; **low barrier**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; All 12 frames show the post-crash cam then the Continue dialog: the runner is already flat on the ground at the base of a red-and-white striped hurdle with a thick blue padded top, viewed from slightly above (so it is low), with no train and no lateral motion in the final frames; he hit the barrier head-on in his lane.
+- `471d2e2dbc` — 2026-12-20T07:20:34-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner stays in the center lane facing the large teal train car directly ahead; frames 42-46 show him pressed against the train with no lateral movement, then the Continue screen appears with him down.
+- `7408baa292` — 2026-12-20T07:19:41-05:00; **train from the side after a side move**; last side move: **unneeded**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner is already down at the rear of the gift-wrapped train in the left lane from frame 43 on (Continue dialog by frame 48), while the camera and pet stay centered on the open middle lane with coins ahead, showing a just-made left side move into the blocked train lane; the middle lane was clear, so the move was unneeded.
+- `4c2a58c0b3` — 2026-12-20T07:19:13-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 38-40 show the runner in the left lane running straight into the teal/purple train car filling that lane while the right lane stays open; no lateral move occurs before the crash screen at frame 41.
+- `0b5ffb27eb` — 2026-12-20T07:16:25-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner stays in the same lane straight into the front of the stationary train car filling that lane; no lateral movement in frames 43-45 before the Continue dialog appears.
+- `fc7bfaf18f` — 2026-12-20T07:16:02-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 44-48 show the runner holding the left lane with a large train car directly ahead in that lane; frame 49 is the Continue? game-over screen. No lateral lane change occurs in the final frames.
+- `0c5f9c5fe8` — 2026-12-20T07:15:41-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 43-46 show the runner in the center lane colliding head-on with the back of the teal train directly ahead; no lane change occurs in the final frames before the Continue dialog appears in frame 47.
+- `6a8fa776f5` — 2026-12-20T07:15:17-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Runner stays in the center lane between the rails across frames 43-50 and tumbles at the base of the large teal gift-box train car directly ahead in that lane; no lateral movement is visible before the crash overlay at frame 51.
+- `90bc5df5eb` — 2026-12-20T07:14:37-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 43-49 show the runner on the hoverboard in the center lane directly in front of a huge gift-wrapped train filling the lane; no lateral movement occurs in any of the 12 frames, and the run ends at frame 50.
+- `691592eca3` — 2026-12-20T07:14:16-05:00; **nothing visible**; last side move: **unclear**; served: `deepseek-v4p1-flash-1214-ultrafast`; All 12 frames show the "Continue?" game-over popup covering the track; behind it only the dimmed post-crash runner, dog and Santa are visible, with no train, barrier, wall or impact shown, so neither the cause nor any last side move can be seen.
+- `62bde81f1d` — 2026-12-20T06:58:51-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 25-31 show the runner staying in the center lane and crashing into the back of the teal train car directly ahead; no lane change occurs before the Continue? screen at frame 32.
+- `27b90b98da` — 2026-12-20T06:58:29-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 21-23 show the runner in the center lane running straight into the rear of the large teal train directly ahead; no lane change occurs before the crash/continue screen appears at frame 24.
+- `80b88d1799` — 2026-12-20T06:58:03-05:00; **train ahead**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frames 33-37 show the runner staying in the center lane running straight into the tall teal/purple snow-topped train car directly ahead; frame 38 the Continue dialog appears. No lateral lane change occurs in the final frames.
+- `c4b4c9f74c` — 2026-12-20T06:56:37-05:00; **high barrier**; last side move: **no side move**; served: `deepseek-v4p1-flash-1214-ultrafast`; Frame 33 shows the runner in the center lane crashing head-on into a tall red/white striped chevron barrier standing in that same lane, with coins still floating on the track in front of it; no lane change is visible before the crash and the remaining frames are the Continue dialog.
