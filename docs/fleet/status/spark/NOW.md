@@ -1,5 +1,5 @@
-Time: 06:43
-Doing: S-46 done (docs/DOTA_FRANCO_DEATHS.md aligned, table + coach note, 10/10 early deaths); next: S-44 item 7 rules behind switches tested offline on these 10 deaths; hands off, no matches, no settings changes
+Time: 06:48
+Doing: S-46 done; holding for the next note (S-44 item 7 offline tests next); hands off, no matches, no settings changes
 On screen: Dota window not needed
 Last result: no new note beyond S-46
 Stuck: no
