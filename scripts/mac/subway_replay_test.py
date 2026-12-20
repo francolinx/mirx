@@ -133,11 +133,14 @@ def exp_none(acts):
 
 
 def exp_c4b4c9f74c(acts):
-    sides = [a for t, a in acts if a in ("left", "right")]
-    early = [a for t, a in acts if t < -2000]
-    downs = [t for t, a in acts if a == "down"]
-    ok = not sides and not early and any(-1620 <= t <= -1280 for t in downs) and all(a == 'down' for _, a in acts)
-    return ok, f"sides={sides} early={early} downs={[int(d) for d in downs]}"
+    # M-51 rule 1 supersedes M-36's "no side move for a barrier": when his lane is blocked within
+    # 1.1 s and a side lane is good (>= 1.5x his free run and >= 250 px), the side key goes first;
+    # the roll-under barrier is rolled only when no side is good. Expected: no UP at any time, and
+    # a side move or DOWN at or before -1300 ms.
+    ups = [a for _, a in acts if a == "up"]
+    early = [t for t, a in acts if a in ("left", "right", "down") and t <= -1300]
+    ok = not ups and bool(early)
+    return ok, f"ups={ups} early={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:6]}"
 
 
 def exp_side_right(acts):

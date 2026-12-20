@@ -1,7 +1,7 @@
-Time: 18:21
-Doing: MLOOP219 set 2 (current version: M-49 + jump logging + confirm fix, TTC_ACT 0.50): aa40434fd5 6.3 s 212 (side keys 4, needed 4, unneeded 0, bumps 0); 51c85b47b2 12.8 s 61 (4/4/0/0); 2ce0911089 10.8 s 756 (6/6/0/0); 813d8ba3cd 8.6 s 420 (6/6/0/0); 90fb8ec8fa 15.1 s 806 (7/7/0/0, 541 frames); 7c84718bca 6.8 s 261 (2/2/0/0) -> median 9.7 s (set 1 12.45 s; 12-run median 11.45 s), median score 340.5, fps 27.4-28.2, unfreezes 0. Side keys 29, needed 29, unneeded 0, bumps 0
-JUMP TABLE (21 up/down rows, this set): ttc under 0.3 s cleared 5 hit 3; 0.3-0.5 s 3/3; 0.5-0.7 s 0/0; over 0.7 s 0/0; None 5/2. State: running 5/4; rolling 5/4; air 3/0. Hits spread across buckets and states (no cluster)
-On screen: Subway Surfers after run 7c84718bca (Continue? -> menu)
-Last result: set 2 median 9.7 s (12-run median 11.45 s); 0 unneeded, 0 bumps; best run 528e4c5078 24.7 s 1153; footage runs/subway/best_run.mp4 30.7 s
-Stuck: no; next: keep running sets of 6 on MLOOP219; jump hits are spread (no ttc/state cluster)
+Time: 18:29
+Doing: M-51 in (one version): (1) when his lane is blocked within ~1.1 s (ttc <= 1.1 or ttc None and bottom >= 440 or free run < 300) the side key goes FIRST: a side lane is good when free beside him on his rows (>= 30% ground) and free run >= max(1.5 x his, 250 px); longer free run wins; M-49 locks kept. (2) jump/roll only when no side is good and only at a LOW blocker: blocker height from its bottom edge up to where track shows again (blocker_height) vs his height at that distance (0.336*(bottom-300)); taller than 1.3x -> train, never jump/roll; if train and no good side, take the longer side with >= 80 px. (3) death log line: end line now includes the last decide text (h vs his, barrier/train, side runs, action). Replay 7/7 PASS (c4b4c9f74c expectation updated: side-first now supersedes M-36). OFFLINE CHECK (last 3 s of the 11 labelled train-death runs): 10 of 11 now send a side key at least 0.6 s before the end (only 0723b59302 none)
+SET 1: 35eed66734 8.0 s 432; a47f7ddfb7 15.4 s 63 (477 frames); d5eb775633 10.5 s 438; abca5cfbfb 5.3 s 235; f4f43779dd 10.0 s 420; e960360927 8.6 s 307 -> median 9.3 s (prev 9.7 s; MLOOP219 12-run 11.45 s), median score 363.5, fps 27.2-28.8, unfreezes 0. Side keys 4+3+7+4+6+3 = 27, all for a blocked lane (needed), 0 bumps (first 3 runs counted before the needed-counter fix)
+On screen: Subway Surfers after run e960360927 (Continue? -> menu)
+Last result: M-51 set 1 median 9.3 s; offline check 10/11; needs a second set before a verdict
+Stuck: no; next: M-51 set 2, then keep or revert
 Need: nothing

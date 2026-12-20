@@ -832,6 +832,7 @@ def main() -> int:
         side_needed = 0
         side_bumps = 0
         disagree_since = None
+        last_dec_why = ""
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -1108,6 +1109,7 @@ def main() -> int:
                         disagree_since = None
                 dec_state.update(side_state)
                 action, why_dec = SD.decide(im, t_frame - t_start, dec_state)
+                last_dec_why = f"{action}: {why_dec}"
                 for _k in ("last_side_t", "last_side_dir", "stumble_until"):
                     if _k in dec_state:
                         side_state[_k] = dec_state[_k]
@@ -1126,7 +1128,7 @@ def main() -> int:
                 if action in ("left", "right"):
                     sl = lane - 1 if action == "left" else lane + 1
                     side_keys += 1
-                    if why_dec.startswith("train ahead"):
+                    if why_dec.startswith(("side good", "train short side", "train ahead")):
                         side_needed += 1
                     drag(action)
                     frame_label = f"SEND {action}: {why_dec[:20]}"
@@ -1209,7 +1211,7 @@ def main() -> int:
                 _la = obstacles[-1] if obstacles else None
                 _la_ms = None if _la is None else int(((_la.get("t") if isinstance(_la, dict) else None) or 0))
                 _last_act = (f"{_la.get('action')} ({_la.get('kind')})" if _la else "none")
-                print(f"  end line: lane {_lc} has {_what}; last action {_last_act}; obstacles logged {len(obstacles)}", flush=True)
+                print(f"  end line: lane {_lc} has {_what}; last action {_last_act}; obstacles logged {len(obstacles)}; last decide [{last_dec_why[:110]}]", flush=True)
                 bb.write("look", want="end_line", how="local_text", found=True,
                          note=f"lane {_lc}: {_what}; last action {_last_act}; alive {alive_s:.1f} s")
         except Exception:  # noqa: BLE001
