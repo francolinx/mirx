@@ -926,7 +926,9 @@ def main() -> int:
                     if d == "up":
                         confirmed = dy < -35
                     elif d == "down":
-                        confirmed = dy > 12 or pos[2] < bp[2] * 0.7
+                        # M-42: the roll cannot be read from the 1-3 px blob; the Down key is sent once
+                        # and counts as landed if the run is still going 300 ms later
+                        confirmed = elapsed_ms > 300
                     elif d == "left":
                         # M-29: confirm by lane boundary crossing OR dx > 25
                         confirmed = dx < -25 or lane_of(pos) < lane_of(bp)
@@ -963,7 +965,7 @@ def main() -> int:
                 elif elapsed_ms > 150:
                     # M-31 C2: on the ground, while the barrier has not passed y 600, send up again
                     # every 150 ms, up to 3 sends (a second up in the air does nothing)
-                    limit = 2                     # M-37: the same action once more, only if it did not take
+                    limit = 1 if ps["direction"] == "down" else 2   # M-42: roll sent once
                     can_resend = (ps["tries"] < limit and not in_air
                                   and (ps["y_swipe"] is None or ps["y_swipe"] < 600))
                     if can_resend:

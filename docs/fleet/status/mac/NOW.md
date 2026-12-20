@@ -1,6 +1,6 @@
-Time: 15:30
-Doing: tried a chevron height guard (short crimson box < 35 px = bar on posts -> UP): the two mis-called bars (09ae2969cd_death_48 h 24, 0780bddd59_death_64 h 20) then read "low", but the true chevron-down barrier in c4b4c9f74c (h 46 at -1529, ~35-40 at the decision frame -1603) flipped to "chevrons up" -> replay FAIL -> reverted (replay 5/5 PASS). Measured: bars white 0.03-0.05, panel white 0.16; the vote sign on the true panel is -4.8 at -1529 (flips). 3 runs: eab4da14ef 5.1 s 134 (2 actions, cleared 2); b500a09347 7.3 s 259 (7 actions, cleared 5, hit 2, rolls 0/2); 3d8096406a 7.3 s 245 (4 actions, cleared 4, hit 0, rolls 0/2)
-On screen: Subway Surfers after run 3d8096406a (Continue? -> menu)
-Last result: rolls are now being sent via key 125 (0/2, 0/2) but the confirm rule cannot see a roll (blob height 1-3 px, 0.7*height is 1 px) -> they are logged "landed no" even if they land
-Stuck: no; next: the down confirmation should not use the blob height; treat a roll as landed if no crash follows within ~0.4 s (or leave it unconfirmed)
+Time: 15:40
+Doing: M-42 roll confirmation without the blob (a Down key roll counts as landed if the run is still going 300 ms later; down sent once, no resend). 6 runs: e1cd03a3b8 20.4 s 851 (17 actions, cleared 14, hit 3, rolls 0/5); a40c1eef23 4.4 s 136 (4 actions, cleared 1, hit 3); 56f4addc37 16.4 s 642 (4 actions, cleared 4, hit 0); 77439f0960 6.0 s 200 (4 actions, cleared 3, hit 1, right x1 landed no); 906fe51f20 7.4 s 241 (5 actions, cleared 4, hit 1, left x1 landed no); b1601a2ce3 18.5 s 713 (11 actions, cleared 10, hit 1, right x1 landed yes) -> median 11.9 s, median score 441.5, fps 26.9-28.2, unfreezes 0. Two runs over 16 s
+On screen: Subway Surfers after run b1601a2ce3 (Continue? -> menu)
+Last result: 6-run median 11.9 s (best set so far; prev 8.2 / 8.45 / 9.3). Version table: MLOOP116 8.45 s; MLOOP119 9.3 s (n=5); MLOOP125/127 (key roll) 8.2 s; MLOOP129 (roll confirm 300 ms + down once) 11.9 s, best 20.4 s (851)
+Stuck: no; next: keep this version; keep running sets of 6; rolls still logged 0/5 (rolls_worked counts by the old rule - check how rolls_worked is counted)
 Need: nothing
