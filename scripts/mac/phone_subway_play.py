@@ -943,7 +943,7 @@ def main() -> int:
                 dec_state = {"lane": lane, "run_start_t": 0.0, "runner": pos, "hist": dec_hist}
                 # M-38 follow-up: resync the counted lane from the runner blob when he is clearly
                 # in another lane than counted (a move that landed without a confirmation)
-                if pos is not None and pos[1] > 600 and pending_swipe is None:
+                if pos is not None and pos[1] > 600 and pending_swipe is None and (t_frame - t_start) > 1.0:
                     tw_r = SR.TRACK_SLOPE * (pos[1] - SR.TRACK_Y0)
                     cx_r = 0.48 * W + float(dec_state.get("shift") or 0.0) * (pos[1] - SR.TRACK_Y0)
                     est = max(0, min(2, int(round((pos[0] - cx_r) / (tw_r / 3.0))) + 1))
