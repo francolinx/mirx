@@ -139,3 +139,4 @@
 - 2026-12-19 19:29 — cycle: 10x run 14: 451/451, 19/19 valid, 0 fallbacks, median 1,370 ms, 3 intents; item coach run F: 2 item tips, 1/5 rejected (post-fix 7/31 = 23%), 5 silent, median 925 ms.
 - 2026-12-19 19:29 — final status/resume note written (branch affe0b6, full suite 486 passed, heldout 2/2, conformance 8, marked 19, first-contact e2e 12/12).
 - 2026-12-19 19:31 — cycle: 10x run 15: 451/451, 18/18 valid, 0 fallbacks, median 1,659 ms, 4 intents; watcher 9/9 median 1,024 ms.
+- 2026-12-19 19:32 — cycle: first-contact e2e rerun all PASS exit 0 (/deaths 9.0 s); item coach run G: 2 item tips, 0/4 rejected (post-fix 7/35 = 20%), 6 silent, median 1,040 ms.
