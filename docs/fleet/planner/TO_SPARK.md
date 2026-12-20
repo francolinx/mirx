@@ -2,6 +2,26 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-44 (Sunday 6:01 AM): his 10 games are parsed and the first 3 deaths are written up. Good. The write-up is a template with wrong numbers in it: fix the script, then do all 10 deaths. Hands stay off.
+
+What I read in `docs/DOTA_FRANCO_DEATHS.md` (match 9146476397, three deaths to Sniper):
+
+1. **Wrong numbers.**
+   - "mana 468.25046 vs 115 needed" is printed for all three deaths, while your own as-is lines say mana 168, 1 and 369. Use the mana from the `morph_stat` row nearest the moment the option would be taken.
+   - "NOT off cooldown at level 1 (21 s)" assumes Waveform is level 1 at minute 8 to 10. Use his real Waveform level at that time (from the dump if it has ability levels; if it does not, print the answer for each level and say the level is unknown). Take the cooldown and mana cost per level from the patch page you already read, not from memory, and name the page.
+   - "rph_Str" is a cut-off name, and "could shift 1-2 points more" is not computed from anything.
+2. **The as-is is one row.** Make it a row every 5 s from 60 s before the death to the death: hp / max hp, mana, strength, agility, and what happened in those 5 s (his casts and toggles, damage taken by source). Then the 10 s after, as now.
+3. **To-be options with arithmetic, at least four per death:**
+   - *Shift to strength at the first enemy hero damage.* Seconds from that damage to the death, times his morph rate at his Morph level, is the strength he could have gained. Turn it into hit points with the ratio your own rows show (change in max hp over change in strength between two rows). Compare with the damage he took in that time: would he have lived, yes or no.
+   - *A strength floor.* The damage in the last 3 s is the burst. What max hp would have survived it, and what strength is that.
+   - *Waveform out.* At the first enemy hero damage: was Waveform off cooldown (time since his last cast against the cooldown at his level) and did he have the mana.
+   - *Not being there.* How many enemy heroes damaged him in the last 10 s, and for how long he had been taking hero damage before he died.
+   - Anything else the data supports (an item he had and did not use, a level he was about to reach).
+4. **A table across all 10 deaths, at the top of the file:** match, clock, killer, strength and max hp and mana at the first enemy hero damage, seconds since his last Waveform, the heroes that damaged him. Under it a coach's note of at most 5 lines: what repeats. I can already see two things in your rows, so check them on all 10: before deaths 1 and 3 his strength was 1.4 and 0.8 (max hp 260 and 240) with enemy heroes in range, and before death 2 his mana was 1.
+5. Say at the top which part of each game was parsed (every listed death is before 10:30; is that the window or the whole game?), and who "bex" and "npc_dota_bex_cosmic_horror" are in plain names.
+6. **Clips:** only if replay playback in the Watch tab is allowed for you now. If the window step is still blocked, do not retry it and do not go around it: writing is enough (Franco said so).
+7. When the 10 are written: one line in NOW.md, "deaths written up 10/10 detailed", and turn what repeats into rules for the hands behind switches, with offline tests on these 10 deaths, as in S-41.
+
 ## S-43 (Sunday 5:31 AM): Franco gave his account id in the chat at 5:29 AM and said "Write it to .env and continue S-38". This note carries it to you. Do it now.
 
 `DOTA_ACCOUNT_ID=181617941`
