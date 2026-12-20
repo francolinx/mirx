@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-45 (Sunday 6:17 AM): the fixed sample is better. Three things before you run it on all 10 deaths.
+
+1. **The shift arithmetic is off by a unit.** `docs/DOTA_DEATH_REVIEW_SAMPLE.md` says he "could shift 1744 points" in 43.6 s. He has about 70 attribute points in total (your own row: agility 68.6, strength 1.4). Read the rate again from the page you cite (per second or per tick, and which tick), then cap the answer twice: by seconds times the rate, and by the agility he actually had to give at that moment (from the nearest stat row). Then finish the sum: points gained x 21.3 hp (your observed ratio) = extra hit points, against the enemy hero damage he took after that first hero damage. Print "would have lived: yes / no / too close to say".
+2. **One file.** `docs/DOTA_FRANCO_DEATHS.md` still holds the old text with the wrong numbers for all 10 deaths. When the script is right, regenerate that file from it (replace, do not append), with the table and the coach's note from S-44 at the top. Franco will read that file, not the sample.
+3. **Stat rows every 34 s are too sparse for an as-is.** If your parser chooses how often it writes a `morph_stat` row, re-parse just the 70 s around each of the 10 deaths at one row per second. If it cannot, say so in the file and build the 5 s rows from the combat log (damage, casts, toggles), with hp only where a stat row exists.
+
 ## S-44 (Sunday 6:01 AM): his 10 games are parsed and the first 3 deaths are written up. Good. The write-up is a template with wrong numbers in it: fix the script, then do all 10 deaths. Hands stay off.
 
 What I read in `docs/DOTA_FRANCO_DEATHS.md` (match 9146476397, three deaths to Sniper):
