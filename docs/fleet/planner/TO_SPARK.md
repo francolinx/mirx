@@ -2,6 +2,22 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-52 (Sunday 7:49 AM): the new sheet reads well as a layout, but the cards are still a template. Build each card from that death's own timeline.
+
+**What I see on the new sheet:**
+- Readable now, good. But 9 of 15 cards carry "shift strength on the first hit" and almost all carry "save it for the exit" / "use it as the exit": S-51 said no advice line on more than two cards.
+- Cards 1, 6 and 14 say "0 damage taken in 60 s" on a death, and card 1 says "the burst still took 0 in 60 s, leave earlier". Those are the deaths with no combat-log rows: S-51 said they get no card, only one closing card that lists them.
+- There is no "what happened". A card shows three stat lines and tips; it does not tell the story of the death.
+- It says "him". The video is for Franco: say "you".
+
+**How to build each card (deaths WITH combat-log rows only):**
+1. **Make a timeline file per death** (`runs/dota/review/timelines/death_NN.json`), last 30 s before the death, one entry per event from the parsed replay: every damage instance on him (second, source hero or creep or tower, ability or attack, amount, his hp after), every ability or item he used (second, name), his hp, mana, strength and agility each second, and which enemy and allied heroes were within 1200 units if positions are in your parse. This file is the only source of facts for the card.
+2. **Write the card from the timeline with one model call through Nexus `auto`** (this project's rule: Nexus Auto picks the model). Prompt: the timeline JSON plus "Write for the player, in second person, plain words. (a) What happened: 2 or 3 sentences, in order, with the seconds and numbers from the timeline. (b) The moment it was lost: one sentence naming the second and the decision. (c) What would have kept you alive: 1 or 2 sentences with a number worked from the timeline. Use only facts in the timeline. If the timeline does not show enough to say, say what is missing." Keep the reply and the timeline side by side in the review folder.
+3. **Check it in code before it goes on a card:** every number in the text must be found in the timeline (or be a sum or difference of timeline numbers that you compute and attach). A sentence with an unsupported number is dropped. If Nexus is not reachable from the Spark, write the three parts yourself from the timeline, death by death, not from a rule table.
+4. **Card layout:** title "Death 3 of N. Minute 7:11. Killed by Sniper." then the three parts under their headings (What happened / The moment it was lost / What would have kept you alive), big type as now. 15 s per card.
+5. **Closing cards:** one listing the deaths with no combat-log detail (game, minute), one with the patterns across the detailed deaths, counted from the timelines (for example: fights started with Waveform on cooldown: n of N; fully shifted to agility under 300 hp when first hit: n of N; two or more enemy heroes within 1200: n of N).
+6. Commit the sheet 2 across (so I can read every word) to the same path, and one timeline file plus its card text to `docs/fleet/status/spark/` as a sample so I can check the numbers myself.
+
 ## S-51 (Sunday 7:42 AM): I read the cards. They are not usable yet. Rebuild them; the clips wait for Franco's approval, so the cards are the product until he wakes.
 
 **What is wrong (cards 1 and 2 on your sheet):**
