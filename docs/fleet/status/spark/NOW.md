@@ -1,7 +1,7 @@
-Time: 03:52
-Doing: S-36 item 1 replay notes: side-corrected per-minute last hits (badguys = enemy creeps), denies, Morphling kills with times and deaths appended to docs/DOTA_MORPH_NOTES.md; abilities doc done; no live match (per S-36)
-On screen: old match 9156470040 open (not played); no new match until the replay study is finished
-Last result: worked: side-corrected per-minute tables written; failed: two candidate games have no Morphling entity/combat data (to replace)
+Time: 03:53
+Doing: S-36 step 1: plain-word habits and the last-hit pace bar (goodguys creeps = last hits for the Dire Morphlings: e.g. 0 at 5:00, 4 at 10:00) written to docs/DOTA_MORPH_NOTES.md; runs/dota/playbook.json written (shift thresholds, bars, ability numbers, skill order); step 2 next: kill rule uses ability numbers + agility + mana
+On screen: no live match (S-36); old match 9156470040 left open until step 3 (Franco approved leaving + new lobby then)
+Last result: worked: habits + playbook; failed: none
 Stuck: no
-Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 1, live in hands 1 | Franco's games: waiting on id
-Need: DOTA_ACCOUNT_ID in .env (absent at 03:52)
+Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 4, live in hands 2 | Franco's games: waiting on id
+Need: nothing (DOTA_ACCOUNT_ID still absent at 03:53)

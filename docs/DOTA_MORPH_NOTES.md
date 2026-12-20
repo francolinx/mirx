@@ -85,3 +85,17 @@ Updated 2026-12-20 03:38 from mirxdump parses (minutes 0-15).
 - denies per minute: 0:0, 1:0, 2:0, 3:0, 4:1, 5:7, 6:7, 7:6, 8:5, 9:3, 10:4, 11:0, 12:3, 13:1, 14:1, 15:0
 - hero kills by Morphling (ts s, victim): 428s winter_wyvern
 - Morphling deaths (ts s, killer): 687s winter_wyvern, 789s spirit_breaker
+
+## Plain-word habits from the 5 public Morphling games (S-36 item 1)
+
+- 9156407107: last hits per minute 0:0, 1:0, 2:0, 3:0, 4:0, 5:2, 6:0, 7:2, 8:0, 9:0, 10:0 -> 0 at 5:00, 4 at 10:00
+- 9156407655: last hits per minute 0:0, 1:0, 2:0, 3:0, 4:1, 5:6, 6:7, 7:3, 8:5, 9:2, 10:7 -> 1 at 5:00, 24 at 10:00
+- 9156408245: last hits per minute 0:0, 1:0, 2:0, 3:0, 4:0, 5:2, 6:3, 7:1, 8:7, 9:2, 10:5 -> 0 at 5:00, 15 at 10:00
+- 9156422544: last hits per minute 0:0, 1:0, 2:0, 3:0, 4:0, 5:8, 6:2, 7:8, 8:5, 9:3, 10:4 -> 0 at 5:00, 26 at 10:00
+- 9156422820: last hits per minute 0:0, 1:0, 2:0, 3:0, 4:1, 5:7, 6:7, 7:6, 8:5, 9:3, 10:4 -> 1 at 5:00, 29 at 10:00
+
+**Habits**:
+- Opening agility shift: two of three shift to the agility floor (strength 1-4, agility 45-48, damage 60-74, max hp 320-340) before or during the lane for last-hit damage; the third joins by 5:00. All three are back on agility by 10:00 (agility 53-67).
+- Shift episodes: short strength bursts (1-5 s each) after taking damage, then back to agility; longest strength holds ~125 s total in a game, agility holds 260+ s.
+- Last-hit pace bar: 9156407107: 0 at 5:00, 4 at 10:00, 9156407655: 1 at 5:00, 24 at 10:00, 9156408245: 0 at 5:00, 15 at 10:00, 9156422544: 0 at 5:00, 26 at 10:00, 9156422820: 1 at 5:00, 29 at 10:00.
+- Kills in the first 15 min: Waveform onto the target, Adaptive Strike, right-click chase (e.g. 9156422544 kills at 385, 554, 640, 851, 870 s).
