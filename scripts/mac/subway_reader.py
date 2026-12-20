@@ -34,11 +34,15 @@ def is_gold(r, g, b):
     return r > 200 and g > 140 and b < 80
 
 
+TRACK_Y0 = 246.0       # M-36 follow-up: measured track width ~ 0.767 * (y - 246) (110 px at y 390,
+TRACK_SLOPE = 0.767     # 202 px at y 510 on c4b4c9f74c); centre ~0.48 W
+
+
 def lane_bounds(lane, y, W=425.0):
-    VX = 0.5 * W
-    k = max(0.05, (y - VY) / (VB - VY))
-    cx = VX + (LANE_BOTTOM.get(lane, 0.5) * W - VX) * k
-    hw = max(6.0, HALF_BOTTOM * W * k)
+    """Lane column at row y from the measured track geometry: the track is split in thirds."""
+    tw = max(6.0, TRACK_SLOPE * (y - TRACK_Y0))
+    cx = 0.48 * W + (lane - 1) * tw / 3.0
+    hw = tw / 6.0
     return int(max(0, cx - hw)), int(min(W, cx + hw))
 
 
@@ -244,6 +248,10 @@ def is_ground(r, g, b):
     hd = h * 360.0
     if 215.0 <= hd <= 275.0 and 0.18 <= sat <= 0.55 and v >= 0.60:
         return True
+    if is_gold(r, g, b):
+        return True                      # coins lie on open track
+    if v >= 0.60 and sat <= 0.40:
+        return True                      # snow, light rails and pink sleepers on open track
     if 10.0 <= hd <= 40.0 and 0.35 <= sat <= 0.85 and 0.30 <= v <= 0.75:
         return True
     return False
@@ -271,5 +279,5 @@ def lane_free_beside(im, lane, feet_y, W=425.0):
     return ground_fraction(im, lane, max(0.0, feet_y - 150.0), min(936.0, feet_y + 10.0), W) >= 0.45
 
 
-def lane_free_ahead(im, lane, W=425.0, y0=420, y1=625):
+def lane_free_ahead(im, lane, W=425.0, y0=380, y1=470):
     return ground_fraction(im, lane, y0, y1, W) >= 0.45

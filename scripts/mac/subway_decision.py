@@ -25,28 +25,38 @@ VY = 300.0
 
 
 def time_to_contact(hist_lane, t, bottom):
-    """Perspective time to contact from the last two (t, bottom) samples, or None."""
-    if not hist_lane or len(hist_lane) < 2 or bottom <= VY + 5:
+    """Perspective time to contact from a least-squares fit of u = 1/(y - VY) over the last
+    samples (>= 4 samples spanning >= 0.12 s), or None."""
+    pts = [(tt, yy) for tt, yy in (hist_lane or []) if yy > VY + 5]
+    if len(pts) < 4 or pts[-1][0] - pts[0][0] < 0.12:
         return None
-    (tp, yp) = hist_lane[-2]
-    (tq, yq) = hist_lane[-1]
-    dt = tq - tp
-    if dt <= 0 or yq <= yp or yp <= VY + 2 or yq <= VY + 2:
+    us = [(tt, 1.0 / (yy - VY)) for tt, yy in pts]
+    n = len(us)
+    mt = sum(tt for tt, _ in us) / n
+    mu = sum(u for _, u in us) / n
+    var = sum((tt - mt) ** 2 for tt, _ in us)
+    if var <= 0:
         return None
-    u_prev = 1.0 / (yp - VY)
-    u_now = 1.0 / (yq - VY)
-    if u_now >= u_prev:
+    slope = sum((tt - mt) * (u - mu) for tt, u in us) / var
+    if slope >= -1e-6:
         return None
+    u_now = mu + slope * (us[-1][0] - mt)
     u_c = 1.0 / (Y_CONTACT - VY)
-    return max(0.0, (u_now - u_c) * dt / (u_prev - u_now))
+    return max(0.0, (u_now - u_c) / (-slope))
+
+
+READ_FROM = 340      # M-37: kind readings start once the barrier is near enough to read
+ACT_TTC_FROM = 372   # no ttc-based action while the crimson bottom is above this row
+ACT_BOTTOM = 440     # act at the latest when the bottom reaches y 440
 
 
 def decide(im, t, state):
     """Return (action, why). action in ('none', 'up', 'down', 'left', 'right').
 
     M-36: a barrier ahead -> stay in his lane and jump or roll; sideways ONLY for a train
-    (blocked), into a lane free beside and free ahead, when the train is within 0.8 s; nothing in
-    the first 2.0 s."""
+    (blocked), into a lane free beside and free ahead, when the train is within 0.8 s.
+    M-37: barrier kind = majority of the readings taken while it is near (bottom >= 340), fixed
+    at the moment of acting; one action per barrier; nothing in the first 2.0 s."""
     lane = int(state.get("lane", 1))
     runner = state.get("runner")
     lanes = SR.read_lanes(im, W, runner=runner)
@@ -54,22 +64,32 @@ def decide(im, t, state):
     for ln in (0, 1, 2):
         if lanes[ln]:
             hist.setdefault(ln, []).append((t, lanes[ln][0]["bottom"]))
-            hist[ln] = hist[ln][-6:]
+            hist[ln] = hist[ln][-8:]
         else:
             hist[ln] = []
     elapsed = t - float(state.get("run_start_t", t))
+    bar = state.setdefault("bar", {"readings": [], "acted": None, "last_bottom": None, "last_t": None})
     obs = lanes.get(lane) or []
+    # a train whose box is still partly open track: the band y 440..520 of his lane is covered
+    if not obs and SR.ground_fraction(im, lane, 440, 520, W) < 0.30:
+        obs = [{"kind": "blocked", "top": 440, "bottom": 520, "y": 440, "lane": lane, "why": "train (near band)"}]
     if not obs:
+        if bar["last_t"] is not None and t - bar["last_t"] > 0.4:
+            state["bar"] = {"readings": [], "acted": None, "last_bottom": None, "last_t": None}
         return "none", "clear"
     o = obs[0]
     bottom = o["bottom"]
     ttc = time_to_contact(hist.get(lane, []), t, bottom)
-    if elapsed < 2.0:
-        return "none", f"first 2.0 s"
     if o["kind"] == "blocked":
+        if elapsed < 2.0:
+            return "none", "first 2.0 s"
         # train ahead: sideways only, when it is within 0.8 s, into a lane free beside + ahead
-        if ttc is None or ttc > 0.8:
-            return "none", f"train ahead {None if ttc is None else round(ttc, 2)} s (wait)"
+        # a train's box bottom sits on the scan floor, so its ttc is rarely measurable: the train is
+        # "near" (about 0.8 s) once the lane band y 480..620 is under 30% ground
+        near_g = SR.ground_fraction(im, lane, 440, 520, W)
+        if not (near_g < 0.30 or (ttc is not None and ttc <= 0.8)):
+            return "none", f"train ahead, far (band 440-520 ground {near_g:.0%})"
+        ttc = ttc if ttc is not None else 0.8
         feet_y = ((runner[1] + runner[2]) if runner is not None else 760.0) + 60.0
         best = None
         for side, sl in (("left", lane - 1), ("right", lane + 1)):
@@ -77,7 +97,9 @@ def decide(im, t, state):
                 continue
             if not SR.lane_free_beside(im, sl, feet_y, W):
                 continue
-            if not SR.lane_free_ahead(im, sl, W):
+            # ahead = the stretch between the train's base and him (rows above it show the train's
+            # own tall body leaning into the side lane's column)
+            if SR.ground_fraction(im, sl, 520, 660, W) < 0.45:
                 continue
             stretch = lanes[sl][0]["bottom"] if lanes[sl] else 999
             if stretch <= bottom:
@@ -90,10 +112,30 @@ def decide(im, t, state):
             return "none", f"train ahead {round(ttc, 2)} s, no free side lane"
         _, side, sl = best
         return side, f"train ahead {round(ttc, 2)} s"
-    # barrier: stay in his lane, act when bottom reaches y 470 or ttc <= 0.45 s
-    due = bottom >= ACT_BOTTOM_Y or (ttc is not None and ttc <= TTC_ACT)
+    # a barrier: new one when the previous was acted on and this one is much farther, or after a gap
+    if bar["acted"] is not None and bar["last_bottom"] is not None and bottom < bar["last_bottom"] - 25:
+        bar = state["bar"] = {"readings": [], "acted": None, "last_bottom": None, "last_t": None}
+    bar["last_bottom"] = max(bottom, bar["last_bottom"] or 0)
+    bar["last_t"] = t
+    if bottom >= READ_FROM and bar["acted"] is None:
+        bar["readings"].append(o["kind"])
+    if bar["acted"] is not None:
+        return "none", f"barrier already answered ({bar['acted']})"
+    if elapsed < 2.0:
+        return "none", "first 2.0 s"
+    due = bottom >= ACT_BOTTOM or (bottom >= ACT_TTC_FROM and ttc is not None and ttc <= TTC_ACT)
     if not due:
-        return "none", f"wait {o['why']} bottom {bottom}"
-    if o["kind"] == "low":
-        return "up", f"{o['why']}, bottom {bottom}"
-    return "down", f"{o['why']}, bottom {bottom}"
+        return "none", f"track bottom {bottom} ttc {None if ttc is None else round(ttc, 2)}"
+    r = bar["readings"]
+    highs = sum(1 for k in r if k == "high")
+    lows = sum(1 for k in r if k == "low")
+    if len(r) >= 3 and highs != lows:
+        kind = "high" if highs > lows else "low"
+        how = f"{highs}H/{lows}L readings"
+    else:
+        h = o["bottom"] - o["top"]
+        kind = "high" if h > 0.6 * (o["bottom"] - 300) else "low"
+        how = "height rule"
+    action = "down" if kind == "high" else "up"
+    bar["acted"] = action
+    return action, f"{'chevrons down' if kind == 'high' else 'chevrons up/bar'} ({how}), bottom {bottom} ttc {None if ttc is None else round(ttc, 2)}"

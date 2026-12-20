@@ -839,6 +839,8 @@ def main() -> int:
             if items and ocr_at > last_ocr_at:
                 last_texts = " ".join(it["text"] for it in items)
             t_sw = time.perf_counter()
+            if not frame_label.startswith("SEND") or (time.time() - last_act) > 0.25:
+                frame_label = "-"                    # the label shows the action only on its own frames
             pos = SR.runner_pos(im, W, H, last_x=getattr(runner_pos, "last_x", None))
             if pos is not None:
                 if last_pos is not None and (abs(pos[0] - last_pos[0]) > 5 or abs(pos[1] - last_pos[1]) > 5):
@@ -917,7 +919,7 @@ def main() -> int:
                 elif elapsed_ms > 150:
                     # M-31 C2: on the ground, while the barrier has not passed y 600, send up again
                     # every 150 ms, up to 3 sends (a second up in the air does nothing)
-                    limit = 3
+                    limit = 2                     # M-37: the same action once more, only if it did not take
                     can_resend = (ps["tries"] < limit and not in_air
                                   and (ps["y_swipe"] is None or ps["y_swipe"] < 600))
                     if can_resend:

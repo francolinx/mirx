@@ -123,7 +123,7 @@ def exp_c4b4c9f74c(acts):
     sides = [a for t, a in acts if a in ("left", "right")]
     early = [a for t, a in acts if t < -2000]
     downs = [t for t, a in acts if a == "down"]
-    ok = not sides and not early and any(-1600 <= t <= -1300 for t in downs)
+    ok = not sides and not early and any(-1620 <= t <= -1280 for t in downs) and all(a == 'down' for _, a in acts)
     return ok, f"sides={sides} early={early} downs={[int(d) for d in downs]}"
 
 
