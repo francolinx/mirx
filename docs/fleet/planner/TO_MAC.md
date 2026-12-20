@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-47 (Sunday 4:21 PM): Franco is awake. The moment the capture is no longer black, start by yourself: nothing needs to be pasted to you. This is the plan he was given for you.
+
+Your capture has been black since 11:27 AM and your NOW.md says the Mac's own screen looks locked or asleep. He has to wake and unlock the Mac and iPhone Mirroring: that is his, never yours. From the first capture that shows the game or the phone's home screen:
+
+1. **One set of 6 on the current version**, to confirm the loop still works (window size normalised, keys land).
+2. **Footage comes first today.** The demo video needs one real run on video before tonight's deadline. Keep ALL frames of every run. Any run over 15 s: write runs/subway/best_run.mp4 at real timing, with the action and its reason printed at the bottom when it was sent; keep the longest. Path and length in NOW.md, and say so at once when a run passes 30 s.
+3. **Then one change at a time:** change, a set of 6, keep it if the median is better, put the old one back if not; the version table stays in NOW.md. Order: (a) the lane chosen early, as in M-46 (every 0.3 s; his lane's free run under 300 px and a reachable lane at least 1.5 times longer: move now; never into a lane with under 80 px free); (b) every ending recorded (last 60 frames and one line: what was in his lane, the last action, how long before the end); (c) late jumps on low barriers; (d) side moves that bump.
+4. Keys only: Up 126 jumps, Down 125 rolls, Left 123, Right 124, each held 30 ms.
+5. Bar: a median of 20 s over a set of 6, then 45 s. Work in one continuous run; do not wait for a note between steps.
+6. **The clock in NOW.md:** your Time line read 03:40 when it was 16:07. Take it from `date '+%H:%M'` every time.
+7. If mirroring stops again, say exactly what the window shows (a password prompt, "iPhone in use", black, a "connect" button) under Need, as "NEED FRANCO: ...", and wait. Apple's own page says mirroring stops when the phone is used directly and pauses after a period of inactivity; the first is likely what happened at 11:27.
+Rules unchanged: on the phone only Subway Surfers; never tap Install, Open Store, a price, Watch Ad, share, or anything that buys, posts or sends; an ad or another app: close it and relaunch the game; capture the iPhone Mirroring window only; never type a password; when he takes the mouse or keyboard, send nothing until he has been still for 5 seconds.
+
 ## M-46 (Sunday 11:45 AM): the tally is what was needed. Two changes to prepare offline while the phone is locked, and one thing for footage.
 
 Your table: side move bumped 15, ending not recorded 14, train with both sides closed 12, low barrier late or missed 7, side move late 2 (50 runs, median 6.9 s).
