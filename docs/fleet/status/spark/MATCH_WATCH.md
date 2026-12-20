@@ -167,3 +167,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:35 — ACK S-40: both routes to Franco's games wait on his approval and are not retried. Meanwhile the death-review pipeline is built: scripts/linux/morph_death_review.py extracts per Morphling death after the horn the 60 s before (damage taken by source, casts, last hits) into runs/dota/reviews/<match>_deaths.md; first run on 9156408245.
 
 - 2026-12-20 04:39 — Death-review pipeline run on all 5 public replay dumps; per-death timelines written to runs/dota/reviews/<match>_deaths.md.
+
+- 2026-12-20 04:44 — Death-review summary appended to docs/DOTA_MORPH_NOTES.md (deaths after the horn per public game, main damage sources, last hits before, the to-be habits).

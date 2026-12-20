@@ -143,3 +143,21 @@ Updated 2026-12-20 03:38 from mirxdump parses (minutes 0-15).
 - kill skeleton_king at replay ts 871s: abilities in 10 s before ['morphling_adaptive_strike_agi'], damage dealt 0
 ### 9156422820
 - kill winter_wyvern at replay ts 428s: abilities in 10 s before ['morphling_waveform'], damage dealt 587
+
+## Death review from the public replays (S-38/S-40)
+
+### 9156407107: 3 Morphling deaths after the horn
+- Death 1 at 263 s after the horn (killer: queenofpain); main damage: abaddon 756, queenofpain 453, creep_badguys_melee 106, creep_badguys_ranged 16; last hits before: 6
+- Death 2 at 604 s after the horn (killer: queenofpain); main damage: queenofpain 132; last hits before: 1
+- Death 3 at 663 s after the horn (killer: nyx_assassin); main damage: ; last hits before: 1
+### 9156407655: 0 Morphling deaths after the horn
+### 9156408245: 3 Morphling deaths after the horn
+- Death 1 at 79 s after the horn (killer: visage); main damage: visage 687, windrunner 167, creep_goodguys_melee 64; last hits before: 1
+- Death 2 at 138 s after the horn (killer: visage); main damage: visage 710, windrunner 194, creep_goodguys_ranged 41; last hits before: 5
+- Death 3 at 508 s after the horn (killer: visage); main damage: windrunner 351, visage 213, creep_goodguys_melee 75, creep_goodguys_ranged 29; last hits before: 5
+### 9156422544: 0 Morphling deaths after the horn
+### 9156422820: 2 Morphling deaths after the horn
+- Death 1 at 446 s after the horn (killer: winter_wyvern); main damage: winter_wyvern 523, creep_goodguys_melee 67, npc_dota_goodguys_tower1_top 48, npc; last hits before: 4
+- Death 2 at 549 s after the horn (killer: spirit_breaker); main damage: winter_wyvern 374, npc_dota_neutral_tadpole 76, npc_dota_neutral_harpy_scout 62,; last hits before: 3
+
+**What it says**: deaths come from enemy mid + support burst while the player was toggling strength late (e.g. 9156408245 deaths 1-2: Visage + Windrunner 687-710 damage in the last 60 s, strength toggles in the final 3-5 s, 1-5 last hits before). To-be: shift strength as soon as the first hero damage lands (our S-29 rule: lost > 15% in 2 s), stay at the river hold point without the wave, keep Waveform as the exit.
