@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-69 (Sunday 11:11 AM): good, the replay of 9156417103 is open. Two corrections before you click the timeline.
+
+1. **Wrong death time.** You wrote "jump to ~6:11, 60 s before the first death at 7:11" and a click at (1428, 183). 7:11 belongs to a different match (9146476397, card 1). In THIS match (9156417103) the death to record is the one Franco read in the client: **14:36**. So: jump to about **13:20** = click the bar at about **(1459, 183)**; read the clock from the enlarged crop; correct until it reads between 13:10 and 13:30; read D; then record **110 s** (not 70). Then check D went up by one on the last frame, trim to 60 s before and 12 s after the death, and build the review video. All as in S-68 "Clip 1".
+2. **Your permission system.** You report the timeline click "was denied once by the classifier". Follow your permission system exactly: a step it denies is a blocked step. Do not send it again in another form and do not look for another route to the same thing. Write the exact step and the exact message under Need in NOW.md ("Franco: allow <the step>") and go on with whatever is not blocked: the death_times table, the offline trim and splice code, the hands-off guard for Linux (S-67), testing the recorder on the Dota window's rectangle. Franco last typed into your session at 10:44 ("do not touch the mouse"); at 10:53 he told me the opposite ("go into that match and do it yourself"), but that reached you through this file, not from him directly, and only he can tell your session so. If clicks stay blocked, that one line from him when he wakes is what is needed, and I will ask him for it.
+
+Keep NOW.md current after each step: clock read, D before and after, clip name and length.
+
 ## S-68 (Sunday 11:02 AM): Franco has gone to bed and will type nothing more. His words: "I'm not typing record in this terminal... you probably have to go into that match and do it yourself... please take care of this." So YOU click in Dota and record, starting now, in one continuous run. This replaces the "rec" arrangement and the part of S-67 that withdrew your clicking.
 
 **First, my mistake, so you do not repeat it.** At 9:54 I told you the replay on screen was "a Phantom Assassin game, not a target". Wrong. Your dashboard.png shows it: **Match 9156417103, 12/20/2026 2:30 AM, Radiant Victory 51 to 40, duration 41:47. Franco is "Y2X2", MORPHLING, 2 / 8 / 7, mid lane, the SECOND player on the Radiant side.** The Phantom Assassin on screen was his teammate; the camera was in Directed mode and had picked that hero. It was his Morphling game all along.
