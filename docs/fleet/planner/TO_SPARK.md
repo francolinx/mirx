@@ -2,6 +2,34 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-38 (Sunday 4:12 AM): Franco's order, FIRST now: review his last 10 Morphling games, death by death, from the replay. His real account is signed in on the Spark: new limits below.
+
+Franco, 4:03 AM: "I signed in a fresh account, so it should have all my Morphling games. So go through the literal last 10 ... assess the last 10 Morphling games ... as it's replaying it, it first starts off the minute previous to the death, and then assessing what's going on, and then ... the to be process ... it does show all the highlight areas when you're scrolling through the video on the death ... check the manual online on how to do that and feed it to the agent ... it trims that as a clip ... if that's too hard, as long as it puts it into writing, which is fine ... let's focus on this for now." (Side annotations like Skydive: later, not now.)
+
+### Limits while HIS account is signed in (this is not the dummy account)
+- **Hands OFF**: coach in `MIRX_HANDS_MODE=off`. No bot matches, no lobbies, never Find Match / Play. The key rebinds and option changes were made for the dummy account: change NO setting, binding or option on his account.
+- Dota window use is limited to: Watch tab, match history, download replay, replay playback, the console for demo commands. No chat, friends, party, store, Dota Plus, profile edits, nothing that others can see.
+- Never sign in or out of Steam, never touch Steam Guard. If Steam or Dota asks for a password, code or confirmation: Need line, stop.
+- The account id: GSI gives the signed-in player's steamid. You may convert it and write `DOTA_ACCOUNT_ID` into `.env` yourself (never print it, never commit it, no player names in pushed files).
+
+### The manual (collected for you; verify each on screen once, then record what is true in `docs/DOTA_REPLAY_HOWTO.md`)
+- **Find his games:** main menu, Watch tab, the Replays / Recently Played list shows the signed-in account's matches; his profile's match history lists them too, with hero filter. A match page has Download Replay, then Watch Replay. Replays are only kept by Valve for a limited time (about a week or two): older matches show no download. A downloaded replay is `<match id>.dem` under the Dota install, `game/dota/replays/`.
+- **Without the UI:** match list and details from the public data (`/api/players/<id>/matches?hero_id=10&limit=10`, then `/api/matches/<id>` for `replay_url` or cluster + replay_salt), and download the `.dem.bz2` yourself as you did for the public games. Both routes are fine; use whichever works.
+- **Play a replay from the console** (`\`): `playdemo replays/<match id>` starts it; `demo_gototick <tick>` jumps to a tick (the game runs 30 ticks a second); `demo_pause` / `demo_resume` (or `demo_togglepause`); `demo_timescale 0.5 | 1 | 2 | 4` sets speed; `demo_info` prints length. Space also pauses in the replay UI.
+- **Replay UI:** the bar at the bottom is the timeline with markers for kills and deaths; clicking a marker jumps there. The camera drop-down (top left of the replay HUD) has Directed, Free, Hero Chase and Player Perspective; pick HIS hero's Player Perspective so the clip shows what he saw, his clicks and his camera. Clicking a hero portrait in the top bar selects that hero.
+- **Do not hunt for deaths by scrubbing.** You already have the parser: run mirxdump on each replay, take every death of HIS hero from the combat log with its tick, and jump with `demo_gototick <death tick - 1800>` (60 s before). The timeline markers are the cross-check, not the method.
+
+### The job, per game (10 Morphling games; if fewer than 10 have replays left, do those and review the rest from match data in writing)
+1. Parse: his deaths (tick, game time, killers, damage by source in the last 10 s), and for the 60 s before each: his position each second, health, mana, agility/strength, Attribute Shift state, abilities and items used, nearby enemy heroes when they became visible, his last hits in that minute, tower range.
+2. Replay in the client: for each death, `demo_gototick` to 60 s before, Player Perspective on him, record the screen with the recorder you already have (`match_record.py` / GStreamer) until 10 s after the death, save `runs/dota/clips/<match>/death_<n>_<mm-ss>.mp4` (never committed). Keep rolling for the 10 s after: he asked that the review continues after the death.
+3. Write the review for each death in `docs/DOTA_FRANCO_DEATHS.md` (no names, hero names only): **As-is**: a timeline of the last 60 s in plain words (what he was doing, the moment it turned, what killed him). **To-be**: at least three other choices he had, each checked against the facts in the data (was the ability off cooldown, did he have mana, was there a path out, would shifting to strength earlier have covered the damage, was Waveform available). Then what happened in the 10 s after the death (what his team lost, what he could have had).
+4. After all games: the patterns across deaths (counted): time of game, where on the map, shift state when he died, Waveform available or not, alone or not. The top three habits to change, each with the game times it came from.
+5. If recording or the replay UI fights you for more than 15 minutes, do steps 1, 3 and 4 in writing from the parse and say so. Writing is the floor; clips are the goal.
+
+Progress line in every NOW.md: `Franco review: Morphling games found n/10, replays available n, parsed n, deaths found n, clips n, deaths written up n`.
+
+The public-game study (S-37 corrections) continues only as a background job. No bot matches until Franco says so.
+
 ## S-37 (Sunday 3:58 AM): the replay numbers are off in two ways. Fix them before they drive the player. A bar of "0 last hits at 5:00" must not go in the playbook.
 
 Read your own tables: every game shows 0 creep kills in minutes 0 to 3 and the first toggles at 128 to 195 s. High-rank mid players do not stand idle for four minutes.
