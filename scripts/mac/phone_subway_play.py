@@ -138,13 +138,14 @@ def main() -> int:
         M-31 B: the Left arrow key moves the runner (3/3 runs, ~120-130 ms), so "left" is sent
         as hardware key 123; right/up/down stay as drags (Right key 1/3, Up/Down never moved)."""
         hold = int(pb.get("key_hold_ms", 8))
+        side_hold = int(pb.get("side_key_hold_ms", hold))
         if direction == "left" and pb.get("left_via_key", False):
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 123, 0, owned=True, hold_ms=hold)
+            backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
             return (time.perf_counter() - t0) * 1000.0
         if direction == "right" and pb.get("right_via_key", False):
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 124, 0, owned=True, hold_ms=hold)
+            backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
             return (time.perf_counter() - t0) * 1000.0
         if direction == "up" and pb.get("up_via_key", False):
             t0 = time.perf_counter()
@@ -483,14 +484,20 @@ def main() -> int:
                 items = OCR.ocr_items(cap())
                 texts = " | ".join(it["text"] for it in items).lower()
         if "continue?" in texts or "points to enter" in texts:
-            # the Continue? screen (never tap its Ad button): wait for it to clear to the menu
+            # the Continue? screen (never tap its Ad button): wait a little for it to clear, then
+            # dismiss it by tapping an empty corner outside the modal (top-left, 30, 250)
             t_w = time.time()
-            while time.time() - t_w < 9.0:
+            while time.time() - t_w < 3.0:
                 time.sleep(0.5)
                 items = OCR.ocr_items(cap())
                 texts = " | ".join(it["text"] for it in items).lower()
                 if "continue?" not in texts and "points to enter" not in texts:
                     break
+            if "continue?" in texts or "points to enter" in texts:
+                session.click(30.0, 250.0)
+                time.sleep(1.2)
+                items = OCR.ocr_items(cap())
+                texts = " | ".join(it["text"] for it in items).lower()
         if re.search(r"(t|r)ap to play", texts):
             t = _find(items, r"(t|r)ap to play")
             if t:
