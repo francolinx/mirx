@@ -18,6 +18,7 @@ windows = ["pywinauto>=0.6.8"]
 mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobjc-framework-Cocoa"]
 linux = []  # PyGObject comes from system packages
 frames = ["Pillow", "mss"]
+voice = ["faster-whisper>=1.0"]  # local speech to text for the laptop microphone (transcription only)
 
 [tool.setuptools.packages.find]
 where = ["src"]
