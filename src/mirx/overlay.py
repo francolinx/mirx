@@ -41,6 +41,8 @@ class Overlay:
         self.stop = threading.Event()
         self.quit = threading.Event()          # the strip was closed (right-click on it)
         self.ready = threading.Event()
+        self.geometry: dict | None = None      # the last answer to where()
+        self._geo = threading.Event()
         self.on_event = on_event
         self.proc = None
         self._lock = threading.Lock()
@@ -79,6 +81,9 @@ class Overlay:
                     self.stop.set()
                 elif kind == "quit":
                     self.quit.set()
+                elif kind == "geometry":
+                    self.geometry = ev
+                    self._geo.set()
                 if self.on_event is not None:
                     try:
                         self.on_event(ev)
@@ -108,6 +113,13 @@ class Overlay:
 
     def hide(self) -> None:
         self._send({"op": "hide"})
+
+    def where(self, timeout: float = 1.5) -> dict | None:
+        """Where the strip and its buttons are on the screen, in screen pixels (for tests and for
+        keeping other things out of its way)."""
+        self._geo.clear()
+        self._send({"op": "where"})
+        return self.geometry if self._geo.wait(timeout) else None
 
     def avoid(self, rect: tuple[int, int, int, int]) -> None:
         """Keep the pill out of this screen rectangle (left, top, width, height): it moves just below it,
@@ -373,6 +385,10 @@ def serve() -> int:
                         below, above = ay + ah + S(10), ay - PH - S(10)
                         ny = below if below + PH <= sh - S(48) else (above if above >= 0 else sh - S(48) - PH - S(10))
                         root.geometry(f"+{wx}+{ny}")
+                elif op == "where":
+                    rx, ry = root.winfo_rootx(), root.winfo_rooty()
+                    emit({"event": "geometry", "pill": [rx, ry, PW, PH], "mic": [rx + mx, ry + my, br],
+                          "stop": [rx + qx, ry + my, br], "muted": st["muted"]})
                 elif op == "_hot":
                     if m.get("id") == 1:
                         set_muted(not st["muted"], True)
