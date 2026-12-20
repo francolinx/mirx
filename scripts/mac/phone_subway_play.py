@@ -1067,6 +1067,7 @@ def main() -> int:
                   f"landed {'yes' if death.get('landed') else 'no'} ttc {death.get('ttc')} runner {state} x={rx} y={ry} "
                   f"lane_now={rl} ground_y={None if ground_y is None else round(ground_y)} jumps_1.5s={jumps15}",
                   flush=True)
+        if gameover_at is not None or death is not None:
             try:
                 dd = frames_dir / "deaths"
                 dd.mkdir(parents=True, exist_ok=True)
