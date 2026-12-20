@@ -1,7 +1,7 @@
-Time: 02:00
-Doing: S-25: manta 3.0.0 installed in the venv, replay selftest running in the background (nohup pid 987497, public pro replay 9156164432, log runs/dota/replays/selftest.log, 60 MB downloaded so far); creep click live in match 9156351868
-On screen: match 9156351868 clock 9:47, Morphling lvl 5 died at 9:47 (hp 87 before), 5 last hits, 0 denies, items branches/circlet/faerie fire/tango/boots
-Last result: worked: dps annotation verified (60 dps from two 10 Hz feeds); failed: 0 click_creep/deny_creep acts fired yet — the hero was under 35% health most of the lane (hp 87 at 9:36), so the lane rules return early; the deny window (our creep 53 hp in reach) was skipped for the same reason
+Time: 02:05
+Doing: creep click is LIVE and landing in match 9156351868: 19 creep clicks sent (154-287 ms post to keys), 2 denies and 1 last hit from clicks; fixing the hit tracking and the low-health time; replay parser still needs a working Python parser
+On screen: match 9156351868 clock 12:30, Morphling lvl 5 mid, 6 last hits, 2 denies, 5 deaths, items branches/circlet/faerie fire/tango/boots
+Last result: worked: deny_creep fired and landed (denies 0->1 at 10:36, 1->2 at 11:45), click_creep landed a last hit (last_hits 5->6 at 12:07); failed: ms_to_seen/hit not recorded on the click actions; hero died 5 times (low hp under 35% keeps him out of lane then caught)
 Stuck: no
 Replay study: found 0/5, downloaded 0/5, parsed 0/5, habits written 0, live in hands 0
-Need: DOTA_ACCOUNT_ID in .env (absent at 02:00) and Expose Public Match Data on
+Need: DOTA_ACCOUNT_ID in .env (absent at 02:05) and Expose Public Match Data on. Parser: public replay 9156164432 downloaded (72 MB, zstd) and decompressed (138 MB .dem) but no Python parser yet: PyPI `manta` is Joyent's cloud client (wrong package), dotabuff/manta is Go, skadistats/clarity fails to build on Python 3.12. Next try: Go toolchain in user space for dotabuff/manta, or a Rust demo parser.
