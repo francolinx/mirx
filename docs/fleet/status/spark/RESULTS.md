@@ -1028,3 +1028,6 @@ at 1x real time for 270 s; `match_record.py start` at game clock 5 s and `stop` 
   passed (1 passed, 7 deselected).
 - Linux heldout second run after the X11 focus fix (19:04 EST): **2/2** (l04 4,212 tok / 8.21 s;
   l05 9,026 tok / 15.03 s; tokens/task 6,619; median wall 11.62 s; $0.002895 list).
+- After the X11 focus fix (19:05 EST): conformance Linux **8 passed in 21.28 s**;
+  `tests/linux/test_linux_desktop.py` + `tests/linux/test_linux_live.py` **19 passed in 30.31 s**
+  (real gedit/gnome-calculator windows launched and closed by the agent).

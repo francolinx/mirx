@@ -121,3 +121,4 @@
 - 2026-12-19 18:59 — cycle: dota_start --sim PASS; 10x run 9: 451/451, 19/19 valid, 0 fallbacks, median 1,309 ms, 2 intents.
 - 2026-12-19 19:03 — Linux lane fix: _x11_activate_pid (EWMH _NET_ACTIVE_WINDOW, only windows whose _NET_WM_PID == our launched pid, X11 only) called from _focus_owned; l05 had failed after the Open dialog closed because grabFocus does not raise the window under GNOME. Heldout 1/2 -> 2/2 (l04 10.63 s, l05 15.3 s, median 12.96 s); new marked regression test passed.
 - 2026-12-19 19:04 — heldout second run after X11 focus fix: 2/2 (l04 8.21 s, l05 15.03 s, median 11.62 s).
+- 2026-12-19 19:05 — after X11 focus fix: conformance Linux 8 passed (21.28 s); marked linux desktop+live 19 passed (30.31 s).
