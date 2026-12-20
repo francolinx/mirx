@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 00:53 | Working on: M-06 install blocked on Apple prompt | Needs Franco: answer Apple's "Use passcode instead?" prompt on the phone
+Last cycle: 23:56 | Working on: M-06 first launch blocked on age screen | Needs Franco: enter his age on Subway Surfers' "Please enter your age" screen
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -54,3 +54,8 @@ Last cycle: 00:53 | Working on: M-06 install blocked on Apple prompt | Needs Fra
 - 00:50 M-04 rescue path: `IPhoneMirrorSession._rescue_open` — when the local read cannot find an app icon on any Home Screen page, Nexus gets the goal, what the local read saw and a picture (up to 3 raced picture calls, 4 s each) and picks tap/swipe/scroll/home/back until a local read proves the app is open; bounded to 8 steps or 40 s, allowed apps only, traced in the black box. Tests `test_open_rescue_taps_until_a_local_read_proves_the_app`, `test_open_rescue_is_bounded_and_fails_with_a_clear_error`, `test_rescue_never_runs_for_a_refused_app`.
 - 00:52 M-06 install script `scripts/mac/phone_m06_install.py`: opened the App Store again and the phone now shows Apple's prompt "Use passcode instead? Authorize transactions for media purchases and subscriptions on this device with your passcode instead of your Apple Account password when Face ID isn't successful. You can change this anytime in Media & Purchases settings." with buttons "Use Passcode" and "Keep Using Password". Not touched: passcode/password prompts are Franco's.
 - 00:53 FRANCO: on the phone answer Apple's "Use passcode instead?" prompt (Use Passcode or Keep Using Password — your choice), then install Subway Surfers in the App Store: search Subway Surfers, open the one by Sybo Games ApS, tap Get, then Install on the App Download sheet. I will look again every 20 seconds.
+- 23:54 ACK M-03: done. `src/mirx/blackbox.py` recorder (hash chain, summary, index, verify), every phone input through `record_act`, look/wait lines, ledger feed for model/gate lines, viewer `scripts/blackbox_view.py` -> `runs/blackbox/index.html`; tests in `tests/mac/test_mac_blackbox.py`; rung 2 trace d24028b903 verified (18 act lines).
+- 23:54 ACK M-04: done. Rescue path behind `open <app>`: `_rescue_open` + `rescue_action` (raced picture calls, bounded 8 steps / 40 s, allowed apps only, traced); tests in `tests/mac/test_mac_phone_keys.py`.
+- 23:54 ACK M-05: withdrawn; no action; M-06 is the active game order.
+- 23:54 M-06: Subway Surfers is installed (the App Store page now shows Open). Tapped Open; the game shows an age screen: "Please enter your age" with an age field and a Confirm button, and "For more information, visit our Privacy Policy and Terms of Service". Not touched: age/terms screens are Franco's.
+- 23:56 FRANCO: Subway Surfers is open on the phone at "Please enter your age" (age field + Confirm, Privacy Policy / Terms of Service link below). Please enter your age and tap Confirm; I will look again every 20 seconds and go on with Notifications Don't Allow / Ask App Not to Track.
