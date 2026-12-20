@@ -1,6 +1,6 @@
-Time: 01:57
-Doing: M-17: obstacle log + roll counts + ad handling added; fixing the start path (menu has a "Save Now" sync prompt - not tapped - and "tap to Play")
-On screen: Subway Surfers main menu: "Great Run! ... Save Now" prompt (not tapped) with "tap to Play" at (137,743); High Score 394
-Last result: run 76fc87c034: score 180 in 12.2 s, 6 actions, cleared 5, hit 0, rolls 1/2 (low/tall/high/low/high/low barrier); ended when a "Magic Sort" ad appeared (no X; killed from App Switcher, relaunched via App Store Open)
-Stuck: the script's start wait (30 s) ran out while the game relaunched; extended to 55 s; the "Save Now" sync prompt is never tapped; next: run 10 x 60 s with the obstacle log for the median
+Time: 02:03
+Doing: M-17: obstacle log + roll counts + modal/ad handling working; now running 60 s runs for the median of 10
+On screen: Subway Surfers "Play with Friends / ADD FRIENDS" prompt with an Ad label (not tapped; added to ad handling)
+Last result: run 50c368feb2: score 30 in 3.5 s, 3 actions, cleared 1, rolls 1/1 (high barrier roll worked on try 2), then a "Play with Friends" prompt ended the run; run 76fc87c034: 180 in 12.2 s, cleared 5, rolls 1/2
+Stuck: no; the Great Run "Save Now" and Welcome modals are closed by their X (never Save Now/CLAIM); next: close the friends prompt (X or kill+relaunch), run 10 x 60 s, report median + cleared/hit
 Need: nothing

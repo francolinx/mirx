@@ -205,14 +205,24 @@ def main() -> int:
             time.sleep(0.9)
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
+        if "great run" in texts or "save now" in texts:
+            session.click(386.0, 270.0)          # the "Great Run! Save Now" modal's X (never Save Now)
+            time.sleep(0.9)
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
+        if "welcome to" in texts:
+            session.click(386.0, 376.0)          # the "Welcome to The North Pole" modal's X
+            time.sleep(0.9)
+            items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
         if "tap to continue" in texts or "high score" in texts:
             cont = _find(items, r"tap to continue")
             if cont:
                 _tap_item(cont, 1.0)
                 items = OCR.ocr_items(cap())
                 texts = " | ".join(it["text"] for it in items).lower()
-        if "tap to play" in texts:
-            t = _find(items, r"tap to play")
+        if re.search(r"(t|r)ap to play", texts):
+            t = _find(items, r"(t|r)ap to play")
             if t:
                 _tap_item(t, 1.0)
                 return True
@@ -255,8 +265,8 @@ def main() -> int:
         for _ in range(8):
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
-            if "tap to play" in texts:
-                t = _find(items, r"tap to play")
+            if re.search(r"(t|r)ap to play", texts):
+                t = _find(items, r"(t|r)ap to play")
                 if t is not None:
                     _tap_item(t, 1.2)
                 return
@@ -272,7 +282,8 @@ def main() -> int:
         items = OCR.ocr_items(cap())
         texts = " | ".join(it["text"] for it in items).lower()
         changed = False
-        ad_words = ("play now", "install", "open store", "drag to move", "ad watched", "skip", "1/10", "reward")
+        ad_words = ("play now", "install", "open store", "drag to move", "ad watched", "skip", "1/10", "reward",
+                    "add friends", "play with friends")
         if any(k in texts for k in ad_words):
             if "play now" in texts or "kingshot" in texts:
                 # the Kingshot ad has an orange X at the top-right; never tap Play Now/Open Store
