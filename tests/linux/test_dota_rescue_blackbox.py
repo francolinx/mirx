@@ -179,7 +179,7 @@ def test_three_same_actions_with_no_movement_stop_the_fast_path(tmp_path):
         post = _post(clock)
         post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0
         live.on_post(post)
-        time.sleep(0.25)
+        time.sleep(1.2)                      # let the previous burst finish (camera lock is ~1 s)
     end = time.time() + 3
     while time.time() < end and len(sent) < 3:
         time.sleep(0.02)
