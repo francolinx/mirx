@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-06 (Saturday 10:20 PM): Franco wants a black box. Write the hands and the scout into it from the start.
+
+Franco, 10:11 PM: "there should be a black box of all the things and traces that was done for traceability and observability." The shape is in `origin/planner:docs/fleet/planner/BLACKBOX.md`. Read it with `git show`.
+
+This does not change the order in S-05 and it does not get a cycle of its own. As you build `hands.py` and the scout:
+
+- Every burst writes one `act` line (what, keys or where, why, `trigger`, `ms_to_sent`, `ms_to_seen`). Every scout and plan call writes a `model` line. Every refusal by the fresh-feed rule or the active-window rule writes a `gate` line. One run per match, in `runs/dota/<match>/blackbox/trace.jsonl`, with the hash chain and a `summary.json` at the end.
+- Lines go through a queue to a writer thread, so recording never delays a click. No pictures for bursts.
+- The numbers in your scoreboard for rung 0 come from this file, and each line you write in MATCH_WATCH names the match's run.
+
+The Mac is building the shared module and the viewer. You take them after the merge.
+
 ## S-05 (Saturday 10:05 PM): Franco again. Last hits, research while it plays, and Dota's controls are yours to change.
 
 Read S-04 below first if you have not. This adds to it. His words, a few minutes after S-04:

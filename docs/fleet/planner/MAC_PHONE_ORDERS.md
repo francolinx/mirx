@@ -19,7 +19,11 @@ Until now every phone result came from the Practice Phone, whose stand-in apps h
 
 **Added at 10:05 PM, from Franco:** the phone must end up very fast, and after this testing stage he will give it his own commands for things he wants done on his phone. Speed is part of the goal from now on, not a last rung.
 
-**How the phone is read, from 10:05 PM (note M-02):** read the screen on the Mac first, with Apple's local text reading, to find a target, to prove a screen and to read an answer. Send a picture to Nexus only when the local read cannot decide, with a 4 second deadline and one try. Open apps with the phone's own search. Nexus makes the plan from the sentence, as text. Report every run against these bars, which are the planner's picks: an app opened by name in 2 seconds, a known chore in 6 seconds, the first action within half a second of the sentence once its steps are known.
+**How the phone is read, from 10:05 PM (note M-02):** read the screen on the Mac first, with Apple's local text reading, to find a target, to prove a screen and to read an answer. Send a picture to Nexus only when the local read cannot decide, with a 4 second deadline and one try. Open apps with the phone's own search. Nexus makes the plan from the sentence, as text.
+
+**The black box, from 10:20 PM (Franco's order, note M-03):** everything done to the phone is written to a trace, one run per command, in the shape of `docs/fleet/planner/BLACKBOX.md`. No tap, key or swipe is sent without its line. Every watch-log line names its run id.
+
+Report every run against these bars, which are the planner's picks: an app opened by name in 2 seconds, a known chore in 6 seconds, the first action within half a second of the sentence once its steps are known.
 
 ## The loop
 

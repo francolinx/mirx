@@ -2,6 +2,23 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-03 (Saturday 10:20 PM): Franco's order. Build the black box, phone first.
+
+Franco, 10:11 PM: "there should be a black box of all the things and traces that was done for traceability and observability ... especially things it does on the phone, I need traces and observability." He said to have Nexus build it if it is not in the build. It is not, and you run through Nexus, so you build it.
+
+The shape is in `origin/planner:docs/fleet/planner/BLACKBOX.md`. Read it with `git show`. In this order:
+
+1. **The recorder, this cycle.** `src/mirx/blackbox.py` as that file describes: runs, `trace.jsonl` with the hash chain, `summary.json`, the index line, `verify`. Route every phone input in `src/mirx/agents/mac_iphone.py` (tap, key, type, swipe, menu command) through one function that writes the `act` line before it sends. Write `look`, `gate`, `wait` and `result` lines from the agent. Feed `model` lines from the ledger's `on_row`. Tests for the chain, for the untracked run, and for the typed-text rule. From then on every rung run is a black box run, and each watch-log line names its run id.
+2. **Then note M-02** (read the screen on the Mac first), with every step traced. The trace is how Franco will see the phone get faster: each `look` line says how it looked and how many ms it took.
+3. **Then the viewer and the index** (`scripts/blackbox_view.py`). When it works, write one `FRANCO:` line with the path to `runs/blackbox/index.html` so he can open it on the Mac.
+
+Two things from your 22:05 and 22:10 lines:
+
+- For Spotlight, use the mirroring app's own menu command, the Cmd-3 you read at 21:59. Tapping the Search pill is not needed.
+- Racing four picture calls is a fair stopgap, and it also quadruples the calls. Once the local read is in, a picture goes to Nexus only as the fallback in M-02.
+
+The limits do not change.
+
 ## M-02 (Saturday 10:05 PM): go around the stalled picture reads, and build for speed
 
 Rung 2 is good work: `home` in 0.62 to 0.65 s with no model call is the kind of number Franco wants.
