@@ -218,9 +218,10 @@ class Segmenter:
 class Mic:
     """The default recording device through winmm, 16 kHz mono 16-bit, in 30 ms blocks."""
 
-    def __init__(self, blocks: int = 12):
+    def __init__(self, blocks: int = 12, device: int | None = None):
         if sys.platform != "win32":
             raise RuntimeError("the laptop microphone reader is Windows only")
+        self.device = 0xFFFFFFFF if device is None else int(device)      # none: the Windows default
         import ctypes
         from ctypes import wintypes
         self._ct = ctypes
@@ -261,7 +262,7 @@ class Mic:
 
     def start(self) -> "Mic":
         ct = self._ct
-        err = self.mm.waveInOpen(ct.byref(self.handle), 0xFFFFFFFF, ct.byref(self.fmt), self.event, 0, 0x00050000)
+        err = self.mm.waveInOpen(ct.byref(self.handle), self.device, ct.byref(self.fmt), self.event, 0, 0x00050000)
         if err:
             raise RuntimeError(f"the microphone could not be opened (winmm error {err}); check that a recording "
                                f"device is on and that desktop apps may use the microphone")
@@ -304,15 +305,54 @@ class Mic:
         self.k32.CloseHandle(self.event)
 
 
+def pick_device() -> int | None:
+    """The recording device to use: MIRX_MIC may hold its number (as listed by --mic-check) or part of
+    its name; unset means the Windows default recording device."""
+    want = os.environ.get("MIRX_MIC", "").strip()
+    if not want:
+        return None
+    if want.isdigit():
+        return int(want)
+    for i, name in enumerate(input_devices()):
+        if want.lower() in name.lower():
+            return i
+    return None
+
+
+def device_levels(seconds: float = 1.5) -> list[dict]:
+    """Loudness heard on each recording device for a moment (nothing kept): which microphone is live."""
+    out = []
+    for i, name in enumerate(input_devices()):
+        row = {"device": i, "name": name}
+        try:
+            mic = Mic(device=i).start()
+        except Exception as exc:  # noqa: BLE001
+            row["error"] = str(exc)[:80]
+            out.append(row)
+            continue
+        levels, end = [], time.time() + seconds
+        try:
+            while time.time() < end:
+                levels += [rms(b) for b in mic.read(0.2)]
+        finally:
+            mic.close()
+        levels.sort()
+        row.update(blocks=len(levels), median=round(levels[len(levels) // 2], 1) if levels else None,
+                   max=round(levels[-1], 1) if levels else None)
+        out.append(row)
+    return out
+
+
 class Listener(threading.Thread):
     """Reads the microphone and calls `on_segment(pcm, t_end)` for each finished stretch of speech.
     While `is_muted()` is true the microphone is CLOSED (Windows shows no microphone in use) and
     nothing builds up; it is opened again on unmute. `on_error(text)` is told when it cannot be opened."""
 
-    def __init__(self, on_segment, is_muted=None, on_hearing=None, on_error=None, **segmenter):
+    def __init__(self, on_segment, is_muted=None, on_hearing=None, on_error=None, on_level=None,
+                 device: int | None = None, **segmenter):
         super().__init__(name="mirx-mic", daemon=True)
         self.on_segment, self.is_muted, self.on_hearing = on_segment, is_muted or (lambda: False), on_hearing
-        self.on_error = on_error
+        self.on_error, self.on_level, self.device = on_error, on_level, device
         self.seg = Segmenter(**segmenter)
         self.error: str | None = None
         self.level = 0.0
@@ -332,6 +372,7 @@ class Listener(threading.Thread):
 
     def run(self) -> None:
         mic, was = None, False
+        peak, since = 0.0, time.time()
         try:
             while not self._stop_evt.is_set():
                 if self.is_muted():
@@ -344,8 +385,9 @@ class Listener(threading.Thread):
                     continue
                 if mic is None:
                     try:
-                        mic = Mic().start()
+                        mic = Mic(device=self.device).start()
                         self.mic_open, self.error = True, None
+                        peak, since = 0.0, time.time()
                     except Exception as exc:  # noqa: BLE001 - no microphone: say so, try again later
                         mic = None
                         if self.error != str(exc):
@@ -357,6 +399,10 @@ class Listener(threading.Thread):
                     self.blocks += 1
                     done = self.seg.feed(block)
                     self.level = self.seg.level
+                    peak = max(peak, self.level)
+                    if time.time() - since >= 5.0:          # every 5 s: how loud the loudest moment was
+                        self._tell(self.on_level, round(peak, 1), round(self.seg.noise, 1))
+                        peak, since = 0.0, time.time()
                     if self.seg.speaking != was:
                         was = self.seg.speaking
                         self._tell(self.on_hearing, was)

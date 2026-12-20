@@ -5,7 +5,8 @@
     ... --say "draw a monkey"          run one typed command through the same path, then exit
     ... --wav speech.wav               transcribe a recording and run what it says (no microphone needed)
     ... --wav speech.wav --hear-only   transcribe and show what it would do, without doing it
-    ... --mic-check                    open the microphone for 2 s and print loudness; nothing is kept or sent
+    ... --mic-check                    listen on each recording device for 1.5 s and print loudness; nothing is kept
+    (MIRX_MIC=<number or part of the name> picks a recording device; unset uses the Windows default)
 
 What you can say: "draw <anything>" (sketch mode in Paint), "stop", "mute" (unmute is the button or
 the hotkey, since a muted microphone cannot hear "unmute"), "quit" (or right-click the strip), or a
@@ -33,8 +34,8 @@ from mirx.env import load_dotenv  # noqa: E402
 from mirx.ledger import Ledger  # noqa: E402
 from mirx.overlay import Overlay  # noqa: E402
 from mirx.router import Router  # noqa: E402
-from mirx.voice_local import (BLOCK_S, Listener, Mic, command_of, input_devices, is_noise, load_local,  # noqa: E402
-                              rms, stt_backend, transcribe)
+from mirx.voice_local import (Listener, command_of, device_levels, input_devices, is_noise, load_local,  # noqa: E402
+                              pick_device, stt_backend, transcribe)
 
 
 class VoiceBar:
@@ -256,19 +257,10 @@ def main() -> int:
     load_dotenv()
 
     if args.mic_check:
-        mic = Mic().start()
-        levels, end = [], time.time() + 2.0
-        try:
-            while time.time() < end:
-                levels += [rms(b) for b in mic.read(0.2)]
-        finally:
-            mic.close()
-        levels.sort()
-        print("MIC " + json.dumps({"devices": input_devices(), "blocks": len(levels),
-                                   "seconds": round(len(levels) * BLOCK_S, 2),
-                                   "median_level": round(levels[len(levels) // 2], 1) if levels else None,
-                                   "max_level": round(levels[-1], 1) if levels else None}), flush=True)
-        return 0 if levels else 1
+        rows = device_levels(1.5)
+        chosen = pick_device()
+        print("MIC " + json.dumps({"devices": rows, "using": "Windows default" if chosen is None else chosen}), flush=True)
+        return 0 if rows else 1
 
     bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes)
     try:
@@ -295,8 +287,19 @@ def main() -> int:
             bar.ov.note("The microphone could not be opened. Check that a recording device is on and that "
                         "desktop apps may use the microphone.", None, 6000)
 
+        quiet = {"n": 0}
+
+        def mic_level(peak: float, noise: float) -> None:
+            bar.log(kind="mic", peak=peak, noise=noise)
+            quiet["n"] = quiet["n"] + 1 if peak < 40 else 0
+            if quiet["n"] == 2 and not bar.busy.is_set():        # ten seconds of digital silence
+                names = input_devices()
+                bar.ov.note("I hear nothing from the microphone. Check the laptop's mic mute key, or which "
+                            "recording device Windows uses" + (f" ({', '.join(names)})." if names else "."), None, 8000)
+                bar.ov.state("Listening", "no sound from the microphone", "paused")
+
         listener = Listener(bar.on_segment, is_muted=lambda: bar.ov.muted, on_hearing=bar.on_hearing,
-                            on_error=mic_error)
+                            on_error=mic_error, on_level=mic_level, device=pick_device())
         listener.start()
         print("READY " + json.dumps({"muted": bar.ov.muted, "log": str(bar.out)}), flush=True)
         while not bar.quit.is_set() and not bar.ov.quit.is_set() and bar.ov.alive and listener.is_alive():
