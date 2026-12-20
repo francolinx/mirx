@@ -674,15 +674,20 @@ def main() -> int:
         start_from_menu(bb)
         t_wait = time.time()
         score = None
+        prev_sc = None
         while time.time() - t_wait < 55:
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
             score = hud_score(items)
             # a fresh run starts at a low score: do not accept the previous run's score that is
-            # still on the HUD behind a game-over / Continue? screen
+            # still on the HUD behind a game-over / Continue? screen, nor a high score seen the
+            # first time after the menu (a run is a few tenths of a second old then)
             stale = any(k in texts for k in ("continue?", "points to enter", "tap to continue", "high score"))
+            if score is not None and prev_sc is None and score >= 60:
+                stale = True
             if score is not None and (score < 30 or not stale):
                 break
+            prev_sc = score
             if not start_from_menu(bb):
                 handle_non_run(bb)
             time.sleep(0.4)
