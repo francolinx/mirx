@@ -107,7 +107,9 @@ def main() -> int:
         print("FAIL: no iPhone Mirroring window found")
         return 1
     wid, pid = int(w["id"]), int(w["pid"])
-    W, H = float(w["w"]), float(w["h"])          # before anything uses W, H
+    WW, HH = float(w["w"]), float(w["h"])        # the real window size
+    W, H = 425.0, 936.0                          # vision space (the geometry constants assume it)
+    SX, SY = WW / W, HH / H                      # window = vision * SX/SY (the window can be resized)
     end = time.time() + 1.5
     while time.time() < end and backend.front_pid() != pid:
         backend.activate(pid)
@@ -121,13 +123,33 @@ def main() -> int:
     session = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True)
     session.discover()
     session.last_window = wid
+    _orig_click = session.click
+    _orig_swipe = session.swipe
+
+    def _click_scaled(x, y, *a, **k):
+        return _orig_click(x * SX, y * SY, *a, **k)
+
+    def _swipe_scaled(x0, y0, x1, y1, *a, **k):
+        return _orig_swipe(x0 * SX, y0 * SY, x1 * SX, y1 * SY, *a, **k)
+
+    session.click = _click_scaled
+    session.swipe = _swipe_scaled
 
     def cap():
-        return backend.capture_window(wid)
+        png = backend.capture_window(wid)
+        if (WW, HH) != (W, H) and png:
+            try:
+                im_c = Image.open(io.BytesIO(png)).convert("RGB").resize((int(W), int(H)))
+                buf = io.BytesIO()
+                im_c.save(buf, "PNG")
+                return buf.getvalue()
+            except Exception:  # noqa: BLE001
+                return png
+        return png
 
     def release_mouse(bb: Blackbox | None = None) -> None:
         try:
-            backend.release_mouse(pid, w["x"] + W * 0.5, w["y"] + H * 0.5,
+            backend.release_mouse(pid, w["x"] + WW * 0.5, w["y"] + HH * 0.5,
                                   frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
         except Exception as exc:  # noqa: BLE001 - logged, never swallowed
             if bb is not None:
@@ -141,7 +163,7 @@ def main() -> int:
         side_hold = int(pb.get("side_key_hold_ms", hold))
         if direction in ("left", "right") and pb.get("release_before_side_key", True):
             try:
-                backend.release_mouse(pid, w["x"] + W * 0.5, w["y"] + H * 0.5,
+                backend.release_mouse(pid, w["x"] + WW * 0.5, w["y"] + HH * 0.5,
                                       frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
             except Exception:  # noqa: BLE001
                 pass
@@ -180,7 +202,7 @@ def main() -> int:
         else:
             x1, y1 = x0 + pts, y0
         t0 = time.perf_counter()
-        backend.hardware_drag(pid, w["x"] + x0, w["y"] + y0, w["x"] + x1, w["y"] + y1,
+        backend.hardware_drag(pid, w["x"] + x0 * SX, w["y"] + y0 * SY, w["x"] + x1 * SX, w["y"] + y1 * SY,
                               frame=(w["x"], w["y"], w["w"], w["h"]), owned=True,
                               hold_ms=int(pb.get("drag_hold_ms", 5)),
                               steps=int(pb.get("drag_down_steps", pb.get("drag_steps", 5))) if direction == "down" else int(pb.get("drag_steps", 5)),
@@ -775,6 +797,8 @@ def main() -> int:
             t_a = time.perf_counter()
             raw_im = getattr(backend, "capture_window_image", None)
             im = raw_im(wid) if raw_im is not None else None
+            if im is not None and (WW, HH) != (W, H):
+                im = im.resize((int(W), int(H)))      # window resized: work in the 425x936 vision space
             png = None
             if im is None:
                 png = cap()

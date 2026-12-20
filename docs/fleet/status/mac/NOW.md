@@ -1,6 +1,6 @@
-Time: 16:20
-Doing: looked at death_83b7cedb5c.jpg (7.3 s, cleared 6, hit 0): the labels show many side moves with short free runs ("SEND right: train ahead None s, free run 32 / 68", "SEND left ... free run 112 / 4") - he moves into a lane with a train right there, bumps (stars over his head in the -2707/-2695 tiles), and in the last tiles (-1428..-1409) the inspector is right on him -> caught. So the hit-0 endings are the M-39 "take the longer free run, however short" moves into lanes with a tiny free run
-On screen: Subway Surfers after run 617aae3722 (Continue? -> menu)
-Last result: MLOOP129 set 4 median 7.55 s; 25-run median 7.6 s; hit-0 endings = short-free-run side moves causing bumps
-Stuck: no; next: try requiring a minimum free run again (e.g. >= 80 px) on top of M-39 (not the M-38 120 px) and compare a 6-run median
+Time: 16:30
+Doing: min free run 80 px on top of M-39 (a side lane with a free run under 80 px is a bump, not a move; MIN_FREE_RUN in subway_decision.py). Replay 5/5 PASS. Also: the iPhone Mirroring window was resized to 325x718 (was 425x936) during the tick; the play script now normalizes to the 425x936 vision space (frames resized, clicks/swipes/drags scaled) - without it every click missed. 6 runs: 96a9a7cffd 11.2 s 428 (6 actions, cleared 6, hit 0, rolls 0/3); b8edf7bccc 5.3 s 212 (2 actions, cleared 2, hit 0); e7d086f713 17.2 s 675 (11 actions, cleared 10, hit 1, rolls 0/3, death up x1 landed yes); 53890e3c16 18.2 s 843 (12 actions, cleared 10, hit 2, rolls 0/1, death low barrier lane 2 up x2 landed no); c4900ec922 10.6 s 394 (9 actions, cleared 8, hit 1, rolls 0/3, death right x1 landed no); 6abe71ab0c 6.9 s 245 (7 actions, cleared 5, hit 2, death right x1 landed yes) -> median 10.9 s, median score 411, fps 27.1-28.1, unfreezes 0
+On screen: Subway Surfers after run 6abe71ab0c (Continue? -> menu)
+Last result: 6-run median 10.9 s with min free run 80 px (set 4 without it: 7.55 s; 25-run median 7.6 s) -> keep MIN_FREE_RUN 80. Version table: MLOOP116 8.45 s; MLOOP119 9.3 s (n=5); MLOOP125/127 8.2 s; MLOOP129 7.6 s (25 runs, best 26.9 s 1052); MLOOP134 (min free run 80) 10.9 s, best 18.2 s (843)
+Stuck: no; next: keep MIN_FREE_RUN 80; run more sets of 6
 Need: nothing

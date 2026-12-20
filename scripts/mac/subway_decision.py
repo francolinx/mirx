@@ -45,6 +45,7 @@ def time_to_contact(hist_lane, t, bottom):
     return max(0.0, (u_now - u_c) / (-slope))
 
 
+MIN_FREE_RUN = 80   # MLOOP134: a side lane with a free run under this is a bump, not a move
 READ_FROM = 340      # M-37: kind readings start once the barrier is near enough to read
 ACT_TTC_FROM = 372   # no ttc-based action while the crimson bottom is above this row
 ACT_BOTTOM = 440     # act at the latest when the bottom reaches y 440
@@ -114,6 +115,8 @@ def decide(im, t, state):
                 continue
             run = SR.free_run(im, sl, 700.0, W)
             runs[side] = run
+            if run < MIN_FREE_RUN:
+                continue
             centre_tie = 0 if sl == 1 else 1
             key = (run, -centre_tie)
             if best is None or key > best[0]:
