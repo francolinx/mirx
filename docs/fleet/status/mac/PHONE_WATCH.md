@@ -162,3 +162,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 11:00 M-39 + longer down drag (220 pt, 150 ms). 5 runs: 50131356e3 5.3 s 157; 5fd35a7d5f 1.4 s NOT CLEAN; 0d62df885c 1.4 s NOT CLEAN; 60e4269007 9.4 s 346; afcda16e1b 6.0 s 200. Rolls 0/0 (down-drag change untested). Replay 5/5.
 - 11:10 M-39 + longer down drag: rolls still 0/0 (untested). Resync now only after 1.0 s. Runs: d4bd3582a7 1.5 s NOT CLEAN; 71d075f937 5.7 s 192; ea573a45b3 8.0 s 286; 55303badfd 12.9 s 530. Clean median 8.0 s (n=3).
 - 11:20 start_from_menu waits for the Continue? screen to clear. 6 runs: b9250ca3af 15.2 s 613; 644eef7600 12.0 s 497; a04954b98d 6.6 s 267; ab9dee28fb 1.1 s NOT CLEAN; c2d5bfd209 6.6 s 214; d51e1fe361 1.4 s NOT CLEAN. Clean median 9.3 s (n=4). Rolls 0/0.
+- 11:30 stale HUD score guard at run start. 2 runs: 07a3791b4b 1.4 s NOT CLEAN (score 148, no keyword on screen); e8639953b5 4.2 s 127. Rolls 0/0.

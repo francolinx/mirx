@@ -1,6 +1,6 @@
-Time: 11:20
-Doing: start_from_menu now waits up to 9 s for the Continue? screen to clear (never taps its Ad button). 6 runs: b9250ca3af 15.2 s 613 (13 actions, cleared 8, hit 5); 644eef7600 12.0 s 497 (7 actions, cleared 7, hit 0); a04954b98d 6.6 s 267 (5 actions, cleared 4, hit 1); ab9dee28fb 1.1 s NOT CLEAN; c2d5bfd209 6.6 s 214 (2 actions, cleared 2); d51e1fe361 1.4 s NOT CLEAN. Clean median 9.3 s (n=4: 6.6, 6.6, 12.0, 15.2). Rolls 0/0 in every run (longer down drag still untested)
-On screen: Subway Surfers after run d51e1fe361 (Continue? -> menu)
-Last result: 2 NOT CLEAN runs still appear (1.1 and 1.4 s, score from the previous run's HUD, 0 actions); the Continue? wait did not cover them (they start with a score already on the HUD)
-Stuck: no; next: investigate the 1.1/1.4 s NOT CLEAN starts (the HUD score of the previous run is read at start), and keep running for a full 6 clean runs + a roll
+Time: 11:30
+Doing: NOT CLEAN starts: the run-start wait accepted the previous run's HUD score while the game-over screen was still up. Added a stale-score guard (accept the first HUD score only if < 30 or no continue?/points to enter/tap to continue/high score text on screen). 2 runs: 07a3791b4b 1.4 s NOT CLEAN (score 148 accepted with no keyword on screen); e8639953b5 4.2 s 127 (3 actions, cleared 3, hit 0). Rolls 0/0
+On screen: Subway Surfers after run e8639953b5 (Continue? -> menu)
+Last result: the guard did not catch 07a3791b4b (the game-over screen had none of the four keywords at the moment of the read); next: also reject a score that does not start near 0 within the first 0.5 s (score > 60 in the first 0.5 s = stale)
+Stuck: no; next: add the "first 0.5 s score > 60 = stale" rule, then run a set of 6
 Need: nothing

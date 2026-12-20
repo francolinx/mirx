@@ -676,8 +676,12 @@ def main() -> int:
         score = None
         while time.time() - t_wait < 55:
             items = OCR.ocr_items(cap())
+            texts = " | ".join(it["text"] for it in items).lower()
             score = hud_score(items)
-            if score is not None:
+            # a fresh run starts at a low score: do not accept the previous run's score that is
+            # still on the HUD behind a game-over / Continue? screen
+            stale = any(k in texts for k in ("continue?", "points to enter", "tap to continue", "high score"))
+            if score is not None and (score < 30 or not stale):
                 break
             if not start_from_menu(bb):
                 handle_non_run(bb)
