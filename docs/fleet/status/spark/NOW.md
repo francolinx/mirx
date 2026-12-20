@@ -1,7 +1,7 @@
-Time: 12:01
-Doing: ACK S-73: clip_2 (D 2->3 at ~17:55) is not card 8; found the D 1->2 death in 9156174496 at client clock ~10:06-10:21 (clip_3, frame strip: D=1 at 10:06, D=2 at 10:21), recorded 100 s window-only from 9:18 -> runs/dota/review/clips/clip_3.mp4, trimmed 0-84 s (55 s before death + 12 s after), rebuilt /home/darkstar/mirx/runs/dota/review/franco_deaths_review.mp4 = cards 1-8 + clip_3 after card 8 + card 9 + clip_1 + patterns + closing; clip_2 kept in clips/ as extra (3rd death, no card); next: next game 9147121412 (cards 6 & 7: 5:04, 12:09)
-On screen: replay 9156174496
-Last result: worked: clip_3 recorded and spliced behind card 8; review video rebuilt
+Time: 12:11
+Doing: match 9147121412 opened from History (12/16 2:26 AM Morphling Win 41:30, id confirmed), WATCH REPLAY; card 6 death (5:04 stat): D 0->1 found between clock 1:52 (D=0) and 2:35 (D=1), ~2:20 client clock; recorded clip_4 window-only 75 s from 1:52 (death ~30 s in), trimmed 0-42 s (30 s before + 12 s after) and rebuilt /home/darkstar/mirx/runs/dota/review/franco_deaths_review.mp4 = cards 1-5, card 6 + clip_4, card 7 (no clip yet), card 8 + clip_3, card 9 + clip_1, patterns, closing; next: card 7 death in this game (D 1->2, stat 12:09)
+On screen: replay 9147121412
+Last result: worked: clip_4 recorded, trimmed, spliced after card 6; review rebuilt
 Stuck: no
-Franco review: cards 9 of 9 rendered, clips recorded 2 of 8 (+card 9 clip); clip_2 extra
+Franco review: cards 9 of 9 rendered, clips recorded 3 of 8 (+card 9 clip)
 Need: nothing
