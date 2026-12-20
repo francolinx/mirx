@@ -112,3 +112,58 @@ def main():
     print(f"cards checked against timelines: {wf_match} of {N} Waveform lines match the cast list; cards {len(files)}")
 if __name__ == "__main__":
     main()
+
+
+def render_planner_cards():
+    """S-59: render docs/fleet/planner/death_cards.json word for word at 1920x1080."""
+    import json, subprocess
+    from pathlib import Path
+    from PIL import Image, ImageDraw, ImageFont
+    import imageio_ffmpeg
+    ROOT = Path(__file__).resolve().parents[2]
+    src = ROOT / 'docs/fleet/planner/death_cards.json'
+    if not src.exists():
+        print('no planner death_cards.json yet'); return 0
+    data = json.loads(src.read_text())
+    cards = data.get('cards') or data if isinstance(data, list) else data.get('cards', [])
+    outdir = ROOT / 'runs/dota/review/cards_planner'; outdir.mkdir(parents=True, exist_ok=True)
+    for old in outdir.glob('*.png'): old.unlink()
+    F = lambda s: ImageFont.load_default(size=s)
+    def wrap(d, text, x, y, font, width, fill):
+        words = str(text).split(); line = ""; yy = y
+        for w in words:
+            t = (line + " " + w).strip()
+            if d.textlength(t, font=font) <= width: line = t
+            else: d.text((x, yy), line, font=font, fill=fill); yy += font.size + 10; line = w
+        if line: d.text((x, yy), line, font=font, fill=fill); yy += font.size + 10
+        return yy
+    files = []
+    def draw_card(d, title, blocks, fill_hdr):
+        d.rectangle((0, 0, 1920, 140), fill=fill_hdr)
+        wrap(d, title, 70, 35, F(56), 1780, (255, 255, 255))
+        yy = 180
+        for label, text, col in blocks:
+            if label: d.text((70, yy), label, font=F(40), fill=col); yy += 58
+            yy = wrap(d, text, 80, yy, F(36), 1760, (235, 235, 235)) + 24
+    for i, c in enumerate(cards, 1):
+        im = Image.new('RGB', (1920, 1080), (18, 20, 28)); d = ImageDraw.Draw(im)
+        draw_card(d, c.get('title', f'Death {i}'),
+                  [('What happened', c.get('what_happened', ''), (255, 210, 150)),
+                   ('The moment you lost it', c.get('moment_lost', ''), (255, 160, 160)),
+                   ('What would have kept you alive', c.get('kept_alive', ''), (170, 240, 170))], (40, 60, 110))
+        p = outdir / f'planner_{i:02d}.png'; im.save(p); files.append(p)
+    for name, hdr, lines in (('patterns', data.get('patterns_title', 'Patterns across the deaths'), data.get('patterns') or []),
+                             ('closing', data.get('closing_title', 'Closing'), data.get('closing') or [])):
+        im = Image.new('RGB', (1920, 1080), (18, 20, 28)); d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 1920, 140), fill=(60, 40, 90) if name == 'patterns' else (70, 50, 40))
+        d.text((70, 35), hdr, font=F(52), fill=(255, 255, 255))
+        yy = 190
+        for ln in lines:
+            yy = wrap(d, '- ' + str(ln), 80, yy, F(38), 1760, (235, 235, 235)) + 16
+        p = outdir / f'{name}.png'; im.save(p); files.append(p)
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    lst = outdir / 'list.txt'; lst.write_text('\n'.join(f"file '{q.resolve()}'\nduration 12" for q in files) + f"\nfile '{files[-1].resolve()}'\n")
+    out = ROOT / 'runs/dota/review/franco_deaths_planner.mp4'
+    subprocess.run([ff, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-vf', 'scale=1920:1080,format=yuv420p', '-r', '1', '-c:v', 'libx264', '-t', str(12 * len(files)), str(out)], capture_output=True)
+    print('planner cards rendered', len(files), out)
+    return len(files)
