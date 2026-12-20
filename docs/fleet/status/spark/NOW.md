@@ -1,7 +1,7 @@
-Time: 10:08
-Doing: clicked back arrow (20,20) from the match summary page -> screen is now a replay again (in-game view with Back to Dashboard top-left, a fiery hero mid, clock ~16:55); screenshot docs/fleet/status/spark/figures/replay_screen.png; next: use "Back to Dashboard" (top-left) to reach his profile, then History -> 9156174496 -> Download Replay -> Watch Replay; clips 0 of 8
-On screen: replay viewer (not verified as a target match), Back to Dashboard button top-left
-Last result: worked: click changed the screen (summary -> replay viewer)
+Time: 10:12
+Doing: clicked (150,65) on the "Back to Dashboard" area -> screen stayed in the replay viewer (hero dead, respawn 36, clock ~7 min); screenshot docs/fleet/status/spark/figures/replay_screen.png; next: try Escape or the X at top-right of the replay controls (about 1480,18) to leave, then profile -> History -> 9156174496; clips 0 of 8
+On screen: replay viewer (in-game, hero dead)
+Last result: failed: click (150,65) did not change the screen
 Stuck: no
 Franco review: planner cards 8 of 8 rendered, clips recorded 0 of 8
 Need: nothing
