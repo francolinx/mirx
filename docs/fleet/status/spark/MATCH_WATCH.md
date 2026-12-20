@@ -191,3 +191,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 05:22 — Cycle check: no new notes, .env without DOTA_ACCOUNT_ID.
 
 - 2026-12-20 05:23 — ACK S-42: S-41 done as work now, not 'next'. Three rules coded in hands.py behind switches: (a) strength on the first hero damage (lost > 15% in 2 s), (b) two visible enemy heroes within 1200 with Waveform on cooldown -> walk back to the fountain instead of last-hitting (rung leave), (c) creeps past the river are never walked to before 7:00. 21 hands tests pass (505bedd). Offline hands_replay.py table next.
+
+- 2026-12-20 05:27 — S-41 offline table appended to docs/DOTA_MORPH_NOTES.md (8 public deaths: when rule (a) would fire, whether rule (b) applies).

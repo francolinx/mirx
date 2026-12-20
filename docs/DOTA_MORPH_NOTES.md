@@ -161,3 +161,19 @@ Updated 2026-12-20 03:38 from mirxdump parses (minutes 0-15).
 - Death 2 at 549 s after the horn (killer: spirit_breaker); main damage: winter_wyvern 374, npc_dota_neutral_tadpole 76, npc_dota_neutral_harpy_scout 62,; last hits before: 3
 
 **What it says**: deaths come from enemy mid + support burst while the player was toggling strength late (e.g. 9156408245 deaths 1-2: Visage + Windrunner 687-710 damage in the last 60 s, strength toggles in the final 3-5 s, 1-5 last hits before). To-be: shift strength as soon as the first hero damage lands (our S-29 rule: lost > 15% in 2 s), stay at the river hold point without the wave, keep Waveform as the exit.
+
+## S-41 offline test table (from the public replay combat logs)
+
+Rule (a) strength on first hero damage: a 2 s window with > 15% max-health hero/tower damage before the death. Rule (b): two or more distinct enemy heroes damaging him within 10 s before the death with Waveform cast < 21 s earlier (on cooldown). Rule (c) needs positions (not in the dumps; covered by the ladder test).
+
+| game | death (s after horn) | killer | (a) fires at (s before death) | (b) two heroes + WF cd |
+| --- | --- | --- | --- | --- |
+| 9156407107 | 263 | queenofpain | 9.0 | no (2 heroes, wf ready) |
+| 9156407107 | 604 | queenofpain | not in 60 s | no (0 heroes, wf ready) |
+| 9156407107 | 663 | nyx_assassin | not in 60 s | no (0 heroes, wf cd) |
+| 9156408245 | 79 | visage | 40.5 | yes |
+| 9156408245 | 138 | visage | 59.4 | yes |
+| 9156408245 | 508 | visage | 53.9 | no (2 heroes, wf ready) |
+| 9156422820 | 446 | winter_wyvern | 59.0 | no (1 heroes, wf cd) |
+| 9156422820 | 549 | spirit_breaker | 4.3 | no (2 heroes, wf ready) |
+
