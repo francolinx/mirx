@@ -42,7 +42,11 @@ def time_to_contact(hist_lane, t, bottom):
 
 
 def decide(im, t, state):
-    """Return (action, why). action in ('none', 'up', 'down', 'left', 'right')."""
+    """Return (action, why). action in ('none', 'up', 'down', 'left', 'right').
+
+    M-36: a barrier ahead -> stay in his lane and jump or roll; sideways ONLY for a train
+    (blocked), into a lane free beside and free ahead, when the train is within 0.8 s; nothing in
+    the first 2.0 s."""
     lane = int(state.get("lane", 1))
     runner = state.get("runner")
     lanes = SR.read_lanes(im, W, runner=runner)
@@ -61,29 +65,35 @@ def decide(im, t, state):
     bottom = o["bottom"]
     ttc = time_to_contact(hist.get(lane, []), t, bottom)
     if elapsed < 2.0:
-        return "none", f"first 2.0 s (bottom {bottom})"
+        return "none", f"first 2.0 s"
+    if o["kind"] == "blocked":
+        # train ahead: sideways only, when it is within 0.8 s, into a lane free beside + ahead
+        if ttc is None or ttc > 0.8:
+            return "none", f"train ahead {None if ttc is None else round(ttc, 2)} s (wait)"
+        feet_y = ((runner[1] + runner[2]) if runner is not None else 760.0) + 60.0
+        best = None
+        for side, sl in (("left", lane - 1), ("right", lane + 1)):
+            if not (0 <= sl <= 2):
+                continue
+            if not SR.lane_free_beside(im, sl, feet_y, W):
+                continue
+            if not SR.lane_free_ahead(im, sl, W):
+                continue
+            stretch = lanes[sl][0]["bottom"] if lanes[sl] else 999
+            if stretch <= bottom:
+                continue
+            centre_tie = 0 if sl == 1 else 1
+            key = (stretch, -centre_tie)
+            if best is None or key > best[0]:
+                best = (key, side, sl)
+        if best is None:
+            return "none", f"train ahead {round(ttc, 2)} s, no free side lane"
+        _, side, sl = best
+        return side, f"train ahead {round(ttc, 2)} s"
+    # barrier: stay in his lane, act when bottom reaches y 470 or ttc <= 0.45 s
     due = bottom >= ACT_BOTTOM_Y or (ttc is not None and ttc <= TTC_ACT)
     if not due:
-        return "none", f"wait bottom {bottom} ttc {None if ttc is None else round(ttc, 2)}"
-    # sideways first
-    feet_y = ((runner[1] + runner[2]) if runner is not None else 760.0) + 60.0
-    best = None
-    for side, sl in (("left", lane - 1), ("right", lane + 1)):
-        if not (0 <= sl <= 2):
-            continue
-        if not SR.lane_free_beside(im, sl, feet_y, W):
-            continue
-        stretch = lanes[sl][0]["bottom"] if lanes[sl] else 999
-        if stretch <= bottom:
-            continue
-        centre_tie = 0 if sl == 1 else 1       # on a tie prefer the centre lane
-        key = (stretch, -centre_tie)
-        if best is None or key > best[0]:
-            best = (key, side, sl, stretch)
-    if best is not None:
-        _, side, sl, stretch = best
-        return side, f"{o['kind']} bottom {bottom} ttc {None if ttc is None else round(ttc, 2)} -> {side} lane {sl} free {stretch}"
-    # jump or roll
+        return "none", f"wait {o['why']} bottom {bottom}"
     if o["kind"] == "low":
-        return "up", f"low bottom {bottom} ttc {None if ttc is None else round(ttc, 2)} -> up"
-    return "down", f"high bottom {bottom} ttc {None if ttc is None else round(ttc, 2)} -> down"
+        return "up", f"{o['why']}, bottom {bottom}"
+    return "down", f"{o['why']}, bottom {bottom}"

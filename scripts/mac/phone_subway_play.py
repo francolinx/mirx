@@ -942,7 +942,7 @@ def main() -> int:
                 if action in ("left", "right"):
                     sl = lane - 1 if action == "left" else lane + 1
                     drag(action)
-                    frame_label = f"SEND {action}"
+                    frame_label = f"SEND {action}: {why_dec[:20]}"
                     acts += 1
                     pending = {"kind": "lane", "action": action, "tries": 1, "landed": False,
                                "outcome": "unknown", "score": score_ref[0], "y_swipe": None,
@@ -959,7 +959,7 @@ def main() -> int:
                     if action == "down":
                         rolls_sent += 1
                     drag(action)
-                    frame_label = f"SEND {action}"
+                    frame_label = f"SEND {action}: {why_dec[:20]}"
                     if action == "up":
                         last_up_time = time.time()
                         jump_times.append(last_up_time)

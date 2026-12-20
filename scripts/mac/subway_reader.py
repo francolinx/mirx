@@ -74,12 +74,14 @@ def _lane_of_x(x, W=425.0):
 
 
 def lane_obstacle(im, lane, W=425.0, runner=None):
-    """Nearest obstacle in the lane as a dict(kind, top, bottom, y) or None.
+    """Nearest obstacle in the lane as a dict(kind, top, bottom, y, why) or None.
 
-    M-35 rules: scan 300..620 only (the runner's cap / inspector at the bottom never count; the
-    runner blob's own rows are skipped too); a box that is mostly gold (a coin) is dropped;
-    kind is 'blocked' (dark >= 45%), 'high' (crimson+white, height > 0.6*(bottom-300) -> DOWN)
-    or 'low' (else -> UP)."""
+    M-35/M-36 rules: scan 325..620 only (sky/horizon and the runner's cap never count; the runner
+    blob's own rows are skipped); a box that is mostly gold (a coin) is dropped; a barrier needs
+    crimson rows, >= 12% white in its own box and is a crimson-and-white barrier; anything else
+    whose lane box is under 25% ground is a train ('blocked', including red gift-box trains);
+    chevron direction (middle third crimson lower than the sides = chevrons down = 'high',
+    higher = 'low'); a single bar / too few crimson pixels falls back to the height rule."""
     px = im.load()
     skip = None
     if runner is not None:
@@ -87,7 +89,7 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
         if _lane_of_x(rx, W) == lane:
             skip = (ry - rh - 55, ry + rh + 40)   # his cap sits above the yellow shirt blob
     crimson_rows = []
-    n = dark = 0
+    n = dark = ground = 0
     row_stats = {}
     for y in range(SCAN_Y0, SCAN_Y1, 2):
         if skip is not None and skip[0] <= y <= skip[1]:
@@ -95,7 +97,7 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
         x0, x1 = lane_bounds(lane, y, W)
         if x1 - x0 < 4:
             continue
-        rc = tot = wh = gd = 0
+        rc = tot = wh = gd = gr = 0
         for x in range(x0, x1, 2):
             r, g, b = px[x, y]
             tot += 1
@@ -108,13 +110,14 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
                 dark += 1
             if is_gold(r, g, b):
                 gd += 1
+            if is_ground(r, g, b):
+                gr += 1
         row_stats[y] = (tot, wh, gd)
+        ground += gr
         if tot and rc / tot >= 0.10:
             crimson_rows.append(y)
     if n == 0:
         return None
-    if dark / n >= 0.45:
-        return {"kind": "blocked", "top": SCAN_Y0, "bottom": SCAN_Y1, "y": SCAN_Y0, "lane": lane}
     if crimson_rows:
         top, bottom = crimson_rows[0], crimson_rows[-1]
         bt = bw = bg = 0
@@ -123,12 +126,42 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
             bt += t
             bw += w
             bg += g
-        # M-33 rule 2 / M-35: the barrier's own box must be >= 12% white; mostly gold = a coin
         if bt and bw / bt >= 0.12 and bg / bt < 0.5:
-            height = bottom - top
-            kind = "high" if height > 0.6 * (bottom - 300) else "low"
-            return {"kind": kind, "top": top, "bottom": bottom, "y": bottom, "lane": lane}
+            kind, how = _barrier_kind(px, lane, top, bottom, W)
+            return {"kind": kind, "top": top, "bottom": bottom, "y": bottom, "lane": lane, "why": how}
+    # M-36 rule 4: blocked = a lane box under 25% ground that is not a crimson-and-white barrier
+    if ground / n < 0.25:
+        return {"kind": "blocked", "top": SCAN_Y0, "bottom": SCAN_Y1, "y": SCAN_Y0, "lane": lane,
+                "why": f"train (ground {ground / n:.0%})"}
     return None
+
+
+def _barrier_kind(px, lane, top, bottom, W=425.0):
+    """Chevron direction from the crimson pixels of the panel (M-36 rule 3), height fallback."""
+    mid_y = []
+    out_y = []
+    for y in range(top, bottom + 1, 2):
+        x0, x1 = lane_bounds(lane, y, W)
+        xm = (x0 + x1) / 2.0
+        half = (x1 - x0) / 6.0
+        for x in range(x0, x1, 2):
+            r, g, b = px[x, y]
+            if is_crimson(r, g, b):
+                if abs(x - xm) <= half:
+                    mid_y.append(y)
+                elif abs(x - xm) >= half:
+                    out_y.append(y)
+    if len(mid_y) >= 10 and len(out_y) >= 10:
+        am = sum(mid_y) / len(mid_y)
+        ao = sum(out_y) / len(out_y)
+        if am > ao + 1.5:
+            return "high", "chevrons down"
+        if am < ao - 1.5:
+            return "low", "chevrons up"
+    height = bottom - top
+    if height > 0.6 * (bottom - 300):
+        return "high", "tall (height rule)"
+    return "low", "bar (height rule)"
 
 
 def read_lanes(im, W=425.0, runner=None):
