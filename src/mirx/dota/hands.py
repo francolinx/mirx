@@ -241,6 +241,8 @@ class Hands:
         self._skill_wait = 0
         self.lane_state: dict = {}
         self.bought: list[str] = []
+        self.buy_sent_at: dict[str, float] = {}
+        self.buy_retry_s = 3.0
 
     def set_mode(self, mode: str) -> bool:
         if mode not in MODES:
@@ -278,11 +280,17 @@ class Hands:
                     self.owed = left
                     self._skill_wait = 3             # let the next few posts show the new levels
             self.last_level = level
-        # 0b items
+        # 0b items: one try per item; if the item has not shown up buy_retry_s later, try again
+        # (a buy sent before the horn or while a panel had focus is lost, not done)
+        import time as _t
         buy = buy_action(post, self.build_parts)
-        if buy is not None and buy["item"] not in self.bought:
-            self.bought.append(buy["item"])
-            actions.append(buy)
+        if buy is not None:
+            sent = self.buy_sent_at.get(buy["item"])
+            if sent is None or _t.time() - sent >= self.buy_retry_s:
+                self.buy_sent_at[buy["item"]] = _t.time()
+                if buy["item"] not in self.bought:
+                    self.bought.append(buy["item"])
+                actions.append(buy)
         # 0c lane (full mode only: assist leaves the mouse to Franco)
         if self.mode == MODE_FULL:
             actions.extend(lane_actions(post, feed, self.side, self.lane_state))

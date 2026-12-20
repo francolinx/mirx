@@ -594,3 +594,15 @@ def test_hands_switch_route(tmp_path):
     st = client.get("/status").json()
     assert st["hands"]["mode"] == "assist" and "actions" in st["hands"]
     assert client.post("/hands", json={"mode": "off"}).json()["mode"] == "off"
+
+
+def test_path_less_creep_post_goes_to_the_creep_feed_not_the_strategist(tmp_path):
+    client, live, root = _app(tmp_path)
+    before = client.get("/stats", headers={"X-Bot-Token": BOT_TOKEN}).json()["requests"]
+    body = {"kind": "creeps", "token": BOT_TOKEN, "clock": 5.0,
+            "hero": {"x": 1, "y": 2, "attack_damage": 50},
+            "creeps": [{"side": "enemy", "x": 10, "y": 20, "health": 30, "kill_now": True}]}
+    r = client.post("/", json=body)
+    assert r.status_code == 200 and r.json() == {"ok": True, "creeps": 1}
+    assert client.get("/stats", headers={"X-Bot-Token": BOT_TOKEN}).json()["requests"] == before
+    assert live.creeps["creeps"][0]["kill_now"] is True

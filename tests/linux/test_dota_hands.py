@@ -131,3 +131,18 @@ def test_hands_spend_a_point_when_the_level_rises_and_never_while_dead():
     assert h.owed == 0
     # dead: nothing is sent even if the level rose
     assert h.step(_post(level=4, alive=False), None) == []
+
+
+def test_a_lost_buy_is_retried_after_three_seconds_and_never_spammed(monkeypatch):
+    import time as _t
+    clock = [1000.0]
+    monkeypatch.setattr(_t, "time", lambda: clock[0])
+    parts = [{"item": "item_branches", "name": "Iron Branch", "cost": 55}]
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=BIND, skill_order=[], build_parts=parts)
+    assert [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]
+    clock[0] += 1.0
+    assert not [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]     # within 3 s: no repeat
+    clock[0] += 2.5
+    assert [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]         # lost: retried
+    clock[0] += 5
+    assert not [a for a in h.step(_post(gold=545, items=["item_branches"]), None) if a["kind"] == "buy"]

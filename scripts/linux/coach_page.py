@@ -357,7 +357,14 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
         return {"ok": True, "rows": len(clean)}
 
     app.include_router(gsi.create_app(gsi_token, store).router)
-    app.include_router(bridge.create_app(bot_token, strategist, team_sink=accept_team).router)
+    def accept_creeps(body: dict) -> dict:
+        live = getattr(store, "live", None)
+        if live is None:
+            return {"ok": True, "creeps": 0}
+        return live.on_creeps(body if isinstance(body, dict) else {})
+
+    app.include_router(bridge.create_app(bot_token, strategist, team_sink=accept_team,
+                                         creeps_sink=accept_creeps).router)
 
     def bot_ok(tok: str | None) -> None:
         if not hmac.compare_digest((tok or "").encode(), bot_token.encode()):

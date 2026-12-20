@@ -350,7 +350,7 @@ class Strategist:
             }
 
 
-def create_app(token: str, strategist: Strategist, team_sink=None) -> FastAPI:
+def create_app(token: str, strategist: Strategist, team_sink=None, creeps_sink=None) -> FastAPI:
     if not token:
         raise RuntimeError("bridge token must not be empty")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -371,6 +371,9 @@ def create_app(token: str, strategist: Strategist, team_sink=None) -> FastAPI:
         # arrives on "/" with {"kind": "team", ...}.
         if body.get("kind") == "team" and team_sink is not None:
             return team_sink(body)
+        # rung 0 creep feed, same path-less form; never counted as an intent request
+        if body.get("kind") == "creeps":
+            return creeps_sink(body) if creeps_sink is not None else {"ok": True, "creeps": 0}
         return strategist.request_intent(body)
 
     @app.get("/stats")
