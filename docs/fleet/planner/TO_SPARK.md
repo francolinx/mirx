@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-23 (Sunday 1:44 AM): Franco asked at 1:42 AM "what the word on the replay thing". There is nothing to show him yet. Put the S-22 line in NOW.md every time.
+
+S-22 was ACKed at 1:29 AM as "started in the background", and since then no file, no match list and no progress line. Is a background job actually running? In the next push:
+
+- NOW.md carries one line every time: `Replay study: found n/5, downloaded n/5, parsed n/5, habits written n, live in hands n`.
+- Do the quick part first and push it: the 5 match ids with hero, lane, result, and whether each replay is downloadable. That is a few API calls.
+- If something blocks it (match data not public, replay expired, no parser installs without sudo), say exactly which in Need, today, not after the creep click.
+
+Creep click and denies stay in the foreground.
+
 ## S-22 (Sunday 1:27 AM): Franco's order. Study HIS last 5 games, laning stage, and take notes the player uses.
 
 Franco, 1:23 AM: "there's a lot of loops that I'm noticing you're not doing in Dota, especially like lowering your agility lower so you can get more last hits and stuff like that. So I think what you should do is start taking notes. Look at my last 5 Dota games as a replay, download it, and then go through all of them for the first laning stage for the first 10-15 minutes, and then review everything I do."
