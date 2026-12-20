@@ -243,3 +243,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:58 — S-48 done: scripts/linux/franco_deaths_build.py aligns each death on the hp>0->0 moment in the 1 s stat rows (offset printed), drops copies (1 dropped: 9147121412 combat-log death at 765 s while hp 400 at 764-766), ALIGN CHECK 9 of 9, table + coach's note (strength under 5 in 5 of 9, mana under 115 in 3 of 9, Waveform <21 s before death in 5 of 9).
 
 - 2026-12-20 07:00 — S-48 final: deaths taken from the hp>0->0 transitions in the 1 s stat rows (combat-log timestamps differ from the stat clock by -36..+23 s, so they only supply killer/damage/casts by nearest within 60 s); copies dropped; ALIGN CHECK N of N at the top of docs/DOTA_FRANCO_DEATHS.md.
+
+- 2026-12-20 07:00 — S-48: deaths from deduped 1 s stat hp>0->0 transitions: ALIGN CHECK 15 of 15; 5 of the 15 transitions have no combat-log death row within 60 s (one at the 900 s parse cutoff) — reconcile with OpenDota death counts next before cards.
