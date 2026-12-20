@@ -679,6 +679,7 @@ def main() -> int:
         prev_grid = None
         pending_swipe = None
         obs_track: dict[int, list] = {}
+        last_unfreeze = 0.0
         sec = {"capture": 0.0, "decode": 0.0, "frozen": 0.0, "ocr": 0.0, "reads": 0.0, "swipe": 0.0, "else": 0.0}
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
@@ -731,12 +732,16 @@ def main() -> int:
             if items and ocr_at > last_ocr_at:
                 last_ocr_at = ocr_at
                 sc = hud_score(items)
+                texts_low = " ".join(it["text"] for it in items).lower()
+                if any(k in texts_low for k in ("tap to continue", "high score", "new high", "game over",
+                                                "save me", "play again", "retry")):
+                    end_reason = "game over screen"
+                    break
                 if sc is None:
+                    # M-28: one missed OCR read must not end a run; keep steering on the last score
                     no_hud_since = no_hud_since or t_frame
-                    if (t_frame - no_hud_since) * 1000 > 1000:
-                        # M-22/M-24: the game run ends here; relaunching happens outside the timed
-                        # loop (start of the next run), so the fps is the loop's own fps
-                        end_reason = "hud gone (crash/ad/menu)"
+                    if (t_frame - no_hud_since) * 1000 > 5000:
+                        end_reason = "no hud 5 s (ad/menu)"
                         break
                 else:
                     no_hud_since = None
@@ -763,19 +768,18 @@ def main() -> int:
                         unfreezes += 1
                         unfreeze(bb, score_ref)
                         score_since = time.time()
-                texts = " ".join(it["text"] for it in items).lower()
-                if "tap to continue" in texts or "high score" in texts:
-                    end_reason = "game over"
-                    break
-                if (frozen_since and (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900))):
-                    if pending is not None:
-                        pending["outcome"] = "hit"
-                        hit += 1
-                        pending = None
-                    unfreezes += 1
-                    unfreeze(bb, score_ref)
-                    frozen_since = None
-                    score_since = time.time()
+            # frozen picture (every frame, not only on an OCR update): tutorial gate / crash
+            if (frozen_since and (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900))
+                    and (t_frame - last_unfreeze) > 1.5):
+                last_unfreeze = t_frame
+                if pending is not None:
+                    pending["outcome"] = "hit"
+                    hit += 1
+                    pending = None
+                unfreezes += 1
+                unfreeze(bb, score_ref)
+                frozen_since = None
+                score_since = time.time()
             t_sw = time.perf_counter()
             pos = runner_pos(png, im=im)
             if pos is not None:

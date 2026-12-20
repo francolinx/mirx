@@ -24,5 +24,6 @@
   "double_flick_ms": 60,
   "side_lane_red_max": 0.03,
   "side_lane_dark_max": 0.15,
-  "double_flick_directions": []
+  "double_flick_directions": [],
+  "trigger_mode": "ttc"
 }
