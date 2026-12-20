@@ -664,6 +664,14 @@ class Hands:
                            and _dist(hx, hy, c["x"], c["y"]) <= 900]
             fx, fy = FOUNTAIN.get(self.side, FOUNTAIN["radiant"])
             if not lane_creeps:
+                # before the first wave meets (clock < 45 s): wait at mid, never wander to a camp
+                if clock < 45.0:
+                    if _dist(hx, hy, 0.0, 0.0) > 800:
+                        lastw = self.lane_state.get("last_midwalk_clock")
+                        if lastw is None or clock - lastw >= 8.0:
+                            self.lane_state["last_midwalk_clock"] = clock
+                            return actions + [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
+                    return actions
                 if hp_frac <= 0.60 and (enemy_dmin is None or enemy_dmin > 1200) and _dist(hx, hy, fx, fy) > 400:
                     lastf = self.lane_state.get("last_fountain_clock")
                     if lastf is None or clock - lastf >= 8.0:
