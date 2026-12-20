@@ -1,6 +1,6 @@
-Time: 16:43
-Doing: change (d) side key resend at 120 ms: set of 6 = 17d8eed345 5.6 s 280; 51eb9b1ca8 8.2 s 380; 40f752d588 5.7 s 192; 3e1c7dc846 9.4 s 412; 6512e6bdb1 12.6 s 605; 3e84de845f 20.4 s 803 -> median 8.8 s (prev 11.5 s) -> REVERTED (back to change (c) only). FOOTAGE updated: runs/subway/best_run.mp4 now 22.0 s (617 frames, 5.5 MB, h264 426x992 28 fps) from run 3e84de845f (20.4 s alive, 803 pts, 616 frames in runs/subway/full/3e84de845f) - the longest so far; no run over 30 s yet
-On screen: Subway Surfers after run 3e84de845f (Continue? -> menu)
-Last result: change (d) median 8.8 s -> reverted; current version = MLOOP205 (change c: TTC 0.50, up resend x3), 6-run median 11.5 s; version table: MLOOP129 7.6 s (25 runs); MLOOP134 6.9 s (18 runs); MLOOP145 9.35 s; MLOOP205 11.5 s; MLOOP206 (+d) 8.8 s (reverted)
-Stuck: no; next: next idea on MLOOP205: the deaths are still side swipes landed no (left/right x1) and up landed no; check the side key landing with a probe or try side hold 80 ms
+Time: 16:49
+Doing: tried side key hold 80 ms (was 30): set of 6 = 7608133ca4 12.9 s 576; 2dc830a881 15.1 s 663; 3affad4878 3.3 s 148; 6c155e3427 4.7 s 20; 40cc9610a5 12.3 s 601; ba79a4ce04 8.9 s 345 -> median 10.6 s (prev 11.5 s) -> REVERTED to 30 ms. FOOTAGE: runs/subway/best_run.mp4 22.0 s (run 3e84de845f 20.4 s 803); new 15 s+ runs saved: 2dc830a881 (15.1 s, 453 frames), not longer than best
+On screen: Subway Surfers after run ba79a4ce04 (Continue? -> menu)
+Last result: side hold 80 ms median 10.6 s -> reverted; current version MLOOP205 (change c: TTC 0.50, up resend x3; side hold 30 ms) median 11.5 s; deaths: side swipes landed no x4, up x1 landed no, down x1 landed no
+Stuck: no; next: keep MLOOP205; try next idea: side moves when his lane's obstacle is a barrier (M-36 says stay in lane) vs trains; or the blob coin issue (runner air at y 588 = coin)
 Need: nothing

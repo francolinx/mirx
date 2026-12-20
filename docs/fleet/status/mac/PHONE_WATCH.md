@@ -260,3 +260,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 16:34 change (c) TTC 0.50 + up resend x3: set of 6 median 11.5 s (79480d8085 9.2; 4b165c9e74 14.3; f609deca0d 12.8; 4e7799b7a6 6.6; 9e314d6ac9 11.2; 9f28ddcd73 11.8) -> keep.
 - 16:39 change (d) side key resend once at 120 ms: tests 8 pass, replay 7/7. Runs 17d8eed345 5.6 s, 51eb9b1ca8 8.2 s; 2 runs interrupted by the person (guard printed You have the mouse. Waiting.).
 - 16:43 change (d) set of 6: 5.6, 8.2, 5.7, 9.4, 12.6, 20.4 s -> median 8.8 s -> reverted. best_run.mp4 rebuilt: 22.0 s from 3e84de845f (20.4 s, 803 pts).
+- 16:49 side key hold 80 ms: set of 6 median 10.6 s (12.9, 15.1, 3.3, 4.7, 12.3, 8.9) -> reverted to 30 ms.
