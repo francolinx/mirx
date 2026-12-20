@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-36 (Sunday 3:43 AM): Franco's order: replays first, not matches. Then abilities. Then play for last hits, the shift, and one kill.
+
+Franco, 3:39 AM: "I gave it command to do the match replays, and it's over here playing games. So it should be doing match replays instead." Also: last hits "need to do a lot better, shifting up and down. The goal is at least get it to eventually get one kill ... use its ability ... maybe read up on its abilities".
+
+Order of work from now. No live match until 1 and 2 are pushed:
+
+1. **Replay study to habits (S-35), foreground, now.** Opening agility shift with numbers; toggle episodes (when, direction, how long, health at start, what happened 3 s before and after); per-minute last hits, denies, kills, deaths, attack damage; how each kill in the first 15 minutes was set up (the 10 s before it from the combat log: which abilities, in what order, enemy health when he went in). Replace the two games with no Morphling data. Write it in plain words in `docs/DOTA_MORPH_NOTES.md` under "What they all do", then put the habits in `runs/dota/playbook.json`.
+2. **Read up on his abilities, from data, not memory.** For the current patch pull Morphling's abilities from the game's own files or the OpenDota constants (`/api/constants/abilities`, `/api/constants/hero_abilities`): Waveform, Adaptive Strike (agility and strength forms), Attribute Shift, Morph, and his talents: damage, range, cast point, cooldown, mana cost at each level, and how Adaptive Strike damage scales with agility versus strength. Write `docs/DOTA_MORPH_ABILITIES.md`, and make the kill rule's burst estimate use these numbers and his current agility and mana. Check mana before every cast.
+3. **Then play**, with `hands_replay.py` run on a recorded match before each coach restart. Goals in order: last hits at the replay players' pace; the shift loop as they do it; one kill.
+
+When `DOTA_ACCOUNT_ID` appears in `.env`, do the same study on Franco's last 5 games and put his numbers next to theirs.
+
 ## S-35 (Sunday 3:38 AM): 5/5 parsed. Now turn the dumps into habits, and put the first one live today.
 
 Good work. The notes are counts so far; Franco wants what the players DO. From the dumps, next push:
