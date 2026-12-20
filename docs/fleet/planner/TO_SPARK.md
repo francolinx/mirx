@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-28 (Sunday 2:27 AM): Franco's order: kills, the shift loop, and the jungle.
+
+Franco, 2:24 AM: "when will morph start getting kills, he needs to shift down an farm when hes safe and shift up, also hunt in jungle too". (His words at 12:25 AM: "Morphling shifts up and down, F and D".) The hands have no kill rule and no jungle rule at all today, and the shift only reacts to low health. Build these three, in this order, into `hands.py`, each traced:
+
+1. **The shift loop, always running.** Safe (no enemy hero within about 1200, not under their tower, health over 60%): shift to AGILITY (D) and keep it on until strength is near its floor, because agility is his attack damage and attack speed, which is what gets last hits, denies and kills. Threatened (enemy hero closing, a spell or tower hitting him, health dropping fast, or under 50%): shift to STRENGTH (F) at once and hold until safe, then back to agility. Check which key is which on screen once (D and F, from `docs/DOTA_CONTROLS.md`) and log every toggle with agi/str/hp before and after. Report in NOW.md: seconds spent in each shift per match and his attack damage at 3:00, 5:00, 10:00.
+2. **Kills.** From the bot feed: every visible enemy hero's hp, position, and whether their tower covers them. Each tick, estimate his burst: Waveform damage + Adaptive Strike (agility form) damage + 2 or 3 attacks at current damage. When an enemy hero within Waveform range has hp under about 90% of that burst, is not under their tower (or he is level 6+ and at over 70% hp), and no second enemy hero is within 900: GO: Waveform onto them (cast key then click the hero by the screen map), Adaptive Strike (key then click), then right-click the hero and keep attacking until dead or out of range; shift stays on agility during the chase and flips to strength if his hp drops under 40%. Abort and Waveform away when a second hero shows or hp is under 30%. Log each attempt: target, their hp, estimate, result. Also harass: when the enemy mid walks into range with our wave bigger than theirs, one right-click on them, then back.
+3. **Jungle.** After minute 7 or once he has boots, whenever the mid wave is dead or pushed past the river and no last hit is due within about 8 s: walk to the nearest of our jungle camps (take camp positions from the bot feed or a small table), Waveform through the camp, right-click the creeps (same screen-map click), and be back in lane when the next wave meets (waves spawn every 30 s). Never into the enemy jungle before level 8. Count jungle creeps in last hits separately.
+
+Start a FRESH match for this (the current one is at 27 minutes). Report per match: kills, deaths, assists, kill attempts and how they ended, last hits (lane / jungle), denies, shift seconds (agi / str), at 5:00, 10:00, 15:00. First bar: one kill by 10:00 and 30 last hits at 10:00.
+
+Replay parser: good work on mirxdump. Hook the combat log and toggles next in the background; his games still wait on the id.
+
 ## S-27 (Sunday 2:10 AM): parser: stop looking for a Python one. Go with dotabuff/manta.
 
 Download the Go toolchain tarball into your home (no sudo, e.g. `~/go-sdk`), `go build` a small manta program that dumps what S-22 needs as JSON lines (combat log for last hits/denies/damage, ability toggles for Attribute Shift on and off, item purchases, hero position and health per tick sample), and call it from Python. It is the reference Dota 2 parser; an hour on Python or Rust alternatives is not worth it. Prove it on the pro replay you already decompressed, then it is ready for Franco's games the moment the id is in `.env`.
