@@ -429,6 +429,11 @@ class LiveMatch:
                     elif p["kind"] == "deny" and int(((post.get("player") or {}).get("denies")) or 0) > p.get("before", 0):
                         seen = True
                         p["action"]["hit"] = True
+                    elif p["kind"] == "heal":
+                        hp_now = (post.get("hero") or {}).get("health")
+                        if isinstance(hp_now, (int, float)):
+                            p["action"]["hp_after"] = int(hp_now)
+                            seen = True
                     if seen:
                         p["action"]["ms_to_seen"] = int((now - p["sent_at"]) * 1000)
                         self._hands_pending.remove(p)
@@ -594,6 +599,8 @@ class LiveMatch:
             else:
                 events = ([{"keys": a["keys"]}] if a.get("kind") == "combo"
                           else [{"key": a.get("key")}])
+                if a.get("kind") == "heal":
+                    rec.update({"how": a.get("how"), "hp_before": a.get("hp")})
                 if self.hands_sender is not None:
                     try:
                         n = self.hands_sender(events)
@@ -606,6 +613,8 @@ class LiveMatch:
                 if a.get("ability"):
                     rec["ability"] = a["ability"]
                 if rec.get("sent"):
+                    if a.get("kind") == "heal":
+                        self._hands_pending.append({"kind": "heal", "sent_at": time.time(), "action": rec})
                     if a.get("ability"):
                         self._hands_pending.append({
                             "kind": "skill", "ability": canonical_ability(a["ability"]),

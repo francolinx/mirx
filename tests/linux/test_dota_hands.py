@@ -90,15 +90,19 @@ def test_lane_steps_back_when_hurt_toward_our_base():
     st = {}
     feed = _feed(100, hx=0, hy=0, hp=100, creeps=[{"side": "enemy", "x": 200, "y": 0, "health": 40,
                                                    "kill_now": True}])
-    acts = H.lane_actions(_post(), feed, "radiant", st)
+    # S-26: with an enemy hero on him at 19% health he steps out (to the fountain under 30%)
+    acts = H.lane_actions(_post(), feed, "radiant", st, enemy_near=True)
     assert len(acts) == 1 and acts[0]["kind"] == "walk"
     assert acts[0]["wx"] < 0 and acts[0]["wy"] < 0          # toward the radiant fountain (-7104,-6088)
-    # while still low: no more clicks
-    assert H.lane_actions(_post(), feed, "radiant", st) == []
+    # while still low: no more clicks while the enemy is near
+    assert H.lane_actions(_post(), feed, "radiant", st, enemy_near=True) == []
+    # low health but no enemy hero near: a ranged last hit from range is still allowed (S-26)
+    assert H.lane_actions(_post(), feed, "radiant", {}, enemy_near=False) == [
+        {"kind": "click_creep", "wx": 200, "wy": 0, "health": 40, "pred": 40.0}]
     # healed: back in
     healed = _feed(110, hx=0, hy=0, hp=500, creeps=feed["creeps"])
-    assert H.lane_actions(_post(), healed, "radiant", st) == [{"kind": "click_creep", "wx": 200, "wy": 0,
-                                                               "health": 40, "pred": 40.0}]
+    assert H.lane_actions(_post(), healed, "radiant", {}, enemy_near=True) == [
+        {"kind": "click_creep", "wx": 200, "wy": 0, "health": 40, "pred": 40.0}]
 
 
 def test_hands_mode_off_and_assist_do_not_move_or_click():
@@ -269,3 +273,19 @@ def test_lead_fires_early_with_incoming_damage_per_second():
     f2 = _feed(101, creeps=[{"side": "enemy", "x": 200, "y": 0, "health": 70, "dps": 40.0}])
     acts = H.lane_actions(_post(), f2, "radiant", st)
     assert acts and acts[0]["kind"] == "click_creep" and acts[0]["pred"] < 70
+
+
+def test_heals_with_faerie_fire_under_25_percent_with_an_enemy_hero_near(monkeypatch):
+    import time as _t
+    clock = [1000.0]
+    monkeypatch.setattr(_t, "time", lambda: clock[0])
+    bind = dict(BIND, items={"slot0": "z", "slot1": "x", "slot2": "c", "slot3": "v", "slot4": "b"})
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=bind, skill_order=[])
+    post = _post(level=1, items=["item_faerie_fire"])
+    post["hero"]["health"], post["hero"]["max_health"] = 100, 520        # 19%
+    post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0
+    rows = [{"team": "dire", "hero": "npc_dota_hero_nevermore", "visible": True, "x": 300, "y": 0}]
+    acts = h.step(post, None, rows=rows)
+    assert {"kind": "heal", "how": "faerie_fire", "key": "z", "hp": 100, "hp_frac": 0.192} in acts
+    clock[0] += 1
+    assert not any(a.get("kind") == "heal" for a in h.step(post, None, rows=rows))   # 5 s cooldown

@@ -161,7 +161,7 @@ def under_enemy_tower(hx: float, hy: float, side: str, creeps: list[dict], tower
 
 
 def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
-                 towers: list[dict] | None = None) -> list[dict]:
+                 towers: list[dict] | None = None, enemy_near: bool = False) -> list[dict]:
     """0c: last hits, stepping in and out, pulling back when hurt. `state` holds last_click_clock."""
     if not isinstance(feed, dict):
         return []
@@ -191,15 +191,6 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
             return [away(STEP_BACK)]
         return []
 
-    # hurt: pull back toward our base (above HIGH_HP he goes back in through the kill rule)
-    if hp_frac < LOW_HP and state.get("was_low", False) is False:
-        state["was_low"] = True
-        return [away(STEP_BACK)]
-    if hp_frac >= HIGH_HP:
-        state["was_low"] = False
-    if state.get("was_low"):
-        return []
-
     # S-19 lead: fire when the creep's health is at or under my damage plus what it is losing
     # over the swing (attack point + distance / projectile speed)
     dmg = h.get("attack_damage") or 50
@@ -213,9 +204,15 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
         dps = max(0.0, float(c.get("dps") or 0.0))
         return c["health"] <= dmg + dps * impact_time(c)
 
+    # S-26: low health stops trades and stepping forward, not last hits. A ranged swing from max
+    # range is allowed at any health when no enemy hero is within 900 (and the tower rule passed).
+    low = hp_frac < LOW_HP or (hp_frac < 0.50 and enemy_near)
+    allow_clicks = (not enemy_near) or (not low)   # low + enemy near: no swing; healthy or safe: swing
+    reach = rng + (REACH_MARGIN if not low else 0)
+
     # last hit: the creep the lead rule says my hit lands on, inside reach, off cooldown
-    killable = [c for c in enemies if lead_ok(c) and _dist(hx, hy, c["x"], c["y"]) <= rng + REACH_MARGIN]
-    if killable:
+    killable = [c for c in enemies if lead_ok(c) and _dist(hx, hy, c["x"], c["y"]) <= reach]
+    if killable and allow_clicks:
         target = min(killable, key=lambda c: c["health"])
         last = state.get("last_click_clock")
         if last is not None and clock - last < ATTACK_COOLDOWN:
@@ -226,8 +223,8 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
 
     # denies (S-20): our creep under half health that my hit would kill; an enemy last hit wins
     deniable = [c for c in allies if c.get("max_health") and c["health"] < 0.5 * c["max_health"]
-                and lead_ok(c) and _dist(hx, hy, c["x"], c["y"]) <= rng + REACH_MARGIN]
-    if deniable:
+                and lead_ok(c) and _dist(hx, hy, c["x"], c["y"]) <= reach]
+    if deniable and allow_clicks:
         target = min(deniable, key=lambda c: c["health"])
         last = state.get("last_deny_clock")
         if last is not None and clock - last < ATTACK_COOLDOWN:
@@ -236,6 +233,14 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
         return [{"kind": "deny_creep", "wx": target["x"], "wy": target["y"],
                  "health": target["health"], "pred": round(target["health"] - float(target.get("dps") or 0) * impact_time(target), 1)}]
 
+    if low:
+        # under 30% with nothing left to use: walk to the fountain (full mode only)
+        if hp_frac < 0.30 and _dist(hx, hy, fx, fy) > 400:
+            lastf = state.get("last_fountain_clock")
+            if lastf is None or clock - lastf >= 8.0:
+                state["last_fountain_clock"] = clock
+                return [{"kind": "walk", "wx": fx, "wy": fy}]
+        return []
     # stand right (S-19 point 4): no attack-move; stay inside range of the lowest enemy creep,
     # walk toward it when it is out of reach, otherwise hold position and wait for the lead
     if enemies:
@@ -349,6 +354,7 @@ class Hands:
         self.bought: list[str] = []
         self.landed: set[str] = set()             # items seen in `items` after a buy: never re-bought
         self.shift_mode: str | None = None        # "str" | "agi": Attribute Shift direction sent
+        self._heal_at = 0.0
         self.gave_up: set[str] = set()            # parts the rescue could not buy: not retried again
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
@@ -464,21 +470,33 @@ class Hands:
         # Morphling Attribute Shift on D (agility) and F (strength): shift toward strength when
         # health is low or an enemy hero is on him, toward agility while safe (S-17)
         levels = ability_levels(post)
+        hx, hy = hero.get("xpos"), hero.get("ypos")
+        hhp, hmhp = hero.get("health"), hero.get("max_health")
+        hp_frac = (hhp / hmhp) if (isinstance(hhp, (int, float)) and hmhp) else 1.0
+        enemy_side = "dire" if self.side == "radiant" else "radiant"
+        near = False
+        if isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
+            for r in rows or []:
+                if r.get("team") != enemy_side or not r.get("visible", True):
+                    continue
+                rx, ry = r.get("x"), r.get("y")
+                if isinstance(rx, (int, float)) and isinstance(ry, (int, float)) \
+                        and _dist(hx, hy, rx, ry) <= SHIFT_ENEMY_NEAR:
+                    near = True
+                    break
+        # S-26 heal: Faerie Fire under 25% health with an enemy hero near (self-use item key)
+        import time as _th
+        if hp_frac < 0.25 and near and "item_faerie_fire" in item_names(post) \
+                and _th.time() - self._heal_at >= 5.0:
+            for slot, v in (post.get("items") or {}).items():
+                if isinstance(v, dict) and v.get("name") == "item_faerie_fire":
+                    key = (self.bindings.get("items") or {}).get(str(slot))
+                    if key:
+                        self._heal_at = _th.time()
+                        actions.append({"kind": "heal", "how": "faerie_fire", "key": key,
+                                        "hp": hhp, "hp_frac": round(hp_frac, 3)})
+                    break
         if levels.get("morphling_morph", 0) > 0:
-            hx, hy = hero.get("xpos"), hero.get("ypos")
-            hhp, hmhp = hero.get("health"), hero.get("max_health")
-            hp_frac = (hhp / hmhp) if (isinstance(hhp, (int, float)) and hmhp) else 1.0
-            enemy_side = "dire" if self.side == "radiant" else "radiant"
-            near = False
-            if isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
-                for r in rows or []:
-                    if r.get("team") != enemy_side or not r.get("visible", True):
-                        continue
-                    rx, ry = r.get("x"), r.get("y")
-                    if isinstance(rx, (int, float)) and isinstance(ry, (int, float)) \
-                            and _dist(hx, hy, rx, ry) <= SHIFT_ENEMY_NEAR:
-                        near = True
-                        break
             want = "str" if (hp_frac < SHIFT_STR_HP or near) else ("agi" if hp_frac >= SHIFT_AGI_HP else None)
             if want is not None and want != self.shift_mode:
                 keys = self.bindings.get("ability_keys") or {}
@@ -494,5 +512,6 @@ class Hands:
                 if _dist(hx, hy, fx, fy) < 1600:
                     self.walked_to_mid = True
                     actions.append({"kind": "walk", "wx": 0.0, "wy": 0.0})    # mid at the horn
-            actions.extend(lane_actions(post, feed, self.side, self.lane_state, towers=towers))
+            actions.extend(lane_actions(post, feed, self.side, self.lane_state, towers=towers,
+                                        enemy_near=near))
         return actions
