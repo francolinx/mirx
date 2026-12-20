@@ -17,10 +17,14 @@ From a fresh clone (Python 3.11+ on PATH):
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows,frames]"
+.venv\Scripts\python.exe -m playwright install chromium
+copy .env.example .env
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-`powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs exactly those three commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. On the macOS and Linux machines use `.venv/bin/python` and the extras `mac` or `linux` instead of `windows` (`docs/SETUP_MAC.md`, `docs/SETUP_SPARK.md`).
+The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy .env.example .env` gives the two tests that read `.env` an (empty) file. Expected: **414 passed, 377 skipped, 0 failed**; with real keys in `.env`, 416 passed, 375 skipped.
+
+`powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs the same commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. Without `FLEET_TOKEN` in `.env` it skips the demo steps (pass `-EnvFile path\to\.env` to copy one in). On the macOS and Linux machines use `.venv/bin/python` and the extras `mac` or `linux` instead of `windows` (`docs/SETUP_MAC.md`, `docs/SETUP_SPARK.md`).
 
 Run the demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit):
 
