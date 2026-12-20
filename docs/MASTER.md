@@ -13,24 +13,26 @@ This is the one list of what he asked for, where each thing stands, what is bein
 
 ## 2. When you wake up
 
-*Filled in by 12:30 PM. Until then, the night log at the bottom is the latest.*
+*Filled in at 12:28 PM Sunday. Numbers are the machines' own reports unless it says I checked.*
 
 | Thing | Result | Where to look |
 | --- | --- | --- |
-| Subway Surfers | not yet | |
-| Dota death video | not yet | |
-| Dota written review | written, numbers still wrong (see section 5) | `docs/DOTA_FRANCO_DEATHS.md` on `machine/spark` |
-| The strip | not yet | |
+| The strip (laptop) | Done and benchmarked. Dark see-through pill only as wide as its words; muted it is 291 px wide after a 3 s hint; close button (X) beside stop; notes with a ring and pointer on the thing acted on. 200 of 200 real clicks and hotkey presses toggled exactly once (I ran it); "a monkey" 3 of 3, median 11.2 s (I ran it and looked at the picture). Running muted on the laptop. Not tested: unmuting with your real voice. | `scripts/overlay_bench.py`, `runs/bench/` and `runs/sketch/monkey_0715-*` in the laptop's `Downloads\mirx_planner` |
+| Dota death video (Spark) | A finished file exists and is rebuilt after every clip: 9 cards (text I wrote from the timelines), a patterns card, a closing card, and 5 replay clips so far, 4 of them behind their cards (cards 6, 7, 8 and "the death you picked"), 1 extra. The Spark is still recording the remaining card deaths (cards 4, 5, then 1, 2, 3). I have not seen the footage; the clip-to-card pairing is by death order and is not yet proven by the HUD numbers. | On the Spark: `/home/darkstar/mirx/runs/dota/review/franco_deaths_review.mp4` (cards only: `franco_deaths_cards.mp4`) |
+| Dota patterns (from the 8 detailed deaths) | 240 to 300 max hp, almost fully agility, on 5 of 8; under 400 damage in the last minute on 5 of 8; no Waveform in the last 20 s on 6 of 8 (mana for it on 5); shifted to agility in the last 10 s on 4 of 8; killers Bex 4, Sniper 3, Wraith King 1. The minutes printed on the cards are the Spark's clock, which is off by minutes against the client; the Spark replaces them with client times as it records. | `docs/fleet/planner/death_cards.json` on `planner` |
+| Subway Surfers (Mac) | Not fixed. It jumps (Up key), rolls (Down key, seen on a zoomed sheet and one barrier cleared in play) and dodges by key, but survives about 8 s: 25-run medians 7.6 to 7.9 s through six versions, best runs 22 to 27 s. Why the last 50 runs ended: side move bumped 15, ending not recorded 14, train ahead with both sides closed 12, low barrier late or missed 7, side move late 2. Stopped since 11:27 AM: iPhone Mirroring is locked. | `docs/fleet/status/mac/NOW.md` on `machine/mac` |
+| Hands off when you take the mouse | Written as a core rule. Laptop: already works on both input paths. Mac: built into its input function with a test. Spark: postponed at your word (11:11 AM) so it could not get in the way of the clips. | `docs/HUMAN_TAKEOVER.md` on `planner` |
 
 ## 3. Needs your hands
 
-| When | What | Why |
-| --- | --- | --- |
-| Before sleep (asked 6:44 AM) | Spark: Dota open and signed in; paste the go-ahead for S-47 into its Claude Code terminal; approve a block with `/permissions` if one shows | The Spark's permission system blocked the Dota window once. The video needs the Dota client to play the replays. |
-| Before sleep | Mac: the mirrored iPhone stays locked, on charge, beside the Mac. Laptop: on, plugged in, lid open, Claude app open | Picking the phone up ends the mirroring. The laptop is where the strip is tested. |
-| When you wake | Record the video in your own voice | An AI voice makes the entry ineligible. |
-| When you wake | Say whether `planner` should be merged into `main`, and by whom | `main` has nothing since Saturday 5:56 PM. The hub session on the laptop is idle. The sketch mode, the strip and voice are on `planner`. |
-| Before submitting | Public repo from clean history | The planner notes hold your Dota account id (S-43). It must not be in the public copy. |
+| What | Why |
+| --- | --- |
+| **Mac: unlock iPhone Mirroring** (it asks for the Mac login password) | Subway Surfers has been stopped since 11:27 AM. The session will not type a password. When it is open again it runs a set of 6 and then tries choosing the lane earlier. |
+| **Laptop: unmute the strip and say "draw a monkey"** (click the microphone or Ctrl+Alt+M) | The one thing about the strip I could not test: your real voice through the live microphone. |
+| **Record the video in your own voice** | An AI voice makes the entry ineligible. Deadline 11:59 PM tonight. Footage that exists: the strip on the laptop, the death review video on the Spark. Subway Surfers has no full-run video yet (the loop only kept the last 4 s of frames; fixed for runs after the unlock). |
+| **Say whether `planner` goes into `main`, and who merges** | `main` has nothing since Saturday 5:56 PM. The strip, sketch mode and voice are on `planner`. I only push `planner`. |
+| **Before submitting: a public repo from clean history** | The planner notes hold your Dota account id (S-43). It must not be in the public copy. |
+| Later, when you say so | The NOCA proven-"done" check; the hands-off guard on the Spark. |
 
 ## 4. Mac: Subway Surfers
 
@@ -189,3 +191,4 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 - 11:56 AM: Spark: clip 2 recorded at 11:50 (match 9156174496, window only, the death where D goes 2 to 3 at about 17:55 client), trimmed, spliced behind card 8, review video rebuilt (cards 1 to 8, clip 2, card 9, clip 1, patterns, closing). Doubt: that is probably a third death its parse never saw, not card 8's (D was already 2 at 15:48; my "+3:40" hint in S-71 was wrong for this match). S-73: check clip 2 against card 8 by the HUD at -10 s (240 / 240 hp, 500+ mana, Sniper), map deaths to cards by the gaps between deaths, verify every clip against its card, plain title card when no card fits, commit clip_frames.jpg. Mac: still locked; offline steps done; M-46 not acknowledged yet.
 - 12:07 PM: Spark: clip 3 recorded at 12:01 (match 9156174496, the death where D goes 1 to 2, about 10:13 client), spliced behind card 8; clip 2 (third death, 17:55) kept as an extra with no card; review video rebuilt (cards 1 to 8, clip 3 behind card 8, card 9, clip 1, patterns, closing). It did not report the HUD check of clip 3 against card 8. S-74: no cut-off (keep going through the three older matches), HUD numbers in NOW.md for every clip, commit clip_frames.jpg. The "no-detail" deaths are probably false readings (no death at 10:55 in 9156417103). Mac: still locked; offline: lane-planning rule checked on saved boxed-in frames (67 of 96).
 - 12:16 PM: Spark: clip 4 recorded at 12:11: match 9147121412 (12/16 2:26 AM, win, opened from History by itself, id confirmed), card 6 death = D 0 to 1 at about 2:20 client (stat 5:04, so the stat clock runs about 2:44 ahead there), 30 s before and 12 s after, spliced behind card 6; review video rebuilt. Next: card 7 in the same replay (expected near 9:25 by the 7:05 gap). 4 clips; clip_frames.jpg not committed yet. Mac: still locked.
+- 12:28 PM: Spark: clip 5 recorded and spliced behind card 7 at 12:19 (match 9147121412, 8:43 to 10:19 client; it reads the death at 10:07 where D goes 3 to 4, while the 7:05 gap from card 6 points at about 9:25: both are inside the clip); review video rebuilt (cards 1 to 5 without clips, card 6 + clip 4, card 7 + clip 5, card 8 + clip 3, card 9 + clip 1, patterns, closing); HUD hp and mana checks "not read yet"; clip_frames.jpg still not committed; next 9147008536 then 9146476397. Mac: still locked. Sections 2 and 3 of this file filled in; wake-up report sent with this file.
