@@ -38,12 +38,24 @@ def main() -> int:
                     n += len(chunk)
             print("downloaded", n, "bytes", flush=True)
         print("decompressing", flush=True)
-        with bz2.open(bz, "rb") as src, dem.open("wb") as dst:
-            while True:
-                chunk = src.read(1 << 22)
-                if not chunk:
-                    break
-                dst.write(chunk)
+        head = bz.open("rb").read(4)
+        if head[:4] == b"\x28\xb5\x2f\xfd":          # Valve serves zstd now (not bz2)
+            import zstandard
+            with bz.open("rb") as fh:
+                dctx = zstandard.ZstdDecompressor()
+                with dctx.stream_reader(fh) as src, dem.open("wb") as dst:
+                    while True:
+                        chunk = src.read(1 << 22)
+                        if not chunk:
+                            break
+                        dst.write(chunk)
+        else:
+            with bz2.open(bz, "rb") as src, dem.open("wb") as dst:
+                while True:
+                    chunk = src.read(1 << 22)
+                    if not chunk:
+                        break
+                    dst.write(chunk)
         print("decompressed", dem.stat().st_size, "bytes", flush=True)
     import manta
     t0 = time.time()
