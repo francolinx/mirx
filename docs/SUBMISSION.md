@@ -2,6 +2,19 @@
 
 Project: **Mirx** (working name; called Fleetdive until 18 December 2026) — https://github.com/francolinx/mirx (private until Franco publishes it).
 
+## Short version for the form (draft of Sunday 6:14 PM; Franco rewrites it in his own words)
+
+Mirx is a control tower for several computers at once, by phone and by voice. A small agent on each machine (a Windows laptop, a Mac with a mirrored iPhone, Linux on a DGX Spark) reads the screen, plans one step at a time and acts behind a policy gate. Every model decision goes through Fireworks Nexus Auto, and the served model, tokens and cost are logged per step.
+
+What it does tonight, measured (sources in the README table):
+- Office tasks on the laptop through `auto`: 69 of 69 tuning tasks, 12 of 12 held-out, first action in about 0.9 s.
+- A voice strip on the desktop: mute and unmute registered 200 of 200 times; "a monkey" drawn in Paint in about 11 s from one streamed plan.
+- A review of my own Dota replays on the Spark: it finds my deaths in the replay from my hero's portrait going grey, cuts a clip of each, and puts a card in front of it saying what happened and what would have kept me alive. 9 deaths, each checked on a proof sheet. *(update when the final file is built)*
+- Subway Surfers on my phone through iPhone Mirroring, by keys: about 10 s a run at the median, best run 25 s. Not solved.
+- Built by three coding agents on three machines, coordinated by notes in Git.
+
+Not proven yet: one phone driving the three physical machines at once. *(replace with the result of tonight's test)*
+
 ## One-line pitch
 
 One phone, several computers, each doing desktop work at once — every model decision made by Fireworks Nexus Auto (`auto`), with a ledger showing which model served each step and what it cost.
@@ -51,3 +64,5 @@ Start the fleet with `scripts\demo.ps1` (or `-NoBrowser -Port 8870`), open the c
 ## AI disclosure
 
 Built during the buildathon by AI coding agents (Claude Code, connected to Fireworks Nexus Auto) working from Franco's written operating rules: a hub agent on the laptop built the core product, contract, tests and documents; a spark agent on the DGX Spark built the Linux agent and Dota work; a mac agent works on the Mac Mini from the same contract. Franco wrote the requirements, set the rules, and records the demo in his own voice. No synthetic voice or AI-generated video is produced by the project.
+
+**Added 20 December, for an accurate disclosure:** besides the three coding agents on Nexus, a separate Claude chat session (Anthropic's app, not routed through Nexus) acted as planner. It wrote the notes that directed the agents, checked their results from pictures they committed, and wrote some of the code itself: the on-screen strip and sketch mode on the laptop, and the script that finds deaths in a replay recording. Franco set the goals and the rules, played the Dota matches, and recorded the video in his own voice.
