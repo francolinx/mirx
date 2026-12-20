@@ -437,3 +437,65 @@ def test_watcher_does_not_call_a_fogged_pre_horn_enemy_the_mid():
         dict(hero="npc_dota_hero_earthshaker", visible=False, last_seen_s=20.0, x=6061, y=-1399),
         dict(hero="npc_dota_hero_nevermore", visible=False, last_seen_s=29.0, x=1000, y=-600)]))
     assert [a["text"] for a in alerts] == ["Nevermore missing, you are in the river"]
+
+
+TOWERS = [
+    {"team": "radiant", "tier": "tier1", "lane": "top", "x": -6400, "y": -6000},
+    {"team": "radiant", "tier": "tier1", "lane": "mid", "x": -1200, "y": -1200},
+    {"team": "radiant", "tier": "tier1", "lane": "bot", "x": -6000, "y": -6400},
+    {"team": "dire", "tier": "tier1", "lane": "top", "x": 6000, "y": 6400},
+    {"team": "dire", "tier": "tier1", "lane": "mid", "x": 1200, "y": 1200},
+    {"team": "dire", "tier": "tier1", "lane": "bot", "x": 6400, "y": 6000},
+]
+
+
+def test_place_is_named_from_the_nearest_tower_landmark():
+    from mirx.dota.deaths import place_name
+    # death at clock 84 of match 9156063804 was at (1305, 631): 330 from the enemy mid tier-1 tower
+    assert place_name(1305, 631, side="radiant", towers=TOWERS) == "under the enemy mid tier-1 tower"
+    assert place_name(-1300, -1100, side="radiant", towers=TOWERS) == "under our mid tier-1 tower"
+    assert place_name(-6500, -6300, side="radiant", towers=TOWERS) == "under our top tier-1 tower"
+    # the same spot for a Dire player: Radiant towers are the enemy's
+    assert place_name(-1300, -1100, side="dire", towers=TOWERS) == "under the enemy mid tier-1 tower"
+    # far from every tower: no landmark name, the caller falls back to the zone table
+    assert place_name(0, 3000, side="radiant", towers=TOWERS) is None
+    assert place_name(1305, 631, side="radiant", towers=None) is None
+
+
+def test_death_facts_carry_the_tower_place_and_the_zone():
+    from mirx.dota.deaths import compute_deaths
+    samples = _kill_lag_samples(kill_rise_at=85)
+    for s in samples:
+        s["team"][0]["x"], s["team"][0]["y"] = 1305, 631
+    f = compute_deaths(samples, towers=TOWERS)[0]["facts"][0]
+    assert f["place"] == "under the enemy mid tier-1 tower"
+    assert f["zone"] == "enemy side of mid"                 # kept as the fallback name
+    f_no_towers = compute_deaths(samples)[0]["facts"][0]
+    assert f_no_towers["place"] is None and f_no_towers["zone"] == "enemy side of mid"
+
+
+def test_team_post_towers_are_stored_and_bad_ones_dropped(tmp_path):
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    live = LiveMatch(None, led, root=tmp_path, reviewer=_review).start()
+    live.on_team({"clock": 10, "poster_team": "radiant", "rows": _real_rows(),
+                  "towers": TOWERS + [{"team": "neutral", "tier": "tier1", "lane": "mid", "x": 1, "y": 1},
+                                      {"team": "dire", "tier": "tier1", "lane": "mid", "x": "x", "y": 1}]})
+    assert live.towers == TOWERS
+    # a later post without towers keeps the landmarks
+    live.on_team({"clock": 11, "poster_team": "radiant", "rows": _real_rows()})
+    assert live.towers == TOWERS
+
+
+def test_death_card_shows_the_tower_place_when_present(tmp_path):
+    from mirx.dota.death_page import facts_html
+    from mirx.dota.deaths import compute_deaths
+    samples = _kill_lag_samples(kill_rise_at=85)
+    for s in samples:
+        s["team"][0]["x"], s["team"][0]["y"] = 1305, 631
+    f = compute_deaths(samples, towers=TOWERS)[0]["facts"][0]
+    html = facts_html(f)
+    assert "under the enemy mid tier-1 tower" in html and "nearest tower landmark" in html
+    assert "zone table approximate" not in html
+    f2 = dict(f, place=None)
+    html2 = facts_html(f2)
+    assert "enemy side of mid" in html2 and "zone table approximate" in html2

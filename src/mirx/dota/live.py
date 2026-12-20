@@ -136,6 +136,7 @@ class LiveMatch:
         self.team: list[dict] | None = None
         self.team_at: float | None = None
         self._team_tables: dict[str, list[dict]] = {}   # poster team -> rows it posted
+        self.towers: list[dict] = []                    # real tower landmarks sent by the bot script
         self._last_post: dict | None = None
         self.deaths: list[dict] = []          # cards, newest first
         self.alerts: list[dict] = []          # newest first, max 10
@@ -178,8 +179,25 @@ class LiveMatch:
         poster = body.get("poster_team") if isinstance(body, dict) else None
         if poster not in ("radiant", "dire"):
             poster = "unknown"
+        towers = body.get("towers") if isinstance(body, dict) else None
+        clean_towers = []
+        if isinstance(towers, list):
+            for t in towers[:24]:
+                if not isinstance(t, dict):
+                    continue
+                tx, ty = t.get("x"), t.get("y")
+                if (not isinstance(tx, (int, float)) or not isinstance(ty, (int, float))
+                        or isinstance(tx, bool) or isinstance(ty, bool)):
+                    continue
+                if t.get("team") not in ("radiant", "dire") or t.get("lane") not in ("top", "mid", "bot") \
+                        or t.get("tier") not in ("tier1", "tier2", "tier3"):
+                    continue
+                clean_towers.append({"team": t["team"], "lane": t["lane"], "tier": t["tier"],
+                                     "x": tx, "y": ty})
         with self.lock:
             self._team_tables[poster] = [dict(r) for r in (rows or []) if isinstance(r, dict)]
+            if clean_towers:
+                self.towers = clean_towers
             self.team = merge_team_tables(self._team_tables, side=self.side)
             self.team_at = time.time()
         return {"ok": True, "rows": len(rows or [])}
@@ -328,6 +346,7 @@ class LiveMatch:
         self._last_clock = None
         self._last_tip = None
         self._team_tables = {}
+        self.towers = []
         if self.memory is not None:
             try:
                 self.memory.match_id = None
@@ -448,7 +467,8 @@ class LiveMatch:
         with self.lock:
             samples = list(self.samples)
             hero, side = self.hero, self.side
-            windows = deaths_mod.compute_deaths(samples, hero, side)
+            towers = list(self.towers)
+            windows = deaths_mod.compute_deaths(samples, hero, side, towers=towers)
             todo = [w for w in windows if self._reviewed.get(w["window"]["start_s"]) != tuple(w["window"]["deaths"])]
             remaining = []
             for t in self.pending:
@@ -483,7 +503,7 @@ class LiveMatch:
             return
         ddir = self.match_dir / "deaths"
         ddir.mkdir(parents=True, exist_ok=True)
-        windows = deaths_mod.compute_deaths(samples, self.hero, self.side)
+        windows = deaths_mod.compute_deaths(samples, self.hero, self.side, towers=self.towers)
         for w in windows:
             payload = dict(w, match_id=self.match_id)
             (ddir / f"{w['n']}.json").write_text(json.dumps(payload, indent=1), encoding="utf-8")

@@ -490,10 +490,49 @@ local function build_team_rows(now)
     return rows
 end
 
+-- Tower landmarks (rung 2): the real positions of both teams' towers, collected once per match
+-- through GetTower inside pcall and sent with every team post so the coach can name the place
+-- from the nearest landmark instead of an unchecked zone table.
+local TOWER_DEFS = {
+    {"tier1", "top", "TOWER_TOP_1"}, {"tier1", "mid", "TOWER_MID_1"}, {"tier1", "bot", "TOWER_BOT_1"},
+    {"tier2", "top", "TOWER_TOP_2"}, {"tier2", "mid", "TOWER_MID_2"}, {"tier2", "bot", "TOWER_BOT_2"},
+    {"tier3", "top", "TOWER_TOP_3"}, {"tier3", "mid", "TOWER_MID_3"}, {"tier3", "bot", "TOWER_BOT_3"},
+}
+local towers_cache = nil
+
+local function collect_towers()
+    local out = {}
+    local radiant = safe(function() return rawget(_G, "TEAM_RADIANT") end, nil) or 2
+    local dire = safe(function() return rawget(_G, "TEAM_DIRE") end, nil) or 3
+    local teams = {{"radiant", radiant}, {"dire", dire}}
+    for _, tm in ipairs(teams) do
+        for _, d in ipairs(TOWER_DEFS) do
+            local entry = safe(function()
+                local tid = rawget(_G, d[3])
+                if tid == nil then return nil end
+                local tower = GetTower(tm[2], tid)
+                if tower == nil then return nil end
+                local alive = safe(function() return tower:IsAlive() end, true)
+                if alive == false then return nil end
+                local x, y = vec_xy(safe(function() return tower:GetLocation() end, nil))
+                if x == nil or y == nil then return nil end
+                return string.format('{"team":"%s","tier":"%s","lane":"%s","x":%d,"y":%d}',
+                    tm[1], d[1], d[2], math.floor(x + 0.5), math.floor(y + 0.5))
+            end, nil)
+            if entry then out[#out + 1] = entry end
+        end
+    end
+    return out
+end
+
 local function build_team_body(rows, clock, poster_team)
+    local towers = ""
+    if towers_cache ~= nil and #towers_cache > 0 then
+        towers = ',"towers":[' .. table.concat(towers_cache, ",") .. ']'
+    end
     return '{"kind":"team","token":"' .. json_escape(BRIDGE_TOKEN) .. '","clock":' ..
         string.format("%d", math.floor(clock)) .. ',"poster_team":"' .. json_escape(poster_team) ..
-        '","rows":[' .. table.concat(rows, ",") .. ']}'
+        '","rows":[' .. table.concat(rows, ",") .. ']' .. towers .. '}'
 end
 
 local function my_team_name()
@@ -515,6 +554,10 @@ end
 local function send_team(now)
     local req = make_request(TEAM_URL)
     if req == nil then return false end
+    if towers_cache == nil or #towers_cache == 0 then
+        local t = safe(collect_towers, nil)
+        if type(t) == "table" and #t > 0 then towers_cache = t end
+    end
     local body = build_team_body(build_team_rows(now), now, my_team_name())
     team_req_id = team_req_id + 1
     local my_id = team_req_id

@@ -112,7 +112,9 @@ def _short(h: str | None) -> str:
 def facts_html(f: dict) -> str:
     within = f.get("enemies_within_1200") or {}
     rows = [
-        ("Where", f"{f.get('zone')} (x={f.get('x')}, y={f.get('y')}; zone table approximate)"),
+        ("Where", (f"{f.get('place')} (x={f.get('x')}, y={f.get('y')}; nearest tower landmark)"
+                   if f.get("place") else
+                   f"{f.get('zone')} (x={f.get('x')}, y={f.get('y')}; zone table approximate)")),
         ("Killer", _coach.display_hero(f.get("killer")) if f.get("killer") != "no enemy hero near" else "no enemy hero near"),
         ("Enemies within 1200 at 10 / 5 / 0 s", " / ".join(str((within.get(k) or {}).get("count", "-")) for k in ("10", "5", "0"))),
         ("Allies within 1500 at 10 / 0 s", f"{len((f.get('allies_within_1500') or {}).get('10', []))} / "
@@ -195,5 +197,5 @@ def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title><style>{style}</style></head>"
             f"<body>{banner}<main><h1>Deaths - {html.escape(match_id or d.name)}</h1>"
             f"<div class='meta'>Facts computed in code from the per-second samples and the team feed (simulator only); "
-            f"zone table approximate; the review is one Nexus `auto` call per death window, checked by the fact validator.</div>"
+            f"place from the nearest tower landmark sent by the bot script, else the approximate zone table; the review is one Nexus `auto` call per death window, checked by the fact validator.</div>"
             + "".join(cards) + pat_html + "</main></body></html>")

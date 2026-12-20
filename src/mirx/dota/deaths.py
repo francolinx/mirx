@@ -36,6 +36,37 @@ def _dist(a: tuple, b: tuple) -> float:
     return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
 
 
+TOWER_NEAR = 1800
+TIER_NAMES = {"tier1": "tier-1", "tier2": "tier-2", "tier3": "tier-3"}
+
+
+def place_name(x, y, side: str = "radiant", towers: list[dict] | None = None) -> str | None:
+    """Name the place from the nearest real tower landmark (rung 2), e.g. 'under the enemy mid
+    tier-1 tower' or 'near our top tier-2 tower'. None when no tower is within TOWER_NEAR or no
+    tower positions have been sent by the bot script."""
+    if not towers or not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+        return None
+    best = None
+    for t in towers:
+        if not isinstance(t, dict):
+            continue
+        tx, ty = t.get("x"), t.get("y")
+        if not isinstance(tx, (int, float)) or not isinstance(ty, (int, float)):
+            continue
+        d = _dist((float(x), float(y)), (float(tx), float(ty)))
+        if best is None or d < best[0]:
+            best = (d, t)
+    if best is None or best[0] > TOWER_NEAR:
+        return None
+    t = best[1]
+    ours = str(t.get("team", "")).lower() == str(side).lower()
+    owner = "our" if ours else "the enemy"
+    lane = t.get("lane") if t.get("lane") in ("top", "mid", "bot") else "lane"
+    tier = TIER_NAMES.get(str(t.get("tier")), str(t.get("tier")))
+    word = "under" if best[0] <= 900 else "near"
+    return f"{word} {owner} {lane} {tier} tower"
+
+
 def _franco(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
     """His row: the hero named by the game on the side named by the game (fixture default: Morphling, radiant)."""
     for r in sample.get("team") or []:
@@ -126,7 +157,8 @@ def _xy(r: dict):
     return None
 
 
-def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, side: str = "radiant") -> dict:
+def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, side: str = "radiant",
+                     towers: list[dict] | None = None) -> dict:
     me_t = _at(samples, t)
     me = _franco(me_t, hero, side)
     enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
@@ -256,6 +288,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
     return {
         "death_t": t,
         "zone": zone_name(*pos, side=side) if pos is not None else "unknown",
+        "place": place_name(*pos, side=side, towers=towers) if pos is not None else None,
         "hero": hero, "side": side,
         "zone_table_approximate": ZONES_APPROXIMATE,
         "x": pos[0] if pos is not None else None, "y": pos[1] if pos is not None else None,
@@ -288,12 +321,13 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
     }
 
 
-def compute_deaths(samples: list[dict], hero: str = HERO, side: str = "radiant") -> list[dict]:
-    """All death windows and their facts, in order."""
+def compute_deaths(samples: list[dict], hero: str = HERO, side: str = "radiant",
+                   towers: list[dict] | None = None) -> list[dict]:
+    """All death windows and their facts, in order. towers: real tower landmarks from the bot script."""
     wins = windows_for(death_times(samples))
     out = []
     for i, win in enumerate(wins, 1):
-        facts = [_facts_for_death(samples, win, t, hero, side) for t in win["deaths"]]
+        facts = [_facts_for_death(samples, win, t, hero, side, towers) for t in win["deaths"]]
         out.append({"n": i, "window": {"start_s": win["start_s"], "end_s": win["end_s"],
                                        "deaths": win["deaths"]}, "facts": facts})
     return out

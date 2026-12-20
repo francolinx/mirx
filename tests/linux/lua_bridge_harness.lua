@@ -34,6 +34,10 @@ local send_mode = "ok"              -- "ok" | "throws"
 
 TEAM_RADIANT, TEAM_DIRE = 2, 3
 LANE_MID = 1
+-- Tower ids as the bot script sees them (TOWER_TOP_1 .. TOWER_BOT_3).
+TOWER_TOP_1, TOWER_TOP_2, TOWER_TOP_3 = 1, 2, 3
+TOWER_MID_1, TOWER_MID_2, TOWER_MID_3 = 4, 5, 6
+TOWER_BOT_1, TOWER_BOT_2, TOWER_BOT_3 = 7, 8, 9
 DotaTime = function() return now end
 GameTime = function() return now end
 RealTime = function() return now end
@@ -46,7 +50,9 @@ GetTeamPlayers = function(t)
 end
 IsHeroAlive = function(id) return heroes_alive[id] == true end
 GetTower = function(t, i)
-    return { IsAlive = function() return i <= (tower_count[t] or 0) end }
+    if tower_throws then error("forced GetTower failure", 0) end
+    return { IsAlive = function() return i <= (tower_count[t] or 0) end,
+             GetLocation = function() return { x = (t == 2 and -4000 or 4000) + i * 100, y = i * 200 } end }
 end
 GetBarracks = function(t, i)
     return { IsAlive = function() return i <= (barracks_count[t] or 0) end }
@@ -778,6 +784,32 @@ has(r_ud.body, '"player_id":3,"team":"radiant","bot":false,"human":true,"alive":
 GetTeamMember = real_gtm
 fire_all_team()
 clear_pending()
+
+-- 18d. Rung 2: real tower landmarks sent once with the team body; GetTower errors never break
+-- the feed, and a dead or missing tower is left out.
+tower_count = { [2] = 3, [3] = 1 }        -- radiant TOP_1..3 (ids 1,2,3), dire TOP_1 (id 1)
+tower_throws = false
+clear_pending()
+now = 200100
+UpdateFarmLaneDesires()
+local tr2 = team_requests()
+local r2 = tr2[#tr2]
+has(r2.body, '"towers":[', "towers array in the team body")
+has(r2.body, '{"team":"radiant","tier":"tier1","lane":"top","x":-3900,"y":200}', "radiant top tier-1 tower position")
+has(r2.body, '{"team":"radiant","tier":"tier3","lane":"top","x":-3700,"y":600}', "radiant top tier-3 tower position (id 3)")
+has(r2.body, '{"team":"dire","tier":"tier1","lane":"top","x":4100,"y":200}', "dire top tier-1 tower position")
+local _, ntowers = string.gsub(r2.body, '{"team":"', "")
+eq(ntowers, 4, "only alive towers are sent (3 radiant + 1 dire)")
+has(r2.body, '"rows":[', "rows still in the body with towers")
+fire_all_team()
+tower_throws = true
+now = 200102
+UpdateFarmLaneDesires()
+local tr3 = team_requests()
+local r3 = tr3[#tr3]
+has(r3.body, '"rows":[', "team body still sent when GetTower throws")
+has(r3.body, '"towers":[', "cached towers kept when GetTower throws")
+tower_throws = false
 
 -- 19. Timing: one Think with the team feed on vs off (stub getters, callback each step)
 team, bot_id = 2, 2
