@@ -403,3 +403,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 12:34 — 9147008536 is in PLAYER VIEW of Shushinas (Lion); camera menu options Directed Camera / Free Camera / Player View / Hero Chase at (1487,131/158/185/212). Next: switch to Morphling's view.
 
 - 2026-12-20 12:39 — 9147008536: triangle (1547,59) toggles camera row; name click did nothing; still Player View of Lion. Next: portrait in player row (~1405,59) or Hero Chase.
+
+- 2026-12-20 12:45 — ACK S-75: 9147008536 is in PLAYER VIEW of Shushinas (Lion); clicked Hero Chase (1487,212) -> shows Hero Chase / Lion; switched to Directed Camera (1487,131) and clicked top-bar portrait (572,20) -> hero crop still LION. Committed figures/clip_frames.jpg (2 frames per clip: -10 s and death, clip_1..clip_5). HUD hp/mana at -10 s for clips 3-5 still to add.
