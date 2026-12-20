@@ -683,7 +683,12 @@ class Hands:
                             self.lane_state["last_midwalk_clock"] = clock
                             return actions + [{"kind": "walk", "wx": hold[0], "wy": hold[1]}]
                     return actions
-                # after 7:00: own camp only when safe and healthy; far from mid -> back to mid
+                # after 7:00: own camp only when safe and healthy. At/near a camp: hold (do not
+                # bounce between the camp and the far-from-mid rule); far from mid elsewhere: back
+                # to mid.
+                camps_all = JUNGLE_CAMPS.get(self.side, JUNGLE_CAMPS["radiant"])
+                if min(_dist(hx, hy, c[0], c[1]) for c in camps_all) <= 700:
+                    return actions
                 if _dist(hx, hy, 0.0, 0.0) > 2500:
                     if (enemy_dmin is None or enemy_dmin > 1200) and hp_frac > 0.50:
                         lastw = self.lane_state.get("last_midwalk_clock")
