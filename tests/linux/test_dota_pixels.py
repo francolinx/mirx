@@ -11,9 +11,9 @@ from mirx.dota.pixels import shop_is_open
 
 def _png(color, patch_color=None):
     im = Image.new("RGB", (1600, 900), color)
-    if patch_color is not None:
-        for x in range(1010, 1070):
-            for y in range(90, 120):
+    if patch_color is not None:                                    # the shop search box region
+        for x in range(1200, 1440):
+            for y in range(45, 65):
                 im.putpixel((x, y), patch_color)
     buf = io.BytesIO()
     im.save(buf, format="PNG")
@@ -21,8 +21,9 @@ def _png(color, patch_color=None):
 
 
 def test_shop_open_is_a_dark_panel_where_the_world_is_bright():
-    assert shop_is_open(_png((120, 160, 90), (30, 30, 30)))            # game world with the shop panel
+    assert shop_is_open(_png((120, 160, 90), (16, 16, 16)))            # shop search box near-black
     assert not shop_is_open(_png((120, 160, 90)))                      # bright world, shop closed
+    assert not shop_is_open(_png((120, 160, 90), (81, 81, 81)))        # dark paused screen is not the shop
     assert not shop_is_open(b"not a png")                              # garbage: fail closed
 
 

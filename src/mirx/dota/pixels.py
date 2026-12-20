@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import io
 
-# patch inside the shop panel's left header, away from text and icons (1600x900 window)
-SHOP_PATCH = (1015, 95, 1065, 115)
-SHOP_LUMA_MAX = 70.0
+# the shop's search input box (top right of the shop panel): near-black when the shop is open
+# (measured 16), bright game world when it is closed (155) or the screen is dark-paused (81)
+SHOP_PATCH = (1200, 45, 1440, 65)
+SHOP_LUMA_MAX = 40.0
 
 
 def _mean_luma(png_bytes: bytes, box: tuple[int, int, int, int]) -> float | None:

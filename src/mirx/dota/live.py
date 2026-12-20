@@ -213,6 +213,8 @@ class LiveMatch:
         self.window_key = window_key
         self._minimap_cache: tuple[float, dict | None] = (0.0, None)
         self._last_hero_xy: tuple[float, float] | None = None
+        self._last_clock_seen: tuple[float, float] | None = None   # (clock, wall time) for the pause guard
+        self._last_unpause_at = 0.0
         self._still_since: float | None = None
         self.watchdog: dict | None = None
         # S-13 stuck rule: three repeats of the same action with no movement -> fast path stops,
@@ -596,6 +598,26 @@ class LiveMatch:
         hero = post.get("hero") or {}
         clock = float(((post.get("map") or {}).get("clock_time")) or 0)
         hx, hy = hero.get("xpos"), hero.get("ypos")
+        # pause guard: in a running match (clock > 0) a clock that does not advance for 4 s means the
+        # game is paused (a stray P from typed text did this twice); press P to resume, at most
+        # every 15 s, and say so in the black box
+        if clock > 0:
+            now = time.time()
+            lc = self._last_clock_seen
+            if lc is None or clock != lc[0]:
+                self._last_clock_seen = (clock, now)
+            elif now - lc[1] >= 4.0 and self.hands.mode == "full" and now - self._last_unpause_at >= 15.0 \
+                    and self.hands_sender is not None:
+                self._last_unpause_at = now
+                try:
+                    self.hands_sender([{"key": "p"}])
+                    if self.box is not None:
+                        self.box.line("act", what="key", keys=["p"], why="game clock stopped: unpause",
+                                      sent=1, trigger="pause guard")
+                except Exception:  # noqa: BLE001
+                    pass
+        else:
+            self._last_clock_seen = None
         if not hero_alive or clock < 0 or not isinstance(hx, (int, float)) or not isinstance(hy, (int, float)):
             self._last_hero_xy = None
             self._still_since = None
