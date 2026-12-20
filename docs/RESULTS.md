@@ -2009,3 +2009,23 @@ Machine: DGX Spark (spark-23a1, Linux ARM64), copied by the hub at merge 76441d3
 - **S-P2 Lua team feed** (`~/.local/bin/lua5.1 tests/linux/lua_bridge_harness.lua src/mirx/dota`, Lua 5.1.5): `LUA BRIDGE OK: 197 HTTP requests, 11 chat lines, 2 mode files checked, team feed checked, fuzz seed 12345 x 300 on Lua 5.1`; 30 tests passed (team feed, Lua harness, bridge e2e). Think cost with the feed on 0.0016 ms vs 0.0009 ms off (n=2000 each). Not proven: the real game's return values (first contact prints each field group seen/not seen).
 - **S-P9 desktop recording, death clip and reel** (17:23:32-17:28:06 EST, simulator only): `match_record.py` recorded the Spark desktop with the coach page in Playwright Chromium while the scripted match was posted at 1x for 270 s: `screen.webm` 1280x720 10 fps, wall 274.81 s, 15.56 MB, video 274.9 s; death at 4:10 card review accepted in 2,344 ms (pre-P6 prompt), served `deepseek-v4p1-flash-1214-ultrafast`; `dota_clips.py` wrote `death_1.webm` 65.0 s (death 60.0 s in, captions burned), `title_1` 2 s, `deaths_reel.webm` 67.0 s; `tests/linux/test_dota_clips.py` 8 passed (skipped on the laptop: no GStreamer/display). Limit: WebM/VP8 only on the Spark (no ffmpeg/H.264).
 - **S-P10 kit (Python part on main from the hub):** `dota_first_contact.py` lines for team feed fields seen/not seen, one sample a second, recorder running, the two-minute death test (`death card on /deaths within 10 s`), first post saved.
+
+
+# Reproduce from zero (hub, Sunday 20 December, commit 68836be)
+
+Clone `https://github.com/francolinx/mirx.git` (`main`) into an empty folder `C:\Users\franc\Documents\hackathon\fireworks\mirx_zero_check` on the hub laptop (Windows 11, Python 3.14.4 on PATH), then follow the README commands exactly and run `scripts\install_check.ps1`. Two runs: one with only the empty `.env.example` copied to `.env`, one with `-EnvFile <hub .env>` so the demo steps run too.
+
+**First attempt (7a26a4f, before the README fix):** the three original README commands left Playwright's Chromium missing -> 24 failed, 7 errors (all `Executable doesn't exist ... chrome-headless-shell.exe`); after `playwright install chromium` -> 2 failed (`FileNotFoundError: .env` in `test_fleet_check_fails_cleanly_without_url` and `test_join_fleet_check_fails_cleanly_without_url`); with `.env.example` copied to `.env` -> 414 passed, 377 skipped, 0 failed. `install_check.ps1` then printed `FAIL .env has FLEET_TOKEN` and `INSTALL CHECK FAIL (1 step(s))` on a fresh clone without keys. Fixed the README (the command block now includes `playwright install chromium` and `copy .env.example .env`) and `install_check.ps1` (no `FLEET_TOKEN` = SKIP, demo steps skipped, not FAIL). No test was changed.
+
+**Second attempt (68836be, fresh clone, README commands exactly):**
+
+| Step | Result | Detail |
+|---|---|---|
+| `git clone --branch main` | PASS | commit 68836be |
+| `python -m venv .venv` | PASS | Python 3.14.4 |
+| `pip install -e ".[dev,llm,server,browser,windows,frames]"` | PASS | exit 0 |
+| `playwright install chromium` | PASS | Chrome Headless Shell 161.0.8219.4, 138.9 MiB |
+| `copy .env.example .env` | PASS | empty keys |
+| `pytest -q` | PASS | **414 passed, 377 skipped, 0 failed** (224 s) |
+| `install_check.ps1` | PASS | `INSTALL CHECK PASS`; pytest 414 passed, 377 skipped; `.env has FLEET_TOKEN` SKIP; demo steps SKIP |
+| `install_check.ps1 -EnvFile <hub .env>` | PASS | `.env` copied, pytest **416 passed, 375 skipped**, `demo.ps1 -NoBrowser -Port 8870` PASS, `demo_check.py` PASS (3 machines: laptop-a, laptop-b, laptop-win; 3 tasks done), `stop.ps1` PASS, `INSTALL CHECK PASS` |
