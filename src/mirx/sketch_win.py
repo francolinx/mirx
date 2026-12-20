@@ -312,8 +312,10 @@ class WindowsPaint:
                 return "user"
         return None
 
-    def wait_still(self, quiet: float = 1.5, limit: float = 120.0):
-        """Blocks until the mouse has not moved for `quiet` seconds (or stop is asked)."""
+    def wait_still(self, quiet: float = 5.0, limit: float = 6 * 3600.0):
+        """Blocks until the person has left the mouse and keyboard alone for `quiet` seconds (or stop is
+        asked). The person has the machine for as long as they want it: there is no short time-out
+        after which the agent takes it back (docs/HUMAN_TAKEOVER.md)."""
         end = time.time() + limit
         last, since = self._cursor(), time.time()
         while time.time() < end:
