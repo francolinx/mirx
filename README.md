@@ -46,8 +46,8 @@ Run the task suite live through `auto`:
 
 ## Architecture
 
-The map behind the work (part ids such as B1, D1-D4, F4, G1, I1, C1, E1) is in
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); the wider system picture is in
+The map of the project as it is tonight is [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); the 18 December gap analysis (part ids such as B1, D1-D4, F4, G1, I1, C1, E1) is in
+[`docs/ARCHITECTURE_GAPS_18DEC.md`](docs/ARCHITECTURE_GAPS_18DEC.md); the wider system picture is in
 [`docs/ECOSYSTEM.md`](docs/ECOSYSTEM.md); the pattern sources are in [`docs/PATTERNS.md`](docs/PATTERNS.md)
 and [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
 
