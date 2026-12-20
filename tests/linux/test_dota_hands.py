@@ -212,3 +212,25 @@ def test_no_buys_before_the_horn_and_a_given_up_part_is_not_retried(monkeypatch)
     h.gave_up.add("item_branches")
     clock[0] += 10
     assert not [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]
+
+
+def test_attribute_shift_toward_strength_when_hurt_or_enemy_near_and_back_to_agility():
+    bind = dict(BIND, ability_keys={"morphling_waveform": "q", "morphling_adaptive_strike_agi": "w",
+                                    "morphling_morph": "d", "morphling_morph_agi": "d",
+                                    "morphling_morph_str": "f", "morphling_replicate": "r"})
+    morph1 = {"a": {"name": "morphling_waveform", "level": 1}, "b": {"name": "morphling_morph_agi", "level": 1},
+              "c": {"name": "morphling_morph_str", "level": 1}}
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=bind, skill_order=[])
+    post = _post(level=2, abilities=morph1)
+    post["hero"]["health"], post["hero"]["max_health"] = 150, 520        # 29% health
+    post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0
+    acts = h.step(post, None, rows=[])
+    assert {"kind": "shift", "shift": "str", "key": "f"} in acts
+    # healthy and no enemy near: back to agility, and not repeated
+    post["hero"]["health"] = 500
+    acts2 = h.step(post, None, rows=[])
+    assert {"kind": "shift", "shift": "agi", "key": "d"} in acts2
+    assert not any(a.get("kind") == "shift" for a in h.step(post, None, rows=[]))
+    # healthy but an enemy hero is within 900: strength
+    rows = [{"team": "dire", "hero": "npc_dota_hero_drow_ranger", "visible": True, "x": 300, "y": 100}]
+    assert {"kind": "shift", "shift": "str", "key": "f"} in h.step(post, None, rows=rows)

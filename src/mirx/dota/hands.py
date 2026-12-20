@@ -29,6 +29,9 @@ MODE_OFF, MODE_ASSIST, MODE_FULL = "off", "assist", "full"
 MODES = (MODE_OFF, MODE_ASSIST, MODE_FULL)
 
 LOW_HP = 0.35                 # pull back under this health fraction
+SHIFT_STR_HP = 0.50           # Morphling Attribute Shift: toward strength under this health fraction
+SHIFT_ENEMY_NEAR = 900        # ... or when a visible enemy hero is within this distance
+SHIFT_AGI_HP = 0.70           # back toward agility at or above this health with no enemy near
 HIGH_HP = 0.70                # go back in above this one
 REACH_MARGIN = 150            # a creep is in reach inside attack_range + this
 STEP_BACK = 550               # how far behind himself he steps out
@@ -279,6 +282,7 @@ class Hands:
         self.lane_state: dict = {}
         self.bought: list[str] = []
         self.landed: set[str] = set()             # items seen in `items` after a buy: never re-bought
+        self.shift_mode: str | None = None        # "str" | "agi": Attribute Shift direction sent
         self.gave_up: set[str] = set()            # parts the rescue could not buy: not retried again
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
@@ -297,7 +301,7 @@ class Hands:
         self.mode = mode
         return True
 
-    def step(self, post: dict, feed: dict | None) -> list[dict]:
+    def step(self, post: dict, feed: dict | None, rows: list[dict] | None = None) -> list[dict]:
         """One decision pass on the newest post. Returns actions to send now (possibly empty)."""
         if self.mode == MODE_OFF or not isinstance(post, dict):
             return []
@@ -390,6 +394,31 @@ class Hands:
                     if buy["item"] not in self.bought:
                         self.bought.append(buy["item"])
                     actions.append(buy)
+        # Morphling Attribute Shift on D (agility) and F (strength): shift toward strength when
+        # health is low or an enemy hero is on him, toward agility while safe (S-17)
+        levels = ability_levels(post)
+        if levels.get("morphling_morph", 0) > 0:
+            hx, hy = hero.get("xpos"), hero.get("ypos")
+            hhp, hmhp = hero.get("health"), hero.get("max_health")
+            hp_frac = (hhp / hmhp) if (isinstance(hhp, (int, float)) and hmhp) else 1.0
+            enemy_side = "dire" if self.side == "radiant" else "radiant"
+            near = False
+            if isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
+                for r in rows or []:
+                    if r.get("team") != enemy_side or not r.get("visible", True):
+                        continue
+                    rx, ry = r.get("x"), r.get("y")
+                    if isinstance(rx, (int, float)) and isinstance(ry, (int, float)) \
+                            and _dist(hx, hy, rx, ry) <= SHIFT_ENEMY_NEAR:
+                        near = True
+                        break
+            want = "str" if (hp_frac < SHIFT_STR_HP or near) else ("agi" if hp_frac >= SHIFT_AGI_HP else None)
+            if want is not None and want != self.shift_mode:
+                keys = self.bindings.get("ability_keys") or {}
+                key = keys.get("morphling_morph_str" if want == "str" else "morphling_morph_agi")
+                if key:
+                    self.shift_mode = want
+                    actions.append({"kind": "shift", "shift": want, "key": key})
         # 0c lane (full mode only: assist leaves the mouse to Franco)
         if self.mode == MODE_FULL:
             hx, hy = (h_x_y(feed) if feed else (None, None))

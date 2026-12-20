@@ -453,7 +453,9 @@ class LiveMatch:
             self._run_rescue(post)
         if time.time() < self._repeat_pause_until:
             return
-        actions = self.hands.step(post, feed)
+        with self.lock:
+            rows_now = self._fill_own_from_post(self.team or [], post)
+        actions = self.hands.step(post, feed, rows=rows_now)
         if not actions:
             return
         a0 = actions[0]
