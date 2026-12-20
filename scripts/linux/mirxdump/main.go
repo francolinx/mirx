@@ -104,7 +104,7 @@ func main() {
 	p.OnEntity(func(e *manta.Entity, op manta.EntityOp) error {
 		cn := e.GetClassName()
 		// S-34: every ~10 s of game time, Morphling's stats (health, agility, strength, damage, level, position)
-		if strings.HasPrefix(cn, "CDOTA_Unit_Hero_") && strings.Contains(cn, "Morphling") && p.Tick%1024 == 0 && p.Tick <= uint32(maxT*30)+200 {
+		if strings.HasPrefix(cn, "CDOTA_Unit_Hero_") && strings.Contains(cn, "Morphling") && p.Tick%30 == 0 && p.Tick <= uint32(maxT*30)+200 {
 			if mm := e.Map(); mm != nil {
 				pick := map[string]interface{}{}
 				for k, v := range mm {
