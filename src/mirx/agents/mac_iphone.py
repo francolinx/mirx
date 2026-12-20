@@ -245,7 +245,7 @@ def same_screen(a: bytes | None, b: bytes | None, threshold: float = 0.01) -> bo
         return a == b
 
 
-def phone_ocr_observation(items: list[dict], w_px: int, h_px: int) -> dict:
+def phone_ocr_observation(items: list[dict], w_px: int, h_px: int, allowed_apps=None) -> dict:
     """An observation of the phone screen from the local text read: every OCR text item becomes
     an element "Text: <text> at (<x>,<y>)" in picture pixels, and controls whose glyphs have no
     text (the timer's play and X buttons, the day-detail X, the Calculator keypad) are added as
@@ -271,9 +271,11 @@ def phone_ocr_observation(items: list[dict], w_px: int, h_px: int) -> dict:
         if not re.search(r"[A-Za-z0-9\u00b0]", text):
             continue                                    # a stray glyph (bullet, tick) is not a control
         if home_like and 0.28 * h_px <= cy <= 0.78 * h_px:
-            iy = cy - 3.0 * float(it["h"])              # the icon sits directly above its label
-            entries.append((iy, cx, f"Button: {text} (app icon) at ({cx:.0f},{iy:.0f})"))
+            allowed = {a.lower() for a in (PHONE_SESSION_APPS if allowed_apps is None else allowed_apps)}
             lines.append(text)
+            if text.strip().lower() in allowed:
+                iy = cy - 3.0 * float(it["h"])          # the icon sits directly above its label
+                entries.append((iy, cx, f"Button: {text} (app icon) at ({cx:.0f},{iy:.0f})"))
             continue
         entries.append((cy, cx, f"Text: {text} at ({cx:.0f},{cy:.0f})"))
         lines.append(text)
@@ -512,7 +514,7 @@ class IPhoneMirrorSession:
             # local text read first (Apple Vision, no model call): the screen is read on the Mac
             size = _png_size(png) or (int(self.owned[wid]["w"]), int(self.owned[wid]["h"]))
             items = self._ocr(png)
-            obs = phone_ocr_observation(items, size[0], size[1])
+            obs = phone_ocr_observation(items, size[0], size[1], allowed_apps=self.allowed_apps)
             if not items:
                 obs["text"] = "The mirrored phone picture shows no readable text."
         # phone apps that must never be touched are not offered as targets
@@ -523,12 +525,34 @@ class IPhoneMirrorSession:
                            and not ("(app icon)" in l and l.split("Button: ", 1)[-1].split(" (app icon)")[0].strip().lower()
                                     not in allowed_low)}
         obs["picture"] = True
+        obs["note"] = self._screen_note(obs)
         state = phone_screen_state(obs.get("text"))
         obs["state"] = state
         if state != "ok":
             obs["text"] = ((obs.get("text") or "").strip() + " " + PHONE_SCREEN_NOTES[state]).strip()
         self.last_observation = obs
         return obs
+
+    def _screen_note(self, obs: dict) -> str:
+        """One line telling the planner which phone screen this is and what can be done here."""
+        low = (obs.get("text") or "").lower()
+        if "chance of precipitation" in low:
+            return "Weather day detail. Close it with the Close day detail button."
+        if "chance:" in low:
+            return "Weather forecast detail."
+        if "ac" in low and "%" in low and "+/-" in low:
+            return "Calculator keypad. Tap the Calculator key buttons in order, then read the answer in the text."
+        if "timers" in low and "recents" in low and "hours" in low:
+            return "Clock app, Timers tab. Use Start recent 15 minute timer to start a 15-minute timer."
+        if "label" in low and "sound" in low and "recents" not in low:
+            return "Clock app, a running timer. Cancel it with the Cancel timer button."
+        if "alarms" in low and "world clock" in low:
+            return "Clock app, Alarms tab. The Timers tab button opens timers."
+        if "conditions" in low and "temperature" in low:
+            return "Weather main screen. Open the Conditions card for the day detail."
+        if "search" in low and any(a.lower() in low for a in self.allowed_apps):
+            return ("Home Screen. Apps that can be opened here: " + ", ".join(self.allowed_apps) + ".")
+        return "Phone screen."
 
     # ---------- acting (coordinates only, inside the owned window) ----------
     def _point(self, label: str) -> tuple[float, float]:

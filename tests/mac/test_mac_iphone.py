@@ -356,7 +356,7 @@ def test_observation_hides_app_icons_outside_the_allowed_four():
              {"text": "Search", "x": 185, "y": 764, "w": 56, "h": 15}]
     s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
                               ocr_fn=lambda png: items)
-    obs = I.phone_ocr_observation(items, 425, 936)
+    obs = I.phone_ocr_observation(items, 425, 936, allowed_apps=("Clock", "Notes"))
     labels = list(obs["elements"].values())
     assert any("Button: Clock (app icon)" in l for l in labels)
     assert any("Notes (app icon)" in l for l in labels)

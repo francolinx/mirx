@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 23:30 | Working on: rung 6 | Needs Franco: nothing
+Last cycle: 23:50 | Working on: rung 6 + regression pass | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -41,3 +41,4 @@ Last cycle: 23:30 | Working on: rung 6 | Needs Franco: nothing
 - 23:14 rung 6 probe: sentence -> planner -> executor -> phone agent runs (text calls 1.2-2.2 s to first line, first action 1.4-8.3 s); the planner is not yet completing the Calculator chore through the OCR observation (it clicks the wrong #N); investigating.
 - 23:22 rung 6 probe: a planner run started a 15-minute timer on the real phone and did not reach the cancel step before the probe stopped; cancelled it by hand through the same Clock screens and returned the phone to the Home Screen. The planner clicked a Home Screen app icon (only the four allowed apps are openable tonight), so the phone session now refuses any app outside Clock, Calculator, Weather, Maps (`PHONE_SESSION_APPS`) and hides other app icons from the observation. Tests `test_session_refuses_apps_outside_tonights_allowed_four`, `test_observation_hides_app_icons_outside_the_allowed_four`.
 - 23:27 rung 6 work: Home Screen app labels are now offered as "Button: <name> (app icon)" at the icon above the label (a tap on the label itself does nothing); Calculator elements are the keypad keys only, numbered top-to-bottom and stable across taps, the display is in the text.
+- 23:45 rung 6: observation carries a one-line screen note; planner (served by deepseek-v4p1-flash-1214-ultrafast, sometimes 0-token replies) gets the Calculator sequence right on some tries (open Calculator, click 6 4 . 5 x ...) and loops on "click #1" on others; not yet 3 of 3. A probe left a 15-minute timer running; cancelled it and returned the phone home (cleanup added to the probe).
