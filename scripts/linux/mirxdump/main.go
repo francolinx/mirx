@@ -100,8 +100,37 @@ func main() {
 		}
 		return nil
 	})
+	toggles := map[int32]bool{}
 	p.OnEntity(func(e *manta.Entity, op manta.EntityOp) error {
 		cn := e.GetClassName()
+		// S-34: every ~10 s of game time, Morphling's stats (health, agility, strength, damage, level, position)
+		if strings.HasPrefix(cn, "CDOTA_Unit_Hero_") && strings.Contains(cn, "Morphling") && p.Tick%1024 == 0 && p.Tick <= uint32(maxT*30)+200 {
+			if mm := e.Map(); mm != nil {
+				pick := map[string]interface{}{}
+				for k, v := range mm {
+					if k == "m_iHealth" || k == "m_iMaxHealth" || k == "m_flAgility" || k == "m_flStrength" ||
+						k == "m_iDamageMin" || k == "m_iDamageMax" || k == "m_iCurrentLevel" || k == "m_flMana" ||
+						k == "CBodyComponent.m_cellX" || k == "CBodyComponent.m_cellY" || k == "m_flAgilityTotal" || k == "m_flStrengthTotal" {
+						pick[k] = v
+					}
+				}
+				out("morph_stat", map[string]interface{}{"tick": p.Tick, "ts": float32(p.Tick) / 30.0, "f": pick})
+			}
+		}
+		// S-34: Attribute Shift toggle changes on ability entities
+		if strings.Contains(cn, "Ability") && strings.Contains(cn, "Morphling") {
+			if mm := e.Map(); mm != nil {
+				if t, ok2 := mm["m_bToggleState"].(bool); ok2 {
+					idx := e.GetIndex()
+					if old, seen := toggles[idx]; !seen || old != t {
+						toggles[idx] = t
+						lvl, _ := mm["m_iLevel"].(int32)
+						out("toggle", map[string]interface{}{"tick": p.Tick, "ts": float32(p.Tick) / 30.0, "class": cn,
+							"on": t, "level": lvl, "name_idx": mm["m_pEntity.m_nameStringTableIndex"]})
+					}
+				}
+			}
+		}
 		if strings.HasPrefix(cn, "CDOTA_Unit_Hero_") && entSeen[cn] < 2 {
 			entSeen[cn]++
 			mm := e.Map()
