@@ -239,3 +239,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:49 — ACK S-47: one video of his deaths (runs/dota/review/franco_deaths.mp4, never committed) with title cards, the 60 s before to 10 s after of each death from the replays, and 'What you could have done' cards; per-death clips too; offline cards/join script first, then the Dota replay playback (demo_gototick, Player Perspective) with the permissions rule (blocked step -> Need line, keep going offline).
 
 - 2026-12-20 06:53 — ACK S-48: alignment was wrong; fix per note (align each death by the hp>0->0 moment in the 1 s stat rows within 60 s of the combat-log death, print the offset, drop copies/illusions, ALIGN CHECK n of N at the top, then table + note; cards wait).
+
+- 2026-12-20 06:58 — S-48 done: scripts/linux/franco_deaths_build.py aligns each death on the hp>0->0 moment in the 1 s stat rows (offset printed), drops copies (1 dropped: 9147121412 combat-log death at 765 s while hp 400 at 764-766), ALIGN CHECK 9 of 9, table + coach's note (strength under 5 in 5 of 9, mana under 115 in 3 of 9, Waveform <21 s before death in 5 of 9).
