@@ -648,20 +648,36 @@ class Hands:
                                      "est": burst, "their_hp": thp, "clock": clock}
                         return actions + [{"kind": "kill", "target": r.get("hero"), "wx": r["x"], "wy": r["y"],
                                            "wave_key": wkey, "adapt_key": akey, "est": burst, "their_hp": thp}]
-        # S-28 jungle walk: after minute 7 or with boots, wave dead, safe: walk to nearest own camp
+        # No lane wave in reach (dead or pushed): one decision only — heal at the fountain when hurt
+        # and safe, else the nearest own jungle camp when safe and healthy, else walk to mid only
+        # from near our base. (Before this, the camp walk and the mid walk alternated every 3 s and
+        # the hero never moved: 9156419026 at 11:30.)
         if self.mode == MODE_FULL and feed is not None and isinstance(hx, (int, float)) and isinstance(hy, (int, float)):
-            has_boots = "item_boots" in item_names(post)
-            lane_creeps = [c for c in (feed or {}).get("creeps", []) if c.get("side") == "enemy"
+            lane_creeps = [c for c in feed.get("creeps", []) if c.get("side") == "enemy"
                            and _dist(hx, hy, c["x"], c["y"]) <= 900]
-            if not lane_creeps and hp_frac > 0.60 \
-                    and (enemy_dmin is None or enemy_dmin > 1500) and not under_tower:
-                camps = JUNGLE_CAMPS.get(self.side, JUNGLE_CAMPS["radiant"])
-                camp = min(camps, key=lambda c: _dist(hx, hy, c[0], c[1]))
-                if _dist(hx, hy, camp[0], camp[1]) > 500:
-                    lastj = self.lane_state.get("last_jungle_clock")
-                    if lastj is None or clock - lastj >= 6.0:
-                        self.lane_state["last_jungle_clock"] = clock
-                        return actions + [{"kind": "walk", "wx": camp[0], "wy": camp[1], "jungle": True}]
+            fx, fy = FOUNTAIN.get(self.side, FOUNTAIN["radiant"])
+            if not lane_creeps:
+                if hp_frac < 0.50 and (enemy_dmin is None or enemy_dmin > 1200) and _dist(hx, hy, fx, fy) > 400:
+                    lastf = self.lane_state.get("last_fountain_clock")
+                    if lastf is None or clock - lastf >= 8.0:
+                        self.lane_state["last_fountain_clock"] = clock
+                        return actions + [{"kind": "walk", "wx": fx, "wy": fy}]
+                    return actions
+                if hp_frac > 0.50 and (enemy_dmin is None or enemy_dmin > 1500) and not under_tower:
+                    camps = JUNGLE_CAMPS.get(self.side, JUNGLE_CAMPS["radiant"])
+                    camp = min(camps, key=lambda c: _dist(hx, hy, c[0], c[1]))
+                    if _dist(hx, hy, camp[0], camp[1]) > 500:
+                        lastj = self.lane_state.get("last_jungle_clock")
+                        if lastj is None or clock - lastj >= 6.0:
+                            self.lane_state["last_jungle_clock"] = clock
+                            return actions + [{"kind": "walk", "wx": camp[0], "wy": camp[1], "jungle": True}]
+                    return actions
+                if _dist(hx, hy, 0.0, 0.0) > 2500 and _dist(hx, hy, fx, fy) < 3000:
+                    lastw = self.lane_state.get("last_midwalk_clock")
+                    if lastw is None or clock - lastw >= 8.0:
+                        self.lane_state["last_midwalk_clock"] = clock
+                        return actions + [{"kind": "walk", "wx": 0.0, "wy": 0.0}]
+                return actions
         # 0c lane (full mode only: assist leaves the mouse to Franco)
         if self.mode == MODE_FULL:
             hx, hy = (h_x_y(feed) if feed else (None, None))
