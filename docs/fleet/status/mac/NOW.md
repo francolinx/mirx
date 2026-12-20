@@ -1,6 +1,6 @@
-Time: 13:10
-Doing: up key hold 30 ms (was 8 ms) on top of side hold 30 ms + longer down drag. 6 runs: 4da4647d85 6.6 s 206 (3 actions, cleared 2, hit 1, death left x1 landed no); afbf6684d0 7.3 s 257 (2 actions, cleared 2, hit 0); f8f0f100ee 22.1 s 942 NEW BEST (17 actions, cleared 16, hit 1, death left x1 landed no; 64.3/s; under 30 s so no footage yet); 816ff36de3 13.9 s 618 (9 actions, cleared 7, hit 2, death left x1 landed no); 47b1e940c7 5.7 s 192 (4 actions, cleared 3, hit 1, death right x1 landed no); 6e6a34edd4 9.6 s 366 (8 actions, cleared 5, hit 3, death left x1 landed no) -> median 8.45 s (prev 8.3 s). Fps 26.9-28.2, rolls 0/0
-On screen: Subway Surfers after run 6e6a34edd4 (Continue? -> menu)
-Last result: 6-run median 8.45 s (up hold 30 ms) vs 8.3 s (up hold 8 ms): equal within noise; best 22.1 s / 942 (first over 20 s since 21.6 s)
-Stuck: no; next: keep up hold 30 ms; deaths still side swipes "landed no" (left x1 landed no x4, right x1 landed no x1); next idea: check whether the side key taps are being swallowed (release_mouse before the key, or a second tap when the runner's x has not changed after 120 ms)
+Time: 13:20
+Doing: tried releasing the mouse before each side key (release_before_side_key) to see whether held buttons swallow the taps. 6 runs: f1ded451cb 6.3 s 219 (3 actions, cleared 3, hit 0); 7085cea006 10.0 s 379 (4 actions, cleared 4, hit 0); 3b1c66e276 7.3 s 253 (4 actions, cleared 2, hit 2, right x1 landed no); 8ea461fcbe 6.3 s 207 (3 actions, cleared 3, hit 0); 263e05604a 5.9 s 219 (3 actions, cleared 3, hit 0); 496e7a5884 6.3 s 196 (3 actions, cleared 1, hit 2, left x1 landed no) -> median 6.3 s (worse than 8.45 s). Reverted (release_before_side_key false in the playbook)
+On screen: Subway Surfers after run 496e7a5884 (Continue? -> menu)
+Last result: 6-run median 6.3 s with the release-before-side-key change -> reverted. Version table: MLOOP116 (side+up hold 30 ms, down 220 pt/150 ms) 8.45 s best 22.1 s (942); MLOOP114 8.3 s; MLOOP103 8.85 s; MLOOP105 9.2/7.5 s
+Stuck: no; next: next idea on top of MLOOP116 - the side swipes still "landed no" often; try sending the side key twice 80 ms apart (a double tap) for side moves only
 Need: nothing

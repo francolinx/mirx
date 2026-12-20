@@ -32,5 +32,6 @@
   "up_via_key": true,
   "drag_down_steps": 19,
   "side_key_hold_ms": 30,
-  "up_key_hold_ms": 30
+  "up_key_hold_ms": 30,
+  "release_before_side_key": false
 }

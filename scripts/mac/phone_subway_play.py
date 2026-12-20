@@ -139,6 +139,12 @@ def main() -> int:
         as hardware key 123; right/up/down stay as drags (Right key 1/3, Up/Down never moved)."""
         hold = int(pb.get("key_hold_ms", 8))
         side_hold = int(pb.get("side_key_hold_ms", hold))
+        if direction in ("left", "right") and pb.get("release_before_side_key", True):
+            try:
+                backend.release_mouse(pid, w["x"] + W * 0.5, w["y"] + H * 0.5,
+                                      frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
+            except Exception:  # noqa: BLE001
+                pass
         if direction == "left" and pb.get("left_via_key", False):
             t0 = time.perf_counter()
             backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
