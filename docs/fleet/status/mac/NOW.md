@@ -1,6 +1,6 @@
-Time: 10:40
-Doing: M-39 loosened rule (train seen at 1.2 s; side closed only when its ground at y 600..700 is under 30%; among open sides take the longer free run, however short; both closed -> "boxed in" logged with a frame in runs/subway/boxed/). Replay 5/5 PASS (side-case expectations relaxed: first side action RIGHT, RIGHT in window). 6 runs: median alive 8.85 s, median score 325.5, fps 26.6-28.2, unfreezes 0
-On screen: Subway Surfers after run 3b6d04a210 (Continue? -> menu)
-Last result: 6 runs: ecf5638edf 5.7 s 189 (4 actions, cleared 3, hit 1, death left x1 landed no); a9f47c41f9 9.6 s 384 (5 actions, cleared 4, hit 1, low barrier up x1 landed no); 6a0fcbb455 16.2 s 642 (13 actions, cleared 10, hit 3, death left x1 landed yes); e6d35f6984 6.7 s 242 (5 actions, cleared 5, hit 0); 84b1938d7d 9.1 s 329 (7 actions, cleared 6, hit 1, left x1 landed no); 3b6d04a210 8.6 s 322 (3 actions, cleared 3, hit 0, rolls 0/1)
-Stuck: no; version table: MLOOP96 lane geometry follows camera: median 10.1 s, best 21.6 s (819); MLOOP97 M-38 side rules: 6.65 s; MLOOP99 band 380..520: 6.6 s; MLOOP101 lane resync: 6.3 s; MLOOP103 M-39 loosened: 8.85 s, best 16.2 s (642). Next: keep M-39; try the next idea on top (e.g. roll "down" landing 0/4 this set)
+Time: 10:50
+Doing: tried reverting decision+reader to the MLOOP96 version (median 10.1 s): replay FAILS 3/5 (it sends LEFT at -3688/-3690 into the parked train in 4c2a58c0b3/dc01ceeb4e and LEFT at -1661 in 471d2e2dbc), so M-39 stays (replay 5/5 PASS). Tried the Down key on a clean stretch (new --wait-free in phone_subway_keys.py): no clean stretch found within 12 s and the tap landed on the Continue? screen (invalid test, sheet keys_e85720c29e_Down_30.jpg shows the menu)
+On screen: Subway Surfers after the key test (menu)
+Last result: version table unchanged: MLOOP96 10.1 s (fails replay), MLOOP97 6.65 s, MLOOP99 6.6 s, MLOOP101 6.3 s, MLOOP103 (M-39) 8.85 s best 16.2 s (642) replay 5/5
+Stuck: no; next: keep M-39 and try the next idea: make the down roll land (the drag down lands 0/4) - e.g. longer drag for down, or the Down key once a clean test works; run 6 after the change
 Need: nothing

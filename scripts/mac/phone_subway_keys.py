@@ -27,6 +27,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-iphone-mirror", action="store_true")
     ap.add_argument("--specs", default="Left:123:30,Right:124:30,Up:126:30,Down:125:30,Left:123:8")
+    ap.add_argument("--wait-free", action="store_true", help="M-34 B6: wait for a clean stretch (lane 1 open ahead ~400 px, no train) before the tap")
     args = ap.parse_args()
     if not args.allow_iphone_mirror:
         print("refused: pass --allow-iphone-mirror to run this check.")
@@ -154,6 +155,23 @@ def main() -> int:
             print("FAIL: no run for", name, hold)
             continue
         time.sleep(1.0)                            # let the run settle
+        if args.wait_free:
+            sys.path.insert(0, str(ROOT / "scripts" / "mac"))
+            import subway_reader as SR
+            from PIL import Image as _Im
+            t_w = time.time()
+            while time.time() - t_w < 12.0:
+                png_w = cap()
+                try:
+                    im_w = _Im.open(io.BytesIO(png_w)).convert("RGB")
+                    fr = SR.free_run(im_w, 1, 700.0)
+                    lanes_w = SR.read_lanes(im_w)
+                except Exception:  # noqa: BLE001
+                    fr = 0
+                if fr >= 400 and not lanes_w[1] and not lanes_w[0] and not lanes_w[2]:
+                    break
+                time.sleep(0.05)
+            print(f"  clean stretch after {time.time() - t_w:.1f} s (free run {fr} px)", flush=True)
         base_png = cap()
         base = runner_pos(base_png)
         t0 = time.perf_counter()
