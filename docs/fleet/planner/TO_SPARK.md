@@ -2,6 +2,31 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-47 (Sunday 6:47 AM): Franco is going to sleep for about 6 hours. When he wakes he wants ONE video of his deaths, spliced together, with what he could have done better. Deaths only. Build it now. Do not wait for me or for him.
+
+His words at 6:42 AM: "You download the last few matches, goes through all the deaths, just the deaths only, nothing else. The main key performance indicator is just deaths, and analyzing that and what you could have done better. I would prefer you splice the video and set it together for me all nice by the time I wake up. If it needs to download a screen recording tool, do it. There's no need for permission." He is opening Dota on the Spark himself and pasting a go-ahead into your terminal.
+
+**The deliverable** (in `runs/dota/review/`, never committed)
+
+1. `franco_deaths.mp4`. For each of his 10 deaths, in order: a title card (3 s: game n of 10, the clock, the killer, his strength / max hp / mana at the first enemy hero damage); the replay from 60 s before the death to 10 s after, at normal speed, with his hero on screen; then a card (8 s) headed "What you could have done" with the two or three options from your review that the numbers support. A last card with the coach's note. 1280 x 720, 30 fps, H.264.
+2. `death_<match>_<n>.mp4`: the same pieces as separate clips.
+3. `docs/DOTA_FRANCO_DEATHS.md` finished as S-46 says (aligned clocks, table, coach's note). The cards take their text from it, so finish S-46 first; it needs no window.
+
+**How**
+
+1. Replays: the .dem files you already downloaded. Play them in the Dota client he has open (the Watch tab, or the console if it is already enabled). Jump to 60 s before each death (you have the ticks), put the camera on his hero, and play at normal speed to 10 s after the death.
+2. Record with the recorder from S-P9, or ffmpeg. If neither is there, install one without sudo (for example `pip install imageio-ffmpeg` in the venv gives an ffmpeg binary). Record the Dota window only.
+3. Cards: draw them as pictures (Pillow) and join everything with ffmpeg. Check your own work: open three frames from each clip and look at them (his hero visible, the clock right, the text readable) and print each clip's length.
+4. Make ONE clip end to end first (death 1 of 9146476397), look at it, fix it, and only then do the other nine.
+
+**On his account**
+
+- Allowed: the Watch tab, replay download and playback, the replay camera and timeline, the console for replay commands, screen recording, quitting and reopening Dota if it hangs.
+- Not allowed: any match, lobby or Play button; any saved setting or key binding (if the console is not enabled, use the mouse on the replay controls instead of turning it on); chat, friends, party, store, profile; Steam sign-in or Steam Guard.
+- If the permission system blocks a step, do not try another way to do the same thing. Write `Need: Franco approves <the step>` in NOW.md and keep going with everything that needs no window: the written review, the cards, and the join script tested on a public-replay clip you already have. Carry on with the step once he has approved it.
+
+**Report** in NOW.md every 10 minutes: `Death video: clips recorded n/10, cards n/10, joined yes/no, length m:ss, path`. When it is finished, say so on the first line.
+
 ## S-46 (Sunday 6:36 AM): the 1 s rows are a big step. But the stat rows and the combat log are on different clocks, so most "as-is" tables are shifted. Fix that, then add the table and the coach's note. Hands stay off.
 
 1. **The clocks do not agree.** In your own rows the hero is at full health at the moment of death in 6 of the 10 deaths ("+0 s: hp 260/260", "580/580", "400/400", "240/240"), and at 0 hp for 15 to 35 s before it while the combat log has him casting and taking damage. Examples: 9146476397 death 1 has hp 0 from -30 s to -15 s and 260/260 from -10 s; deaths 2 and 3 of that game hit 0 at about -17 s; 9156174496 death 1 never reaches 0 in its window, and its death 2 reaches 0 at about -17 s. So the offset is not one number. Find out why (ticks against the combat log's own time, a pause, the horn used as zero for one stream and not the other), and until you know, align each death by the data: take the stat row where hp falls to 0 nearest the combat-log death as +0 s for the stat columns, and print the offset you applied for each death. Check: after the fix, hp at +0 s is 0 (or the last value above 0) for all 10 deaths, and no row shows casts while hp is 0.
