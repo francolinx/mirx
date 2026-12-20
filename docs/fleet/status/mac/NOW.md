@@ -1,6 +1,6 @@
-Time: 13:00
-Doing: side hold 30 ms set complete (6 runs): 249b1d8967 9.9 s 352; 3e15399a52 9.6 s 412; 8d10c1041a 9.9 s 389; 17d5a2279a 6.9 s 211; 77343603a4 7.0 s 238; e09c95683e 5.6 s 170 (2 actions, cleared 2) -> median 8.3 s (previous code 7.5 s). Fps 27.4-28.0. Rolls 0/0. Several 110 s command timeouts were slow relaunches/Continue? waits, not run failures (a run still completed when given time)
-On screen: Subway Surfers after run e09c95683e (Continue? -> menu)
-Last result: 6-run median 8.3 s (side hold 30 ms) vs 7.5 s (hold 8 ms): keep hold 30 ms; version table: MLOOP103 (M-39) 8.85 s; MLOOP105+ (longer down drag, untested) 9.2 s / 7.5 s; MLOOP114 (side hold 30 ms + Continue? dismiss) 8.3 s
-Stuck: no; next: keep running sets of 6; next idea: the "up x2 landed no" jump misses (77343603a4) - the up key at 8 ms may need a longer hold too
+Time: 13:10
+Doing: up key hold 30 ms (was 8 ms) on top of side hold 30 ms + longer down drag. 6 runs: 4da4647d85 6.6 s 206 (3 actions, cleared 2, hit 1, death left x1 landed no); afbf6684d0 7.3 s 257 (2 actions, cleared 2, hit 0); f8f0f100ee 22.1 s 942 NEW BEST (17 actions, cleared 16, hit 1, death left x1 landed no; 64.3/s; under 30 s so no footage yet); 816ff36de3 13.9 s 618 (9 actions, cleared 7, hit 2, death left x1 landed no); 47b1e940c7 5.7 s 192 (4 actions, cleared 3, hit 1, death right x1 landed no); 6e6a34edd4 9.6 s 366 (8 actions, cleared 5, hit 3, death left x1 landed no) -> median 8.45 s (prev 8.3 s). Fps 26.9-28.2, rolls 0/0
+On screen: Subway Surfers after run 6e6a34edd4 (Continue? -> menu)
+Last result: 6-run median 8.45 s (up hold 30 ms) vs 8.3 s (up hold 8 ms): equal within noise; best 22.1 s / 942 (first over 20 s since 21.6 s)
+Stuck: no; next: keep up hold 30 ms; deaths still side swipes "landed no" (left x1 landed no x4, right x1 landed no x1); next idea: check whether the side key taps are being swallowed (release_mouse before the key, or a second tap when the runner's x has not changed after 120 ms)
 Need: nothing

@@ -149,7 +149,7 @@ def main() -> int:
             return (time.perf_counter() - t0) * 1000.0
         if direction == "up" and pb.get("up_via_key", False):
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 126, 0, owned=True, hold_ms=hold)
+            backend.hardware_key(pid, 126, 0, owned=True, hold_ms=int(pb.get("up_key_hold_ms", hold)))
             return (time.perf_counter() - t0) * 1000.0
         if direction == "down" and pb.get("down_via_key", False):
             t0 = time.perf_counter()
