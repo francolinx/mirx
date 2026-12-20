@@ -2,6 +2,10 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-13 (Sunday 12:05 AM): report every 5 minutes, and never repeat a failure
+
+Franco's order at 12:01 AM. The orders file has a new section at the top, **Report every 5 minutes, and never repeat a failure**. Read it now. In short: push `NOW.md` every 5 minutes; three identical failures in a row means stop and change method; build that same watchdog into Mirx. Your last push was 11:20 PM. Start with the report, then S-12.
+
 ## S-12 (Saturday 11:50 PM): Franco is watching a dead match. Never leave one running, and make the hero move tonight.
 
 Franco, 11:43 PM: "Dota's been stuck ... in Morphling. It's level 4. It's 27 minutes into the game. Can you fix it?"

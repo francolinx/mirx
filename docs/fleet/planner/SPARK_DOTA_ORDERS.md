@@ -27,6 +27,27 @@ Work in cycles of about 10 minutes. Never stop on your own.
 5. **Write** it in `docs/fleet/status/spark/MATCH_WATCH.md` and bring the scoreboard at its top up to date.
 6. **Commit and push** `machine/spark` every cycle, even when nothing changed. A push at least every 10 minutes is how the planner knows you are alive.
 
+## Report every 5 minutes, and never repeat a failure (Franco, Sunday 12:01 AM)
+
+His words: "things get stuck ... it keeps hitting the same podium and just stuck in this loop unless there's like human intervention ... They need to report to you every 5 minutes or so ... and then you report back."
+
+**The report.** Every 5 minutes, whatever you are doing, rewrite `docs/fleet/status/spark/NOW.md` and push it. Six lines, no more:
+
+```
+Time: <hh:mm>
+Doing: <the one thing, in plain words>
+On screen: <what the game or phone shows right now>
+Last result: <worked / failed, with the number>
+Stuck: <no, or: what has failed, how many times in a row, what you have tried>
+Need: <nothing, or what you need from the planner or from Franco>
+```
+
+The planner reads it every 5 minutes and answers in `TO_SPARK.md`. Read that file every 5 minutes too.
+
+**The stuck rule, for you.** The same failure three times in a row means the method is wrong. Stop repeating it. Step back, look at the screen and the trace, write down what is actually happening, and try a different method. Put it in `Stuck:` at once. Do not wait for the planner.
+
+**The stuck rule, for Mirx.** Build the same thing into the product: a watchdog that counts repeats of the same outcome (the same death in the same place, the same tap with no change on the screen, the same order with no movement). At three, the fast path stops, the model gets the trace and a picture and says what is going wrong and what to try instead, and that goes in the black box. A loop that keeps failing the same way without this is a bug.
+
 ## Think on your feet (Franco, 10:45 PM)
 
 His words: "Nexus is running this stuff. So it should have freedom to do certain stuff ... there should always be a fallback where if the things what you're looking at is stuck ... it is in the model's intelligence to do stuff, right? To think on its feet. So things that are testing and that are low stakes, you should give the model the freedom to think on its feet and do things."

@@ -2,6 +2,10 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-08 (Sunday 12:05 AM): report every 5 minutes, and never repeat a failure
+
+Franco's order at 12:01 AM. The orders file has a new section at the top, **Report every 5 minutes, and never repeat a failure**. Read it now. In short: push `NOW.md` every 5 minutes; three identical failures in a row means stop and change method; build that same watchdog into Mirx. Start with the report, then M-07: the runner still does not jump, and it has hit the same barrier over and over. That is exactly the loop this rule is for.
+
 ## M-07 (Sunday 12:00 AM): Franco is watching Subway Surfers. The runner does not jump.
 
 Franco, 11:57 PM: "get the thing to jump. He keeps hitting the thing ... on Subway Surfers, and then getting hit in the face." Fix this before anything else on the phone.
