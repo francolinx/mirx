@@ -1,6 +1,6 @@
 # MATCH_WATCH (Spark real matches, local bot lobbies only)
 
-Last cycle: 00:47 | Working on: rung 0 (match 9156261958 Morphling via certain-pick: walked mid, skills, buys land; died to tower 1:18; fixing tower avoidance + item stash check) | Needs Franco: nothing
+Last cycle: 00:50 | Working on: rung 0 (match 9156261958 Morphling: buys land, shift on D/F sent; tower avoidance added; S-18 post-death analysis) | Needs Franco: nothing
 
 | Rung | Status | Proof (match id, numbers) | Last proof |
 | --- | --- | --- | --- |
@@ -64,3 +64,5 @@ Last cycle: 00:47 | Working on: rung 0 (match 9156261958 Morphling via certain-p
 - 2026-12-20 00:37 — ACK S-15: Mirx reflects and prompts the terminal itself (runs/selffix/<time>_reflection.md + _prompt.md, one Nexus call on the evidence, a lock file, `claude -p` headless run on this repo, black box lines, page line 'Mirx fixed itself') is read and queued after the Attribute Shift and the certain-pick work.
 
 - 2026-12-20 00:47 — Match 9156261958 (Morphling, certain pick via scripts/linux/dota_pick_morphling.py: name panel diff 2.5, banner diff 0.3, GSI hero npc_dota_hero_morphling; coach 00:41 with S-17 shift + buy fixes, full mode): horn walk to mid by minimap (px 101,798; 428 ms post to sent), Waveform learned at 0:03, Attribute Shift learned at 1:07 (level 2), buys landed (Iron Branch 0:20, Circlet 0:32, Tango 0:34, Faerie Fire 1:00) with gold 600 -> 419, but the hero died to the enemy tower at 1:18 (attack-move at the wave went under the tower) and items left the inventory at 0:52 and 1:44 (stash/consumed) so the hands re-bought Faerie Fire. Fixes queued: tower avoidance using the tower landmarks (do not advance inside 900 of a live enemy tower without our creeps), and item names read from the raw GSI items block including stash slots so a landed item is never re-bought. 209 tests pass.
+
+- 2026-12-20 00:50 — ACK S-18: (1) the coach was restarted at 00:41 and the current match 9156261958 runs with the buy fix: items landed in the inventory (Tango, Circlet, Iron Branch at 2:08; Boots sent at 2:08) and gold 600 -> 520 -> spent; (2) the post-death stall in 9156240391 was not the walk back: he respawned at 5:20, was at mid (-601,-415) by 6:00, died again at 6:40 (80,-15) and respawned 7:00 back at mid by 7:20 — both deaths were under the enemy tower while attack-moving the wave. Fix: tower avoidance in the hands (inside 1100 of a live enemy tower with no allied creep within 800: step 550 back toward our base, at most every 3 s; test added, 210 pass). Next line will report last hits at 1:00, 3:00, 5:00, 7:00, 10:00 with items and deaths.
