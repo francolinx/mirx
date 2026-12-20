@@ -1,7 +1,7 @@
-Time: 02:48
-Doing: match 9156419026 at 13:53: hero parked at own camp at hp 260 (no-wave rule stuck at exactly 50% hp) -> fixed (heal at fountain when hp <= 60% and safe; one decision when no wave in reach); coach restarted 02:48
-On screen: match 9156419026 clock 13:53, Morphling lvl 4 at (-3623,-2488) own jungle, hp 260, 1 last hit, 0 denies, 0 kills, dmg 94, shift_sec agi 45 / str 0 / none 0
-Last result: worked: S-29 shift fixed (agi held, dmg 94, no str); failed: last hits 1 at 13:53 (old str-hold lane until 10:37 + no-wave ping-pong 11:30-13:50 + stuck at 50% hp); fixed and coach restarted 02:48
+Time: 02:53
+Doing: match 9156419026 at 16:22: hero sat idle at hp 260 (43-50%) with creeps within 900 because the hurt rule returned early -> fixed (hurt + safe -> walk to the fountain to heal, commit a98f5e1, 219 tests); coach restarted 02:53; leaving this match for a fresh S-29 match (leave+lobby command denied once by the classifier at 02:53, retrying)
+On screen: match 9156419026 clock 16:22, Morphling lvl 4 at (-3008,-2504), hp 260, 1 last hit, 0 denies, 0 kills; shift_sec agi 110 / str 0 / none 0; dmg 94
+Last result: worked: shift fixed (agi held, dmg 94), move rescue worked; failed: lvl 4 with 1 last hit at 16:22 (old str-hold lane, then ping-pong, then hurt-idle — all three fixed now)
 Stuck: no
 Replay study: found 0/5, downloaded 0/5, parsed 0/5, habits written 0, live in hands 0
-Need: DOTA_ACCOUNT_ID in .env (absent at 02:48)
+Need: DOTA_ACCOUNT_ID in .env (absent at 02:53)
