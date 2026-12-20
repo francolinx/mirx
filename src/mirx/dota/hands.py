@@ -279,6 +279,7 @@ class Hands:
         self.lane_state: dict = {}
         self.bought: list[str] = []
         self.landed: set[str] = set()             # items seen in `items` after a buy: never re-bought
+        self.gave_up: set[str] = set()            # parts the rescue could not buy: not retried again
         self.buy_sent_at: dict[str, float] = {}
         self.buy_tries: dict[str, int] = {}
         self.buy_retry_s = 3.0
@@ -371,8 +372,12 @@ class Hands:
         for it in self.bought:
             if it in owned_now:
                 self.landed.add(it)
-        parts = [p for p in self.build_parts if p.get("item") not in self.landed]
-        buy = buy_action(post, parts)
+        parts = [p for p in self.build_parts if p.get("item") not in self.landed
+                 and p.get("item") not in self.gave_up]
+        # the keyboard shop path needs the in-game HUD: before the horn the shop does not open
+        # with Tab (the strategy screen is up and the letters would be hotkeys), so buys wait
+        # until clock >= 0
+        buy = buy_action(post, parts) if clock_now(post) >= 0 else None
         if buy is not None:
             sent = self.buy_sent_at.get(buy["item"])
             if sent is None or _t.time() - sent >= self.buy_retry_s:

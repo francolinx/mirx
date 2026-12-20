@@ -197,3 +197,18 @@ def test_lane_walks_to_mid_when_no_creeps_are_in_reach():
     assert H.lane_actions(_post(), _feed(104, hx=5000, hy=-4000, creeps=[]), "radiant", st) == []
     assert H.lane_actions(_post(), _feed(109, hx=5000, hy=-4000, creeps=[]), "radiant", st) == [
         {"kind": "walk", "wx": 0.0, "wy": 0.0}]
+
+
+def test_no_buys_before_the_horn_and_a_given_up_part_is_not_retried(monkeypatch):
+    import time as _t
+    clock = [1000.0]
+    monkeypatch.setattr(_t, "time", lambda: clock[0])
+    parts = [{"item": "item_branches", "name": "Iron Branch", "cost": 55}]
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=BIND, skill_order=[], build_parts=parts)
+    pre = _post(gold=600)
+    pre["map"] = {"clock_time": -20}
+    assert h.step(pre, None) == []                          # pre-game: nothing typed
+    assert [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]
+    h.gave_up.add("item_branches")
+    clock[0] += 10
+    assert not [a for a in h.step(_post(gold=600), None) if a["kind"] == "buy"]

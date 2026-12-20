@@ -647,8 +647,13 @@ class LiveMatch:
         if now < self._rescue_after:
             return
         if self._rescue_tries.get(sig, 0) >= 2:
+            if stuck.get("kind") == "buy" and stuck.get("item"):
+                self.hands.gave_up.add(stuck["item"])
+            elif stuck.get("kind") == "skill" and stuck.get("ability"):
+                self.hands.skill_failed[stuck["ability"]] = 99
             if self.box is not None:
-                self.box.line("gate", action="rescue", verdict="refuse", rule="two rescues failed; hands paused")
+                self.box.line("gate", action="rescue", verdict="refuse",
+                              rule=f"two rescues failed for {sig}; giving it up, hands move on")
             self.hands.clear_stuck()
             return
         self._rescue_tries[sig] = self._rescue_tries.get(sig, 0) + 1
@@ -844,6 +849,12 @@ class LiveMatch:
         self.hands.clear_stuck()
         self.hands.walked_to_mid = False
         self.hands.lane_state = {}
+        self._hands_actions = []
+        self._hands_pending = []
+        self._repeat = {"sig": None, "n": 0, "pos": None}
+        self._repeat_pause_until = 0.0
+        self._rescue_tries = {}
+        self._rescue_after = 0.0
         self._last_hero_xy = None
         self._still_since = None
         self.watchdog = None
