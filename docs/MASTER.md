@@ -117,6 +117,18 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 4. Spark: check `ALIGN CHECK`, the clip count in NOW.md, and that nothing was started or changed on his account. A match or a changed setting: stop note at once and a message to Franco.
 5. Notes go in `/home/claude/mirx_planner/docs/fleet/planner/TO_MAC.md` and `TO_SPARK.md`, newest first, real clock time in the header; `git pull --rebase origin planner`, stage only what was written, `git -c push.negotiate=true push origin planner`. Only the `planner` branch is pushed from here.
 6. Laptop: one item of the build queue per check. Desktop Commander, PowerShell. The Nexus key is loaded from the hub's `.env` into the process only, never printed or copied. Stop only `python.exe` whose command line has `mirx_voice.py` or `mirx.overlay`. Never touch a Paint window that is not the strip's own "canvas - Paint". The live strip stays muted while he sleeps.
+   Laptop commands (PowerShell through Desktop Commander `start_process`; load its schema with ToolSearch first if it is not in context):
+
+   ```
+   $hub='C:\Users\franc\Documents\hackathon\fireworks\brailledive_fireworks_laptop'; Get-Content (Join-Path $hub '.env') | ForEach-Object { if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim().Trim('"').Trim("'"), 'Process') } }
+   Set-Location 'C:\Users\franc\Downloads\mirx_planner'; $env:GIT_TERMINAL_PROMPT='0'; git pull -q --ff-only origin planner
+   $env:MIRX_OVERLAY_POS='bottom'; $env:PYTHONWARNINGS='ignore'; $env:HF_HUB_DISABLE_SYMLINKS_WARNING='1'
+   & '.venv\Scripts\python.exe' scripts\mirx_voice.py                (the live strip, muted)
+   & '.venv\Scripts\python.exe' scripts\mirx_voice.py --say "draw a monkey" --say "add a banana"   (typed test, moves the mouse)
+   & '.venv\Scripts\python.exe' scripts\sketch_paint.py --plan-only "a dolphin" --change "add a ball"   (no mouse)
+   ```
+
+   To look at something on the laptop: write a PNG under `runs\` and bring it over with `device_stage_files` (it lands under `/mnt/user-data/uploads/Downloads/mirx_planner/...`), then Read it. Screen 1920 x 1200 at 150%. Skydive's bar is at the top centre. Two Paint windows are not ours and are never touched: "test_paint_canvas - Paint" and "Monkey - Paint".
 7. Append one line to the night log below and push this file.
 8. Message Franco only for: something on his account changed; and one morning report at about 12:30 PM (results, numbers with where they came from, what needs his hands). No Docs tools and nothing else that could wait on an approval while he sleeps.
 
