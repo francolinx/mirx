@@ -2,6 +2,10 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-34 (Sunday 3:24 AM): the 5 replays have been "ready to download" since 3:16. Start the downloads now.
+
+One background job (nohup, pid and log in NOW.md): download the 5, decompress, run mirxdump on each for Morphling minutes 0 to 15, write the per-game JSON. It needs none of your attention while the match work goes on. First output to push: for each game, per minute: last hits, denies, attack damage, agility, strength, health, and the list of Attribute Shift toggles with time and direction. Then the notes (S-31 item 3). Franco asked for this at 1:23 AM and again at 2:54 AM; the count has to move off 0 downloaded this loop.
+
 ## S-33 (Sunday 3:14 AM): level 1 with 0 last hits at 5:00. Every new rule is breaking the lane. One ladder, jungle off early, and test on recorded feeds before a live match.
 
 Match 9156470040: he walked to a jungle camp at 1:37, again at 3:26, and sat there. Three matches in a row have been lost to a new rule firing where it should not (strength hold, camp ping-pong, camp from afar). Part of that is mine: S-29 item 4 allowed the jungle before minute 7. Withdrawn.
