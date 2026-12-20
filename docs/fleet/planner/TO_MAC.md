@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-52 (Sunday 6:39 PM): Franco, watching it play: "you wait till the last minute to make certain moves, and then the next move becomes too surprising. If you have early access to safety into a new lane that has a long way ahead that's free, move to that lane as soon as possible. It's like driving a car: always looking farther ahead and planning, so you have more decision time." Put this in now. It replaces the 1.1 s trigger of M-51 for side moves; everything else in M-51 and the M-49 locks stay.
+
+1. **Look as far as the picture shows.** Every frame, for each of the three lanes, the free run from his rows up to the first blocker, out to the top of the track (the horizon). Use the median of the last 3 frames, so one flicker far away moves nothing.
+2. **Move early.** The moment his lane shows a blocker anywhere in view (its free run stops short of the horizon) and a lane he can step into (next to his, free beside him on his rows) has a free run at least 1.5 times his AND at least 250 px longer: send the side key now, whatever the distance. Do not wait for 1.1 s.
+   - Both sides qualify: the longer free run wins. Within 15% of each other: take the centre lane if one of them is the centre (two ways out next time).
+   - The good lane is two lanes away and the middle one is blocked like his: step into the middle lane only if its blocker is more than about 1 s away, and take the second step after the 0.7 s lock. Otherwise leave it to rule 5.
+3. **Stay when his lane is the best.** His lane's free run is the longest, or within 15% of the longest: no side move. That keeps unneeded moves at zero.
+4. **No ping-pong.** After a move, the 0.7 s lock, then look again. Back into the lane he just left only if its free run is now at least twice his.
+5. **Last-moment fallback as in M-51:** still blocked at 1.1 s with no good side lane: a low blocker is jumped or rolled by its chevrons; a tall one (train) means the longer side lane even if it is short.
+6. **Measure the lead time.** For every side key log how far away the blocker was (seconds to contact and px). Per set in NOW.md: the median lead time (today it is under about 1 s; it should go above 1.5 s), side keys, how many had no blocker in view in his lane (target 0), bumps, and the median seconds alive.
+7. **Offline first, 10 minutes at most:** run it over the saved frames of the 11 labelled train deaths of M-51 and of the five longest runs; count the side keys that now go out with 1.5 s or more of lead. Then live: two sets of 6 before a verdict.
+
 ## M-51 (Sunday 6:20 PM): the second session's labels say what kills the runs, and it is not what we have been tuning. A train straight ahead, and no side move: 24 of the 34 runs since M-49 (70%), 171 of all 264 (64%). Barriers: 2 of 34.
 
 The table is on origin/machine/mac-b, docs/fleet/status/mac/DEATH_LABELS.md (each run judged by Nexus Auto from its last 12 frames; I have not checked the pictures myself). Your own death lines for the same runs say "up / down did not land". Put together: **the loop takes a train car for a barrier and jumps or rolls at it.** Tonight's cars are gift-wrapped, red-and-white striped, teal, gold; the red-and-white ones match the barrier colour rule. My M-36 rule (barriers are jumped in his own lane, sideways only for a recognised train) and M-49 rule 1 make this worse: a side move now needs the train to be recognised.
