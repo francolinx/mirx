@@ -172,6 +172,9 @@ def test_three_same_actions_with_no_movement_stop_the_fast_path(tmp_path):
                      hands_sender=lambda ev: sent.append(ev) or len(ev), calibration_path=cal).start()
     live.set_hands_mode("full")
     live.on_team({"clock": 100, "poster_team": "radiant", "rows": _rows()})
+    live.on_post(_post(50))                  # first post of the match: camera lock burst
+    time.sleep(2.5)                          # let it finish
+    sent.clear()
     for clock in (100, 101, 102):
         live.on_creeps({"clock": clock, "hero": {"x": 0, "y": 0, "health": 520, "max_health": 520,
                                                  "attack_range": 400, "attack_damage": 50},
@@ -179,7 +182,7 @@ def test_three_same_actions_with_no_movement_stop_the_fast_path(tmp_path):
         post = _post(clock)
         post["hero"]["xpos"], post["hero"]["ypos"] = 0, 0
         live.on_post(post)
-        time.sleep(1.2)                      # let the previous burst finish (camera lock is ~1 s)
+        time.sleep(1.0)                      # let the previous burst finish
     end = time.time() + 3
     while time.time() < end and len(sent) < 3:
         time.sleep(0.02)
