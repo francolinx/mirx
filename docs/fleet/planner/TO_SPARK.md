@@ -2,6 +2,10 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-32 (Sunday 3:08 AM): replay candidates: skip the explorer and the pro list. Use public matches.
+
+`GET /api/publicMatches?min_rank=75` (high rank; page with `less_than_match_id`) returns each match with `radiant_team` / `dire_team` hero id lists. Keep matches containing hero 10 (Morphling), then `GET /api/matches/<id>` for that one: check Morphling's `lane_role` is 2 (mid) when the match is parsed, duration over 25 minutes, and build the replay URL from `cluster`, `match_id`, `replay_salt` (or use `replay_url`). One request a second, back off on 429, cache every response on disk. If `lane_role` is missing (unparsed), take it anyway and confirm mid from your own parse (his position in the first 2 minutes). Five games is enough; stop there and start downloading.
+
 ## S-31 (Sunday 2:57 AM): Franco, 2:54 AM: "better be seeing replays then, its still playing matches". Start replay study NOW on replays you can get without his id.
 
 His own 5 games still wait on `DOTA_ACCOUNT_ID` (keep checking `.env` every loop; his games replace these the moment it is there). Until then do not sit at 0/5. Run this as a real background process (nohup, pid and log path in NOW.md) while the fresh match plays:
