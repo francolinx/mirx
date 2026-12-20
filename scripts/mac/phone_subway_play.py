@@ -598,12 +598,15 @@ def main() -> int:
         score_since = time.time()
         last_ocr = 0.0
         frames_n = 0
+        first60_end = None
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
             png = cap()
             if png is None:
                 break
             frames_n += 1
+            if frames_n == 60 and first60_end is None:
+                first60_end = t_frame
             if prev_png is not None and frame_distance(grey_grid(prev_png, 32), grey_grid(png, 32)) < 0.002:
                 frozen_since = frozen_since or t_frame
             else:
@@ -759,18 +762,20 @@ def main() -> int:
         rate = (score_total / alive_s) if alive_s > 0.05 else 0.0
         clean = rate >= 8.0
         fps = frames_n / max(0.01, total)
+        fps_first = (60.0 / max(0.01, (first60_end - t_start))) if first60_end else fps
+        fps_after = ((frames_n - 60) / max(0.01, (time.time() - first60_end))) if first60_end and frames_n > 60 else fps
         bb.write("result", ok=True,
                  reason=f"score {end_score} (total {score_total}, best {best_score}, resets {resets}) in {total:.1f} s "
-                        f"({alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps), {acts} actions, "
+                        f"({alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps: {fps_first:.1f} first 60, {fps_after:.1f} after), {acts} actions, "
                         f"tries {tries_log}, cleared {cleared}, hit {hit}, rolls {rolls_worked}/{rolls_sent}, "
                         f"unfreezes {unfreezes}, end {end_reason}",
                  total_ms=int(total * 1000), score=end_score, seconds=round(total, 1),
                  alive_s=round(alive_s, 1), score_per_s=round(rate, 1), clean=clean, acts=acts,
-                 fps=round(fps, 1), tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
+                 fps=round(fps, 1), fps_first60=round(fps_first, 1), fps_after=round(fps_after, 1), tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
                  unfreezes=unfreezes, obstacles=obstacles, end_reason=end_reason)
         bb.finish(True, f"score {end_score}")
         print(f"run {run_no}: score {end_score}, total {score_total}, best {best_score}, resets {resets}, "
-              f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps"
+              f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s, {fps:.1f} fps ({fps_first:.1f} first 60, {fps_after:.1f} after)"
               f"{'' if clean else ' NOT CLEAN'}, {acts} actions, cleared {cleared}, hit {hit}, "
               f"rolls {rolls_worked}/{rolls_sent}, unfreezes {unfreezes}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
         print("  obstacles: " + ", ".join(

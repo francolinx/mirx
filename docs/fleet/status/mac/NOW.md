@@ -1,6 +1,6 @@
-Time: 04:30
-Doing: M-24 Step 1 done (80 ms drag 130 pt, double flick off, OCR on a 1 s clock, nearest-first lanes, before_pos reused, fps in result); running 6 single game runs
-On screen: Subway Surfers after run ecb8a6af42 (menu)
-Last result: 9c7db886c4: single game run, score 227, 24.8 s alive, 9.1/s, 4.9 fps, cleared 2, hit 4, tries [1,2,1,1,1,1,2], game over; ecb8a6af42: 3 game runs, best 370, total 512, 42.8 s alive, 12.0/s, 6.0 fps, cleared 11, rolls 1/1, tries mostly 1-2
-Stuck: no; fps 4.9-6.0 (F3: PNG decodes per frame) and nearest-first jump at y 621/585 lands on the barrier (F5 trigger oy <= early+120 always true); next: runs 3-6, then M-24 Step 2 (numpy raw capture, OCR worker thread, 25 fps target)
+Time: 04:37
+Doing: M-26 frame check done: right swipe DOES move the runner (left lane x=138 -> centre x=220 at +310 ms, frames 042731_r1_01_-036ms.png / 042731_r1_05_+310ms.png); the detector jumped to a yellow coin (red cross at x=336) -> false misses. Next: 6 single game runs with fps split
+On screen: Subway Surfers after the right-swipe probe (menu/run)
+Last result: M-26: cause is the detector (runner_pos picks the lowest bright-yellow blob, which can be a coin), not the swipe; M-24 Step 1 runs so far: 9c7db886c4 single run 227 (24.8 s alive, 4.9 fps), ecb8a6af42 best 370 (42.8 s alive, 6.0 fps)
+Stuck: no; next: fix runner_pos to track the blob nearest the last known x / ignore coins, then 6 single game runs with fps (first 60 / after) per game run
 Need: nothing

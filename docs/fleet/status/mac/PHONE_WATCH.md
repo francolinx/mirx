@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 04:31 | Working on: M-24 root causes Step 1 + 6 single game runs | Needs Franco: nothing
+Last cycle: 04:38 | Working on: M-26 detector fix + M-24 Step 1 runs | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -103,3 +103,4 @@ Last cycle: 04:31 | Working on: M-24 root causes Step 1 + 6 single game runs | N
 - 04:08 M-21 A: 220 ms / 120 pt / hold 20 -> 11 ok of 17 printed before timeout (hold 20 does not improve on hold 0 14/20). 150 ms/220 pt timed out again. Experiment now prints per-swipe progress.
 - 04:20 ACK M-23: lane-aware direction (read runner x before each swipe, never into the wall), recount 150 ms/120 pt/700 ms: 11 ok of 18 printed; left 8/8 ok (69-81 ms), right 3/10 ok (misses mostly right swipes from the left lane, start x = runner x). Next: miss diagnostics, spacing 350/1000, then B (continuous scroll phases + keys).
 - 04:28 ACK M-24: dropped the swipe experiment. Step 1 done in `phone_subway_play.py` + playbook: drag_steps 10, drag_step_ms 8, drag_hold_ms 0, points 130, double_flick_directions [], resend_frame_window_ms 320, jump_cooldown_ms 250; OCR on a 1 s clock (t_frame - last_ocr >= 1.0); swipe_until_landed reuses this frame's runner pos for try 1; read_lanes sorts nearest first (y descending); fps counted and printed; GAME_BENCH Input column prints the real setting. Runs: 9c7db886c4 single game run score 227, 24.8 s alive, 9.1/s, 4.9 fps, cleared 2, hit 4, tries [1,2,1,1,1,1,2]; ecb8a6af42 best 370, 3 game runs, 42.8 s alive, 12.0/s, 6.0 fps, cleared 11, rolls 1/1, tries mostly 1-2.
+- 04:36 ACK M-25: fps split added (first 60 frames / after) in the play loop result. ACK M-26: built `scripts/mac/phone_subway_right_probe.py`, recorded a right swipe from the left lane with frames from -100 to +500 ms and the runner_pos blob drawn (runs/subway/right_probe/042731_r1_*.png). By eye: the runner moved from the left lane (x=138) to the centre lane (x=220) by +310 ms -> right swipes work; the detector's cross jumped to a yellow coin at x=336 (frame 042731_r1_05_+310ms.png) -> the 'miss right' counts were detector false misses. Next: fix runner_pos (track the blob nearest the last known x, ignore coins) then 6 single game runs.
