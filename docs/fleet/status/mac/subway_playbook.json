@@ -26,5 +26,7 @@
   "side_lane_dark_max": 0.15,
   "double_flick_directions": [],
   "trigger_mode": "early",
-  "left_via_key": false
+  "left_via_key": true,
+  "right_via_key": true,
+  "key_hold_ms": 8
 }

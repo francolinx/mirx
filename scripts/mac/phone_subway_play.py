@@ -136,9 +136,14 @@ def main() -> int:
         """Short fast flick from the runner's spot (0.80 H, centre x). Returns send ms.
         M-31 B: the Left arrow key moves the runner (3/3 runs, ~120-130 ms), so "left" is sent
         as hardware key 123; right/up/down stay as drags (Right key 1/3, Up/Down never moved)."""
-        if direction == "left" and pb.get("left_via_key", True):
+        hold = int(pb.get("key_hold_ms", 8))
+        if direction == "left" and pb.get("left_via_key", False):
             t0 = time.perf_counter()
-            backend.hardware_key(pid, 123, 0, owned=True)
+            backend.hardware_key(pid, 123, 0, owned=True, hold_ms=hold)
+            return (time.perf_counter() - t0) * 1000.0
+        if direction == "right" and pb.get("right_via_key", False):
+            t0 = time.perf_counter()
+            backend.hardware_key(pid, 124, 0, owned=True, hold_ms=hold)
             return (time.perf_counter() - t0) * 1000.0
         y0 = H * float(pb.get("drag_start_y_fraction", 0.80))
         x0 = W * 0.5
@@ -959,9 +964,10 @@ def main() -> int:
                 train_due = blocked_ahead and (ttc is None or ttc <= 0.8)
                 # M-33 rule 5: nothing is sent in the first 2.0 s of a run
                 too_early = (t_frame - t_start) < 2.0
+                feet_y = (last_pos[1] if last_pos is not None else 740.0) + 60.0
                 if train_due and not too_early:
                     for side, sl in (("left", lane - 1), ("right", lane + 1)):
-                        if 0 <= sl <= 2 and SR.classify_lane(im, sl, W, y0=660, y1=820)[0] == "clear":
+                        if 0 <= sl <= 2 and SR.lane_free_beside(im, sl, feet_y, W):
                             if better is None or scores[sl][0] > scores[better[1]][0]:
                                 better = (side, sl)
                 if better is not None:

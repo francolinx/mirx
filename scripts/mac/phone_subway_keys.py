@@ -26,6 +26,7 @@ FIGURES = ROOT / "docs" / "fleet" / "status" / "mac" / "figures"
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-iphone-mirror", action="store_true")
+    ap.add_argument("--specs", default="Left:123:30,Right:124:30,Up:126:30,Down:125:30,Left:123:8")
     args = ap.parse_args()
     if not args.allow_iphone_mirror:
         print("refused: pass --allow-iphone-mirror to run this check.")
@@ -143,7 +144,10 @@ def main() -> int:
                 time.sleep(0.4)
         return False
 
-    specs = [("Left", 123, 30), ("Right", 124, 30), ("Up", 126, 30), ("Down", 125, 30), ("Left", 123, 8)]
+    specs = []
+    for part in args.specs.split(","):
+        nm, cd, hd = part.split(":")
+        specs.append((nm, int(cd), int(hd)))
     results = []
     for name, code, hold in specs:
         if not start_run():
@@ -193,7 +197,7 @@ def main() -> int:
             sheet = Image.new("RGB", (cw * per, ch * rows), (20, 20, 20))
             for i, cim in enumerate(cells):
                 sheet.paste(cim, ((i % per) * cw, (i // per) * ch))
-            out = FIGURES / f"keys_{bb.run_id}.jpg"
+            out = FIGURES / f"keys_{bb.run_id}_{name}_{hold}.jpg"
             for q in (70, 60, 50, 40):
                 sheet.save(out, "JPEG", quality=q)
                 if out.stat().st_size <= 350_000:

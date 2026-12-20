@@ -139,3 +139,42 @@ def runner_pos(im, W=425.0, H=936.0, last_x=None):
     else:
         cands.sort(key=lambda c: -c[1])
     return cands[0]
+
+
+def is_ground(r, g, b):
+    """M-34 C: ground is lavender (hue 215-275 deg, sat 0.18-0.55, value >= 0.60) or plank brown
+    (hue 10-40 deg, sat 0.35-0.85, value 0.30-0.75)."""
+    import colorsys
+    h, sat, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    hd = h * 360.0
+    if 215.0 <= hd <= 275.0 and 0.18 <= sat <= 0.55 and v >= 0.60:
+        return True
+    if 10.0 <= hd <= 40.0 and 0.35 <= sat <= 0.85 and 0.30 <= v <= 0.75:
+        return True
+    return False
+
+
+def ground_fraction(im, lane, y0, y1, W=425.0):
+    """Fraction of ground-coloured pixels in the lane box y0..y1 (M-34 C: open track 51-91%,
+    a train or side structure 4-15%)."""
+    px = im.load()
+    n = g = 0
+    for y in range(int(y0), int(y1), 4):
+        x0, x1 = lane_bounds(lane, y, W)
+        if x1 - x0 < 4:
+            continue
+        for x in range(x0, x1, 3):
+            r, g2, b = px[x, y]
+            n += 1
+            if is_ground(r, g2, b):
+                g += 1
+    return g / max(1, n)
+
+
+def lane_free_beside(im, lane, feet_y, W=425.0):
+    """M-34 C: the target lane box beside him (his feet to ~150 px up that lane) >= 45% ground."""
+    return ground_fraction(im, lane, max(0.0, feet_y - 150.0), min(936.0, feet_y + 10.0), W) >= 0.45
+
+
+def lane_free_ahead(im, lane, W=425.0, y0=420, y1=625):
+    return ground_fraction(im, lane, y0, y1, W) >= 0.45
