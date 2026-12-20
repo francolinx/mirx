@@ -28,7 +28,7 @@ from mirx.env import load_dotenv  # noqa: E402
 
 MANIFEST_DEFAULT = ROOT / "runs" / "dota_install_manifest.json"
 BACKUP_DIR_DEFAULT = ROOT / "runs" / "dota_install_backup"
-LUA_FILES = ("strategy_bridge.lua", "team_desires.lua")
+LUA_FILES = ("strategy_bridge.lua", "team_desires.lua", "hero_selection.lua")
 STRONGER_FILES = ("mode_mirx_roam.lua", "mode_mirx_push.lua")
 
 
@@ -92,6 +92,7 @@ def check_text(info: dict, manifest: Path = MANIFEST_DEFAULT) -> str:
         f"Bot scripts folder: {bots} -> {'present' if bots.is_dir() else 'not created yet'}",
         f"  strategy_bridge.lua -> {'present' if (bots / 'strategy_bridge.lua').is_file() else 'not there yet'}",
         f"  team_desires.lua    -> {'present' if (bots / 'team_desires.lua').is_file() else 'not there yet'}",
+        f"  hero_selection.lua  -> {'present' if (bots / 'hero_selection.lua').is_file() else 'not there yet'}",
         f"GSI config file:    {cfg} -> {'present' if cfg.is_file() else 'not there yet'}",
         f"Tokens: GSI_TOKEN {'set in .env' if os.environ.get('GSI_TOKEN') else 'default mirx-gsi'}; "
         f"BOT_TOKEN {'set in .env' if os.environ.get('BOT_TOKEN') else 'default mirx-bot'} (values never printed)",
@@ -99,7 +100,8 @@ def check_text(info: dict, manifest: Path = MANIFEST_DEFAULT) -> str:
         "",
         "--apply would:",
         f"  1. copy {bots_example}/* into {bots}/ (skipping files already there)",
-        f"  2. write strategy_bridge.lua (with BOT_TOKEN) and team_desires.lua into {bots}/",
+        f"  2. write strategy_bridge.lua (with BOT_TOKEN), team_desires.lua and hero_selection.lua "
+        f"(never picks a hero for a human slot) into {bots}/",
         f"  3. write the GSI config (with GSI_TOKEN) to {cfg}",
         "  4. (optional, off by default) --stronger-desires adds mode_mirx_roam.lua and mode_mirx_push.lua",
         "Then run .venv/bin/python scripts/linux/dota_start.py and open http://127.0.0.1:8780/",
@@ -174,6 +176,9 @@ def apply(info: dict, manifest_path: Path = MANIFEST_DEFAULT,
                                   patch_bridge_token(bridge_src, bot_token), manifest, backup_dir))
     out.append(_write_with_backup(bots / "team_desires.lua",
                                   (src_lua / "team_desires.lua").read_text(encoding="utf-8"),
+                                  manifest, backup_dir))
+    out.append(_write_with_backup(bots / "hero_selection.lua",
+                                  (src_lua / "hero_selection.lua").read_text(encoding="utf-8"),
                                   manifest, backup_dir))
     if stronger_desires:
         for name in STRONGER_FILES:

@@ -22,6 +22,7 @@ def fake_dota(tmp_path, with_bots_example=True):
         ex = dota / "scripts" / "vscripts" / "bots_example"
         (ex / "nested").mkdir(parents=True)
         (ex / "team_desires.lua").write_text("-- valve example desires\n", encoding="utf-8")
+        (ex / "hero_selection.lua").write_text("-- valve example selection\n", encoding="utf-8")
         (ex / "mode_defend_ally_generic.lua").write_text("-- valve example mode\n", encoding="utf-8")
         (ex / "nested" / "helper.lua").write_text("-- nested helper\n", encoding="utf-8")
     return dota
@@ -58,6 +59,11 @@ def test_apply_writes_everything_and_undo_removes_it(tmp_path, monkeypatch):
     bridge = (bots / "strategy_bridge.lua").read_text(encoding="utf-8")
     assert 'local BRIDGE_TOKEN = "bot-secret-value-456"' in bridge
     assert "CreateRemoteHTTPRequest" in bridge and "io.open" not in bridge
+    # Mirx hero_selection replaces Valve's example: picks only for bot slots (IsPlayerBot)
+    hero_sel = (bots / "hero_selection.lua").read_text(encoding="utf-8")
+    assert hero_sel == (ROOT / "src" / "mirx" / "dota" / "hero_selection.lua").read_text(encoding="utf-8")
+    assert "IsPlayerBot" in hero_sel and "SelectHero" in hero_sel
+    assert hero_sel != "-- valve example selection\n"
     cfg = dota / "cfg" / "gamestate_integration" / "gamestate_integration_mirx.cfg"
     cfg_text = cfg.read_text(encoding="utf-8")
     assert "http://127.0.0.1:8780/gsi?token=gsi-secret-value-123" in cfg_text
@@ -100,6 +106,7 @@ def test_apply_and_undo_keep_a_preexisting_bots_folder_and_restore_overwritten_f
     assert (bots / "my_custom_bot.lua").read_text() == "-- mine\n"
     assert (bots / "strategy_bridge.lua").read_text() == "-- old bridge\n"
     assert not (bots / "team_desires.lua").exists()
+    assert not (bots / "hero_selection.lua").exists()
     assert not (bots / "mode_defend_ally_generic.lua").exists()
     assert cfg.read_text() == '"old config"\n'
 

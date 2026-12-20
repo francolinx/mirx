@@ -58,7 +58,7 @@ local function safe(fn, default)
 end
 
 local function console(line)
-    local p = rawget(_G, "print")
+    local p = safe(function() return rawget(_G, "print") end, nil)
     if type(p) == "function" then pcall(p, line) end
 end
 
@@ -115,10 +115,10 @@ end
 -- Compact state from real Valve bot API names only. Missing getters fall back to 0.
 local function build_state()
     local bot = safe(function() return GetBot() end, nil)
-    local radiant = rawget(_G, "TEAM_RADIANT") or 2
-    local dire = rawget(_G, "TEAM_DIRE") or 3
+    local radiant = safe(function() return rawget(_G, "TEAM_RADIANT") end, nil) or 2
+    local dire = safe(function() return rawget(_G, "TEAM_DIRE") end, nil) or 3
     local my_team = safe(function() return bot and bot:GetTeam() or GetTeam() end, radiant)
-    local mid = rawget(_G, "LANE_MID") or 1
+    local mid = safe(function() return rawget(_G, "LANE_MID") end, nil) or 1
     return {
         clock = math.floor(game_now()),
         team = (my_team == dire) and "dire" or "radiant",
@@ -210,13 +210,13 @@ end
 -- CreateHTTPRequest(":8780") (localhost only, colon + port).
 local function make_request(url)
     local req = nil
-    local remote = rawget(_G, "CreateRemoteHTTPRequest")
+    local remote = safe(function() return rawget(_G, "CreateRemoteHTTPRequest") end, nil)
     if type(remote) == "function" then
         local ok, r = pcall(remote, url)
         if ok and r ~= nil then req = r end
     end
     if req == nil then
-        local local_req = rawget(_G, "CreateHTTPRequest")
+        local local_req = safe(function() return rawget(_G, "CreateHTTPRequest") end, nil)
         if type(local_req) == "function" then
             local ok, r = pcall(local_req, BRIDGE_HOST)
             if ok and r ~= nil then req = r end
@@ -334,8 +334,8 @@ local function last_seen_entry(pid, now, mem)
 end
 
 local function build_team_rows(now)
-    local radiant = rawget(_G, "TEAM_RADIANT") or 2
-    local dire = rawget(_G, "TEAM_DIRE") or 3
+    local radiant = safe(function() return rawget(_G, "TEAM_RADIANT") end, nil) or 2
+    local dire = safe(function() return rawget(_G, "TEAM_DIRE") end, nil) or 3
     local bot = safe(function() return GetBot() end, nil)
     local my_team_id = safe(function() return bot and bot:GetTeam() or GetTeam() end, radiant)
     local my_id = safe(function() return bot and bot:GetPlayerID() end, nil)
@@ -343,8 +343,8 @@ local function build_team_rows(now)
 
     -- Visible enemy heroes: the one GetUnitList call (at most once a second).
     local visible_enemies = {}
-    local list_const = rawget(_G, "UNIT_LIST_ENEMY_HEROES")
-    local get_list = rawget(_G, "GetUnitList")
+    local list_const = safe(function() return rawget(_G, "UNIT_LIST_ENEMY_HEROES") end, nil)
+    local get_list = safe(function() return rawget(_G, "GetUnitList") end, nil)
     if list_const ~= nil and type(get_list) == "function" then
         local list = safe(function() return get_list(list_const) end, nil)
         if type(list) == "table" then
@@ -472,9 +472,30 @@ local function send_team(now)
     return ok
 end
 
--- Call from the bot's think/desire functions (team_desires.lua calls it). Never blocks.
-function M.Think()
-    local now = game_now()
+-- Rate-limited error line: one [Mirx] console line per error (at most one every 10 s of game
+-- clock); a later success prints one line so the console shows the feed is healthy again.
+local last_error = nil
+local last_error_at = -1000
+local ERROR_INTERVAL = 10.0
+
+local function report_error(label, err, now)
+    local msg = tostring(err)
+    if last_error ~= msg or now - last_error_at >= ERROR_INTERVAL then
+        console("[Mirx] " .. label .. " error: " .. msg)
+    end
+    last_error = msg
+    last_error_at = now
+end
+
+local function report_ok(now)
+    if last_error ~= nil then
+        console("[Mirx] team feed ok again")
+        last_error = nil
+    end
+end
+
+-- The intent stream step: one request every INTERVAL s of game clock, one in flight, 3 s timeout.
+local function intent_step(now)
     if in_flight and now - sent_at >= TIMEOUT then
         in_flight = false
         req_id = req_id + 1                      -- ignore the late callback
@@ -487,20 +508,41 @@ function M.Think()
             sent_at = now
         end
     end
-    -- S-P2 team feed: its own request, once a second of game clock, one in flight, 3 s timeout.
-    if team_feed_enabled then
-        if team_in_flight and now - team_sent_at >= TIMEOUT then
-            team_in_flight = false
-            team_req_id = team_req_id + 1
-            console("[Mirx] team feed timed out, resending")
+end
+
+-- S-P2 team feed step: its own request, once a second of game clock, one in flight, 3 s timeout.
+local function team_feed_step(now)
+    if not team_feed_enabled then return end
+    if team_in_flight and now - team_sent_at >= TIMEOUT then
+        team_in_flight = false
+        team_req_id = team_req_id + 1
+        console("[Mirx] team feed timed out, resending")
+    end
+    if not team_in_flight and now - last_team_call >= TEAM_INTERVAL then
+        last_team_call = now
+        if send_team(now) then
+            team_in_flight = true
+            team_sent_at = now
         end
-        if not team_in_flight and now - last_team_call >= TEAM_INTERVAL then
-            last_team_call = now
-            if send_team(now) then
-                team_in_flight = true
-                team_sent_at = now
-            end
-        end
+    end
+end
+
+-- Call from the bot's think/desire functions (team_desires.lua calls it). Never blocks and never
+-- raises: each request stream runs in its own pcall, so a failure in the team feed can never stop
+-- the intent requests (or the game's bot script) and the other way round.
+function M.Think()
+    local now = game_now()
+    local ok_i, err_i = pcall(intent_step, now)
+    if not ok_i then
+        in_flight = false                        -- try again next tick
+        report_error("intent", err_i, now)
+    end
+    local ok_t, err_t = pcall(team_feed_step, now)
+    if not ok_t then
+        team_in_flight = false                   -- try again next tick
+        report_error("team feed", err_t, now)
+    elseif ok_i then
+        report_ok(now)
     end
     return last_intent
 end

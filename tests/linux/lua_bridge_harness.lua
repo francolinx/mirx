@@ -670,6 +670,71 @@ eq(#team_requests(), n_t2, "no request without a transport")
 mode_remote, mode_local = "function", "function"
 GetUnitList = real_get_unit_list
 
+-- 18b. Real-game guard: a team feed error never raises out of Think, prints one [Mirx] line, and
+-- the intent requests keep going whatever the feed does.
+local function count_intent()
+    local n = 0
+    for _, r in ipairs(requests) do
+        if not (r.body and string.find(r.body, '"kind":"team"', 1, true)) then n = n + 1 end
+    end
+    return n
+end
+local function count_logs(needle)
+    local n = 0
+    for _, line in ipairs(logs) do
+        if string.find(line, needle, 1, true) then n = n + 1 end
+    end
+    return n
+end
+team, bot_id = 2, 2
+mode_remote, mode_local, send_mode = "function", "function", "ok"
+Mirx.SetTeamFeed(true)
+clear_pending()
+now = 210000
+UpdateFarmLaneDesires()
+fire_all({ StatusCode = 200, Body = '{"intent":"farm","seq":50000,"age_s":0.1}' })
+now = 210001.5
+local errs_before = count_logs("[Mirx] team feed error:")
+local t_before = #team_requests()
+local i_before = count_intent()
+local real_ipairs = ipairs
+ipairs = function() error("forced team feed failure", 0) end
+assert(pcall(UpdateFarmLaneDesires), "team feed error must not escape Think")
+ipairs = real_ipairs
+eq(count_intent(), i_before, "intent not due inside its interval")
+eq(#team_requests(), t_before, "no team request while build_team_rows throws")
+eq(count_logs("[Mirx] team feed error:") , errs_before + 1, "one [Mirx] team feed error line")
+local saw_text = false
+for _, line in ipairs(logs) do
+    if string.find(line, "forced team feed failure", 1, true) then saw_text = true end
+end
+assert(saw_text, "error line carries the error text")
+eq(Mirx.Current(), "farm", "intent kept across a team feed error")
+-- feed still broken when the next intent is due: the intent request still goes out, and the same
+-- error inside 10 s does not spam the console
+ipairs = function() error("forced team feed failure", 0) end
+now = 210010
+UpdateFarmLaneDesires()
+ipairs = real_ipairs
+eq(count_intent(), i_before + 1, "intent request still sent while the team feed throws")
+eq(count_logs("[Mirx] team feed error:"), errs_before + 1, "same error within 10 s not repeated")
+fire_all({ StatusCode = 200, Body = '{"intent":"push_lane","seq":50001,"age_s":0.1}' })
+eq(Mirx.Current(), "push_lane", "intent applied while the team feed is broken")
+-- after 10 s the same error prints again (rate limit, not silence forever)
+ipairs = function() error("forced team feed failure", 0) end
+now = 210020.5
+UpdateFarmLaneDesires()
+ipairs = real_ipairs
+eq(count_logs("[Mirx] team feed error:"), errs_before + 2, "error printed again after 10 s")
+-- feed recovers: a new team request goes out and one [Mirx] line says it is healthy again
+local t_after = #team_requests()
+now = 210021.5
+UpdateFarmLaneDesires()
+eq(#team_requests(), t_after + 1, "team feed resumes after the error clears")
+eq(count_logs("[Mirx] team feed ok again"), 1, "one recovery line")
+fire_all_team()
+clear_pending()
+
 -- 19. Timing: one Think with the team feed on vs off (stub getters, callback each step)
 team, bot_id = 2, 2
 enemy_units = { [7] = make_hero_unit(7), [8] = make_hero_unit(8) }

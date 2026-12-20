@@ -137,6 +137,8 @@ and the Dota console shows lines starting with `[Mirx]` for every decision.
 | Bots never ask (page Bots "not connected", FAIL line 3) | Bot script not loaded (lobby bot script not "Local Dev Script" or `bots/` folder incomplete) | In lobby Edit set both teams to `Local Dev Script`; run `dota_install.py --check`; in the Dota console look for lines starting with `[Mirx]` and paste them to the Spark builder |
 | Bots ask but nothing changes on the map (Bots connected, intent changes, game looks the same) | Team desires not reaching Valve's default bots | Next step is the stronger mode-desire files (S-N07, shipped off until Saturday shows whether they are needed); tell the Spark builder |
 | Bots ask but no `[Mirx]` console line appears | Reply not accepted (token mismatch, or the request object returned non-200) | Rerun `dota_install.py --apply` so the bot token matches `.env`; check the page's Strategy decisions table |
+| Bots asked during the pre-game then stopped after heroes spawned; no `/team` post arrived | A team feed error (now caught): the feed runs in its own `pcall`, the intent stream keeps going | In the Dota console look for `[Mirx] team feed error: <text>` and paste that line to the Spark builder; `[Mirx] team feed ok again` means it recovered |
+| A bot hero was picked for your slot in hero selection (e.g. Anti-Mage) | Valve's example `hero_selection.lua` picks for every slot, including humans | Rerun `dota_install.py --apply`: Mirx's `hero_selection.lua` calls `SelectHero` only where `IsPlayerBot(id)` is true, so your slot stays open for Morphling |
 
 ## What the bot script does
 
@@ -151,6 +153,12 @@ and the Dota console shows lines starting with `[Mirx]` for every decision.
 - The state comes from real Valve bot API names only (`DotaTime`, `GameTime`, `RealTime`,
   `GetTeamPlayers`, `IsHeroAlive`, `GetHeroLevel`, `GetHeroKills`, `GetTower`, `GetBarracks`,
   `GetLaneFrontAmount`, `GetRoshanKillTime`), each inside `pcall`.
+- Every request stream runs in its own `pcall` inside `Think`: a failure in the team feed prints
+  one `[Mirx] team feed error: <text>` line (at most once every 10 s of game clock, then
+  `[Mirx] team feed ok again` when it recovers) and never stops the intent requests or the bot script.
+- `hero_selection.lua` replaces Valve's example file of the same name with the same roster, but
+  calls `SelectHero` only for slots where `IsPlayerBot(id)` is true: a human player's slot is left
+  open so the player picks their own hero (Morphling mid).
 - `team_desires.lua` replaces the example file of the same name and maps each intent:
 
 | Mirx intent | Bot behaviour in `team_desires.lua` |
