@@ -174,11 +174,17 @@ def main() -> int:
     is_track = lambda r, g, b: b > 150 and r > 90 and g > 80      # the light purple track
 
     def hud_score(items):
+        """The 6-digit HUD score, robust to the x1 multiplier touching the digits ("x1000002")
+        and to stray glyphs between them ("x11>000066"): strip a leading x<mult>, take the
+        longest digit group, keep its last 6 digits."""
         for it in items:
             if it["y"] < 0.2 * H:
-                m = re.findall(r"\d{6}", it["text"].replace(" ", ""))
-                if m:
-                    return int(m[-1])
+                t = re.sub(r"^[x×]\s*\d+", "", it["text"].replace(" ", ""))
+                groups = re.findall(r"\d+", t)
+                if groups:
+                    g = max(groups, key=len)
+                    if len(g) >= 5:
+                        return int(g[-6:])
         return None
 
     def _find(items, pattern, **where):
@@ -451,6 +457,9 @@ def main() -> int:
         prev_t = t_start
         unfreezes = 0
         hud_saved = False
+        score_total = 0          # sum of positive score increments (a relaunch restarts at 0)
+        best_score = score
+        resets = 0
         last_act = 0.0
         acts = 0
         cleared = 0
@@ -509,6 +518,12 @@ def main() -> int:
                 else:
                     no_hud_since = None
                     if sc != score_ref[0]:
+                        if sc > score_ref[0]:
+                            score_total += sc - score_ref[0]
+                        else:
+                            score_total += sc          # the game restarted a run at 0
+                            resets += 1
+                        best_score = max(best_score, sc)
                         bb.write("look", want="hud_score", how="local_text", found=True,
                                  box=[sc], latency_ms=int((t_frame - t_start) * 1000))
                         score_ref[0] = sc
@@ -630,10 +645,11 @@ def main() -> int:
                 o["outcome"] = "hit" if end_reason != "time" else "open"
                 if o["outcome"] == "hit":
                     hit += 1
-        rate = (end_score / alive_s) if alive_s > 0.05 else 0.0
+        rate = (score_total / alive_s) if alive_s > 0.05 else 0.0
         clean = rate >= 8.0
         bb.write("result", ok=True,
-                 reason=f"score {end_score} in {total:.1f} s ({alive_s:.1f} s alive, {rate:.1f}/s), {acts} actions, "
+                 reason=f"score {end_score} (total {score_total}, best {best_score}, resets {resets}) in {total:.1f} s "
+                        f"({alive_s:.1f} s alive, {rate:.1f}/s), {acts} actions, "
                         f"tries {tries_log}, cleared {cleared}, hit {hit}, rolls {rolls_worked}/{rolls_sent}, "
                         f"unfreezes {unfreezes}, end {end_reason}",
                  total_ms=int(total * 1000), score=end_score, seconds=round(total, 1),
@@ -641,7 +657,8 @@ def main() -> int:
                  tries=tries_log, cleared=cleared, hit=hit, rolls_sent=rolls_sent, rolls_worked=rolls_worked,
                  unfreezes=unfreezes, obstacles=obstacles, end_reason=end_reason)
         bb.finish(True, f"score {end_score}")
-        print(f"run {run_no}: score {end_score}, {total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s"
+        print(f"run {run_no}: score {end_score}, total {score_total}, best {best_score}, resets {resets}, "
+              f"{total:.1f} s total, {alive_s:.1f} s alive, {rate:.1f}/s"
               f"{'' if clean else ' NOT CLEAN'}, {acts} actions, cleared {cleared}, hit {hit}, "
               f"rolls {rolls_worked}/{rolls_sent}, unfreezes {unfreezes}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
         print("  obstacles: " + ", ".join(

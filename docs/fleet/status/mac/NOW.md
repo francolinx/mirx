@@ -1,6 +1,6 @@
-Time: 02:50
-Doing: M-19: seconds-alive/rate/unfreeze logging added; run 85f5289181 score 107 in 36.1 s alive (3.0/s NOT CLEAN); closed the Allow Notifications modal with its X (never Allow)
-On screen: Subway Surfers main menu after closing the Allow Notifications prompt (X at (394,311))
-Last result: 85f5289181: score 107, 36.1 s alive, 3.0/s NOT CLEAN, cleared 5, tries [1,1,1,2,1,2], HUD frame saved (read 0 from 'x1 > 000000', checked by eye); a later run failed to start because the Allow Notifications modal was up (now handled)
-Stuck: score rate 3.0/s on that run vs 13-15/s earlier; score changes now logged to the trace (look hud_score) to see if the HUD is misread or the runner is slowed; next: 1-2 runs per command with the score-change timeline
+Time: 02:51
+Doing: M-19 accounting fixed: score resets on each relaunch were counted as one run (0.1/s artifact); now score_total, best, resets, alive s and score/s per invocation; HUD parse fixed for "x1" touching the digits
+On screen: Subway Surfers running after run d04a6126c2 (last run score 85)
+Last result: d04a6126c2: total 432 (best 188, 3 resets = 4 game runs), 46.2 s alive, 9.3/s CLEAN, 13 actions, cleared 8, rolls 3/4; previous run 6d400f3876 was 4 game runs scoring ~20/s while alive (score resets to 0 on each relaunch) - the 0.1/s was an accounting bug
+Stuck: no; the real rate while alive is ~9-20/s; runs end when a low barrier gets 3 failed up tries at y 524-560 (double flick not landing at close range) - next: check whether double flick hurts up at close range (M-19 item 4), then 1-2 runs per command for the 10-run series
 Need: nothing
