@@ -162,7 +162,7 @@ def main() -> int:
     VX = 0.5 * W                          # vanishing point x (centre of the window)
     LANE_BOTTOM = {0: 0.353, 1: 0.5, 2: 0.647}     # lane centres at y = VB (fractions of W)
     HALF_BOTTOM = 0.075 * W               # half lane width at y = VB
-    BANDS = (("far", 340, 460), ("mid", 460, 600), ("near", 600, 700))
+    BANDS = (("far", 400, 470), ("mid", 470, 550), ("near", 550, 625))
 
     def lane_bounds(lane: int, y: float) -> tuple[int, int]:
         k = max(0.05, (y - VY) / (VB - VY))
@@ -188,6 +188,9 @@ def main() -> int:
                 dark = 0
                 track = 0
                 n = 0
+                # the dark check looks at the lane centre only (train walls sit at the lane edges)
+                dcx0 = x0 + int((x1 - x0) * 0.25)
+                dcx1 = x1 - int((x1 - x0) * 0.25)
                 for y in range(y0, y1, 6):
                     rc = 0
                     for x in range(x0, x1, 4):
@@ -195,10 +198,12 @@ def main() -> int:
                         n += 1
                         if r > 165 and g < 95 and b < 95:
                             rc += 1
-                        elif is_dark(r, g, b):
-                            dark += 1
                         elif b > 150 and r > 90 and g > 80:
                             track += 1
+                    for x in range(dcx0, max(dcx0 + 1, dcx1), 3):
+                        r, g, b = px[x, y]
+                        if is_dark(r, g, b):
+                            dark += 1
                     if rc >= max(2, int((x1 - x0) / 4 * 0.30)):
                         red_rows.append(y)
                 if red_rows:
@@ -211,7 +216,7 @@ def main() -> int:
                         obs.append({"kind": "high", "y": red_rows[0], "lane": lane})
                     else:
                         obs.append({"kind": "low", "y": red_rows[0], "lane": lane})
-                elif dark > n * 0.35:
+                elif dark > (n * 0.30) and dark >= 6:
                     obs.append({"kind": "blocked", "y": y0, "lane": lane})
             out[lane] = obs
         return out
