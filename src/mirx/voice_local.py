@@ -63,6 +63,41 @@ def command_of(text: str) -> tuple[str, str]:
     return "task", str(text).strip()
 
 
+_DRY = re.compile(r"\b(dry|drawer)(?=\s+(?:a|an|the|me|my|us|some|another)\b)", re.I)
+
+
+def hear_fix(text: str) -> str:
+    """"dry a monkey" is "draw a monkey": the recogniser's usual mishearing of the commonest command."""
+    return _DRY.sub(lambda m: "Draw" if m.group(1)[0].isupper() else "draw", str(text or ""))
+
+
+class StrayCounter:
+    """Speech that was not a request for Mirx (a video, a call, people talking in the room, narration).
+    `add` returns True when the microphone should be closed: after `limit` such utterances in a row, or
+    `seconds` of such speech, so a room is never listened to, or sent anywhere as text, for long.
+    limit 0 turns it off."""
+
+    def __init__(self, limit: int = 3, seconds: float = 40.0):
+        self.limit, self.seconds = int(limit), float(seconds)
+        self.n, self.s = 0, 0.0
+
+    def add(self, seconds: float = 0.0) -> bool:
+        self.n += 1
+        self.s += max(0.0, float(seconds or 0.0))
+        return self.limit > 0 and (self.n >= self.limit or self.s >= self.seconds)
+
+    def reset(self) -> None:
+        self.n, self.s = 0, 0.0
+
+
+LONG_SPEECH_S = 25.0          # speech this long with no pause is not a request: it is not sent anywhere
+LONG_SPEECH_WORDS = 70
+
+
+def too_long(pieces: list[str], seconds: float) -> bool:
+    return seconds > LONG_SPEECH_S or sum(len(p.split()) for p in pieces) > LONG_SPEECH_WORDS
+
+
 def is_noise(text: str, seconds: float) -> bool:
     words = re.sub(r"[^a-z' ]", "", str(text or "").lower()).strip()
     return words in _NOISE_TEXT and (seconds < 1.2 or not words)
@@ -131,11 +166,11 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
     model = load_local()
     audio = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype=np.int16).astype(np.float32) / 32768.0
     t0 = time.perf_counter()
-    # the opening words bias the recogniser toward the commands ("draw", not "dry")
+    # no opening prompt: Whisper echoes prompt words into what it "hears" (seen live: a sentence from a
+    # video came back starting with "Mirx,"). The one known mishearing is fixed in hear_fix instead.
     segments, _info = model.transcribe(audio, language="en", beam_size=1, temperature=0.0,
-                                       condition_on_previous_text=False, without_timestamps=True,
-                                       initial_prompt="Mirx, draw a picture in Paint. Draw a boat. Stop. Mute.")
-    text = " ".join(seg.text.strip() for seg in segments).strip()
+                                       condition_on_previous_text=False, without_timestamps=True)
+    text = hear_fix(" ".join(seg.text.strip() for seg in segments).strip())
     return {"text": text, "ms": int((time.perf_counter() - t0) * 1000),
             "model": f"whisper {_local['name']} (local)", "seconds": seconds}
 

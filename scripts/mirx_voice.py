@@ -2,6 +2,7 @@
 
     .venv\\Scripts\\python.exe scripts\\mirx_voice.py        starts MUTED: click the microphone or press Ctrl+Alt+M
     ... --listen                       start with the microphone on
+    ... --automute 0                   never mute by itself (default 3: see below)
     ... --say "draw a monkey"          run one typed command through the same path, then exit
     ... --wav a.wav [--wav b.wav]      transcribe recordings (said one after the other) and run what they say
     ... --wav a.wav --hear-only        transcribe and show what it would do, without doing it
@@ -21,12 +22,19 @@ nothing is acted on until you have been quiet for about a second. Speech to text
 on this laptop (faster-whisper), transcription only: audio never leaves the machine, and while muted
 the microphone is closed. Touching the mouse or keyboard pauses a picture; stop (button, Ctrl+Alt+S
 or the word) ends the task. Everything is logged under runs/voice/<time>/.
+
+It mutes itself. The words it hears go to Nexus as text to decide what they ask for, so an open
+microphone next to a video, a call or a conversation would send that speech out. After 3 things in a
+row that were not requests (or 40 s of such speech), or 10 minutes with nothing said, the microphone
+is closed and the strip says so; one click or Ctrl+Alt+M opens it again. Speech longer than 25 s with
+no pause is never sent. `--automute 0` (or MIRX_AUTOMUTE=0) keeps the microphone open regardless.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import queue
 import sys
 import threading
@@ -41,14 +49,14 @@ from mirx.ledger import Ledger  # noqa: E402
 from mirx.overlay import Overlay  # noqa: E402
 from mirx.router import Router  # noqa: E402
 from mirx.voice_intent import interpret  # noqa: E402
-from mirx.voice_local import (Listener, command_of, device_levels, input_devices, is_noise, load_local,  # noqa: E402
-                              pick_device, stt_backend, transcribe)
+from mirx.voice_local import (Listener, StrayCounter, command_of, device_levels, input_devices,  # noqa: E402
+                              is_noise, load_local, pick_device, stt_backend, too_long, transcribe)
 
 GRACE_S = 0.9          # quiet time after the last piece of speech before the words are acted on
 
 
 class VoiceBar:
-    def __init__(self, listen: bool, hear_only: bool = False, idle_minutes: float = 30.0):
+    def __init__(self, listen: bool, hear_only: bool = False, idle_minutes: float = 10.0, automute: int = 3):
         self.out = ROOT / "runs" / "voice" / time.strftime("%Y%m%d-%H%M%S")
         self.out.mkdir(parents=True, exist_ok=True)
         self.led = Ledger(self.out / "ledger.jsonl", machine="laptop-voice")
@@ -70,6 +78,8 @@ class VoiceBar:
         self.pieces_at = 0.0
         self.pieces_t_end: float | None = None
         self.pieces_stt = 0
+        self.pieces_seconds = 0.0
+        self.stray = StrayCounter(automute)        # speech that was not for Mirx; closes the microphone
         self.hearing = False
         self.transcribing = 0
         self.waiting: tuple | None = None          # one request said while busy: runs when the task ends
@@ -94,6 +104,7 @@ class VoiceBar:
     def on_event(self, ev: dict) -> None:
         if ev.get("event") == "mute":
             self.last_activity = time.time()
+            self.stray.reset()
             self.log(kind="mute", on=bool(ev.get("on")))
             self.idle_state()
 
@@ -102,6 +113,26 @@ class VoiceBar:
         with self.lock:
             with (self.out / "voice.jsonl").open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, default=str) + "\n")
+
+    def mute_myself(self, why: str, said: str) -> None:
+        """Close the microphone without being asked, and say so on the strip."""
+        self.ov.set_muted(True)
+        self.log(kind="mute", on=True, by="auto", why=why)
+        with self.lock:
+            self.pieces, self.pieces_seconds = [], 0.0
+        self.stray.reset()
+        self.idle_state()
+        self.ov.note(said + " Click the microphone or press Ctrl+Alt+M when you want me.", None, 12000)
+
+    def not_request(self, seconds: float, why: str) -> bool:
+        """Speech that was not for Mirx. True when that closed the microphone."""
+        full = self.stray.add(seconds)
+        self.log(kind="not_a_request", why=why, seconds=round(seconds, 1), in_a_row=self.stray.n)
+        if full and not self.ov.muted:
+            self.mute_myself(f"{self.stray.n} in a row not a request ({round(self.stray.s)} s of speech)",
+                             "I muted myself: the last things I heard were not requests for me.")
+            return True
+        return False
 
     # ----- speech in -----
 
@@ -154,7 +185,16 @@ class VoiceBar:
             return
         with self.lock:
             self.pieces.append(text)
+            self.pieces_seconds += float(res["seconds"] or 0.0)
             self.pieces_at, self.pieces_t_end, self.pieces_stt = time.time(), t_end, res["ms"]
+            long_one = too_long(self.pieces, self.pieces_seconds)
+            if long_one:                           # a video, a call, narration: not a request, not sent
+                seconds, self.pieces, self.pieces_seconds = self.pieces_seconds, [], 0.0
+        if long_one:
+            if not self.not_request(seconds, "long speech with no pause") and not self.busy.is_set():
+                self.ov.note("That was a lot of speech with no pause. I take short requests.", None, 3000)
+                self.idle_state()
+            return
         if not self.busy.is_set():
             self.ov.state("Hearing you", " ".join(self.pieces)[-60:], "listening")
 
@@ -169,18 +209,22 @@ class VoiceBar:
             with self.lock:
                 text, self.pieces = " ".join(self.pieces).strip(), []
                 t_end, stt_ms = self.pieces_t_end, self.pieces_stt
+                seconds, self.pieces_seconds = self.pieces_seconds, 0.0
             if text:
-                self.handle(text, t_end=t_end, stt_ms=stt_ms, source="voice")
+                self.handle(text, t_end=t_end, stt_ms=stt_ms, source="voice", seconds=seconds)
 
     # ----- what the words do -----
 
-    def handle(self, text: str, t_end: float | None = None, stt_ms: int | None = None, source: str = "typed") -> None:
+    def handle(self, text: str, t_end: float | None = None, stt_ms: int | None = None, source: str = "typed",
+               seconds: float = 0.0) -> None:
         kind, arg = command_of(text)
         self.last_activity = time.time()
         self.log(kind="heard", text=text, command=kind, argument=arg, source=source, stt_ms=stt_ms,
                  since_speech_ms=int((time.time() - t_end) * 1000) if t_end else None)
         if kind == "none":
             return
+        if kind in ("stop", "mute", "quit"):
+            self.stray.reset()
         if kind == "stop":
             self.waiting = None
             if self.busy.is_set():
@@ -198,12 +242,12 @@ class VoiceBar:
             self.quit.set()
             return
         if self.busy.is_set():
-            self.waiting = (text, t_end, stt_ms, source)        # the newest request waits for the task to end
+            self.waiting = (text, t_end, stt_ms, source, seconds)   # the newest request waits for the task to end
             self.ov.note(f"Next: {text}", None, 3000)
             return
         self.busy.set()
         self.ov.note(f"Heard: {text}", None, 2500)
-        threading.Thread(target=self.work, args=(text, t_end, stt_ms), daemon=True).start()
+        threading.Thread(target=self.work, args=(text, t_end, stt_ms, source, seconds), daemon=True).start()
 
     def decide(self, text: str, tid: str) -> dict:
         """What the words ask for. A plain "draw ..." with an empty canvas needs no model; everything else
@@ -230,7 +274,8 @@ class VoiceBar:
             self.takeover = TakeoverWatch().start()
         return self.agent
 
-    def work(self, text: str, t_end: float | None, stt_ms: int | None) -> None:
+    def work(self, text: str, t_end: float | None, stt_ms: int | None, source: str = "typed",
+             seconds: float = 0.0) -> None:
         self.count += 1
         tid = f"voice-{self.count}"
         row = {"task": tid, "text": text, "stt_ms": stt_ms}
@@ -245,9 +290,11 @@ class VoiceBar:
                              None, 4000)
                 row["ok"] = True
             elif want["action"] == "none":
-                self.ov.note(f"Heard: {text}  (not a request)", None, 2500)
+                if not (source == "voice" and self.not_request(seconds, "not a request")):
+                    self.ov.note(f"Heard: {text[-80:]}  (not a request)", None, 2500)
                 row["ok"] = True
             elif want["action"] in ("draw", "change"):
+                self.stray.reset()
                 from mirx.sketch_run import draw_in_paint
                 agent = self._agent()
                 self.takeover.clear()
@@ -267,6 +314,7 @@ class VoiceBar:
                            error=res.get("error"), final=res.get("final"), what=what)
                 self.ov.note(res.get("summary", ""), None, 7000)
             else:
+                self.stray.reset()
                 from mirx.executor import run_task
                 from mirx.planner import make_planner
                 from mirx.policy import Policy
@@ -337,7 +385,10 @@ def main() -> int:
     ap.add_argument("--hear-only", action="store_true", help="show what would be done, do nothing")
     ap.add_argument("--mic-check", action="store_true")
     ap.add_argument("--keep", type=float, default=6.0, help="seconds the result stays on screen (--say / --wav)")
-    ap.add_argument("--idle-minutes", type=float, default=30.0, help="leave after this long with nothing said")
+    ap.add_argument("--idle-minutes", type=float, default=10.0,
+                    help="mute after this long with the microphone open and nothing said")
+    ap.add_argument("--automute", type=int, default=int(os.environ.get("MIRX_AUTOMUTE", "3") or 3),
+                    help="mute after this many things in a row that were not requests (0: never)")
     args = ap.parse_args()
     load_dotenv()
 
@@ -347,7 +398,8 @@ def main() -> int:
         print("MIC " + json.dumps({"devices": rows, "using": "Windows default" if chosen is None else chosen}), flush=True)
         return 0 if rows else 1
 
-    bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes)
+    bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes,
+                   automute=args.automute)
     try:
         if stt_backend() == "local" and not args.say:
             bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")
@@ -392,8 +444,8 @@ def main() -> int:
         print("READY " + json.dumps({"muted": bar.ov.muted, "log": str(bar.out)}), flush=True)
         while not bar.quit.is_set() and not bar.ov.quit.is_set() and bar.ov.alive and listener.is_alive():
             time.sleep(0.25)
-            if not bar.busy.is_set() and time.time() - bar.last_activity > bar.idle_s:
-                break
+            if not bar.busy.is_set() and not bar.ov.muted and time.time() - bar.last_activity > bar.idle_s:
+                bar.mute_myself("nothing said", f"Muted: nothing was said for {round(bar.idle_s / 60)} minutes.")
         listener.stop()
         bar.wait_idle(2.0)
         print("RESULT " + json.dumps(bar.results, default=str), flush=True)

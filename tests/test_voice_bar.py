@@ -1,0 +1,111 @@
+"""The voice strip's own rules, with the strip, the model and the recogniser replaced by stand-ins:
+speech that is not a request closes the microphone after three in a row; a request starts the count
+again; long speech with no pause is never sent to the model."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class FakeOverlay:
+    def __init__(self, on_event=None, **_kw):
+        self.on_event = on_event
+        self.alive = False
+        self.ready, self.stop, self.quit = threading.Event(), threading.Event(), threading.Event()
+        self.muted = True
+        self.notes: list[str] = []
+        self.states: list[str] = []
+
+    def set_muted(self, on: bool) -> None:
+        self.muted = bool(on)
+
+    def state(self, title, sub="", kind="") -> None:
+        self.states.append(title)
+
+    def note(self, text, where=None, ms=0) -> None:
+        self.notes.append(text)
+
+    def close(self) -> None:
+        pass
+
+
+@pytest.fixture()
+def bar(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("mirx_voice_script", ROOT / "scripts" / "mirx_voice.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    asked: list[str] = []
+
+    def fake_interpret(router, text, picture=None, task_id=None):
+        asked.append(text)
+        return {"action": "task", "text": text} if text.startswith("open") else {"action": "none"}
+
+    monkeypatch.setattr(mod, "ROOT", tmp_path)
+    monkeypatch.setattr(mod, "Overlay", FakeOverlay)
+    monkeypatch.setattr(mod, "Router", lambda led: object())
+    monkeypatch.setattr(mod, "interpret", fake_interpret)
+    b = mod.VoiceBar(listen=True, hear_only=False, automute=3)
+    b.asked, b.mod = asked, mod
+    yield b
+    b.quit.set()
+
+
+def _say(bar, text, seconds=2.0):
+    bar.handle(text, t_end=time.time(), source="voice", seconds=seconds)
+    end = time.time() + 5
+    while bar.busy.is_set() and time.time() < end:
+        time.sleep(0.01)
+
+
+def _log(bar):
+    return [json.loads(l) for l in (bar.out / "voice.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def test_three_remarks_in_a_row_close_the_microphone_and_the_strip_says_so(bar):
+    assert bar.ov.muted is False
+    _say(bar, "you got to have some of those moments")
+    _say(bar, "between space and time")
+    assert bar.ov.muted is False
+    _say(bar, "next one thing")
+    assert bar.ov.muted is True
+    assert any("muted myself" in n and "Ctrl+Alt+M" in n for n in bar.ov.notes)
+    rows = _log(bar)
+    assert [r["in_a_row"] for r in rows if r["kind"] == "not_a_request"] == [1, 2, 3]
+    assert any(r["kind"] == "mute" and r.get("by") == "auto" for r in rows)
+    assert bar.ov.states[-1] == "Muted"
+
+
+def test_unmuting_starts_the_count_again(bar):
+    _say(bar, "a remark")
+    _say(bar, "another remark")
+    bar.on_event({"event": "mute", "on": False})          # the person clicked the microphone
+    _say(bar, "a third remark")
+    assert bar.ov.muted is False and bar.stray.n == 1
+
+
+def test_long_speech_with_no_pause_is_not_sent_to_the_model(bar, monkeypatch):
+    monkeypatch.setattr(bar.mod, "transcribe", lambda pcm: {"text": "words from a video that go on and on",
+                                                            "ms": 400, "seconds": 9.0, "model": "stand-in"})
+    for _ in range(3):                                    # 27 s of speech with no pause
+        bar.process(b"\0\0" * 1600, time.time())
+    assert bar.asked == [] and bar.pieces == [] and bar.stray.n == 1 and bar.ov.muted is False
+    rows = _log(bar)
+    assert [r["why"] for r in rows if r["kind"] == "not_a_request"] == ["long speech with no pause"]
+    for _ in range(3):                                    # the video goes on: 54 s is past the 40 s allowance
+        bar.process(b"\0\0" * 1600, time.time())
+    assert bar.ov.muted is True and bar.asked == []
+
+
+def test_automute_zero_keeps_the_microphone_open(tmp_path, monkeypatch, bar):
+    bar.stray = bar.mod.StrayCounter(0)
+    for i in range(6):
+        _say(bar, f"remark number {i}")
+    assert bar.ov.muted is False

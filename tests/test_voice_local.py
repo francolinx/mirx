@@ -3,6 +3,7 @@
 import math
 import struct
 
+from mirx import voice_local
 from mirx.voice_local import BLOCK, RATE, Segmenter, command_of, is_noise, rms, wav_bytes
 
 
@@ -107,3 +108,33 @@ def test_a_change_request_carries_the_old_shape_list():
     from mirx.sketch_run import change_note
     note = change_note(["note hull", "poly 1,1 9,1 9,9 Brown"], "add a dolphin")
     assert "poly 1,1 9,1 9,9 Brown" in note and "add a dolphin" in note and "complete new shape list" in note
+
+
+def test_dry_is_heard_as_draw_only_before_a_thing():
+    assert voice_local.hear_fix("Can you dry a monkey?") == "Can you draw a monkey?"
+    assert voice_local.hear_fix("Dry the boat again") == "Draw the boat again"
+    assert voice_local.hear_fix("If I just dry the monkey but then") == "If I just draw the monkey but then"
+    assert voice_local.hear_fix("the paint is dry") == "the paint is dry"
+    assert voice_local.command_of(voice_local.hear_fix("dry a red sailboat")) == ("draw", "a red sailboat")
+
+
+def test_three_things_in_a_row_that_were_not_requests_close_the_microphone():
+    c = voice_local.StrayCounter(3, 40.0)
+    assert [c.add(2.0), c.add(3.0), c.add(1.5)] == [False, False, True]
+    c.reset()
+    assert (c.n, c.s) == (0, 0.0) and c.add(4.0) is False
+    # a request in between starts the count again (the caller resets), so two strays never mute
+    c.reset()
+    assert c.add(1.0) is False and c.add(1.0) is False
+    # a lot of speech mutes sooner than three utterances
+    c = voice_local.StrayCounter(3, 40.0)
+    assert c.add(25.0) is False and c.add(16.0) is True
+    # 0 turns it off
+    c = voice_local.StrayCounter(0)
+    assert not any(c.add(60.0) for _ in range(10))
+
+
+def test_long_speech_with_no_pause_is_not_a_request():
+    assert not voice_local.too_long(["draw a boat sailing in front of the sunset"], 3.2)
+    assert voice_local.too_long(["word " * 12] * 6, 20.0)            # 72 words
+    assert voice_local.too_long(["a few words"], 25.5)               # more than 25 s of speech
