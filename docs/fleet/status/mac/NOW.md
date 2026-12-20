@@ -1,6 +1,6 @@
-Time: 02:57
-Doing: M-19/M-12: unfreeze now double-flicks up/down; ad X only for Kingshot (other ads killed from App Switcher); run 54c161dbfb: total 138, best 50, 36.4 s alive, 3.8/s NOT CLEAN, cleared 5
-On screen: Subway Surfers after run 54c161dbfb (menu)
-Last result: 54c161dbfb: 4 game runs (resets 3), 8 actions, cleared 5, tries [1,2,2,1,3,1,2,3]; runs end on low barriers with up x3 (no try registered) at y 560 - the barrier lower edge is already at the band bottom when the trigger fires, i.e. the swipe goes out too late at close range
-Stuck: up swipes at close range (barrier lower edge y 560) do not register in 3 double-flick tries; next: fire the up trigger when the barrier's TOP enters the band (not when red is anywhere in it) so the swipe goes out earlier; then the 10-run series
+Time: 03:01
+Doing: M-19/M-12 series runs: e7c17cb0c0 total 193 (best 151, 2 game runs), 44.8 s alive, 4.3/s NOT CLEAN, cleared 6, tries [1,2,1,1,3,1,1,3]
+On screen: Subway Surfers after run e7c17cb0c0 (game over -> menu)
+Last result: 151 points in the best run; low barriers cleared on try 1 at y 410/560/479, one low barrier up x3 no try registered at y 560 ended it; a Temu ad was cleared by kill+relaunch before the run
+Stuck: score/s varies 3.8-9.9 while alive (clean run 5d169adf52 was 9.9/s); the top ending is a low barrier with 3 double-flick up tries not registering at y 560; next: fire the up swipe earlier (barrier top crossing the trigger line) and keep 1-2 runs per command
 Need: nothing
