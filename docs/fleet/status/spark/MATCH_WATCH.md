@@ -401,3 +401,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 12:28 — 9147008536: portrait clicks (572,20) and (508,20) did not switch hero from Lion; next try camera-mode label (1470,59).
 
 - 2026-12-20 12:34 — 9147008536 is in PLAYER VIEW of Shushinas (Lion); camera menu options Directed Camera / Free Camera / Player View / Hero Chase at (1487,131/158/185/212). Next: switch to Morphling's view.
+
+- 2026-12-20 12:39 — 9147008536: triangle (1547,59) toggles camera row; name click did nothing; still Player View of Lion. Next: portrait in player row (~1405,59) or Hero Chase.

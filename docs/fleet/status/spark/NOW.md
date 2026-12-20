@@ -1,7 +1,7 @@
-Time: 12:34
-Doing: 9147008536 replay: clicked the camera label (1470,59) -> panel shows PLAYER VIEW / Shushinas (Lion), camera dropdown open with Directed Camera (~1487,131), Free Camera (~1487,158), Player View (~1487,185), Hero Chase (~1487,212); so the HUD shows Lion because the replay is in Player View of Lion's player Shushinas; next: pick Player View / Hero Chase to select Morphling (or switch the player), confirm hero-name crop reads MORPHLING, then scan D for card 4 (5:56) and card 5 (13:31)
-On screen: replay 9147008536, camera menu open
-Last result: worked: found the camera/player-view menu; failed: portrait clicks still not switching
+Time: 12:39
+Doing: 9147008536 replay still in PLAYER VIEW of Shushinas (Lion); the triangle at (1547,59) only expands/collapses the camera row; clicking the player name (1430,56) did nothing; next: click the hero portrait in the PLAYER VIEW row (~1405,59) to open the player list, or pick Hero Chase and click Morphling on screen, or Directed Camera; once the hero-name crop reads MORPHLING scan D for card 4 (5:56) and card 5 (13:31)
+On screen: replay 9147008536 (Player View, Lion)
+Last result: failed: name click did nothing; triangle toggles camera row
 Stuck: no
 Franco review: cards 9 of 9 rendered, clips recorded 4 of 8 (+card 9 clip)
 Need: nothing
