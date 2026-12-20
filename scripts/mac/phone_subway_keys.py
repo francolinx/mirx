@@ -1,8 +1,10 @@
-"""M-31 B: arrow-key test on the real phone (Subway Surfers, first second of a run).
+"""M-32 B: clean arrow-key test on the real phone (Subway Surfers): ONE key per run, nothing else.
 
-Sends Left (123), Right (124), Up (126), Down (125) 300 ms apart with hardware_key to the
-mirroring window and checks with the runner blob whether he moved after each key. Saves 8 frames
-per key as a sheet docs/fleet/status/mac/figures/keys_<run>.jpg (track crop).
+Five runs: Left, Right, Up, Down with hold_ms 30, then Left with hold_ms 8. Start a run, wait
+1.0 s after the HUD appears, send one hardware_key tap, then no swipe and no other key; save 30
+frames (~1.4 s) after the tap as a sheet docs/fleet/status/mac/figures/keys_<run>.jpg (track
+crop, 6 per row). Report per run: lanes moved (from the runner blob x), jumped, rolled, run still
+going at the last frame.
 
 Run: .venv/bin/python scripts/mac/phone_subway_keys.py --allow-iphone-mirror
 """
@@ -34,7 +36,7 @@ def main() -> int:
     from mirx.agents import mac_ocr as OCR
     from mirx.blackbox import Blackbox
 
-    bb = Blackbox("arrow key test", source="script", target="phone")
+    bb = Blackbox("clean key test", source="script", target="phone")
     backend = AX.PyObjCBackend()
     wins = I.owned_iphone_windows(backend.cg_windows(), backend.bundle_id)
     w = I.pick_phone_window(wins, capturable=backend.capture_window) if wins else None
@@ -72,7 +74,7 @@ def main() -> int:
         px = im.load()
         x0, x1 = int(Wp * 0.20), int(Wp * 0.80)
         rows = {}
-        for y in range(int(Hp * 0.55), int(Hp * 0.97), 2):
+        for y in range(int(Hp * 0.50), int(Hp * 0.97), 2):
             n = 0
             for x in range(x0, x1, 2):
                 r, g, bl = px[x, y]
@@ -92,6 +94,7 @@ def main() -> int:
                 bands.append(cur)
                 cur = [y]
         bands.append(cur)
+        cands = []
         for band in bands:
             y0, y1 = band[0], band[-1]
             xs = []
@@ -101,8 +104,14 @@ def main() -> int:
                     if r > 200 and g > 200 and bl < 140:
                         xs.append(x)
             if xs and (max(xs) - min(xs)) <= 65 and (y1 - y0 + 1) <= 30:
-                return (sum(xs) / len(xs), (y0 + y1) / 2.0)
-        return None
+                cands.append((sum(xs) / len(xs), (y0 + y1) / 2.0, y1 - y0 + 1))
+        if not cands:
+            return None
+        cands.sort(key=lambda c: -c[1])          # lowest blob = runner
+        return cands[0]
+
+    def lane_idx(x):
+        return 0 if x < W * 0.42 else (2 if x > W * 0.58 else 1)
 
     def hud(items):
         for it in items:
@@ -117,7 +126,7 @@ def main() -> int:
 
     def start_run():
         release()
-        for _ in range(14):
+        for _ in range(16):
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
             if hud(items) is not None:
@@ -134,70 +143,65 @@ def main() -> int:
                 time.sleep(0.4)
         return False
 
-    keys = [("Left", 123), ("Right", 124), ("Up", 126), ("Down", 125)]
-    frames_all = []
-    report = {}
-    for _attempt in range(2):
+    specs = [("Left", 123, 30), ("Right", 124, 30), ("Up", 126, 30), ("Down", 125, 30), ("Left", 123, 8)]
+    results = []
+    for name, code, hold in specs:
         if not start_run():
-            print("FAIL: no run")
-            break
-        t0 = time.time()
-        while time.time() - t0 < 0.5:
-            time.sleep(0.05)
-        for name, code in keys:
-            base = runner_pos(cap())
-            backend.hardware_key(pid, code, 0, owned=True)
-            t_send = time.perf_counter()
-            moved = False
-            first = None
-            for i in range(8):
-                png = cap()
-                frames_all.append((name, png))
-                cur = runner_pos(png)
-                if cur is not None and base is not None:
-                    dx = cur[0] - base[0]
-                    dy = cur[1] - base[1]
-                    if abs(dx) > 25 or abs(dy) > 35:
-                        moved = True
-                        if first is None:
-                            first = (time.perf_counter() - t_send) * 1000.0
-                time.sleep(0.03)
-            report[name] = (moved, None if first is None else round(first, 1))
-            bb.write("act", what="key", keys=[code, 0], why=f"arrow test {name}", sent=1, landed=moved)
-            time.sleep(0.3)
-        break
-    for name, (moved, first) in report.items():
-        print(f"{name} (key {dict(keys)[name]}): {'MOVED' if moved else 'no move'}" + (f" {first} ms" if first else ""))
-    try:
-        FIGURES.mkdir(parents=True, exist_ok=True)
-        cell_w = 200
-        crop = (0, 280, 425, 700)
-        cells = []
-        for name, png in frames_all:
-            if png is None:
-                continue
-            im = Image.open(io.BytesIO(png)).convert("RGB").crop(crop)
-            h = int(round(im.height * cell_w / im.width))
-            im = im.resize((cell_w, h))
-            d = ImageDraw.Draw(im)
-            d.text((4, 2), name, fill=(255, 255, 0))
-            cells.append(im)
-        if cells:
-            per = 8
+            print("FAIL: no run for", name, hold)
+            continue
+        time.sleep(1.0)                            # let the run settle
+        base_png = cap()
+        base = runner_pos(base_png)
+        t0 = time.perf_counter()
+        backend.hardware_key(pid, code, 0, owned=True, hold_ms=hold)
+        frames = [(0.0, base_png, base)]
+        for _ in range(30):
+            png = cap()
+            frames.append(((time.perf_counter() - t0) * 1000.0, png, runner_pos(png)))
+            time.sleep(0.02)
+        xs = [f[2][0] for f in frames if f[2] is not None]
+        ys = [f[2][1] for f in frames if f[2] is not None]
+        hs = [f[2][2] for f in frames if f[2] is not None]
+        base_lane = lane_idx(base[0]) if base else None
+        end_lane = lane_idx(xs[-1]) if xs else None
+        lanes_moved = (end_lane - base_lane) if (base_lane is not None and end_lane is not None) else 0
+        jumped = bool(base is not None and ys and min(ys) < base[1] - 60)
+        rolled = bool(base is not None and ys and (max(ys) > base[1] + 15 or min(hs) < base[2] * 0.7))
+        last_items = OCR.ocr_items(frames[-1][1])
+        last_texts = " ".join(it["text"] for it in last_items).lower()
+        still_going = hud(last_items) is not None and "continue?" not in last_texts
+        results.append((name, hold, lanes_moved, jumped, rolled, still_going, bb.run_id))
+        print(f"{name} hold {hold} ms: lanes moved {lanes_moved} (x {base[0] if base else '?'} -> {xs[-1] if xs else '?'}), "
+              f"jumped {jumped}, rolled {rolled}, still going {still_going}, run id {bb.run_id}", flush=True)
+        bb.write("act", what="key", keys=[code, hold], why=f"clean key test {name} hold {hold}", sent=1,
+                 landed=bool(lanes_moved or jumped or rolled), lanes_moved=lanes_moved, jumped=jumped, rolled=rolled)
+        try:
+            FIGURES.mkdir(parents=True, exist_ok=True)
+            cw = 200
+            cells = []
+            for ms, png, fpos in frames:
+                if png is None:
+                    continue
+                im = Image.open(io.BytesIO(png)).convert("RGB").crop((0, 280, 425, 700))
+                im = im.resize((cw, int(round(im.height * cw / im.width))))
+                d = ImageDraw.Draw(im)
+                d.text((4, 2), f"{name} {int(ms)} ms", fill=(255, 255, 0))
+                cells.append(im)
+            per = 6
             rows = (len(cells) + per - 1) // per
             ch = cells[0].height
-            sheet = Image.new("RGB", (cell_w * per, ch * rows), (20, 20, 20))
-            for i, im in enumerate(cells):
-                sheet.paste(im, ((i % per) * cell_w, (i // per) * ch))
+            sheet = Image.new("RGB", (cw * per, ch * rows), (20, 20, 20))
+            for i, cim in enumerate(cells):
+                sheet.paste(cim, ((i % per) * cw, (i // per) * ch))
             out = FIGURES / f"keys_{bb.run_id}.jpg"
             for q in (70, 60, 50, 40):
                 sheet.save(out, "JPEG", quality=q)
                 if out.stat().st_size <= 350_000:
                     break
-            print("sheet:", out, out.stat().st_size)
-    except Exception as exc:  # noqa: BLE001
-        print("sheet error:", exc)
-    bb.finish(True, f"arrow keys: {report}")
+        except Exception as exc:  # noqa: BLE001
+            print("sheet error:", exc)
+        time.sleep(0.5)
+    bb.finish(True, f"clean key test: {results}")
     print("Run id:", bb.run_id)
     return 0
 
