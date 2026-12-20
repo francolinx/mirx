@@ -94,22 +94,68 @@ def main() -> int:
 
     def hud_score(items):
         for it in items:
-            m = re.search(r"(\d{5,7})", it["text"].replace(" ", ""))
-            if m and it["y"] < 0.2 * H:
-                return int(m.group(1))
+            if it["y"] < 0.2 * H:
+                m = re.findall(r"\d{6}", it["text"].replace(" ", ""))
+                if m:
+                    return int(m[-1])
         return None
 
+    def _find(items, pattern, **where):
+        rx = re.compile(pattern, re.I)
+        for it in items:
+            if rx.search(it["text"]):
+                cy = it["y"] + it["h"] / 2.0
+                if "ymin" in where and cy < where["ymin"]:
+                    continue
+                if "ymax" in where and cy > where["ymax"]:
+                    continue
+                return it
+        return None
+
+    def _tap_item(it, wait=0.7):
+        s.click(it["x"] + it["w"] / 2.0, it["y"] + it["h"] / 2.0)
+        time.sleep(wait)
+
     def ensure_running():
-        """Bring the game to a running state: tap PLAY on the menu, or resume a paused run."""
+        """Bring the game to a fresh running state from the menu, the pause menu or a crash frame."""
+        from mirx.agents.frames import frame_distance, grey_grid
         items = OCR.ocr_items(cap())
-        texts = [it["text"] for it in items]
-        low = " ".join(texts).lower()
-        if "play" in [t.strip().lower() for t in texts] and "tap to play" not in low:
-            for it in items:
-                if it["text"].strip().lower() == "play":
-                    s.click(it["x"] + it["w"] / 2, it["y"] + it["h"] / 2)
-                    time.sleep(0.8)
-                    return True
+        texts = " | ".join(it["text"] for it in items).lower()
+        # frozen crash frame: two captures 0.4 s apart look the same while the HUD is showing
+        a = cap(); time.sleep(0.4); b = cap()
+        frozen = bool(a and b and frame_distance(grey_grid(a, 32), grey_grid(b, 32)) < 0.002)
+        paused = "resume" in texts or "mission set" in texts
+        on_menu = _find(items, r"^PLAY$") is not None
+        on_gameover = "tap to continue" in texts or "high score" in texts
+        if on_menu:
+            _tap_item(_find(items, r"^PLAY$"), 1.0)
+            return True
+        if on_gameover:
+            cont = _find(items, r"tap to continue")
+            if cont is not None:
+                _tap_item(cont, 0.9)
+            return True
+        if paused or frozen:
+            if not paused:
+                s.click(44.0, 135.0)          # pause icon on the HUD
+                time.sleep(0.8)
+                items = OCR.ocr_items(cap())
+            quit_btn = _find(items, r"^QUIT$", ymin=0.8 * H)
+            if quit_btn is not None:
+                _tap_item(quit_btn, 0.8)
+                items = OCR.ocr_items(cap())
+            leave = _find(items, r"^Leave$")
+            if leave is not None:
+                _tap_item(leave, 1.0)
+                items = OCR.ocr_items(cap())
+            cont = _find(items, r"tap to continue")
+            if cont is not None:
+                _tap_item(cont, 0.9)
+                items = OCR.ocr_items(cap())
+            play = _find(items, r"^PLAY$")
+            if play is not None:
+                _tap_item(play, 1.0)
+            return True
         return False
 
     session = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True)
@@ -134,17 +180,28 @@ def main() -> int:
             print("FAIL: the game is not in a run (no HUD score)")
             bb.finish(False, "no hud")
             continue
+        from mirx.agents.frames import frame_distance, grey_grid
         t_start = time.time()
         last_act = 0.0
         acts = 0
         ring: list[tuple[float, bytes]] = []
         max_score = score
         crashed = False
+        prev_png = None
+        frozen_since = None
         while time.time() - t_start < max_seconds:
             t_frame = time.time()
             png = cap()
             if png is None:
                 break
+            if prev_png is not None and frame_distance(grey_grid(prev_png, 32), grey_grid(png, 32)) < 0.002:
+                frozen_since = frozen_since or t_frame
+                if (t_frame - frozen_since) * 1000 > float(pb.get("frozen_ms", 900)):
+                    crashed = True
+                    break
+            else:
+                frozen_since = None
+            prev_png = png
             ring.append((t_frame, png))
             if len(ring) > int(pb.get("capture_fps", 30)) * 2:
                 ring.pop(0)
@@ -171,9 +228,12 @@ def main() -> int:
                     acts += 1
                     last_act = time.time()
                     bb.write("act", what="swipe", where=["side", round(cx)], why=why, ms_to_sent=round(ms, 1))
-            # end-of-run detection: "New High Score", "Tap to continue", or the HUD score stops
-            if int((time.time() - t_start) * 3) % 3 == 0 and len(ring) % 4 == 0:
+            # read the HUD score now and then; look for the end screen
+            if len(ring) % 6 == 0:
                 items = OCR.ocr_items(png)
+                sc = hud_score(items)
+                if sc is not None:
+                    max_score = max(max_score or 0, sc)
                 texts = " ".join(it["text"] for it in items).lower()
                 if "tap to continue" in texts or "high score" in texts:
                     crashed = True
@@ -182,11 +242,16 @@ def main() -> int:
         total = time.time() - t_start
         # read the score: HUD or the end screen
         end_items = OCR.ocr_items(cap())
-        end_text = " ".join(it["text"] for it in end_items)
-        m = re.search(r"(\d{2,6})", end_text.replace(" ", "")) if crashed else None
-        end_score = int(m.group(1)) if m else max_score
-        if end_score is None:
-            end_score = score
+        end_score = max_score if max_score is not None else score
+        if crashed:
+            for it in end_items:
+                if it["y"] < 0.35 * H and re.match(r"^\d{2,6}$", it["text"].strip()):
+                    end_score = int(it["text"].strip())
+                    break
+        else:
+            sc = hud_score(end_items)
+            if sc is not None:
+                end_score = max(end_score or 0, sc)
         # keep the last 2 seconds of frames
         keep = [f for f in ring if f[0] >= time.time() - 2.0]
         for i, (ts, png) in enumerate(keep):
@@ -208,9 +273,13 @@ def main() -> int:
         BENCH.write_text("# GAME_BENCH\n\nSubway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).\n\n"
                          "| Run | Time | Score | Coins | Seconds | Actions | Input | Run id |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n",
                          encoding="utf-8")
+    existing = 0
+    if BENCH.exists():
+        existing = sum(1 for l in BENCH.read_text(encoding="utf-8").splitlines() if l.startswith("| ") and "Run id" not in l and not l.startswith("| ---"))
     with BENCH.open("a", encoding="utf-8") as fh:
         for run_no, sc, secs, acts, rid in results:
-            fh.write(f"| {run_no} | {time.strftime('%H:%M')} | {sc} | 0 | {secs} | {acts} | drag | {rid} |\n")
+            existing += 1
+            fh.write(f"| {existing} | {time.strftime('%H:%M')} | {sc} | 0 | {secs} | {acts} | drag | {rid} |\n")
     print("Result: PASS")
     return 0
 
