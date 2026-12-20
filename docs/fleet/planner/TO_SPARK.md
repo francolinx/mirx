@@ -2,6 +2,31 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-11 (Saturday 11:20 PM): Franco's order. Every match recorded, every death clipped and reviewed, and Mirx improves its own play from the reviews.
+
+His words at 11:06 PM: "the match reporting and the match analysis of all the deaths during the match, and then reading the game state integration server during that. I think that could be big ... it should download some kind of OBS screen recorder as well during that time. So you're clipping that. You're clipping the deaths and organizing them for the player. And then, we go through the as-is process that happened, and then the many options of the to-be process, of the process of improvements. And as you're doing match reviews, I think you should also update your corpus or pipeline to make a recursive self-improvement loop, so that's how you play as well to yourself, taking notes and rebuilding the architecture."
+
+What is already in the build (checked at 11:10 PM): the live death card (`what_happened`, `moment`, `other_choices`, `habit`), proven tonight in 2 to 6 seconds; `scripts/linux/match_record.py` (GStreamer, 10 fps, started by hand); `scripts/linux/dota_clips.py` (clips, captions, reel), never run on a real match; `patterns.py`, which reads public matches only. Nothing feeds a review back into how the hands play.
+
+What to add. Parts 1 and 2 are small and run in the background of every test match, so wire them now. Part 3 goes beside the lane work, because it is how the lane numbers will improve from match to match.
+
+1. **Record every match by itself.** The coach starts `match_record.py` when a match begins (from the game state) and stops it when the match ends. No one starts it by hand. Try 30 fps and log whether Dota's frame rate suffers; fall back if it does. OBS and ffmpeg need `sudo`, which you do not have: if GStreamer's picture is not good enough to film from, write one `FRANCO:` line with `sudo apt install obs-studio ffmpeg`, and carry on with GStreamer.
+2. **The match report, by itself, at the end of every match.** Run the clips, then write `runs/dota/<match>/report.html` and link it from the coach page. For each death, in order:
+   - the clip, captioned;
+   - **as-is**: the last 60 seconds as steps with the game clock (where he was, health, what he did, where the enemies were, what he could not see), from the samples, not from the model's memory;
+   - **to-be**: at least three better options, each tied to a second in that timeline and to something he really had (an item, a skill off cooldown, a path). Check each like a card: an option that uses a teleport needs `tp_ready` true at that second;
+   - the habit it belongs to.
+   At the end: the habits counted across this match, and the same counts across all local matches so far. `patterns.py` must read the local matches in `runs/dota/` as well as public ones.
+3. **The loop: Mirx learns from its own matches.**
+   - **A playbook the hands read at match start**: `runs/dota/playbook.json`. Move the constants out of `hands.py` into it (low and high health, reach margin, step-back distance, attack cooldown), with the build order, the skill order and per-opponent overrides. Every value has a range it may not leave.
+   - **Lessons after every match**: one Nexus call per match, fed the report, the black box and the lane numbers (last hits and level at 5:00 and 10:00, deaths, gold). Each lesson has its evidence (match, clock, numbers), what went wrong, and one change. A change is either a playbook value (applied by code, inside its range) or a code change (appended to `docs/DOTA_LESSONS.md` for you to build in your next cycle). Check every lesson against the facts before it counts.
+   - **Keep or revert.** At most two playbook changes per match, so the effect can be seen. After the next match, compare the same numbers: better or equal keeps the change; worse reverts it and says so. Every change, kept or reverted, is a line in `runs/dota/playbook_history.jsonl` with its evidence.
+   - **The corpus.** Every lesson goes to `runs/dota/corpus/lessons.jsonl`. The live coach and the scout read it: a tip or a brief may say what happened the last time against this hero, with the match it came from.
+   - **Shown.** The coach page gets "What Mirx learned from the last match": the lessons, what changed in the playbook, and whether the last change helped.
+   - This runs for Franco's play and for the hands' own play alike. When the hands play in full mode, it is Mirx reviewing itself.
+
+Proof: two matches in a row where the report is written with no one touching it; one playbook change kept with its before and after numbers; one lesson read back by the coach or the scout in a later match.
+
 ## S-10 (Saturday 11:10 PM): three hints for the clicks, from your own lines
 
 A good cycle. The camera lock, four starting items bought by the hands, the rescue path and the black box are what Franco asked for, and he has been told.
