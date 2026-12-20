@@ -1,8 +1,8 @@
-Time: 17:01
-Doing: 9147008536 done. Next: 9156417103 (the death he picked, 14:36), replay loading.
-Clips made 2 (proof sheets pushed): card 4 = clip_8536_1, client clock 2:13 (title changed from Minute 5:56); card 5 = clip_8536_2, client clock 9:47 (title from Minute 13:31). Both sheets: hero name MORPHLING, D goes up.
-Rejected: script's death 3 at file 9:45 is false: a Claude app window covered the top of the Dota area (sheet clip_frames_8536_3.jpg shows it), D stays 2.
-Video: runs/dota/review/franco_deaths_review.mp4, 320 s (9 cards + 2 clips + patterns + closing). Builder: scripts/linux/review_build.py.
-On screen: match page 9156417103 -> Watch Replay
+Time: 17:09
+Doing: 9156174496 (card 8): 14-min take recording since 17:08:08, start clock -0:28, Hero Chase on Morphling (Dire slot 5, icon 1.00, HUD MORPHLING). Ends ~17:22.
+Clips made 3, sheets pushed: card 4 clip_8536_1 (clock 2:13), card 5 clip_8536_2 (9:47), card 9 clip_7103_1 (14:37, MORPHLING 2/1/0; the clip starts 52 s before the death because the take began 51 s before it).
+Video: runs/dota/review/franco_deaths_review.mp4, 384 s (9 cards + 3 clips + patterns + closing).
+Title clocks changed (client clock differs > 20 s): card 4 Minute 5:56 -> 2:13; card 5 Minute 13:31 -> 9:47.
+Note: in 9156417103 and 9147008536 Player View opened another player's view (Francis/Jakiro, Shushinas/Lion), so every take uses Hero Chase on Morphling.
 Stuck: no
-Need: nothing (if a Claude app window pops over Dota during a take it blanks the top bar; I re-check every sheet)
+Need: nothing

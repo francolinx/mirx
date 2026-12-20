@@ -1,4 +1,29 @@
 [
- {"card": 4, "match": "9147008536", "card_minute": "5:56", "client_clock": "2:13", "clip": "runs/dota/review/clips/clip_8536_1.mp4", "sheet": "docs/fleet/status/spark/figures/clip_frames_8536_1.jpg", "how": "S-79 take_8536 (Hero Chase Morphling), portrait grey at file 1:52; sheet: MORPHLING, K/D/A 0/0/0 -> 0/1/0, clock 2:13"},
- {"card": 5, "match": "9147008536", "card_minute": "13:31", "client_clock": "9:47", "clip": "runs/dota/review/clips/clip_8536_2.mp4", "sheet": "docs/fleet/status/spark/figures/clip_frames_8536_2.jpg", "how": "S-79 take_8536, portrait grey at file 9:27 (7:35 after death 1, same gap as cards 4-5); sheet: MORPHLING, D 2, clock 9:47"}
+ {
+  "card": 4,
+  "match": "9147008536",
+  "card_minute": "5:56",
+  "client_clock": "2:13",
+  "clip": "runs/dota/review/clips/clip_8536_1.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_8536_1.jpg",
+  "how": "S-79 take_8536 (Hero Chase Morphling), portrait grey at file 1:52; sheet: MORPHLING, K/D/A 0/0/0 -> 0/1/0, clock 2:13"
+ },
+ {
+  "card": 5,
+  "match": "9147008536",
+  "card_minute": "13:31",
+  "client_clock": "9:47",
+  "clip": "runs/dota/review/clips/clip_8536_2.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_8536_2.jpg",
+  "how": "S-79 take_8536, portrait grey at file 9:27 (7:35 after death 1, same gap as cards 4-5); sheet: MORPHLING, D 2, clock 9:47"
+ },
+ {
+  "card": 9,
+  "match": "9156417103",
+  "card_minute": "14:36",
+  "client_clock": "14:37",
+  "clip": "runs/dota/review/clips/clip_7103_1.mp4",
+  "sheet": "docs/fleet/status/spark/figures/clip_frames_7103_1.jpg",
+  "how": "S-79 take_7103 from clock 13:45 (Hero Chase Morphling; Player View had gone to Francis/Jakiro), portrait grey at file 0:52; sheet: MORPHLING, K/D/A 2/1/0, clock 14:37. Clip starts 52 s before the death (take started 51 s before it)."
+ }
 ]
