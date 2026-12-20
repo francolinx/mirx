@@ -243,6 +243,67 @@ def same_screen(a: bytes | None, b: bytes | None, threshold: float = 0.01) -> bo
         return a == b
 
 
+def phone_ocr_observation(items: list[dict], w_px: int, h_px: int) -> dict:
+    """An observation of the phone screen from the local text read: every OCR text item becomes
+    an element "Text: <text> at (<x>,<y>)" in picture pixels, and controls whose glyphs have no
+    text (the timer's play and X buttons, the day-detail X, the Calculator keypad) are added as
+    buttons at their fixed places on that screen. Elements are numbered top-to-bottom, left-to-
+    right, so an unchanged part of the screen keeps its #N from one observation to the next."""
+    import re
+    entries: list[tuple[float, float, str]] = []          # (y, x, element label)
+    lines: list[str] = []
+    all_low = " ".join(str(it.get("text", "")).lower() for it in (items or []))
+
+    for it in items or []:
+        text = str(it.get("text", "")).strip()
+        if not text:
+            continue
+        cx = float(it["x"]) + float(it["w"]) / 2.0
+        cy = float(it["y"]) + float(it["h"]) / 2.0
+        if cy < 0.09 * h_px:
+            continue                                    # the status bar (time, battery) is not a control
+        if not re.search(r"[A-Za-z0-9\u00b0]", text):
+            continue                                    # a stray glyph (bullet, tick) is not a control
+        entries.append((cy, cx, f"Text: {text} at ({cx:.0f},{cy:.0f})"))
+        lines.append(text)
+
+    def add(label: str, fx: float, fy: float) -> None:
+        entries.append((fy * h_px, fx * w_px, f"Button: {label} at ({fx * w_px:.0f},{fy * h_px:.0f})"))
+
+    low = all_low
+    calc_hits = sum(1 for w in ("ac", "\u0430c", "%", "\u00f7", "\u00d7", "+", "=", "+/-", "+/_", "+/") if w in low)
+    if calc_hits >= 2:
+        # Calculator: keep only the display lines as text; the keypad glyphs become the keys below
+        entries = [e for e in entries
+                   if not (e[2].startswith("Text: ")
+                           and (e[0] >= 0.42 * h_px or not re.search(r"\d|%|\u00d7|\u00f7|[+=-]", e[2])))]
+        for label, (fx, fy) in {
+            "AC": (0.379, 0.461), "7": (0.153, 0.567), "8": (0.379, 0.567), "9": (0.605, 0.567),
+            "÷": (0.829, 0.461), "×": (0.829, 0.567), "4": (0.153, 0.673), "5": (0.379, 0.673),
+            "6": (0.605, 0.673), "−": (0.829, 0.673), "1": (0.153, 0.779), "2": (0.379, 0.779),
+            "3": (0.605, 0.779), "+": (0.829, 0.779), "+/-": (0.153, 0.885), "0": (0.379, 0.885),
+            ".": (0.605, 0.885), "=": (0.829, 0.885), "%": (0.605, 0.461),
+        }.items():
+            add(f"Calculator key {label}", fx, fy)
+    if "timers" in low and "recents" in low and "hours" in low:
+        add("Start timer", 0.836, 0.564)
+        add("Cancel timer setup", 0.146, 0.564)
+        for it in items or []:
+            m = re.match(r"^(\d{1,2})[:.]00$", str(it.get("text", "")).strip())
+            if m and float(it["y"]) > 0.5 * h_px:
+                ry = float(it["y"]) + float(it["h"]) / 2.0 + 0.012 * h_px
+                add(f"Start recent {int(m.group(1))} minute timer", 0.85, ry / h_px)
+    if "chance of precipitation" in low:
+        add("Close day detail", 0.103, 0.148)
+    if "label" in low and "sound" in low and "recents" not in low and re.search(r"\b\d\d:\d\d\b", low):
+        add("Cancel timer", 0.146, 0.703)
+        add("Pause timer", 0.842, 0.703)
+    entries.sort(key=lambda e: (round(e[0] / 8.0), e[1]))     # top-to-bottom in bands, then left-to-right
+    elements = {f"#{i + 1}": label for i, (_y, _x, label) in enumerate(entries)}
+    text = " | ".join(lines)
+    return {"app": "iPhone", "elements": elements, "text": text}
+
+
 def phone_app_proof(app: str, items: list[dict]) -> bool:
     """True when the local text read of the picture shows that `app` is the open app (its own
     screen text), not the Home Screen."""
@@ -433,11 +494,16 @@ class IPhoneMirrorSession:
         if not self.gate.changed(png) and self.last_observation is not None:
             return dict(self.last_observation)    # unchanged frame: no model call
         self.last_window, self.last_png = wid, png
-        if self.observe_fn is None:
-            from .screenshot import observe_image
-            self.observe_fn = observe_image
-        self.model_calls += 1
-        obs = self.observe_fn(self.router, png, hint="iPhone home screen")
+        if self.observe_fn is not None:
+            self.model_calls += 1
+            obs = self.observe_fn(self.router, png, hint="iPhone home screen")
+        else:
+            # local text read first (Apple Vision, no model call): the screen is read on the Mac
+            size = _png_size(png) or (int(self.owned[wid]["w"]), int(self.owned[wid]["h"]))
+            items = self._ocr(png)
+            obs = phone_ocr_observation(items, size[0], size[1])
+            if not items:
+                obs["text"] = "The mirrored phone picture shows no readable text."
         # phone apps that must never be touched are not offered as targets
         obs = dict(obs)
         obs["elements"] = {r: l for r, l in (obs.get("elements") or {}).items() if not phone_app_forbidden(l)}
@@ -609,16 +675,23 @@ class IPhoneMirrorSession:
         size = _png_size(png)
         if size is None:
             return None
+        items: list[dict] = []
         try:
-            it = OCR.find_text(self._ocr(png), target)
+            items = self._ocr(png)
+            it = OCR.find_text(items, target)
             if it is None:
-                it = OCR.find_text(self._ocr(png, scale=2), target)   # small labels read better at 2x
+                items2 = self._ocr(png, scale=2)                  # small labels read better at 2x
+                it = OCR.find_text(items2, target)
+                if items2:
+                    items = items2
             if it is not None:
                 cx = float(it["x"]) + float(it["w"]) / 2.0
                 cy = float(it["y"]) - 3.0 * float(it["h"])     # the icon sits right above its label
                 return cx, cy, float(size[0]), float(size[1])
         except Exception:  # noqa: BLE001 - a failed local read falls through to the picture call
             pass
+        if items:
+            return None                                         # the local read decided: not on this page
         try:
             if self.locate_fn is not None:
                 self.locate_calls += 1
@@ -673,6 +746,10 @@ class IPhoneMirrorSession:
         w = self._owned_target()
         if self.last_window not in self.owned:
             self.last_window = next(iter(self.owned), None)
+        # press home twice: the first leaves an app for the page its icon lives on; the second,
+        # from any Home Screen page, goes to the first page
+        self._press("home")
+        time.sleep(0.25)
         self._press("home")
         time.sleep(0.3)
         if self._spotlight_works is not False:

@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 23:05 | Working on: rung 6 | Needs Franco: nothing
+Last cycle: 23:15 | Working on: rung 6 | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -37,3 +37,5 @@ Last cycle: 23:05 | Working on: rung 6 | Needs Franco: nothing
 - 22:49 one picture call to Nexus (4 s deadline): answered in 2.0 s, box for Maps. First fast picture answer since 22:11.
 - 22:57 rung 4: found the timer controls with local OCR: Timers tab (bottom bar), the 15-minute timer now sits in Clock's Recents with a green play button (tap it to start in one tap; fallback is dragging the minute wheel to 15), running timer row -> detail -> X cancels; Calculator keys tapped on the fixed keypad layout, OCR reads "64.50×18%" and "11.61"; Weather detail day strip -> tomorrow's date -> OCR reads "Sunday, December 20, 2026", "56°28°", "Sunday's chance: 0%", city "Bogart".
 - 23:04 rung 4: PASS 3/3 each, 0 model calls. Timer 7.42 s / 5.95 s / 5.91 s; Calculator 8.58 s / 8.38 s / 8.33 s (answer 11.61); Weather 5.32 s / 5.29 s / 5.31 s ("Tomorrow in Bogart: high 56°F, 0% chance of rain (low 28°F)."). Phone left as found: timer cancelled, calculator cleared with AC, Weather detail closed, phone on Home Screen. Script `scripts/mac/phone_rung4.py`.
+- 23:12 rung 6 work: `observe` now reads the screen with local OCR (no model call) and lists text elements plus the icon-only controls (timer play/X, day-detail X, Calculator keypad), numbered top-to-bottom; Nexus picture call only when OCR reads nothing (one try, 4 s). `open` presses home twice (an app's home press returns to its icon's page, not page 1) and no longer asks Nexus on a page whose local read succeeded; cross-page opens verified: Calculator 6.73 s, Clock from Calculator 2.09 s, Maps from Clock 6.43 s.
+- 23:14 rung 6 probe: sentence -> planner -> executor -> phone agent runs (text calls 1.2-2.2 s to first line, first action 1.4-8.3 s); the planner is not yet completing the Calculator chore through the OCR observation (it clicks the wrong #N); investigating.

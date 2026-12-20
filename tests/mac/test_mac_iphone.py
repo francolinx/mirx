@@ -307,3 +307,31 @@ def test_phone_app_proof_reads_each_allowed_apps_own_screen():
     assert I.phone_app_proof("Maps", [{"text": "Apple Maps"}, {"text": "Places"}])
     home = [{"text": "Settings"}, {"text": "Clock"}, {"text": "Weather"}, {"text": "Photos"}]
     assert not any(I.phone_app_proof(a, home) for a in ("Clock", "Calculator", "Weather", "Maps"))
+
+
+def test_phone_ocr_observation_lists_text_and_icon_buttons():
+    items = [
+        {"text": "Timers", "x": 60, "y": 170, "w": 40, "h": 20},
+        {"text": "O hours", "x": 80, "y": 330, "w": 70, "h": 20},
+        {"text": "Recents", "x": 60, "y": 730, "w": 50, "h": 15},
+        {"text": "15:00", "x": 60, "y": 785, "w": 90, "h": 30},
+    ]
+    obs = I.phone_ocr_observation(items, 425, 936)
+    labels = list(obs["elements"].values())
+    assert any(l.startswith("Text: Timers at (80,180)") for l in labels)
+    assert any("Button: Start timer at (355,528)" in l for l in labels)
+    assert any("Start recent 15 minute timer" in l for l in labels)
+    calc = I.phone_ocr_observation([{"text": "AC", "x": 140, "y": 420, "w": 50, "h": 30},
+                                    {"text": "%", "x": 230, "y": 410, "w": 50, "h": 40},
+                                    {"text": "+/-", "x": 48, "y": 806, "w": 38, "h": 34}], 425, 936)
+    assert any("Calculator key =" in l for l in calc["elements"].values())
+
+
+def test_observe_reads_the_screen_locally_when_no_observe_fn_is_given():
+    backend = MirrorBackend()
+    s = I.IPhoneMirrorSession(backend, router=None, allow_iphone_mirror=True, confirmed=True,
+                              ocr_fn=lambda png: [{"text": "Settings", "x": 46, "y": 404, "w": 52, "h": 14},
+                                                  {"text": "Clock", "x": 148, "y": 404, "w": 36, "h": 14}])
+    obs = s.observe()
+    assert s.model_calls == 0 and obs["picture"] is True and "Clock" in obs["text"]
+    assert any("Text: Clock at (166,411)" in l for l in obs["elements"].values())
