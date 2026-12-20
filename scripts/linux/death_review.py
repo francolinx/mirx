@@ -78,7 +78,10 @@ def main():
         if hdmg:
             secs = t0 - min(hdmg)
             # Morph level unknown in the dump: print the points gained for each level's rate (pts per 0.1 s tick)
-            gains = {f"L{l}": round(secs / 0.1 * rate) for l, rate in MORPH_RATE.items()}
+            # points per second = morph_rate (4/8/12/16 at level 1-4, points_per_tick 1); capped by
+            # the agility he actually has to shift (attribute points in total ~ agility + strength)
+            agi_now = (nearest_stat(t0) or {}).get("f", {}).get("m_flAgility") or 0
+            gains = {f"L{l}": round(min(float(agi_now), secs * rate), 1) for l, rate in MORPH_RATE.items()}
             # hp per strength point from the two nearest stat rows
             hp_ratio = None
             if len(stats) >= 2:
@@ -88,7 +91,7 @@ def main():
                 if abs(ds) > 0.01:
                     hp_ratio = round(dh / ds, 1)
             total_taken = sum(v for v in dmg.values())
-            out.append(f"2. Shift to strength at the first enemy hero damage ({secs:.1f} s before the death): points = seconds / 0.1 s * Morph Rate (4/8/12/16 per tick at level 1-4, docs/DOTA_MORPH_ABILITIES.md) -> " +
+            out.append(f"2. Shift to strength at the first enemy hero damage ({secs:.1f} s before the death): points = min(agility available {round(float(agi_now),1)}, seconds * Morph Rate 4/8/12/16 points/s at level 1-4, docs/DOTA_MORPH_ABILITIES.md: points_per_tick 1, morph_rate 4/8/12/16) -> " +
                        ", ".join(f"{k} {v}" for k, v in gains.items()) + f" points (Morph level unknown in the dump); observed hp per strength point {hp_ratio if hp_ratio is not None else 'n/a'} (change in max hp over change in strength between the first and last stat rows); total damage taken in the 60 s {total_taken}. Strength toggles in the 60 s: [{toggles_txt}].")
         out.append("3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from " +
                    (", ".join(f"{k}" for k, v in sorted(dmg.items(), key=lambda x: -x[1])[:2]) or "unknown") + " — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).")
@@ -99,9 +102,12 @@ def main():
         out.append("### What happened in the 10 s after")
         out.append("- " + ("; ".join(f"{r['ts']-t0:+.1f} s {r.get('type','').replace('DOTA_COMBATLOG_','')} {(r.get('attacker') or '').replace('npc_dota_hero_','')} -> {(r.get('target') or '').replace('npc_dota_hero_','')}" for r in after[:6]) or "no combat log entries"))
         out.append("")
-    dest = ROOT / "docs" / ("DOTA_FRANCO_DEATHS.md" if dump_path.name.startswith("franco_") and len(sys.argv) > 2 and sys.argv[2] == "append" else "DOTA_DEATH_REVIEW_SAMPLE.md")
-    if len(sys.argv) > 2 and sys.argv[2] == "append" and dest.exists():
+    dest = ROOT / "docs" / ("DOTA_FRANCO_DEATHS.md" if dump_path.name.startswith("franco_") and len(sys.argv) > 2 and sys.argv[2] in ("append", "replace") else "DOTA_DEATH_REVIEW_SAMPLE.md")
+    mode = sys.argv[2] if len(sys.argv) > 2 else ""
+    if mode == "append" and dest.exists():
         dest.write_text(dest.read_text() + "\n" + "\n".join(out) + "\n")
+    elif mode == "replace":
+        dest.write_text("\n".join(out) + "\n")
     else:
         dest.write_text("\n".join(out) + "\n")
     print("written", dest, len(out), "lines")

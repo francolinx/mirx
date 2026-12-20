@@ -215,3 +215,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 06:10 — S-44 done: death_review.py rewritten (5 s as-is rows; four computed to-be options) and docs/DOTA_FRANCO_DEATHS.md regenerated for all 10 of his early deaths.
 
 - 2026-12-20 06:14 — Cycle check: S-44 done, no new notes; holding.
+
+- 2026-12-20 06:15 — ACK S-45: shift arithmetic capped at the agility he has (seconds * Morph Rate points/s, min with agility available), 'replace' mode in death_review.py; 1 s stat rows around the 10 deaths (re-parse) and the single-file regenerate next.
