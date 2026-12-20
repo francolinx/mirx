@@ -57,3 +57,31 @@ Updated 2026-12-20 03:38 from mirxdump parses (minutes 0-15).
 ### 9156422820
 - creep kills by Morphling per minute (enemy creeps = last hits, own creeps = denies): 0:0/0, 1:0/0, 2:0/0, 3:0/0, 4:0/1, 5:4/7, 6:2/7, 7:0/6, 8:0/5, 9:1/3, 10:1/4, 11:0/0, 12:0/3, 13:0/1, 14:0/1, 15:0/0
 - Attribute Shift episodes: 0; STR held 0s, AGI held 0s; first 5: 
+
+## Per-minute lane numbers, side-corrected (S-36 item 1)
+
+### 9156407107
+- last hits per minute: 0:0, 1:0, 2:0, 3:0, 4:4, 5:4, 6:0, 7:4, 8:5, 9:1, 10:7, 11:2, 12:3, 13:0, 14:1, 15:0  (5:00 total 4, 10:00 total 18)
+- denies per minute: 0:0, 1:0, 2:0, 3:0, 4:0, 5:2, 6:0, 7:2, 8:0, 9:0, 10:0, 11:0, 12:0, 13:0, 14:0, 15:0
+- hero kills by Morphling (ts s, victim): 711s abaddon
+- Morphling deaths (ts s, killer): 468s queenofpain, 809s queenofpain, 868s nyx_assassin
+### 9156407655
+- last hits per minute: 0:0, 1:0, 2:0, 3:0, 4:1, 5:1, 6:0, 7:0, 8:0, 9:0, 10:0, 11:1, 12:1, 13:0, 14:0, 15:0  (5:00 total 1, 10:00 total 2)
+- denies per minute: 0:0, 1:0, 2:0, 3:0, 4:1, 5:6, 6:7, 7:3, 8:5, 9:2, 10:6, 11:8, 12:5, 13:4, 14:3, 15:0
+- hero kills by Morphling (ts s, victim): none
+- Morphling deaths (ts s, killer): none
+### 9156408245
+- last hits per minute: 0:0, 1:0, 2:0, 3:0, 4:0, 5:1, 6:0, 7:0, 8:0, 9:0, 10:0, 11:0, 12:1, 13:0, 14:1, 15:0  (5:00 total 0, 10:00 total 1)
+- denies per minute: 0:0, 1:0, 2:0, 3:0, 4:0, 5:2, 6:3, 7:1, 8:7, 9:2, 10:5, 11:0, 12:4, 13:1, 14:3, 15:0
+- hero kills by Morphling (ts s, victim): none
+- Morphling deaths (ts s, killer): 330s visage, 389s visage, 758s visage
+### 9156422544
+- last hits per minute: 0:0, 1:0, 2:0, 3:0, 4:0, 5:0, 6:1, 7:1, 8:0, 9:0, 10:0, 11:0, 12:1, 13:0, 14:0, 15:0  (5:00 total 0, 10:00 total 2)
+- denies per minute: 0:0, 1:0, 2:0, 3:0, 4:0, 5:8, 6:2, 7:8, 8:5, 9:3, 10:4, 11:6, 12:4, 13:2, 14:7, 15:0
+- hero kills by Morphling (ts s, victim): 385s rubick, 554s rubick, 640s skywrath_mage, 851s skywrath_mage, 870s skeleton_king
+- Morphling deaths (ts s, killer): none
+### 9156422820
+- last hits per minute: 0:0, 1:0, 2:0, 3:0, 4:0, 5:4, 6:2, 7:0, 8:0, 9:1, 10:1, 11:0, 12:0, 13:0, 14:0, 15:0  (5:00 total 0, 10:00 total 7)
+- denies per minute: 0:0, 1:0, 2:0, 3:0, 4:1, 5:7, 6:7, 7:6, 8:5, 9:3, 10:4, 11:0, 12:3, 13:1, 14:1, 15:0
+- hero kills by Morphling (ts s, victim): 428s winter_wyvern
+- Morphling deaths (ts s, killer): 687s winter_wyvern, 789s spirit_breaker

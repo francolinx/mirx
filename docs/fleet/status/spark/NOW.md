@@ -1,7 +1,7 @@
-Time: 03:48
-Doing: S-36 item 2 done: docs/DOTA_MORPH_ABILITIES.md written from OpenDota constants (Waveform, Adaptive Strike agi/str, Attribute Shift, Morph: damage type, behavior, cooldowns, mana, attributes, special values); replay notes next (fix last-hit/deny side split, kill set-ups, two empty games), then a match for last hits/shift/one kill
-On screen: match 9156470040 clock 35:00, Morphling lvl 4, 1 last hit (old match, left alone; no new match until 1 and 2 are pushed)
-Last result: worked: abilities doc from data (61 lines); failed: hero_abilities key is npc_dota_hero_morphling (fixed on second try)
+Time: 03:52
+Doing: S-36 item 1 replay notes: side-corrected per-minute last hits (badguys = enemy creeps), denies, Morphling kills with times and deaths appended to docs/DOTA_MORPH_NOTES.md; abilities doc done; no live match (per S-36)
+On screen: old match 9156470040 open (not played); no new match until the replay study is finished
+Last result: worked: side-corrected per-minute tables written; failed: two candidate games have no Morphling entity/combat data (to replace)
 Stuck: no
 Replay study: public games found 5/5, downloaded 5/5, parsed 5/5, habits written 1, live in hands 1 | Franco's games: waiting on id
-Need: DOTA_ACCOUNT_ID in .env (absent at 03:48)
+Need: DOTA_ACCOUNT_ID in .env (absent at 03:52)
