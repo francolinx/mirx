@@ -195,6 +195,23 @@ def main() -> int:
         session.click(it["x"] + it["w"] / 2.0, it["y"] + it["h"] / 2.0)
         time.sleep(wait)
 
+    def modal_x(png):
+        """Centre of the red circular X close button of a game modal (top-right area), or None."""
+        im = Image.open(io.BytesIO(png)).convert("RGB")
+        Wp, Hp = im.size
+        px = im.load()
+        xs = []
+        ys = []
+        for y in range(int(Hp * 0.12), int(Hp * 0.50)):
+            for x in range(int(Wp * 0.82), Wp):
+                r, g, bl = px[x, y]
+                if r > 170 and g < 90 and bl < 90:
+                    xs.append(x)
+                    ys.append(y)
+        if len(xs) < 25:
+            return None
+        return (sum(xs) / len(xs), sum(ys) / len(ys))
+
     def start_from_menu(bb: Blackbox) -> bool:
         """OCR-label taps only: close a Store modal/ad-safe, PLAY on the menu, Tap to continue."""
         release_mouse(bb)
@@ -205,16 +222,13 @@ def main() -> int:
             time.sleep(0.9)
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
-        if "great run" in texts or "save now" in texts:
-            session.click(386.0, 270.0)          # the "Great Run! Save Now" modal's X (never Save Now)
-            time.sleep(0.9)
-            items = OCR.ocr_items(cap())
-            texts = " | ".join(it["text"] for it in items).lower()
-        if "welcome to" in texts:
-            session.click(386.0, 376.0)          # the "Welcome to The North Pole" modal's X
-            time.sleep(0.9)
-            items = OCR.ocr_items(cap())
-            texts = " | ".join(it["text"] for it in items).lower()
+        if any(k in texts for k in ("great run", "save now", "welcome to", "play with friends")):
+            mx = modal_x(cap())
+            if mx is not None:
+                session.click(mx[0], mx[1])      # the modal's red X (never Save Now / ADD FRIENDS)
+                time.sleep(0.9)
+                items = OCR.ocr_items(cap())
+                texts = " | ".join(it["text"] for it in items).lower()
         if "tap to continue" in texts or "high score" in texts:
             cont = _find(items, r"tap to continue")
             if cont:
