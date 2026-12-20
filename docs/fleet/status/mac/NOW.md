@@ -1,6 +1,6 @@
-Time: 02:23
-Doing: ACK M-18; auditing taps for CLAIM/BUY/price; adding double-flick up/down, earlier trigger, lane-change preference, y-at-swipe logging
-On screen: App Store page for Subway Surfers with Open (game closed by the kill+relaunch fallback)
-Last result: 10-run series median 84.5 (best 394, cleared 35, rolls 11/12)
-Stuck: no; tap audit of all black-box traces: no tap on CLAIM, a price, bundle, trial, ADD FRIENDS, Save Now or Watch Video; taps are PLAY, pause, QUIT, Leave, X closes, Open, rating "Not right now"; the $9.99 Mega Bundle sheet was closed with its X at (378,137). Coins: the menu shows 10,000 from the first launch (the in-run HUD coin counter is 0) and rises by the coins collected (10,002 -> 10,057)
+Time: 02:33
+Doing: M-18 changes in (double flick up/down, trigger scaled with elapsed time, lane change preferred when a side lane is clear, y at swipe logged); fixing the Game Over score parse (it read the High Score 394)
+On screen: Subway Surfers after run 3874d8f849 (score 46, game over screen)
+Last result: run 3874d8f849 score 46, 24.5 s, cleared 1, tries [1,2] (barrier/train lane changes), ended game over; earlier 3 runs all read 394 = the High Score display, now fixed to use the live HUD score
+Stuck: no; next: run a fresh 10-run series with the HUD-score parse for the median (bar: median over 200, alive over 20 s)
 Need: nothing

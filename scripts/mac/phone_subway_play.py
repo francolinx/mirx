@@ -378,21 +378,32 @@ def main() -> int:
             time.sleep(0.01)
         return False
 
-    def swipe_until_landed(direction, bb: Blackbox, why: str) -> tuple[bool, int, float]:
-        """Send the drag; if the sprite did not respond, resend at once, up to resend_tries."""
+    def swipe_until_landed(direction, bb: Blackbox, why: str, max_tries: int | None = None,
+                           y_swipe: float | None = None) -> tuple[bool, int, float]:
+        """Send the drag; up/down are sent as two flicks back to back (~60 ms apart) by default
+        (M-18: a second jump/roll in the air costs nothing; left/right stay single). If the sprite
+        did not respond, resend at once, up to resend_tries."""
         tries = 0
         last_ms = 0.0
-        for attempt in range(1, int(pb.get("resend_tries", 3)) + 1):
+        limit = int(max_tries if max_tries is not None else pb.get("resend_tries", 3))
+        double = direction in ("up", "down")
+        for attempt in range(1, limit + 1):
             before = runner_pos(cap())
             ms = drag(direction)
             last_ms = ms
+            if double:
+                time.sleep(float(pb.get("double_flick_ms", 60)) / 1000.0)
+                ms = drag(direction)
+                last_ms = ms
             tries = attempt
             if respond_check(before, direction):
                 bb.write("act", what="swipe", where=[direction, 212, int(H * 0.80)], why=why,
-                         sent=1, ms_to_sent=round(ms, 1), tries=attempt, landed=True)
+                         sent=2 if double else 1, ms_to_sent=round(ms, 1), tries=attempt,
+                         flicks=2 * attempt if double else attempt, landed=True, y_swipe=y_swipe)
                 return True, tries, ms
         bb.write("act", what="swipe", where=[direction, 212, int(H * 0.80)], why=why,
-                 sent=1, ms_to_sent=round(last_ms, 1), tries=tries, landed=False)
+                 sent=2 if double else 1, ms_to_sent=round(last_ms, 1), tries=tries,
+                 flicks=2 * tries if double else tries, landed=False, y_swipe=y_swipe)
         return False, tries, last_ms
 
     def unfreeze(bb: Blackbox, score_ref: list) -> None:
@@ -509,45 +520,82 @@ def main() -> int:
                 pos = runner_pos(png)
                 lane = lane_of(pos)
                 lx0, lx1 = lane_x(lane)
-                top, bot = pb["jump_window_top"], pb["jump_window_bottom"]
+                elapsed = t_frame - t_start
+                top = max(int(pb.get("trigger_top_min", 250)),
+                          int(pb["jump_window_top"] - float(pb.get("trigger_scale_per_s", 3)) * elapsed))
+                bot = pb["jump_window_bottom"]
                 mid = (top + bot) / 2.0
                 red_high = frac_color(png, (lx0, top, lx1, mid), is_red)
                 red_low = frac_color(png, (lx0, mid, lx1, bot), is_red)
                 track_low = frac_color(png, (lx0, mid, lx1, bot), is_track)
+                # lowest red row in the lane window = the barrier's lower edge (for logging/lead)
+                im_y = Image.open(io.BytesIO(png)).convert("RGB")
+                px_y = im_y.load()
+                barrier_y = None
+                for yy in range(bot, top, -3):
+                    cnt = sum(1 for xx in range(lx0, lx1, 3) if is_red(*px_y[xx, yy]))
+                    if cnt >= max(2, int((lx1 - lx0) / 3 * 0.2)):
+                        barrier_y = yy
+                        break
                 thresh = float(pb["jump_red_fraction"])
-                if red_high >= thresh and red_low < thresh * 0.6 and track_low > 0.25:
-                    ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll (hi={red_high:.2f} lo={red_low:.2f})")
-                    kind, direction = "high barrier", "down"
-                    rolls_sent += 1
-                    if ok:
-                        rolls_worked += 1
-                    acts += 1
-                    tries_log.append(tries)
-                    pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok, "outcome": "unknown",
-                               "score": score_ref[0]}
-                    obstacles.append(pending)
-                    last_act = time.time()
-                elif red_high >= thresh or red_low >= thresh:
-                    if red_high >= thresh and red_low >= thresh:
-                        # tall red wall: change lane to the clearer side (simple safe rule)
-                        direction = "left" if lane != 0 else "right"
-                        ok, tries, ms = swipe_until_landed(direction, bb, f"tall barrier lane change (hi={red_high:.2f} lo={red_low:.2f})")
-                        kind = "tall barrier/train"
+                is_dark = lambda r, g, b: r < 75 and g < 95 and b < 105
+                side_clear = {}
+                for side, sl in (("left", lane - 1), ("right", lane + 1)):
+                    if 0 <= sl <= 2:
+                        sx0, sx1 = lane_x(sl)
+                        s_red = frac_color(png, (sx0, top, sx1, bot), is_red)
+                        s_dark = frac_color(png, (sx0, top, sx1, bot), is_dark)
+                        side_clear[side] = (s_red < float(pb.get("side_lane_red_max", 0.03))
+                                            and s_dark < float(pb.get("side_lane_dark_max", 0.15)))
+                obstacle_here = (red_high >= thresh or red_low >= thresh)
+                if obstacle_here:
+                    clear_side = next((sd for sd in ("left", "right") if side_clear.get(sd)), None)
+                    if clear_side is not None:
+                        # M-18: prefer the lane change when a side lane is clear (one swipe, retryable)
+                        ok, tries, ms = swipe_until_landed(clear_side, bb, f"lane change, {clear_side} clear (red {red_high:.2f}/{red_low:.2f})",
+                                                           max_tries=2, y_swipe=barrier_y)
+                        kind, direction = "barrier/train", clear_side
+                        acts += 1
+                        tries_log.append(tries)
+                        pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
+                                   "outcome": "unknown", "score": score_ref[0], "y_swipe": barrier_y}
+                        obstacles.append(pending)
+                        last_act = time.time()
+                    elif red_high >= thresh and red_low < thresh * 0.6 and track_low > 0.25:
+                        ok, tries, ms = swipe_until_landed("down", bb, f"high barrier roll (hi={red_high:.2f} lo={red_low:.2f})",
+                                                           y_swipe=barrier_y)
+                        kind, direction = "high barrier", "down"
+                        rolls_sent += 1
+                        if ok:
+                            rolls_worked += 1
+                        acts += 1
+                        tries_log.append(tries)
+                        pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
+                                   "outcome": "unknown", "score": score_ref[0], "y_swipe": barrier_y}
+                        obstacles.append(pending)
+                        last_act = time.time()
                     else:
-                        ok, tries, ms = swipe_until_landed("up", bb, f"low barrier jump (hi={red_high:.2f} lo={red_low:.2f})")
-                        kind, direction = "low barrier", "up"
-                    acts += 1
-                    tries_log.append(tries)
-                    pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok, "outcome": "unknown",
-                               "score": score_ref[0]}
-                    obstacles.append(pending)
-                    last_act = time.time()
+                        if red_high >= thresh and red_low >= thresh:
+                            direction = "left" if lane != 0 else "right"
+                            ok, tries, ms = swipe_until_landed(direction, bb, f"tall barrier lane change (hi={red_high:.2f} lo={red_low:.2f})",
+                                                               y_swipe=barrier_y)
+                            kind = "tall barrier/train"
+                        else:
+                            ok, tries, ms = swipe_until_landed("up", bb, f"low barrier jump (hi={red_high:.2f} lo={red_low:.2f})",
+                                                               y_swipe=barrier_y)
+                            kind, direction = "low barrier", "up"
+                        acts += 1
+                        tries_log.append(tries)
+                        pending = {"kind": kind, "action": direction, "tries": tries, "landed": ok,
+                                   "outcome": "unknown", "score": score_ref[0], "y_swipe": barrier_y}
+                        obstacles.append(pending)
+                        last_act = time.time()
             time.sleep(max(0.0, 1.0 / float(pb.get("capture_fps", 30)) - (time.time() - t_frame)))
         total = time.time() - t_start
         end_items = OCR.ocr_items(cap())
-        end_score = score_ref[0]
+        end_score = score_ref[0]                    # the live HUD score at the end of the run
         end_text = " ".join(it["text"] for it in end_items).lower()
-        if "tap to continue" in end_text or "high score" in end_text:
+        if "new high" in end_text:                  # "New High Score! N": N is this run's score
             for it in end_items:
                 if it["y"] < 0.35 * H and re.match(r"^\d{2,6}$", it["text"].strip()):
                     end_score = int(it["text"].strip())
@@ -555,10 +603,11 @@ def main() -> int:
         keep = [f for f in ring if f[0] >= time.time() - 2.0]
         for i, (ts, png) in enumerate(keep):
             (frames_dir / f"{bb.run_id}_last2s_{i:02d}.png").write_bytes(png)
-        if pending is not None and pending.get("outcome") == "unknown":
-            pending["outcome"] = "hit" if end_reason != "time" else "open"
-            if pending["outcome"] == "hit":
-                hit += 1
+        for o in obstacles:
+            if o.get("outcome") == "unknown":
+                o["outcome"] = "hit" if end_reason != "time" else "open"
+                if o["outcome"] == "hit":
+                    hit += 1
         bb.write("result", ok=True,
                  reason=f"score {end_score} in {total:.1f} s, {acts} actions, tries {tries_log}, "
                         f"cleared {cleared}, hit {hit}, rolls {rolls_worked}/{rolls_sent}, end {end_reason}",
@@ -568,7 +617,9 @@ def main() -> int:
         bb.finish(True, f"score {end_score}")
         print(f"run {run_no}: score {end_score}, {total:.1f} s, {acts} actions, cleared {cleared}, hit {hit}, "
               f"rolls {rolls_worked}/{rolls_sent}, tries {tries_log}, end {end_reason}, run id {bb.run_id}")
-        print("  obstacles: " + ", ".join(f"{o['kind']}:{o['action']}x{o['tries']}->{o['outcome']}" for o in obstacles))
+        print("  obstacles: " + ", ".join(
+            f"{o['kind']}:{o['action']}x{o['tries']}{'' if o.get('landed') else '(no try registered)'}"
+            f"@y{o.get('y_swipe')}->{o['outcome']}" for o in obstacles))
         results.append((run_no, end_score, round(total, 1), acts, tries_log, bb.run_id, cleared, hit,
                         rolls_sent, rolls_worked))
         if "tap to continue" in end_text or "high score" in end_text:

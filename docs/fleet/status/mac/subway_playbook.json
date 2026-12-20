@@ -18,5 +18,10 @@
   "drag_start_y_fraction": 0.8,
   "resend_tries": 3,
   "resend_frame_window_ms": 120,
-  "score_stall_ms": 1000
+  "score_stall_ms": 1000,
+  "trigger_scale_per_s": 3,
+  "trigger_top_min": 250,
+  "double_flick_ms": 60,
+  "side_lane_red_max": 0.03,
+  "side_lane_dark_max": 0.15
 }
