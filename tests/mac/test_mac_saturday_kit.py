@@ -136,6 +136,6 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
     monkeypatch.setattr("builtins.input", lambda _prompt="": "yes")
     monkeypatch.setattr(sys, "argv", ["iphone_first_contact.py", "--allow-iphone-mirror"])
     assert mod.main() == 0
-    assert len(backend.clicks) == 5                      # five taps
+    assert len(backend.clicks) == 8                      # five taps + three icon taps for open
     assert len(backend.drags) == 1                       # one approved swipe (scroll down)
-    assert any(k[0] == AX.KEYCODES["3"] for k in backend.keys)
+    assert any(k[0] == AX.KEYCODES["1"] for k in backend.keys)

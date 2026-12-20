@@ -1,6 +1,8 @@
-"""Part F2: phone keys (offline). `press home` = Command-1, `press switcher` = Command-2,
-`open "<name>"` = Command-3, the name typed key by key, Return. Every refusal happens before
-any key is sent; `type` stays refused on the phone; the chord table is the hub's iphone table.
+"""Part F2: phone keys (offline). `press home` = Command-1, `press switcher` = Command-2.
+`open "<name>"` presses home, finds the app icon in the picture and taps it; when the icon is not
+found it falls back to Command-3 (Spotlight), the name typed key by key, Return. Every refusal
+happens before any key or tap is sent; `type` stays refused on the phone; the chord table is the
+hub's iphone table.
 """
 
 from __future__ import annotations
@@ -76,10 +78,11 @@ def test_open_types_spotlight_the_name_and_return():
     s, backend = session()
     s.act(parse('open "Weather"'))
     ks = keys_sent(backend)
-    assert ks[0] == (AX.KEYCODES["3"], 0x100000)                 # Command-3 (Spotlight)
+    assert ks[0] == (AX.KEYCODES["1"], 0x100000)                 # press home first
+    spot = ks.index((AX.KEYCODES["3"], 0x100000))               # then Command-3 (Spotlight)
     assert ks[-1] == (AX.KEYCODES["return"], 0)                  # Return
     # W (shift) e a t h e r, lower-case except the capital
-    body = ks[1:-1]
+    body = ks[spot + 1:-1]
     assert body[0] == (AX.KEYCODES["w"], 0x020000)               # shift+w
     assert body[1] == (AX.KEYCODES["e"], 0)
     assert len(body) == len("Weather")
@@ -124,9 +127,65 @@ def test_phone_keys_use_the_hardware_path_when_available():
     s.act(parse("press home"))
     s.act(parse('open "Weather"'))
     assert backend.hw_keys[0] == (777, AX.KEYCODES["1"], 0x100000)
-    assert backend.hw_keys[1] == (777, AX.KEYCODES["3"], 0x100000)
+    assert (777, AX.KEYCODES["3"], 0x100000) in backend.hw_keys   # Spotlight fallback
     assert backend.hw_keys[-1] == (777, AX.KEYCODES["return"], 0)
     assert [e for e in backend.events if e[0] == "key"] == []     # nothing posted to the process
+    s.close()
+
+
+class IconBackend(KeyBackend):
+    """Records hardware clicks and drags for the icon-finding open path."""
+
+    def __init__(self, pngs=None):
+        super().__init__()
+        self.hw_clicks: list[tuple] = []
+        self.hw_drags: list[tuple] = []
+        self.pngs = pngs or {}
+
+    def capture_window(self, window_id):
+        if window_id == 501:
+            self.captures.append(window_id)
+            return self.pngs.get(window_id, png_header(200, 400))
+        return None
+
+    def hardware_click(self, pid, x, y, **kw):
+        self.hw_clicks.append((pid, x, y))
+
+    def hardware_drag(self, pid, x1, y1, x2, y2, **kw):
+        self.hw_drags.append((pid, x1, y1, x2, y2))
+
+
+def test_open_taps_the_app_icon_found_in_the_picture():
+    backend = IconBackend()
+    obs = {"app": "iPhone home", "elements": {}, "text": ""}
+    seen = []
+    s = I.IPhoneMirrorSession(backend, router=object(), allow_iphone_mirror=True, confirmed=True,
+                              observe_fn=lambda *a, **k: obs,
+                              locate_fn=lambda png, target: (seen.append(target) or (100.0, 200.0, 200.0, 400.0)))
+    s.discover()
+    s.act(parse('open "Weather"'))
+    assert seen == ["Weather"]
+    assert backend.hw_clicks == [(777, 200.0, 400.0)]             # 100,200 px in a 200x400 window
+    assert not any(k[1] == AX.KEYCODES["3"] for k in backend.hw_keys)   # no Spotlight needed
+    assert backend.hw_keys[0] == (777, AX.KEYCODES["1"], 0x100000)      # pressed home first
+    s.close()
+
+
+def test_open_swipes_to_the_next_home_page_when_the_icon_is_not_on_this_one():
+    backend = IconBackend()
+    obs = {"app": "iPhone home", "elements": {}, "text": ""}
+    calls = []
+
+    def locate(png, target):
+        calls.append(target)
+        return None if len(calls) <= 2 else (50.0, 100.0, 200.0, 400.0)
+
+    s = I.IPhoneMirrorSession(backend, router=object(), allow_iphone_mirror=True, confirmed=True,
+                              observe_fn=lambda *a, **k: obs, locate_fn=locate)
+    s.discover()
+    s.act(parse('open "Maps"'))
+    assert len(calls) == 3 and len(backend.hw_drags) == 1        # page 1 tried twice, then one left swipe
+    assert backend.hw_clicks == [(777, 150.0, 300.0)]
     s.close()
 
 

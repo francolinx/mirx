@@ -227,7 +227,7 @@ class IPhoneMirrorSession:
 
     def __init__(self, backend, router=None, *, allow_iphone_mirror: bool = False, confirmed: bool = False,
                  observe_fn=None, capture_fn=None, allow_phone_typing: bool = False,
-                 typing_confirmed: bool = False):
+                 typing_confirmed: bool = False, locate_fn=None):
         if not (allow_iphone_mirror and confirmed):
             raise RuntimeError("refused: iPhone Mirroring needs --allow-iphone-mirror and the typed confirmation "
                                "phrase at the keyboard")
@@ -237,6 +237,7 @@ class IPhoneMirrorSession:
         # `agent.allow_phone_typing = True`; the executor checks the same attribute.
         self.allow_phone_typing = bool(allow_phone_typing and typing_confirmed)
         self.observe_fn = observe_fn
+        self.locate_fn = locate_fn            # (png, target) -> (px, py, w, h) | None, or None for router locate
         self.capture_fn = capture_fn or backend.capture_window
         self.owned: dict[int, dict] = {}          # window id -> {"pid", "x", "y", "w", "h", "label"}
         self.last_observation: dict | None = None
@@ -244,6 +245,7 @@ class IPhoneMirrorSession:
         self.last_png: bytes | None = None
         self.gate = ChangeGate()                  # one image turn per changed frame at most
         self.model_calls = 0
+        self.locate_calls = 0
 
     @property
     def typing_enabled(self) -> bool:
@@ -407,13 +409,94 @@ class IPhoneMirrorSession:
             raise RuntimeError(f"refused: unsupported phone key {keys!r}")
         self._send_key(kc[0], kc[1])
 
+    def _settle(self, timeout: float = 1.5) -> bytes | None:
+        """Wait for the mirrored picture to stop changing; return the settled PNG."""
+        from .frames import frame_distance, grey_grid
+        self._owned_target()
+        wid = self.last_window if self.last_window in self.owned else next(iter(self.owned), None)
+        if wid is None:
+            return None
+        prev = self.capture_fn(int(wid))
+        if prev is None:
+            return None
+        end = time.time() + timeout
+        while time.time() < end:
+            time.sleep(0.12)
+            cur = self.capture_fn(int(wid))
+            if cur is None:
+                continue
+            try:
+                if frame_distance(grey_grid(prev, 32), grey_grid(cur, 32)) < 0.005:
+                    return cur
+            except Exception:  # noqa: BLE001
+                if cur == prev:
+                    return cur
+            prev = cur
+        return prev
+
+    def _locate_icon(self, png: bytes, target: str) -> tuple[float, float, float, float] | None:
+        """Where the named app icon is on this Home Screen picture, in PNG pixels:
+        (x, y, picture_width, picture_height), or None."""
+        self.locate_calls += 1
+        try:
+            if self.locate_fn is not None:
+                got = self.locate_fn(png, target)
+                if not got:
+                    return None
+                if len(got) >= 4:
+                    return float(got[0]), float(got[1]), float(got[2]), float(got[3])
+                size = _png_size(png) or (1, 1)
+                return float(got[0]), float(got[1]), float(size[0]), float(size[1])
+            if self.router is None:
+                return None
+            from .screenshot import locate, point_px
+            ans = locate(self.router, png, f'the app icon labeled "{target}" on the Home Screen',
+                         task_id="phone open", deadline_s=15.0)
+            size = _png_size(png)
+            if size is None:
+                return None
+            pt = point_px(ans or {"not_found": True}, size)
+            return (float(pt[0]), float(pt[1]), float(size[0]), float(size[1])) if pt else None
+        except Exception:  # noqa: BLE001 - an unreadable locate is "not found here"
+            return None
+
     def _open_app(self, name: str) -> None:
-        """Spotlight (Command-3), the app name typed key by key, Return. Refused before any key
-        is sent for forbidden, too-long or malformed names."""
+        """Open an app by name: press home, find its icon in the picture on the Home Screen pages
+        (swiping left for the next page), and tap it. If the icon is not found, fall back to the
+        phone's Spotlight (Command-3), the name typed key by key, Return. Refused before any key
+        or tap is sent for forbidden, too-long or malformed names."""
         from .mac_ax import text_key
         reason = phone_open_refusal(name)
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
+        w = self._owned_target()
+        if self.last_window not in self.owned:
+            self.last_window = next(iter(self.owned), None)
+        self._press("home")
+        time.sleep(0.45)
+        png = self._settle()
+        for page in range(4):
+            if png is not None:
+                pt = None
+                for _ in range(2):                  # one retry: a not_found can be a model slip
+                    pt = self._locate_icon(png, name)
+                    if pt is not None:
+                        break
+                if pt is not None:
+                    px, py, pw, ph = pt
+                    x, y = px * w["w"] / max(1.0, pw), py * w["h"] / max(1.0, ph)
+                    if not (0 <= x <= w["w"] and 0 <= y <= w["h"]):
+                        raise RuntimeError("refused: the icon point is outside the iPhone Mirroring window")
+                    self.click(x, y)
+                    return
+            if page < 3:
+                try:
+                    self.swipe(w["w"] * 0.85, w["h"] * 0.55, w["w"] * 0.15, w["h"] * 0.55)
+                except RuntimeError:
+                    break
+                time.sleep(0.45)
+                png = self._settle()
+        # icon not found on the Home Screen pages: Spotlight search keys
         if not chord_allowed("cmd+3", "iphone") or not chord_allowed("return", "iphone"):
             raise RuntimeError("refused: phone chords are not allowed")
         keys = []
@@ -422,9 +505,13 @@ class IPhoneMirrorSession:
             if tk is None:
                 raise RuntimeError(f"refused: cannot type {ch!r} on the phone")
             keys.append(tk)
+        self._press("home")
+        time.sleep(0.4)
         self._press("cmd+3")
+        time.sleep(0.3)
         for kc, flags in keys:
             self._send_key(kc, flags)
+            time.sleep(0.02)
         self._press("return")
 
     def act(self, cmd: Command) -> None:
