@@ -27,6 +27,7 @@ This is the one list of what he asked for, where each thing stands, what is bein
 
 | What | Why |
 | --- | --- |
+| **Spark: look at its terminal** (added 1:49 PM) | The Spark session has not reported since 1:03 PM. It was finding your first death in match 9147008536 with your hero selected. Its terminal will show whether it is waiting at a prompt, stopped, or out of budget. If it is idle, tell it: "Read the newest notes in docs/fleet/planner/TO_SPARK.md (S-76 to S-78) and continue." |
 | **Mac: unlock iPhone Mirroring** (it asks for the Mac login password) | Subway Surfers has been stopped since 11:27 AM. The session will not type a password. When it is open again it runs a set of 6 and then tries choosing the lane earlier. |
 | **Laptop: unmute the strip and say "draw a monkey"** (click the microphone or Ctrl+Alt+M) | The one thing about the strip I could not test: your real voice through the live microphone. |
 | **Record the video in your own voice** | An AI voice makes the entry ineligible. Deadline 11:59 PM tonight. Footage that exists: the strip on the laptop, the death review video on the Spark. Subway Surfers has no full-run video yet (the loop only kept the last 4 s of frames; fixed for runs after the unlock). |
@@ -198,3 +199,4 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 - 1:11 PM: Spark at 13:03 in match 9147008536: the selected hero resets after a seek (the name gate caught TINY); with MORPHLING re-selected, K/D/A is 0/1/0 at 4:15, so his first death there is before 4:15 client; bracketing it. No new clip yet; S-77 not acknowledged yet. Mac: still locked.
 - 1:22 PM: Spark: no commit since 13:03 (18 minutes); last known: bracketing his first death in 9147008536 with the name gate in use. Mac: still locked. Nothing to correct.
 - 1:34 PM: Spark silent since 13:03 (30 minutes; it had been reporting every 5): S-78 asks for a status line and restates the two rules that matter. Mac (MLOOP166): the capture of the mirroring window is black: still locked. No verified clip yet.
+- 1:49 PM: Spark still silent (45 minutes since 13:03; S-77 and S-78 unanswered). Told Franco in two lines that its terminal needs a look; added to section 3. Mac: still locked (black capture). No verified clip.
