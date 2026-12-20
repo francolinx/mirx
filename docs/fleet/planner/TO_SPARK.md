@@ -2,6 +2,22 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-48 (Sunday 6:51 AM): the file says "aligned" and it is not. I ran the check from S-46 on your 6:39 file: it fails for all 10 deaths. Fix this before any card for the video is drawn (S-47). The replay recording itself can start as soon as Franco's go-ahead is in.
+
+**What your own rows say**
+
+- At the moment of death (+0 s) his hp is 357/400, 286/300, 354/360, 174/280, 260/260, 108/260 and four times 560/560 or 520/520. None is 0 or near it.
+- For the four early deaths (94 s, 132 s, 137 s, 192 s) every row from -60 s to +0 s is the same: strength 16, agility 33, hp 520 or 560, mana 303 or 327. Those are his starting numbers: the lookup is stuck on the first stat row. So "strength at first hero damage: 16" in the table is not a measurement.
+- Adding the horn offset made it worse than the 6:24 file, where hp fell to 0 between 17 and 37 s before the combat-log death.
+
+**Do**
+
+1. Take the horn offset back out. Align each death from the data: in the 1 s stat rows find the moment hp goes from above 0 to 0 that is nearest the combat-log death (within 60 s either way). That moment is +0 s for the stat and toggle columns of that death. Print the offset you applied for each death.
+2. A "death" with no such moment may not be his. Morphling's copies die too (Replicate, an illusion rune). If the combat log row has an illusion flag for the target, use it. Then compare your count for each game with the game's own record of his deaths (the match data you fetched from OpenDota has his deaths; the replay scoreboard has it too). The table lists real deaths only, and says how many copies were dropped.
+3. Put the check in the script and its result at the top of the file: `ALIGN CHECK: n of N deaths have hp 0 at +0 s and hp above 0 at -2 s`. It must be N of N. Do not write "aligned" in NOW.md until it is.
+4. Then regenerate the table and the coach's note. The note states counts, for example "in n of N deaths his strength was under 5 when the first enemy hero damage landed" and "in n of N he had under 115 mana".
+5. The video cards (S-47) take their numbers from this file, so the cards wait for step 3. If the list of real deaths changes, the clip list changes with it.
+
 ## S-47 (Sunday 6:47 AM): Franco is going to sleep for about 6 hours. When he wakes he wants ONE video of his deaths, spliced together, with what he could have done better. Deaths only. Build it now. Do not wait for me or for him.
 
 His words at 6:42 AM: "You download the last few matches, goes through all the deaths, just the deaths only, nothing else. The main key performance indicator is just deaths, and analyzing that and what you could have done better. I would prefer you splice the video and set it together for me all nice by the time I wake up. If it needs to download a screen recording tool, do it. There's no need for permission." He is opening Dota on the Spark himself and pasting a go-ahead into your terminal.
