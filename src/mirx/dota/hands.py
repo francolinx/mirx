@@ -261,9 +261,13 @@ def buy_events(name: str, bindings: dict, shop_open: bool = False) -> list[dict]
     # Escape first closes any chat box or stray panel; the shop is opened only when the pixel read
     # says it is closed; the search box is clicked at its cached spot so the letters cannot fall
     # on the game's hotkeys or the chat (match 9156261958 typed into chat and paused the game)
-    ev: list[dict] = [{"key": "escape"}, {"wait_ms": 120}]
+    ev: list[dict] = []
     if not shop_open:
-        ev += [{"key": shop}, {"wait_ms": 450}]
+        # only when the shop is closed: clear any chat box, then open the shop
+        ev += [{"key": "escape"}, {"wait_ms": 120}, {"key": "escape"}, {"wait_ms": 150},
+               {"key": shop}, {"wait_ms": 450}]
+    # the shop is open: never send Escape first (it would close the shop and the letters would
+    # become hotkeys: the 'p' of "boots of speed" paused the game in match 9156261958)
     ev += [{"click": [1320, 55], "button": 1}, {"wait_ms": 150}]
     for ch in str(name).lower():
         if ch.isalnum() or ch == " ":

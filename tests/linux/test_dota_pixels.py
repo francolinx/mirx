@@ -50,8 +50,8 @@ def test_console_open_is_a_dark_overlay_on_the_upper_left():
 
 def test_buy_events_escape_click_the_search_box_and_type():
     ev = buy_events("Boots", {}, shop_open=True)
-    assert ev[0] == {"key": "escape"} and ev[1] == {"wait_ms": 120}
-    assert {"click": [1320, 55], "button": 1} in ev
-    assert {"key": "tab"} not in ev[:4]                                 # already open: no leading Tab
+    assert ev[0] == {"click": [1320, 55], "button": 1}                  # open: click the search box first, no Escape
+    assert not any(e.get("key") == "escape" for e in ev[:4])
+    assert {"key": "tab"} not in ev
     ev2 = buy_events("Boots", {})
-    assert ev2[2] == {"key": "tab"}                                     # closed: open it after Escape
+    assert ev2[0] == {"key": "escape"} and {"key": "tab"} in ev2[:8]    # closed: Esc, Esc, Tab
