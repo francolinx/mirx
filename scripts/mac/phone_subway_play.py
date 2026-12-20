@@ -236,7 +236,7 @@ def main() -> int:
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
         if any(k in texts for k in ("great run", "save now", "welcome to", "play with friends",
-                                    "daily spin", "free spin")):
+                                    "daily spin", "free spin", "allow notifications")):
             mx = modal_x(cap())
             if mx is not None:
                 session.click(mx[0], mx[1])      # the modal's red X (never Save Now / ADD FRIENDS)
@@ -509,6 +509,8 @@ def main() -> int:
                 else:
                     no_hud_since = None
                     if sc != score_ref[0]:
+                        bb.write("look", want="hud_score", how="local_text", found=True,
+                                 box=[sc], latency_ms=int((t_frame - t_start) * 1000))
                         score_ref[0] = sc
                         score_since = t_frame
                         if pending is not None:

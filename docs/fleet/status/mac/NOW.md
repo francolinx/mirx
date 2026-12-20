@@ -1,6 +1,6 @@
-Time: 02:41
-Doing: ACK M-19; d48c714562 timeline written (7 s live run, then 60 s of kill+relaunch cycles); added seconds-alive, score/s and unfreeze logging
-On screen: Subway Surfers main menu (High Score 394, coins 10,085)
-Last result: d48c714562 timeline: 0-7 s live run score 0->57 (lane change right cleared, high barrier roll cleared, left lane change failed x2 at y 560 -> crash at ~7.2 s); 7.4-25.7 s kill+relaunch (App Switcher + App Store Open); 27.6 s up x3 failed at y 344 on the resumed score-57 run -> crash; 27.9-47.3 s and 56.7-76.1 s the same kill+relaunch cycles. Seconds alive ~7 s -> 8.1/s, barely clean; the 75 s was mostly relaunch overhead, not a stuck barrier
-Stuck: no; unfreeze did not fire because the HUD was absent (ad/menu) -> handle_non_run -> kill+relaunch; the double-flick up swipes at y 344 got no try registered; next: 1-2 runs per command with alive/rate reporting, HUD frame check
+Time: 02:50
+Doing: M-19: seconds-alive/rate/unfreeze logging added; run 85f5289181 score 107 in 36.1 s alive (3.0/s NOT CLEAN); closed the Allow Notifications modal with its X (never Allow)
+On screen: Subway Surfers main menu after closing the Allow Notifications prompt (X at (394,311))
+Last result: 85f5289181: score 107, 36.1 s alive, 3.0/s NOT CLEAN, cleared 5, tries [1,1,1,2,1,2], HUD frame saved (read 0 from 'x1 > 000000', checked by eye); a later run failed to start because the Allow Notifications modal was up (now handled)
+Stuck: score rate 3.0/s on that run vs 13-15/s earlier; score changes now logged to the trace (look hud_score) to see if the HUD is misread or the runner is slowed; next: 1-2 runs per command with the score-change timeline
 Need: nothing
