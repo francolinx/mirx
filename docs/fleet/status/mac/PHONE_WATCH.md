@@ -194,3 +194,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 17:00 MLOOP134 set 2: 8300556091 6.6 s 195; 2cd82fc314 11.0 s 593; 4232f12525 5.3 s 194; 80f038ff2f 5.9 s 21 (resets 3); bc7b13976a 5.2 s 193; 5bfd5d3e28 10.8 s 42 (resets 4). Median 6.25 s; 12-run median 8.75 s.
 - 17:10 MLOOP134 set 3: 0dd0dc62d4 6.3 s 210; 723c81d53e 15.7 s 811; 2dc756f97f 5.6 s 203; 411f7c7729 6.9 s 21; 999f5f38dd 6.9 s 292; 8ad4204d34 16.3 s 729. Median 6.9 s; 18-run median 6.9 s. Score resets in 5 of 6 runs.
 - 17:20 score resets benign (early HUD reads 7/1/29/4). MLOOP134 set 4: e4c6cc884a 13.4 s 583; f6453d09c3 5.6 s 182; ecaeb9813e 16.6 s 758; 07061b2b34 19.7 s 846; 780889dac5 7.9 s 267; 26e3530183 12.1 s 508. Median 12.75 s (best set); 25-run median 7.9 s.
+- 17:30 death_e4c6cc884a: roll-under barrier cleared by the Down key roll (SEND down chevrons down at -3440..-2859, run went on); died later after side moves for trains.
