@@ -271,3 +271,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 07:40 — Cycle check: no new notes; contact sheet committed, clips wait on the Need approval.
 
 - 2026-12-20 07:45 — Cycle check: no new notes; clips wait on the Need approval.
+
+- 2026-12-20 07:45 — ACK S-51: cards rebuilt (big readable text, honest killer wording, per-death advice from the numbers); new cards-only video and contact sheet committed (8b4d269).
