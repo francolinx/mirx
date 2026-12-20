@@ -261,6 +261,7 @@ class Hands:
         self.buy_tries: dict[str, int] = {}
         self.buy_retry_s = 3.0
         self.stuck: dict | None = None            # the rescue path's trigger (kind, item/ability)
+        self.hero_name: str | None = None
         self._owed_since: float | None = None
 
     def clear_stuck(self) -> None:
@@ -278,6 +279,13 @@ class Hands:
             return []
         hero = post.get("hero") or {}
         if not hero.get("alive", True):
+            return []
+        # the skill order and item plan are Morphling's: another hero (a mis-picked lobby) gets no
+        # skill or buy actions, so the hands never press keys for the wrong hero
+        hname = str(hero.get("name") or "")
+        self.hero_name = hname
+        if hname and hname != "npc_dota_hero_morphling":
+            self.stuck = None
             return []
         actions: list[dict] = []
         # 0a skills: one point per level; points owed = hero level minus the levels the abilities

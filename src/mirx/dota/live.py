@@ -211,6 +211,8 @@ class LiveMatch:
         self._gate_logged_at = 0.0
         self.rescue: Rescue | None = None           # built on first need (router + sender + capture)
         self.rescues: list[dict] = []
+        self._rescue_after = 0.0                    # cooldown after a failed rescue
+        self._rescue_tries: dict[str, int] = {}
 
     # ---------- feeds ----------
 
@@ -484,6 +486,16 @@ class LiveMatch:
     def _run_rescue(self, post: dict) -> None:
         """The fast path is stuck: the model looks at the Dota window and works it out (bounded)."""
         stuck = dict(self.hands.stuck or {})
+        sig = f"{stuck.get('kind')}:{stuck.get('item') or stuck.get('ability')}"
+        now = time.time()
+        if now < self._rescue_after:
+            return
+        if self._rescue_tries.get(sig, 0) >= 2:
+            if self.box is not None:
+                self.box.line("gate", action="rescue", verdict="refuse", rule="two rescues failed; hands paused")
+            self.hands.clear_stuck()
+            return
+        self._rescue_tries[sig] = self._rescue_tries.get(sig, 0) + 1
         if self.rescue is None:
             try:
                 from mirx.agents import linux_dota as ld
@@ -533,6 +545,8 @@ class LiveMatch:
             self.hands.clear_stuck()
             return
         self.rescues.append({"stuck": stuck, "ok": out["ok"], "ms": out["ms"], "steps": len(out["steps"])})
+        if not out["ok"]:
+            self._rescue_after = time.time() + 20.0          # do not spin: wait 20 s before the next
 
     def hands_status(self) -> dict:
         with self.lock:

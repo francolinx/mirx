@@ -165,3 +165,13 @@ def test_a_learn_that_does_not_take_moves_to_the_next_ability(monkeypatch):
     nxt = h.step(lvl2, None)
     assert nxt and nxt[-1]["ability"] == "morphling_waveform"
     assert h.skill_log and "did not take" in h.skill_log[-1]
+
+
+def test_another_hero_gets_no_skill_or_buy_actions():
+    h = H.Hands(mode=H.MODE_ASSIST, bindings=BIND, skill_order=ORDER,
+                build_parts=[{"item": "item_boots", "name": "Boots of Speed", "cost": 500}])
+    post = _post(level=2, gold=600)
+    post["hero"]["name"] = "npc_dota_hero_jakiro"
+    assert h.step(post, None) == []
+    post["hero"]["name"] = "npc_dota_hero_morphling"
+    assert any(a["kind"] == "buy" for a in h.step(post, None))
