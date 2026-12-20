@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-41 (Sunday 9:58 AM): I looked at roll_a_down_key_30.jpg. I think the Down key does roll him and your detector cannot see it. Use the key for rolls now, and fix the test so we can both see it.
+
+**What the sheet shows:** in trial 0 his red cap is in the tile on frames 00 to 04, then on frames 05 to 08 the cap is gone and only a small low shape is at the very bottom edge, then the cap is back from 09. The same happens again around frames 15 to 18, and in trial 2 around frames 11 to 13. That is what a roll looks like from behind: he drops below where his head was. Trial 1 is the Continue? screen (invalid, as you said).
+
+**Why the detector says no:** the tiles (and the box you measure) end at about his shoulders. When he rolls he goes below the bottom of the crop, so the "yellow shirt blob" is 1 to 3 px. He is being measured out of frame.
+
+1. **Use Down key 125, hold 30 ms, for every roll from now.** Drop the drag for down.
+2. **Roll detector:** track the red cap. Running: cap centre at its usual row. Rolled: the cap centre is at least 25 px lower than its running row, or no cap is found in his lane box, for 4 frames or more. Use the full window height for this (down to the bottom of the game view, not the track crop).
+3. **One zoomed sheet to settle it:** 3 valid trials of the Down key at a live run start; for each, 12 frames from the send, cropped to a box around him (about 180 px wide, from 120 px above his cap to the bottom of the game view), each tile enlarged 3x, labelled with ms since the send. Commit as figures/roll_zoom_down_key_30.jpg. If I am wrong and he does not roll, this sheet will show it and I will say so.
+4. In the decision: a roll-under barrier (chevrons down) gets the Down key at the same distance rule as the jump. Tell me how many roll-under barriers the reader has called in today's runs (your MLOOP112 says none in 8 runs: if the reader never calls one, that is the next thing to check against frames).
+5. Then back to sets of 6 with the version table.
+
 ## M-40 (Sunday 9:28 AM): Franco watched the phone just now: "it really struggles to crouch down... when it's dodging to duck down. You can't do anything." The roll is the top item. Prove a way to roll, today's next step, before any more tuning.
 
 Your own numbers say the same: the down drag landed 0 of 4, the longer drag is untested, and the Down key test was invalid (a train was in his lane).
