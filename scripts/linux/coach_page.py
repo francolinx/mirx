@@ -506,8 +506,14 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     led = Ledger(ledger or (ROOT / "runs" / "dota_coach_page.jsonl"), machine="coach-page")
     router = Router(led)
     from mirx.dota.live import LiveMatch, make_dota_sender
+    from mirx.dota.hands import DEFAULT_SKILL_ORDER, default_build_parts
     live = LiveMatch(router, led, root=ROOT / "runs" / "dota", memory=mem,
-                     hands_sender=make_dota_sender()).start()   # P7 + rung 0 hands
+                     hands_sender=make_dota_sender(),
+                     hands_bindings_path=ROOT / "runs" / "dota" / "controls.json",
+                     skill_order=DEFAULT_SKILL_ORDER, build_parts=default_build_parts()).start()   # P7 + rung 0
+    hands_mode = os.environ.get("MIRX_HANDS_MODE", "").strip().lower()
+    if hands_mode:
+        live.set_hands_mode(hands_mode)
     store = gsi.StateStore(memory=mem, on_post=live.on_post)
     store.live = live
     intent_file = os.environ.get("MIRX_DOTA_INTENT_FILE") or (ROOT / "runs" / "dota_intent.json")

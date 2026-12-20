@@ -71,7 +71,7 @@ def test_lane_clicks_a_creep_the_game_says_dies_to_one_hit():
     feed = _feed(100, creeps=[{"side": "enemy", "x": 300, "y": 0, "health": 40, "kill_now": True},
                               {"side": "enemy", "x": 350, "y": 0, "health": 200, "kill_now": False}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
-    assert acts == [{"kind": "world", "wx": 300, "wy": 0, "button": 1}]
+    assert acts == [{"kind": "world", "wx": 300, "wy": 0, "button": 3}]
     # attack cooldown: the same creep is not clicked again 0.2 s later
     assert H.lane_actions(_post(), _feed(100.2, creeps=feed["creeps"]), "radiant", st) == []
     # after the cooldown it can be clicked again if it still has kill_now
@@ -83,6 +83,7 @@ def test_lane_ignores_a_kill_now_creep_out_of_reach():
     feed = _feed(100, creeps=[{"side": "enemy", "x": 1200, "y": 0, "health": 40, "kill_now": True}])
     acts = H.lane_actions(_post(), feed, "radiant", st)
     assert all(a["kind"] == "world" and a["button"] == 3 for a in acts)   # walks toward the wave
+    assert acts and acts[0]["wx"] == 1200
 
 
 def test_lane_steps_back_when_hurt_toward_our_base():
@@ -97,7 +98,7 @@ def test_lane_steps_back_when_hurt_toward_our_base():
     # healed: back in
     healed = _feed(110, hx=0, hy=0, hp=500, creeps=feed["creeps"])
     assert H.lane_actions(_post(), healed, "radiant", st) == [{"kind": "world", "wx": 200, "wy": 0,
-                                                               "button": 1}]
+                                                               "button": 3}]
 
 
 def test_hands_mode_off_and_assist_do_not_move_or_click():

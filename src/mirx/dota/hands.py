@@ -162,7 +162,7 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[
         if last is not None and clock - last < ATTACK_COOLDOWN:
             return []
         state["last_click_clock"] = clock
-        return [{"kind": "world", "wx": target["x"], "wy": target["y"], "button": 1}]
+        return [{"kind": "world", "wx": target["x"], "wy": target["y"], "button": 3}]   # right-click attacks
 
     # nothing to hit: if no enemy creep is within reach, step toward our wave's front (nearest
     # enemy creep) when it is still ahead of our tower; otherwise hold position
@@ -175,6 +175,40 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[
     if not enemies:
         state["stepped"] = False
     return []
+
+
+# Morphling mid skill order up to level 12 (Attribute Shift = morph, counted once). The sampled
+# OpenDota games behind item_coach carry no ability_upgrades_arr, so this is a fixed starting order,
+# shown on the page; talents (10) are skipped by the order and left to a later cycle.
+DEFAULT_SKILL_ORDER = ["morphling_waveform", "morphling_morph_agi", "morphling_waveform",
+                       "morphling_adaptive_strike_agi", "morphling_waveform", "morphling_replicate",
+                       "morphling_waveform", "morphling_adaptive_strike_agi",
+                       "morphling_adaptive_strike_agi", "morphling_adaptive_strike_agi",
+                       "morphling_replicate", "morphling_morph_agi"]
+
+
+def default_build_parts() -> list[dict]:
+    """The lane build from item_coach.build_order: starting items, then the cheapest parts of the
+    first early item (Power Treads: Boots, Gloves, Band of Elvenskin)."""
+    try:
+        from .item_coach import build_order
+        start = [p for p in build_order("start") if p["key"] in ("tango", "branches", "faerie_fire", "circlet")]
+        early = [p for p in build_order("early_0_10") if p["key"] in ("boots", "gloves", "boots_of_elves")]
+        return [{"item": f"item_{p['key']}", "name": p["name"], "cost": int(p["cost"])} for p in start + early]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def buy_events(name: str, bindings: dict) -> list[dict]:
+    """0b, way 2 (keyboard only): open the shop, type the item name into the focused search box
+    (Shop Search Gets Focus On Open is on), Enter buys the first result, close the shop."""
+    shop = bindings.get("shop_toggle") or "tab"
+    ev: list[dict] = [{"key": shop}, {"wait_ms": 120}]
+    for ch in str(name).lower():
+        if ch.isalnum() or ch == " ":
+            ev.append({"key": ch})
+    ev += [{"wait_ms": 150}, {"key": "enter"}, {"wait_ms": 80}, {"key": shop}]
+    return ev
 
 
 def load_bindings(path: str | Path | None) -> dict:

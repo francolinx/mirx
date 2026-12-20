@@ -24,7 +24,8 @@ from . import recorder as rec_mod
 from .death_page import render_deaths_html
 from .death_review import review_window
 from .item_coach import coach_tip, hero_id_for, live_facts, sample_summary
-from .hands import (Hands, MODE_OFF, MODES, ability_levels, canonical_ability, load_bindings)
+from .hands import (Hands, MODE_OFF, MODES, ability_levels, buy_events, canonical_ability,
+                    item_names, load_bindings)
 from .deaths import NEAR_AT_DEATH
 from .watcher import Watcher, explain_alert
 
@@ -400,7 +401,20 @@ class LiveMatch:
             rec = {"kind": a.get("kind"), "trigger_clock": ((post.get("map") or {}).get("clock_time")),
                    "at": round(time.time(), 3), "sent": False}
             if a.get("kind") == "buy":
-                rec.update({"item": a.get("item"), "reason": "buy path not built yet (0b)"})
+                rec.update({"item": a.get("item"),
+                            "gold": int(((post.get("player") or {}).get("gold")) or 0)})
+                if self.hands_sender is not None:
+                    try:
+                        n = self.hands_sender(buy_events(a.get("name") or a.get("item"), self.hands.bindings))
+                        rec["sent"] = bool(n)
+                        rec["ms_to_sent"] = int((time.time() - arrived_at) * 1000)
+                        if rec["sent"]:
+                            self._hands_pending.append({"kind": "buy", "item": a.get("item"),
+                                                        "sent_at": time.time(), "action": rec})
+                    except Exception as exc:  # noqa: BLE001
+                        rec["reason"] = f"{type(exc).__name__}: {exc}"
+                else:
+                    rec["reason"] = "no sender attached"
             elif a.get("kind") == "world":
                 rec.update({"wx": a.get("wx"), "wy": a.get("wy"), "reason": "no screen calibration yet"})
             else:
@@ -415,8 +429,10 @@ class LiveMatch:
                         rec["reason"] = f"{type(exc).__name__}: {exc}"
                 else:
                     rec["reason"] = "no sender attached"
+                if a.get("ability"):
+                    rec["ability"] = a["ability"]
                 if rec.get("sent"):
-                    if a.get("kind") == "combo" and a.get("ability"):
+                    if a.get("ability"):
                         self._hands_pending.append({
                             "kind": "skill", "ability": canonical_ability(a["ability"]),
                             "before": ability_levels(post).get(canonical_ability(a["ability"]), 0),
