@@ -1,6 +1,6 @@
-Time: 14:00
-Doing: M-40 roll proof: method a (Down key 30 ms) 1/3, method b (Down key 80 ms) 0/3 (probe trial 1 frames showed the inspector on the runner at 0.8 s - the run was already caught, so the trial was invalid). Methods c (drag 220 pt/150 ms) and d (drag 300 pt/90 ms from y 380) did not get trials: a Township ad ("INSTALL / Open Store / DRAG TO MOVE") blocked the probe; the play script's kill_and_relaunch recovered (run 70b872805e 7.4 s 256)
-On screen: Subway Surfers after run 70b872805e (Continue? -> menu)
-Last result: no method proven 3/3 yet; the probe's start check lets trials start when the run is already caught or on the Continue? screen
-Stuck: no; next: make the probe check the runner is running (no inspector over him, blob present, HUD score rising) before the 0.8 s send, then run c and d
+Time: 14:20
+Doing: M-40 roll proof. FOUND A BUG: the MLOOP105 longer down drag (drag_start 0.80 H = 749, 220 pt down = 969) was outside the window (936) - hardware_drag refused it ("the point is outside the owned window's frame"), so that drag was never sent (explains rolls 0/0). Fixed: playbook drag_down_points 180 (749 -> 929, inside); probe method c now drags (212, 700) -> (212, 920) = 220 pt in 150 ms. Probe now requires a live run (score rising, blob standing) and recovers from ads itself. Method c: 1 valid trial, landed 0 of 1 (2 trials skipped: run not live); sheet roll_c_drag_220_150.jpg. Method d (drag 300 pt in 90 ms from y 380 -> 680) not yet run. a 1/3, b 0/3 (earlier, invalid trials)
+On screen: Subway Surfers after the probe (Continue? -> menu)
+Last result: no method proven 3/3; a 1/3, b 0/3, c 0/1 valid trial; the down drag had been refused for out-of-window
+Stuck: no; next: run d and more valid trials of a/b/c with the live-run check (the detector is weak: blob height 1-3 px)
 Need: nothing

@@ -26,7 +26,7 @@ ROLLDIR = ROOT / "runs" / "subway" / "roll"
 METHODS = [
     ("a_down_key_30", "key", 125, 30),
     ("b_down_key_80", "key", 125, 80),
-    ("c_drag_220_150", "drag", (212.0, 749.0, 212.0, 969.0), 150),
+    ("c_drag_220_150", "drag", (212.0, 700.0, 212.0, 920.0), 150),
     ("d_drag_300_90", "drag", (212.0, 380.0, 212.0, 680.0), 90),
 ]
 
@@ -88,6 +88,36 @@ def main() -> int:
                         return int(m[-6:])
         return None
 
+    def recover():
+        """Ad or App Store page: kill the game from the App Switcher and reopen it (OCR taps only)."""
+        from mirx.commands import Command
+        rel()
+        session.act(Command("press", "switcher", None, "press switcher"))
+        time.sleep(1.1)
+        session.swipe(W * 0.85, H * 0.53, W * 0.85, H * 0.15)
+        time.sleep(1.0)
+        rel()
+        time.sleep(0.2)
+        for _ in range(4):
+            items = OCR.ocr_items(cap())
+            op = next((it for it in items if it["text"].strip() == "Open"), None)
+            if op is not None:
+                for _a in range(3):
+                    rel()
+                    time.sleep(0.15)
+                    op = next((it for it in OCR.ocr_items(cap()) if it["text"].strip() == "Open"), None)
+                    if op is None:
+                        break
+                    session.click(op["x"] + op["w"] / 2, op["y"] + op["h"] / 2)
+                    time.sleep(3.5)
+                break
+            session.click(W * 0.5, H * 0.43)
+            time.sleep(0.9)
+            rel()
+        time.sleep(2.0)
+
+    AD_WORDS = ("install", "open store", "play now", "swipe to open", "drag to move", "shop now", "share to", "claim", "temu")
+
     def start_run():
         rel()
         for _ in range(16):
@@ -108,6 +138,8 @@ def main() -> int:
             elif "continue?" in texts or "points to enter" in texts:
                 session.click(30.0, 250.0)
                 time.sleep(1.0)
+            elif any(k in texts for k in AD_WORDS):
+                recover()
             else:
                 time.sleep(0.4)
         return False
@@ -124,6 +156,26 @@ def main() -> int:
         for trial in range(args.runs):
             if not start_run():
                 print(f"FAIL: no run for {mname} trial {trial}")
+                continue
+            # confirm the game is really running (HUD score rising, runner blob standing on the track)
+            ok_live = False
+            t_live = time.time()
+            sc_prev = None
+            while time.time() - t_live < 2.5:
+                items = OCR.ocr_items(cap())
+                texts = " | ".join(it["text"] for it in items).lower()
+                sc = hud(items)
+                stale = any(k in texts for k in ("continue?", "points to enter", "tap to continue", "high score"))
+                im = Image.open(io.BytesIO(cap())).convert("RGB")
+                pos = SR.runner_pos(im)
+                if sc is not None and not stale and pos is not None and pos[1] > 650 and sc_prev is not None and sc > sc_prev:
+                    ok_live = True
+                    break
+                sc_prev = sc if (sc is not None and not stale) else None
+                time.sleep(0.2)
+            if not ok_live:
+                print(f"SKIP {mname} trial {trial}: run not live (caught/Continue?)", flush=True)
+                time.sleep(0.5)
                 continue
             time.sleep(0.8)
             base_h = []

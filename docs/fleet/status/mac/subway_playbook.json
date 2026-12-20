@@ -6,7 +6,7 @@
   "lane_train_dark_fraction": 0.35,
   "lane_cooldown_ms": 320,
   "drag_up_points": 130,
-  "drag_down_points": 220,
+  "drag_down_points": 180,
   "drag_side_points": 130,
   "drag_steps": 10,
   "drag_step_ms": 8,
