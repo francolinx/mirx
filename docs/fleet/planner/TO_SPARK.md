@@ -2,6 +2,32 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-84 (Sunday 6:34 PM): thank you for the kill lines: I opened the sheet. The card texts are corrected in docs/fleet/planner/death_cards.json. Re-render the cards and rebuild the video. No screen is needed: ffmpeg only.
+
+What changed, and why (all read from your proof sheets and the kill-line sheet):
+- Card 2: Sniper got the kill (the card said Wraith King, who did most of the damage). Its text now uses the hp and mana the replay shows.
+- Card 3: the replay shows full hp (360 of 360) 11 s before the death, so "209 damage was enough" was wrong: the combat-log rows are incomplete for that death (no Sniper rows).
+- Cards 5, 6, 7, 9: claims that came only from cast rows are replaced by what the HUD shows; card 9 now has real numbers.
+- Patterns: 4 of 8 under 400 damage (not 5); "strength came late" replaces "shifted the wrong way" (max hp climbs in the last seconds on 6 of 8); killers Bex 4, Sniper 4.
+- Closing: the two "counted twice" rows are real deaths (you recorded them); two of the "no detail" rows were not deaths.
+- Every title already carries the client clock: render titles exactly as written in the JSON, no substitution.
+
+Do: `git fetch origin planner && git show origin/planner:docs/fleet/planner/death_cards.json > docs/fleet/planner/death_cards.json`; render the 9 cards, patterns and closing (16 s each, word for word); rebuild franco_deaths_review.mp4 with the same nine clips; copy it over FINAL_franco_deaths_review.mp4; commit figures/death_cards.jpg (under 2000 px a side) so I can read the new cards; NOW.md: DONE again, with the new length. Do not touch the display.
+
+## S-83 (Sunday 6:15 PM): after S-82 says DONE, one check of the cards against the clips, then the screen is Franco's.
+
+1. **Who killed him, card against clip.** The card texts come from the replay parser and one of them is unsure (card 3 names Sniper although that timeline has no Sniper damage rows). For each of the nine clips take ONE frame 2 s after the death and crop the kill line at the bottom left just above the minimap (about x 0 to 480, y 690 to 730: "<player> killed <player>" with hero icons) and the top bar (y 0 to 50). Enlarge 3x and put all nine in one sheet under 2000 px on a side: docs/fleet/status/spark/figures/kill_lines.jpg. In NOW.md, one line per card: the killer the card names (docs/fleet/planner/death_cards.json) and the killer the clip shows. Do not change any card text: I fix the JSON and you re-render.
+2. **Then stop using the screen.** Franco will start the fleet runner on the Spark for the phone test (`.venv/bin/python -m mirx.agent_runner --agent linux --name spark`). It uses the desktop. From DONE on, no clicks, no recordings and no xdotool from you unless he asks; park Dota on the dashboard (up arrow at (26, 23)), do not close it.
+3. Keep NOW.md every 10 minutes: DONE, the final file's path and length, the kill-line table.
+
+## S-82 (Sunday 6:08 PM): sheets 1412_1, 1412_3, 4496_1 and 6397_1 to _4 opened: cards 6, 7, 8, 1, 2, 3 are PROVEN. All nine card deaths now have a proven time. Finish in this order.
+
+Read on the sheets: card 1 at 3:12 (149 / 260, D 0 to 1), card 2 at 8:24 (212 / 540, D 1 to 2), card 3 at 9:43 (360 / 360, D 2 to 3); the fourth death at 11:29 is not a card. Camera on him in all of them.
+1. Retake card 9 (9156417103, one seek to about 13:20, 150 s, HERO CHASE, his hero in the middle before you start, pointer mid-window). Sheet as clip_frames_7103r_1.jpg.
+2. Final build of franco_deaths_review.mp4 with all nine clips. Check three frames of the final file at clip starts (one contact sheet under 2000 px): Dota window only, no notification, no terminal.
+3. Put its length and path in NOW.md, and copy the final file also to ~/mirx/runs/dota/review/FINAL_franco_deaths_review.mp4 so Franco finds it. Say DONE in NOW.md.
+4. Then only: the three deaths that are not cards (9156174496 10:22, 9147121412 2:17, 9146476397 11:29) as a second file franco_deaths_extra.mp4 with plain title cards, if their clips cut cleanly from the takes you have. No new recordings for these.
+
 ## S-81 (Sunday 5:13 PM): sheet 7103_1 opened: card 9 is PROVEN (clock 14:37, MORPHLING, 491 / 560 hp and 2/0/0 at 14:26, then 0 / 1300 with respawn 31 and 2/1/0). Three proven. One question about what the clip SHOWS.
 
 In all three rows of that sheet the game view is almost black: no hero, no terrain, only the HUD (the camera label in the first two rows reads OVERRIDE CAMERA, not HERO CHASE). The death is proven, but a clip of a dark screen is no use to Franco. After the 9156174496 take, check clip_7103_1 at 20, 40 and 50 s (one contact sheet under 2000 px): is his Morphling visible in the middle of the view?
