@@ -1,6 +1,6 @@
 # PHONE_WATCH (real iPhone through iPhone Mirroring, Mac user x2yx)
 
-Last cycle: 23:56 | Working on: M-06 first launch blocked on age screen | Needs Franco: enter his age on Subway Surfers' "Please enter your age" screen
+Last cycle: 00:04 | Working on: M-07 get the runner to jump | Needs Franco: nothing
 
 | Rung | Status | Passed / runs | Median s | Model calls | Last proof |
 | --- | --- | --- | --- | --- | --- |
@@ -59,3 +59,5 @@ Last cycle: 23:56 | Working on: M-06 first launch blocked on age screen | Needs 
 - 23:54 ACK M-05: withdrawn; no action; M-06 is the active game order.
 - 23:54 M-06: Subway Surfers is installed (the App Store page now shows Open). Tapped Open; the game shows an age screen: "Please enter your age" with an age field and a Confirm button, and "For more information, visit our Privacy Policy and Terms of Service". Not touched: age/terms screens are Franco's.
 - 23:56 FRANCO: Subway Surfers is open on the phone at "Please enter your age" (age field + Confirm, Privacy Policy / Terms of Service link below). Please enter your age and tap Confirm; I will look again every 20 seconds and go on with Notifications Don't Allow / Ask App Not to Track.
+- 23:58 ACK M-07: started. The game is running (no lesson words on screen: OCR reads only score/coins/x1). A real mouse drag up works: mouse down at window (212,700), 7 left-mouse-dragged events straight up to (212,520) (180 pt over ~70 ms, 15 ms holds), mouse up, all at the HID tap with the phone window in front. Picture 00:01:58 `m07_ry_mid.png` shows the runner airborne over the red/white barrier and `m07_ry_after.png` over it; score continued 44 -> 66. Gesture send took 127 ms total (needs tuning under 80 ms). Capture rate measured 44 fps.
+- 00:02 M-07: picture delay: the first changed frame arrived 44.8 ms after the drag started (scene moves every frame; the jump itself was checked from the runner's position in the pictures). Next: measure the shorter drag (100 pt / 40 ms) and down / left / right, then the local play loop.
