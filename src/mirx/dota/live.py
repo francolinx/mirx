@@ -455,7 +455,9 @@ class LiveMatch:
             return
         with self.lock:
             rows_now = self._fill_own_from_post(self.team or [], post)
-        actions = self.hands.step(post, feed, rows=rows_now)
+        with self.lock:
+            towers_now = list(self.towers)
+        actions = self.hands.step(post, feed, rows=rows_now, towers=towers_now)
         if not actions:
             return
         a0 = actions[0]

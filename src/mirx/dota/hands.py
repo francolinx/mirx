@@ -142,7 +142,26 @@ def _dist(ax: float, ay: float, bx: float, by: float) -> float:
     return ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
 
 
-def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[dict]:
+def under_enemy_tower(hx: float, hy: float, side: str, creeps: list[dict], towers: list[dict] | None,
+                      radius: float = 1100) -> bool:
+    """True when the hero is inside `radius` of a live enemy tower and our creeps are not there
+    (never stand under the enemy tower without our wave, S-05)."""
+    if not towers:
+        return False
+    for t in towers:
+        if not isinstance(t, dict) or t.get("team") == side:
+            continue
+        tx, ty = t.get("x"), t.get("y")
+        if not isinstance(tx, (int, float)) or not isinstance(ty, (int, float)):
+            continue
+        if _dist(hx, hy, tx, ty) <= radius:
+            if not any(c.get("side") == "ally" and _dist(c["x"], c["y"], tx, ty) <= 800 for c in creeps):
+                return True
+    return False
+
+
+def lane_actions(post: dict, feed: dict | None, side: str, state: dict,
+                 towers: list[dict] | None = None) -> list[dict]:
     """0c: last hits, stepping in and out, pulling back when hurt. `state` holds last_click_clock."""
     if not isinstance(feed, dict):
         return []
@@ -162,6 +181,14 @@ def lane_actions(post: dict, feed: dict | None, side: str, state: dict) -> list[
         dx, dy = fx - hx, fy - hy
         d = (dx * dx + dy * dy) ** 0.5 or 1.0
         return {"kind": "walk", "wx": hx + dx / d * dist, "wy": hy + dy / d * dist}
+
+    # never stand under an enemy tower without our wave: step back out (at most every 3 s)
+    if under_enemy_tower(hx, hy, side, creeps, towers):
+        lastb = state.get("last_tower_back")
+        if lastb is None or clock - lastb >= 3.0:
+            state["last_tower_back"] = clock
+            return [away(STEP_BACK)]
+        return []
 
     # hurt: pull back toward our base (above HIGH_HP he goes back in through the kill rule)
     if hp_frac < LOW_HP and state.get("was_low", False) is False:
@@ -301,7 +328,8 @@ class Hands:
         self.mode = mode
         return True
 
-    def step(self, post: dict, feed: dict | None, rows: list[dict] | None = None) -> list[dict]:
+    def step(self, post: dict, feed: dict | None, rows: list[dict] | None = None,
+             towers: list[dict] | None = None) -> list[dict]:
         """One decision pass on the newest post. Returns actions to send now (possibly empty)."""
         if self.mode == MODE_OFF or not isinstance(post, dict):
             return []
@@ -427,5 +455,5 @@ class Hands:
                 if _dist(hx, hy, fx, fy) < 1600:
                     self.walked_to_mid = True
                     actions.append({"kind": "walk", "wx": 0.0, "wy": 0.0})    # mid at the horn
-            actions.extend(lane_actions(post, feed, self.side, self.lane_state))
+            actions.extend(lane_actions(post, feed, self.side, self.lane_state, towers=towers))
         return actions

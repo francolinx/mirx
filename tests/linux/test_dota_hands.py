@@ -234,3 +234,19 @@ def test_attribute_shift_toward_strength_when_hurt_or_enemy_near_and_back_to_agi
     # healthy but an enemy hero is within 900: strength
     rows = [{"team": "dire", "hero": "npc_dota_hero_drow_ranger", "visible": True, "x": 300, "y": 100}]
     assert {"kind": "shift", "shift": "str", "key": "f"} in h.step(post, None, rows=rows)
+
+
+def test_steps_out_of_an_enemy_tower_radius_without_our_wave():
+    st = {}
+    towers = [{"team": "dire", "tier": "tier1", "lane": "mid", "x": 1200, "y": 1200}]
+    feed = _feed(100, hx=700, hy=700, creeps=[{"side": "enemy", "x": 750, "y": 700, "health": 40,
+                                               "kill_now": True}])
+    acts = H.lane_actions(_post(), feed, "radiant", st, towers=towers)
+    assert len(acts) == 1 and acts[0]["kind"] == "walk" and acts[0]["wx"] < 700 and acts[0]["wy"] < 700
+    # inside the radius again 1 s later: held back, no attack
+    assert H.lane_actions(_post(), _feed(101, hx=700, hy=700, creeps=feed["creeps"]), "radiant", st,
+                          towers=towers) == []
+    # with our wave at the tower the same spot is fine: the last hit goes out
+    with_wave = dict(feed, creeps=feed["creeps"] + [{"side": "ally", "x": 900, "y": 900, "health": 500}])
+    assert any(a["kind"] == "attack_move" for a in
+               H.lane_actions(_post(), with_wave, "radiant", {}, towers=towers))
