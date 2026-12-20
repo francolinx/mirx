@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
+import sys
+import threading
 import time
 
 
@@ -118,3 +121,53 @@ def test_label_one_uses_auto_read_only_and_nexus_served_model(monkeypatch):
     assert item["served_models"] == ["actual-served-model"]
     assert item["requested_model"] == "auto"
     assert item["frames"] == [path.name for path in frames]
+
+
+def test_main_caps_queued_work_at_worker_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(LABELER, "OUT", tmp_path / "DEATH_LABELS.md")
+    monkeypatch.setattr(LABELER, "CHECKPOINTS", tmp_path / "checkpoints")
+    runs = [(f"{index:010x}", time.time() - index, []) for index in range(10)]
+    submitted = []
+    discovery_counts = []
+    release = threading.Event()
+
+    def discover():
+        discovery_counts.append(len(submitted))
+        return runs
+
+    real_pool = LABELER.concurrent.futures.ThreadPoolExecutor
+
+    class RecordingPool(real_pool):
+        def submit(self, *args, **kwargs):
+            submitted.append(args[1])
+            return super().submit(*args, **kwargs)
+
+    def fake_label(run_id, finished_at, frames, attempt=1):
+        release.wait(2)
+        return {
+            "run_id": run_id,
+            "finished_at": finished_at,
+            "cause": "train ahead",
+            "last_side_move": "no side move",
+            "reason": "test",
+            "served_models": ["served-model"],
+            "requested_model": "auto",
+            "frames": [],
+        }
+
+    monkeypatch.setattr(LABELER, "finished_runs", discover)
+    monkeypatch.setattr(LABELER, "label_one", fake_label)
+    monkeypatch.setattr(LABELER.concurrent.futures, "ThreadPoolExecutor", RecordingPool)
+    until = (dt.datetime.now() + dt.timedelta(hours=1)).strftime("%H:%M")
+    monkeypatch.setattr(sys, "argv", ["labeler", "--once", "--workers", "2", "--until", until])
+    timer = threading.Timer(0.2, release.set)
+    timer.start()
+    try:
+        assert LABELER.main() == 0
+    finally:
+        release.set()
+        timer.cancel()
+
+    assert discovery_counts[0] == 0
+    assert discovery_counts[1] == 2
+    assert len(submitted) == 10

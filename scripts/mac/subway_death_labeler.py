@@ -246,6 +246,8 @@ def main() -> int:
         while dt.datetime.now().astimezone() < deadline:
             available = finished_runs()
             for run_id, finished_at, frames in available:
+                if len(pending) >= max(1, args.workers):
+                    break  # newest-only scheduling: leave room for newly finished runs
                 if run_id in results or run_id in failures or any(x[0] == run_id for x in pending.values()):
                     continue
                 if args.limit and completed + len(pending) >= args.limit:
@@ -278,9 +280,11 @@ def main() -> int:
                 print(f"{dt.datetime.now().astimezone().isoformat(timespec='seconds')} heartbeat: "
                       f"{len(results)} labeled, {len(pending)} active, {len(failures)} failed", flush=True)
                 last_heartbeat = time.monotonic()
-            if args.once and not pending:
+            if not pending and args.limit and completed >= args.limit:
                 break
-            if args.limit and completed >= args.limit and not pending:
+            if not pending and args.once and not any(
+                run_id not in results and run_id not in failures for run_id, _finished, _frames in available
+            ):
                 break
     write_markdown(results)
     print(f"{dt.datetime.now().astimezone().isoformat(timespec='seconds')} stop: {len(results)} labels, "
