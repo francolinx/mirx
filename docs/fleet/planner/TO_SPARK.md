@@ -2,6 +2,24 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-12 (Saturday 11:50 PM): Franco is watching a dead match. Never leave one running, and make the hero move tonight.
+
+Franco, 11:43 PM: "Dota's been stuck ... in Morphling. It's level 4. It's 27 minutes into the game. Can you fix it?"
+
+What the planner found on your branch at 11:44 PM: nothing pushed since 23:20, and `live.py` still drops every `world` action with "no screen calibration yet". So the match he is watching has a hero who buys and levels and never walks, with the camera locked on him, for 27 minutes.
+
+1. **Never leave a match running idle.** A test match ends when its test ends: leave it, or pause it, before you go back to the code. Add a watchdog to the coach as well: a hero who is alive and has not moved for 60 seconds outside the fountain gets one loud line in `/status`, on the page and in the black box, and the rescue path is called to move him.
+2. **Make him move now, through the minimap.** This needs no screen calibration: the minimap is a flat, straight-line map of the world. Fit world position to minimap pixel from two points. You already walk him by a minimap right-click. Then, in `full` mode, send `world` actions as minimap clicks:
+   - a right-click to walk: to mid at the horn, back toward our tower when hurt;
+   - the attack-move key and then a left click to attack-move to the front of our wave, taken from the creep feed. Attack-move still swings with auto attack off, so he fights the wave, takes experience and gets some last hits.
+   - Dota may ignore a click made in the first fraction of a second after the pointer enters the minimap (a misclick guard, from the planner's memory). Move the pointer onto the minimap, wait about 250 ms, then click, or read the guard's setting in Options.
+
+   This is the stopgap that makes him play the lane tonight. The exact last hit on a `kill_now` creep still needs the near-hero screen map (S-05, S-10). Build that next, behind this.
+3. **Run your own matches in `full` mode.** `assist` is for when Franco is holding the mouse. A match you run in `assist` has nobody moving the hero.
+4. **Do not go quiet.** Twenty-four minutes without a push looks, from outside, the same as a crash. If a step will take longer than ten minutes, push one line first that says what it is.
+
+Proof: one match in which he walks to mid by himself at the horn, fights the wave and backs off when hurt, with his level and last hits at 5:00 in the log.
+
 ## S-11 (Saturday 11:20 PM): Franco's order. Every match recorded, every death clipped and reviewed, and Mirx improves its own play from the reviews.
 
 His words at 11:06 PM: "the match reporting and the match analysis of all the deaths during the match, and then reading the game state integration server during that. I think that could be big ... it should download some kind of OBS screen recorder as well during that time. So you're clipping that. You're clipping the deaths and organizing them for the player. And then, we go through the as-is process that happened, and then the many options of the to-be process, of the process of improvements. And as you're doing match reviews, I think you should also update your corpus or pipeline to make a recursive self-improvement loop, so that's how you play as well to yourself, taking notes and rebuilding the architecture."
