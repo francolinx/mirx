@@ -244,9 +244,10 @@ def runner_pos(im, W=425.0, H=936.0, last_x=None):
     if not cands:
         return None
     if last_x is not None:
-        cands.sort(key=lambda c: abs(c[0] - last_x))
-    else:
-        cands.sort(key=lambda c: -c[1])
+        near = [c for c in cands if abs(c[0] - last_x) <= 90]
+        cands = near or cands
+    # the runner is the lowest bright blob (coins sit higher): prefer the largest y
+    cands.sort(key=lambda c: -c[1])
     return cands[0]
 
 
