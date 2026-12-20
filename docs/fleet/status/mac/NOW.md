@@ -1,7 +1,6 @@
-Time: 17:59
-Doing: M-50: jump/roll logging added (up/down key: bottom px, ttc, state running/air/rolling/mid-lane, outcome) + confirm fix (before = pos or last_pos, so a missing blob at the send does not log a move as no). Set of 6 (the confirm fix is the one change this set): 9fc777389b 12.1 s 511; 1046e2621a 21.6 s 910 (649 frames); 3304703e55 8.2 s 293; db3e5bc6f3 14.3 s 781; 06bd70ba11 12.8 s 599; be58eb7dc4 6.0 s 245 -> median 12.45 s (prev set 4 8.15 s) KEEP; median score 555; side keys 4+3+1+7+6+4=25, needed 25, unneeded 0, bumps 0
-JUMP TABLE (15 up/down rows from the first 3 runs; the outcome lines for the last 3 were written after bb.finish - fixed): by ttc bucket: under 0.3 s cleared 4 hit 2; 0.3-0.5 s cleared 2 hit 1; 0.5-0.7 s 0/0; over 0.7 s 0/0; ttc None cleared 6 hit 1. By state: running cleared 8 hit 1; air cleared 2 hit 0; rolling cleared 1 hit 2. Hits: down 0.2 s state rolling (hit), up 0.42 s running (hit), up ttc None state rolling (hit). Rolling rows: 2 of 3 hit -> the key is sent while already rolling (swallowed). Next change: do not send down while already rolling / queue until running; or raise look-ahead to 0.65
-On screen: Subway Surfers after run be58eb7dc4 (Continue? -> menu)
-Last result: set median 12.45 s (keep); best run 1046e2621a 21.6 s 910; footage runs/subway/best_run.mp4 30.7 s (528e4c5078 24.7 s 1153)
-Stuck: no; next: change: skip/queue a down (roll) sent while already rolling (state rolling -> 2 of 3 hit) - or the ttc 0.42 running hit (look-ahead 0.65); one set, keep or revert
+Time: 18:07
+Doing: tried "no Down key while already rolling" (state rolling = last down < 0.6 s): set of 6 = 7d02f040ff 19.9 s 1009 (669 frames); 119addea10 7.1 s 256; 0723b59302 4.1 s 152; 359a40f1a3 4.0 s 164; ac7260457c 6.0 s 265; 0c8df86275 14.9 s 707 -> median 6.55 s (prev 12.45 s) -> REVERTED. Side keys 7+3+0+3+3+6 = 22, needed 22, unneeded 0, bumps 0
+On screen: Subway Surfers after run 0c8df86275 (Continue? -> menu)
+Last result: rolling guard median 6.55 s -> reverted; current version MLOOP219 (M-49 + jump logging + confirm fix) set median 12.45 s; best run 528e4c5078 24.7 s 1153; footage runs/subway/best_run.mp4 30.7 s
+Stuck: no; next: try the other option from M-50: raise the look-ahead to 0.65 s for jumps/rolls (TTC_ACT 0.50 -> 0.65), one set, keep or revert
 Need: nothing
