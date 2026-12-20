@@ -411,3 +411,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 12:53 — ACK S-76: clip_2..5 were other heroes (wrong Player View) -> moved to clips/wrong_hero/; franco_deaths_review.mp4 rebuilt with clip_1 only (4:07) + figures/review_clip1_frame.jpg; hard gate: hero-name crop must read MORPHLING before every recording. Clips 1 of 8 (+card 9).
 
 - 2026-12-20 12:58 — 9147008536: seeking while paused does not refresh the HUD K/D/A (still 2/8/2 from pause time ~24:30); need to play ~2 s after a seek to read clock/hero/D.
+
+- 2026-12-20 13:03 — 9147008536: selection resets to another hero after play; re-click Morphling portrait (533,15) + read name crop each time. MORPHLING 0/1/0 at 4:15 -> first death before 4:15. Bracket D 0->1 next.
