@@ -1,8 +1,6 @@
-Time: 17:09
-Doing: 9156174496 (card 8): 14-min take recording since 17:08:08, start clock -0:28, Hero Chase on Morphling (Dire slot 5, icon 1.00, HUD MORPHLING). Ends ~17:22.
-Clips made 3, sheets pushed: card 4 clip_8536_1 (clock 2:13), card 5 clip_8536_2 (9:47), card 9 clip_7103_1 (14:37, MORPHLING 2/1/0; the clip starts 52 s before the death because the take began 51 s before it).
-Video: runs/dota/review/franco_deaths_review.mp4, 384 s (9 cards + 3 clips + patterns + closing).
-Title clocks changed (client clock differs > 20 s): card 4 Minute 5:56 -> 2:13; card 5 Minute 13:31 -> 9:47.
-Note: in 9156417103 and 9147008536 Player View opened another player's view (Francis/Jakiro, Shushinas/Lion), so every take uses Hero Chase on Morphling.
+Time: 17:16
+Doing: 9156174496 (card 8): take restarted 17:14:42 from clock 6:06, 510 s, Hero Chase Morphling (camera now follows him). Ends ~17:23.
+Found and fixed: after selecting Morphling I had parked the mouse pointer just outside the Dota window; Dota edge-panned the camera away ("OVERRIDE CAMERA"), so the first 4496 take (clock -0:28 to 5:04) showed empty map. Pointer is now parked mid-window. The card 9 clip (clip_7103_1) has the same fault: its death time is proven (14:37) but the camera is not on him, so I will retake it (4 min from 13:00) after the other matches.
+Clips made 3 (cards 4, 5, 9; card 9 to be retaken for the picture). Video 384 s.
 Stuck: no
 Need: nothing
