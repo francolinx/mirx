@@ -151,3 +151,5 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 - 2026-12-20 04:09 — S-38 started: hands set to OFF (POST /hands off). The step that reads the signed-in SteamID from Steam's loginusers.vdf and writes DOTA_ACCOUNT_ID into .env was denied by the auto-mode classifier; awaiting approval or the id in .env, then fetch his last 10 Morphling games and review them death by death.
 
 - 2026-12-20 04:11 — S-37/S-38: horn offset applied (GAME_STATE 5 per game) and last hits/denies per minute re-zeroed in docs/DOTA_MORPH_NOTES.md, with Morphling death times and killers (basis for the S-38 death-by-death review). Account-id step denied again by the classifier at 04:11.
+
+- 2026-12-20 04:16 — S-37 label fix: last hits = goodguys creeps (enemy for these Dire-side Morphlings), denies = badguys; horn-zeroed per-minute last hits and totals (3:00/5:00/10:00) appended to docs/DOTA_MORPH_NOTES.md.
