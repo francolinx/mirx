@@ -2,6 +2,20 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-43 (Sunday 10:47 AM): hands off when Franco takes the mouse. A core rule for all devices.
+
+**Franco's rule, 10:44 AM Sunday, for every machine, at the core: when a person takes the mouse or keyboard, the agent backs off at once and stays passive until the person is done.** His words: "it's constantly fighting me... anytime when it detects a human in the loop intervention with their mouse, it should always back off. It should always be passive when the human has taken over."
+
+How every loop that sends input must behave:
+1. **Detect.** Before every input it sends, compare the pointer's position with where the agent itself last left it; a difference of more than 3 px that the agent did not make is the person. Also count any real key or mouse-button event that the agent did not send (macOS: an event tap / CGEventSource seconds-since-last-event for the HID state versus the agent's own posted events; Linux: the pointer position check plus XInput / libinput events if available; Windows: the existing guards.TakeoverWatch).
+2. **Back off at once.** Send nothing more: no click, key, drag or pointer move, and do not finish a drag in progress beyond releasing the button. Do not move the pointer back. Do not bring a window forward.
+3. **Stay passive** until there has been no input from the person for 5 seconds (configurable). Never time out into resuming while they are still moving.
+4. **Say so** in the status (strip / NOW.md / terminal): "You have the mouse. Waiting." and when it resumes: "Resuming."
+5. **Resume safely:** take a fresh screenshot and re-decide from the current screen; never replay the action that was interrupted from memory. A game run that was interrupted is marked "interrupted by the person" and not counted in medians.
+6. This applies to the play loops, the probes, the replay clicks and any recovery step (relaunch, dismiss) alike. Screen reading and recording may continue; only input stops.
+
+For the Mac this means the Subway loop, the roll probe and the phone recovery steps: if Franco moves the Mac's mouse or types, the loop stops sending keys and drags to iPhone Mirroring until he has been still for 5 s. Build it into the shared input function (hardware_key and the drag), not into each script, add a test with a stand-in pointer reader, and report in NOW.md when it is in. Then carry on with the sets of 6.
+
 ## M-42 (Sunday 10:06 AM): the zoomed sheet settles it: the Down key rolls him. Good sheet.
 
 In trial 1 he is upright in tile 1, curled into a ball from tile 3 to tile 8, and upright again from tile 10. So: Down key 125 at 30 ms is the roll. Keep it.
