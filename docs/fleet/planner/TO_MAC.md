@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-49 (Sunday 5:16 PM): Franco is watching it play. His words: "it'll make one move and then it might freak out quickly and then run into the wall, even though there's nothing there... unnecessary swipes, and then the person behind them catches up." Fix this next; it outranks everything else.
+
+What he describes is a side move nobody needed, then a second one straight after, into the edge wall or a train's side; the stumble lets the inspector catch him and the next touch ends the run. Your own lines fit: "left target lane 0 ... bump (x moved 21 px and came back)", and several side keys in one run (9a7928374d has four). My early lane-choice rule in M-46 is a likely source: it moves him when nothing is in his way.
+
+**Rules to put in, all together as one version, then a set of 6:**
+1. **No side move without a reason in his own lane.** A side key is allowed only when a train (or something he cannot jump or roll) is in HIS lane within the reaction distance. The M-46 early move for "a longer free run next door" is off; keep only "train ahead in my lane, pick the freer side".
+2. **Know the lane by counting, not by looking.** He starts in the centre (lane 1). Every confirmed side move changes the count by one. Never send Left in lane 0 or Right in lane 2: that is the wall. If the detected x disagrees with the count for more than 0.5 s, trust x and reset the count.
+3. **One side move, then a lock.** After any side key, no other side key for 0.7 s (jump and roll stay allowed). No immediate reverse: the opposite key is locked for 1.2 s unless a train is in his lane again.
+4. **After a stumble, calm down.** A bump shows as x moving and coming back, or stars over his head, or the inspector right behind him. For 2 s after it: no side keys at all, only jump or roll for something in his lane.
+5. **Do not act on the frame right after a move.** While his x is still travelling between lanes (about 0.25 s), the lane boxes are wrong: skip decisions for side moves until x has settled.
+
+**Measure it:** per run, the number of side keys, how many had a train in his lane (needed) and how many did not (unneeded), and bumps. Put the six runs' numbers in NOW.md. The target is zero unneeded side keys and zero wall bumps; the median should rise with it. Then send me one contact sheet of any remaining unneeded move.
+
 ## M-48 (Sunday 4:51 PM): good loop (keep / revert by the median is exactly right). "Side key landed no" is now the top cause (4 of 6): find out which of three things it is before changing timing again.
 
 Franco is watching and says it still runs into trains. For every side key that "did not land", write one line from the frames: (1) what was in the TARGET lane at his own rows at the moment of the key (train / free); (2) was he in the air or rolling when it was sent; (3) did his x move at all in the next 0.4 s and come back (a bump) or never move. Then:
