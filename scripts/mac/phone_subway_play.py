@@ -112,11 +112,10 @@ def main() -> int:
     WW, HH = float(w["w"]), float(w["h"])        # the real window size
     W, H = 425.0, 936.0                          # vision space (the geometry constants assume it)
     SX, SY = WW / W, HH / H                      # window = vision * SX/SY (the window can be resized)
-    end = time.time() + 1.5
-    while time.time() < end and backend.front_pid() != pid:
-        backend.activate(pid)
-        time.sleep(0.05)
-    if backend.front_pid() != pid:
+    # M-72: bring the phone window forward the way current macOS honours from a background
+    # process, and give it 4 s. The check is as strict as before: the phone's own pid must be
+    # the front app, or the set does not start.
+    if not AX.bring_to_front(backend, pid, budget_s=4.0):
         print("FAIL: iPhone Mirroring is not the front app")
         return 1
     frames_dir = ROOT / "runs" / "subway"
@@ -634,6 +633,12 @@ def main() -> int:
         items = OCR.ocr_items(cap())
         texts = " | ".join(it["text"] for it in items).lower()
         changed = False
+        # the game-over Score screen (Score / Coins / PLAY, with ADD FRIENDS and Watch Video beside
+        # it): PLAY restarts the run; never treat it as an ad and never tap ADD FRIENDS/Watch Video
+        if "score" in texts and "coins" in texts and _find(items, r"^PLAY$") is not None:
+            _tap_item(_find(items, r"^PLAY$"), 1.2)
+            bb.write("gate", action="handle_non_run", verdict="allow", rule="score screen: PLAY tapped")
+            return True
         ad_words = ("play now", "install", "open store", "drag to move", "ad watched", "skip", "1/10", "reward",
                     "add friends", "play with friends", "share to", "claim", "temu", "shop now")
         if any(k in texts for k in ad_words):
@@ -753,8 +758,9 @@ def main() -> int:
     results = []
     for run_no in range(1, args.runs + 1):
         bb = Blackbox("subway_play run", source="script", target="phone")
-        start_from_menu(bb)
+        tapped0 = start_from_menu(bb)
         t_wait = time.time()
+        last_tap_t = time.time() if tapped0 else 0.0
         score = None
         prev_sc = None
         while time.time() - t_wait < 55:
@@ -770,8 +776,14 @@ def main() -> int:
             if score is not None and (score < 30 or not stale):
                 break
             prev_sc = score
-            if not start_from_menu(bb):
-                handle_non_run(bb)
+            if start_from_menu(bb):
+                last_tap_t = time.time()       # a tap was just sent: give the run time to start
+                time.sleep(0.4)
+                continue
+            if time.time() - last_tap_t < 6.0:
+                time.sleep(0.4)                # transition/loading: do not treat it as an unknown screen
+                continue
+            handle_non_run(bb)
             time.sleep(0.4)
         if score is None:
             print("FAIL: the game is not in a run (no HUD score)")

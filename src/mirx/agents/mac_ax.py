@@ -44,6 +44,26 @@ DEFAULT_DRAG_STEPS = 12
 DEFAULT_DRAG_STEP_MS = 12
 
 
+def bring_to_front(backend, pid: int, *, budget_s: float = 4.0, step_s: float = 0.05,
+                   retry_s: float = 0.4, clock=time.time, sleep=time.sleep) -> bool:
+    """Ask `backend` to bring `pid` forward until its own front-app check agrees, or the budget
+    runs out. The check is the strict one (`backend.front_pid() == pid`, exactly as before);
+    activate is retried every retry_s so a LaunchServices request slow to land gets another go.
+    Returns True when the app is in front, False when it is not within budget_s."""
+    end = clock() + budget_s
+    last_try = None
+    while True:
+        if backend.front_pid() == pid:
+            return True
+        now = clock()
+        if last_try is None or now - last_try >= retry_s:
+            backend.activate(pid)
+            last_try = now
+        if now >= end:
+            return False
+        sleep(step_s)
+
+
 def front_refusal(*, owned: bool, pid: int, front_pid: int | None) -> str | None:
     """Why a hardware-level event must be refused, or None. Hardware events land wherever the
     front app is, so only an owned window whose app is the front app may receive them."""
@@ -207,8 +227,21 @@ class PyObjCBackend:
         except Exception:
             return ""
 
+    def _pump_run_loop(self) -> None:
+        """NSWorkspace.frontmostApplication() caches its answer inside a process until the run
+        loop runs once (seen on macOS 27.3: a background Python read the front app from its
+        start forever, even after another app came forward). A zero-interval spin is enough
+        (about 0.1 ms) and makes the next read current."""
+        try:
+            import Foundation
+            Foundation.NSRunLoop.currentRunLoop().runUntilDate_(
+                Foundation.NSDate.dateWithTimeIntervalSinceNow_(0.0))
+        except Exception:
+            pass
+
     def front_pid(self) -> int | None:
         """The process id of the frontmost application (NSWorkspace), or None if unreadable."""
+        self._pump_run_loop()
         try:
             app = self.AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
             return int(app.processIdentifier()) if app is not None else None
@@ -216,6 +249,26 @@ class PyObjCBackend:
             return None
 
     def activate(self, pid: int) -> None:
+        """Bring the app with this pid to the front.
+
+        NSRunningApplication.activateWithOptions_ is ignored when the caller is not the active
+        app on current macOS (measured on macOS 27.3: a background Python calling it never
+        brought iPhone Mirroring forward). NSWorkspace.openApplication goes through
+        LaunchServices, which is honoured from a background process (measured: phone front in
+        0.06 s); activateWithOptions_ stays as the fallback when the bundle URL is unreadable
+        or the LaunchServices call raises."""
+        try:
+            app = self.AppKit.NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
+            if app is None:
+                return
+            url = app.bundleURL()
+            if url is not None:
+                cfg = self.AppKit.NSWorkspaceOpenConfiguration.configuration()
+                self.AppKit.NSWorkspace.sharedWorkspace().openApplicationAtURL_configuration_completionHandler_(
+                    url, cfg, None)
+                return
+        except Exception:
+            pass
         try:
             app = self.AppKit.NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
             if app is not None:
@@ -469,10 +522,7 @@ class PyObjCBackend:
         its timestamp shows the hold, release. Every event carries MIRX_EVENT_TAG."""
         reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
         if reason == "the owned app is not the front app":
-            end = time.time() + 1.5
-            while time.time() < end and self.front_pid() != int(pid):
-                self.activate(pid)
-                time.sleep(0.05)
+            bring_to_front(self, pid)
             reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
@@ -512,10 +562,7 @@ class PyObjCBackend:
         reason = hardware_drag_refusal(owned=owned, pid=pid, front_pid=self.front_pid(),
                                        x1=x1, y1=y1, x2=x2, y2=y2, frame=frame)
         if reason == "the owned app is not the front app":
-            end = time.time() + 1.5
-            while time.time() < end and self.front_pid() != int(pid):
-                self.activate(pid)
-                time.sleep(0.05)
+            bring_to_front(self, pid)
             reason = hardware_drag_refusal(owned=owned, pid=pid, front_pid=self.front_pid(),
                                            x1=x1, y1=y1, x2=x2, y2=y2, frame=frame)
         if reason is not None:
@@ -589,10 +636,7 @@ class PyObjCBackend:
         Every event carries MIRX_EVENT_TAG."""
         reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
         if reason == "the owned app is not the front app":
-            end = time.time() + 1.5
-            while time.time() < end and self.front_pid() != int(pid):
-                self.activate(pid)
-                time.sleep(0.05)
+            bring_to_front(self, pid)
             reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
@@ -624,10 +668,7 @@ class PyObjCBackend:
         posted to its process). Every event carries MIRX_EVENT_TAG."""
         reason = front_refusal(owned=owned, pid=pid, front_pid=self.front_pid())
         if reason == "the owned app is not the front app":
-            end = time.time() + 1.5
-            while time.time() < end and self.front_pid() != int(pid):
-                self.activate(pid)
-                time.sleep(0.05)
+            bring_to_front(self, pid)
             reason = front_refusal(owned=owned, pid=pid, front_pid=self.front_pid())
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
