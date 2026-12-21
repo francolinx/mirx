@@ -92,7 +92,8 @@ STORY_SYSTEM = (
     "a hill, a row of Christmas trees, a big star, falling snow). Every shot must differ from the one before it: "
     "change where the truck is, how big it is and which way it faces. The fire truck is in every picture. It is "
     "always a snowy night outdoors. Only things that are easy to draw with simple coloured shapes. Do not put "
-    "words or letters in the pictures.\n"
+    "words or letters in the pictures. Keep each line under 70 words, each page on ONE line, and never use the "
+    "| sign inside <words> or <picture>.\n"
     "The story must make sense from page 2 to page {n}: a problem, the hero on the way, the rescue, a happy ending.")
 
 PAGE_RULES = (
@@ -146,13 +147,14 @@ def plan_story(router, title: str, theme: str, n: int) -> list[dict]:
         got = list(router.stream_lines([{"role": "system", "content": system},
                                         {"role": "user", "content": user + ("" if attempt == 0 else
                                          f"\nWrite all {n} lines in the form asked for.")}],
-                                       task_id="book-story", max_tokens=6000, reasoning_effort="low",
+                                       task_id="book-story", max_tokens=16000, reasoning_effort="low",
                                        label="book story" if attempt == 0 else "book story (retry)"))
         pages = parse_story(got, n)
         if len(pages) == n:
             break
     if len(pages) < n:
-        raise RuntimeError(f"the story came back with {len(pages)} usable pages, not {n}")
+        tail = " / ".join(str(g)[:70] for g in got[-3:])
+        raise RuntimeError(f"the story came back with {len(pages)} usable pages, not {n} ({len(got)} lines; last: {tail})")
     pages[0]["words"] = clean_words(title)            # the cover carries the title as given
     return pages
 
