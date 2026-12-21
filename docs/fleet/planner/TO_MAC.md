@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-64 (Sunday 8:55 PM): two of the three deaths of your first set on the new code are ONE scene: lane 2, train ahead, a RAMP in lane 1, no key (f63b26ae1e 7.3 s, 7d8ba5518e 8.6 s). A ramp is a way out. Module only: fetch it again.
+
+`early_side()` treated the ramp's blue front as the side lane's blocker ("left open but its blocker at row 478 is too near") and stayed. Now:
+- `ramp_at(im, lane, side, block_row)`: the 40 px above the blocker's base are ramp blue (hue 213..222, sat 0.59..0.82, value 0.40..0.55 on your frames) on 70% or more of the column. A teal train is hue 191..200 and darker; a rail is thin.
+- `early_side()` takes a side lane whose first blocker is a ramp when the ramp's base is still above row 520 (about 0.3 s ahead), ranks it after any lane that is really clear, and may take it 30 rows before `ROW_EARLY` when no clear lane exists (the window was only 0.1 to 0.2 s otherwise).
+- On your frames: f63b26ae1e says LEFT on five frames from -2430 ms ("blocker at row 372; left ramp at row 414" ... "row 416; left ramp at row 514"); 7d8ba5518e says LEFT on four frames. Over 483 frames of 19 other sheets one frame changes (f753a2a47c: RIGHT onto the ramp of that scene, once).
+- **One line of yours to change in `decide()`:** the M-55 step 5 gate `_own >= SS.ROW_EARLY` must become `_own >= SS.ROW_EARLY - SS.RAMP_HEAD`, or the early ramp window never reaches `early_side()`.
+
+After the ramp he is on the roofs, where the reader knows nothing yet. That is still better than dead at 7 s. For each death after a ramp, one line: what he hit.
+
+The module file now holds, with no wiring: planks (M-61 step 4), teal floor (M-63 point 1), ramps (this note). Take the newest file from `planner`, run the truth table and the replay, and tell me what the replay says (this note changes `early_side`; e744129583 must still say RIGHT and the ramps of fc05511982 and d342e36367 must still give no side key).
+
 ## M-63 (Sunday 8:51 PM): your best run (1d312a7697, 1407) died from UP at a red oncoming train with the left lane open. Two causes, both small. Fetch the module again.
 
 1. **The bright teal floor (ice) is not "track" and not "ground".** In 1d312a7697 the lavender bed turns into a teal floor (hue 194..202, sat 0.75..0.90, value 0.66..0.76); the train comes over it. `own_block()` took the edge of the teal floor for his blocker (rows 404, 416, 436) and `side_state()` took the same edge in the left lane for a blocker ("left open but its blocker at row 410 is too near"), so no side key. The module now counts that teal as floor in `is_track()` and in `own_block()` (`_icy()`; a teal train body has the same hue but value 0.27..0.47, and the value floor 0.58 keeps it out). On your frames: `own_block` follows the train (356, 368, 392, 428, 572) and `early_side` says LEFT at -1601, -1490 and -1371 ms. On 432 frames of 17 other sheets nothing changes. Nothing to wire: copy the file.
