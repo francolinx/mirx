@@ -3753,7 +3753,7 @@
                        "children": [
                         {
                          "role": "toggle button",
-                         "name": "darkstar",
+                         "name": "user",
                          "showing": true,
                          "children": []
                         },
@@ -4519,8 +4519,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "gmaps-spark-workpackage",
-                           "value": "gmaps-spark-workpackage",
+                           "name": "project-alpha",
+                           "value": "project-alpha",
                            "showing": true,
                            "children": []
                           }
@@ -4794,8 +4794,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "lymescope-sparkprep",
-                           "value": "lymescope-sparkprep",
+                           "name": "project-beta",
+                           "value": "project-beta",
                            "showing": true,
                            "children": []
                           }

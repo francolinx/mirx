@@ -123,7 +123,6 @@ def test_dispatcher_frame_endpoints_and_watching(tmp_path):
 @pytest.mark.browser
 def test_cockpit_shows_live_picture_and_a_tap_becomes_a_click_task(tmp_path):
     import time
-    from pathlib import Path
     from playwright.sync_api import sync_playwright
     from mirx.agent_runner import DispatcherClient
 
@@ -154,8 +153,7 @@ def test_cockpit_shows_live_picture_and_a_tap_becomes_a_click_task(tmp_path):
             m = re.match(r"^click (\d+),(\d+)$", tasks[0]["intent"]) if tasks else None
             assert m, tasks
             assert abs(int(m.group(1)) - 250) <= 3 and abs(int(m.group(2)) - 500) <= 3   # 0..1000 grid, centre row
-            fig = Path(__file__).resolve().parents[1] / "docs" / "figures" / "cockpit_live_390.png"
-            fig.parent.mkdir(parents=True, exist_ok=True)
+            fig = tmp_path / "cockpit_live_390.png"      # never overwrite tracked docs/figures from a test
             page.wait_for_timeout(400)
             page.screenshot(path=str(fig), full_page=False)
             # a forbidden app in front: blank frame with a label shown on the cockpit

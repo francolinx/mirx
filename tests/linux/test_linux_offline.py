@@ -70,7 +70,7 @@ def test_save_dialog_sample_exposes_only_file_name_field_and_decision_buttons():
     assert any(l.startswith("Button: Save") for l in labels)
     assert any(l.startswith("Button: Cancel") for l in labels)
     assert len(labels) == 3
-    assert not any("Up Path" in l or "darkstar" in l for l in labels)
+    assert not any("Up Path" in l or "user" in l for l in labels)
     # unmistakable: only the file-name field is a text field; buttons say they are buttons
     field = next(l for l in labels if l.startswith("Textbox: File name"))
     assert "only text field here" in field and "full path inside runs/" in field
@@ -250,7 +250,7 @@ def test_a_dialog_without_a_readable_name_field_allows_only_cancel_and_navigatio
     agent._guard_dialog(5, object(), parse("click #3"))  # Cancel allowed
     agent._guard_dialog(5, object(), parse("press esc"))  # navigation allowed
     agent._guard_dialog(5, object(), parse("press ctrl+l"))  # reveals the location entry, never confirms
-    for line in ("click #2", "press enter", "type #1 \"/home/darkstar/mirx/runs/x.txt\""):
+    for line in ("click #2", "press enter", f'type #1 "{L.RUNS_DIR / "x.txt"}"'):
         with pytest.raises(RuntimeError, match="refused"):
             agent._guard_dialog(5, object(), parse(line))
 

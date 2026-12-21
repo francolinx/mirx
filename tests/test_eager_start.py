@@ -197,8 +197,6 @@ def test_runner_handle_prepare_through_real_dispatcher_client(tmp_path):
 
 # ---------- cockpit: the 300 ms debounce (browser) ----------
 
-pytestmark_browser = pytest.mark.browser
-
 FAKE_SR = """
 window.webkitSpeechRecognition = class {
   start() { window.__rec = this; }

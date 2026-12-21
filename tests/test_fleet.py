@@ -102,10 +102,8 @@ def test_fleet_check_passes_against_a_live_dispatcher(tmp_path):
 
 
 def test_fleet_check_fails_cleanly_without_url():
-    env = {k: v for k, v in os.environ.items() if k != "FLEET_URL"}
-    env["FLEET_TOKEN"] = TOKEN
-    if (ROOT / ".env").exists() and "FLEET_URL=" in (ROOT / ".env").read_text(encoding="utf-8"):   # a fresh clone has no .env
-        pytest.skip("this machine's .env sets FLEET_URL")
+    # an empty FLEET_URL in the environment wins over any repo-root .env (load_dotenv uses setdefault)
+    env = dict(os.environ, FLEET_URL="", FLEET_TOKEN=TOKEN)
     out = subprocess.run([sys.executable, str(ROOT / "scripts" / "fleet_check.py")],
                          capture_output=True, text=True, env=env, timeout=60)
     assert out.returncode == 1 and "FAIL FLEET_URL is set" in out.stdout and "FLEET CHECK PASS" not in out.stdout

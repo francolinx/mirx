@@ -223,7 +223,7 @@ def test_discover_prefers_the_largest_mirroring_window():
 # ---------- picking the real phone window among helper panels ----------
 
 def test_pick_phone_window_skips_wide_helpers_and_uncapturable_windows():
-    """Franco's Mac lists 7 iPhone Mirroring windows; the 640x662 Welcome helper is larger by area
+    """A Mac lists 7 iPhone Mirroring windows; the 640x662 Welcome helper is larger by area
     and cannot be captured, the phone is the tall 425x936 window. The pick is phone-shaped and
     capturable, and the session orders it first."""
     wins = [

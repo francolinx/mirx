@@ -130,7 +130,7 @@ def test_d3_small_box_crops_and_maps_the_answer_back():
     assert "x" in out and abs(out["x"] - 505) <= 3 and abs(out["y"] - 505) <= 3
 
 
-def test_locate_returns_first_complete_object_without_waiting_for_the_stream():
+def test_locate_returns_first_complete_object_without_waiting_for_the_stream(tmp_path):
     """stream_json parses as soon as a complete object has arrived (real Router with a fake client)."""
     from mirx.ledger import Ledger
     from mirx.router import Router
@@ -150,9 +150,7 @@ def test_locate_returns_first_complete_object_without_waiting_for_the_stream():
                                                                        prompt_tokens_details=None), choices=[])
             return gen()
 
-    import pathlib
-    import tempfile
-    led = Ledger(pathlib.Path(tempfile.mkdtemp()) / "l.jsonl")
+    led = Ledger(tmp_path / "l.jsonl")
     router = Router(led, client=SlowTail(), prices={})
     import time
     t0 = time.time()

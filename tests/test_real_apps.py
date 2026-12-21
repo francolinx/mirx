@@ -257,5 +257,5 @@ def test_windows_real_mode_apps_and_adopted_windows_left_open(monkeypatch):
     agent.adopted.add(777)
     agent._owned_dialogs = lambda: []
     agent.close()
-    assert posted == []                                                 # Word left open with Franco's document
+    assert posted == []                                                 # Word left open with the person's document
     assert agent.owned == {} and agent.adopted == set()

@@ -4,7 +4,6 @@ import re
 import socket
 import threading
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -19,7 +18,6 @@ from mirx.server.dispatcher import create_app
 from mirx.server.practice import create_app as create_office
 
 TOKEN = "cockpit-test-token"
-FIG = Path(__file__).resolve().parents[1] / "docs" / "figures"
 
 
 def free_port():
@@ -137,14 +135,15 @@ def test_cockpit_with_browser_and_windows_runners(tmp_path):
 
         # the cockpit at 390 px: screenshot with the approval card visible
         from playwright.sync_api import sync_playwright
-        FIG.mkdir(parents=True, exist_ok=True)
+        figures = tmp_path / "figures"               # never overwrite tracked docs/figures from a test
+        figures.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as pw:
             br = pw.chromium.launch()
             page = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
             page.goto(f"{url}/?token={TOKEN}", wait_until="domcontentloaded")
             page.wait_for_selector(".approval", timeout=10000)
             page.wait_for_selector(".step", timeout=10000)
-            page.screenshot(path=str(FIG / "cockpit_390_approval.png"), full_page=False)
+            page.screenshot(path=str(figures / "cockpit_390_approval.png"), full_page=False)
             # approve from the page and watch the meter/tasks update
             page.click('.approval button[data-act="approve"]')
             page.wait_for_selector(".approval", state="detached", timeout=10000)
@@ -155,11 +154,11 @@ def test_cockpit_with_browser_and_windows_runners(tmp_path):
                 time.sleep(0.1)
             assert tasks[t3] == "done"
             page.wait_for_timeout(600)
-            page.screenshot(path=str(FIG / "cockpit_390_after.png"), full_page=True)
+            page.screenshot(path=str(figures / "cockpit_390_after.png"), full_page=True)
             # dark scheme capture too
             page.emulate_media(color_scheme="dark")
             page.wait_for_timeout(300)
-            page.screenshot(path=str(FIG / "cockpit_390_dark.png"), full_page=False)
+            page.screenshot(path=str(figures / "cockpit_390_dark.png"), full_page=False)
             br.close()
         after = client._call("GET", "/api/summary")["total"]
         assert after["model_steps"] > before and after["blocked"] == 0
@@ -327,8 +326,8 @@ def test_fleet_cockpit_five_machines_multi_send_timeline_and_approvals(tmp_path)
             sent = [t for t in tasks if t["intent"] == "In the Sheet, enter 9 in cell B2."]
             assert len(sent) == 5 and {t["machine"] for t in sent} == set(ids.values())
             page.wait_for_timeout(600)
-            FIG.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(FIG / "cockpit_fleet_390.png"), full_page=True)
+            (tmp_path / "figures").mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(tmp_path / "figures" / "cockpit_fleet_390.png"), full_page=True)
             br.close()
     finally:
         srv.should_exit = True
