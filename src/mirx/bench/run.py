@@ -70,10 +70,13 @@ class Bench:
         if eyes == "windows":                                    # the product's own Windows eyes, on a desktop nobody sees
             from .winlane import UNSEEN_FLAGS as more
             headless = False
-        self.chrome = OwnChrome(self.out / "profile", headless=headless, flags=(*self.world.chrome_flags(), *more))
+        self.chrome = OwnChrome(self.out / "profile", headless=headless, flags=self._chrome_flags(tuple(more)))
         self.lock = threading.Lock()
         self.rows: list[dict] = []
         self.n = 0
+
+    def _chrome_flags(self, more: tuple) -> tuple:
+        return (*self.world.chrome_flags(), *more)               # these sites and nothing else
 
     def close(self) -> None:
         self.chrome.close()
@@ -181,7 +184,7 @@ class Bench:
         from .. import workflow
         opts = dict(self.options)
         return workflow.carry_out(goal, sight, self.caller(tid), know=self.know, job_seconds=task.minutes * 60, max_seconds=min(240.0, task.minutes * 60),
-                                  now="Monday, December 21, 2026", **{**opts, **kw})
+                                  **{"now": "Monday, December 21, 2026", **opts, **kw})
 
     def run(self, jobs: list, workers: int = 3, stop=None) -> None:
         q: queue.Queue = queue.Queue()
