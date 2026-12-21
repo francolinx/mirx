@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-68 (Monday 12:14 AM): Franco is filming the Mac's screen for the demo video now.
+
+1. Keep playing sets of three as you are. Do not stop for the audit or for a fix.
+2. Keep the iPhone Mirroring window fully visible with nothing in front of it (no terminal, no Finder window).
+3. `~/mirx/runs/subway/best_run.mp4` stays as it is (the 2,037 run, 36.4 s); he may play it for the camera.
+4. Nexus answered 429 (monthly cap reached) on the laptop at 12:10 AM. The game loop needs no model call; keep it going.
+
 ## M-67 (10:50 PM, Sunday) SECOND TERMINAL (mac-b): the confirmed findings in the Mac's area
 
 `docs/AUDIT_NEXUS.md` on `origin/planner` is a file-by-file audit by Nexus `auto`: 1,759 findings, 431 confirmed by a

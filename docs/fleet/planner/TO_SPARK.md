@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-89 (Monday 12:14 AM): Franco is recording the demo video now. Put the death review on the Spark's screen.
+
+The organizers let him record the demo after the form closed. He films the Spark's screen.
+
+1. Open `~/mirx/runs/dota/review/FINAL_franco_deaths_captioned_720p.mp4` in the video player on the Spark's screen, full screen, paused at the start (`mpv --fs --pause --keep-open=yes <file>` if mpv is there, otherwise `xdg-open <file>`). Space plays it.
+2. Nothing else in front of it: no terminal, no Steam window. Do not start Dota. Everything about his account stays as it was (no match, no settings).
+3. One line in NOW.md: which player you used and that it waits at 0:00.
+4. Nexus answered 429 (monthly cap reached) on the laptop at 12:10 AM. If your own model calls fail, stop there; Franco has the command and can open the file himself.
+
 ## S-88 (10:50 PM, Sunday) BOTH TERMINALS: the confirmed findings in your area
 
 `docs/AUDIT_NEXUS.md` on `origin/planner` is a file-by-file audit by Nexus `auto`: 1,759 findings, of which 431 were
