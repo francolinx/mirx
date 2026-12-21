@@ -36,6 +36,37 @@ def _dist(a: tuple, b: tuple) -> float:
     return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
 
 
+TOWER_NEAR = 1800
+TIER_NAMES = {"tier1": "tier-1", "tier2": "tier-2", "tier3": "tier-3"}
+
+
+def place_name(x, y, side: str = "radiant", towers: list[dict] | None = None) -> str | None:
+    """Name the place from the nearest real tower landmark (rung 2), e.g. 'under the enemy mid
+    tier-1 tower' or 'near our top tier-2 tower'. None when no tower is within TOWER_NEAR or no
+    tower positions have been sent by the bot script."""
+    if not towers or not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+        return None
+    best = None
+    for t in towers:
+        if not isinstance(t, dict):
+            continue
+        tx, ty = t.get("x"), t.get("y")
+        if not isinstance(tx, (int, float)) or not isinstance(ty, (int, float)):
+            continue
+        d = _dist((float(x), float(y)), (float(tx), float(ty)))
+        if best is None or d < best[0]:
+            best = (d, t)
+    if best is None or best[0] > TOWER_NEAR:
+        return None
+    t = best[1]
+    ours = str(t.get("team", "")).lower() == str(side).lower()
+    owner = "our" if ours else "the enemy"
+    lane = t.get("lane") if t.get("lane") in ("top", "mid", "bot") else "lane"
+    tier = TIER_NAMES.get(str(t.get("tier")), str(t.get("tier")))
+    word = "under" if best[0] <= 900 else "near"
+    return f"{word} {owner} {lane} {tier} tower"
+
+
 def _franco(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
     """His row: the hero named by the game on the side named by the game (fixture default: Morphling, radiant)."""
     for r in sample.get("team") or []:
@@ -115,12 +146,24 @@ def _at(samples: list[dict], t: int) -> dict | None:
     return next((s for s in samples if int(s["clock"]) == t), None)
 
 
-def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, side: str = "radiant") -> dict:
+def _xy(r: dict):
+    """(x, y) when the row has numeric coordinates; None when it does not (a real-game feed can
+    lack them; the row is skipped for position facts instead of raising)."""
+    if not isinstance(r, dict):
+        return None
+    x, y = r.get("x"), r.get("y")
+    if isinstance(x, (int, float)) and isinstance(y, (int, float)) and not isinstance(x, bool) and not isinstance(y, bool):
+        return (x, y)
+    return None
+
+
+def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, side: str = "radiant",
+                     towers: list[dict] | None = None) -> dict:
     me_t = _at(samples, t)
     me = _franco(me_t, hero, side)
     enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
     has_feed = len(me_t.get("team") or []) > 1
-    pos = (me["x"], me["y"])
+    pos = _xy(me)
 
     def hm(tt: int) -> dict | None:
         s = _at(samples, tt)
@@ -152,15 +195,18 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
             if r["team"] == enemy_side:
                 e = enemies.setdefault(_hero_short(r["hero"]), {"hero": r["hero"], "distances": [],
                                                                 "last_seen": None})
-                if r.get("visible"):
-                    e["distances"].append({"t": tt, "distance": int(_dist((r["x"], r["y"]), pos))})
-                    e["last_seen"] = {"t": tt, "x": r["x"], "y": r["y"]}
+                rp = _xy(r)
+                if r.get("visible") and rp is not None and pos is not None:
+                    e["distances"].append({"t": tt, "distance": int(_dist(rp, pos))})
+                    e["last_seen"] = {"t": tt, "x": rp[0], "y": rp[1]}
     at_death = []
     for r in me_t["team"]:
         if r["team"] != enemy_side:
             continue
-        d = _dist((r["x"], r["y"]), pos)
-        at_death.append({"hero": r["hero"], "short": _hero_short(r["hero"]), "distance": int(d),
+        rp = _xy(r)
+        d = _dist(rp, pos) if (rp is not None and pos is not None) else None
+        at_death.append({"hero": r["hero"], "short": _hero_short(r["hero"]),
+                         "distance": int(d) if d is not None else None,
                          "visible": bool(r.get("visible")), "health": r.get("health"),
                          "last_seen_s": r.get("last_seen_s"),
                          "last_seen_x": r.get("last_x"), "last_seen_y": r.get("last_y")})
@@ -170,9 +216,9 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         if s is None:
             continue
         f = _franco(s, hero, side)
-        p = (f["x"], f["y"])
-        near = [r["hero"] for r in s["team"] if r["team"] == enemy_side and r.get("visible")
-                and _dist((r["x"], r["y"]), p) <= NEAR_AT_DEATH]
+        p = _xy(f)
+        near = [r["hero"] for r in s["team"] if r.get("team") == enemy_side and r.get("visible")
+                and p is not None and _xy(r) is not None and _dist(_xy(r), p) <= NEAR_AT_DEATH]
         within[str(back)] = {"count": len(near), "heroes": near}
     unseen = []
     for r in me_t["team"]:
@@ -185,16 +231,31 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         if s is None:
             continue
         f = _franco(s, hero, side)
-        p = (f["x"], f["y"])
-        allies[str(back)] = [r["hero"] for r in s["team"] if r["team"] == side and r is not f and r.get("hero") != hero
-                             and _dist((r["x"], r["y"]), p) <= NEAR_ALLIES]
-    # killer: enemies within 1200 at the death whose kills went up at that second
+        p = _xy(f)
+        allies[str(back)] = [r["hero"] for r in s["team"] if r.get("team") == side and r is not f
+                             and r.get("hero") != hero and p is not None and _xy(r) is not None
+                             and _dist(_xy(r), p) <= NEAR_ALLIES]
+    # killer: enemies within 1200 at the death whose kills went up at that second or the next two
+    # (in a real game the bot table's kill counter updates a second after the death event: match
+    # 9156063804 death at clock 84, Nevermore kills 0 -> 1 at clock 85)
     before = _at(samples, t - 1)
     kills_before = {r["hero"]: r.get("kills", 0) for r in before["team"]} if before else {}
     killer = None
     for r in me_t["team"]:
-        if r["team"] == enemy_side and r.get("kills", 0) > kills_before.get(r["hero"], 0) \
-                and _dist((r["x"], r["y"]), pos) <= NEAR_AT_DEATH:
+        rp = _xy(r)
+        if (r.get("team") != enemy_side or rp is None or pos is None
+                or _dist(rp, pos) > NEAR_AT_DEATH):
+            continue
+        kills = [r.get("kills", 0)]
+        for ahead in (1, 2):
+            s_a = _at(samples, t + ahead)
+            if s_a is None:
+                continue
+            ra = next((x for x in s_a["team"]
+                       if x.get("hero") == r["hero"] and x.get("team") == enemy_side), None)
+            if ra is not None:
+                kills.append(ra.get("kills", 0))
+        if max(kills) > kills_before.get(r["hero"], 0):
             killer = r["hero"]
             break
     enemy_mid = next((r for r in me_t["team"] if r["team"] == enemy_side and r.get("lane") == "mid"), None)
@@ -213,12 +274,24 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
     start = _at(samples, win["start_s"])
     lvl_start = _franco(start, hero, side)["level"] if start else me["level"]
     items_now = _items(me_t["player"])
+    # an enemy that was unseen at the death could have been next to him: the coach cannot know
+    unseen_at_death = [r for r in me_t["team"]
+                       if r.get("team") == enemy_side and not r.get("visible", True)]
+    if killer is not None:
+        killer_text, no_enemy_near = killer, False
+    elif not has_feed:
+        killer_text, no_enemy_near = "not known (bot feed not connected)", False
+    elif unseen_at_death:
+        killer_text, no_enemy_near = "not known (enemy heroes unseen)", False
+    else:
+        killer_text, no_enemy_near = "no enemy hero near", True
     return {
         "death_t": t,
-        "zone": zone_name(*pos, side=side),
+        "zone": zone_name(*pos, side=side) if pos is not None else "unknown",
+        "place": place_name(*pos, side=side, towers=towers) if pos is not None else None,
         "hero": hero, "side": side,
         "zone_table_approximate": ZONES_APPROXIMATE,
-        "x": pos[0], "y": pos[1],
+        "x": pos[0] if pos is not None else None, "y": pos[1] if pos is not None else None,
         "health_mana": {"at_60": hm(t - 60), "at_30": hm(t - 30), "at_10": hm(t - 10), "at_5": hm(t - 5),
                         "at_death": hm(t)},
         "fall_started_t": fall_s,
@@ -240,18 +313,21 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         "enemy_mid": enemy_mid["hero"] if enemy_mid else None,
         "enemy_mid_level": enemy_mid["level"] if enemy_mid else None,
         "did": {"bought": bought, "abilities_used": used, "levels_gained": me["level"] - lvl_start},
-        "killer": killer or "no enemy hero near",
-        "no_enemy_near": killer is None,
+        # without a bot feed, or with an enemy unseen at the death, the coach cannot see every
+        # enemy hero: never claim none was near
+        "killer": killer_text,
+        "no_enemy_near": no_enemy_near,
         "enemy_positions": None if has_feed else "not available (bot feed not connected)",
     }
 
 
-def compute_deaths(samples: list[dict], hero: str = HERO, side: str = "radiant") -> list[dict]:
-    """All death windows and their facts, in order."""
+def compute_deaths(samples: list[dict], hero: str = HERO, side: str = "radiant",
+                   towers: list[dict] | None = None) -> list[dict]:
+    """All death windows and their facts, in order. towers: real tower landmarks from the bot script."""
     wins = windows_for(death_times(samples))
     out = []
     for i, win in enumerate(wins, 1):
-        facts = [_facts_for_death(samples, win, t, hero, side) for t in win["deaths"]]
+        facts = [_facts_for_death(samples, win, t, hero, side, towers) for t in win["deaths"]]
         out.append({"n": i, "window": {"start_s": win["start_s"], "end_s": win["end_s"],
                                        "deaths": win["deaths"]}, "facts": facts})
     return out

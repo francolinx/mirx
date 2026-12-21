@@ -79,7 +79,7 @@ function showCommand() {
   $("progress").textContent = `Command ${Math.min(idx + 1, COMMANDS.length)} of ${COMMANDS.length}`;
   $("command").textContent = COMMANDS[idx] || "Done";
   $("heard").textContent = "–";
-  $("listenBtn").disabled = !COMMANDS[idx];
+  $("listenBtn").disabled = !SR || !COMMANDS[idx];
   $("status").textContent = "";
 }
 function renderRows() {

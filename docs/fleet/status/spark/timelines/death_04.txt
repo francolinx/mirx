@@ -1,0 +1,17 @@
+death 4 of 10 (file death_07_9147008536_356.txt)
+death 7 game 9147008536 stat-clock 356 s (combat-log row 392 s, lag +36 s)
+-60s hp 2/580 mana 56 str 17.8 agi 38.2
+-55s hp 3/240 mana 18 str 0.8 agi 55.2
+-50s hp 153/380 mana 7 str 7.8 agi 48.2
+-45s hp 165/380 mana 13 str 7.8 agi 48.2
+-40s hp 176/380 mana 19 str 7.8 agi 48.2
+-35s hp 364/580 mana 3 str 17.6 agi 45.4
+-30s hp 337/540 mana 7 str 15.6 agi 47.4
+-25s hp 348/540 mana 15 str 15.6 agi 47.4
+-20s hp 359/540 mana 23 str 15.6 agi 47.4
+-15s hp 350/520 mana 28 str 14.6 agi 48.4
+-10s hp 281/520 mana 36 str 14.6 agi 48.4
+ -5s hp 378/840 mana 2 str 30.6 agi 32.4
+ +0s hp 0/900 mana 81 str 33.6 agi 29.4
+damage in 60 s by source: bex 366, bex_cosmic_horror 123, creep_badguys_melee 81
+casts: [(-42.5, 'morph_str'), (-37.4, 'waveform'), (-31.7, 'morph_agi'), (-16.8, 'morph_agi'), (-15.6, 'morph_str'), (-13.8, 'morph_str'), (-3.8, 'morph_str'), (-1.5, 'morph_str')]

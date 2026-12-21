@@ -1,0 +1,17 @@
+death 3 of 10 (file death_05_9146476397_834.txt)
+death 5 game 9146476397 stat-clock 834 s (combat-log row 852 s, lag +18 s)
+-60s hp 0/1200 mana 1 str 48.8 agi 42.2
+-55s hp 1200/1200 mana 471 str 48.8 agi 42.2
+-50s hp 1200/1200 mana 408 str 48.8 agi 42.2
+-45s hp 660/660 mana 470 str 21.8 agi 69.2
+-40s hp 229/240 mana 375 str 0.8 agi 90.2
+-35s hp 235/240 mana 384 str 0.8 agi 90.2
+-30s hp 240/240 mana 392 str 0.8 agi 90.2
+-25s hp 470/620 mana 376 str 19.8 agi 71.2
+-20s hp 173/240 mana 360 str 0.8 agi 90.2
+-15s hp 240/240 mana 369 str 0.8 agi 90.2
+-10s hp 360/360 mana 370 str 6.8 agi 84.2
+ -5s hp 357/360 mana 263 str 6.8 agi 84.2
+ +0s hp 0/860 mana 239 str 31.8 agi 59.2
+damage in 60 s by source: rubick 174, creep_goodguys_ranged 26, creep_goodguys_melee 9
+casts: [(-30.6, 'morph_agi'), (-24.6, 'waveform'), (-11.7, 'morph_str'), (-9.2, 'morph_str'), (-5.5, 'morph_agi'), (-3.1, 'morph_agi')]

@@ -4,7 +4,7 @@ One `auto` call per death window (kind `strategy`): the facts computed by deaths
 short parts come out (what happened, the moment, three other choices, the habit). After the last
 death one more call writes the pattern across the match's deaths. Every hero, item, ability, zone,
 number and time in an answer is checked by validator.py against the facts; a rejected review is
-retried once and then shown as "no review (rejected)". Both are counted.
+retried once and then shown as "no review this time" (the checker reason stays in the ledger). Both are counted.
 """
 
 from __future__ import annotations
@@ -21,7 +21,9 @@ REVIEW_SYSTEM = (
     "given as JSON (the names map in it gives display names for every raw key). Use ONLY heroes, items, "
     "abilities, zones, numbers and times that are in the facts. Speak to the player as 'you' (never the hero's "
     "name, never 'he', 'his' or 'him'). Name places in plain words ('in the river', 'on your side of mid', "
-    "'in the side lane', 'in the jungle'), never coordinates, distances or field names: say 'next to you', "
+    "'in the side lane', 'in the jungle') and, when the facts carry a 'place' field (a real tower "
+    "landmark), use that phrase, for example 'under the enemy mid tier-1 tower'; never coordinates, "
+    "distances or field names: say 'next to you', "
     "'your teleport scroll was ready'. Never write the word 'within' followed by a number, and never x= or y=. "
     "Use display names for items and abilities (Tango, Waveform), never raw "
     "keys or 'Item Tango'. Reply with strict JSON only, no other text: "

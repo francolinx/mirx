@@ -1,0 +1,17 @@
+death 9 of 10 (file death_13_9156174496_807.txt)
+death 13 game 9156174496 stat-clock 807 s (combat-log row 826 s, lag +19 s)
+-60s hp 240/240 mana 472 str 0.8 agi 90.2
+-55s hp 240/240 mana 472 str 0.8 agi 90.2
+-50s hp 240/240 mana 472 str 0.8 agi 90.2
+-45s hp 240/240 mana 472 str 0.8 agi 90.2
+-40s hp 240/240 mana 476 str 0.8 agi 90.2
+-35s hp 240/240 mana 476 str 0.8 agi 90.2
+-30s hp 240/240 mana 476 str 0.8 agi 90.2
+-25s hp 240/240 mana 476 str 0.8 agi 90.2
+-20s hp 240/240 mana 478 str 0.8 agi 90.2
+-15s hp 240/240 mana 493 str 0.8 agi 90.2
+-10s hp 240/240 mana 507 str 0.8 agi 90.2
+ -5s hp 240/240 mana 522 str 0.8 agi 90.2
+ +0s hp 0/240 mana 536 str 0.8 agi 90.2
+damage in 60 s by source: sniper 196, creep_goodguys_melee 32, creep_goodguys_flagbearer 17
+casts: []

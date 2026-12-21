@@ -35,7 +35,19 @@ DEFAULT_INTENT = "farm"
 
 SYSTEM = (
     "You advise a Dota 2 bot team in a LOCAL lobby. From the JSON state, pick exactly ONE intent from "
-    f"this list: {', '.join(INTENTS)}. Reply with only that word, nothing else.")
+    f"this list: {', '.join(INTENTS)}. Reply with only that word, nothing else.\n"
+    "Read the numbers in the state, not habit:\n"
+    "- push_lane: your team is ahead in heroes alive, hero kills or towers alive, or the lane front has "
+    "moved toward the enemy.\n"
+    "- defend: your team is behind in towers alive or heroes alive and needs to protect its lanes.\n"
+    "- group: most of your heroes are alive and the clock is past 8 minutes, or you just won a fight "
+    "and can take an objective together.\n"
+    "- attempt_objective: the enemy team is mostly dead (your side has two or more extra heroes alive) "
+    "or Roshan is up with a clear advantage.\n"
+    "- retreat: your team has fewer heroes alive than the enemy, or is behind in hero kills and levels.\n"
+    "- farm: the state is even or it is early game and no other intent clearly fits.\n"
+    "The state includes previous_intent. Change the intent when the numbers show the situation "
+    "changed; do not repeat the same intent out of habit.")
 
 
 def parse_intent(text: str) -> str | None:
@@ -55,12 +67,13 @@ def parse_intent(text: str) -> str | None:
 class Strategist:
     def __init__(self, router: Router, ledger: Ledger, min_interval_s: float = 10.0, task_id: str = "dota-bridge",
                  intent_file: str | Path | None = None, override_log: str | Path | None = None,
-                 override_seconds: float = 45.0):
+                 override_seconds: float = 45.0, worker_timeout_s: float = 20.0):
         self.router, self.ledger = router, ledger
         self.min_interval_s, self.task_id = min_interval_s, task_id
         self.intent_file = Path(intent_file) if intent_file else None
         self.override_log = Path(override_log) if override_log else None
         self.override_seconds = float(override_seconds)
+        self.worker_timeout_s = float(worker_timeout_s)
         self.override_intent: str | None = None
         self.override_until: float = 0.0
         self.override_gen = 0
@@ -82,6 +95,8 @@ class Strategist:
         self.latest_state: dict | None = None
         self.last_delivered: dict | None = None
         self._worker: threading.Thread | None = None
+        self._worker_token = 0
+        self._worker_started_at: float | None = None
 
     def _write_intent_file(self, decision: dict) -> None:
         # The latest intent on disk, for tooling and the console; the Lua bridge uses HTTP only.
@@ -166,7 +181,7 @@ class Strategist:
         now = time.time() if now is None else now
         return round(max(0.0, now - self.decided_at), 3)
 
-    def _run_decision(self, state: dict, gen: int | None = None) -> dict:
+    def _run_decision(self, state: dict, gen: int | None = None, token: int | None = None) -> dict:
         """One real decision: Nexus call or fallback. Never called with self.lock held."""
         if gen is None:
             with self.lock:
@@ -176,10 +191,13 @@ class Strategist:
         latency = 0.0
         source, valid, answer = "fallback", False, ""
         res = None
+        with self.lock:
+            payload = dict(state) if isinstance(state, dict) else {}
+            payload["previous_intent"] = self.intent
         try:
             res = self.router.call("strategy", [
                 {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": json.dumps(state)},
+                {"role": "user", "content": json.dumps(payload)},
             ], task_id=self.task_id, label="team intent", max_tokens=8000, reasoning_effort="low")
             latency = time.perf_counter() - t0
             answer = res.text.strip().lower().strip(".!\"' ")
@@ -194,8 +212,8 @@ class Strategist:
             self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
                                note=f"strategy call failed ({type(exc).__name__}); keeping {self.intent}")
         with self.lock:
-            if gen != self.override_gen:
-                return self._snapshot(time.time())      # a captain override arrived; drop the model answer
+            if gen != self.override_gen or (token is not None and token != self._worker_token):
+                return self._snapshot(time.time())      # override arrived or call abandoned: drop the answer
             self.last_latency_s = round(latency, 3)
             if source == "model":
                 self.latencies.append(self.last_latency_s)
@@ -249,13 +267,14 @@ class Strategist:
                 "override_remaining_s": self.override_remaining(now),
                 "override_intent": self.override_intent if active else None}
 
-    def _worker_run(self, state: dict, gen: int | None = None) -> None:
+    def _worker_run(self, state: dict, gen: int | None = None, token: int | None = None) -> None:
         try:
-            self._run_decision(state, gen)
+            self._run_decision(state, gen, token)
         finally:
             with self.lock:
                 if threading.current_thread() is self._worker:
                     self._worker = None
+                    self._worker_started_at = None
 
     def request_intent(self, state: dict) -> dict:
         """Answer at once from the last decision; decide in the background when due."""
@@ -274,10 +293,23 @@ class Strategist:
                 return self._snapshot(now)              # captain call wins; no model call
             due = self.last_call_at is None or now - self.last_call_at >= self.min_interval_s
             busy = self._worker is not None and self._worker.is_alive()
+            if busy and self._worker_started_at is not None and now - self._worker_started_at >= self.worker_timeout_s:
+                # a hung model call must never stop the strategy for the rest of the match
+                self.fallbacks += 1
+                self._worker_token += 1
+                self._worker = None
+                self._worker_started_at = None
+                busy = False
+                self.ledger.record(task_id=self.task_id, kind="gate", command="intent",
+                                   note=f"strategy call timed out after {self.worker_timeout_s:g} s; "
+                                        f"keeping {self.intent}")
             if due and not busy:
                 self.last_call_at = now
                 self.calls += 1
-                self._worker = threading.Thread(target=self._worker_run, args=(state, self.override_gen),
+                self._worker_token += 1
+                token = self._worker_token
+                self._worker_started_at = now
+                self._worker = threading.Thread(target=self._worker_run, args=(state, self.override_gen, token),
                                                 daemon=True, name="mirx-strategist")
                 self._worker.start()
             return self._snapshot(now)
@@ -310,6 +342,7 @@ class Strategist:
                 "last_request_age_s": (None if self.last_request_at is None
                                        else round(max(0.0, now - self.last_request_at), 2)),
                 "last_intent_delivered": self.last_delivered,
+                "latest_state": dict(self.latest_state) if isinstance(self.latest_state, dict) else None,
                 "decider": "Franco" if self.override_intent is not None and now < self.override_until else "Nexus",
                 "override_active": self.override_intent is not None and now < self.override_until,
                 "override_intent": self.override_intent if now < self.override_until else None,
@@ -317,7 +350,7 @@ class Strategist:
             }
 
 
-def create_app(token: str, strategist: Strategist, team_sink=None) -> FastAPI:
+def create_app(token: str, strategist: Strategist, team_sink=None, creeps_sink=None) -> FastAPI:
     if not token:
         raise RuntimeError("bridge token must not be empty")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -338,6 +371,9 @@ def create_app(token: str, strategist: Strategist, team_sink=None) -> FastAPI:
         # arrives on "/" with {"kind": "team", ...}.
         if body.get("kind") == "team" and team_sink is not None:
             return team_sink(body)
+        # rung 0 creep feed, same path-less form; never counted as an intent request
+        if body.get("kind") == "creeps":
+            return creeps_sink(body) if creeps_sink is not None else {"ok": True, "creeps": 0}
         return strategist.request_intent(body)
 
     @app.get("/stats")

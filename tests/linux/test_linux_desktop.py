@@ -172,3 +172,32 @@ def test_typed_text_and_paths_are_literal_key_code_syntax_has_no_special_meaning
         agent.close()
         if target.exists():
             target.unlink()
+
+
+def test_window_becomes_active_again_after_the_open_dialog_closes():
+    """Regression: after clicking Open in gedit's file dialog the window was left inactive and the
+    next chord (ctrl+shift+s) was refused. _focus_owned now asks the window manager to activate our
+    own window by _NET_WM_PID; a pid with no window is refused."""
+    from mirx.agents.linux import _x11_activate_pid
+
+    agent = LinuxAgent()
+    try:
+        pid = agent.launch("gedit")
+        assert _x11_activate_pid(os.getpid()) is False          # no window carries our own pid
+        agent.act(parse("press ctrl+o"))
+        time.sleep(0.5)
+        agent.act(parse("press ctrl+l"))
+        time.sleep(0.5)
+        obs = agent.observe()
+        field = ref(obs, "File name")
+        note = RUNS_DIR / "fixtures" / "vendor_note_linux.txt"
+        note.parent.mkdir(parents=True, exist_ok=True)
+        if not note.exists():
+            note.write_text("Delivery arrives Tuesday.\n", encoding="utf-8")
+        agent.act(parse(f'type {field} "{note}"'))
+        time.sleep(0.3)
+        agent.act(parse(f"click {ref(agent.observe(), 'Open')}"))
+        time.sleep(1.0)
+        assert agent._focus_owned(pid) is True
+    finally:
+        agent.close()

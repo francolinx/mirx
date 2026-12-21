@@ -30,7 +30,7 @@ def test_all_four_pass_when_the_bridge_is_live():
     report = fc.format_report(checks)
     assert sum(1 for line in report.splitlines() if line.startswith("PASS ")) == 4
     assert "FAIL" not in report
-    assert "All four checks PASS" in report
+    assert "All checks PASS" in report
 
 
 def test_service_down_fails_all_four_with_the_start_hint():
@@ -135,3 +135,39 @@ def test_two_minute_death_test_checks_the_card_on_deaths_within_ten_seconds():
         "death card on /deaths within 10 s"]["ok"] is False
     assert {c["name"]: c for c in fc.live_checks(st, samples_growth=5, death_page="<p>no cards</p>")}[
         "death card on /deaths within 10 s"]["ok"] is False
+
+
+def test_every_check_carries_a_next_step():
+    for checks in (fc.evaluate(None), fc.evaluate(good_status()),
+                   fc.live_checks({}, samples_growth=None, first_post_saved=False, recorder_lines=0,
+                                  death_page=None),
+                   fc.live_checks(good_status() | {"hero_live": "npc_dota_hero_morphling", "side": "radiant",
+                                                   "match": "m1", "team": {"connected": False, "rows": []}},
+                                  samples_growth=0, first_post_saved=False, recorder_lines=None,
+                                  death_page=None)):
+        for c in checks:
+            assert isinstance(c.get("next"), str) and c["next"].strip(), f"check without next: {c}"
+
+
+def test_format_report_when_every_check_fails_never_raises():
+    # Real match crash: a failed live check had no "next" key -> KeyError 'next' in format_report.
+    all_failed = [
+        {"name": "his hero and side", "ok": False, "warn": False, "detail": "no game post seen yet"},
+        {"name": "recorder running", "ok": False, "warn": False, "detail": "no samples.jsonl"},
+        {"name": "team feed", "ok": False, "warn": True, "detail": "WARN: bot feed not connected"},
+        {"name": "no next at all", "ok": False, "warn": False, "detail": "synthetic"},
+    ]
+    report = fc.format_report(all_failed)
+    lines = report.splitlines()
+    assert len(lines) == len(all_failed) + 1
+    assert all(line.startswith(("FAIL ", "WARN ")) for line in lines[:-1])
+    assert lines[-1].startswith("Next thing to try: ") and fc.DEFAULT_NEXT in lines[-1]
+    # every live check fails on an empty status: format the whole report without raising
+    st = {"team": {"connected": False, "rows": []}, "deaths": [], "samples": 0}
+    checks = fc.evaluate(None) + fc.live_checks(st, samples_growth=0, first_post_saved=False,
+                                                recorder_lines=0, death_page=None)
+    assert checks and not any(c["ok"] for c in checks if not c.get("warn"))
+    report2 = fc.format_report(checks)
+    assert "Next thing to try: " in report2
+    for c in checks:
+        assert c["name"] in report2

@@ -2,20 +2,20 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: see git log (merged origin/main b2ba832 at 17:11 EST; S-P2 next)
+last_commit: see git log (machine/spark 35771a2 at 19:43 EST, tree clean; 20 loop cycles since the merge, all 0 fallbacks, 451/451 answered)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
-tests_offline: 482 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 17:41 EST, after P6 point 6)
-tests_marked: dota/lua/clips/first-contact/team-feed set 51 passed after H16 merge; tests/linux/test_dota_clips.py 8 passed
+tests_offline: 486 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 19:25 EST, final tree: merged main d2ea290 + item-coach affordable fix + Linux X11 focus fix + dota_clips folder fallback)
+tests_marked: conformance Linux 8 passed (21.28 s); tests/linux/test_linux_desktop.py + test_linux_live.py 19 passed (30.31 s); heldout Linux 2/2 twice after the X11 focus fix (18:03-18:04: median wall 12.96 s and 11.62 s); dota P6 sets 39 passed
 ready_to_merge: yes
-requests_open: 0
+requests_open: 0 (#10 and #11 answered by hub 032d920; P6 point 6 superseded by hub code on main)
 
 ## Needs Franco
 
 Saturday checkpoints (in this order):
 
 1. **Stop the night launcher** in its terminal (Ctrl+C) if it is still running; after the 20:00 feature freeze only fixes, measurements and documents go in.
-2. **Merge before starting the coach:** on the Spark use this branch (`machine/spark`, merged to origin/main b2ba832 + S-P2/S-P9 commits) or pull `main` after the hub merges it; the P7 live coach and the S-P2 Lua team feed must be in the working tree.
+2. **Code:** `main` d2ea290 has everything except three small Spark fixes on `machine/spark` (item-coach affordable-check false rejection, Linux window activation after a file dialog, clip folder fallback). Use this `machine/spark` branch (tree clean, offline suite 486 passed / 166 skipped) or `main` once the hub merges it.
 3. **Steam launch option:** Library -> Dota 2 -> right-click -> Properties -> General -> Launch Options: add `-gamestateintegration` (no quotes), close the dialog.
 4. **In the Spark's `.env`:** add `DOTA_ACCOUNT_ID=<number on your Dota profile>` (never print it) and in Dota's settings turn on "Expose Public Match Data" (for your own 20-match death note; until then the note ran on 20 fetched professional matches).
 5. **Install the Mirx bot files:** `.venv/bin/python scripts/linux/dota_install.py --check` (read-only), then `.venv/bin/python scripts/linux/dota_install.py --apply` (copies the example bots, writes `strategy_bridge.lua` + `team_desires.lua` with your `BOT_TOKEN`, writes the GSI cfg with your `GSI_TOKEN`, prints every path). `--undo` removes them.
@@ -32,7 +32,7 @@ Saturday checkpoints (in this order):
 
 ## Done
 
-- P6 point 3 (death review wording, 2026-12-19 17:50 EST, spark-23a1, simulator only): first 10-run
+- P6 point 3 (death review wording, 2026-12-19 17:47 EST, spark-23a1, simulator only): first 10-run
   measurement 36/40 accepted (rejections: "Teleport"/"Waveformed" wording, moment without mm:ss);
   REVIEW_SYSTEM prompt now names Town Portal Scroll/Waveform and requires moment as mm:ss (validator
   unchanged); rerun **40/40 accepted, 0 rejected**, pattern 10/10, per-run median 1.9-3.0 s a review.
@@ -40,13 +40,13 @@ Saturday checkpoints (in this order):
   in alert lines. P6 point 7 docs (DOTA_COACH.md, SETUP_DOTA.md) updated with what exists vs
   simulator only.
 
-- P6 point 6 (item coach, 2026-12-19 17:38 EST, spark-23a1, simulator only): one build order a phase
+- P6 point 6 (item coach, 2026-12-19 17:41 EST, spark-23a1, simulator only): one build order a phase
   from the 60 sampled games (share >= 20%, components folded into the finished item; orders in
   RESULTS.md); tips only about the next build-order item or a component, naming the cause item and
   what a component builds into; repeat rule (same item only after gold dipped below cost and came
   back); opponent omitted unless >= 3 sampled games; live.py uses the tracker and resolves the
   opponent id. Fixture: 7 item calls (limit 8), 4/12 rejected (33%), 2 silent, median 853 ms.
-  Tests 15 passed (tests/linux/test_dota_item_coach_p6.py 8 + tests/test_dota_item_coach.py 8, one
+  Tests 15 passed (tests/linux/test_dota_item_coach_p6.py 7 + tests/test_dota_item_coach.py 8, one
   hub assertion updated; REQUESTS #11).
 
 - S-P9 (desktop recording + death clips + reel, 2026-12-19 17:28 EST, spark-23a1, simulator only):
@@ -302,7 +302,8 @@ Saturday checkpoints (in this order):
 
 ## Blockers
 
-- None. REQUESTS #9 was fixed by the hub (4d4d97c, merged N13); Linux suite runs again (cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2). Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
+- 2026-12-19 18:02 — Steam is open on the desktop (active window "Steam Settings", Franco's session), so Linux desktop tests that launch gedit are paused to avoid disturbing it; held-out Linux suite last passed 2/2 twice (17:52-17:56). Offline, simulator and in-process replay work continue.
+- Earlier: None. REQUESTS #9 was fixed by the hub (4d4d97c, merged N13); Linux suite runs again (cycle 19 heldout 2/2, cycle 20 tuning 3/3, cycle 21 heldout 2/2). Hub H08 answered REQUESTS #1-#4; H13 answered #5 (tips endpoint wired into coach_page) and #6 (picture tasks flaky, known).
 
 ## Loop cycles
 
@@ -371,8 +372,36 @@ Saturday checkpoints (in this order):
 ## Resume note
 
 Resumed 2026-12-19 17:11 EST after the 08:00 overnight stop (system clock). Merged origin/main
-(b2ba832). The hub took S-P1/S-P3/S-P4/S-P5/S-P6/S-P7/S-P8 on main; Spark-owned leftovers are
-S-P2 (Lua team feed - DONE 17:40), S-P9 (screen recording + clips/reel), S-P10 (Saturday kit +
-docs), plus P6 points 3/5/6/7 wording/watcher/item-coach/first-contact where time allows before
-the 20:00 feature freeze (after that: fixes, measurements, docs only). Never start Steam or Dota;
-never drive the game. Results in RESULTS.md, heartbeat in HEARTBEAT.md.
+twice: H16 (1c1cbe1) and d2ea290 (hub H17-H19: own death-review worker queue; hub's P6 points
+3/5/6/4/7 on main; answers #10/#11). Branch machine/spark at affe0b6 (19:29 EST), tree clean:
+- Merged on main (hub took P6 points 3/4/5/6/7 and the S-P9/S-P2/S-P10 work): S-P2 Lua team feed,
+  S-P9 recording + clips/reel + proof, S-P10 first-contact lines + replay tick prep.
+- Spark fixes after the merge (on this branch, pushed; hub to merge):
+  1. item_coach.py: the affordable check skips a parent named only as builds_into (e.g. "You can
+     afford Blade of Alacrity; it builds into Yasha" with gold 1146, Yasha 2000 was falsely
+     rejected); prompt tightened (afford only for can_afford items; never name items outside
+     allowed_items/builds_into). Fixture rejection rate 30-67% -> 20-33% over runs A-F (7/31
+     rejected, 2 item tips each, 5-6 silent). Test tests/linux/test_dota_item_coach_afford.py.
+  2. linux.py: _x11_activate_pid (EWMH _NET_ACTIVE_WINDOW, only a window whose _NET_WM_PID is our
+     launched pid, X11 only) called from _focus_owned; l05 failed after the Open dialog closed
+     because AT-SPI grabFocus does not raise the window under GNOME. Heldout 1/2 -> 2/2 three times
+     (final run median 16.82 s; earlier 12.96 / 11.62 s); conformance 8 passed; marked desktop+live
+     19 passed; regression test added in tests/linux/test_linux_desktop.py.
+  3. dota_clips.py: when the recording folder has no samples/deaths (recorder started before the
+     first post), uses the sibling match folder whose first sample is closest to the recording
+     start, or --match-data <folder>; test added (clips tests 9 passed).
+  4. Earlier Spark-only: bridge strategy max_tokens 4000 -> 8000 (10x cycles 18-19/19 valid, 0
+     fallbacks, 451/451 answered); watcher explain payload strips x/y; first-contact success line
+     "All checks PASS"; docstrings and docs updated.
+- Merged-main measurements (RESULTS.md): live replay all cases 4/4 accepted, /gsi median 2.8 ms,
+  real-speed death 4:10 -> card 7.5 s; death review 10 runs 38-40/40 accepted over six sessions
+  (237/240 = 99%), pattern 10/10; watcher explain 9/9 (8/9 once), median 922-1,051 ms; item coach
+  2 item tips; 10x cycles 451/451 answered, median 1,282-1,642 ms; sim e2e 12 and 30 ticks PASS;
+  dota_start --sim PASS; first-contact e2e 12/12 PASS (death card on /deaths 9.0 s); Lua fuzz OK.
+- Full offline suite 486 passed / 166 skipped (MIRX_LUA=lua5.1, 19:25 EST).
+- Steam is running on the desktop (no Dota); Linux desktop tests work again after the X11 fix
+  (heldout 2/2 three times, conformance 8, marked 19).
+- Nothing open for the Spark before the 20:00 feature freeze. After the freeze: fixes, measurements
+  and documents only. Hub note: next is the real game (dota_install.py --apply, dota_start.py,
+  dota_first_contact.py, two-minute death test, paste first_post.json).
+Never start Steam or Dota; never drive the game. Results in RESULTS.md, heartbeat in HEARTBEAT.md.

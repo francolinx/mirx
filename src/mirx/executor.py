@@ -342,7 +342,10 @@ def run_task(
                 executed.append(cmd.raw)
                 history.append(cmd.raw)
                 annotated.append(cmd.raw)
-                recorded_steps.append({"line": cmd.raw, "ref": None, "label": ""})
+                if source == "replay":
+                    replay_idx += 1
+                else:
+                    recorded_steps.append({"line": cmd.raw, "ref": None, "label": ""})
                 continue
             kind = source if source in ("instant", "replay") else "action"
             steps += 1

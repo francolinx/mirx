@@ -43,8 +43,9 @@ SYSTEM = (
     "and its components (allowed_items). Suggest ONLY the next item or one of its components; when it is "
     "a component (role: component), say what it builds into (builds_into). Never suggest any other item and never repeat "
     "an item listed in do_not_repeat. Being affordable is not a reason by itself. Reply with ONE short "
-    "tip (max 22 words), plain text. Say he can afford an item only if it is listed in can_afford. If "
-    "allowed_items is empty, reply: nothing")
+    "tip (max 22 words), plain text. Use the words afford or affordable ONLY for an item listed in "
+    "can_afford (gold >= its cost); for the next item that costs more than his gold, say to save for it. "
+    "Never name any item outside allowed_items or builds_into. If allowed_items is empty, reply: nothing")
 
 
 def _load(name: str, default):
@@ -367,6 +368,8 @@ def validate_item_tip(text: str, facts: dict) -> tuple[bool, list[str]]:
         bad.append("no next item or component named")
     if re.search(r"\b(afford|affordable|can buy|enough gold|buy it now|can get it now)\b", low):
         for k in hits:
+            if _is_parent_mention(k):
+                continue                 # "builds into Yasha" is not a claim that Yasha is affordable
             cost = (allowed.get(k) or table.get(k, {})).get("cost")
             if cost is not None and gold < cost:
                 bad.append(f"affordable below cost: {k} costs {cost}, gold {gold}")

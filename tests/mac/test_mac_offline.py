@@ -446,7 +446,10 @@ def test_confirming_a_sheet_whose_path_is_outside_runs_is_refused(tmp_path):
     assert not (tmp_path / "stray.txt").exists()
     # Cancel is always allowed and closes the sheet without saving
     agent.act(parse(f"click {cancel}"))
-    assert agent.observe()["app"] == "TextEdit" or agent.observe()["app"] == "TextEdit"
+    assert not any(c.role == "AXSheet" for c in backend.apps[5001].windows[0].children)
+    obs = agent.observe()
+    assert obs["app"] == "TextEdit"
+    assert not any(l.startswith("Textbox: Save As") for l in obs["elements"].values())
     agent.close()
 
 

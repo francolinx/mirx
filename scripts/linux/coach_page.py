@@ -203,6 +203,7 @@ class CoachService:
         self.coach = coach.LiveCoach(router, ledger, task_id="dota-live", min_interval_s=min_interval_s,
                                      every_n_posts=every_n_posts)
         self.calls: list[dict] = []
+        self._last_row: dict | None = None
         self.latest_tip: dict | None = None
         self.tips_log: list[dict] = []
         self._last_ts = None
@@ -213,7 +214,7 @@ class CoachService:
         if row.get("kind") not in ("strategy",):
             return
         with self._lock:
-            self.calls.append({
+            entry = {
                 "label": row.get("command") or row.get("kind"),
                 "served_model": row.get("served_model"),
                 "tokens": (row.get("prompt_tokens") or 0) + (row.get("completion_tokens") or 0),
@@ -221,8 +222,10 @@ class CoachService:
                 "latency_ms": row.get("latency_ms"),
                 "task_id": row.get("task_id"),
                 "at": time.strftime("%H:%M:%S"),
-            })
+            }
+            self.calls.append(entry)
             self.calls = self.calls[-12:]
+            self._last_row = entry
 
     def poll_forever(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -236,7 +239,7 @@ class CoachService:
                     if tip:
                         with self._lock:
                             new_rows = self.calls[before:]
-                            last = new_rows[-1] if new_rows else {}
+                            last = new_rows[-1] if new_rows else (self._last_row or {})
                             self.latest_tip = {"text": tip, "clock": st.get("clock"),
                                                "served_model": last.get("served_model"),
                                                "cost_usd": last.get("cost_usd"),
@@ -267,6 +270,7 @@ class CoachService:
             "requests_per_minute": bstats.get("requests_per_minute", 0),
             "last_intent_delivered": bstats.get("last_intent_delivered"),
             "last_intent_age_s": bstats.get("age_s"),
+            "latest_state": bstats.get("latest_state"),
         }
         game_state = {"posts": len(self.store.history), "age_s": self.store.age()}
         with self._lock:
@@ -297,9 +301,12 @@ DEATH_BLOCK = """
  <div class="label">Latest death</div><div id="deathCard" class="small">no death yet</div>
  <div class="label">Watcher</div><div id="alerts" class="small">-</div>
  <div class="label">Item tip</div><div id="itemTip" class="small">-</div>
+ <div class="label">Hands</div><div id="hands" class="small">-</div>
  <div class="label">Scoreboard</div><table><thead><tr><th>hero</th><th>team</th><th>level</th><th>k/d/a</th><th>net worth</th></tr></thead><tbody id="scoreboard"></tbody></table>
 <script>
 (function(){
+  var HERO_NAMES = __HERO_NAMES__;
+  function heroName(h){ if(h==null) return ""; var k=String(h).replace(/^npc_dota_hero_/,""); return HERO_NAMES[k] || HERO_NAMES[h] || k.replace(/_/g," ").replace(/\\b\\w/g, function(c){ return c.toUpperCase(); }); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
   function clk(s){ s=Math.floor(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
   async function pollDeaths(){
@@ -315,8 +322,15 @@ DEATH_BLOCK = """
       document.getElementById("alerts").innerHTML = (s.alerts||[]).map(a => clk(a.t) + " " + esc(a.text) +
         (a.explain ? " - " + esc(a.explain) : "")).join("<br>") || "-";
       document.getElementById("itemTip").textContent = s.item_tip ? (s.item_tip.text + " (" + (s.item_tip.served||"") + ")") : "-";
+      const hd = s.hands || {};
+      const acts = (hd.actions||[]).slice(-5).map(a => clk(a.trigger_clock) + " " + esc(a.kind) +
+        (a.sent ? " sent " + esc(a.ms_to_sent) + " ms" + (a.ms_to_seen!=null ? " -> seen " + esc(a.ms_to_seen) + " ms" : "") : " - " + esc(a.reason||"not sent")));
+      document.getElementById("hands").innerHTML = "mode: <b>" + esc(hd.mode||"off") + "</b>" +
+        (hd.feed_fresh === false ? " (feed not fresh: idle)" : "") +
+        (hd.watchdog ? "<br><b style='color:#e66'>" + esc(hd.watchdog.text) + "</b>" : "") +
+        (acts.length ? "<br>" + acts.join("<br>") : "");
       const rows = (s.team && s.team.rows) || [];
-      document.getElementById("scoreboard").innerHTML = rows.map(r => "<tr><td>" + esc(r.hero) + "</td><td>" + esc(r.team) +
+      document.getElementById("scoreboard").innerHTML = rows.map(r => "<tr><td>" + esc(heroName(r.hero)) + "</td><td>" + esc(r.team) +
         "</td><td>" + esc(r.level) + "</td><td>" + esc(r.kills) + "/" + esc(r.deaths) + "/" + esc(r.assists) + "</td><td>" + esc(r.net_worth) + "</td></tr>").join("");
     } catch (e) {}
   }
@@ -343,11 +357,19 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
         clean = [clean_team_row(r) for r in rows if isinstance(r, dict)]
         live = getattr(store, "live", None)
         if live is not None:
-            return live.on_team({"clock": body.get("clock"), "rows": clean})
+            return live.on_team({"clock": body.get("clock"), "rows": clean,
+                                 "poster_team": body.get("poster_team")})
         return {"ok": True, "rows": len(clean)}
 
     app.include_router(gsi.create_app(gsi_token, store).router)
-    app.include_router(bridge.create_app(bot_token, strategist, team_sink=accept_team).router)
+    def accept_creeps(body: dict) -> dict:
+        live = getattr(store, "live", None)
+        if live is None:
+            return {"ok": True, "creeps": 0}
+        return live.on_creeps(body if isinstance(body, dict) else {})
+
+    app.include_router(bridge.create_app(bot_token, strategist, team_sink=accept_team,
+                                         creeps_sink=accept_creeps).router)
 
     def bot_ok(tok: str | None) -> None:
         if not hmac.compare_digest((tok or "").encode(), bot_token.encode()):
@@ -366,6 +388,22 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
             raise HTTPException(400, "body must be JSON")
         return accept_team(body)
 
+    @app.post("/creeps")
+    async def post_creeps(request: Request, x_bot_token: str | None = Header(None)):
+        """Rung 0: the creep feed. Body {"clock": <game clock>, "hero": {...}, "creeps": [...]}."""
+        bot_ok(x_bot_token)
+        raw = await request.body()
+        if len(raw) > 16384:
+            raise HTTPException(413, "creep feed too large")
+        try:
+            body = json.loads(raw.decode("utf-8") or "{}")
+        except Exception:  # noqa: BLE001
+            raise HTTPException(400, "body must be JSON")
+        live = getattr(store, "live", None)
+        if live is None:
+            return {"ok": True, "creeps": 0}
+        return live.on_creeps(body)
+
     @app.get("/team")
     def get_team(x_bot_token: str | None = Header(None)):
         bot_ok(x_bot_token)
@@ -381,8 +419,22 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
             ts = live.team_status()
             st.update({"match": ls["match"], "hero_live": ls["hero"], "side": ls["side"],
                        "samples": ls["samples"], "deaths": ls["deaths"],
-                       "alerts": ls["alerts"], "item_tip": ls["item_tip"], "team": ts})
+                       "alerts": ls["alerts"], "item_tip": ls["item_tip"], "team": ts,
+                       "item_tips": ls.get("item_tips"), "creeps": ls.get("creeps"),
+                       "creeps_age_s": ls.get("creeps_age_s"), "hands": ls.get("hands")})
         return st
+
+    @app.post("/hands")
+    def hands_mode(body: dict | None = Body(None)):
+        """Rung 0 switch: {"mode": "off" | "assist" | "full"}."""
+        mode = str((body or {}).get("mode") or "").strip().lower() if isinstance(body, dict) else ""
+        live = getattr(store, "live", None)
+        if live is None:
+            return JSONResponse({"ok": False, "error": "no live match"}, status_code=400)
+        got = live.set_hands_mode(mode)
+        if got is None:
+            return JSONResponse({"ok": False, "error": "mode must be off, assist or full"}, status_code=400)
+        return {"ok": True, "mode": got}
 
     @app.post("/captain")
     def captain(body: dict | None = Body(None)):
@@ -406,7 +458,11 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
 
     @app.get("/", response_class=HTMLResponse)
     def page():
-        return PAGE.replace("</body>", DEATH_BLOCK + "</body>") if "</body>" in PAGE else PAGE + DEATH_BLOCK
+        hero_names = dict(coach._tables()[1])          # short name -> display name (OpenDota table)
+        for npc, disp in list(hero_names.items()):
+            hero_names[f"npc_dota_hero_{npc}"] = disp
+        block = DEATH_BLOCK.replace("__HERO_NAMES__", json.dumps(hero_names))
+        return PAGE.replace("</body>", block + "</body>") if "</body>" in PAGE else PAGE + block
 
     @app.get("/deaths", response_class=HTMLResponse)
     def deaths_page():
@@ -461,8 +517,24 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     mem = memory.GameMemory(root=ROOT / "runs" / "dota")
     led = Ledger(ledger or (ROOT / "runs" / "dota_coach_page.jsonl"), machine="coach-page")
     router = Router(led)
-    from mirx.dota.live import LiveMatch
-    live = LiveMatch(router, led, root=ROOT / "runs" / "dota", memory=mem).start()   # P7
+    from mirx.dota.live import LiveMatch, make_dota_sender
+    from mirx.dota.hands import DEFAULT_SKILL_ORDER, default_build_parts
+    def _capture():
+        from mirx.agents import linux_dota as ld
+        w = ld.find_dota_window()
+        if w is None:
+            raise RuntimeError("Dota 2 window not found")
+        return ld.DotaTarget(xid=w["xid"], pid=w["pid"], x=w["x"], y=w["y"], w=w["w"], h=w["h"]).capture_png()
+
+    live = LiveMatch(router, led, root=ROOT / "runs" / "dota", memory=mem,
+                     hands_sender=make_dota_sender(), hands_capture=_capture,
+                     hands_bindings_path=ROOT / "runs" / "dota" / "controls.json",
+                     skill_order=DEFAULT_SKILL_ORDER, build_parts=default_build_parts(),
+                     calibration_path=ROOT / "runs" / "dota" / "hands_calibration.json",
+                     window_key="1600x900").start()   # P7 + rung 0
+    hands_mode = os.environ.get("MIRX_HANDS_MODE", "").strip().lower()
+    if hands_mode:
+        live.set_hands_mode(hands_mode)
     store = gsi.StateStore(memory=mem, on_post=live.on_post)
     store.live = live
     intent_file = os.environ.get("MIRX_DOTA_INTENT_FILE") or (ROOT / "runs" / "dota_intent.json")

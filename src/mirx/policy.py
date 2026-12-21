@@ -57,6 +57,11 @@ class Policy:
     def check(self, cmd: Command, focused_app: str | None = None, element_label: str | None = None) -> Verdict:
         if cmd.verb in (v.lower() for v in self.forbidden_verbs):
             return Verdict("block", f"verb '{cmd.verb}' is forbidden")
+        apps = [a.lower() for a in self.forbidden_apps]
+        if cmd.verb == "open" and (cmd.target or "").lower() in apps:
+            return Verdict("block", f"app '{cmd.target}' is forbidden")
+        if focused_app and focused_app.lower() in apps and cmd.verb not in ("done", "wait"):
+            return Verdict("block", f"acting inside forbidden app '{focused_app}'")
         # A click on a control whose label says what it does gets the same verdict as the verb:
         # clicking "Send" is sending, clicking "Delete" is deleting, clicking "Pay" is paying.
         if cmd.verb == "click" and element_label:
@@ -64,12 +69,6 @@ class Policy:
                 return Verdict("block", "clicking a pay-like control")
             if re.search(r"(?i)\b(send|delete|remove|submit|trash|erase|confirm|unsubscribe|approve)\b", element_label):
                 return Verdict("confirm", "'click' on a send/delete/confirm control needs approval on the phone")
-
-        apps = [a.lower() for a in self.forbidden_apps]
-        if cmd.verb == "open" and (cmd.target or "").lower() in apps:
-            return Verdict("block", f"app '{cmd.target}' is forbidden")
-        if focused_app and focused_app.lower() in apps and cmd.verb not in ("done", "wait"):
-            return Verdict("block", f"acting inside forbidden app '{focused_app}'")
 
         if cmd.verb == "goto":
             host = (urlparse(cmd.text or "").hostname or "").lower()

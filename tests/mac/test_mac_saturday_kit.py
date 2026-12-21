@@ -25,9 +25,29 @@ def test_join_check_wrapper_delegates_to_hub_join_fleet_check():
     assert r.returncode == 0
 
 
+def test_blackbox_view_renders_a_run_and_the_index(tmp_path):
+    import importlib.util
+    import json as _json
+    from mirx import blackbox as B
+    bb = B.Blackbox("open Clock", root=tmp_path)
+    name = bb.picture(b"\x89PNG\r\n\x1a\nfake", "p1")
+    bb.write("look", want="Clock", how="local_text", found=True, picture=name)
+    bb.write("act", what="tap", where=[1.0, 2.0], sent=1)
+    bb.finish(True, "done")
+    spec = importlib.util.spec_from_file_location("blackbox_view", ROOT / "scripts" / "blackbox_view.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out = mod.render_run(bb.dir)
+    text = out.read_text(encoding="utf-8")
+    assert "Black box run" in text and "data:image/png;base64," in text
+    idx = mod.render_index(tmp_path)
+    assert "Median total ms per command" in idx.read_text(encoding="utf-8")
+
+
 def test_probe_scripts_compile_and_document_their_shims():
     for name in ("click_probe.py", "key_probe.py", "picture_probe.py", "picture_lane_probe.py", "takeover_pause_probe.py",
-                 "iphone_first_contact.py", "click_window.py", "grid_window.py"):
+                 "iphone_first_contact.py", "click_window.py", "grid_window.py", "phone_rung2.py",
+                 "phone_rung5.py", "phone_rung3.py", "phone_rung4.py", "phone_rung6.py", "phone_m06_install.py", "phone_subway_play.py", "phone_subway_swipes.py", "phone_subway_swipe_exp.py", "phone_subway_right_probe.py", "phone_subway_keys.py", "phone_subway_roll_probe.py", "phone_subway_roll_zoom.py", "subway_death_sheets.py"):
         path = ROOT / "scripts/mac" / name
         r = subprocess.run([sys.executable, "-m", "py_compile", str(path)], capture_output=True, text=True)
         assert r.returncode == 0, (name, r.stderr)
@@ -133,9 +153,14 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     monkeypatch.setattr(mod, "_locate_target", lambda png, target: (100.0, 200.0, 200.0, 400.0))
+    from mirx.agents import mac_ocr as OCR
+    monkeypatch.setattr(OCR, "ocr_items",
+                        lambda png, scale=1: ([{"text": "Conditions"}] if backend.state != "home"
+                                     else [{"text": "Clock", "x": 0.5, "y": 1.6, "w": 1.0, "h": 0.3}]))
     monkeypatch.setattr("builtins.input", lambda _prompt="": "yes")
     monkeypatch.setattr(sys, "argv", ["iphone_first_contact.py", "--allow-iphone-mirror"])
     assert mod.main() == 0
-    assert len(backend.clicks) == 5                      # five taps
+    assert len(backend.clicks) == 5                      # five taps (opens go through phone search here)
     assert len(backend.drags) == 1                       # one approved swipe (scroll down)
+    assert any(k[0] == AX.KEYCODES["1"] for k in backend.keys)
     assert any(k[0] == AX.KEYCODES["3"] for k in backend.keys)

@@ -133,7 +133,7 @@ def test_live_match_without_a_team_feed_works_on_his_own_row_only(tmp_path):
     facts = st["deaths"][0]["facts"][0]
     assert facts["enemy_positions"] == "not available (bot feed not connected)"
     assert facts["enemies_within_1200"]["0"] == {"count": 0, "heroes": []}
-    assert facts["killer"] == "no enemy hero near"
+    assert facts["killer"] == "not known (bot feed not connected)" and facts["no_enemy_near"] is False
     assert st["deaths"][0]["accepted"] is True
     assert live.tracebacks == []
     assert st["alerts"] == []                      # the detectors that need other heroes stay silent

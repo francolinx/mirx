@@ -41,9 +41,10 @@ def test_installer_default_does_not_mention_or_copy_modes():
 
 
 def test_harness_covers_the_mode_files():
-    lua = shutil.which("lua5.1") or shutil.which("lua")
+    import test_dota_lua
+    lua = test_dota_lua.lua_binary()
     if not lua:
-        pytest.skip("no Lua interpreter")
+        pytest.skip("no Lua interpreter (set MIRX_LUA to run the Lua bridge harness)")
     r = subprocess.run([lua, str(ROOT / "tests" / "linux" / "lua_bridge_harness.lua"),
                         str(ROOT / "src" / "mirx" / "dota")], capture_output=True, text=True, timeout=20)
     assert r.returncode == 0, r.stderr

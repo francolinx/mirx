@@ -100,14 +100,14 @@ def test_vtt_and_title_frame(tmp_path):
     assert Image.open(png).size == (1280, 720)
 
 
-def test_match_record_help_and_encoder_probe(tmp_path):
+def test_match_record_help_and_encoder_probe(tmp_path, monkeypatch):
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "linux" / "match_record.py"), "--help"],
                        capture_output=True, text=True, timeout=30)
     assert r.returncode == 0 and "start" in r.stdout and "stop" in r.stdout
     assert mr._which_encoder() in ("ffmpeg", "gstreamer", None)
+    monkeypatch.setattr(mr, "RUNS", tmp_path)
     match, d = mr._match_dir("unit-match")
-    assert match == "unit-match" and d.name == "unit-match"
-    shutil.rmtree(d, ignore_errors=True)
+    assert match == "unit-match" and d.name == "unit-match" and d.parent == tmp_path
 
 
 @needs_gst
@@ -175,3 +175,19 @@ def test_replay_tick_arithmetic():
     assert dc.replay_tick_before_death(0) == 0
     assert dc.replay_tick_before_death(30) == 0
     assert dc.tick_for_second(10, tick_rate=64) == 640
+
+
+def test_find_match_data_when_recorder_started_before_the_first_post(tmp_path):
+    rec = tmp_path / "desktop-20261219-090000"
+    rec.mkdir()
+    (rec / "screen.json").write_text(json.dumps({"started_at_unix": 1001.0}), encoding="utf-8")
+    live = tmp_path / "live-2026-12-19-090002"
+    (live / "deaths").mkdir(parents=True)
+    (live / "samples.jsonl").write_text(
+        json.dumps({"game_clock_s": 0, "wall_clock_s": 1002.0}) + "\n", encoding="utf-8")
+    far = tmp_path / "other-match"
+    (far / "deaths").mkdir(parents=True)
+    (far / "samples.jsonl").write_text(
+        json.dumps({"game_clock_s": 0, "wall_clock_s": 5000.0}) + "\n", encoding="utf-8")
+    assert dc.find_match_data(rec, 1001.0, 60.0) == live
+    assert dc.find_match_data(rec, 3000.0, 60.0) is None

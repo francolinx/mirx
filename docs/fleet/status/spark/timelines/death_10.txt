@@ -1,0 +1,17 @@
+death 10 of 10 (file death_14_9156174496_849.txt)
+death 14 game 9156174496 stat-clock 849 s (combat-log row 826 s, lag -23 s)
+-60s hp 240/240 mana 484 str 0.8 agi 90.2
+-55s hp 240/240 mana 499 str 0.8 agi 90.2
+-50s hp 240/240 mana 513 str 0.8 agi 90.2
+-45s hp 240/240 mana 528 str 0.8 agi 90.2
+-40s hp 0/240 mana 536 str 0.8 agi 90.2
+-35s hp 0/240 mana 536 str 0.8 agi 90.2
+-30s hp 0/240 mana 536 str 0.8 agi 90.2
+-25s hp 0/240 mana 536 str 0.8 agi 90.2
+-20s hp 0/240 mana 536 str 0.8 agi 90.2
+-15s hp 240/240 mana 621 str 0.8 agi 90.2
+-10s hp 240/240 mana 566 str 0.8 agi 90.2
+ -5s hp 240/240 mana 621 str 0.8 agi 90.2
+ +0s hp 0/240 mana 621 str 0.8 agi 90.2
+damage in 60 s by source: 
+casts: [(-30.4, 'morph_agi'), (-28.3, 'morph_agi')]
