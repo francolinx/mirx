@@ -274,8 +274,21 @@ class Sight:
         return look
 
     def begin(self) -> None:
+        """A new task starts. What the person did with the mouse and keyboard before it (typing the request,
+        clicking the pill) is not a takeover of this task: the watch starts here, with nothing in it."""
         self.own_tab = False
         self.last_at = None
+        self.hands_back()
+
+    def hands_back(self) -> None:
+        """The person had the mouse and keyboard for a moment the task gave them (answering a question, signing
+        in) and the task goes on: what they did meanwhile is forgotten."""
+        try:
+            if self._raw is None:
+                self._raw = _RawWatch()
+            self._raw.human()
+        except Exception:  # noqa: BLE001 - no watch possible here
+            pass
 
     # ---- hands ----
     def _front_still(self) -> str:

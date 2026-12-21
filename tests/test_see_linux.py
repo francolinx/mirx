@@ -45,3 +45,22 @@ def test_touched_asks_the_raw_watch(monkeypatch):
     assert s.touched() is False
     s._raw.v = True
     assert s.touched() is True
+
+
+def test_a_new_task_and_an_answered_question_forget_what_the_person_did_before(monkeypatch):
+    class W:
+        def __init__(self):
+            self.pending = True                               # the click that started the request
+
+        def human(self):
+            got, self.pending = self.pending, False           # reading the events takes them off the queue
+            return got
+    monkeypatch.setattr(L, "_RawWatch", W)
+    s = L.Sight(atspi=object())
+    s.begin()
+    assert s.touched() is False                               # that click was before the task
+    s._raw.pending = True                                     # they typed their sign-in when asked to
+    s.hands_back()
+    assert s.touched() is False
+    s._raw.pending = True                                     # and this is a takeover
+    assert s.touched() is True

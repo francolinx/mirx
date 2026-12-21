@@ -213,6 +213,87 @@ def test_the_persons_yes_in_words():
     assert not G.is_yes("no", "send") and not G.is_yes("don't send it", "send") and not G.is_yes("hmm", "delete")
 
 
+def test_what_is_under_the_screen_is_read_once_for_each_step_the_model_is_shown():
+    class Deep(Shop):
+        def __init__(self):
+            super().__init__(); self.at = "home"; self.deepened = 0
+        def below(self, look):
+            if not look.get("deep"):
+                look["deep"] = True
+                self.deepened += 1
+                look["lines"] = look["lines"] + ["— below the screen —", '9 Link "Footer"']
+            return look
+    shop, model = Deep(), script({"do": "wait", "seconds": 0.2}, {"do": "done", "say": "ok"})
+    assert G.run("x", shop, model, **KW)["state"] == "done"
+    assert shop.deepened == 2 and '9 Link "Footer"' in model.seen[0]          # once per look that was shown, not per poll
+
+
+def test_answering_a_question_with_the_mouse_or_keyboard_is_not_taking_the_task_over():
+    """On the Mac and on Linux the body itself watches for the person's input. Signing in, or clicking the yes
+    button, IS input: the task must go on after it, and still stop when the person takes over later."""
+    class Watched(Shop):
+        def __init__(self):
+            super().__init__(); self.at, self.input = "home", False
+
+        def touched(self):
+            return self.input
+
+        def hands_back(self):
+            self.input = False
+
+    shop = Watched()
+
+    def ask(question):
+        shop.input = True                                    # the person typed their sign-in
+        return "continue"
+    res = G.run("x", shop, script({"do": "ask", "question": "Sign in yourself, then say continue."},
+                                  {"do": "done", "say": "ok"}), ask=ask, **KW)
+    assert res["state"] == "done"
+    shop = Watched()
+
+    def model(messages):
+        shop.input = True                                    # the person grabs the mouse while the model thinks
+        return '{"do": "wait", "seconds": 0.2}'
+    res = G.run("x", shop, model, **KW)
+    assert res["state"] == "stopped" and res["say"].startswith("Paused: you took")
+
+
+def test_the_browsers_own_find_bar_is_not_opened_because_it_cannot_be_read():
+    class Keys(Shop):
+        def __init__(self):
+            super().__init__(); self.at, self.pressed = "home", []
+
+        def look(self):
+            got = super().look()
+            got["browser"] = True
+            return got
+
+        def keys(self, chord):
+            self.pressed.append(chord)
+            return ""
+    shop, model = Keys(), script({"do": "keys", "keys": "ctrl+f"}, {"do": "done", "say": "ok"})
+    res = G.run("find the word", shop, model, **KW)
+    assert shop.pressed == [] and "find bar" in res["steps"][0]["result"] and "find bar" in model.seen[1]
+
+
+def test_a_step_on_a_thing_below_the_screen_says_so_in_its_row():
+    class Deep(Shop):
+        def __init__(self):
+            super().__init__(); self.at = "home"
+
+        def below(self, look):
+            if not look.get("deep"):
+                look["deep"], look["below_ms"] = True, 40
+                look["things"] = look["things"] + [{"id": 90, "role": "Link", "name": "Further down", "value": "",
+                                                    "rect": (0, 900, 10, 910), "raw": 0, "focus": False, "below": True}]
+                look["lines"] = look["lines"] + ['90 Link "Further down"']
+            return look
+    shop = Deep()
+    res = G.run("x", shop, script({"do": "click", "id": 90}, {"do": "done", "say": "ok"}), **KW)
+    assert res["steps"][0].get("below") is True and res["steps"][0]["below_ms"] == 40
+    assert not res["steps"][1].get("below")
+
+
 def test_a_question_to_the_person_and_its_answer():
     shop = Shop(); shop.at = "product"
     model = script({"do": "ask", "question": "One pack or two?"}, {"do": "click", "id": 1}, {"do": "done", "say": "Added one pack."})
@@ -220,6 +301,15 @@ def test_a_question_to_the_person_and_its_answer():
     assert res["state"] == "done" and 'the person said: "just one"' in model.seen[1]
     res = G.run("add towels", Shop(), script({"do": "ask", "question": "Which size?"}), **KW)
     assert res["state"] == "no answer" and res["say"] == "Which size?"
+
+    def slow_answer(question):                               # the person takes ten minutes to sign in
+        CLOCK.t += 600.0
+        return "continue"
+    shop = Shop(); shop.at = "product"
+    model = script({"do": "ask", "question": "Sign in yourself, then say continue."}, {"do": "click", "id": 1},
+                   {"do": "done", "say": "Added."})
+    res = G.run("add towels", shop, model, ask=slow_answer, max_seconds=240, **KW)
+    assert res["state"] == "done" and res["waited"] >= 600 and res["seconds"] >= 600    # their time is not the task's
 
 
 def test_the_order_total_is_read_from_the_page_when_it_is_there():

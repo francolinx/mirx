@@ -66,6 +66,10 @@ def main(argv: list[str] | None = None) -> int:
                   + (f", stopped early: {look['cut']}" if look.get("cut") else "")
                   + (f"  BLOCKED: {look['blocked']}" if look.get("blocked") else ""), flush=True)
             time.sleep(0.6)
+        if hasattr(body, "below"):
+            on = len(look["things"])
+            look = body.below(look)
+            print(f"below the screen: {len(look['things']) - on} more things in {look.get('below_ms')} ms", flush=True)
         print(see_win.describe(look))
         return 0 if look["things"] else 1
     from . import go_task
