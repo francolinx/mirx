@@ -57,6 +57,8 @@ def is_track(r, g, b):
         return True                                   # bed
     if 318.0 <= hd <= 358.0 and 0.14 <= s <= 0.46 and v >= 0.48:
         return True                                   # sleeper (dusty pink, darker in shade)
+    if 8.0 <= hd <= 34.0 and 0.38 <= s <= 0.80 and 0.38 <= v <= 0.72:
+        return True                                   # M-61: the brown floor of the wooden-plank section
     return False
 
 
@@ -312,6 +314,49 @@ def set_shift_from_rails(im, lane, prev=None, ref_y=700.0, W=425.0):
     return cx
 
 
+# ---------------------------------------------------------------------------------------------
+# M-61: read on the twelve deaths of the M-58 version.
+
+LANE_CX = (142.0, 207.0, 271.0)   # HIS track's centre at row 700 when he is in lane 0 / 1 / 2 (the camera
+                                  # follows him only 63 px per lane): b8d2b230ad 141..143, f753a2a47c 141
+                                  # then 206, 4fd86f1cfe 206, 28dd8de402 and b9a5731fd4 271
+RAIL_GATE = 30.0                  # a rails centre farther than this from LANE_CX[lane] is not his track
+
+
+def set_shift_gated(im, lane, ref_y=700.0, W=425.0):
+    """set_shift_from_rails() with the counted lane as the prior. A train beside him draws a rail-blue
+    line one gauge from his own rail, and that false pair is nearer to the middle of the picture than
+    his own track when he is in a side lane (a2e45736d5: 264 for four frames, then 142; on a roof
+    84a8f6b72f gave 38..41). Take the pair nearest to where the counted lane's track must be and
+    refuse it when it is more than RAIL_GATE px away: then return None and leave TRACK_SHIFT alone
+    (use your blob fallback, as on frames with no rails)."""
+    exp = LANE_CX[max(0, min(2, int(lane)))] if ref_y == 700.0 else None
+    cx = own_track_centre(im, exp, ref_y, W)
+    if cx is None or (exp is not None and abs(cx - exp) > RAIL_GATE):
+        return None
+    SR.TRACK_SHIFT = (cx - (0.48 * W + (lane - 1) * gauge(ref_y))) / (ref_y - SR.TRACK_Y0)
+    return cx
+
+
+def lane_from_blob(x, y=730.0, W=425.0):
+    """Lane 0 / 1 / 2 from the runner blob's x at row y: the nearest of the three track centres
+    (LANE_CX brought from row 700 to row y along the line to the vanishing point). The old re-check
+    measured from 0.48 W in units of the gauge (124 px at his feet) and so put the edge between
+    lane 0 and lane 1 exactly where lane 0's runner stands (x 142)."""
+    k = (y - SR.TRACK_Y0) / (700.0 - SR.TRACK_Y0)
+    cs = [0.48 * W + (c - 0.48 * W) * k for c in LANE_CX]
+    return min((0, 1, 2), key=lambda i: abs(x - cs[i]))
+
+
+def kind_by_height(top, bottom):
+    """Fallback when the stripe vote gave no majority: 'high' (roll) when the red of the barrier is
+    more than one rail gauge tall, else 'low' (jump). Measured red height / gauge(bottom): bar on
+    posts 0.32..0.36 (4fd86f1cfe, a2e45736d5), up-arrow panel 0.84 (07b67133a1), tall down-arrow
+    barrier 1.11..1.15 (5c9eaa9702, four frames). The old rule h > 0.6 * (bottom - 300) called every
+    one of those tall readings low (62 < 98 ... 88 < 149)."""
+    return "high" if (bottom - top) / gauge(bottom) > 1.0 else "low"
+
+
 TRUTH = [
     # (run id, ms before the end, lane he is in, left lane, right lane); None = not judged
     ("07b67133a1", -1982, 1, "blocked", "blocked"),   # trains fill both side lanes (reader: 73% / 85% ground, open)
@@ -336,7 +381,7 @@ def truth_table(load_frames, runner_pos=None):
         pos = runner_pos(im)
         rx, ry = (pos[0], pos[1]) if pos is not None and pos[1] > 600 else (None, 730.0)
         start = {0: 0.48 * 425.0 - 60.0, 1: 0.48 * 425.0, 2: 0.48 * 425.0 + 60.0}[lane]
-        cx = set_shift_from_rails(im, lane, prev=rx if rx is not None else start)
+        cx = set_shift_gated(im, lane)
         if cx is None and rx is not None:
             SR.TRACK_SHIFT = (rx - (0.48 * 425.0 + (lane - 1) * gauge(ry))) / max(1.0, ry - SR.TRACK_Y0)
         elif cx is None:

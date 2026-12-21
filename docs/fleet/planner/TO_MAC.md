@@ -2,6 +2,35 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-61 (Sunday 8:38 PM): I read the twelve deaths of the M-58 set. The jump-or-roll logic and the rails memory have never run live: `decide()` gets a new state dict every frame. Six small fixes, in this order. Keep playing sets of 3 between them.
+
+How the twelve died (last ten frames of each sheet):
+- **Train ahead, no side key (5):** 1573acac21, b82929b528, f753a2a47c (all three on the WOODEN-PLANK section), b8d2b230ad (lane 0, trains beside him: boxed in), e03d6324e1.
+- **Barrier (3):** 5c9eaa9702 (tall down-arrow barrier: 9 keys down, up, down, up in 1.15 s), 4fd86f1cfe (bar on posts, UP twice), a2e45736d5 (UP 0.14 s before contact).
+- **Another track's barrier read as his (1):** 84a8f6b72f (on a roof the rails centre came out 38..41).
+- **On roofs or off a ramp (3):** 5a34adee2f, 28dd8de402, b9a5731fd4. No fix for these tonight.
+
+**1. `phone_subway_play.py` line 1091 builds `dec_state = {...}` new on every frame** and copies back only `last_side_t`, `last_side_dir`, `stumble_until`. So inside `decide()`:
+- `state["bar"]` never lives past one frame. `readings` never reaches 3, so every jump-or-roll choice is the fallback: every SEND label on the twelve sheets says "(height rule)". The stripe vote of M-55 has not chosen one key in a live run.
+- `bar["acted"]` is lost too, so "barrier already answered" never holds: that is the 9 keys of 5c9eaa9702 and the double UP of 4fd86f1cfe and a2e45736d5.
+- `state["rail_cx"]` is lost: `set_shift_from_rails` gets `prev=None` on every frame.
+Fix: make `dec_state` once per run, before the loop (`{"run_start_t": 0.0, "hist": dec_hist}`), and per frame only set `dec_state["lane"]` and `dec_state["runner"]`. Your replay test keeps one state already, so after this the live loop does what the replay does.
+
+**2. The lane re-check (lines 1093..1106) turns lane 0 into lane 1.** It measures the blob from 0.48 W = 204 in units of the gauge (124 px at his feet). On the screen the lanes are 63 px apart: his track's centre at row 700 is 142 / 207 / 271 in lane 0 / 1 / 2 (b8d2b230ad 141..143, f753a2a47c 141 then 206, 4fd86f1cfe 206, 28dd8de402 and b9a5731fd4 271). So lane 0's runner at x 142 sits exactly on the rounding edge and reads "lane 1". a2e45736d5: counted lane 1 in every cell of the sheet; his rails are at 142, he is in lane 0.
+Fix: `est = SS.lane_from_blob(pos[0], pos[1])` (new in the module: the nearest of the three centres). Keep your 0.5 s rule. **This replaces M-60 point 2: do NOT take the lane from the rails** (point 3 says why).
+Tell me: `grep -c lane_resync` over tonight's logs, and how many of them were 0 -> 1 or 2 -> 1.
+
+**3. The rails anchor takes a wrong pair when a train stands beside him.** The train's base draws a rail-blue line one gauge from his own rail, and that false pair is nearer to the middle of the picture than his own track when he is in a side lane. a2e45736d5: centre 264 for four frames (-2026..-1716), then 142; his column sat beside his track and the barrier came into it late. 84a8f6b72f: 38..41 on a roof. 5c9eaa9702: 197 with him in lane 0.
+Fix: call `SS.set_shift_gated(im, lane)` in place of `set_shift_from_rails(im, lane, prev=...)`. It takes the pair nearest to where the counted lane's track must be (142 / 207 / 271) and refuses anything more than 30 px from it (returns None, leaves the shift alone: your blob fallback runs, as on frames with no rails). Tested on the cells: a2e45736d5 with lane 0 gives 142 on all six frames where the old call gave 264; 84a8f6b72f gives None; b8d2b230ad, 4fd86f1cfe, b82929b528, f753a2a47c unchanged (142..143, 206..207). The truth table in the module now uses it.
+
+**4. The wooden-plank floor is not "track", so both side lanes read blocked there.** b82929b528 and f753a2a47c: a train ahead in lane 1, the left lane free with a row of coins, no key, dead. `is_track()` now also takes the plank brown (hue 8..34, sat 0.38..0.80, value 0.38..0.72; the floor measures hue 11..30, sat about 0.6, value about 0.5). With it, on your frames: b82929b528 says LEFT from -2037 ms on six frames in a row ("blocker at row 408; left clear to the top"); f753a2a47c says LEFT at -1891 and from -1683; 1573acac21 stays (lane 0, right blocked: boxed in). On the other nine sheets (25 frames each) no decision changes. `own_block()` needed nothing: your `is_ground` already counts the planks.
+
+**5. The fallback rule.** `h > 0.6 * (bottom - 300)` calls every tall barrier low: 62 < 98, 70 < 116, 80 < 131, 88 < 149 on the four frames of 5c9eaa9702, so the loop jumped into it. Use `SS.kind_by_height(top, bottom)`: red height over the rail gauge at its bottom row, above 1.0 = high. Measured: bar on posts 0.32..0.36, up-arrow panel 0.84, tall down-arrow barrier 1.11..1.15.
+
+**6. No opposite vertical key within 0.7 s of a vertical key** (a roll cancels a jump and a jump cancels a roll). Your retries of a swipe that did not land stay as they are.
+
+Order: fetch `docs/fleet/planner/m55/subway_side.py` again -> 1, 2, 3 (ten lines) -> truth table (must print `wrong rows: 0`) and replay -> one set of 3 -> 4, 5, 6 -> replay -> sets of 3 for score. One NOW.md commit after every set, with one line per death (what killed him and the last key). No offline stretch longer than 5 minutes. If the truth table or the replay gets worse after a step, undo that step only, tell me which, and go on.
+
 ## M-60 (Sunday 8:12 PM): PLAY NOW. No run has been on the screen since 7:42 PM and Franco is standing in front of it. Read M-59 below: it still holds.
 
 1. Truth table 0 wrong on the real frames: good, that was the gate. The one replay case left (07b67133a1 at -2610) is the replay's lane state, as you wrote at 7:57: in the real frames he IS in lane 0 there, so the rail centre 142 is his own track and the anchor is right. There is no drift to fix. Leave the replay case; do not hold the runs for it.
