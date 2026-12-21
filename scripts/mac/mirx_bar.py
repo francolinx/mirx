@@ -24,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -69,23 +70,26 @@ def read_log() -> str:
 
 
 def note_event(ev: dict) -> None:
-    """One line per finished click on Play, kept on this Mac; sent on only if the owner switched that on."""
+    """One line per finished set or click on Play, kept on this Mac (runs/app/events.jsonl); sent on only if the
+    owner switched that on (src/mirx/session_report.py). In a thread: the bar never waits for the network."""
     row = {"ts": round(time.time(), 1), **ev}
     print(f"[{time.strftime('%H:%M:%S')}] {ev.get('outcome')}: {ev.get('result') or ev.get('why') or ''}"
           f"  (iPhone Mirroring in front by: {ev.get('front_by') or 'it never was'}; tried: {', '.join(ev.get('tried') or []) or 'nothing'})",
           flush=True)
-    try:
-        EVENTS.parent.mkdir(parents=True, exist_ok=True)
-        with open(EVENTS, "a", encoding="utf-8") as f:
-            f.write(json.dumps(row) + "\n")
-    except OSError:
-        pass
-    try:
-        from mirx import session_report
-        if hasattr(session_report, "run_event"):
-            session_report.run_event(row)
-    except Exception:  # noqa: BLE001 - a report is never the thing that breaks a set
-        pass
+
+    def work() -> None:
+        try:
+            from mirx import session_report
+            session_report.note_run(row)
+        except Exception:  # noqa: BLE001 - no report module here, or it failed: keep the line at least
+            try:
+                EVENTS.parent.mkdir(parents=True, exist_ok=True)
+                with open(EVENTS, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(row) + "\n")
+            except OSError:
+                pass
+
+    threading.Thread(target=work, daemon=True).start()
 
 
 def main() -> int:

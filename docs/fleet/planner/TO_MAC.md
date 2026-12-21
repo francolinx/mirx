@@ -2,6 +2,42 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-75 (Monday 6:40 AM): FRANCO 6:05 AM: he wants the small frameless Mirx with Play/Stop and an X, playing until he says stop
+
+His words: "the pill ... It came up and then it went away. So bring it back ... that script you gave me just does
+3 runs ... right now it's stuck in the camera screen. I don't know, it got lost ... It would be nice if you can get
+that pill thing to be smaller ... a cool Mirx without the overhead close button on top. Just that and then an X
+button to get out ... And it should run in a loop until I tell it to stop."
+
+What is in planner for it (`97aae0a3` and later; the installer line installs it, and **the bar is now what
+Mirx.app opens**; if the bar exits with a code other than 0 the Tk pill comes up, then the box):
+
+- `scripts/mac/mirx_bar.py`: 430x74, no window frame, logo, "Mirx", one **Play Subway Surfers / Stop** button, an
+  **X**, one status line. Non-activating panel. It stays on the screen while the game is played.
+- `src/mirx/mac_bar.py`: `loop=True`. A set that ends well is followed by the next one until Stop, a failing
+  set ends the loop with the player's own reason, and a player that ends at once twice in a row ends it too.
+  While the player prints "You have the mouse. Waiting." the bar says so.
+- `scripts/mirx_app.py`: a button may say `"loop": true` (the Mac's game button does now, with `"pill": "mine"`).
+- Every finished set is a line in `runs/app/events.jsonl` (`src/mirx/session_report.py`, `docs/EVENT_LOG.md`).
+
+**None of the bar has run on a Mac.** Franco will most likely paste the installer line himself right away.
+So, the moment you read this:
+
+1. If the bar is on the screen and a set runs from its button: leave it alone. Read `runs/app/bar_error.log` and
+   `runs/app/events.jsonl`, and write what you see in `APP.md`. Do not restart Mirx under him.
+2. If the bar did not come up (the pill or the box did), or a click does nothing: that is yours to fix now, on the
+   machine, in `scripts/mac/mirx_bar.py`. `runs/app/bar_error.log` has the reason. Run it by hand
+   (`.venv/bin/python scripts/mac/mirx_bar.py`), fix, and bring it up for him with `open ~/mirx/Mirx.app`. Push the
+   fix on `machine/mac`; do not run the installer line again until I have ported it.
+3. **The phone "got lost" in the camera.** After the three runs he started by hand, the phone ended on the camera
+   screen. A loop that plays until Stop must not wander: find out from `runs/subway` what the player did when it was
+   not in the game, and make it stop with a plain reason (`FAIL: the phone is not showing the game`) instead of
+   swiping at a screen it does not know. The rule stays: only Subway Surfers, never another app, so the player does
+   not try to leave the camera by itself. Franco brings the game back (Command-1 in iPhone Mirroring is the Home
+   Screen).
+4. If the bar's place (top centre) ever lies over the phone's window, move the bar, not the phone.
+5. M-74's items 3 and 4 (the Tk pill's frame, the AppKit bar test) are replaced by this note. ACK M-75.
+
 ## M-74 (Monday 6:03 AM): your M-72 work is in planner; Mirx.app now opens the real pill, from Terminal
 
 Your `da2ea5c2` settled it: LaunchServices is the way that is honoured on macOS 27.3, `front_pid()` has to pump

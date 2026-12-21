@@ -80,6 +80,10 @@ def test_with_the_phone_in_front_the_click_starts_the_player_and_the_end_is_writ
     mod, appkit, AS, helper, target = load(monkeypatch, tmp_path, lambda: "com.apple.ScreenContinuity")
     from mirx import mac_bar
     monkeypatch.setattr(mac_bar, "QUICK_S", 0.0)
+    from mirx import session_report
+    kept = []
+    monkeypatch.setattr(session_report, "note_run", lambda row, **kw: kept.append(row) or {"sent": False})
+    monkeypatch.setattr(mod.threading, "Thread", lambda target, daemon=None: types.SimpleNamespace(start=target))
     proc = MagicMock(); proc.poll.return_value = None
     started = []
     monkeypatch.setattr(mod, "Player", lambda: started.append(1) or proc)
@@ -99,6 +103,4 @@ def test_with_the_phone_in_front_the_click_starts_the_player_and_the_end_is_writ
     assert mod.main() == 0
     assert not target.activateWithOptions_.called and loop.players == 2
     assert loop.status == "Playing, set 2. It keeps going until you click Stop. Last set: set of 3: 478, 1770, 1681; median 1681"
-    import json
-    row = json.loads((tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()[0])
-    assert row["outcome"] == "done" and row["front_by"] == "it was in front" and row["button"] == "subway"
+    assert kept and kept[0]["outcome"] == "done" and kept[0]["front_by"] == "it was in front" and kept[0]["button"] == "subway"
