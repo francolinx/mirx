@@ -33,6 +33,23 @@ Order: 6 steps, one commit each, pushed when green. Reports are added here after
 
 Tuning was never 69/69 again after the first pass (18:55): one to four tasks failed per pass, varying from pass to pass with the same code and the same router. Held-out was 12/12 in 20 of 22 passes; the two 11/12 passes were at 21:06 and 21:49. Nothing needs you.
 
+**Run 2, Step 10/10 - CATCH UP AGAIN, THEN PUBLIC COPY (done, pushed).** `git fetch`; merged `origin/planner` (`59a6af5f`, 22 commits: Echo review, book v2, M-61 to M-65, S-85, record_book.ps1), `origin/machine/spark` (`690ef03a`, S-84 corrected cards, S-85 captioned cut) and `origin/machine/mac` (`aff17d0e`, M-61 to M-65, MLOOP246 to MLOOP263). **One conflict**, in `scripts/mac/phone_subway_play.py`: the Mac's M-61 rewrote `dec_state` (one state dict per run, no `lane`/`runner` keys at creation, lane re-check by `SS.lane_from_blob`); took the Mac's version, which is the newer and self-consistent one. Two hub tests in `tests/test_review_fixes_scripts_mac.py` that pinned the old hub text were updated to the M-61 code (the decide() test now stubs the picture functions; the source check expects the separate `side_state` dict the Mac uses).
+
+README "What works tonight" updated from the machines' NOW.md and `MASTER.md` §9: **Subway Surfers 32.9 s median in the latest set of 3** (M-65, 21:59: 1640, 1602, 407; median score 1602; best run 36.8 s, score 1820; sets of 3 from 20:39 to 21:59 ranged 7.9 to 32.9 s median; top score ~25,000 not reached); **death review 816 s** (9 of 9 clips verified, corrected cards re-rendered) plus the **captioned cut, 699 s** (reasoning under each clip, 27-row check sheet read) and 720p copies; task suites row now the live loop (tuning 69/69 once in 22 passes, held-out 12/12 in 20 of 22). Tests line: **495 passed, 376 skipped, 0 failed** (476 passed, 376 skipped with `-m "not windows"`; the 19 `windows` desktop tests run separately: 19 passed, 1 skipped). A full run at 22:10 gave 490 passed, 5 failed: the 2 Mac tests above (fixed) and 2 Notepad tests that failed while your OBS take was on the desktop and passed on rerun (29 s). Figures touched by the tests were restored.
+
+Public copy: deleted `..\mirx_public` and ran `scripts\make_public_copy.py --out ..\mirx_public` again: **kept 1057 files, dropped 19, account id replaced in 4 files, one commit (a single root commit, made fresh from the tracked files), no remote, 321 MB, no `.env`, no `runs/`, no `.nexus/`, no `clip_frames_` files, no account id in tracked files, nothing pushed**. (Remade once more after this report was committed so the copy carries it.)
+
+Commands for you, after you create an **empty** public repo on GitHub (no README, no .gitignore, no licence):
+
+```powershell
+cd C:\Users\franc\Documents\hackathon\fireworks\mirx_public
+git remote add origin https://github.com/<your-account>/<repo-name>.git
+git branch -M main
+git push -u origin main
+```
+
+The folder has one commit and clean history (the old OpenDota dumps are not in it). Nothing needs you.
+
 ## Day session (hub, Saturday 19 December, from 17:20; no stop time)
 
 **State:** `main` pushed through the Spark merge 032d920. Full offline suite **383 passed, 265 skipped** (19 Dec 18:00). Spark `machine/spark` merged twice today: 58e13d7 (S-P2 Lua team feed) and 76441d3 (S-P9 recording/clips, S-P10 kit); requests #10 and #11 answered in `NOTES_FOR_SPARK.md`; Spark results copied into `docs/RESULTS.md` ("Spark builder results, 19 Dec evening"). Mac branch had no new commits.
