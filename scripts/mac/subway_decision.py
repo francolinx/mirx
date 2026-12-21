@@ -55,15 +55,13 @@ ACT_BOTTOM = 440     # act at the latest when the bottom reaches y 440
 def decide(im, t, state):
     """Return (action, why). action in ('none', 'up', 'down', 'left', 'right').
 
-    M-52: look as far as the picture shows (free run per lane to the horizon, median of the last
-    3 frames); move early when his lane shows a blocker in view and an adjacent lane (free beside
-    him on his rows) has a free run >= 1.5x his AND >= 250 px longer; stay when his lane is the
-    best (longest or within 15%); no ping-pong (back into the lane just left only if it is now
-    >= 2x his); M-49 locks stay; last-moment fallback (blocked at 1.1 s, no good side): a low
-    blocker (height <= 1.3x his) is jumped/rolled by its chevrons; a tall one (train) -> the
-    longer side lane even if short."""
+    M-36: a barrier ahead -> stay in his lane and jump or roll; sideways ONLY for a train
+    (blocked), into a lane free beside and free ahead, when the train is within 0.8 s.
+    M-37: barrier kind = majority of the readings taken while it is near (bottom >= 340), fixed
+    at the moment of acting; one action per barrier; nothing in the first 2.0 s."""
     lane = int(state.get("lane", 1))
     runner = state.get("runner")
+    # the camera follows him sideways: place the track from his x and his counted lane
     if runner is not None and runner[1] > 600:
         rx, ry = runner[0], runner[1]
         tw = SR.TRACK_SLOPE * (ry - SR.TRACK_Y0)
@@ -82,9 +80,11 @@ def decide(im, t, state):
     elapsed = t - float(state.get("run_start_t", t))
     bar = state.setdefault("bar", {"readings": [], "acted": None, "last_bottom": None, "last_t": None})
     obs = lanes.get(lane) or []
+    # a train whose box is still partly open track: the band y 440..520 of his lane is covered
     if not obs and SR.ground_fraction(im, lane, 380, 520, W) < 0.35:
         obs = [{"kind": "blocked", "top": 440, "bottom": 520, "y": 440, "lane": lane, "why": "train (near band)"}]
     if not obs:
+        # a one-frame flicker to 'clear' must not lose a barrier that is already due
         lo = bar.get("last_obs")
         if lo is not None and bar["last_t"] is not None and (t - bar["last_t"]) <= 0.35 and bar.get("acted") is None:
             obs = [lo]
@@ -96,112 +96,67 @@ def decide(im, t, state):
     bar["last_obs"] = o
     bottom = o["bottom"]
     ttc = time_to_contact(hist.get(lane, []), t, bottom)
-    if elapsed < 2.0:
-        return "none", "first 2.0 s"
-    ry = float(runner[1]) if runner is not None else 760.0
-    b0 = max(0.0, min(936.0, ry - 60.0))
-    b1 = max(b0 + 40.0, min(936.0, ry + 140.0))
-    # M-52 rule 1: free run per lane from his rows up to the first blocker, out to the horizon
-    start_y = max(SR.SCAN_Y0 + 4.0, ry - 70.0)
-    max_run = start_y - SR.SCAN_Y0
-    rh = state.setdefault("run_hist", {})
-    runs = {}
-    for ln in (0, 1, 2):
-        r_now = float(SR.free_run(im, ln, start_y, W))
-        rh.setdefault(ln, []).append(r_now)
-        rh[ln] = rh[ln][-3:]
-        runs[ln] = sorted(rh[ln])[len(rh[ln]) // 2]          # median of the last 3 frames
-    mine = runs[lane]
-    # blocker height vs his own height at that distance (M-51 rule 2)
-    h = SR.blocker_height(im, lane, bottom, W)
-    runner_h = max(30.0, 0.336 * max(1.0, bottom - 300.0))
-    is_train = (o["kind"] == "blocked") or (h > 1.3 * runner_h)
-    if not is_train:
-        if bar["acted"] is not None and bar["last_bottom"] is not None and bottom < bar["last_bottom"] - 25:
-            bar = state["bar"] = {"readings": [], "acted": None, "last_bottom": None, "last_t": None}
-        bar["last_bottom"] = max(bottom, bar["last_bottom"] or 0)
-        bar["last_t"] = t
-        if bottom >= READ_FROM and bar["acted"] is None:
-            bar["readings"].append(o["kind"])
-    # M-52 rules 2-4: early lane choice while his lane shows a blocker in view
-    blocker_in_view = mine < (max_run - 8.0)
-    side_info = {}
-    cands = []
-    if blocker_in_view:
+    if o["kind"] == "blocked":
+        if elapsed < 2.0:
+            return "none", "first 2.0 s"
+        # M-39: see the train at 1.2 s (not 0.8 s); a train read from the covered band (ttc None) acts
+        if ttc is not None and ttc > 1.2:
+            return "none", f"train ahead {round(ttc, 2)} s (wait)"
+        # M-39: a side is closed only when a train is right beside him: under 30% ground at his
+        # own rows (y 600..700). Among open sides take the longer free run, however short.
+        best = None
+        runs = {}
+        # M-45: the beside check follows the runner's own rows (he may be in the air)
+        ry = float(runner[1]) if runner is not None else 700.0
+        b0 = max(0.0, min(936.0, ry - 60.0))
+        b1 = max(b0 + 40.0, min(936.0, ry + 140.0))
         for side, sl in (("left", lane - 1), ("right", lane + 1)):
             if not (0 <= sl <= 2):
-                side_info[side] = "edge"
+                runs[side] = "edge"
                 continue
-            if SR.ground_fraction(im, sl, b0, b1, W) < 0.30:
-                side_info[side] = "closed"
+            g_beside = SR.ground_fraction(im, sl, b0, b1, W)
+            if g_beside < 0.30:
+                runs[side] = f"closed({g_beside:.0%})"
                 continue
-            r_sl = runs[sl]
-            side_info[side] = r_sl
-            # M-52 rule 4: no ping-pong - the lane he just left only if >= 2x his
-            just_left = None
-            if state.get("last_side_dir") == "left":
-                just_left = lane + 1
-            elif state.get("last_side_dir") == "right":
-                just_left = lane - 1
-            if sl == just_left and r_sl < 2.0 * mine:
-                side_info[side] = f"{r_sl}(no ping-pong)"
+            run = SR.free_run(im, sl, min(936.0, ry + 120.0), W)
+            runs[side] = run
+            if run < MIN_FREE_RUN:
                 continue
-            if r_sl >= 1.5 * mine and r_sl >= mine + 250.0:
-                cands.append((r_sl, side, sl))
-    if cands:
-        cands.sort(key=lambda c: -c[0])
-        best = cands[0]
-        if len(cands) > 1 and cands[1][0] >= 0.85 * best[0]:
-            # within 15%: prefer the centre lane if one of them is the centre
-            centre = [c for c in cands[:2] if c[2] == 1]
-            if centre:
-                best = centre[0]
-        r_sl, side, sl = best
+            centre_tie = 0 if sl == 1 else 1
+            key = (run, -centre_tie)
+            if best is None or key > best[0]:
+                best = (key, side, sl, run)
+        if best is None:
+            return "none", f"boxed in, train ahead {None if ttc is None else round(ttc, 2)} s {runs}"
+        _, side, sl, run = best
+        # M-49: calm-down and locks. No side key for 2 s after a stumble; no other side key for
+        # 0.7 s after any side key; the opposite key is locked 1.2 s unless a train is in his lane
         if t < float(state.get("stumble_until", -1e9)):
-            return "none", f"stumble calm: no side ({side} blocked 2 s) h {h} vs {runner_h:.0f} {'train' if is_train else 'barrier'}"
-        if t - float(state.get("last_side_t", -1e9)) < 0.7:
-            return "none", f"side lock 0.7 s ({side} blocked) h {h} vs {runner_h:.0f} {'train' if is_train else 'barrier'}"
+            return "none", f"stumble calm: no side ({side} blocked 2 s)"
+        last_t = float(state.get("last_side_t", -1e9))
+        last_dir = state.get("last_side_dir")
+        if t - last_t < 0.7:
+            return "none", f"side lock 0.7 s ({side} blocked)"
+        if last_dir is not None and side != last_dir and (t - last_t) < 1.2:
+            # a train is in his lane again (we are in the blocked branch), so the reverse is allowed
+            pass
         state["last_side_t"] = t
         state["last_side_dir"] = side
-        lead = None if ttc is None else round(ttc, 2)
-        return side, (f"early lane: mine {mine:.0f} px, {side} {r_sl:.0f} px (>=1.5x and +250); blocker bottom {bottom} "
-                      f"ttc {lead} h {h} vs {runner_h:.0f} {'train' if is_train else 'barrier'}")
-    # M-52 rule 3: his lane is the best (longest or within 15%) -> stay, no side move
-    # (only matters while his lane is free of a blocker; with a blocker in view the fallback runs)
-    # M-51 rule 5: last-moment fallback when blocked within ~1.1 s
-    blocked_now = (ttc is not None and ttc <= 1.1) or (ttc is None and (bottom >= 440 or mine < 300 or o["kind"] == "blocked"))
-    if not blocked_now:
-        return "none", f"wait bottom {bottom} ttc {None if ttc is None else round(ttc, 2)} mine {mine:.0f} h {h} vs {runner_h:.0f}"
-    best_any = None
-    for side, sl in (("left", lane - 1), ("right", lane + 1)):
-        if not (0 <= sl <= 2):
-            continue
-        if SR.ground_fraction(im, sl, b0, b1, W) < 0.30:
-            continue
-        r_sl = runs[sl]
-        if r_sl < MIN_FREE_RUN:
-            continue
-        key = (r_sl, 0 if sl == 1 else -1)
-        if best_any is None or key > best_any[0]:
-            best_any = (key, side, sl, r_sl)
-    if is_train:
-        if best_any is None:
-            return "none", f"boxed in train: bottom {bottom} h {h} vs {runner_h:.0f} {side_info} mine {mine:.0f}"
-        _, side, sl, r_sl = best_any
-        if t < float(state.get("stumble_until", -1e9)):
-            return "none", f"stumble calm: no side ({side} blocked 2 s) h {h} vs {runner_h:.0f} train"
-        if t - float(state.get("last_side_t", -1e9)) < 0.7:
-            return "none", f"side lock 0.7 s ({side} blocked) h {h} vs {runner_h:.0f} train"
-        state["last_side_t"] = t
-        state["last_side_dir"] = side
-        return side, (f"train short side: bottom {bottom} ttc {None if ttc is None else round(ttc, 2)} h {h} vs {runner_h:.0f} "
-                      f"mine {mine:.0f}, {side} {r_sl:.0f} px")
-    # a low barrier: jump or roll when due, kind by chevron majority (M-37)
+        return side, f"train ahead {None if ttc is None else round(ttc, 2)} s, free run {run}"
+    # a barrier: new one when the previous was acted on and this one is much farther, or after a gap
+    if bar["acted"] is not None and bar["last_bottom"] is not None and bottom < bar["last_bottom"] - 25:
+        bar = state["bar"] = {"readings": [], "acted": None, "last_bottom": None, "last_t": None}
+    bar["last_bottom"] = max(bottom, bar["last_bottom"] or 0)
+    bar["last_t"] = t
+    if bottom >= READ_FROM and bar["acted"] is None:
+        bar["readings"].append(o["kind"])
     if bar["acted"] is not None:
         return "none", f"barrier already answered ({bar['acted']})"
+    if elapsed < 2.0:
+        return "none", "first 2.0 s"
     due = bottom >= ACT_BOTTOM or (bottom >= ACT_TTC_FROM and ttc is not None and ttc <= TTC_ACT)
     if not due:
-        return "none", f"track bottom {bottom} ttc {None if ttc is None else round(ttc, 2)} h {h} vs {runner_h:.0f} barrier"
+        return "none", f"track bottom {bottom} ttc {None if ttc is None else round(ttc, 2)}"
     r = bar["readings"]
     highs = sum(1 for k in r if k == "high")
     lows = sum(1 for k in r if k == "low")
@@ -209,10 +164,9 @@ def decide(im, t, state):
         kind = "high" if highs > lows else "low"
         how = f"{highs}H/{lows}L readings"
     else:
-        hh = o["bottom"] - o["top"]
-        kind = "high" if hh > 0.6 * (o["bottom"] - 300) else "low"
+        h = o["bottom"] - o["top"]
+        kind = "high" if h > 0.6 * (o["bottom"] - 300) else "low"
         how = "height rule"
     action = "down" if kind == "high" else "up"
     bar["acted"] = action
-    return action, (f"{'chevrons down' if kind == 'high' else 'chevrons up/bar'} ({how}), bottom {bottom} "
-                    f"ttc {None if ttc is None else round(ttc, 2)} h {h} vs {runner_h:.0f} barrier, {side_info} mine {mine:.0f}")
+    return action, f"{'chevrons down' if kind == 'high' else 'chevrons up/bar'} ({how}), bottom {bottom} ttc {None if ttc is None else round(ttc, 2)}"
