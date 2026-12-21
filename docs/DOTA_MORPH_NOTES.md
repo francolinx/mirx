@@ -1,6 +1,6 @@
 # DOTA_MORPH_NOTES (S-31/S-34/S-35 public Morphling games)
 
-Updated 2026-12-20 03:38 from mirxdump parses (minutes 0-15).
+Updated 2026-12-20 03:38 from mirxdump parses (minutes 0-15; mirxdump is the small Go tool in scripts/linux/mirxdump, see its README; the raw dumps are not shipped).
 
 ## Opening shift and stat curve (S-35 item 1)
 

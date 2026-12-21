@@ -1,6 +1,6 @@
 # DOTA_MORPH_ABILITIES (S-36 item 2) — from OpenDota constants (current patch)
 
-Fetched 2026-12-20 03:47 from api.opendota.com/api/constants/hero_abilities[npc_dota_hero_morphling] and /api/constants/abilities.
+Fetched 2026-12-20 03:47 from api.opendota.com/api/constants/hero_abilities[npc_dota_hero_morphling] and /api/constants/abilities (patch number not recorded; refetch those two URLs to update).
 
 ## Waveform (`morphling_waveform`)
 - desc: Morphling dissolves into liquid and surges forward, damaging enemy units in his path. Morphling is invulnerable during Waveform.
