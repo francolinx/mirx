@@ -47,6 +47,9 @@ def why_it_ended(log_text: str, code: int | None) -> tuple[str, str]:
     lines = [ln.strip() for ln in (log_text or "").splitlines() if ln.strip()]
     bad = [ln for ln in lines if re.match(r"^(FAIL|refused|ERROR|Traceback)", ln)]
     if bad:
+        if bad[-1].startswith("Traceback"):          # the error itself is the last line of a traceback, with its place
+            place = next((ln for ln in reversed(lines) if ln.startswith("File ")), "")
+            return "failed", (lines[-1] + (f"  [{place}]" if place else ""))[:300]
         return "failed", bad[-1][:200]
     if code not in (0, None):
         return "failed", (lines[-1][:200] if lines else f"it stopped with code {code}")
@@ -117,7 +120,7 @@ class Bar:
                 pass
 
     def play_label(self) -> str:
-        return "Play Subway Surfers" if self.state == IDLE else "Stop"
+        return "Start" if self.state == IDLE else "Stop"
 
     # ---- the timer ----
     def tick(self) -> None:

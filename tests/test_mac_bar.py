@@ -159,3 +159,9 @@ def test_while_the_player_waits_for_the_mouse_the_bar_says_so():
     assert bar.status == "Take your hand off the mouse. It goes on when the mouse is still." and bar.mood == "ask"
     mac.log += "run 1 goes on\n"; mac.run(bar, 0.5)
     assert bar.status.startswith("Playing, set 1.") and bar.mood == "busy"
+
+
+def test_a_crash_is_reported_by_its_last_line_and_its_place():
+    log = 'Traceback (most recent call last):\n  File "/Users/x/mirx/scripts/mac/phone_subway_play.py", line 99, in main\n    from mirx.agents import mac_ocr\nImportError: cannot import name mac_ocr\n'
+    out, why = B.why_it_ended(log, 1)
+    assert out == "failed" and why.startswith("ImportError: cannot import name mac_ocr  [File ") and "line 99" in why
