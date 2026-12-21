@@ -1,4 +1,4 @@
-"""P5 / S-P5 (built on the laptop for the Spark, simulator only): the death review on the scripted
+"""P5 / S-P5 (simulator only): the death review on the scripted
 Morphling mid match, measured over 10 runs.
 
     .venv/bin/python scripts/linux/dota_deaths_demo.py [--runs 10] [--no-write]
@@ -37,9 +37,15 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=10)
     ap.add_argument("--no-write", action="store_true")
     args = ap.parse_args()
+    if args.runs < 1:
+        ap.error("--runs must be 1 or more")
     load_dotenv()
     samples = morphling_mid_samples()
     match_dir = ROOT / "runs" / "dota" / "morphling-mid-sim"
+    (match_dir / "deaths").mkdir(parents=True, exist_ok=True)
+    for old in (match_dir / "deaths").glob("*.json"):
+        if old.stem.isdigit():
+            old.unlink()                  # a fixture with fewer deaths must not leave stale windows
     write_deaths(samples, match_dir / "deaths", match_id="morphling-mid-sim")
     windows = compute_deaths(samples)
     led_path = match_dir / "review_ledger.jsonl"
@@ -85,13 +91,13 @@ def main() -> int:
             br.close()
         print("saved", fig)
     except Exception as exc:  # noqa: BLE001 - the picture is a convenience
-        print("no picture:", exc)
+        print("no picture:", exc, "(optional: pip install -e \".[browser]\" and python -m playwright install chromium)")
     total_w = sum(r["windows"] for r in rows)
     total_acc = sum(r["accepted"] for r in rows)
     total_pat = sum(1 for r in rows if r["pattern_ok"])
     lines = [
         f"Command: `.venv/bin/python scripts/linux/dota_deaths_demo.py --runs {args.runs}`, "
-        f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted "
+        f"{date.today().isoformat()}, live `auto`. **Simulator only**: the scripted "
         f"Morphling mid match from `tests/linux/fixtures/dota/morphling_mid.json` (S-P1; 15 minutes, 5 scripted deaths, "
         f"12:00 and 12:40 share one window -> 4 windows). Facts are computed in code from the per-second samples and the "
         f"team feed (S-P4; zone table approximate). One `auto` call per window (kind strategy) plus one pattern call; "
@@ -109,7 +115,7 @@ def main() -> int:
     print("\n" + body)
     if not args.no_write:
         write_section(ROOT / "docs" / "RESULTS.md",
-                      "Deaths review (P5, built on the laptop for the Spark, simulator only)", body)
+                      "Deaths review (P5, simulator only)", body)
     return 0
 
 

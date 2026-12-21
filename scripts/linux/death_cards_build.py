@@ -116,7 +116,13 @@ def main(argv=()):
         d.text((70, 150 + j * 70), f"{pat[k]} of {N}: {label}", font=F(34), fill=(235, 235, 235))
     p = cards / "card_patterns.png"; im.save(p); files.append(p)
     # closing card from the aligned table rows with no combat-log story
-    txt = (ROOT / 'docs/DOTA_FRANCO_DEATHS.md').read_text(); nolog = []
+    src = ROOT / 'docs/DOTA_FRANCO_DEATHS.md'
+    if not src.exists():
+        print(f"no closing card: {src} is missing (it is a personal review table, not shipped)")
+        txt = ""
+    else:
+        txt = src.read_text()
+    nolog = []
     for l in txt.splitlines():
         m = re.match(r'\| (\d{10}) \| (\d+) \| ([+-]?[\d.]+) \| ([^|]+) \| ([\d.]+) \| (\d+) \| (\d+) \| ([^|]+) \| ([^|]*) \| (\d+) \| yes \|', l)
         if m and ('no combat' in m.group(4).lower() or int(m.group(10)) == 0): nolog.append((m.group(1), int(m.group(2))))
@@ -133,7 +139,7 @@ def main(argv=()):
     for i, c in enumerate(files[:16]): sheet.paste(Image.open(c).convert('RGB').resize((640, 360)), ((i % 4) * 640, (i // 4) * 360))
     sheet.save(ROOT / 'docs/fleet/status/spark/figures/death_cards.jpg', quality=85)
     (ROOT / 'docs/fleet/status/spark/death_card_sample.txt').write_text(tl[0].read_text() + "\n--- card text ---\n" + "\n".join(sample) + "\n")
-    print(f"cards checked against timelines: {wf_match} of {N} Waveform lines match the cast list; cards {len(files)}")
+    print(f"cards with a Waveform cast found in the timeline: {wf_match} of {N}; cards {len(files)}")
 if __name__ == "__main__":
     import sys
     raise SystemExit(main(sys.argv[1:]))

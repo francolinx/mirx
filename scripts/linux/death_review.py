@@ -114,8 +114,8 @@ def main():
             total_taken = sum(v for v in dmg.values())
             out.append(f"2. Shift to strength at the first enemy hero damage ({secs:.1f} s before the death): points = min(agility available {round(float(agi_now),1)}, seconds * Morph Rate 4/8/12/16 points/s at level 1-4, docs/DOTA_MORPH_ABILITIES.md: points_per_tick 1, morph_rate 4/8/12/16) -> " +
                        ", ".join(f"{k} {v}" for k, v in gains.items()) + f" points (Morph level unknown in the dump); observed hp per strength point {hp_ratio if hp_ratio is not None else 'n/a'} (change in max hp over change in strength between the first and last stat rows); total damage taken in the 60 s {total_taken}. Strength toggles in the 60 s: [{toggles_txt}].")
-        out.append("3. Position: stand at the river hold point (our side) without our wave; damage in the last 10 s came mostly from " +
-                   (", ".join(f"{k}" for k, v in sorted(dmg.items(), key=lambda x: -x[1])[:2]) or "unknown") + " — the data shows he was in range of that source; the fix is to step back once the first hero damage lands (lost > 15% in 2 s).")
+        out.append("3. Position: stand further back without our wave (the dump has no position data, only damage by source: the last 10 s came mostly from " +
+                   (", ".join(f"{k}" for k, v in sorted(dmg.items(), key=lambda x: -x[1])[:2]) or "unknown") + "); the fix is to step back once the first hero damage lands (lost > 15% in 2 s).")
         burst3 = sum(int(r.get("value", 0)) for r in cl if r.get("type") == "DOTA_COMBATLOG_DAMAGE" and "morphling" in r.get("target", "") and t0 - 3 <= r.get("ts", 0) <= t0)
         maxhp_now = (nearest_stat(t0) or {}).get("f", {}).get("m_iMaxHealth") or 0
         out.append(f"4. Strength floor vs the last 3 s burst: damage in the last 3 s {burst3}; max hp at the death {maxhp_now} -> he would have needed {maxhp_now + burst3} max hp (about {round((maxhp_now + burst3) / max(1, maxhp_now), 2)}x his pool), i.e. strength above his pool at the death; check whether his Morph level allowed that shift in the seconds he had (option 2).")
@@ -123,7 +123,7 @@ def main():
         out.append("### What happened in the 10 s after")
         out.append("- " + ("; ".join(f"{r['ts']-t0:+.1f} s {r.get('type','').replace('DOTA_COMBATLOG_','')} {(r.get('attacker') or '').replace('npc_dota_hero_','')} -> {(r.get('target') or '').replace('npc_dota_hero_','')}" for r in after[:6]) or "no combat log entries"))
         out.append("")
-    dest = ROOT / "docs" / ("DOTA_FRANCO_DEATHS.md" if dump_path.name.startswith("franco_") and len(sys.argv) > 2 and sys.argv[2] in ("append", "replace") else "DOTA_DEATH_REVIEW_SAMPLE.md")
+    dest = ROOT / "docs" / "DOTA_DEATH_REVIEW_SAMPLE.md"
     mode = sys.argv[2] if len(sys.argv) > 2 else ""
     if mode == "append" and dest.exists():
         dest.write_text(dest.read_text() + "\n" + "\n".join(out) + "\n")

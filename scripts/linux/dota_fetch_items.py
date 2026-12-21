@@ -4,7 +4,7 @@ from the public OpenDota interface ONCE and keep it under src/mirx/dota/data/ wi
     .venv/bin/python scripts/linux/dota_fetch_items.py
 
 Fetches /heroes/10/itemPopularity, /heroes/10/matchups, /benchmarks?hero_id=10 and up to 20 recent
-professional matches with Morphling (/heroes/10/matches, then /matches/<id> for parsed ones). At
+matches with Morphling (/heroes/10/matches, then /matches/<id> for each). At
 most one request a second; every answer cached (a file that exists is never fetched again);
 personaname and account_id are stripped from everything kept (hero internal names stay).
 """
@@ -45,6 +45,8 @@ def get(path: str, cache: Path, min_interval: float = 1.1):
     with urllib.request.urlopen(req, timeout=30) as r:
         data = json.loads(r.read().decode("utf-8"))
     _last[0] = time.time()
+    if isinstance(data, dict) and data.get("error"):
+        return data                       # an unparsed/rate-limited answer is not cached; retry next run
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(strip_players(data), indent=1), encoding="utf-8")
     return json.loads(cache.read_text(encoding="utf-8"))

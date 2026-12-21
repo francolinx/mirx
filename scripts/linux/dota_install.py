@@ -163,7 +163,7 @@ def apply(info: dict, manifest_path: Path = MANIFEST_DEFAULT,
         if not src.is_file():
             continue
         if src.name in LUA_FILES:
-            continue                              # Mirx's two files replace these
+            continue                              # Mirx's Lua files replace these
         dest = bots / src.relative_to(bots_example)
         if dest.exists():
             continue

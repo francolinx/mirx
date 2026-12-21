@@ -11,6 +11,7 @@ under "1600x900"/"minimap".
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -25,9 +26,12 @@ from mirx.dota.screen_map import fit_minimap, world_to_minimap  # noqa: E402
 OUT = ROOT / "runs" / "dota" / "hands_calibration.json"
 
 
+COACH_URL = os.environ.get("MIRX_COACH_URL", "http://127.0.0.1:8780").rstrip("/")
+
+
 def hero_xy():
     try:
-        d = json.load(urllib.request.urlopen("http://127.0.0.1:8780/status", timeout=3))
+        d = json.load(urllib.request.urlopen(COACH_URL + "/status", timeout=3))
         h = (d.get("creeps") or {}).get("hero") or {}
         if h.get("x") is None:
             return None
@@ -48,7 +52,7 @@ def wait_still(timeout=35.0):
             still = 0
         last = p
         time.sleep(0.2)
-    return last
+    return None                               # never stood still: do not fit moving points
 
 
 def main() -> int:
