@@ -64,3 +64,11 @@ then `--no-write` keeps hub-owned docs/RESULTS.md untouched). One line per pass 
 | 23:12 | heldout | 12/12 | 8379.1 | 4.72 | deepseek-v4p1-flash-1214-ultrafast |
 | 23:17 | tuning | 63/63 | 7063 | 4.52 | deepseek-v4p1-flash-1214-ultrafast |
 | 23:18 | heldout | 11/12 | 8934.9 | 5.22 | deepseek-v4p1-flash-1214-ultrafast |
+| 23:24 | tuning | 62/63 | 7494.5 | 4.87 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3 |
+| 23:25 | heldout | 12/12 | 8757.8 | 4.83 | auto, deepseek-v4p1-flash-1214-ultrafast |
+
+30 passes (20:06-23:25 EST, 2026-12-20, machine/spark-b, ~/mirx_b, live `auto`, headless Playwright).
+Tuning = 63 browser tasks (47 text + 16 picture), held-out = 12 browser tasks (10 text + 2 picture);
+desktop tasks (t32-35, t52-53, l01-05) skipped because they need the screen. Tuning 60-63/63
+(median 62), held-out 11-12/12 (median 12); served mostly deepseek-v4p1-flash-1214-ultrafast,
+sometimes auto/glm-5p3/deepseek-v4p1-flash-1214. Offline suite: 548 passed, 183 skipped.
