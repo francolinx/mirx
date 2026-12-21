@@ -357,6 +357,33 @@ class Sight:
                     continue
         return best
 
+    def _user32(self):
+        if getattr(self, "_u32", None) is None:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.WinDLL("user32", use_last_error=True)       # a handle of its own: its argument types are ours
+            u.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+            u.MonitorFromWindow.restype = ctypes.c_void_p
+            u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            u.GetMonitorInfoW.restype = wintypes.BOOL
+            try:
+                u.GetDpiForWindow.argtypes = [wintypes.HWND]
+                u.GetDpiForWindow.restype = wintypes.UINT
+            except AttributeError:
+                pass
+            self._enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+            u.EnumChildWindows.argtypes = [wintypes.HWND, self._enum_proc, wintypes.LPARAM]
+            u.EnumChildWindows.restype = wintypes.BOOL
+            u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+            u.GetClassNameW.restype = ctypes.c_int
+            u.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                                              wintypes.UINT, wintypes.UINT, ctypes.c_void_p]
+            u.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+            u.IsWindowVisible.argtypes = [wintypes.HWND]
+            u.IsWindowVisible.restype = wintypes.BOOL
+            self._u32 = u
+        return self._u32
+
     def _page_windows(self, hwnd: int, visible_only: bool = True) -> list[int]:
         """The windows inside a Chrome-family browser window that hold a web page (one per open page; the one
         that shows is visible)."""

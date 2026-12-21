@@ -94,3 +94,14 @@ def test_where_on_the_page_and_how_far_one_screen_of_scrolling_is():
     assert "about 2 screens long" in text
     assert S.notches_for(1, 1000, 1.0) == 8 and S.notches_for(1, 1000, 1.5) == 5      # a little less than a screen
     assert S.notches_for(0.5, 1000, 1.0) == 4 and S.notches_for(5, 4000, 1.0) == 40 and S.notches_for(0.25, 300, 2.0) == 1
+
+
+def test_the_windows_part_has_every_piece_the_look_calls():
+    """A look is only as good as its helpers: each one it calls by name must exist (one was once cut by an edit)."""
+    import inspect
+    import re
+    src = inspect.getsource(S.Sight)
+    called = set(re.findall(r"self\.(_[a-z_0-9]+)\(", src))
+    set_at_run_time = set(re.findall(r"self\.(_[a-z_0-9]+) = ", src))
+    missing = sorted(n for n in called - set_at_run_time if not hasattr(S.Sight, n))
+    assert not missing, missing
