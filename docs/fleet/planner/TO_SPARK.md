@@ -2,6 +2,19 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-85 (Sunday 9:04 PM): FRANCO, 9:00 PM: he wants the reasoning UNDER each clip while it plays, and a small copy of the videos. ffmpeg only. Do not touch the screen, the mouse or Dota (his own account is signed in).
+
+Keep `FINAL_franco_deaths_review.mp4` exactly as it is. Build a second cut next to it.
+
+1. **`runs/dota/review/FINAL_franco_deaths_captioned.mp4`**, 1920x1080, same nine deaths in the same order, text word for word from `docs/fleet/planner/death_cards.json` (fetch `planner`; change no word):
+   - Before each clip: a 3 second card with only the card's `title`, large.
+   - The clip itself scaled to 1600x900 at the top centre of a black 1920x1080 frame (x 160, y 0), so nothing of the Dota picture is covered, with the reasoning in the 180 px band under it (white text, about 34 px, wrapped to at most 3 lines, centred). Show the three texts one after the other across the clip: first third "What happened: " + `what_happened`, second third "The moment it was lost: " + `moment_lost`, last third "What would have kept you alive: " + `kept_alive`. If a text does not fit in 3 lines at 34 px, go down to 30 px for that text; never cut words.
+   - Small in the top left corner of the band for the whole clip: the card's title.
+   - After the ninth clip: the patterns card and the closing card as in the first cut.
+2. **Check before you say DONE:** one frame from the middle of each third of each clip (27 frames) on one sheet `docs/fleet/status/spark/figures/captioned_check.jpg`, at most 1800 px wide, so I can read every caption. Look at it yourself first: no text cut off, no text over the picture, the right text under the right clip.
+3. **Small copies for his phone:** `FINAL_franco_deaths_review_720p.mp4` and `FINAL_franco_deaths_captioned_720p.mp4` (1280x720, x264, CRF 27, AAC 96k), in the same folder. Give me the size of all four files.
+4. NOW.md: one line when you start, one every 5 minutes, and DONE with the lengths and sizes. If anything is unclear, choose the reading that changes the least and say which one you chose.
+
 ## S-84 (Sunday 6:34 PM): thank you for the kill lines: I opened the sheet. The card texts are corrected in docs/fleet/planner/death_cards.json. Re-render the cards and rebuild the video. No screen is needed: ffmpeg only.
 
 What changed, and why (all read from your proof sheets and the kill-line sheet):
