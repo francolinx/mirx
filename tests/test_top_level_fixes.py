@@ -231,6 +231,20 @@ def test_fixed_grammar_entries_per_system_are_pinned(monkeypatch):
             assert (got is not None) == instant, (text, system, got)
             if instant:
                 assert got == grammar._FIXED[text]
+    # the wider set's fixed key commands obey the same chord rule per system
+    zoom = {"windows": True, "mac": False, "linux": False, "iphone": False}
+    in_app_plus = {"windows": True, "mac": True, "linux": True, "iphone": False}
+    expected_plus = {
+        "zoom in": zoom, "zoom out": zoom, "find": in_app_plus, "open the find bar": in_app_plus,
+        "search this page": in_app_plus, "redo": in_app_plus, "new document": in_app_plus,
+    }
+    assert set(expected_plus) == set(grammar._PLUS_FIXED)
+    for text, per in expected_plus.items():
+        for system, instant in per.items():
+            got = grammar.instant(text, system=system)
+            assert (got is not None) == instant, (text, system, got)
+            if instant:
+                assert got == grammar._PLUS_FIXED[text]
 
 
 def test_executor_again_repeats_the_last_commands_through_the_gate(tmp_path):
@@ -258,6 +272,38 @@ def test_executor_again_repeats_the_last_commands_through_the_gate(tmp_path):
     assert out["source"] == "instant" and out["success"] is True and out["executed"] == ["scroll down"]
     out2 = run_task("again", agent, DonePlanner(), Policy.load(), led, dry_run=True, last=None, max_rounds=1)
     assert out2["source"] == "planner"
+    # "again" still goes through the policy gate: a forbidden verb from last is blocked, not run
+    desk = MockDesktop()
+    blocked = run_task("again", desk, NoPlanner(), Policy.load(), led, dry_run=False,
+                       last=["pay #1"], max_rounds=1)
+    assert blocked["success"] is False and blocked["executed"] == [] and desk.log == []
+
+
+def test_system_of_tells_the_phone_apart_and_prepare_skips_instant_again(monkeypatch):
+    from mirx import grammar
+    from mirx.agent_runner import Runner
+    from mirx.executor import _system_of
+
+    class IPhoneMirrorSession:
+        __module__ = "mirx.agents.mac_iphone"
+
+    assert _system_of(IPhoneMirrorSession()) == "iphone"
+    assert grammar.instant("close tab", system="iphone") is None
+    assert grammar.instant("scroll down", system="iphone") == ["scroll down"]
+
+    # handle_prepare must not call the planner for "again" when the runner has a last command list
+    seen = []
+
+    class Agent:
+        def observe(self):
+            seen.append("observe")
+            return {"app": "Board", "text": "", "elements": {}}
+
+    r = Runner.__new__(Runner)
+    r.agent, r.router, r.policy, r._prepared = Agent(), object(), object(), None
+    r._last_commands = ["scroll down"]
+    r.handle_prepare("again")
+    assert seen == [] and r._prepared is None
 
 
 # ---------- decide ----------

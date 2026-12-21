@@ -45,7 +45,7 @@ cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi "$site/"
 ```
 
 `.env` in the repo root needs `FIREWORKS_API_KEY` and `NEXUS_BASE_URL` (both in `.env.example`).
-`python scripts/first_run.py` makes `.env` from `.env.example` and fills `FLEET_TOKEN` with a new
+`.venv/bin/python scripts/first_run.py` makes `.env` from `.env.example` and fills `FLEET_TOKEN` with a new
 random value; the local fleet-of-one script also generates a temporary token in memory. To join a
 real fleet set `FLEET_URL` and the same `FLEET_TOKEN` as the dispatcher in `.env` yourself.
 

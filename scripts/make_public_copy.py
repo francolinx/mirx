@@ -8,6 +8,7 @@ commit there. It never pushes and never changes this repository.
 
     MIRX_ACCOUNT_ID=<digits> python scripts/make_public_copy.py --out ../mirx_public
     python scripts/make_public_copy.py --out ../mirx_public --account-id <digits>
+    python scripts/make_public_copy.py --out ../mirx_public --allow-no-account-id   # only if the repo has no id
     # then create an empty public repo and push ../mirx_public to it
 """
 from __future__ import annotations
@@ -87,7 +88,7 @@ def main() -> int:
         kept += 1
     left = find_text_containing(out, a.account_id) if a.account_id else []
     print(f"kept {kept} files, dropped {dropped}, account id replaced in {redacted} file(s)"
-          + ("" if a.account_id else " (no account id given: pass --account-id or set MIRX_ACCOUNT_ID)"))
+          + ("" if a.account_id else " (no account id given: --allow-no-account-id was passed)"))
     if left:
         print("STOP: the account id is still in:\n" + "\n".join(left)); return 3
     if hits:

@@ -173,6 +173,10 @@ def test_tip_cost_must_be_a_finite_number(client):
     for good in (0.002, 1, "0.5"):
         assert client.post("/api/tips", headers=H, json={"text": "x", "cost_usd": good}).status_code == 200, good
     assert client.post("/api/tips", headers=H, json={"text": "x", "cost_usd": None}).status_code == 200
+    # a huge JSON integer overflows float(); it must be a 400, not a 500
+    raw = '{"text": "x", "cost_usd": ' + "9" * 400 + "}"
+    r = client.post("/api/tips", headers={**H, "Content-Type": "application/json"}, content=raw)
+    assert r.status_code == 400 and r.json()["detail"] == "cost_usd must be a finite number"
 
 
 def test_mic_clock_rows_are_validated_and_path_is_relative(tmp_path, monkeypatch):
@@ -189,6 +193,11 @@ def test_mic_clock_rows_are_validated_and_path_is_relative(tmp_path, monkeypatch
         assert r.status_code == 400, bad
     raw = json.dumps({"rows": [good]}).replace("200.0", "Infinity")   # httpx refuses inf; raw JSON carries it
     assert c.post("/api/mic_clock", headers={**H, "Content-Type": "application/json"}, content=raw).status_code == 400
+    interim = {**good, "last_interim_before_final_ms": 200.0}
+    raw = json.dumps({"rows": [interim]}).replace("200.0", "NaN")    # NaN in the other timing column too
+    assert c.post("/api/mic_clock", headers={**H, "Content-Type": "application/json"}, content=raw).status_code == 400
+    raw = json.dumps({"rows": [good]}).replace("200.0", "9" * 400)   # huge int overflows float(): 400, not 500
+    assert c.post("/api/mic_clock", headers={**H, "Content-Type": "application/json"}, content=raw).status_code == 400
     r = c.post("/api/mic_clock", headers=H, json={"rows": [good, {**good, "ms_to_first_action": None, "ok": False}]})
     assert r.status_code == 200 and r.json()["path"] == "runs/mic_clock.json"
     # runs_dir "." must not produce an absolute path like /mic_clock.json
@@ -197,6 +206,11 @@ def test_mic_clock_rows_are_validated_and_path_is_relative(tmp_path, monkeypatch
     c2 = TestClient(app2)
     r2 = c2.post("/api/mic_clock", headers=H, json={"rows": [good]})
     assert r2.status_code == 200 and r2.json()["path"] == "mic_clock.json"
+    # a nested relative runs_dir keeps its folders in the returned path
+    app3 = create_app(db_path=tmp_path / "m3.sqlite3", token=TOKEN, runs_dir="data/runs")
+    c3 = TestClient(app3)
+    r3 = c3.post("/api/mic_clock", headers=H, json={"rows": [good]})
+    assert r3.status_code == 200 and r3.json()["path"] == "data/runs/mic_clock.json"
 
 
 def test_dispatcher_main_refuses_non_loopback_and_passes_flags(tmp_path, monkeypatch):

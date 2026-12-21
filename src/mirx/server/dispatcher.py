@@ -189,7 +189,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         auth(x_fleet_token, request.query_params.get("token"))
         return {"watching": (now() - watched.get(mid, 0.0)) < 2.5}
 
-    # ---------- coach tips (one-way cards, e.g. the Dota coach on the Spark) ----------
+    # ---------- coach tips (one-way cards, e.g. a Dota coach running on a second machine) ----------
 
     @app.post("/api/tips")
     @locked
@@ -205,7 +205,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
                 raise HTTPException(400, "cost_usd must be a finite number")
             try:
                 cost_usd = float(cost)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):   # OverflowError: an int too large for a float
                 raise HTTPException(400, "cost_usd must be a finite number")
             if not math.isfinite(cost_usd):
                 raise HTTPException(400, "cost_usd must be a finite number")
@@ -537,8 +537,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
             raise HTTPException(400, str(exc))
         try:
             rel = path.resolve().relative_to(ROOT.resolve())
-        except ValueError:
-            rel = (Path(runs.name) / path.name) if runs.name not in ("", ".") else Path(path.name)
+        except ValueError:      # outside the repo: keep the caller's relative runs_dir, else its last folder
+            rel = (runs if not runs.is_absolute() else Path(runs.name)) / path.name
         return {"ok": True, "path": str(rel).replace("\\", "/"), "summary": summary}
 
     @app.get("/health")

@@ -133,9 +133,18 @@ def _chord(spoken: str, system: str) -> str | None:
     return chord if chord_allowed(chord, system) else None
 
 
+def _chord_ok(command: str, system: str) -> bool:
+    """A `press <keys>` command obeys that system's chord rule (`guards.chord_allowed`)."""
+    if not command.startswith("press "):
+        return True
+    from .agents.guards import chord_allowed
+    return chord_allowed(command[len("press "):], system)
+
+
 def _plus(text: str, system: str) -> list[str] | None:
     if text in _PLUS_FIXED:
-        return list(_PLUS_FIXED[text])
+        out = list(_PLUS_FIXED[text])
+        return out if all(_chord_ok(c, system) for c in out) else None
     m = _SCROLL_N.match(text)
     if m and (n := _count(m.group(2))) is not None:
         return [f"scroll {m.group(1)}"] * n
@@ -192,19 +201,19 @@ def instant(utterance: str, last: list[str] | None = None, system: str = "window
         return list(last) if last else None
     if text in _FIXED:
         out = list(_FIXED[text])
-        if out and out[0].startswith("press "):
-            # Fixed key commands obey the same chord rule as spoken ones (`guards.chord_allowed`):
-            # Windows allows every fixed entry; macOS and Linux allow copy/paste/undo/save/select
-            # all/close tab and the single keys (page up/down), and an iPhone allows only its short
-            # list. On macOS and Linux chord_allowed accepts only the explicit in-app chords in
-            # guards._MAC_IN_APP_CHORDS / guards._LINUX_IN_APP_CHORDS, which do not list the new-tab,
-            # next/previous-tab or back/forward chords, so "new tab", "next tab", "previous tab",
-            # "go back" and "go forward" are NOT instant there (the planner handles them). This is
-            # pinned by tests/test_top_level_fixes.py; the "closing or quitting is never instant"
-            # rule in _chord applies only to spoken "press ..." requests.
-            from .agents.guards import chord_allowed
-            if not chord_allowed(out[0][len("press "):], system):
-                return None
+        # Fixed key commands (here and in _PLUS_FIXED) obey the same chord rule as spoken ones
+        # (`guards.chord_allowed`): Windows allows every fixed entry; macOS and Linux allow
+        # copy/paste/undo/save/select all/close tab/find/new document and the single keys (page
+        # up/down), and an iPhone allows only its short list. On macOS and Linux chord_allowed
+        # accepts only the explicit in-app chords in guards._MAC_IN_APP_CHORDS /
+        # guards._LINUX_IN_APP_CHORDS, which do not list the new-tab, next/previous-tab or
+        # back/forward chords, so "new tab", "next tab", "previous tab", "go back" and
+        # "go forward" are NOT instant there (the planner handles them); "zoom in" and "zoom out"
+        # (cmd/ctrl+= and cmd/ctrl+-) are not in those lists either. This is pinned by
+        # tests/test_top_level_fixes.py; the "closing or quitting is never instant" rule in _chord
+        # applies only to spoken "press ..." requests.
+        if not all(_chord_ok(c, system) for c in out):
+            return None
         return out
     if plus_enabled():
         more = _plus(text.rstrip(".!?"), system)

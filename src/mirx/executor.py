@@ -34,11 +34,11 @@ def _deny(_cmd: Command, _rule: str) -> bool:
 
 
 def _system_of(agent) -> str:
-    """windows, mac or linux, from the agent's own module (the chord rules differ by system)."""
+    """windows, mac, linux or iphone, from the agent's own module (the chord rules differ by system)."""
     name = (getattr(agent, "system", "") or type(agent).__module__.rsplit(".", 1)[-1]).lower()
-    for system in ("linux", "mac", "iphone", "windows"):
+    for system in ("linux", "iphone", "mac", "windows"):
         if system in name:
-            return "mac" if system == "iphone" else system
+            return system
     return "windows"
 
 

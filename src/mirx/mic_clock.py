@@ -33,8 +33,17 @@ def row(command: str, said: str, interim_changes: list[float], final_ts: float,
     }
 
 
+def _finite_number(value) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:          # an int too large for a float, e.g. 10**400
+        return False
+
+
 def validate_rows(rows: list[dict]) -> None:
-    """Raise ValueError unless every row has the types the summary relies on."""
+    """Raise ValueError unless every row has the types the summary and the JSON table rely on."""
     if not isinstance(rows, list) or not rows:
         raise ValueError("rows must be a non-empty list of objects")
     for i, r in enumerate(rows):
@@ -44,9 +53,10 @@ def validate_rows(rows: list[dict]) -> None:
             raise ValueError(f"row {i}: command and said must be strings")
         if not isinstance(r.get("ok"), bool):
             raise ValueError(f"row {i}: ok must be true or false")
-        ms = r.get("ms_to_first_action")
-        if ms is not None and (isinstance(ms, bool) or not isinstance(ms, (int, float)) or not math.isfinite(ms)):
-            raise ValueError(f"row {i}: ms_to_first_action must be a finite number or null")
+        for name in ("ms_to_first_action", "last_interim_before_final_ms"):
+            value = r.get(name)
+            if value is not None and not _finite_number(value):
+                raise ValueError(f"row {i}: {name} must be a finite number or null")
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -64,7 +74,7 @@ def summarize(rows: list[dict]) -> dict:
 def write_table(path: str | Path, rows: list[dict]) -> dict:
     """Write the table (JSON) to `path` and return the summary."""
     path = Path(path)
+    summary = summarize(rows)          # validate before touching the disk
     path.parent.mkdir(parents=True, exist_ok=True)
-    summary = summarize(rows)
     path.write_text(json.dumps({"summary": summary, "rows": rows}, indent=2), encoding="utf-8")
     return summary

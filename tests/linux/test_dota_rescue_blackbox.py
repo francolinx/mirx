@@ -233,6 +233,33 @@ def test_camera_lock_opens_the_console_then_confirms_then_types(tmp_path):
     live.stop()
 
 
+def test_camera_lock_with_console_already_open_types_without_opening_it_again(tmp_path):
+    state = {"open": True}
+    sent = []
+
+    def send(ev):
+        sent.append(ev)
+        if any(e.get("key") == "\\" for e in ev):
+            state["open"] = not state["open"]    # backslash toggles the console
+        return len(ev)
+
+    live = LiveMatch(None, Ledger(tmp_path / "l.jsonl", machine="test"), root=tmp_path,
+                     reviewer=lambda w, f: {"accepted": True, "review": None},
+                     hands_sender=send, hands_capture=lambda: _console_png(state["open"]),
+                     skill_order=["morphling_waveform"]).start()
+    live.hands.bindings = {"ability_keys": {"morphling_waveform": "q"}, "ctrl_key": "ctrl"}
+    live.set_hands_mode("assist")
+    live.on_team({"clock": 6, "poster_team": "radiant", "rows": _rows()})
+    live.on_post(_post(6))
+    end = time.time() + 3
+    while time.time() < end and not any(ev == camera_lock_events(console_open=True) for ev in sent):
+        time.sleep(0.02)
+    assert sent and sent[0] == camera_lock_events(console_open=True), sent   # typed straight away
+    assert not any(e.get("key") == "escape" for ev in sent for e in ev)
+    assert state["open"] is False                # the command's closing backslash closed the console
+    live.stop()
+
+
 def test_camera_lock_types_nothing_when_the_console_never_opens(tmp_path):
     sent = []
     live = LiveMatch(None, Ledger(tmp_path / "l.jsonl", machine="test"), root=tmp_path,

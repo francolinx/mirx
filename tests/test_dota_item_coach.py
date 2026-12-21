@@ -158,8 +158,8 @@ def test_coach_tip_accepts_a_valid_tip_and_drops_a_rejected_one():
     assert r2["accepted"] is False and r2["tip"] is None and r2["bad"]
 
 
-def test_scope_label_uses_the_manifest_match_count():
+def test_scope_label_uses_the_manifest_match_count(monkeypatch):
+    assert ic.fetched_match_count() >= 1
+    monkeypatch.setattr(ic, "fetched_match_count", lambda: 7)   # a different count proves the label reads it
     facts = ic.live_facts(100, 500, [])
-    n = ic.fetched_match_count()
-    assert n >= 1
-    assert f"{n} fetched pro matches" in facts["sampled_games_scope"]
+    assert "7 fetched pro matches" in facts["sampled_games_scope"]

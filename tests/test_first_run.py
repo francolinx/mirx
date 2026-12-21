@@ -62,6 +62,30 @@ def test_exit_code_is_zero_when_everything_is_ready(tmp_path, monkeypatch, capsy
     assert rc == 0 and "READY" in out
 
 
+def test_check_loads_the_given_root_env_not_the_repo_env(tmp_path, monkeypatch, capsys):
+    import types
+    import mirx.env as env_mod
+    import mirx.router as router_mod
+    seen = []
+    monkeypatch.setattr(env_mod, "load_dotenv", lambda path=None: seen.append(path))
+
+    class FakeRouter:
+        def __init__(self, *a, **k):
+            pass
+
+        def call(self, *a, **k):
+            return types.SimpleNamespace(latency_ms=1, served_model="auto")
+
+    monkeypatch.setattr(router_mod, "Router", FakeRouter)
+    monkeypatch.setenv("FIREWORKS_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(first_run, "installed", _ready_parts)
+    (tmp_path / ".env.example").write_text("FIREWORKS_API_KEY=\nFLEET_TOKEN=\n", encoding="utf-8")
+    rc = first_run.main(["--check"], root=tmp_path)
+    out = capsys.readouterr().out
+    assert rc == 0 and "READY" in out
+    assert seen == [tmp_path / ".env"]
+
+
 def test_pyproject_metadata_and_extras_cover_their_imports():
     text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     assert 'readme = "README.md"' in text and 'license = {file = "LICENSE"}' in text

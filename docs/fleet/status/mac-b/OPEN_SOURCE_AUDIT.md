@@ -232,6 +232,15 @@ same, offline suite 837 passed, 215 skipped, 42 deselected, 0 failed (163 s). Wo
 - New round-3 open items: scripts/picture_mode.py new modes controls/picture/text are unreachable from CLI (`--modes` not added); planner.py:96 picture prompt still offers scroll on picture screens where Mac picture mode refuses it; tests/test_scripts_audit_r2.py name scan only covers scripts/ (docs still mention the personal name in historical narrative).
 - Fixed after the reviewers: the Dota account id was redacted from docs/fleet/planner/TO_SPARK.md:556 and docs/fleet/status/spark/MATCH_WATCH.md:233 and the 7 TO_SPARK links now point to DOTA_DEATHS_REVIEW.md; test fixtures use a dummy id.
 
+## Round 4 (fresh reviewers over the round-3 diff)
+
+- mic_clock.py validate_rows — huge int raised OverflowError (500) and last_interim_before_final_ms unvalidated; write_table created dirs before validating — fixed.
+- dispatcher.py add_tip — float(10**400) OverflowError -> 500; nested relative runs_dir path fallback dropped folders; internal "Spark" comment — fixed.
+- dota deaths.py — dead `_franco` alias removed; item_coach scope test made non-vacuous (monkeypatched count); camera-lock console-already-open path tested.
+- grammar.py — per-system chord rule extended to `_PLUS_FIXED` (zoom/find/redo/new document); executor `_system_of` now returns "iphone" for phone agents; agent_runner handle_prepare passes last + system.
+- first_run.py --check loads root/.env; SETUP_SPARK tells the reader to run first_run with .venv/bin/python; make_public_copy docstring/message mention --allow-no-account-id.
+- agents round 4: no certain defect found; open note: browser `press` still does not call chord_allowed (pre-existing; CDP keys stay in the page).
+
 ## Still open (not fixed tonight — larger or design decisions)
 
 - pyproject.toml:23 — `config/*.toml` and `src/mirx/cockpit/*.html` are outside the package and not package data, so a non-editable wheel install cannot load them — move into the package / importlib.resources; add a wheel-install test.

@@ -76,9 +76,6 @@ def _own_row(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
                 next((r for r in sample.get("team") or [] if r.get("player_id") == 0), {}))
 
 
-_franco = _own_row          # backward-compatible alias for older callers
-
-
 def player_id_from_slot(slot) -> int:
     """Bot/team-table player_id (0-9) from the GSI player_slot (0-4 radiant, 128-132 dire).
 

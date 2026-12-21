@@ -92,3 +92,15 @@ def test_summarize_rejects_bad_row_types():
         summarize([{"command": "copy", "said": "copy", "ms_to_first_action": None, "ok": "yes"}])
     with pytest.raises(ValueError):
         summarize([{"command": "copy", "said": "copy", "ms_to_first_action": float("nan"), "ok": True}])
+    with pytest.raises(ValueError):
+        summarize([{"command": "copy", "said": "copy", "ms_to_first_action": 10 ** 400, "ok": True}])
+    with pytest.raises(ValueError):
+        summarize([{"command": "copy", "said": "copy", "ms_to_first_action": 200.0,
+                    "last_interim_before_final_ms": float("inf"), "ok": True}])
+
+
+def test_write_table_writes_nothing_when_a_row_is_bad(tmp_path):
+    path = tmp_path / "runs" / "mic_clock.json"
+    with pytest.raises(ValueError):
+        write_table(path, [{"command": "copy", "said": "copy", "ms_to_first_action": "200", "ok": True}])
+    assert not path.exists() and not path.parent.exists()

@@ -24,7 +24,7 @@ from .commands import parse
 from .decide import work_done
 from .env import fleet_token, load_dotenv
 from . import grammar
-from .executor import normalise_text, run_task, screen_fingerprint
+from .executor import _system_of, normalise_text, run_task, screen_fingerprint
 from .ledger import Ledger
 from .planner import make_planner
 from .policy import Policy
@@ -288,7 +288,9 @@ class Runner:
         norm = normalise_text(text)
         if not norm or self.agent is None or self.router is None or self.policy is None:
             return
-        if grammar.instant(norm) is not None or grammar.draw_request(norm) or grammar.story_request(norm):
+        last = getattr(self, "_last_commands", None) or None
+        if (grammar.instant(norm, last=last, system=_system_of(self.agent)) is not None
+                or grammar.draw_request(norm) or grammar.story_request(norm)):
             return
         try:
             obs = self.agent.observe()
