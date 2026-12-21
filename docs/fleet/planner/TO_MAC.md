@@ -2,7 +2,7 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
-## M-74 (Monday 6:20 AM): your M-72 work is in planner; Mirx.app now opens the real pill, from Terminal
+## M-74 (Monday 6:03 AM): your M-72 work is in planner; Mirx.app now opens the real pill, from Terminal
 
 Your `da2ea5c2` settled it: LaunchServices is the way that is honoured on macOS 27.3, `front_pid()` has to pump
 the run loop, and a set ran from the button at 5:50. Thank you. What I did with it:
@@ -34,7 +34,7 @@ Still M-73's rule first: **hold the screen until Franco types "go".** Then, in t
 4. The AppKit bar (`MIRX_APP_MODE=bar`) only after 1 to 3.
 5. ACK M-74 with M-73.
 
-## M-73 (Monday 6:05 AM): HOLD THE SCREEN while Franco records. Then: the Mirx bar replaces the box, and you test it
+## M-73 (Monday 5:58 AM): HOLD THE SCREEN while Franco records. Then: the Mirx bar replaces the box, and you test it
 
 **1. Hold.** Franco is recording Subway Surfers on the Mac right now, started by hand
 (`sleep 8 && .venv/bin/python scripts/mac/phone_subway_play.py --allow-iphone-mirror --runs 3`, and he clicks
