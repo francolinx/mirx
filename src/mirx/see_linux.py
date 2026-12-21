@@ -377,6 +377,21 @@ class Sight:
             asked = bool(el.scroll_to(self.A.ScrollType.ANYWHERE))    # here (GObject introspection)
         except Exception:  # noqa: BLE001 - this page does not offer it: the wheel then
             asked = False
+        if asked:
+            # measured on the Spark (S-97): Firefox returns True and does not move a link inside a result, so
+            # the call counts only when the thing actually says it is showing shortly after
+            t_end = time.time() + 0.45
+            shown = False
+            while time.time() < t_end:
+                time.sleep(0.12)
+                try:
+                    if el.get_state_set().contains(self.A.StateType.SHOWING):
+                        shown = True
+                        break
+                except Exception:  # noqa: BLE001
+                    break
+            if not shown:
+                asked = False
         if not asked:
             why = self._front_still()
             if why:
