@@ -425,3 +425,17 @@ def test_a_goal_says_where_it_is_after_a_minute_and_answers_what_are_you_doing()
     res = G.run("x", T.Shop(), model, clock=clk, sleep=lambda s: None, on_slow=said.append, max_seconds=999)
     assert said and said[0].startswith("This is taking a while") and "tell me what to change" in said[0]
     assert res["check_ins"] == len(said) <= 3 and any(x["code"] == "over_a_minute" for x in res["trouble"])
+
+
+def test_the_model_is_warmed_with_the_goal_rules_at_start(bar, monkeypatch):
+    """21 Dec: the first step of every goal took 2.5 to 5 s (no open connection, nothing cached), the rest about 1 s."""
+    from mirx import go_task
+    seen = []
+    monkeypatch.setenv("FIREWORKS_API_KEY", "test-key-not-real")
+    bar.warm_model(caller=lambda router, task_id=None, deadline_s=12.0: (lambda messages: seen.append(messages) or '{"do":"wait","seconds":0.1}'))
+    assert seen and seen[0][0]["content"] == go_task.SYSTEM
+    row = [r for r in _log(bar) if r["kind"] == "warm_up"][-1]
+    assert "error" not in row
+    monkeypatch.setenv("MIRX_WARM_UP", "0")
+    bar.warm_model(caller=lambda *a, **k: (lambda m: seen.append(m)))
+    assert len(seen) == 1

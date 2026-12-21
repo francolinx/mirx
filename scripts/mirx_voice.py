@@ -169,6 +169,23 @@ class VoiceBar:
             self.log(kind="mute", on=bool(ev.get("on")))
             self.idle_state()
 
+    def warm_model(self, caller=None) -> None:
+        """One small step call at start, with the goal loop's own rules as its first part: the connection is open
+        and the rules are in the model's cache before the first request (21 Dec: the first step of a goal took
+        2.5 to 5 s and every later one about 1 s). MIRX_WARM_UP=0 leaves it out."""
+        if os.environ.get("MIRX_WARM_UP", "1") == "0" or not os.environ.get("FIREWORKS_API_KEY"):
+            return
+        t0 = time.perf_counter()
+        try:
+            from mirx import go_task
+            ask = (caller or go_task.model_caller)(self.router, task_id="warm-up", deadline_s=8.0)
+            ask([{"role": "system", "content": go_task.SYSTEM},
+                 {"role": "user", "content": "Nothing to do yet: this is only a start-up check. Answer "
+                                             '{"do":"wait","seconds":0.1}'}])
+            self.log(kind="warm_up", ms=int((time.perf_counter() - t0) * 1000))
+        except Exception as exc:  # noqa: BLE001 - a cold first step is slower, nothing more
+            self.log(kind="warm_up", ms=int((time.perf_counter() - t0) * 1000), error=type(exc).__name__)
+
     def _log_the_pill(self) -> None:
         """Every note and state the pill shows is also a line in this session's voice.jsonl (Franco, 21 Dec:
         "I need everything, all the input and the output ... logged"). It stays on this computer."""
@@ -945,6 +962,8 @@ def main() -> int:
             bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2), ears=voice_local._local.get("name"),
                     whisper_took_over=voice_local._parakeet_off.get("why"))
             bar.idle_state()
+        if not (args.say or args.wav or args.hear_only):        # the model is ready before the first words
+            threading.Thread(target=bar.warm_model, name="mirx-warm-up", daemon=True).start()
         if args.say or args.wav:
             bar.ov.set_muted(False)
             for path in args.wav:                       # pieces of speech, one after the other: they are joined
