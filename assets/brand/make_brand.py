@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
@@ -25,7 +26,12 @@ import make_logo3 as M  # noqa: E402
 INK, PAPER, NIGHT = "#121a36", "#f1f5f9", "#0d1017"
 FRAME_FLAT, GLASS_FLAT, LIGHT_FLAT = "#b3bdcc", "#d6e1f8", "#f3f7fe"
 EXTRA = ('<linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2338"/><stop offset="1" stop-color="#080b13"/></linearGradient>'
-         '<linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e9f2"/></linearGradient>')
+         '<linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e9f2"/></linearGradient>'
+         '<linearGradient id="tipday" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3bdcc"/><stop offset="1" stop-color="#8391a8"/></linearGradient>'
+         '<linearGradient id="tipnight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9c8f5"/><stop offset="1" stop-color="#8196dc"/></linearGradient>'
+         '<linearGradient id="tipsteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3aebf"/><stop offset="1" stop-color="#6f7c93"/></linearGradient>')
+NAME = "MirX"          # the wordmark: the X stands as tall as the M (in running text the name is still written Mirx)
+TIPS = {INK: "url(#tipday)", PAPER: "url(#tipnight)"}
 FONT = os.environ.get("MIRX_BRAND_FONT") or (glob.glob("/usr/share/fonts/**/Inter-SemiBold.otf", recursive=True) + [""])[0]
 
 
@@ -93,44 +99,57 @@ def tile(dark=True, bleed=False, size=0.74, small=False):
     return back + placed(mark(small), (1024 - s) / 2, (1024 - s) / 2, s)
 
 
-def word(text, size, x, baseline, colour, tracking=-0.012):
-    """The name as outlines (no font needed to show it). Returns the path, its width and the capital height."""
+def word(text, size, x, baseline, colour, tracking=-0.012, tips=None):
+    """The name as outlines (no font needed to show it). Returns the drawing, its width and the capital height.
+    tips: a paint for the four ends of the last letter, the X, which answer the four notches of the mirror."""
     font = TTFont(FONT)
     glyphs, cmap, upm = font.getGlyphSet(), font.getBestCmap(), font["head"].unitsPerEm
-    k, pen_x, ds = size / upm, x, []
-    for ch in text:
+    k, pen_x, ds, last = size / upm, x, [], None
+    for i, ch in enumerate(text):
         name = cmap[ord(ch)]
         pen = SVGPathPen(glyphs)
         glyphs[name].draw(TransformPen(pen, (k, 0, 0, -k, pen_x, baseline)))
         ds.append(pen.getCommands())
+        if tips and i == len(text) - 1:
+            box = BoundsPen(glyphs)
+            glyphs[name].draw(box)
+            x0, y0, x1, y1 = box.bounds
+            last = (ds[-1], pen_x + k * (x0 + x1) / 2, baseline - k * (y0 + y1) / 2, 0.64 * k * math.hypot((x1 - x0) / 2, (y1 - y0) / 2),
+                    pen_x + k * x0 - 4, baseline - k * y1 - 4, pen_x + k * x1 + 4, baseline - k * y0 + 4)
         pen_x += (glyphs[name].width + tracking * upm) * k
-    return f'<path d="{" ".join(ds)}" fill="{colour}"/>', pen_x - x - tracking * upm * k, font["OS/2"].sCapHeight * k
+    out = f'<path d="{" ".join(ds)}" fill="{colour}"/>'
+    if last:
+        d, cx, cy, r, bx0, by0, bx1, by1 = last
+        out += (f'<clipPath id="xt"><path clip-rule="evenodd" d="M{bx0:.1f},{by0:.1f} H{bx1:.1f} V{by1:.1f} H{bx0:.1f} Z '
+                f'M{cx - r:.1f},{cy:.1f} a{r:.1f},{r:.1f} 0 1 0 {2 * r:.1f},0 a{r:.1f},{r:.1f} 0 1 0 {-2 * r:.1f},0 Z"/></clipPath>'
+                f'<path d="{d}" fill="{tips}" clip-path="url(#xt)"/>')
+    return out, pen_x - x - tracking * upm * k, font["OS/2"].sCapHeight * k
 
 
-def horizontal(colour):
+def horizontal(colour, tips=None):
     h, pad, gap = 512, 64, 84
     size = 0.60 * h
-    _, w, cap = word("Mirx", size, 0, 0, colour)
+    _, w, cap = word(NAME, size, 0, 0, colour)
     height = h + 2 * pad
-    return doc(placed(mark(), pad, pad, h) + word("Mirx", size, pad + h + gap, height / 2 + cap / 2, colour)[0],
+    return doc(placed(mark(), pad, pad, h) + word(NAME, size, pad + h + gap, height / 2 + cap / 2, colour, tips=tips or TIPS[colour])[0],
                round(pad + h + gap + w + pad + 12), height)
 
 
 def stacked(colour):
     h, pad, gap, size = 640, 64, 58, 230
-    _, w, cap = word("Mirx", size, 0, 0, colour)
+    _, w, cap = word(NAME, size, 0, 0, colour)
     width = max(h, w) + 2 * pad
-    return doc(placed(mark(), (width - h) / 2, pad, h) + word("Mirx", size, (width - w) / 2, pad + h + gap + cap, colour)[0],
+    return doc(placed(mark(), (width - h) / 2, pad, h) + word(NAME, size, (width - w) / 2, pad + h + gap + cap, colour, tips=TIPS[colour])[0],
                round(width), round(pad + h + gap + cap + pad))
 
 
 def card(w, h, mark_h):
     """A dark card with the logo and the name in the middle: link previews and the repository's social picture."""
     size, gap = 0.60 * mark_h, 0.16 * mark_h
-    _, tw, cap = word("Mirx", size, 0, 0, PAPER)
+    _, tw, cap = word(NAME, size, 0, 0, PAPER)
     x0, y0 = (w - (mark_h + gap + tw)) / 2, (h - mark_h) / 2
     return doc(f'<rect width="{w}" height="{h}" fill="url(#night)"/>' + placed(mark(), x0, y0, mark_h)
-               + word("Mirx", size, x0 + mark_h + gap, h / 2 + cap / 2, PAPER)[0], w, h)
+               + word(NAME, size, x0 + mark_h + gap, h / 2 + cap / 2, PAPER, tips=TIPS[PAPER])[0], w, h)
 
 
 # ---------------------------------------------------------------- files

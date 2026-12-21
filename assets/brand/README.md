@@ -42,6 +42,9 @@ No file here is edited by hand: change the drawing, run the script, and every fo
 - Under 32 px use the small cut. The notches and the streaks of light turn to noise there.
 - Do not redraw the face straighter or more even. Its unevenness is the point.
 - Do not stretch, tilt or recolor the mark. On a busy picture, put it on the dark or the light square.
+- The wordmark is written MirX: the X stands as tall as the M, and its four ends are shaded the way the mirror's
+  four notches are (the frame's silver on light backgrounds, the blue of the glass on dark ones). In running text
+  the name is still Mirx.
 - The name is set in Inter SemiBold (SIL Open Font License). In these files the letters are outlines, so no font is
   needed to show them.
 - The files are RGB. A print shop that needs CMYK can convert from the PDFs.
