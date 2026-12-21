@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+  <linearGradient id="rim" x1="0.12" y1="0.08" x2="0.88" y2="0.92">
+    <stop offset="0" stop-color="#7dd3fc"/><stop offset="0.38" stop-color="#3b82f6"/>
+    <stop offset="0.72" stop-color="#6366f1"/><stop offset="1" stop-color="#a78bfa"/>
+  </linearGradient>
+  <linearGradient id="glass" x1="0.18" y1="0.08" x2="0.82" y2="0.96">
+    <stop offset="0" stop-color="#f6f9ff"/><stop offset="0.45" stop-color="#cdd9f4"/>
+    <stop offset="1" stop-color="#8ea2d8"/>
+  </linearGradient>
+  <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#1c2338"/><stop offset="1" stop-color="#080b13"/>
+  </linearGradient>
+  <radialGradient id="depth" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0.93" stop-color="#0f172a" stop-opacity="0"/><stop offset="1" stop-color="#0f172a" stop-opacity="0.30"/>
+  </radialGradient>
+</defs>
+<circle cx="512" cy="512" r="480" fill="#0b1020" fill-opacity="0.55"/>
+<circle cx="512" cy="512" r="473.0" fill="url(#rim)"/>
+<circle cx="512" cy="512" r="404.2" fill="url(#glass)"/>
+<circle cx="512" cy="512" r="404.2" fill="url(#depth)"/>
+<path d="M82.5,603.3 A439.08,439.08 0 0 1 218.2,185.7" fill="none" stroke="#ffffff" stroke-opacity="0.38" stroke-width="34.9" stroke-linecap="round"/>
+<path d="M131.7,292.5 A439.08,439.08 0 0 1 347.5,104.9" fill="none" stroke="#ffffff" stroke-opacity="0.96" stroke-width="34.9" stroke-linecap="round"/>
+<path d="M884.4,744.7 A439.08,439.08 0 0 1 718.1,899.7" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="30.3" stroke-linecap="round"/>
+<rect x="277.0" y="417.0" width="330.0" height="50.0" rx="25.0" fill="#ffffff" fill-opacity="1.0" transform="rotate(-45 442.0 442.0)"/>
+<rect x="484.0" y="554.0" width="160.0" height="32.0" rx="16.0" fill="#ffffff" fill-opacity="0.78" transform="rotate(-45 564.0 570.0)"/>
+</svg>

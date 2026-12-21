@@ -428,6 +428,13 @@ def serve() -> int:
         cv.create_arc(ox - R, my - R, ox + R, my + R, start=0, extent=110, style="arc", outline=ACCENT,
                       width=max(2, S(3)), state="hidden", tags=("orb_arc", "body"))
         cv.create_oval(ox - S(5), my - S(5), ox + S(5), my + S(5), fill=MODES["idle"], outline="", tags=("orb_dot", "body"))
+        # at rest the mark is the logo in small: a round mirror, a light on its rim, one glint
+        cv.create_oval(ox - R, my - R, ox + R, my + R, fill="#d5dff5", outline="#4f86f7", width=max(2, S(2)),
+                       state="hidden", tags=("orb_logo", "body"))
+        cv.create_arc(ox - R, my - R, ox + R, my + R, start=108, extent=58, style="arc", outline="#ffffff",
+                      width=max(2, S(2)), state="hidden", tags=("orb_logo", "body"))
+        cv.create_line(ox - S(3), my + S(2), ox + S(2), my - S(3), fill="#ffffff", width=max(2, S(2)),
+                       capstyle="round", state="hidden", tags=("orb_logo", "body"))
         cv.create_line(ox - S(4), my, ox - S(1), my + S(3), ox + S(4), my - S(3), fill="#ffffff", width=max(2, S(2)),
                        capstyle="round", joinstyle="round", state="hidden", tags=("orb_ok", "body"))
         cv.create_text(x0 + S(46), my, anchor="w", text=fit(text, f_state, pw - S(46) - S(10) - BAREA), fill="#ffffff",
@@ -496,6 +503,8 @@ def serve() -> int:
                 cv.itemconfigure(tag, state="normal", fill=LIGHTS[mode]["abc".index(part)])
         colour = MODES["muted"] if st["muted"] and mode in ("listening", "idle", "muted") else MODES.get(mode, MODES["idle"])
         spin = mode in LIGHTS
+        logo = mode == "idle" and not st["muted"]
+        cv.itemconfigure("orb_logo", state="normal" if logo else "hidden")
         cv.itemconfigure("orb_ring", state="normal" if spin else "hidden")
         cv.itemconfigure("orb_arc", state="normal" if spin else "hidden")
         cv.itemconfigure("orb_ok", state="normal" if mode == "done" else "hidden")
@@ -507,7 +516,7 @@ def serve() -> int:
             beat = 0.5 + 0.5 * math.sin(ph / 5.0)
             rad = S(8) if mode == "done" else (S(4) + S(3) * beat if mode in ("paused", "listening") and not st["muted"] else S(5))
             cv.coords("orb_dot", ox - rad, my - rad, ox + rad, my + rad)
-            cv.itemconfigure("orb_dot", state="normal", fill=colour)
+            cv.itemconfigure("orb_dot", state="hidden" if logo else "normal", fill=colour)
         if st["sub"]:
             if st["sub_n"] < len(st["sub"]):
                 st["sub_n"] = min(len(st["sub"]), st["sub_n"] + max(2, len(st["sub"]) // 9))

@@ -37,3 +37,10 @@ The buttons come from `mirx_app.json` in the top folder when that file is there 
 - The drawing buttons pass `--quick-close`: the Paint window a run opened is ended when the run is over, so Paint's "Do you want to save your work?" never comes on screen. The picture itself is saved in the run's folder under `runs/`.
 
 Off Windows the pill is a first version: it is drawn the same way but the window around it is not see-through yet.
+
+## The logo
+
+A clean round mirror with one glint; the light on its rim is the light that runs round the pill. The vector master is
+`assets/mirx.svg`; `assets/mirx.png` (512 px) and `assets/mirx_app.ico` (16 to 256 px, each size drawn from the vector)
+are made from it with `rsvg-convert`. Two other cuts are in `assets/logo/` (the mirror with an M and its reflection,
+and the mirror on a dark tile); `assets/logo/make_logo.py` writes all three.
