@@ -83,6 +83,30 @@ def key_codes(chord: str) -> tuple[list[int], int] | None:
     return [MODS[p] for p in parts[:-1]], KEYCODE[parts[-1]]
 
 
+def address_from(raw: list[dict]) -> str:
+    """The browser's address bar among the things read, and its text, or "". Firefox on Linux lists it as an
+    editable combo box named after its placeholder ("Search with Google or enter address"), inside the tool bar
+    "Navigation"; the placeholder changes with the language and the search engine, so the tool bar is the
+    fallback. Chrome lists an entry named "Address and search bar" (already picked up by arrange)."""
+    for it in raw:
+        if it.get("type") in (W.T_EDIT, W.T_COMBO) and not it.get("password"):
+            if W.ADDRESS_BAR.match(W.clean(it.get("name"))) and it.get("value"):
+                return W.clean(it.get("value"), 300)
+    for it in raw:
+        if it.get("type") != W.T_COMBO or it.get("password") or not it.get("value"):
+            continue
+        try:
+            par = it.get("el").get_parent() if it.get("el") is not None else None
+            while par is not None and str(par.get_role_name() or "") not in ("tool bar", "frame", "window", "application"):
+                par = par.get_parent()
+            if par is not None and str(par.get_role_name() or "") == "tool bar" \
+                    and str(par.get_name() or "") in ("Navigation", "Address"):
+                return W.clean(it.get("value"), 300)
+        except Exception:                                     # noqa: BLE001 - no parent to ask: keep looking
+            continue
+    return ""
+
+
 def is_human_source(sourceid: int, xtest_ids: set[int]) -> bool:
     """True when a raw input event came from a device that is not Mirx's own XTEST pointer/keyboard."""
     return int(sourceid) > 0 and int(sourceid) not in xtest_ids
@@ -286,6 +310,7 @@ class Sight:
                     "browser": browser, "frame": frame, "view": (frame[0], top if top is not None else frame[1], frame[2], frame[3]),
                     "raw": raw, "page": bool(info["page"]), "loading": bool(browser and not info["page"]), "scroll": None,
                     "scale": 1.0, "cut": info["cut"], **got}
+            look["address"] = got.get("address") or address_from(raw)   # Firefox's address bar is a combo box
             if not look["loading"] or attempt == tries - 1:
                 break
             time.sleep(0.4)
@@ -340,6 +365,7 @@ class Sight:
                     except Exception:  # noqa: BLE001
                         continue
                 stack.extend(reversed(kids))                      # the first child is looked at next
+        self._below_seen = seen
         return out
 
     def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
@@ -366,10 +392,12 @@ class Sight:
             return look
         vl, vt, vr, vb = look["view"]
         reach = max(200.0, (vb - vt) * float(screens))
+        self._below_seen = 0
         try:
             under = self._below_walk(win, vb, reach, time.perf_counter() + 0.7)
         except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
             return look
+        t1 = time.perf_counter()
         got = W.arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
                         first_id=len(look["things"]) + 1)
         base = len(look["raw"])
@@ -381,7 +409,11 @@ class Sight:
             look["things"] = look["things"] + got["things"]
             look["lines"] = look["lines"] + [W.BELOW] + got["lines"]
             look["private"] = look["private"] + got["private"]
-        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        t2 = time.perf_counter()
+        look["below_ms"] = int((t2 - t0) * 1000)
+        look["below_nodes"] = int(getattr(self, "_below_seen", 0))     # how many things the walk looked at
+        look["below_walk_ms"] = int((t1 - t0) * 1000)
+        look["below_arrange_ms"] = int((t2 - t1) * 1000)
         if look["below_ms"] > 500 and page:
             self._slow_page = page
         return look

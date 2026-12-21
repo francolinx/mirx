@@ -242,3 +242,68 @@ def test_on_linux_the_recorder_program_is_used_when_there_is_one(monkeypatch):
     assert V.listed_or_default() == [(0, "usb-mic"), (1, "mirx_test.monitor")]
     monkeypatch.setattr(V, "input_devices", lambda: [])
     assert V.listed_or_default() == [(None, "default")]
+
+
+def test_pipewire_sources_are_listed_without_pactl_and_microphones_come_first():
+    """The Spark has PipeWire but no pactl (S-98): pw-dump lists the same sources."""
+    import json
+    from mirx import voice_local as V
+    dump = json.dumps([
+        {"id": 33, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink",
+                                                                       "node.name": "mirx_test",
+                                                                       "node.description": "mirx_test"}}},
+        {"id": 48, "type": "PipeWire:Interface:Node", "info": {"props": {
+            "media.class": "Audio/Source", "node.name": "alsa_input.usb-Camera.analog-stereo",
+            "node.description": "USB 2.0 Camera Analog Stereo"}}},
+    ])
+    assert V.sources_from_pw(dump) == ["USB 2.0 Camera Analog Stereo", "mirx_test.monitor"]
+    assert V.sources_from_pw("not json") == [] and V.sources_from_pw("") == []
+
+
+def test_pw_record_gets_no_raw_flag_and_takes_a_source_by_name(monkeypatch):
+    """Measured on the Spark: pw-record has no --raw option (s16 to stdout is raw), and --target takes the
+    source's name or description. arecord gets the ALSA device the sound server really offers."""
+    import shutil
+    from mirx import voice_local as V
+    monkeypatch.setattr(shutil, "which", lambda name: {"pw-record": "/usr/bin/pw-record", "arecord": "/usr/bin/arecord"}.get(name))
+    monkeypatch.setattr(V, "_arecord_input_device", lambda arecord: "pipewire")
+    plain = V.recorder_commands()
+    assert all("--raw" not in c for c in plain if c[0].endswith("pw-record"))
+    assert any(c[0].endswith("arecord") and c[-2:] == ["-D", "pipewire"] for c in plain)
+    named = V.recorder_commands("USB 2.0 Camera Analog Stereo")
+    assert named[0][0].endswith("pw-record") and named[0][-3:] == ["--target", "USB 2.0 Camera Analog Stereo", "-"]
+    assert "--raw" not in named[0]
+
+
+def test_a_recorder_that_writes_half_a_block_at_a_time_is_still_read(monkeypatch):
+    """A pipe gives what is ready, often less than asked (measured on the Spark with pw-record, S-98): a short
+    read must not end the reader. The blocks are joined back to the full 30 ms."""
+    from mirx import voice_local as V
+    half = _sys.executable, "-c", (
+        "import sys, time\n"
+        "b = (1000).to_bytes(2, 'little', signed=True) * 240\n"
+        "while True:\n"
+        "    sys.stdout.buffer.write(b); sys.stdout.buffer.flush(); time.sleep(0.005)\n")
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [list(half)])
+    mic = V.MicPipe().start()
+    try:
+        blocks, end = [], time.time() + 3.0
+        while len(blocks) < 6 and time.time() < end:
+            blocks += mic.read(0.3)
+    finally:
+        mic.close()
+    assert len(blocks) >= 6 and all(len(b) == V.BLOCK * 2 for b in blocks)
+
+
+def test_a_sink_monitor_is_found_in_pw_link_and_pw_record_waits_for_the_link(monkeypatch):
+    """A sink's monitor is a port, not a node (S-98): pw-record is started with autoconnect off and its node
+    named, then the monitor port is linked into it."""
+    import shutil
+    from mirx import voice_local as V
+    listing = "alsa_input.usb-Camera:capture_FL\nmirx_test:monitor_FL\nmirx_test:monitor_FR\n"
+    assert V.monitor_port(listing, "mirx_test") == "mirx_test:monitor_FL"
+    assert V.monitor_port(listing, "other") is None
+    monkeypatch.setattr(shutil, "which", lambda name: {"pw-record": "/usr/bin/pw-record"}.get(name))
+    cmd = V.recorder_commands("mirx_test.monitor")[0]
+    assert cmd[0].endswith("pw-record") and "--target" not in cmd
+    assert "node.autoconnect=false" in " ".join(cmd) and f"node.name={V.MON_PW_NAME}" in " ".join(cmd)
