@@ -34,13 +34,31 @@ _NOISE_TEXT = {"", "you", "thank you", "thanks", "thanks for watching", "thank y
                "okay", "ok", "so", "the", "uh", "um", "hmm", "mm", "oh", "i", "yeah"}
 
 _STOP = {"stop", "stop it", "stop stop", "stop drawing", "stop that", "cancel", "cancel that", "abort",
-         "hold on", "wait stop", "stop now", "that's enough", "thats enough", "enough"}
+         "hold on", "wait stop", "stop now", "that's enough", "thats enough", "enough",
+         "wait", "wait wait", "hang on", "pause", "halt", "never mind", "nevermind"}
+_STOP_TAIL = {"it", "now", "that", "please", "drawing", "everything", "there", "stop"}
+_STOP_NOT = {"don't", "dont", "do", "not", "never", "won't", "wont", "can't", "cant", "cannot", "didn't", "didnt",
+             "doesn't", "doesnt", "non", "to", "the", "a", "bus", "full"}
 _MUTE = {"mute", "mute yourself", "mute the mic", "mute the microphone", "mute mic", "stop listening",
          "go on mute", "go mute"}
 _QUIT = {"quit", "quit mirx", "exit", "exit mirx", "close mirx", "goodbye mirx", "shut down mirx"}
 _DRAW = re.compile(r"^(?:(?:i want you to|i'd like you to|i would like you to|go ahead and|now)\s+)?"
                    r"(?:draw|paint|sketch)(?:\s+(?:me|us))?\s+(.{2,200})$")
 _FILLER = re.compile(r"^(?:please|can you|could you|would you|hey mirx|hey|ok|okay|mirx|so|and)[,\s]+|[\s.!?,]+$")
+
+
+def stop_phrase(norm: str) -> bool:
+    """A short stop said to Mirx by name, however the recogniser spelt the name: "mertz stop", "merks, stop it",
+    "stop, mirx", "ok stop now". At most two words before "stop" and none of them a "don't"; after it only
+    "it", "now", "that" and the like, or one word that starts like the name. "stop the timer" is a task."""
+    words = re.findall(r"[a-z']+", str(norm or "").lower())
+    if not words or len(words) > 4 or "stop" not in words:
+        return False
+    i = words.index("stop")
+    lead, tail = words[:i], words[i + 1:]
+    if len(lead) > 2 or any(w in _STOP_NOT for w in lead):
+        return False
+    return all(w in _STOP_TAIL or w[:1] == "m" for w in tail)
 
 
 def command_of(text: str) -> tuple[str, str]:
@@ -51,7 +69,7 @@ def command_of(text: str) -> tuple[str, str]:
         prev, norm = norm, _FILLER.sub("", norm).strip()
     if not norm:
         return "none", ""
-    if norm in _STOP:
+    if norm in _STOP or stop_phrase(norm):
         return "stop", ""
     if norm in _MUTE:
         return "mute", ""

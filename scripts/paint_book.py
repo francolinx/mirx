@@ -478,6 +478,8 @@ def main() -> int:
     ap.add_argument("--keep", type=float, default=1.5, help="seconds a finished page stays on screen")
     ap.add_argument("--quick-close", action="store_true",
                     help="end the Paint this run opened at once, so its save question never comes on screen")
+    ap.add_argument("--no-voice", action="store_true",
+                    help="do not listen for a spoken \"stop\" while drawing (see src/mirx/voice_guard.py)")
     ap.add_argument("--point-ms", type=float, default=1.0)
     ap.add_argument("--frames", action="store_true", help="record every Paint window at 5 frames a second")
     args = ap.parse_args()
@@ -502,6 +504,10 @@ def main() -> int:
         if ov.alive:
             ov.ready.wait(4.0)
     state = (lambda *a: ov.state(*a)) if ov is not None else (lambda *a: None)
+    guard = None
+    if ov is not None and ov.alive and not args.no_voice:      # the microphone as a brake: "stop" ends the drawing
+        from mirx.voice_guard import VoiceGuard
+        guard = VoiceGuard(ov).start()
 
     # 1. the story
     if src is not None:
@@ -651,7 +657,11 @@ def main() -> int:
                     state("Working", f"Page {i + 1} of {n} done: {words}", "working")
                 if ov is not None and ov.stop.is_set():
                     break
-                time.sleep(max(0.0, args.keep))
+                if ov is not None:
+                    if ov.stop.wait(max(0.0, args.keep)):       # the finished page stays; stop ends the wait
+                        break
+                else:
+                    time.sleep(max(0.0, args.keep))
         finally:
             if takeover is not None:
                 takeover.stop()
@@ -672,13 +682,19 @@ def main() -> int:
     (out / ("book_repair.json" if only else "book.json")).write_text(
         json.dumps({"summary": summary, "story": story, "pages": rows}, indent=1, default=str), encoding="utf-8")
     print("SUMMARY " + json.dumps(summary, default=str), flush=True)
+    stopped = ov is not None and ov.stop.is_set()
+    if guard is not None:
+        guard.close()
+        print("VOICE " + json.dumps(guard.report(), default=str), flush=True)
     if ov is not None:
         ok = summary["pages_ok"] == len(rows)
         ov.state("Done" if ok else "Stopped", f"{summary['pages_ok']} of {len(rows)} pages in {total:.0f} s",
                  "done" if ok else "error")
         time.sleep(3.0)
         ov.close()
-    return 0 if summary["pages_ok"] == len(rows) else 1
+    if summary["pages_ok"] == len(rows):
+        return 0
+    return 3 if stopped else 1                       # 3: the person stopped it (button, hotkey or the word)
 
 
 if __name__ == "__main__":

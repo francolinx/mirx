@@ -183,6 +183,10 @@ class TakeoverWatch:
     def clear(self) -> None:
         self._touched = False
 
+    def brake(self) -> None:
+        """The person asked for a stop some other way (the word "stop"): the same effect as a touch."""
+        self._touched = True
+
     def on_flags(self, flags: int, *, mouse: bool = False) -> None:
         """One hook event: a physical (not injected) event sets touched. Only the flag is read."""
         injected = (self._LLMHF_INJECTED if mouse else self._LLKHF_INJECTED) & int(flags)

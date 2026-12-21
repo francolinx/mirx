@@ -14,6 +14,12 @@ or change ("put a dolphin in the water", "make the boat red"); "stop"; "mute" (u
 the hotkey, since a muted microphone cannot hear "unmute"); "quit" (or right-click the strip); or a
 task for the sandbox apps (Notepad, Calculator, Paint).
 
+While Mirx works the microphone stays open, and your voice interrupts the way your hand on the mouse
+does. "Stop" (also "Mirx, stop", "wait", "hold on", "cancel") ends the running picture or task at once.
+A new request said while it works takes over: the running task is stopped and the new one starts, as
+soon as it is clear that the words are a request (a plain "draw ...", or the model says so). Words that
+are not a request (talking about what it is doing, say) stop nothing.
+
 How the words become an action: "stop", "mute", "quit" and a plain "draw ..." are matched by a small
 grammar with no model call. Anything else, and anything said while a picture is on the canvas, is
 decided by one short Nexus `auto` call (new picture, change, task, or not a request). Tasks go to the
@@ -83,6 +89,9 @@ class VoiceBar:
         self.hearing = False
         self.transcribing = 0
         self.waiting: tuple | None = None          # one request said while busy: runs when the task ends
+        self.took_over = False                     # the running task was stopped to make way for `waiting`
+        self.drawing: str | None = None            # what is being drawn right now
+        self.decided: dict[str, dict] = {}         # what the model already said about words that took over
         self.ov = Overlay(on_event=self.on_event)
         if self.ov.alive:
             self.ov.ready.wait(4.0)
@@ -230,6 +239,8 @@ class VoiceBar:
             self.waiting = None
             if self.busy.is_set():
                 self.ov.stop.set()
+                if self.takeover is not None:
+                    self.takeover.brake()          # a task (not a picture) ends through the same door as a touch
                 self.ov.state("Stopping", text, "paused")
             else:
                 self.ov.note("Nothing is running.", None, 1500)
@@ -243,17 +254,50 @@ class VoiceBar:
             self.quit.set()
             return
         if self.busy.is_set():
-            self.waiting = (text, t_end, stt_ms, source, seconds)   # the newest request waits for the task to end
+            self.waiting = (text, t_end, stt_ms, source, seconds)   # the newest words are next
             self.ov.note(f"Next: {text}", None, 3000)
+            threading.Thread(target=self.take_over, args=(text,), name="mirx-take-over", daemon=True).start()
             return
         self.busy.set()
         self.ov.note(f"Heard: {text}", None, 2500)
         threading.Thread(target=self.work, args=(text, t_end, stt_ms, source, seconds), daemon=True).start()
 
+    def take_over(self, text: str) -> bool:
+        """Words said while Mirx works take over, the way a hand on the mouse does - but only once it is
+        clear that they are a request: a plain "draw ..." (no model call), or the model says so. Then the
+        running task is stopped and these words run next. Anything else (talking about what it is doing,
+        words nobody could classify) stops nothing and is looked at when the task ends, as before."""
+        kind, _arg = command_of(text)
+        want = None
+        if kind != "draw":
+            try:
+                got = interpret(self.router, text, self.picture["what"] if self.picture else self.drawing,
+                                task_id=f"voice-{self.count}-next")
+            except Exception:  # noqa: BLE001 - no answer: nothing is interrupted
+                got = {"action": "unknown"}
+            if got.get("action") not in ("draw", "change", "task"):
+                self.log(kind="take_over", text=text, took=False, why=str(got.get("action")))
+                return False
+            want = dict(got, by="auto")
+        with self.lock:
+            if not (self.busy.is_set() and self.waiting and self.waiting[0] == text):
+                return False                       # the task ended meanwhile, or newer words replaced these
+            if want is not None:
+                self.decided[text] = want
+            self.took_over = True
+        self.log(kind="take_over", text=text, took=True, by="auto" if want else "grammar")
+        self.ov.stop.set()
+        if self.takeover is not None:
+            self.takeover.brake()
+        self.ov.state("Stopping", f"Next: {text}"[:70], "paused")
+        return True
+
     def decide(self, text: str, tid: str) -> dict:
         """What the words ask for. A plain "draw ..." with an empty canvas needs no model; everything else
         is one short `auto` call, with the grammar as the fallback when the model gives no answer."""
         kind, arg = command_of(text)
+        if text in self.decided:                   # these words took over a running task: already decided
+            return self.decided.pop(text)
         if kind == "draw" and self.picture is None:
             return {"action": "draw", "what": arg, "by": "grammar"}
         got = interpret(self.router, text, self.picture["what"] if self.picture else None, task_id=tid)
@@ -282,6 +326,7 @@ class VoiceBar:
         row = {"task": tid, "text": text, "stt_ms": stt_ms}
         try:
             self.ov.stop.clear()
+            self.took_over = False
             self.ov.state("Thinking", text, "thinking")
             want = self.decide(text, tid)
             row.update(command=want["action"], decided_by=want.get("by"), argument=want.get("what") or want.get("text"))
@@ -301,12 +346,15 @@ class VoiceBar:
                 self.takeover.clear()
                 change = want["what"] if (want["action"] == "change" and self.picture) else None
                 what = f"{self.picture['what']}; {change}" if change else want["what"]
+                self.drawing = what
                 res = draw_in_paint(self.router, agent, what, self.out / f"draw-{self.count}", overlay=self.ov,
                                     task_id=tid, takeover=self.takeover, t_request=t_end or time.time(),
                                     base_lines=self.picture["lines"] if change else None, change=change,
                                     close_first=self.paint_hwnd)
                 self.paint_hwnd = res.get("hwnd")
-                if res.get("ok") and res.get("plan_lines"):
+                self.drawing = None
+                if res.get("plan_lines") and (res.get("ok") or self.took_over):
+                    # finished, or stopped for the next words: those may be a change to this very picture
                     self.picture = {"what": what, "lines": res["plan_lines"]}
                 elif res.get("hwnd"):
                     self.picture = None                         # a new, unfinished canvas is on screen
@@ -337,6 +385,8 @@ class VoiceBar:
                            first_action_s=round(first - t_end, 2) if first and t_end else None)
                 said = {"done": "Done.", "paused_by_user": "Paused: you took the mouse or keyboard.",
                         "blocked": f"Could not do that: {out.get('blocked') or 'blocked'}"}.get(out.get("state"), "Done.")
+                if out.get("state") == "paused_by_user" and self.ov.stop.is_set():
+                    said = "Stopped."                           # by the word or the button, not by a touch
                 self.ov.note(said[:200], None, 5000)
         except Exception as exc:  # noqa: BLE001 - one line on the strip, then back to listening
             row.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:300])

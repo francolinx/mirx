@@ -47,6 +47,8 @@ def main() -> int:
     ap.add_argument("--keep", type=float, default=6.0, help="seconds the finished picture stays on screen")
     ap.add_argument("--quick-close", action="store_true",
                     help="end the Paint this run opened at once, so its save question never comes on screen")
+    ap.add_argument("--no-voice", action="store_true",
+                    help="do not listen for a spoken \"stop\" while drawing (see src/mirx/voice_guard.py)")
     ap.add_argument("--point-ms", type=float, default=2.0, help="pause after each mouse point of a stroke")
     ap.add_argument("--frames", action="store_true", help="record the Paint window at 5 frames a second")
     args = ap.parse_args()
@@ -95,6 +97,7 @@ def main() -> int:
     from mirx.agents.guards import TakeoverWatch
     from mirx.agents.windows import WindowsAgent
     from mirx.sketch_run import draw_in_paint
+    stopped = False
     for n in range(1, args.runs + 1):
         out = base / f"{slug}-{time.strftime('%H%M%S')}"
         out.mkdir(parents=True, exist_ok=True)
@@ -102,6 +105,10 @@ def main() -> int:
         ov = Overlay(enabled=not args.no_overlay)
         if ov.alive:
             ov.ready.wait(4.0)
+        guard = None
+        if ov.alive and not args.no_voice:             # the microphone as a brake: "stop" ends the drawing
+            from mirx.voice_guard import VoiceGuard
+            guard = VoiceGuard(ov).start()
         if args.plan_file:                             # no model call: say what is really happening
             ov.state("Working", f"{args.what}: from the plan saved earlier", "working")
         else:
@@ -121,14 +128,18 @@ def main() -> int:
             c = res.get("canvas_on_screen")                      # beside the picture, never on it
             ov.note(res.get("summary", ""), (c[0] + c[2] + 16, c[1] + c[3] - 60) if c else None,
                     ms=int(max(2.0, args.keep) * 1000))
-            time.sleep(max(0.0, args.keep))
+            ov.stop.wait(max(0.0, args.keep))          # the picture stays; stop (button or word) ends the wait
         finally:
             if takeover is not None:
                 takeover.stop()
             from mirx.sketch_win import close_paint
             close_paint(agent, res.get("hwnd"))
+            if guard is not None:
+                guard.close()
+                print("VOICE " + json.dumps(guard.report(), default=str), flush=True)
             ov.close()
         if ov.stop.is_set():
+            stopped = True
             break
     good = [r for r in rows if r.get("ok")]
     if len(rows) > 1:
@@ -138,7 +149,9 @@ def main() -> int:
                                        "median_first_stroke_s": med("first_stroke_s"),
                                        "repairs": sum(r["stats"]["repoured"] + r["stats"]["redrawn"] for r in good),
                                        "pauses": sum(r["stats"]["pauses"] for r in good)}), flush=True)
-    return 0 if good else 1
+    if good:
+        return 0
+    return 3 if stopped else 1                       # 3: the person stopped it (button, hotkey or the word)
 
 
 if __name__ == "__main__":

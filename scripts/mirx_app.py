@@ -173,7 +173,7 @@ def main() -> int:
                     log.close()
                 name = running["text"] if running else ""
                 child, log, running = None, None, None
-                home("" if code == 0 else f"{name} did not finish: see runs/app")
+                home("" if code == 0 else ("Stopped" if code == 3 else f"{name} did not finish: see runs/app"))
     finally:
         if child is not None and child.poll() is None:
             child.terminate()
