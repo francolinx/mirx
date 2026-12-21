@@ -95,6 +95,9 @@ def parse(line: str) -> Command:
         return Command(verb, args[0], args[1], raw)
     if verb == "wait":
         if len(args) == 1 and args[0].lower() != "until":
+            import re as _re
+            if not _re.fullmatch(r"\d+(\.\d+)?", args[0]) or not (0 < float(args[0]) <= 600):
+                raise ParseError("wait needs seconds from 0 to 600 (e.g. wait 2), \"until settled\" or \"until text \\\"<text>\\\"\"")
             return Command(verb, args[0], None, raw)
         if len(args) == 2 and args[0].lower() == "until" and args[1].lower() == "settled":
             return Command(verb, "until settled", None, raw)

@@ -64,3 +64,32 @@ def test_voice_partial_revision_does_not_repeat_shared_words():
     out = vk.feed_partial("up up")
     assert [e["word"] for e in out] == ["up"]
     assert len(vk.pressed) == n + 1
+
+
+def test_parse_screen_tolerates_null_and_float_coordinates():
+    from mirx.agents.screenshot import parse_screen
+    out = parse_screen('{"app": "Settings", "controls": [{"label": "Wi-Fi", "x": null, "y": "12.5"}]}')
+    assert out["elements"] == {"#1": "Wi-Fi at (0,12)"}
+
+
+def test_wait_seconds_are_bounded_numbers():
+    from mirx.commands import ParseError, parse
+    assert parse("wait 2").target == "2"
+    for bad in ("wait 1e9", "wait -1", "wait abc", "wait 0", "wait 601"):
+        try:
+            parse(bad)
+        except ParseError:
+            continue
+        raise AssertionError(f"{bad} should be refused")
+
+
+def test_linux_agent_is_allowed_fails_closed_when_exe_unreadable(monkeypatch):
+    from mirx.agents.linux import LinuxAgent
+    a = LinuxAgent.__new__(LinuxAgent)
+    a._dota = None
+    a.owned = {7: "gedit"}
+    a.allowed_apps = {"gedit"}
+    monkeypatch.setattr(LinuxAgent, "_proc_exe", staticmethod(lambda pid: ""))
+    assert a.is_allowed(7) is False
+    monkeypatch.setattr(LinuxAgent, "_proc_exe", staticmethod(lambda pid: "gedit"))
+    assert a.is_allowed(7) is True

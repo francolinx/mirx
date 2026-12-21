@@ -49,7 +49,11 @@ def parse_screen(text: str) -> dict:
     elements = {}
     for i, c in enumerate(data.get("controls") or [], 1):
         if isinstance(c, dict) and c.get("label"):
-            elements[f"#{i}"] = f"{str(c['label'])[:60]} at ({int(c.get('x', 0))},{int(c.get('y', 0))})"
+            try:
+                x, y = int(float(c.get("x") or 0)), int(float(c.get("y") or 0))
+            except (TypeError, ValueError):
+                x, y = 0, 0
+            elements[f"#{i}"] = f"{str(c['label'])[:60]} at ({x},{y})"
     return {"app": str(data.get("app") or "Screen")[:40], "elements": elements,
             "text": str(data.get("text") or "")[:400]}
 

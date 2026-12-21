@@ -538,7 +538,7 @@ class LinuxAgent:
         if window_id not in self.owned or self.owned[window_id] not in self.allowed_apps:
             return False
         exe = self._proc_exe(window_id)
-        return (not exe) or exe == self.owned[window_id]
+        return exe == self.owned[window_id]  # fail closed when the exe cannot be read
 
     def launch(self, app: str) -> int:
         key = app.strip().lower()
