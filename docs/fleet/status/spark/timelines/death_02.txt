@@ -1,4 +1,4 @@
-death 2 of 10 (file death_04_9146476397_755.txt)
+death 4 of 10 (file death_04_9146476397_755.txt)
 death 4 game 9146476397 stat-clock 755 s (combat-log row 772 s, lag +17 s)
 -60s hp 206/340 mana 193 str 5.0 agi 79
 -55s hp 213/260 mana 238 str 1.0 agi 83

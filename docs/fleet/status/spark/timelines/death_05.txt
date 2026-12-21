@@ -1,4 +1,4 @@
-death 5 of 10 (file death_08_9147008536_811.txt)
+death 8 of 10 (file death_08_9147008536_811.txt)
 death 8 game 9147008536 stat-clock 811 s (combat-log row 847 s, lag +36 s)
 -60s hp 225/240 mana 134 str 0.8 agi 90.2
 -55s hp 240/240 mana 204 str 0.8 agi 90.2

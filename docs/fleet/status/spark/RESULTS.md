@@ -34,7 +34,8 @@ live `auto`, served `deepseek-v4p1-flash-1214-ultrafast`; `--no-write` keeps hub
 - **Simulator e2e** (`.venv/bin/python scripts/linux/dota_start.py --sim --ticks 8 --tick 2.0`):
   **DOTA BRIDGE E2E: PASS**.
 - Full offline suite on the merged tree: **483 passed, 166 skipped** (`MIRX_LUA=~/.local/bin/lua5.1
-  .venv/bin/python -m pytest -q tests`, 18:16 EST).
+  .venv/bin/python -m pytest -q tests`, 18:16 EST). `MIRX_LUA` is optional (point it at a Lua 5.1
+  interpreter, e.g. `sudo apt install lua5.1`); the Lua tests skip when it is unset.
 
 ## P7 live replay after P6 changes (2026-12-19 18:01-18:11 EST, spark-23a1, simulator only)
 
