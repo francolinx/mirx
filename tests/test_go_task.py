@@ -228,6 +228,36 @@ def test_what_is_under_the_screen_is_read_once_for_each_step_the_model_is_shown(
     assert shop.deepened == 2 and '9 Link "Footer"' in model.seen[0]          # once per look that was shown, not per poll
 
 
+def test_answering_a_question_with_the_mouse_or_keyboard_is_not_taking_the_task_over():
+    """On the Mac and on Linux the body itself watches for the person's input. Signing in, or clicking the yes
+    button, IS input: the task must go on after it, and still stop when the person takes over later."""
+    class Watched(Shop):
+        def __init__(self):
+            super().__init__(); self.at, self.input = "home", False
+
+        def touched(self):
+            return self.input
+
+        def hands_back(self):
+            self.input = False
+
+    shop = Watched()
+
+    def ask(question):
+        shop.input = True                                    # the person typed their sign-in
+        return "continue"
+    res = G.run("x", shop, script({"do": "ask", "question": "Sign in yourself, then say continue."},
+                                  {"do": "done", "say": "ok"}), ask=ask, **KW)
+    assert res["state"] == "done"
+    shop = Watched()
+
+    def model(messages):
+        shop.input = True                                    # the person grabs the mouse while the model thinks
+        return '{"do": "wait", "seconds": 0.2}'
+    res = G.run("x", shop, model, **KW)
+    assert res["state"] == "stopped" and res["say"].startswith("Paused: you took")
+
+
 def test_the_browsers_own_find_bar_is_not_opened_because_it_cannot_be_read():
     class Keys(Shop):
         def __init__(self):

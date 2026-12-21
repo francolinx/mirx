@@ -261,6 +261,11 @@ class Sight:
     def begin(self) -> None:
         self.own_tab = False
         self.last_at = None
+        self.hands_back()
+
+    def hands_back(self) -> None:
+        """The person had the mouse and keyboard for a moment the task gave them (answering a question, signing
+        in) and the task goes on: what they did meanwhile is not a takeover."""
         try:
             self.b.takeover.clear()
         except Exception:  # noqa: BLE001

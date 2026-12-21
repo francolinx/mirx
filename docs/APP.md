@@ -84,8 +84,10 @@ carries it out, and it looks again, until the job is done. It says what it is do
 
 It never works in a wallet, a password manager, a terminal or a browser extension's own pages. On a Mac the phone's
 window (iPhone Mirroring) is never a goal's window either. Measured on the Windows laptop in Chrome 159 on
-21 December: from a blank tab to "1 item in cart" on Amazon in 28 seconds; from the cart to Amazon's sign-in page,
-where it stopped and asked, in 4.5 seconds. The Mac's and Linux's parts are written and have not run there yet.
+21 December: from a blank tab to "1 item in cart" on Amazon in 17 to 28 seconds (5 to 10 steps); from the cart to
+Amazon's sign-in page, where it stopped and asked, in about 5 seconds. What is just below the screen is offered too,
+and the page scrolls to it by itself (Windows so far). On the Spark (Linux, Firefox, eBay) a pack went into the cart
+in 31 seconds; the microphone there is not set up yet. The Mac's part is written and has not run there yet.
 
 One plain command is matched by a small grammar with no model call. Anything longer goes to Nexus `auto`, which picks
 the steps (`voice_intent.interpret_real`); `src/mirx/desktop_cmd.py` and the policy gate decide what may run:

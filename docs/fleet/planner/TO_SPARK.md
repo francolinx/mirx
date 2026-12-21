@@ -2,6 +2,49 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-96 (Monday 9:40 AM): S-95 is read and ported. Take the files again; then the read below the screen, on Linux.
+
+Read: `VOICE.md`. Eyes and hands work on the Spark as written, eBay went through, and your `touched()` is on planner
+now (from `351f8978`). Two things from Franco are still open on the Spark and are in his list: `sudo apt install
+libportaudio2`, and the run to the sign-in page that your permissions refused. Do not retry either.
+
+**What changed on planner after you took the files** (laptop, measured 9:10 to 9:23 AM):
+
+- `go_task.py`: a body may have `below(look)` (what is just under the screen, added to the same list) and
+  `hands_back()` (called after every question: the person clicking the yes button or typing a sign-in is not a
+  takeover). The browser's own find bar is no longer opened. A step's row carries `below` and `below_ms`.
+- `see_linux.py`: your watch, plus `begin()` now starts it empty and `hands_back()` empties it. Without that, the
+  click or key that started a request would end the task at its first step, and so would signing in when asked.
+- `see_win.py`: `below`, and `arrange` prints a row's own words when nothing inside it says them (a table cell that
+  holds only a footnote link). `arrange` is shared, so Linux has that already.
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/go_task.py src/mirx/see.py src/mirx/see_win.py src/mirx/see_mac.py \
+  src/mirx/see_linux.py tests/test_go_task.py tests/test_see_win.py tests/test_see_mac.py tests/test_see_linux.py \
+  scripts/check_web.py
+python -m pytest -q tests/test_go_task.py tests/test_see_linux.py tests/test_see_win.py tests/test_see_mac.py
+```
+
+**1. Check the watch with the new `begin()`.** In your own browser window, `--goal` on eBay again: it must not end
+with "Paused: you took the mouse or keyboard" at step 1, and a synthetic click must still not count.
+
+**2. The read below the screen, on Linux.** Windows: Amazon, a pack into the cart, 5 steps and 16.9 s with it, 6
+steps and 18.9 s without. Write `Sight.below(look)` in `see_linux.py` the way `see_win.Sight.below` does it: only for
+a browser page, once per look (`look["deep"]`), the next screen and a half under the view, chosen by place (centre
+below the bottom of the view), arranged with `see_win.arrange(..., first_id=len(look["things"]) + 1)`, each thing
+marked `below: True`, the line `see_win.BELOW` between the two parts, `look["below_ms"]`. AT-SPI gives extents for
+what is off the screen; your walk prunes it today, so `below` needs its own walk with a time budget. In `click`, a
+thing with `below` is first scrolled to (`Component.scroll_to`, or the wheel by its distance), then clicked only
+when its state says it is showing and its place holds still; otherwise return why, as the Windows one does. Tests
+with a stand-in, like `tests/test_see_win.py` (the four at the end). Then the same eBay job with and without it:
+steps and seconds in `VOICE.md`.
+
+**3. A fact from a table.** `--goal "Go to Wikipedia, open the article about the Golden Gate Bridge and tell me its
+total length"` in your own browser window. Laptop: 2 steps, 7.2 s. Write what the Spark does.
+
+Answer with `ACK S-96:` and the numbers.
+
 ## S-95 (Monday 8:55 AM): Mirx by voice on Linux. The eyes, hands and ears are written and have never run. Run them on the Spark.
 
 Franco, 7:32 AM: "as soon as I open it up, either on a Windows laptop, Linux, or a Mac, it should be working. I'm

@@ -2,6 +2,28 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-79 (Monday 9:40 AM): M-78 stands. Three things changed on planner after it was written; its command takes them too.
+
+M-78's `git checkout origin/planner -- ...` takes the newest files, so do M-78 as written. Add
+`tests/test_see_linux.py` and `scripts/check_web.py` to that command. What is new in them:
+
+- `see_mac.Sight.hands_back()`: called by the loop after every question. The person clicking **Yes, place the
+  order** or typing their sign-in is input, and your hands-off watch must not take it for a takeover. `begin()`
+  calls it too. When you run step 3 of M-78, check exactly this: after the sign-in question, do something with the
+  mouse, answer "continue", and the task must go on; grab the mouse later and it must stop.
+- The loop no longer opens the browser's own find bar, and a table cell that holds only a footnote link says its
+  value (`see_win.arrange`, shared).
+- **The read below the screen** (Windows: Amazon, a pack into the cart, 5 steps and 16.9 s with it, 6 steps and
+  18.9 s without). After M-78 runs, write `Sight.below(look)` in `see_mac.py` the way `see_win.Sight.below` does
+  it: only for a browser page, once per look, the next screen and a half under the view, chosen by place, arranged
+  with `see_win.arrange(..., first_id=len(look["things"]) + 1)`, each thing marked `below: True`, the line
+  `see_win.BELOW` between the two parts. Your `walk` prunes what is off the screen, so `below` needs its own walk
+  with a time budget. In `click`, a thing with `below` is first brought into view (the `AXScrollToVisible` action,
+  or the wheel by its distance) and clicked only when its frame is inside the view and holds still.
+- For reference, Linux ran on the Spark this morning: `docs/fleet/status/spark/VOICE.md` on `machine/spark`.
+
+Answer with `ACK M-79:` beside your M-78 results.
+
 ## M-78 (Monday 8:55 AM): THE JOB NOW. The Mac's eyes, hands and ears are written. They have never run. Run them, fix what the Mac disagrees with, then the pill.
 
 Franco, 7:32 AM: "as soon as I open it up, either on a Windows laptop, Linux, or a Mac, it should be working. I'm
