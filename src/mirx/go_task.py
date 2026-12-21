@@ -57,7 +57,7 @@ Rules:
 - When the list shows "The person added: ...", follow those words too; added words that are plainly not about this task (talk meant for someone else) are ignored.
 - If the page wants proof of a human (a CAPTCHA, a puzzle, "type the characters you see"), never do it: use ask: "This page wants a human check. Do it yourself, then say continue."
 - If a step changed nothing, do not repeat it: try another way. If the list is empty or says "nothing readable yet", the page is still loading: wait once.
-- As soon as the goal is reached, answer done, and put in "say" what the person should know (what was added or ordered, and the price when it is on the screen)."""
+- As soon as the goal is reached, answer done, and put in "say" what the person should know (what was added or ordered, and the price when it is on the screen). Say only what is true: what you did, and what the screen shows now. If something was already the way the person wanted before you did anything (the item was already in the cart), say that it already was; never say you did a thing you did not do."""
 
 KEYS = {"enter", "tab", "shift+tab", "escape", "backspace", "space", "up", "down", "left", "right", "home", "end",
         "pageup", "pagedown", "f5", "ctrl+a", "ctrl+c", "ctrl+v", "ctrl+z", "ctrl+f", "ctrl+t", "ctrl+w", "ctrl+l",
