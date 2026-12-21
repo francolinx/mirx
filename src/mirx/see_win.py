@@ -67,6 +67,69 @@ def clean(text, limit: int = 90) -> str:
     return t if len(t) <= limit else t[: limit - 1].rstrip() + "…"
 
 
+def pick_option(words: str, have: list[str]) -> str:
+    """The entry of a drop-down list the words mean: the same words, else the only entry that starts with them or
+    holds them, else a near miss. "" when none or several fit."""
+    import difflib
+
+    def n(x):
+        return " ".join(re.sub(r"[^a-z0-9%$.]+", " ", str(x).lower()).split())
+    want = n(words)
+    if not want:
+        return ""
+    same = [h for h in have if n(h) == want]
+    if same:
+        return same[0]
+    for fits in ([h for h in have if n(h).startswith(want)], [h for h in have if re.search(rf"\b{re.escape(want)}\b", n(h))],
+                 [h for h in have if n(h) and re.search(rf"\b{re.escape(n(h))}\b", want)]):
+        if len(fits) == 1:
+            return fits[0]
+        if fits:
+            return ""
+    near = difflib.get_close_matches(want, [n(h) for h in have], n=1, cutoff=0.86)
+    return next((h for h in have if near and n(h) == near[0]), "")
+
+
+_MONTHS = {m: i + 1 for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split())}
+
+
+def date_value(kind: str, text: str) -> str:
+    """Words for a date or a time, in the one form a browser's own date or time box takes: "Dec 31, 2026",
+    "12/31/2026" and "2026-12-31" are 2026-12-31; "2:30 pm" is 14:30. "" when they are neither."""
+    t = " ".join(str(text or "").lower().replace(",", " ").split())
+    date = time_ = ""
+    m = re.search(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", t)
+    if m:
+        date = f"{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}"
+    else:
+        m = re.search(r"\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b", t)
+        if m:
+            date = f"{int(m[3]):04d}-{int(m[1]):02d}-{int(m[2]):02d}"
+        else:
+            m = re.search(r"\b([a-z]{3})[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)? (\d{4})\b", t)
+            d = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)? (?:of )?([a-z]{3})[a-z]*\.? (\d{4})\b", t)
+            if m and m[1] in _MONTHS:
+                date = f"{int(m[3]):04d}-{_MONTHS[m[1]]:02d}-{int(m[2]):02d}"
+            elif d and d[2] in _MONTHS:
+                date = f"{int(d[3]):04d}-{_MONTHS[d[2]]:02d}-{int(d[1]):02d}"
+    m = re.search(r"\b(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(am|pm|a\.m\.|p\.m\.)(?![a-z])", t) or \
+        re.search(r"(?:^|[ t])(\d{1,2}):(\d{2})(?::\d{2})?()(?!\d)", t)
+    if m:
+        h, half = int(m[1]), (m[3] or "")[:1]
+        h = h % 12 + 12 if half == "p" else h % 12 if half == "a" else h
+        if h < 24:
+            time_ = f"{h:02d}:{int(m[2] or 0):02d}"
+    if kind == "date":
+        return date
+    if kind == "time":
+        return time_
+    if kind == "datetime-local":
+        return f"{date}T{time_}" if date and time_ else ""
+    if kind == "month":
+        return date[:7]
+    return ""
+
+
 def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: int = 210, top: int | None = None,
             first_id: int = 1) -> dict:
     """Turn what UI Automation returned into what the model is shown.
@@ -108,7 +171,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                 continue
             seen.append({"role": role, "name": name, "value": clean(it.get("value"), 60) if kind in (T_EDIT, T_COMBO) else "",
                          "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
-                         "state": state_of(role, it.get("checked")), "full": clean(it.get("name"), 600)})
+                         "state": state_of(role, it.get("checked")), "full": clean(it.get("name"), 600),
+                         **({"options": it["options"]} if it.get("options") else {})})
         elif kind == T_TEXT and name:
             seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
                          "focus": False, "full": clean(it.get("name"), 600)})
@@ -211,7 +275,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
         e["id"] = first_id + len(things)
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
-            + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else ""))
+            + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
+            + (f' (choices: {clean(" | ".join(e["options"]), 200)})' if e.get("options") else ""))
         last_names.append(key)
     while lines and lines[-1] in (ITEM, END):
         lines.pop()
