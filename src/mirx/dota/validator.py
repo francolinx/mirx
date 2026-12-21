@@ -136,7 +136,7 @@ def validate_text(text: str, strings: set[str], numbers: set[float]) -> tuple[bo
         before = text[:m.start()].rstrip()
         sentence_start = (not before) or before[-1] in ".!?\n:-*\u2022" or bool(re.search(r"(?:^|\s)\d+[.)]$", before))
         if sentence_start:
-            lw = word.lower().rstrip("'s")
+            lw = word.lower().removesuffix("'s")
             # an ordinary word that starts a sentence is fine; a known hero or item name not in the
             # facts is still rejected wherever it stands
             if lw in known_dota_names() and not _name_allowed(word, strings):
@@ -150,7 +150,9 @@ def validate_text(text: str, strings: set[str], numbers: set[float]) -> tuple[bo
         if not any(abs(secs - n) <= 1 for n in numbers):
             bad.append(m.group(0))
     stripped = re.sub(r"\b\d{1,2}:\d{2}\b", " ", text)
-    for m in re.finditer(r"\b\d+(?:\.\d+)?\b", stripped):
+    # signed numbers: a leading + or - is part of the number, so "-500" needs -500 in the facts and
+    # "+500" needs +500 (a bare 500 does not cover either)
+    for m in re.finditer(r"(?<![\w.])[+-]?\d+(?:\.\d+)?\b", stripped):
         val = float(m.group(0))
         if val in numbers:
             continue

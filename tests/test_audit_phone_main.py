@@ -24,3 +24,13 @@ def test_practice_run_as_main_serves_phone(monkeypatch):
     assert statuses["phone"] == 200
     assert statuses["mail"] == 200
     assert practice.PHONE_HTML.startswith("<!doctype html>")
+
+
+def test_validator_possessive_only_strips_the_suffix():
+    from mirx.dota.validator import validate_text
+    # "Mars" ends in "s": rstrip("'s") turned it into "mar" and let a known hero name through
+    ok, bad = validate_text("Mars was near.", {"you"}, set())
+    assert not ok and bad == ["Mars"]
+    # "Lina's" (unknown hero not in facts) is still rejected at sentence start
+    ok, bad = validate_text("Lina's gank came late.", {"you"}, set())
+    assert not ok and bad
