@@ -54,7 +54,7 @@ Rules:
 - Reading the list: it is in the page's own order. A line "— item —" starts one row of a list (one search result, one message, one file); the title, the price and the buttons that follow it, up to the next such line, belong to that one row. To act on a result, use the button or the link inside that result's own block.
 - Leave alone what the person did not ask about: never remove or change something already in a cart, a list or an account.
 - Choosing: take what the person named. When they did not say which one, take the first good match that is not marked Sponsored; when they need it quickly, prefer the one that arrives soonest. Use ask only when the choice changes what they get in a way they would care about (size, colour, how many) and their words do not settle it.
-- When the list shows "The person added: ...", follow those words too.
+- When the list shows "The person added: ...", follow those words too; added words that are plainly not about this task (talk meant for someone else) are ignored.
 - If the page wants proof of a human (a CAPTCHA, a puzzle, "type the characters you see"), never do it: use ask: "This page wants a human check. Do it yourself, then say continue."
 - If a step changed nothing, do not repeat it: try another way. If the list is empty or says "nothing readable yet", the page is still loading: wait once.
 - As soon as the goal is reached, answer done, and put in "say" what the person should know (what was added or ordered, and the price when it is on the screen)."""
@@ -86,6 +86,26 @@ SEND_HOSTS = ("mail.google.com", "outlook.live.com", "outlook.office.com", "web.
               "instagram.com", "linkedin.com", "reddit.com", "web.telegram.org", "messages.google.com")
 SECRET_TEXT = (r"(?i)pass(word|code|phrase)\s*[:=]", r"\b(sk|fw|pk|rk)[-_][A-Za-z0-9_\-]{16,}\b",
                r"\b(?:\d[ -]?){13,19}\b", r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+
+
+YES = re.compile(r"(?i)\b(yes|yeah|yep|yup|sure|go ahead|do it|go for it|confirm|confirmed|okay|ok|please do)\b")
+NO = re.compile(r"(?i)\b(no|nope|nah|don'?t|do not|stop|cancel|wait|hold on|never ?mind|not now|not yet)\b")
+ACT = {"pay": r"(?i)\b(place (the |my |that |your )?order|order it|order that|buy it|buy that|purchase it|pay for it|"
+              r"check ?out|go ahead|do it|go for it)\b",
+       "send": r"(?i)\b(send it|send that|post it|publish it|go ahead|do it|go for it)\b",
+       "delete": r"(?i)\b(delete it|delete that|remove it|go ahead|do it|go for it)\b"}
+
+
+def is_yes(words: str, kind: str = "pay") -> bool:
+    """Is this spoken answer a yes to "do this step?" A no anywhere in it wins. For a payment a bare "yes" is not
+    enough (a room has other voices, and a video says yes too): the words must name the act, as in "place the
+    order", "buy it" or "go ahead". For sending and deleting, "yes" or the act itself."""
+    w = " ".join(str(words or "").lower().replace(",", " ").split())
+    if not w or NO.search(w):
+        return False
+    if re.search(ACT.get(kind, ACT["send"]), w):
+        return True
+    return kind != "pay" and bool(YES.search(w))
 
 
 def host_of(address: str) -> str:
@@ -253,7 +273,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         max_steps: int = 30, max_seconds: float = 240.0, clock=time.time, sleep=time.sleep, trace=None) -> dict:
     """Carry the goal out. Returns {"state", "say", "steps": [...], "did": [...], "asked": n}.
 
-    state: done | cannot | stuck | stopped | refused | no answer | time
+    state: done | cannot | stuck | stopped | declined (no yes to a step that pays, sends or deletes) | refused
+           | no answer | time
     body: look() and the hands. ask_model(messages) -> text. confirm(question, kind) -> bool (the person's yes).
     ask(question) -> the person's words, or "" when none came. notes() -> words the person added since last asked.
     """
@@ -347,7 +368,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             row["confirmed"] = ok
             if not ok:
                 row["result"] = "the person said no"
-                return end("stopped", f"I did not do it: {why} was not answered with yes."
+                return end("declined", f"I did not do it: {why} was not answered with yes."
                            + (f" Everything before it is done: {'; '.join(did[-3:])}." if did else ""))
         key = said + "|" + see_win.fingerprint(look)
         same = same + 1 if key == last_key else 0

@@ -263,7 +263,10 @@ def test_the_planner_is_told_what_real_desktop_means():
 
 def test_a_particular_thing_in_the_window_in_front_is_its_own_answer():
     got = interpret_real(FakeRouter(['{"action":"here","text":"click Downloads"}']), "click on downloads", None, "File Explorer")
-    assert got == {"action": "here", "text": "click Downloads"}
+    assert got == {"action": "go", "text": "click Downloads"}             # the older name for the same thing
+    got = interpret_real(FakeRouter(['{"action":"go","text":"order a pack of AA batteries on Amazon"}']),
+                         "go on amazon and order a pack of double a batteries", None, "Chrome")
+    assert got == {"action": "go", "text": "order a pack of AA batteries on Amazon"}
 
 
 class _Ctl:

@@ -96,10 +96,10 @@ def test_shopping_goes_the_whole_way_and_stops_once_for_the_persons_yes():
 def test_without_the_persons_yes_the_order_is_not_placed_and_the_cart_stays():
     shop = Shop()
     res = G.run("buy paper towels", shop, script(*BUY), confirm=lambda q, k: False, **KW)
-    assert res["state"] == "stopped" and "click Place your order" not in shop.log and shop.at == "checkout"
+    assert res["state"] == "declined" and "click Place your order" not in shop.log and shop.at == "checkout"
     assert "was not answered with yes" in res["say"] and shop.cart == 1
     shop2 = Shop()                                           # nobody there to ask at all: the same
-    assert G.run("buy paper towels", shop2, script(*BUY), **KW)["state"] == "stopped" and shop2.at == "checkout"
+    assert G.run("buy paper towels", shop2, script(*BUY), **KW)["state"] == "declined" and shop2.at == "checkout"
 
 
 def test_what_is_never_typed_and_where_it_never_goes():
@@ -191,6 +191,16 @@ def test_a_page_the_browser_is_not_showing_ends_the_task_with_that_reason():
             return {**page("Shop", "shop.example"), "loading": True, "hidden": True, "lines": []}
     res = G.run("x", Covered(), script(), **KW)
     assert res["state"] == "cannot" and "covered or the screen is off" in res["say"] and res["steps"] == []
+
+
+def test_the_persons_yes_in_words():
+    for words in ("place the order", "yes, place the order", "Yes place my order.", "go ahead", "buy it", "yeah do it"):
+        assert G.is_yes(words, "pay"), words
+    for words in ("yes", "yeah", "okay", "", "no", "no don't place the order", "wait", "yes... actually no", "what is the total",
+                  "cancel", "hold on, go ahead"):
+        assert not G.is_yes(words, "pay"), words                       # a bare yes does not spend money
+    assert G.is_yes("yes", "send") and G.is_yes("send it", "send") and G.is_yes("yes delete it", "delete")
+    assert not G.is_yes("no", "send") and not G.is_yes("don't send it", "send") and not G.is_yes("hmm", "delete")
 
 
 def test_a_question_to_the_person_and_its_answer():

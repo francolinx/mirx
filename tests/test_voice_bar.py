@@ -194,3 +194,130 @@ def test_every_request_is_in_the_sessions_report_and_closing_finishes_it(bar, mo
     assert len(sent) == 1 and (bar.out / "report.md").is_file()
     assert any(n.startswith("Session: 0 of 1 done, 1 not done") for n in bar.ov.notes)
     assert [r for r in _log(bar) if r.get("kind") == "report"][0]["sent"] is False
+
+
+# ----- a goal that needs the screen: worked on step by step, with the person's yes before paying -----
+
+def _go_bar(bar, monkeypatch, steps, shop=None):
+    """Real desktop on, a stand-in shop for the screen, a scripted model for the steps."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    from mirx import go_task
+    from mirx.agents import guards
+
+    class Watch:
+        def __init__(self): self.t = False
+        def start(self): return self
+        def touched(self): return self.t
+        def clear(self): self.t = False
+        def brake(self): self.t = True
+        def stop(self): pass
+
+    FakeOverlay.chips = lambda self, items: setattr(self, "chip_list", list(items))
+    monkeypatch.setattr(guards, "TakeoverWatch", Watch)
+    monkeypatch.setattr(go_task, "model_caller", lambda router, task_id=None, deadline_s=12.0: T.script(*steps))
+    monkeypatch.setattr(go_task, "_settle", lambda step, body, before, clock, sleep, stop: (body.look(), True))
+    monkeypatch.setattr(bar, "decide", lambda text, tid: {"action": "go", "text": text, "by": "auto"})
+    bar.real_ready, bar.real = True, True
+    bar.sight = shop or T.Shop()
+    bar.ledger_rows = []
+    monkeypatch.setattr(bar.led, "record", lambda **kw: bar.ledger_rows.append(kw))
+    return bar.sight, T
+
+
+def _wait(cond, seconds=5.0):
+    end = time.time() + seconds
+    while not cond() and time.time() < end:
+        time.sleep(0.01)
+    return cond()
+
+
+def test_a_goal_runs_step_by_step_and_asks_before_the_order_is_placed(bar, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    shop, _ = _go_bar(bar, monkeypatch, T.BUY)
+    bar.handle("buy a twelve pack of paper towels on shop.example", t_end=time.time(), source="voice")
+    assert _wait(lambda: bar.pending is not None)                    # it went all the way to the order button and stopped
+    assert shop.at == "checkout" and "click Place your order" not in shop.log
+    assert [c["id"] for c in bar.ov.chip_list] == ["yes", "no"] and "Waiting for you" in bar.ov.states
+    assert any("Order total $21.38" in n and "place the order" in n for n in bar.ov.notes)
+    bar.handle("yes", t_end=time.time(), source="voice")            # a bare yes does not spend money
+    assert _wait(lambda: not bar.busy.is_set())
+    assert shop.at == "checkout" and "click Place your order" not in shop.log
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is False and row["state"] == "declined" and row["command"] == "go"
+    assert "Paper towels" not in json.dumps(row) and row["did"] == "goto, type, click x4"   # no page text in the log
+    asked = [r for r in _log(bar) if r["kind"] == "asked"][-1]
+    assert asked == {"kind": "asked", "what": "pay", "yes": False, "by": "voice", "ts": asked["ts"]}
+    from mirx import session_report
+    got = session_report.classify(row)
+    assert got["outcome"] == "stopped" and got["code"] == "not_confirmed" and "Place your order" not in got["why"]
+
+
+def test_the_order_is_placed_when_the_person_says_so_or_clicks_the_button(bar, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    shop, _ = _go_bar(bar, monkeypatch, T.BUY)
+    bar.handle("buy paper towels", t_end=time.time(), source="voice")
+    assert _wait(lambda: bar.pending is not None)
+    bar.handle("yes, place the order", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set())
+    assert shop.at == "thanks" and shop.log[-1] == "click Place your order"
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is True and row["state"] == "done" and any(n.startswith("Ordered the 12 rolls") for n in bar.ov.notes)
+    assert (bar.out / "go-1.json").is_file() and bar.ov.chip_list == []
+
+    shop2, _ = _go_bar(bar, monkeypatch, T.BUY, shop=T.Shop())      # the same again, answered with the button
+    bar.handle("buy paper towels", t_end=time.time(), source="voice")
+    assert _wait(lambda: bar.pending is not None)
+    bar.on_event({"event": "chip", "id": "yes"})
+    assert _wait(lambda: not bar.busy.is_set()) and shop2.at == "thanks"
+    shop3, _ = _go_bar(bar, monkeypatch, T.BUY, shop=T.Shop())
+    bar.handle("buy paper towels", t_end=time.time(), source="voice")
+    assert _wait(lambda: bar.pending is not None)
+    bar.on_event({"event": "chip", "id": "no"})
+    assert _wait(lambda: not bar.busy.is_set()) and shop3.at == "checkout"
+
+
+def test_words_said_while_it_works_go_into_the_goal_and_a_question_takes_the_next_words(bar, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    steps = [{"do": "goto", "url": "shop.example"}, {"do": "ask", "question": "Sign in yourself, then say continue."},
+             {"do": "wait", "seconds": 0.2}, {"do": "done", "say": "Signed in and ready."}]
+    shop, _ = _go_bar(bar, monkeypatch, steps)
+    bar.handle("check out on shop.example", t_end=time.time(), source="voice")
+    assert _wait(lambda: bar.pending is not None and bar.pending["kind"] == "words")
+    assert any("Sign in yourself" in n for n in bar.ov.notes)
+    bar.takeover.t = True                                            # the person types their own password meanwhile
+    bar.handle("continue", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set())
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is True and bar.waiting is None                 # the answer did not start a task of its own
+
+
+def test_a_hand_on_the_mouse_or_the_word_stop_ends_a_goal(bar, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    steps = [{"do": "goto", "url": "shop.example"}, {"do": "ask", "question": "One pack or two?"}, {"do": "done", "say": "x"}]
+    shop, _ = _go_bar(bar, monkeypatch, steps)
+    bar.handle("buy towels", t_end=time.time(), source="voice")
+    assert _wait(lambda: bar.pending is not None)
+    bar.handle("stop", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set())
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is False and row["state"] in ("no answer", "stopped")
+
+
+def test_without_the_typed_word_a_goal_does_not_start(bar, monkeypatch):
+    ran, asked = _real_bar(bar, monkeypatch, typed=False)
+    monkeypatch.setattr(bar, "decide", lambda text, tid: {"action": "go", "text": text, "by": "auto"})
+    bar.sight = object()                                             # would fail loudly if it were used
+    _say(bar, "order paper towels on amazon")
+    assert asked == [1] and bar.real is False
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is False and row["state"] == "refused: real desktop is off"
