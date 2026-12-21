@@ -179,7 +179,9 @@ def barrier_kind(im, lane, top, bottom, W=425.0):
 # instead of the fatal LEFT (lane 1), and no side key at all at the ramps of fc05511982 and
 # d342e36367, where the loop's side keys ended both runs.
 
-ROW_EARLY = 400      # act once the base of the blocker in his lane is past this row (about 0.9 s out)
+ROW_EARLY = 360      # M-65 (Franco 8:57 PM: "move as soon as possible, not wait"): act once the base of the
+                     # blocker in his lane is past this row (about 1.4 s out; it was 400 = 0.9 s). Below row
+                     # 405 a side lane only qualifies when it is clear to the top of the scan.
 SIDE_CLEAR_TO = 390  # the side lane must be clear up to this row (about 1 s of track) ...
 SIDE_GAIN = 80       # ... and its first blocker at least this many px farther than his own
 
@@ -231,7 +233,7 @@ def own_block(im, lane, from_y, W=425.0, tol=6, persist=60):
 
 RAMP_LATEST = 520    # the base of a ramp in the side lane must still be above this row (about 0.3 s
                      # ahead): later than that he would run into the ramp's side
-RAMP_HEAD = 30       # a ramp may be taken this many rows before ROW_EARLY: its window is short
+RAMP_HEAD = 0        # (was 30 with ROW_EARLY 400) a ramp may be taken this many rows before ROW_EARLY
                      # (own blocker past row 400 AND ramp base above row 520 lasted 0.1 to 0.2 s)
 
 

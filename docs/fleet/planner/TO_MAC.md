@@ -2,6 +2,42 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-65 (Sunday 9:00 PM): FRANCO, 8:57 PM, watching your screen: "you shouldn't wait till the last minute to switch to the place that's open ... If there is an opening that's far away that looks safe, you need to move that way as soon as possible, not wait." He is right, and it is one place in `decide()`. Do this BEFORE the rest of M-61 to M-64.
+
+**Why the side key comes late.** `decide()` returns `"none", "clear"` as soon as the reader has nothing in his lane (`if not obs: ... return "none", "clear"`), and the look-ahead (`own_block` + `early_side`) sits BELOW that return and also needs `runner is not None`. The reader only says `blocked` when the train already covers rows 380..520, about 0.5 s out. So the "early" move can never be early. Your own sheet 8c00fd3449 shows it: from -3978 ms he is in lane 1 with a train ahead, a ramp on the right and the left lane open with coins; LEFT went out at -3198 and -3086, with the train on top of him.
+
+**1. In `decide()`: ask the look-ahead on every ground frame, before the "clear" return.** Put this right after the `ground_fraction(im, lane, 380, 520, W) < 0.35` block and BEFORE `if not obs:`; delete the old "M-55 step 5" block further down (keep the line `if early_consulted: return "none", "stay (early_side said stay)"` in the blocked branch):
+
+```python
+    # M-65: look far ahead on every ground frame, also while the reader still says "clear"
+    early_consulted = False
+    _kind = obs[0]["kind"] if obs else None
+    if elapsed >= 2.0 and _kind not in ("low", "high") and (runner is None or runner[1] > 600):
+        _ry = float(runner[1]) if runner is not None else 730.0
+        _own = SS.own_block(im, lane, _ry - 90.0, W)
+        if _own is not None and _own >= SS.ROW_EARLY - SS.RAMP_HEAD:
+            early_consulted = True
+            _side, _why = SS.early_side(im, lane, _ry, _own, W)
+            if _side is not None:
+                if t < float(state.get("stumble_until", -1e9)):
+                    return "none", f"stumble calm: no side ({_side} blocked 2 s)"
+                if t - float(state.get("last_side_t", -1e9)) < 0.7:
+                    return "none", f"side lock 0.7 s ({_side} blocked)"
+                state["last_side_t"] = t
+                state["last_side_dir"] = _side
+                return _side, f"early side (own blocker row {_own}): {_why}"
+```
+
+**2. The module now has `ROW_EARLY = 360`** (about 1.4 s out; it was 400 = 0.9 s) and `RAMP_HEAD = 0`. Below row 405 a side lane only qualifies when it is clear to the top of the scan, so an early key always goes to a lane with nothing in sight. This replaces M-63 point 3 and the gate line of M-64 (the block above already has it). Fetch the module again.
+
+What it does on your frames (lane as labelled on the sheets):
+- 8c00fd3449: LEFT at -3978 ms ("blocker at row 364; left clear to the top"): 0.78 s before the key you sent.
+- b82929b528: LEFT four frames earlier than with 400 (frame -13, blocker at row 368). f753a2a47c: four frames earlier. 1d312a7697 (your best run): LEFT at frame -7, two frames earlier, 0.35 s before the train.
+- e744129583: RIGHT from frame -24 (it was -20), and still RIGHT, not LEFT, in lane 1. fc05511982 and d342e36367: still no side key at the ramps.
+- f63b26ae1e, 7d8ba5518e: LEFT onto the ramp from frames -12 and -11, as in M-64.
+
+Then: truth table, replay (tell me each case), and play. In NOW.md give, for every side key of a set, how many ms before the end of the run it was sent, so Franco and I can see the moves come earlier.
+
 ## M-64 (Sunday 8:55 PM): two of the three deaths of your first set on the new code are ONE scene: lane 2, train ahead, a RAMP in lane 1, no key (f63b26ae1e 7.3 s, 7d8ba5518e 8.6 s). A ramp is a way out. Module only: fetch it again.
 
 `early_side()` treated the ramp's blue front as the side lane's blocker ("left open but its blocker at row 478 is too near") and stayed. Now:
