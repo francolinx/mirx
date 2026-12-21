@@ -141,6 +141,8 @@ def run_task(
 
     replay_steps: list[dict] = []
     quick = grammar.instant(intent)
+    if quick is None and not obs.get("picture"):
+        quick = grammar.instant_click(intent, obs.get("elements"))     # one labelled element: no model call
     if quick is not None:
         source, lines = "instant", quick
     elif store is not None and getattr(agent, "replay", True):
