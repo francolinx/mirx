@@ -160,6 +160,94 @@ def barrier_kind(im, lane, top, bottom, W=425.0):
     return ("low" if ratio > 0 else "high"), ratio, s
 
 
+# ---------------------------------------------------------------------------------------------
+# M-57: the early side move (Franco: "move early into a lane that has a long free way ahead").
+# Tested by the planner over every frame of three death sheets (e744129583, fc05511982,
+# d342e36367): it sends RIGHT 0.36 s earlier than the loop did in e744129583 (lane 0), RIGHT
+# instead of the fatal LEFT (lane 1), and no side key at all at the ramps of fc05511982 and
+# d342e36367, where the loop's side keys ended both runs.
+
+ROW_EARLY = 400      # act once the base of the blocker in his lane is past this row (about 0.9 s out)
+SIDE_CLEAR_TO = 390  # the side lane must be clear up to this row (about 1 s of track) ...
+SIDE_GAIN = 80       # ... and its first blocker at least this many px farther than his own
+
+
+def _coinish(r, g, b):
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return 20.0 <= h * 360.0 <= 58.0 and s >= 0.45 and v >= 0.65
+
+
+def own_block(im, lane, from_y, W=425.0, tol=6, persist=60):
+    """First solid blocker in HIS lane going up from from_y (use ry - 90: above his cap).
+    A blocker is `tol` sampled rows (4 px apart) in a row under 30% ground (your is_ground; coins
+    count as ground) AND at least 70% of the next `persist` px above also blocked: a train or a
+    ramp persists, a coin, a shadow line or a sleeper does not. A red-and-white barrier does not
+    count either (its white panel reads as ground): barriers stay with lane_obstacle().
+    Returns the base row, or None when his lane is clear."""
+    px = im.load()
+
+    def low_row(y):
+        x0, x1 = SR.lane_bounds(lane, y, W)
+        n = g = 0
+        for x in range(x0, x1, 2):
+            p = px[x, y]
+            n += 1
+            if SR.is_ground(*p) or _coinish(*p):
+                g += 1
+        return bool(n) and g / n < 0.30
+
+    y = int(min(from_y, im.size[1] - 1))
+    low = 0
+    first = None
+    while y > SR.SCAN_Y0:
+        if low_row(y):
+            if low == 0:
+                first = y
+            low += 1
+            if low >= tol:
+                ys = list(range(first - 4 * tol, max(SR.SCAN_Y0, first - 4 * tol - persist), -4))
+                if not ys or sum(low_row(v) for v in ys) >= 0.7 * len(ys):
+                    return first
+                low = 0
+                first = None
+        else:
+            low = 0
+            first = None
+        y -= 4
+    return None
+
+
+def early_side(im, lane, ry, own_row, W=425.0):
+    """('left' | 'right' | None, why). Call it every frame he is on the ground, after the first 2 s,
+    when lane_obstacle() does not say the nearest thing in his lane is a barrier. own_row is
+    own_block(im, lane, ry - 90). Your M-49 locks (stumble calm, 0.7 s side lock) still apply to
+    what it returns. It never returns a side whose lane is not open by side_state()."""
+    if own_row is None:
+        return None, "own lane clear"
+    if own_row < ROW_EARLY:
+        return None, f"blocker still far (row {own_row})"
+    cands = []
+    notes = []
+    for side, name in ((-1, "left"), (1, "right")):
+        if not (0 <= lane + side <= 2):
+            notes.append(name + " edge")
+            continue
+        st = side_state(im, lane, side, ry, W)
+        br = st["block_row"]
+        if not st["open"]:
+            notes.append(name + " blocked")
+            continue
+        if br is not None and br > min(own_row - SIDE_GAIN, SIDE_CLEAR_TO):
+            notes.append(f"{name} open but its blocker at row {br} is too near")
+            continue
+        cands.append((SR.SCAN_Y0 if br is None else br, 0 if lane + side == 1 else 1, name))
+    if not cands:
+        return None, "stay: " + ", ".join(notes)
+    cands.sort()
+    far = "the top" if cands[0][0] == SR.SCAN_Y0 else f"row {cands[0][0]}"
+    return cands[0][2], f"blocker at row {own_row}; {cands[0][2]} clear to {far}"
+
+
 TRUTH = [
     # (run id, ms before the end, lane he is in, left lane, right lane); None = not judged
     ("07b67133a1", -1982, 1, "blocked", "blocked"),   # trains fill both side lanes (reader: 73% / 85% ground, open)
