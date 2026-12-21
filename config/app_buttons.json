@@ -1,0 +1,13 @@
+{
+  "title": "Mirx",
+  "hint": "Click a button",
+  "buttons": {
+    "windows": [
+      {"id": "monkey", "text": "Draw a monkey", "run": ["python", "scripts/sketch_paint.py", "a monkey", "--quick-close"]},
+      {"id": "book", "text": "Draw a picture book", "run": ["python", "scripts/paint_book.py", "--pages", "3", "--quick-close"]},
+      {"id": "voice", "text": "Voice control", "run": ["python", "scripts/mirx_voice.py"]}
+    ],
+    "linux": [],
+    "mac": []
+  }
+}

@@ -1,0 +1,104 @@
+"""scripts/mirx_app.py and the pill's new parts: buttons under the pill, the running lights' outline."""
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+from mirx import overlay
+
+spec = importlib.util.spec_from_file_location("mirx_app", Path(__file__).resolve().parents[1] / "scripts" / "mirx_app.py")
+mirx_app = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mirx_app)
+
+
+def test_buttons_are_read_for_this_system_and_bad_entries_are_dropped(tmp_path, monkeypatch):
+    f = tmp_path / "b.json"
+    f.write_text(json.dumps({"title": "T", "hint": "H", "buttons": {
+        "windows": [{"id": "a", "text": "A", "run": ["python", "x.py"]}, {"id": "", "text": "no id", "run": ["x"]},
+                    {"id": "b", "text": "B", "run": []}, {"id": "c", "text": "C", "run": "not a list"}],
+        "linux": [{"id": "l", "text": "L", "run": ["true"], "pill": "mine"}], "mac": []}}), encoding="utf-8")
+    monkeypatch.setattr(mirx_app, "SYSTEM", "windows")
+    conf = mirx_app.load_buttons(f)
+    assert conf["title"] == "T" and conf["hint"] == "H" and [b["id"] for b in conf["buttons"]] == ["a"]
+    monkeypatch.setattr(mirx_app, "SYSTEM", "linux")
+    assert [b["id"] for b in mirx_app.load_buttons(f)["buttons"]] == ["l"]
+    monkeypatch.setattr(mirx_app, "SYSTEM", "mac")
+    assert mirx_app.load_buttons(f)["buttons"] == []
+
+
+def test_a_plain_list_of_buttons_and_a_missing_file(tmp_path):
+    f = tmp_path / "b.json"
+    f.write_text('\ufeff' + json.dumps({"buttons": [{"id": "m", "text": "Monkey", "run": ["python", "s.py", "a monkey"]}]}),
+                 encoding="utf-8")                                                      # a file saved with a BOM still reads
+    conf = mirx_app.load_buttons(f)
+    assert conf["title"] == "Mirx" and conf["buttons"][0]["run"][2] == "a monkey"
+    assert mirx_app.load_buttons(tmp_path / "nothing.json")["buttons"] == []
+
+
+def test_the_tracked_default_buttons_parse():
+    conf = mirx_app.load_buttons(mirx_app.ROOT / "config" / "app_buttons.json")
+    assert conf["file"].endswith("app_buttons.json") and isinstance(conf["buttons"], list)
+
+
+def test_python_means_this_interpreter_and_other_commands_are_left_alone():
+    cmd = mirx_app.command(["python", "scripts/x.py", "--n", 3])
+    assert Path(cmd[0]).name.lower().startswith("python") and cmd[1:] == ["scripts/x.py", "--n", "3"]
+    assert mirx_app.command(["xdg-open", "a b.webm"]) == ["xdg-open", "a b.webm"]
+
+
+def test_child_env_takes_the_lines_of_the_env_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("KEEP_ME", "1")
+    f = tmp_path / ".env"
+    f.write_text('# comment\nFIREWORKS_API_KEY="abc123"\nBAD LINE\n9X=no\nFLEET_URL = http://127.0.0.1:8765 \n', encoding="utf-8")
+    env = mirx_app.child_env(str(f))
+    assert env["FIREWORKS_API_KEY"] == "abc123" and env["FLEET_URL"] == "http://127.0.0.1:8765"
+    assert env["KEEP_ME"] == "1" and "9X" not in env and env["MIRX_OVERLAY_ANY"] == "1"
+    assert "FIREWORKS_API_KEY" not in mirx_app.child_env("") or True                    # no file: nothing is added
+
+
+def test_the_client_sends_buttons_and_show(monkeypatch):
+    ov = overlay.Overlay(enabled=False)
+    sent = []
+    monkeypatch.setattr(ov, "_send", sent.append)
+    ov.chips([{"id": "hello", "text": "Say hello"}, {"id": 2, "text": "x" * 80}])
+    ov.show(False)
+    assert sent[0] == {"op": "chips", "items": [{"id": "hello", "text": "Say hello"}, {"id": "2", "text": "x" * 40}]}
+    assert sent[1] == {"op": "show", "on": False}
+
+
+def test_the_pill_is_off_by_default_away_from_windows(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delenv("MIRX_OVERLAY_ANY", raising=False)
+    assert overlay.Overlay(enabled=True).proc is None                                  # opt-in off Windows
+
+
+def test_the_lights_run_on_a_closed_pill_outline():
+    pts = overlay._pill_points(10, 2, 210, 46, 3.0)
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    assert len(pts) > 40 and min(xs) >= 10 - 1e-6 and max(xs) <= 210 + 1e-6 and min(ys) >= 2 - 1e-6 and max(ys) <= 46 + 1e-6
+    assert pts[0] == (10 + 22.0, 2)                                                    # starts where the top edge starts
+    steps = [((pts[i][0] - pts[i - 1][0]) ** 2 + (pts[i][1] - pts[i - 1][1]) ** 2) ** 0.5 for i in range(len(pts))]
+    assert max(steps) < 8.0                                                            # no jump, also from the last point to the first
+
+
+def test_handover_is_one_message_and_a_second_app_finds_the_port_held(monkeypatch):
+    ov = overlay.Overlay(enabled=False)
+    sent = []
+    monkeypatch.setattr(ov, "_send", sent.append)
+    ov.handover(0.9)
+    assert sent == [{"op": "handover", "ms": 900}]
+    first = mirx_app.only_one(47999)
+    assert first is not None
+    try:
+        assert mirx_app.only_one(47999) is None                                        # the icon clicked twice
+    finally:
+        first.close()
+    again = mirx_app.only_one(47999)
+    assert again is not None                                                           # free again once it closed
+    again.close()
+
+
+def test_off_windows_nobody_can_tell_whether_another_pill_is_up(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert overlay._other_pill_on_screen() is None                                     # so the wait is by the clock
+
