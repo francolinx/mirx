@@ -77,7 +77,9 @@ def test_a_step_is_one_json_object_of_a_known_shape():
     assert G.parse_step('{"do":"keys","keys":"alt+f4"}') is None and G.parse_step('{"do":"keys","keys":"delete"}') is None
     assert G.parse_step('{"do":"goto","url":"amazon.com/s?k=x"}')["url"] == "amazon.com/s?k=x"
     assert G.parse_step('{"do":"goto","url":""}') is None and G.parse_step("no json") is None and G.parse_step('{"do":"rm"}') is None
-    assert G.parse_step('{"do":"scroll","dir":"up","amount":99}') == {"do": "scroll", "dir": "up", "amount": 10}
+    assert G.parse_step('{"do":"scroll","dir":"up","amount":99}') == {"do": "scroll", "dir": "up", "amount": 5}
+    assert G.parse_step('{"do":"scroll","dir":"down","amount":0.5}') == {"do": "scroll", "dir": "down", "amount": 0.5}
+    assert G.words_of({"do": "scroll", "dir": "down", "amount": 1}) == "scroll down 1 screen"
 
 
 def test_shopping_goes_the_whole_way_and_stops_once_for_the_persons_yes():

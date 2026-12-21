@@ -31,6 +31,8 @@ T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024
 ROLES = {T_BUTTON: "Button", T_SPLIT: "Button", T_EDIT: "Textbox", T_LINK: "Link", T_CHECK: "CheckBox",
          T_RADIO: "RadioButton", T_COMBO: "ComboBox", T_TAB: "Tab", T_MENUITEM: "MenuItem", T_LISTITEM: "ListItem",
          T_TREEITEM: "TreeItem", T_DATAITEM: "DataItem", T_SLIDER: "Slider", T_SPINNER: "Spinner"}
+ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that are often only a row around other things
+INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
 
 # A field whose label says one of these is the person's own to fill in. It is never offered to the model.
@@ -87,6 +89,22 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
         elif kind == T_TEXT and name:
             seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
                          "focus": False})
+    # A row that holds things of its own (a search result with its links and buttons) is not the thing to click:
+    # what is inside it is. A row with nothing usable inside (a file in a list, an option in a menu) stays.
+    inner = [e for e in seen if e["role"] in INNER]
+
+    def holds_another(e: dict) -> bool:
+        l, t, r, b = e["rect"]
+        area = (r - l) * (b - t)
+        for o in inner:
+            if o is e:
+                continue
+            ol, ot, o_r, ob = o["rect"]
+            if l <= (ol + o_r) / 2 <= r and t <= (ot + ob) / 2 <= b and (o_r - ol) * (ob - ot) < area:
+                return True
+        return False
+
+    seen = [e for e in seen if not (e["role"] in ROWS and holds_another(e))]
     seen.sort(key=lambda e: (e["rect"][1] // 14, e["rect"][0]))
 
     # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
@@ -129,9 +147,34 @@ def describe(look: dict) -> str:
     if look.get("private"):
         out.append("Fields here that only the person may fill in (not offered to you): "
                    + "; ".join(sorted(set(look["private"]))[:6]))
+    where = page_position(look.get("scroll"))
+    if where:
+        out.append(where)
     out.append("On the screen now, top to bottom (a number is a thing you can use; a line with · is text):")
-    out += look.get("lines") or ["(nothing readable)"]
+    out += look.get("lines") or ["(nothing readable yet)"]
     return "\n".join(out)
+
+
+def page_position(scroll: dict | None) -> str:
+    """"This page is about 6 screens long; the screen shows screen 2." from what the page says about its own
+    scrolling ({"at": percent scrolled, "view": percent of the page that fits on the screen}), or "" when unknown."""
+    try:
+        view, at = float(scroll["view"]), float(scroll["at"])
+    except (TypeError, KeyError, ValueError):
+        return ""
+    if not (0 < view < 99.5) or not (0 <= at <= 100):
+        return ""
+    screens = 100.0 / view
+    now = 1 + at / 100.0 * (screens - 1)
+    return (f"This page is about {max(2, round(screens))} screens long; the screen shows screen {max(1, round(now))}"
+            + (" (the top)." if at < 1 else " (the bottom)." if at > 99 else "."))
+
+
+def notches_for(amount: float, view_height: float, scale: float = 1.0, browser: bool = True) -> int:
+    """How many wheel notches move the page by `amount` screenfuls, a little less than a whole screen each so
+    nothing is skipped. One notch moves a web page 100 points; other windows about three lines."""
+    per_notch = (100.0 if browser else 60.0) * max(0.5, float(scale or 1.0))
+    return max(1, min(40, int(max(0.1, float(amount)) * 0.85 * max(200.0, float(view_height)) / per_notch)))
 
 
 class Sight:
@@ -182,7 +225,7 @@ class Sight:
         arr = root.FindAllBuildCache(scope, self.on_screen, self.cache)
         return [self._raw(arr.GetElement(i)) for i in range(arr.Length)]
 
-    def look(self, tries: int = 3) -> dict:
+    def look(self, tries: int = 4) -> dict:
         """One look at the window in front. Never raises: a window that cannot be read gives an empty list."""
         t0 = time.perf_counter()
         w = self.front()
@@ -205,12 +248,20 @@ class Sight:
                 root = self.uia.ElementFromHandleBuildCache(int(w["hwnd"]), self.cache)
                 rc = root.CachedBoundingRectangle
                 frame = (rc.left, rc.top, rc.right, rc.bottom)
+                work = self._work_area(int(w["hwnd"]))            # what is under the taskbar or off the monitor
+                if work:                                          # cannot be clicked, so it is not offered
+                    frame = (max(frame[0], work[0]), max(frame[1], work[1]), min(frame[2], work[2]), min(frame[3], work[3]))
+                doc, scroll = None, None
                 if browser:
                     doc = self._page(root)
+                    if doc is None and attempt < tries - 1:       # a browser turns its page list on at the first
+                        time.sleep(0.4)                           # ask: it is there a moment later
+                        continue
                     raw = self._toolbar(root)
                     if doc is not None:                           # the page itself; the browser's toolbar is left out
                         top = doc.CachedBoundingRectangle.top
                         raw = raw + self._all(doc, 4)
+                        scroll = self._scroll_info(doc)
                     else:                                         # no page found: the whole window, toolbar and all
                         raw = self._all(root, 4)
                 else:
@@ -220,11 +271,13 @@ class Sight:
                 time.sleep(0.25)
                 continue
             got = arrange(raw, frame, top=top)
+            view = (frame[0], max(frame[1], top) if top is not None else frame[1], frame[2], frame[3])
             look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
-                    "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "raw": raw, **got}
+                    "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
+                    "page": doc is not None, "scroll": scroll, "scale": self._scale(int(w["hwnd"])), **got}
             if got["things"] or not browser or attempt == tries - 1:
                 break
-            time.sleep(0.45)                                      # a browser turns its page list on at the first ask
+            time.sleep(0.45)                                      # the page is there, its list is still being made
         look.setdefault("things", []); look.setdefault("lines", []); look.setdefault("private", [])
         look.setdefault("address", ""); look.setdefault("raw", []); look.setdefault("app", "a window")
         look.setdefault("title", ""); look.setdefault("browser", browser); look.setdefault("hwnd", int(w["hwnd"]))
@@ -252,6 +305,64 @@ class Sight:
             if a > area:
                 best, area = el, a
         return best
+
+    def _user32(self):
+        if getattr(self, "_u32", None) is None:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.WinDLL("user32", use_last_error=True)       # a handle of its own: its argument types are ours
+            u.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+            u.MonitorFromWindow.restype = ctypes.c_void_p
+            u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            u.GetMonitorInfoW.restype = wintypes.BOOL
+            try:
+                u.GetDpiForWindow.argtypes = [wintypes.HWND]
+                u.GetDpiForWindow.restype = wintypes.UINT
+            except AttributeError:
+                pass
+            self._u32 = u
+        return self._u32
+
+    def _work_area(self, hwnd: int) -> tuple | None:
+        """The part of the window's monitor that windows can show on (the taskbar is not in it)."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class MONITORINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                            ("dwFlags", wintypes.DWORD)]
+            u = self._user32()
+            mon = u.MonitorFromWindow(hwnd, 2)                      # MONITOR_DEFAULTTONEAREST
+            mi = MONITORINFO()
+            mi.cbSize = ctypes.sizeof(MONITORINFO)
+            if not mon or not u.GetMonitorInfoW(mon, ctypes.byref(mi)):
+                return None
+            wk = mi.rcWork
+            return (wk.left, wk.top, wk.right, wk.bottom) if wk.right > wk.left and wk.bottom > wk.top else None
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _scale(self, hwnd: int) -> float:
+        try:
+            dpi = int(self._user32().GetDpiForWindow(hwnd))
+            return dpi / 96.0 if dpi >= 96 else 1.0
+        except Exception:  # noqa: BLE001
+            return 1.0
+
+    def _scroll_info(self, doc) -> dict | None:
+        """How far down the page is scrolled and how much of it fits on the screen, when the page says."""
+        try:
+            pat = doc.GetCurrentPattern(10004)                      # UIA_ScrollPatternId
+            if not pat:
+                return None
+            from pywinauto.uia_defines import IUIA
+            sp = pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollPattern)
+            if not sp.CurrentVerticallyScrollable:
+                return None
+            return {"at": float(sp.CurrentVerticalScrollPercent), "view": float(sp.CurrentVerticalViewSize)}
+        except Exception:  # noqa: BLE001
+            return None
 
     def _toolbar(self, root) -> list[dict]:
         """The browser's address bar only (its value is the address); the rest of the toolbar is not listed."""
@@ -300,10 +411,12 @@ class Sight:
         if rect is None:
             return "it is not there any more"
         l, t, r, b = rect
-        fl, ft, fr, fb = (self.last or {}).get("frame") or (l, t, r, b)
-        x = int(min(max((l + r) / 2, fl + 2), fr - 2))
-        y = int(min(max((t + b) / 2, ft + 2), fb - 2))
+        fl, ft, fr, fb = (self.last or {}).get("view") or (self.last or {}).get("frame") or (l, t, r, b)
+        x, y = int((l + r) / 2), int((t + b) / 2)
+        if not (fl <= x <= fr and ft <= y <= fb):                 # never a click beside the thing
+            return "it moved off the screen"
         self.click_at(x, y)
+        self.last_at = (x, y)
         return ""
 
     def type_into(self, thing: dict, text: str, enter: bool = False, replace: bool = True) -> str:
@@ -326,10 +439,13 @@ class Sight:
         self.api.press(chord)
         return ""
 
-    def scroll(self, direction: str, amount: int = 3) -> str:
-        frame = (self.last or {}).get("frame")
-        self.api.wheel((1 if direction == "up" else -1) * max(1, min(10, int(amount))),
-                       frame if frame and frame[2] > frame[0] else None)
+    def scroll(self, direction: str, amount: float = 1.0) -> str:
+        """Turn the wheel over the page by `amount` screenfuls."""
+        look = self.last or {}
+        view = look.get("view") or look.get("frame")
+        ok = bool(view and view[2] > view[0] and view[3] > view[1])
+        n = notches_for(amount, (view[3] - view[1]) if ok else 800, look.get("scale") or 1.0, bool(look.get("browser")))
+        self.api.wheel((1 if direction == "up" else -1) * n, view if ok else None)
         return ""
 
     def back(self) -> str:

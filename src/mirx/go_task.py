@@ -36,7 +36,7 @@ Steps:
 {"do":"click","id":N}
 {"do":"type","id":N,"text":"...","enter":true}   types into text box N, replacing what is in it; "enter":true presses Enter after
 {"do":"keys","keys":"enter"}   one of: enter, tab, shift+tab, escape, backspace, space, up, down, left, right, home, end, pageup, pagedown, f5, ctrl+a, ctrl+c, ctrl+v, ctrl+z, ctrl+f, ctrl+t, ctrl+w, ctrl+l, ctrl+tab, alt+left, alt+right
-{"do":"scroll","dir":"down","amount":3}   amount 1 to 10
+{"do":"scroll","dir":"down","amount":1}   amount in screenfuls: 1 shows the next screen, 0.5 half of it
 {"do":"goto","url":"amazon.com"}   goes to that address in the browser (opens the browser when none is in front)
 {"do":"open","app":"<name as in the Start menu or Applications>"}
 {"do":"back"}
@@ -53,7 +53,8 @@ Rules:
 - Buying: when the goal is to buy, go the whole way: search, choose, add to cart, go to checkout, and click the button that places the order. The computer itself stops and asks the person before that click happens, so do not ask about it yourself. Decline every extra nobody asked for (warranty, protection plan, subscription, trial, bundle): choose the "no thanks" answer. Do not change the delivery address or the payment method.
 - Choosing: take what the person named. When they did not say which one, take the first good match that is not marked Sponsored; when they need it quickly, prefer the one that arrives soonest. Use ask only when the choice changes what they get in a way they would care about (size, colour, how many) and their words do not settle it.
 - When the list shows "The person added: ...", follow those words too.
-- If a step changed nothing, do not repeat it: try another way.
+- If the page wants proof of a human (a CAPTCHA, a puzzle, "type the characters you see"), never do it: use ask: "This page wants a human check. Do it yourself, then say continue."
+- If a step changed nothing, do not repeat it: try another way. If the list is empty or says "nothing readable yet", the page is still loading: wait once.
 - As soon as the goal is reached, answer done, and put in "say" what the person should know (what was added or ordered, and the price when it is on the screen)."""
 
 KEYS = {"enter", "tab", "shift+tab", "escape", "backspace", "space", "up", "down", "left", "right", "home", "end",
@@ -111,7 +112,8 @@ def parse_step(text: str) -> dict | None:
             return {"do": "keys", "keys": k} if k in KEYS else None
         if do == "scroll":
             direction = "up" if str(d.get("dir") or "down").lower().startswith("u") else "down"
-            return {"do": "scroll", "dir": direction, "amount": max(1, min(10, int(d.get("amount") or 3)))}
+            amount = round(max(0.25, min(5.0, float(d.get("amount") or 1))), 2)
+            return {"do": "scroll", "dir": direction, "amount": int(amount) if amount == int(amount) else amount}
         if do == "goto":
             url = str(d.get("url") or "").strip()
             return {"do": "goto", "url": url[:500]} if host_of(url) else None
@@ -150,7 +152,7 @@ def words_of(step: dict, look: dict | None = None) -> str:
     if do == "keys":
         return f'press {step["keys"]}'
     if do == "scroll":
-        return f'scroll {step["dir"]} {step["amount"]}'
+        return f'scroll {step["dir"]} {step["amount"]} screen' + ("" if step["amount"] == 1 else "s")
     if do == "goto":
         return f'go to {host_of(step["url"])}'
     if do == "open":
@@ -234,7 +236,7 @@ def gate(step: dict, look: dict, policy=None) -> tuple[str, str, str]:
 
 
 def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=None, on_step=None, policy=None,
-        max_steps: int = 30, max_seconds: float = 240.0, clock=time.time, sleep=time.sleep) -> dict:
+        max_steps: int = 30, max_seconds: float = 240.0, clock=time.time, sleep=time.sleep, trace=None) -> dict:
     """Carry the goal out. Returns {"state", "say", "steps": [...], "did": [...], "asked": n}.
 
     state: done | cannot | stuck | stopped | refused | no answer | time
@@ -246,6 +248,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     notes = notes or (lambda: [])
     stop = stop or (lambda: False)
     on_step = on_step or (lambda row: None)
+    trace = trace or (lambda n, shown, answer: None)         # what the model was shown and what it said (checks only)
     t0 = clock()
     history: list[str] = []
     added: list[str] = []
@@ -279,6 +282,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             history.append(f"(no answer from the model: {type(exc).__name__})")
         step = parse_step(answer)
         model_ms = int((clock() - t_ask) * 1000)
+        trace(n, user, answer)
         if step is None:
             misses += 1
             if misses >= 3:
@@ -331,6 +335,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             look = body.look()
             continue
         did.append(said)
+        if step["do"] in ("click", "type") and getattr(body, "last_at", None):
+            row["at"] = list(body.last_at)
         look, changed = _settle(step, body, before, clock, sleep, stop)
         row["result"] = "the screen changed" if changed else "nothing changed"
         history.append(f"{said}: {'ok, the screen changed' if changed else 'nothing changed on the screen'}")
@@ -439,9 +445,13 @@ def run_checked(goal: str, body, *, max_steps: int = 25, own_hwnd: int = 0, out_
         say(f"  ?? {question}  -> answered NO (a check never pays, sends or deletes)")
         return False
 
+    def trace(n: int, shown: str, answer: str) -> None:
+        with (out / "steps.txt").open("a", encoding="utf-8") as fh:
+            fh.write(f"\n===== step {n} =====\n{shown.split('<<<SCREEN', 1)[-1]}\n----- answer: {str(answer)[:400]}\n")
+
     try:
         res = run(goal, body, model_caller(router, task_id="check"), confirm=confirm, stop=stop, on_step=on_step,
-                  policy=Policy.load(), max_steps=max_steps)
+                  policy=Policy.load(), max_steps=max_steps, trace=trace)
     finally:
         watch.stop()
     res["asked"] = asked

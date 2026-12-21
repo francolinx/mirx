@@ -51,3 +51,27 @@ def test_the_list_has_a_limit_and_the_fingerprint_follows_the_page():
     b = S.fingerprint({"title": "t", "address": "a/2", "things": got["things"]})
     assert a != b and a == S.fingerprint({"title": "t", "address": "a", "things": list(got["things"])})
     assert S.clean("a  b\n c" + "x" * 200, 10) == "a b cxxxx…"
+
+
+def test_a_row_that_only_holds_other_things_is_not_offered_and_a_plain_row_is():
+    raw = [it(S.T_LISTITEM, "Best SellerAA batteries 48 pack$15.99Add to cart", (100, 200, 900, 420)),   # a search result
+           it(S.T_LINK, "AA batteries 48 pack", (260, 210, 700, 240)), it(S.T_TEXT, "$15.99", (260, 250, 330, 270)),
+           it(S.T_BUTTON, "Add to cart", (260, 380, 380, 410)),
+           it(S.T_LISTITEM, "report.docx", (100, 500, 900, 530)),                                           # a file in a list
+           it(S.T_EDIT, "Name", (140, 502, 400, 528), value="report.docx")]
+    got = S.arrange(raw, FRAME)
+    assert [f'{t["role"]} {t["name"]}' for t in got["things"]] == [
+        "Link AA batteries 48 pack", "Button Add to cart", "ListItem report.docx", "Textbox Name"]
+    assert "  · $15.99" in got["lines"]
+
+
+def test_where_on_the_page_and_how_far_one_screen_of_scrolling_is():
+    assert S.page_position({"at": 0.0, "view": 16.0}) == "This page is about 6 screens long; the screen shows screen 1 (the top)."
+    assert S.page_position({"at": 50.0, "view": 20.0}) == "This page is about 5 screens long; the screen shows screen 3."
+    assert S.page_position({"at": 100.0, "view": 25.0}).endswith("screen 4 (the bottom).")
+    assert S.page_position(None) == "" and S.page_position({"at": 0, "view": 100}) == ""
+    text = S.describe({"app": "Chrome", "title": "t", "browser": True, "address": "a", "lines": ['1 Link "x"'],
+                       "scroll": {"at": 0.0, "view": 50.0}})
+    assert "about 2 screens long" in text
+    assert S.notches_for(1, 1000, 1.0) == 8 and S.notches_for(1, 1000, 1.5) == 5      # a little less than a screen
+    assert S.notches_for(0.5, 1000, 1.0) == 4 and S.notches_for(5, 4000, 1.0) == 40 and S.notches_for(0.25, 300, 2.0) == 1

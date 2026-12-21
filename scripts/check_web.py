@@ -40,6 +40,7 @@ def main() -> int:
     ap.add_argument("--browser", default="edge", choices=sorted(BROWSER))
     ap.add_argument("--url", default="https://www.amazon.com")
     ap.add_argument("--look", action="store_true", help="only look: print what is seen and the time it took")
+    ap.add_argument("--probe", type=float, default=0.0, help="look every half second for this many seconds and print what was found")
     ap.add_argument("--goal", default="")
     ap.add_argument("--steps", type=int, default=25)
     ap.add_argument("--idle", type=float, default=20.0, help="needs this many seconds with no key or mouse first")
@@ -71,7 +72,7 @@ def main() -> int:
     proc = subprocess.Popen([exe, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
                              "--disable-features=msEdgeWelcomePage,PrivacySandboxSettings4", "--new-window",
                              "--hide-crash-restore-bubble", "--disable-session-crashed-bubble",
-                             "--window-position=40,40", "--window-size=1500,1000", args.url])
+                             "--start-maximized", args.url])
     out: dict = {"browser": args.browser, "url": args.url, "goal": args.goal}
     try:
         from mirx import desktop_cmd, see_win
@@ -88,9 +89,28 @@ def main() -> int:
         if mine is None:
             print("FAIL: the browser window did not come up"); return 1
         api.bring(mine["hwnd"])
-        time.sleep(4.0)
+        time.sleep(1.0 if args.probe else 4.0)
         sight = see_win.Sight(api)
-        if args.look or not args.goal:
+        if args.probe:
+            t0 = time.time()
+            while time.time() - t0 < args.probe:
+                look = sight.look(tries=1)
+                docs = []
+                try:
+                    root = sight.uia.ElementFromHandleBuildCache(int(mine["hwnd"]), sight.cache)
+                    arr = root.FindAllBuildCache(4, sight.is_document, sight.cache)
+                    for i in range(arr.Length):
+                        el = arr.GetElement(i)
+                        rc = el.CachedBoundingRectangle
+                        docs.append(f"{rc.right - rc.left}x{rc.bottom - rc.top}{' off' if el.GetCachedPropertyValue(see_win.P_OFFSCREEN) else ''}")
+                except Exception as exc:  # noqa: BLE001
+                    docs.append(f"ERROR {type(exc).__name__}: {exc}"[:120])
+                print(f"t={time.time() - t0:5.1f}s look {look['ms']:4d} ms  page={look.get('page')}  things={len(look['things']):3d} "
+                      f"lines={len(look['lines']):3d} raw={len(look['raw']):4d}  frame={look.get('frame')} view={look.get('view')} "
+                      f"scale={look.get('scale')} scroll={look.get('scroll')}  documents={docs}", flush=True)
+                time.sleep(0.5)
+            print(see_win.describe(look)[:3000])
+        elif args.look or not args.goal:
             for n in range(3):
                 look = sight.look()
                 print(f"look {n + 1}: {look['ms']} ms, {len(look['things'])} things, {len(look['lines'])} lines, "
