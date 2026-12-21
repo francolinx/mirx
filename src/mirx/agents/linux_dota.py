@@ -457,6 +457,30 @@ class DotaTarget:
             return 0
         if not (0 <= gap_ms <= 2000):
             raise RuntimeError("refused: gap_ms out of range")
+        from .guards import chord_allowed
+        # validate every event before anything is sent, so a bad later event leaves nothing pressed
+        for ev in events:
+            if not isinstance(ev, dict):
+                raise RuntimeError("refused: bad burst event")
+            if "keys" in ev:
+                if not isinstance(ev["keys"], (list, tuple)) or not ev["keys"]:
+                    raise RuntimeError("refused: keys must be a non-empty list of key names")
+                combo = "+".join(str(k) for k in ev["keys"])
+                if not chord_allowed(combo, "linux"):
+                    raise RuntimeError(f"refused: {combo!r} would act outside the Dota window")
+                for k in ev["keys"]:
+                    if keycode_for(str(k)) is None:
+                        raise RuntimeError(f"refused: unsupported key {str(k)!r} for Dota")
+            elif "key" in ev:
+                k = str(ev["key"])
+                if not chord_allowed(k, "linux"):
+                    raise RuntimeError(f"refused: {k!r} would act outside the Dota window")
+                if keycode_for(k) is None:
+                    raise RuntimeError(f"refused: unsupported key {k!r} for Dota")
+            elif "move" in ev:
+                mx, my = int(ev["move"][0]), int(ev["move"][1])
+                if not (0 <= mx < self.w and 0 <= my < self.h):
+                    raise RuntimeError(f"refused: ({mx},{my}) is outside the Dota window ({self.w}x{self.h})")
         self._require_active()
         saved = self.pointer_pos() if restore_pointer else None
         gap = float(gap_ms) / 1000.0
@@ -480,30 +504,20 @@ class DotaTarget:
                             time.sleep(gap)
                         continue
                     if "keys" in ev:
-                        from .guards import system_chord
-                        if not isinstance(ev["keys"], (list, tuple)) or not ev["keys"]:
-                            raise RuntimeError("refused: keys must be a non-empty list of key names")
                         ks = [str(k) for k in ev["keys"]]
-                        combo = "+".join(ks)
-                        if system_chord(combo, "linux"):
-                            raise RuntimeError(f"refused: {combo!r} would act outside the Dota window")
-                        codes = []
-                        for k in ks:
-                            kc = keycode_for(k)
-                            if kc is None:
-                                raise RuntimeError(f"refused: unsupported key {k!r} for Dota")
-                            codes.append(kc[0])
-                        for code in codes:
-                            x.xtst.XTestFakeKeyEvent(x.dpy, code, 1, 0)
+                        kcs = [keycode_for(k) for k in ks]
+                        if any(kc[1] for kc in kcs):
+                            x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 1, 0)
+                        for kc in kcs:
+                            x.xtst.XTestFakeKeyEvent(x.dpy, kc[0], 1, 0)
                         x.x11.XFlush(x.dpy)
                         time.sleep(0.03)
-                        for code in reversed(codes):
-                            x.xtst.XTestFakeKeyEvent(x.dpy, code, 0, 0)
+                        for kc in reversed(kcs):
+                            x.xtst.XTestFakeKeyEvent(x.dpy, kc[0], 0, 0)
+                        if any(kc[1] for kc in kcs):
+                            x.xtst.XTestFakeKeyEvent(x.dpy, _SHIFT_KEYCODE, 0, 0)
                         x.x11.XFlush(x.dpy)
                     elif "key" in ev:
-                        from .guards import system_chord
-                        if system_chord(str(ev["key"]), "linux"):
-                            raise RuntimeError(f"refused: {ev['key']!r} would act outside the Dota window")
                         kc = keycode_for(str(ev["key"]))
                         if kc is None:
                             raise RuntimeError(f"refused: unsupported key {ev['key']!r} for Dota")

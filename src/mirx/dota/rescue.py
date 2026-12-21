@@ -49,7 +49,10 @@ def events_for(step: dict, w: int, h: int) -> list[dict] | None:
         k = str(step.get("key") or "").strip().lower()
         return [{"key": k}] if k else None
     if a == "combo":
-        ks = [str(k).strip().lower() for k in (step.get("keys") or []) if str(k).strip()]
+        raw = step.get("keys")
+        if not isinstance(raw, (list, tuple)):
+            return None  # a string like "ctrl+q" would be split into single letters
+        ks = [str(k).strip().lower() for k in raw if str(k).strip()]
         return [{"keys": ks}] if ks else None
     if a == "type":
         t = str(step.get("text") or "")
