@@ -299,9 +299,48 @@ class Sight:
             self.api.press("enter")
         return ""
 
-    def keys(self, chord: str) -> None:
+    def keys(self, chord: str) -> str:
         self.api.press(chord)
+        return ""
 
-    def scroll(self, direction: str, amount: int = 3) -> None:
+    def scroll(self, direction: str, amount: int = 3) -> str:
         frame = (self.last or {}).get("frame")
-        self.api.wheel((1 if direction == "up" else -1) * max(1, min(10, int(amount))), frame if frame and frame[2] > frame[0] else None)
+        self.api.wheel((1 if direction == "up" else -1) * max(1, min(10, int(amount))),
+                       frame if frame and frame[2] > frame[0] else None)
+        return ""
+
+    def back(self) -> str:
+        self.api.press("alt+left")
+        return ""
+
+    def open(self, app: str) -> str:
+        from . import desktop_cmd
+        from .policy import Policy
+        res = desktop_cmd.run_steps([{"do": "open", "app": app}], Policy.load(), api=self.api)
+        return "" if res.get("ok") else str(res.get("why") or res.get("said") or "it did not open")
+
+    def goto(self, url: str) -> str:
+        """Go to an address in the browser: in a new tab the first time in a task (the page the person had open
+        is left as it was), in that same tab afterwards. Opens the computer's own browser when none is in front."""
+        from .desktop_cmd import exe_base
+        w = self.front()
+        if w is None or exe_base(w.get("exe") or "") + ".exe" not in BROWSERS:
+            why = self.open("Browser")
+            if why:
+                return why
+            time.sleep(0.9)
+            self.own_tab = False
+        if not getattr(self, "own_tab", False):
+            self.api.press("ctrl+t")
+            self.own_tab = True
+            time.sleep(0.5)
+        else:
+            self.api.press("ctrl+l")
+            time.sleep(0.25)
+        address = url if "://" in url else "https://" + url
+        self.api.type_text(address)
+        time.sleep(0.12)
+        self.api._send([self.api._key(0x2E, 0, 0x0001), self.api._key(0x2E, 0, 0x0001 | 0x0002)])   # Delete: drops what the
+        time.sleep(0.05)                                                  # address bar filled in by itself after the text
+        self.api.press("enter")
+        return ""

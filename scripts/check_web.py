@@ -45,7 +45,15 @@ def main() -> int:
     ap.add_argument("--idle", type=float, default=20.0, help="needs this many seconds with no key or mouse first")
     ap.add_argument("--keep", action="store_true", help="leave the browser open at the end")
     ap.add_argument("--out", default="")
+    ap.add_argument("--env-file", default="", help="KEY=VALUE lines (the Fireworks key) to load; nothing is printed")
     args = ap.parse_args()
+    if args.env_file and Path(args.env_file).is_file():
+        for line in Path(args.env_file).read_text(encoding="utf-8-sig", errors="replace").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                if k.strip().replace("_", "").isalnum():
+                    os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
     if sys.platform != "win32":
         print("This check is for Windows."); return 2
     if idle_seconds() < args.idle:
