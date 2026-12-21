@@ -194,7 +194,7 @@ def test_the_decision_for_real_desktop_is_checked_for_shape_before_anyone_runs_i
     assert "Window in front now: Notepad" in r.asked[0]
     bad_then_good = FakeRouter(['{"action":"desktop","steps":[{"do":"shell","cmd":"del *"}]}', '{"action":"cannot","why":"x"}'])
     assert interpret_real(bad_then_good, "delete everything")["action"] == "cannot"
-    assert interpret_real(FakeRouter(['{"action":"task","text":"add 2 and 2"}']), "add two and two")["action"] == "task"
+    assert interpret_real(FakeRouter(['{"action":"task","text":"add 2 and 2"}']), "add two and two") == {"action": "go", "text": "add 2 and 2"}
     assert interpret_real(FakeRouter([RuntimeError("down")]), "open chrome") == {"action": "unknown"}
     assert interpret_real(FakeRouter(["no json", "still none"]), "open chrome") == {"action": "unknown"}
 

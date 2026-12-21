@@ -67,7 +67,6 @@ REAL_SYSTEM = (
     '{"action":"go","text":"<the whole request in plain words, with every detail the person gave>"}\n'
     '{"action":"draw","what":"<the picture to draw in Paint, as a short plain description>"}\n'
     '{"action":"change","what":"<what to add to or change in the picture that is on the canvas>"}\n'
-    '{"action":"task","text":"<the task in plain words>"}\n'
     '{"action":"cannot","why":"<one short sentence>"}\n'
     '{"action":"none"}\n'
     "Use desktop when nothing has to be read off the screen: opening an app, typing given text, pressing keys, "
@@ -99,9 +98,7 @@ REAL_SYSTEM = (
     "asked just before (\"no, the other one\", \"now the same for Dana\", \"and send it\") are a go: put what they "
     "mean into text. Examples: \"go on Amazon and order a pack of AA batteries\" is go; \"find me a flight to Boston "
     "on Friday\" is go; \"open Chrome\" is desktop; \"scroll down\" is desktop.\n"
-    "Use task only for work in Notepad, Calculator or Paint that needs reading or clicking what is inside the "
-    "window (saving a note under a name, a calculation with several parts). Use draw and change as for "
-    "pictures: change only when a picture is on the canvas. Use cannot only for what no program on this computer "
+    "Use draw and change as for pictures: change only when a picture is on the canvas. Use cannot only for what no program on this computer "
     "could do, and say so in why; when in doubt it is a go. Use none for a remark, half a sentence with no request "
     "in it, or words meant for someone else.\n"
     "A desktop step never types a password, a key or a card number, and desktop steps never send a message, "
@@ -123,7 +120,7 @@ def whole_request(said: str, read: str) -> str:
 def interpret_real(router, text: str, picture: str | None = None, front_app: str | None = None,
                    task_id: str | None = None, before: list[str] | None = None) -> dict:
     """The decision when real-desktop steps are possible: {"action": "desktop", "steps": [...]} (the steps
-    already checked for shape by desktop_cmd.clean_steps), or go / draw / change / task / cannot / none
+    already checked for shape by desktop_cmd.clean_steps), or go / draw / change / cannot / none
     as above, or "unknown" when the model gave no usable answer in time."""
     from .desktop_cmd import clean_steps
     messages = [{"role": "system", "content": REAL_SYSTEM},
@@ -158,9 +155,9 @@ def interpret_real(router, text: str, picture: str | None = None, front_app: str
             return {"action": "draw", "what": what}
         if action == "change" and what:
             return {"action": "change" if picture else "draw", "what": what}
-        if action == "task" and str(data.get("text") or "").strip():
-            return {"action": "task", "text": str(data["text"]).strip()[:300]}
-        if action in ("go", "here") and str(data.get("text") or "").strip():   # "here": the older name
+        # "here" and "task" are older names. 21 Dec: "in the scratch sheet make a little table" was taken for a task in
+        # Notepad while the sheets were in front, so there is one way for every job now.
+        if action in ("go", "here", "task") and str(data.get("text") or "").strip():
             return {"action": "go", "text": str(data["text"]).strip()[:1500]}
         if action == "cannot":
             return {"action": "cannot", "why": str(data.get("why") or "").strip()[:160]}
