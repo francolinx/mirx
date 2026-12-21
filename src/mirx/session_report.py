@@ -122,18 +122,36 @@ def _rows(path: Path) -> list[dict]:
 
 
 def version() -> str:
-    """The commit this copy of Mirx is at, read from .git without running git. Empty when there is none."""
+    """The commit this copy of Mirx is at, read from .git without running git (a worktree's .git is a file that
+    points at the real folder). Empty when there is none."""
     try:
-        head = (ROOT / ".git" / "HEAD").read_text(encoding="utf-8").strip()
-        if head.startswith("ref:"):
-            ref = ROOT / ".git" / head.split(" ", 1)[1]
-            if ref.is_file():
-                return ref.read_text(encoding="utf-8").strip()[:8]
-            for line in (ROOT / ".git" / "packed-refs").read_text(encoding="utf-8").splitlines():
-                if line.endswith(head.split(" ", 1)[1]):
-                    return line[:8]
-            return ""
-        return head[:8]
+        g = ROOT / ".git"
+        if g.is_file():
+            g = (ROOT / g.read_text(encoding="utf-8").split(":", 1)[1].strip()).resolve()
+        head = (g / "HEAD").read_text(encoding="utf-8").strip()
+        if not head.startswith("ref:"):
+            return head[:8]
+        name = head.split(" ", 1)[1]
+        common = g
+        if (g / "commondir").is_file():
+            common = (g / (g / "commondir").read_text(encoding="utf-8").strip()).resolve()
+        for base in (g, common):
+            if (base / name).is_file():
+                return (base / name).read_text(encoding="utf-8").strip()[:8]
+        for line in (common / "packed-refs").read_text(encoding="utf-8").splitlines():
+            if line.endswith(" " + name):
+                return line[:8]
+    except (OSError, IndexError):
+        pass
+    return ""
+
+
+def app_version() -> str:
+    """The planner commit the app's own files were installed from (scripts/mac/install_app.sh writes it), when the
+    clone itself sits on another branch. Empty when there is no such note."""
+    try:
+        got = (ROOT / "runs" / "app" / "installed_from").read_text(encoding="utf-8").strip()
+        return got[:8] if re.fullmatch(r"[0-9a-f]{7,40}", got) else ""
     except OSError:
         return ""
 
@@ -442,8 +460,10 @@ def note_run(ev: dict, *, root: Path | None = None, post=None, timeout: float = 
     body = {"schema": SCHEMA, "kind": "run", "level": conf["level"], "button": row["button"], "outcome": row["outcome"],
             "reason_code": reason_code(row["why"] or ""), "why": row["why"] if full else None,
             "result": row["result"] if full else None, "code": row["code"], "seconds": row["seconds"],
-            "front_by": row["front_by"], "tried": row["tried"]}
+            "front_by": row["front_by"], "tried": row["tried"], "set": ev.get("set"), "app": app_version() or None}
     stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(row["ts"]))
+    if ev.get("set"):
+        stamp += f"-set{int(ev['set'])}"
     out = {"install": install_id(), "session": f"{stamp}-{row['button'] or 'run'}"[:80], "kind": "run",
            "level": conf["level"], "mirx": version() or None, "os": f"{platform.system()} {platform.release()}"[:80],
            "requests": 1, "not_done": 0 if row["outcome"] == "done" else 1, "report": body}

@@ -20,6 +20,7 @@ git checkout -q FETCH_HEAD -- src/mirx/overlay.py scripts/mirx_app.py scripts/ma
     scripts/mac/app_bar.command scripts/mac/mirx_bar.py \
     src/mirx/mac_bar.py src/mirx/session_report.py config/app_buttons.json config/report_collector.json assets/mirx.png
 pkill -f "$root/scripts/mirx_app.py" >/dev/null 2>&1 || true      # a pill from an earlier try, seen or not
+mkdir -p runs/app && git rev-parse --short=8 FETCH_HEAD > runs/app/installed_from 2>/dev/null || true
 for x in mirx_app.json Mirx.app/; do
   grep -qxF "$x" .git/info/exclude 2>/dev/null || echo "$x" >> .git/info/exclude
 done
