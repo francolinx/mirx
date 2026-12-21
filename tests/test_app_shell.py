@@ -86,7 +86,8 @@ def test_handover_is_one_message_and_a_second_app_finds_the_port_held(monkeypatc
     sent = []
     monkeypatch.setattr(ov, "_send", sent.append)
     ov.handover(0.9)
-    assert sent == [{"op": "handover", "ms": 900}]
+    ov.mic(True, hearing=True)
+    assert sent == [{"op": "handover", "ms": 900}, {"op": "mic", "live": True, "hot": True}]
     first = mirx_app.only_one(47999)
     assert first is not None
     try:
@@ -102,3 +103,7 @@ def test_off_windows_nobody_can_tell_whether_another_pill_is_up(monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     assert overlay._other_pill_on_screen() is None                                     # so the wait is by the clock
 
+def test_buttons_run_on_the_projects_python_when_the_pill_runs_on_another(monkeypatch):
+    monkeypatch.setenv("MIRX_PYTHON", "/opt/mirx/.venv/bin/python")                    # the pill's own Python only has Tk
+    assert mirx_app.command(["python", "scripts/x.py"])[0] == "/opt/mirx/.venv/bin/python"
+    assert mirx_app.command(["totem", "a.webm"]) == ["totem", "a.webm"]
