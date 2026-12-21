@@ -213,3 +213,93 @@ Fixed by this second pass (on `machine/spark`, with tests in `tests/test_audit_p
   `python -m mirx.server.practice` no longer returns 500 on `/phone` (the documented launchers use `-m`).
 - `2250240` `src/mirx/dota/validator.py:139`: `rstrip("'s")` → `removesuffix("'s")`, so a sentence starting with a
   known name ending in "s" ("Mars") is no longer turned into "mar" and let past the fact check.
+
+## First terminal second pass, round 2 (fresh subagents, 23:15): attacks on round-4 fixes and missed items
+
+Four fresh read-only subagents: adversarial review of round-4 fixes; second reads of agents; evals/server/dota;
+tests/scripts/docs. Verified findings (offline snippets unless noted), most serious first:
+
+1. `src/mirx/agents/linux_dota.py:481-506` + `src/mirx/dota/rescue.py:51` — `burst` checks `system_chord` (refuse
+   list) where `press_key` checks `chord_allowed` (allow list), so `alt+f7`, `alt+space`, `ctrl+alt+l` are sent;
+   events are checked one by one so a bad later event leaves earlier ones pressed; a string `"keys": "ctrl+q"` from
+   the model becomes `['c','t','r','l','+','q']` and passes. Fix: validate every event with `chord_allowed` before
+   opening X11; refuse non-list `keys` in rescue.
+2. `src/mirx/agents/linux_dota.py:346-348,474-476,521-527` — `DotaTarget` caches x/y/w/h at attach time; after the
+   window moves, resizes or goes fullscreen, XTest clicks go to whatever is at the old coordinates (outside Dota).
+   Fix: re-read `_get_geometry(self.xid)` before each click/burst.
+3. `src/mirx/agents/linux.py:540-541` — `is_allowed` fails open when `/proc/<pid>/exe` cannot be read (`not exe`);
+   mac.py and linux_keys fail closed. Fix: `return exe == self.owned[window_id]`.
+4. `src/mirx/agents/screenshot.py:185-210,276-281` — the half-size retry after a timeout never runs (DeadlineMissed
+   arrives after the full budget, then `time_left() <= 0`); each retry/crop look gets the full `deadline_s` again;
+   when the cropped second look returns not_found the good first box is thrown away (`_map_back` returns not_found).
+   The tests there use an instant-raising router and a fake PNG header. Fix: give the first call ~60% of the budget,
+   pass `time_left()` to every call, keep the first box on a failed closer look, test with a sleeping router + real PNG.
+5. `src/mirx/agents/screenshot.py:52` — `parse_screen` does `int(c.get('x', 0))`: `"x": null` → TypeError,
+   `"x": "12.5"` → ValueError, uncaught (Dota observe and browser image observe raise). Fix: coerce/refuse per field.
+6. `src/mirx/agents/frames.py:55-56,196-198` — `ChangeGate(threshold=…)` above `cell_threshold` is ignored (cell
+   test always passes when mean does); LiveStream resets the gate when a reply has no elements, so a static blank
+   or loading screen costs a model call every 0.4 s. Fix: compare mean against `threshold`, don't reset on empty.
+7. `src/mirx/commands.py:96-98` + agents — `wait` accepts `1e9`, `-1`, `abc`; agents call `time.sleep(float(...))`
+   so a run can hang or raise ValueError instead of RuntimeError. Fix: bound `wait` like `hold`.
+8. `src/mirx/agents/windows_capture.py:43-55,72-74` — `grab_window_png` captures a screen rectangle with mss without
+   `is_allowed` (other windows on top reach the model); `capture` calls `SetForegroundWindow` every frame (every
+   0.4 s in live mode). Fix: check `is_allowed`, raise the window only when it is not in front.
+9. `src/mirx/agents/browser.py:127-133` — `--remote-debugging-port` always opened (any local process can drive the
+   browser) and chosen by bind-then-close race. Fix: only with live/needed mode or a pipe, and keep the socket.
+10. `src/mirx/agents/linux.py:472` — text dump reads 80 characters (`_clean` keeps 200), so the planner sees only
+    80 chars of a gedit document. Fix: read 200+.
+11. `src/mirx/agents/linux_dota.py:384-385,505-506` — `+`, `^`, `%`, `~`, `{`, `}` are refused with "would act outside
+    the Dota window" because `chord_allowed` parses `+`; misleading. Fix: message says the key is unsupported.
+12. `src/mirx/dota/deaths.py:241-260` — `kills_before` from a missing t-1 sample becomes `{}`, so any enemy in range
+    with any kills is named the killer; `:178-187` `fall_started_t` contradicts its comment (a single dip counts,
+    a missing own row counts as hp 0); `:336-340` `write_deaths` cannot be given hero/side. Fix: skip the killer
+    when the previous sample is missing; require sustained ≤50% hp.
+13. `src/mirx/dota/gsi.py:88-113,164,48` — `extract()` only understands `allplayers`, not Dota's `team2`/`team3`
+    nesting seen in real replay posts (verified: hero/gold/kills/level all None); `events: 5` raises TypeError,
+    `events: "abc"` iterates characters, ability level `inf` raises OverflowError (500 on `/gsi`). Fix: accept both
+    shapes; type-check events and numbers.
+14. `src/mirx/dota/watcher.py:142-152,158` — "closing on you" history is never cleared and counts samples not
+    seconds (fires on 97 s-old data); detector 2b needs a `lane` field the real feed lacks. Fix: expire by clock.
+15. `src/mirx/dota/validator.py:134,153-154` — lower-case hero/item names are never checked ("gank with pudge"
+    passes with empty facts); `"+500"` passes against `{gold: 500}` though the docstring says otherwise; `1,200`
+    is split into `1` and `200`; clock strings in facts do not allow "at 10:30". Fix: check lower-case known names
+    and the sign/comma cases.
+16. `src/mirx/dota/death_review.py:235-237,201` — the pattern payload is cut to `[:7000]` (unterminated JSON; a
+    28,689-char payload loses 76%) while `allowed()` uses the full payload; `validate_pattern` skips wording checks.
+17. `src/mirx/server/dispatcher.py:146,128,410,291` — `register` with `"info": [1]` or a string makes `/api/machines`
+    and `/api/state` return 500 from then on; heartbeat with a dict `status` returns 500; `decide {"approve": "false"}`
+    approves and `result {"success": "false"}` marks done (truthiness); a stopped task that gets a result becomes
+    done. Fix: validate types with 400, parse booleans strictly, guard the status transition.
+18. `src/mirx/server/practice.py:144-148` — JSON `Infinity`/`1e400` in `id` gives 500 (`num()` does not catch
+    OverflowError); rename still silently overwrites an existing file (`:216-217`). Fix: catch OverflowError, 409.
+19. `src/mirx/evals/suite.py:578,15-16,399` — `write_results` records `Command: python -m mirx.evals.suite --set X`
+    without `--only/--title/--skip-foreign-desktop`, so a `--only` run overwrites the full section; docstring
+    misses t52/t53 for `--skip-foreign-desktop`; `start_rows` counts blank lines; with no key the run still
+    overwrites RESULTS. `cost_table.py:43,75-76,63,103` divides by the rounded "97%" cell and double-heads.
+20. `src/mirx/story.py:181-189` — `is_stamp_pid` accepts any cmdline containing "stamp_window" (e.g. a pytest run
+    naming it); fix: require the NUL-separated `-m`, `mirx.stamp_window` pair (or store start time).
+21. `src/mirx/live_screen.py:75-121` — blanking lets frames through when `front_app()` is `''` (Wayland, no xprop,
+    Flatpak) although the forbidden list is non-empty; exact name match misses `signal-desktop` vs "Signal".
+22. `src/mirx/paths.py:21-30` — one file decides the whole config folder (a repo `config/policy.toml` or
+    `MIRX_CONFIG_DIR` with only policy.toml hides prices/keys/story_cards); docs still point at `config/*.toml`.
+23. `src/mirx/blackbox.py:51-62` — a string allowlist in TOML is iterated letter by letter, so every letter is
+    logged word for word; non-string entries accepted; file parsed on every call.
+24. `src/mirx/sketch_run.py:200-210` + `sketch.py:271-290` — cancel is checked only between lines; while the model
+    thinks the thread keeps running past `join(15)` and still spends tokens; the normal path joins without timeout.
+    `paint_art.py:80-113,251-287` — a stop between passes still starts the next model call.
+25. `tests/test_audit_round2_scripts.py:40` — the guard test itself contains the real account id (`181617941`);
+    `make_public_copy.py:18-24,73` DROP list misses `docs/fleet/status/spark/figures/*.jpg|png`, `visual/`,
+    `docs/figures/dota_deaths_page.png`; secret scan skipped for any path containing "test"/"example" and for
+    non-UTF-8 files. `docs/SETUP_SPARK.md:10`, `SETUP_MAC.md:4`, `SETUP_DOTA.md:3,71` still carry owner names/paths.
+26. `src/mirx/server/dispatcher.py:58` — `create_app()` calls `load_dotenv()` which writes the real `.env` into
+    `os.environ` (setdefault), leaking the owner's key into every later test in the process; no autouse isolation.
+27. `scripts/mac/phone_m06_install.py:161` — taps "Get"/"Install" on the owner's Apple ID with only `"$" in text`
+    as the price check. `scripts/linux/coach_page.py:444` — unauthenticated `POST /hands` switches hands mode.
+28. Test hygiene: `test_audit_round5_dota_scripts.py:33,44-49` pins the "Franco" default label; several audit test
+    modules import fastapi at module level without `importorskip` (fail at collection with only `.[dev]`); three
+    modules insert `scripts/linux` into `sys.path` without cleanup; `test_audit_phone_main.py` name no longer
+    matches all its tests; nested pytest in `test_audit_round5_tests.py:126` writes `.pytest_cache`.
+
+Round-2 fix made by the first terminal: `ac87dc2` `src/mirx/agents/linux_keys.py` `feed_partial` presses only the
+words past the longest shared prefix of the previous partial (a revised "up down" → "up up" no longer presses
+"up" twice); test in `tests/test_audit_phone_main.py`.
