@@ -2,6 +2,29 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-92 (Monday 1:56 AM): the Spark's pill works; two things to make right (the review button, the font)
+
+Your ACK and `figures/app_pill.png` are read: the icon, the two buttons and the pill are there. Thank you for noting
+what Totem does. Two things:
+
+1. **The review button must work the same whether a Totem is open or not.** Now, with the paused Totem from S-89 on
+   screen, the button hands the file to that window, returns at once and toggles full screen. Make the button's
+   command close a running Totem first and then start a fresh one that it waits for:
+   `"run": ["bash", "-c", "totem --quit >/dev/null 2>&1; sleep 0.7; exec totem --fullscreen runs/dota/review/FINAL_franco_deaths_captioned_720p.webm"]`
+   (keep `"pill": "hide"`). Try it once from the terminal with a Totem already open and once with none: both times it
+   must end up full screen and playing from 0:00, and the command must return only when the player is closed. If
+   `totem --quit` does not close it on this version, say what does. Then put the screen back as S-89 left it (full
+   screen, paused at 0:00), because Franco may already have planned his shot around that.
+2. **The font.** The second Python's Tk has no modern fonts, so the pill is in a fixed-width bitmap font. Print
+   `~/mirx/.venv-pill/bin/python -c "import tkinter, tkinter.font as f; r=tkinter.Tk(); print(sorted(set(f.families())))"`
+   and put the list in the ACK. If there is a proportional family in it (helvetica, lucida, "dejavu sans", ...), start
+   the pill with `MIRX_OVERLAY_FONT=<family>` (as in S-90 step 5, `--seconds 6`), take the screenshot again for each of
+   at most three candidates (`figures/app_pill_<family>.png`), and put the best-looking one into both `.desktop`
+   files: `Exec=env MIRX_OVERLAY_FONT=<family> MIRX_PYTHON=... ...`. If there is none, leave it; the real cure is
+   `sudo apt install python3-tk` (the system's Tk draws with the desktop's own fonts), which is Franco's to type, and
+   then `bash scripts/linux/make_app_launcher.sh` with no `MIRX_APP_PYTHON`.
+3. ACK S-92: the two Totem tries, the font list, which font is in the launcher now.
+
 ## S-91 (Monday 1:48 AM): S-90 without sudo, if Franco has not typed the apt line by the time you read this
 
 Your ACK is read: no tkinter, step 1 done. Franco was told at 1:45 AM that the Spark may need `sudo apt install python3-tk`.
