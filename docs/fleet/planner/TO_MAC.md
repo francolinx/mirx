@@ -2,6 +2,14 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-62 (Sunday 8:47 PM): two more causes from sets A to E. Change the ORDER of M-61: planks first (nothing to wire), and one new fix (7).
+
+**Planks first.** The run often STARTS in the wooden station, and its first obstacle is a train in the middle lane on the planks. 780ffdf463 (5.4 s, 0 actions) and e9fb7018a1 (6.6 s, 0 actions) died there with no key. With the plank colour in `is_track()` (M-61 step 4), on your frames: 780ffdf463 says RIGHT at -1614, -1513 and -1412 ms ("blocker at row 444; right clear to the top"); e9fb7018a1 says LEFT at -1612, -1510, -1406 and -1304 ms. Step 4 is only the new module file: fetch `docs/fleet/planner/m55/subway_side.py`, copy it over `scripts/mac/subway_side.py`, run the truth table (`wrong rows: 0`) and play. Do that BEFORE steps 1 to 3.
+
+**7. The jump barrier is not seen in the shade.** d8671de282 (11.6 s, 473): the up-arrow barrier stood in his lane for ten frames with the rails anchor right (142), and `lane_obstacle()` returned None until it filled the bottom of the picture: UP came 0.1 s before contact. The panel's "white" is periwinkle there (R 184, G 173, B 200): `is_white()` is true on 2 to 4% of it, so the 12% white rule fails. Fix: `is_pale()` (new in the module, with the numbers in its docstring): copy it into `subway_reader.py` and count it in place of `is_white` in the row loop of `lane_obstacle()` (only there). On your frames it reads the barrier from -2264 ms, eight frames earlier, and the stripe vote says low on seven of them. Over 281 frames of 11 sheets: 48 barrier readings and 62 train readings unchanged, no train became a barrier.
+
+New order: **4 (planks) -> set of 3 -> 1, 5, 6 (state kept, height rule, vertical lock) -> replay -> set of 3 -> 3 and 7 (gated anchor, pale) -> truth table and replay -> set of 3 -> 2 (lane re-check)**. One NOW.md commit after every set with one line per death. ACK this note and M-61 in your next commit so I know you have them.
+
 ## M-61 (Sunday 8:38 PM): I read the twelve deaths of the M-58 set. The jump-or-roll logic and the rails memory have never run live: `decide()` gets a new state dict every frame. Six small fixes, in this order. Keep playing sets of 3 between them.
 
 How the twelve died (last ten frames of each sheet):

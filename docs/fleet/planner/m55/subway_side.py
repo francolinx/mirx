@@ -357,6 +357,22 @@ def kind_by_height(top, bottom):
     return "high" if (bottom - top) / gauge(bottom) > 1.0 else "low"
 
 
+def is_pale(r, g, b):
+    """M-62: the 'white' of a red-and-white barrier, also in the shade. COPY THIS INTO subway_reader.py
+    and use it in lane_obstacle() where the row loop counts white (`if is_white(r, g, b): wh += 1`).
+    The up-arrow panel is periwinkle in the shade (d8671de282: R 184 G 173 B 200, hue 231, sat 0.30,
+    value 0.86): is_white() is true on 2 to 4% of it, the 12% rule fails, lane_obstacle() returns
+    None and no jump is sent until the barrier fills the bottom of the picture. Pale = white, or
+    light with almost no colour, or light blue up to hue 245 (the lavender bed is hue 251..261 and
+    stays out). Tested on 281 frames of 11 death sheets: d8671de282 reads a barrier from -2264 ms
+    (8 frames earlier; stripe vote 'low' on 7 of them), 48 barrier readings and 62 train readings
+    unchanged, no train became a barrier."""
+    if r > 185 and g > 185 and b > 185:
+        return True
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return v >= 0.72 and (s <= 0.20 or (205.0 <= h * 360.0 <= 245.0 and s <= 0.38))
+
+
 TRUTH = [
     # (run id, ms before the end, lane he is in, left lane, right lane); None = not judged
     ("07b67133a1", -1982, 1, "blocked", "blocked"),   # trains fill both side lanes (reader: 73% / 85% ground, open)
