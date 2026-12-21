@@ -1125,18 +1125,25 @@ class Sight:
             typed_into = False
         if box is None or typed_into:
             return "not a list of the system's own"
-        try:
-            box.Expand()
-        except Exception:  # noqa: BLE001
-            return "not a list of the system's own"
+        def expand() -> None:                                         # the call itself only comes back after two seconds
+            com_here()                                                # (measured), long after the list is there
+            try:
+                box.Expand()
+            except Exception:  # noqa: BLE001
+                pass
+        import threading
+        opening = threading.Thread(target=expand, name="mirx-open-list", daemon=True)
+        opening.start()
         have: list[tuple[str, object]] = []
-        t_end = time.time() + 0.8
+        t_end = time.time() + 2.6
         while time.time() < t_end and not have:
             time.sleep(0.06)
             try:
                 arr = el.FindAllBuildCache(4, self.uia.CreatePropertyCondition(P_TYPE, T_LISTITEM), self.cache)
                 have = [(clean(arr.GetElement(i).CachedName, 200), arr.GetElement(i)) for i in range(arr.Length)]
             except Exception:  # noqa: BLE001
+                break
+            if not opening.is_alive() and time.time() > t_end - 1.8:
                 break
         hit = pick_option(option, [n for n, _ in have])
         entry = next((e for n, e in have if n == hit), None) if hit else None
