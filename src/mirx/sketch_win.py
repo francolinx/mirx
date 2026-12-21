@@ -9,6 +9,7 @@ agent did not launch; the person taking the mouse pauses the picture; stop ends 
 from __future__ import annotations
 
 import ctypes
+import os
 import re
 import sys
 import time
@@ -383,19 +384,49 @@ def _window_pid(hwnd: int) -> int:
     return int(pid.value)
 
 
+def _only_window_of(pid: int, hwnd: int) -> bool:
+    """True when the process shows no other titled window of its own than `hwnd`, so ending it loses nothing else."""
+    u = ctypes.WinDLL("user32")                 # its own prototypes: the shared ones are left as they are
+    u.IsWindowVisible.argtypes = [wintypes.HWND]
+    u.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    u.GetWindow.argtypes = [wintypes.HWND, ctypes.c_uint]
+    u.GetWindow.restype = wintypes.HWND
+    u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    others: list[int] = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def each(h, _l):
+        if h and int(h) != int(hwnd) and u.IsWindowVisible(h) and u.GetWindowTextLengthW(h) > 0 and not u.GetWindow(h, 4):
+            owner = wintypes.DWORD(0)
+            u.GetWindowThreadProcessId(h, ctypes.byref(owner))
+            if int(owner.value) == int(pid):
+                others.append(int(h))
+        return True
+
+    u.EnumWindows(each, 0)
+    return not others
+
+
+def _end_process(pid: int) -> None:
+    k32 = ctypes.windll.kernel32
+    k32.OpenProcess.restype = wintypes.HANDLE
+    handle = k32.OpenProcess(0x0001, False, pid)               # PROCESS_TERMINATE
+    if handle:
+        k32.TerminateProcess(wintypes.HANDLE(handle), 0)
+        k32.CloseHandle(wintypes.HANDLE(handle))
+
+
 def close_paint(agent, hwnd: int | None, patience: float = 2.5) -> str:
     """Close the Paint window this agent launched, without saving, and make sure it is gone.
     `agent.close()` answers Paint's save prompt; when the window is still there afterwards the prompt
     is looked for inside the window (newer Paint shows it in-app), and as a last step the process this
-    agent started is ended. Returns how it went: "closed", "closed after prompt" or "ended"."""
+    agent started is ended. Returns how it went: "closed", "closed after prompt" or "ended".
+
+    With MIRX_PAINT_QUICK_CLOSE=1 (the `--quick-close` option of the drawing scripts) the process this
+    agent started is ended at once, so Paint's "Do you want to save your work?" never comes on screen;
+    only when that process shows no other window of its own."""
     pid = _window_pid(hwnd) if (hwnd and _user32 is not None and _user32.IsWindow(wintypes.HWND(int(hwnd)))) else 0
     mine = bool(hwnd) and hwnd in agent.owned and agent.owned.get(hwnd) == "paint"
-    try:
-        agent.close()
-    except Exception:  # noqa: BLE001 - checked below
-        pass
-    if not mine or _user32 is None:
-        return "closed"
 
     def gone(wait: float) -> bool:
         end = time.time() + wait
@@ -404,6 +435,27 @@ def close_paint(agent, hwnd: int | None, patience: float = 2.5) -> str:
                 return True
             time.sleep(0.1)
         return not _user32.IsWindow(wintypes.HWND(int(hwnd)))
+
+    quick = os.environ.get("MIRX_PAINT_QUICK_CLOSE", "0") == "1"
+    if quick and mine and pid and _user32 is not None:
+        try:
+            alone = _only_window_of(pid, int(hwnd))
+        except Exception:  # noqa: BLE001 - then the usual close
+            alone = False
+        if alone:
+            _end_process(pid)
+            if gone(1.5):
+                try:
+                    agent.close()                  # anything else this agent opened
+                except Exception:  # noqa: BLE001
+                    pass
+                return "ended"
+    try:
+        agent.close()
+    except Exception:  # noqa: BLE001 - checked below
+        pass
+    if not mine or _user32 is None:
+        return "closed"
 
     if gone(patience):
         return "closed"
@@ -420,10 +472,5 @@ def close_paint(agent, hwnd: int | None, patience: float = 2.5) -> str:
     if gone(1.5):
         return "closed after prompt"
     if pid and _window_pid(hwnd) == pid:   # still the window of the process this agent started
-        k32 = ctypes.windll.kernel32
-        k32.OpenProcess.restype = wintypes.HANDLE
-        handle = k32.OpenProcess(0x0001, False, pid)           # PROCESS_TERMINATE
-        if handle:
-            k32.TerminateProcess(wintypes.HANDLE(handle), 0)
-            k32.CloseHandle(wintypes.HANDLE(handle))
+        _end_process(pid)
     return "ended"

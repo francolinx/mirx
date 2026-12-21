@@ -32,5 +32,6 @@ The buttons come from `mirx_app.json` in the top folder when that file is there 
 - `"pill": "mine"` is for a command that shows nothing itself, such as a video player: the app's pill stays up and says so.
 - `env_file` names another `.env` to take the key from when there is none in the top folder.
 - Each run writes `runs/app/<id>.log`.
+- The drawing buttons pass `--quick-close`: the Paint window a run opened is ended when the run is over, so Paint's "Do you want to save your work?" never comes on screen. The picture itself is saved in the run's folder under `runs/`.
 
 Off Windows the pill is a first version: it is drawn the same way but the window around it is not see-through yet.

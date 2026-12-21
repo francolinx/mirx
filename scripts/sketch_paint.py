@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import statistics
 import sys
@@ -44,9 +45,13 @@ def main() -> int:
     ap.add_argument("--no-takeover", action="store_true")
     ap.add_argument("--effort", default="low")
     ap.add_argument("--keep", type=float, default=6.0, help="seconds the finished picture stays on screen")
+    ap.add_argument("--quick-close", action="store_true",
+                    help="end the Paint this run opened at once, so its save question never comes on screen")
     ap.add_argument("--point-ms", type=float, default=2.0, help="pause after each mouse point of a stroke")
     ap.add_argument("--frames", action="store_true", help="record the Paint window at 5 frames a second")
     args = ap.parse_args()
+    if args.quick_close:
+        os.environ["MIRX_PAINT_QUICK_CLOSE"] = "1"
     load_dotenv()
     w, h = (int(v) for v in args.canvas.lower().split("x"))
     slug = args.name or re.sub(r"[^a-z0-9]+", "-", args.what.lower()).strip("-")[:32]
@@ -97,7 +102,10 @@ def main() -> int:
         ov = Overlay(enabled=not args.no_overlay)
         if ov.alive:
             ov.ready.wait(4.0)
-        ov.state("Thinking", args.what, "thinking")
+        if args.plan_file:                             # no model call: say what is really happening
+            ov.state("Working", f"{args.what}: from the plan saved earlier", "working")
+        else:
+            ov.state("Thinking", args.what, "thinking")
         takeover = None if args.no_takeover else TakeoverWatch().start()
         agent = WindowsAgent()
         res = {}

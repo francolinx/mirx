@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import shutil
 import sys
@@ -475,9 +476,13 @@ def main() -> int:
     ap.add_argument("--effort", default="low")
     ap.add_argument("--bold", type=int, default=5, help="pencil passes per letter stroke (1 to 6); the cover gets one more")
     ap.add_argument("--keep", type=float, default=1.5, help="seconds a finished page stays on screen")
+    ap.add_argument("--quick-close", action="store_true",
+                    help="end the Paint this run opened at once, so its save question never comes on screen")
     ap.add_argument("--point-ms", type=float, default=1.0)
     ap.add_argument("--frames", action="store_true", help="record every Paint window at 5 frames a second")
     args = ap.parse_args()
+    if args.quick_close:
+        os.environ["MIRX_PAINT_QUICK_CLOSE"] = "1"
     load_dotenv()
     n = max(1, min(12, args.pages))
     src = Path(args.src) if args.src else None
@@ -590,8 +595,12 @@ def main() -> int:
         agent = WindowsAgent()
         last_hwnd = None
         try:
+            last_page = list(futures)[-1] if futures else -1
             for i, fut in futures.items():
-                state("Thinking", f"Page {i + 1} of {n}: planning the picture", "thinking")
+                if args.src:                           # no model call: say what is really happening
+                    state("Working", f"Page {i + 1} of {n}: from the plan saved earlier", "working")
+                else:
+                    state("Thinking", f"Page {i + 1} of {n}: planning the picture", "thinking")
                 row = fut.result()
                 d = out / f"page_{i + 1:02d}"
                 words = story[i]["words"]
@@ -636,7 +645,10 @@ def main() -> int:
                     files.append(out / f"page_{i + 1:02d}.png")
                 rows.append(row)
                 print("PAGE " + json.dumps(row, default=str), flush=True)
-                state("Working", f"Page {i + 1} of {n} done: {words}", "working")
+                if i == last_page and row["ok"]:        # the last page stays up as finished, not as work going on
+                    state("Done", f"Page {i + 1} of {n}: {words}", "done")
+                else:
+                    state("Working", f"Page {i + 1} of {n} done: {words}", "working")
                 if ov is not None and ov.stop.is_set():
                     break
                 time.sleep(max(0.0, args.keep))

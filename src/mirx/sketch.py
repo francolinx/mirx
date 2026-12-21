@@ -108,6 +108,15 @@ def _norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", str(name or "").lower())
 
 
+def bare(note: str) -> str:
+    """A part's name without its own article: "the fire truck" reads "Outlining the fire truck.", not "the the"."""
+    n = " ".join(str(note).split())
+    for article in ("the ", "a ", "an "):
+        if n.lower().startswith(article):
+            return n[len(article):]
+    return n
+
+
 class SketchRefused(ValueError):
     """The plan cannot be drawn: no usable shape, too many shapes, or too many lines that are not commands."""
 
@@ -780,7 +789,7 @@ class Sketcher:
             last_note = None
             for r in regions:
                 if r.note and r.note != last_note:
-                    self.say(f"Outlining the {r.note}.", (r.bbox[2], (r.bbox[1] + r.bbox[3]) // 2), "outline")
+                    self.say(f"Outlining the {bare(r.note)}.", (r.bbox[2], (r.bbox[1] + r.bbox[3]) // 2), "outline")
                     last_note = r.note
                 self._stroke(r.loop + r.loop[1:3])           # run past the start so the loop is closed
                 st["loops"] += 1
@@ -813,7 +822,7 @@ class Sketcher:
                 last_note = None
                 for r in batch:
                     if r.note and r.note != last_note:
-                        self.say(f"Filling the {r.note} {name.lower()}.",
+                        self.say(f"Filling the {bare(r.note)} {name.lower()}.",
                                  (r.bbox[2], (r.bbox[1] + r.bbox[3]) // 2), "fill")
                         last_note = r.note
                     self._ready()

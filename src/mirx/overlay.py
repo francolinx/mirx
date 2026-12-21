@@ -490,7 +490,9 @@ def serve() -> int:
         if st["handover"] and st["shown"]:               # step aside for another program's pill
             t0, t1 = st["handover"]
             seen, now = _other_pill_on_screen(), time.time()
-            if seen or now >= t1 or (seen is None and now >= t0 + 0.35):
+            if seen and t1 > now + 0.10:
+                st["handover"] = (t0, now + 0.10)        # the other pill is up: stay until it has painted
+            elif now >= t1 or (seen is None and now >= t0 + 0.35):
                 st["handover"], st["shown"] = None, False
                 root.withdraw()
         if st["note_text"] and time.time() >= st["note_until"]:
