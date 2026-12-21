@@ -360,12 +360,15 @@ class DeskApi(window_cmd.WinApi):
     def password_field(self) -> bool | None:
         """Whether the keyboard is in a password field, asked of UI Automation; None when it cannot say."""
         try:
+            from pywinauto.uia_defines import IUIA      # pywinauto sets the process's COM mode (multithreaded)
             import comtypes
             try:
-                comtypes.CoInitialize()
-            except Exception:  # noqa: BLE001 - already initialised on this thread
-                pass
-            from pywinauto.uia_defines import IUIA
+                # Join that same apartment. Never a single-threaded one: the UI Automation object made here is
+                # shared by every later thread (the agent's tasks too), and one made in a thread of its own
+                # dies with that thread (seen live: nothing could read a window afterwards).
+                comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
+            except OSError:
+                pass                                    # this thread is initialised already
             el = IUIA().iuia.GetFocusedElement()
             return bool(el.CurrentIsPassword) if el is not None else None
         except Exception:  # noqa: BLE001 - no UI Automation here: not known
