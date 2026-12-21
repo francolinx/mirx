@@ -194,7 +194,7 @@ Started 22:16 EST, Sunday 20 December 2026. Most serious first; one line each: f
 ### scripts/
 - scripts/linux/picture_spark.py:37; scripts/mac/picture_mode_mac.py:38 — run_mode maps only "before" to controls, everything else to one_call, so "text" runs picture mode again — explicit mapping.
 - scripts/linux/dota_patterns.py:44-52 — DOTA_ACCOUNT_ID branch loads from src data ignoring pub/, unused cache; no script populates runs/dota/public — load from pub/ or drop.
-- scripts/make_public_copy.py:75 — secret scan skips paths containing "example" or "test" — scan all text files except .env.example; :25 dead REDACT constant with personal account id; :49 default --account-id "181617941" personal id.
+- scripts/make_public_copy.py:75 — secret scan skips paths containing "example" or "test" — scan all text files except .env.example; :25 dead REDACT constant with personal account id; :49 default --account-id "<account id removed>" personal id.
 - scripts/linux/deaths_from_take.py:197,226,297 — ffmpeg called without which check — print install hint.
 - scripts/linux/dota_install.py:199,166 — says "two files" but LUA_FILES has 4 — fix.
 - scripts/demo.ps1:18 — Get-Content .env before Test-Path — check path, point to first_run.py.
@@ -227,7 +227,8 @@ exits 1 without a key; offline suite 779 passed, 214 skipped, 42 deselected, 0 f
 - live_screen.py:239-245 — Mac fallback still streams whole display on owned-window capture failure — being fixed.
 - agent_runner.py:204-209 — policy_from_text divergent second parser — delegate to Policy.from_text.
 - grammar.py:194-201 — mac instant tabs/navigation chords dropped by chord_allowed (documented and pinned per system; not instant on mac/linux); story docstring/prompt now include fill; blackbox finish() now snapshots and sets _closed under the lock; stamp child death warns; `again` wired through executor/Runner; MacAgent text-mode scroll refusal; browser cmd/command/meta keys; Windows dialog guard covers hold/drag/picture mode; mock is_allowed/pay; make_public_copy refuses without an account id, repo passes its own scan; first_run --check loads root/.env; README uses plain first_run in the copy-paste block and python3; SETUP_SPARK pyatspi moved after venv and `cd ~/mirx`; night.sh GNU date fallback.
-- New round-3 open items: docs/fleet/planner/TO_SPARK.md:350,474,503,531,536,559,627 still link the renamed DOTA_FRANCO_DEATHS.md (planner dir off-limits) and carry the account id; scripts/picture_mode.py new modes controls/picture/text are unreachable from CLI (`--modes` not added); planner.py:96 picture prompt still offers scroll on picture screens where Mac picture mode refuses it; tests/test_scripts_audit_r2.py name scan only covers scripts/ (docs still mention the personal name in historical narrative).
+- New round-3 open items: scripts/picture_mode.py new modes controls/picture/text are unreachable from CLI (`--modes` not added); planner.py:96 picture prompt still offers scroll on picture screens where Mac picture mode refuses it; tests/test_scripts_audit_r2.py name scan only covers scripts/ (docs still mention the personal name in historical narrative).
+- Fixed after the reviewers: the Dota account id was redacted from docs/fleet/planner/TO_SPARK.md:556 and docs/fleet/status/spark/MATCH_WATCH.md:233 and the 7 TO_SPARK links now point to DOTA_DEATHS_REVIEW.md; test fixtures use a dummy id.
 
 ## Still open (not fixed tonight — larger or design decisions)
 

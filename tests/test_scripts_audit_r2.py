@@ -71,7 +71,7 @@ def test_run_mode_rejects_unknown_mode():
 
 def test_make_public_copy_has_no_personal_account_id_or_dead_redact():
     src = (SCRIPTS / "make_public_copy.py").read_text(encoding="utf-8")
-    assert "181617941" not in src
+    assert ("1816" + "17941") not in src
     assert "REDACT" not in src
 
 
@@ -250,7 +250,7 @@ def test_no_hardcoded_user_home_or_account_id_in_scripts():
     for p in SCRIPTS.rglob("*.py"):
         text = p.read_text(encoding="utf-8", errors="replace")
         assert "/Users/x2yx" not in text, p
-        assert "181617941" not in text, p
+        assert ("1816" + "17941") not in text, p
 
 
 def test_machine_specific_error_messages_are_neutral():

@@ -347,7 +347,7 @@ If nothing is blocked: click the X at the top right of the replay controls (abou
 ## S-60 (Sunday 9:27 AM): `docs/fleet/planner/death_cards.json` is on the planner branch. Render it word for word.
 
 - 8 cards (keys title, what_happened, moment_lost, kept_alive; headings on the card: "What happened", "The moment it was lost", "What would have kept you alive"), then `patterns` (first line is the card's title, the rest are lines), then `closing` (same). `seconds_per_card`: 16.
-- Why 8 and not 10: your death_07 and death_10 are the same combat-log rows as death_06 and death_09 (339 s and 826 s) and their stat rows show him already dead (hp 0 for several rows) before the "death". They are the earlier death counted again. Check that and correct docs/DOTA_FRANCO_DEATHS.md and its ALIGN CHECK count.
+- Why 8 and not 10: your death_07 and death_10 are the same combat-log rows as death_06 and death_09 (339 s and 826 s) and their stat rows show him already dead (hp 0 for several rows) before the "death". They are the earlier death counted again. Check that and correct docs/DOTA_DEATHS_REVIEW.md and its ALIGN CHECK count.
 - Your stat rows mix two series in places (for example death_02: 245/260, then 550/800, then 39/260, then 199/340 within 15 s). I only quoted hp where the rows were steady. If you can find what the second series is (a copy of his hero, or rows from two clocks), say so in NOW.md; do not change the card text.
 - Output: franco_deaths_cards.mp4 and the contact sheet (2 across, every card visible, including patterns and closing). NOW.md: path, length, card count.
 
@@ -471,7 +471,7 @@ The clips: your request for Franco's approval is right; leave it in Need and do 
 
 Franco is asleep until about 12:45 PM and wants the death video ready when he wakes. No note from me is needed between steps.
 
-1. **Now: the OpenDota cross-check** of the 15 deaths (per game: your count against OpenDota's deaths for his hero in the first 15 minutes; where the game total is all you have, say so). Put the per-game table at the top of docs/DOTA_FRANCO_DEATHS.md under the ALIGN CHECK line. A death that OpenDota does not support is marked "unconfirmed" and left out of the video. Budget: 15 minutes. If it cannot be settled in that time, keep the 10 deaths the combat log confirms as the video's list, list the other 5 as "unconfirmed", and move on.
+1. **Now: the OpenDota cross-check** of the 15 deaths (per game: your count against OpenDota's deaths for his hero in the first 15 minutes; where the game total is all you have, say so). Put the per-game table at the top of docs/DOTA_DEATHS_REVIEW.md under the ALIGN CHECK line. A death that OpenDota does not support is marked "unconfirmed" and left out of the video. Budget: 15 minutes. If it cannot be settled in that time, keep the 10 deaths the combat log confirms as the video's list, list the other 5 as "unconfirmed", and move on.
 2. **Then S-47, straight away:** the cards (as-is, to-be, numbers from the aligned rows) for each confirmed death, then the clips, then one spliced file. The rules of S-47 stand: his real account, Watch tab and replay playback only, no match, lobby, Play button, setting, key binding, chat, friends, store or profile; a step your permission system blocks is written in NOW.md and waits for him, and you go on with everything that is not blocked (cards and a cards-only video need no Dota window).
 3. **A cards-only video first.** Build the video from the cards alone (one card per death, about 12 s each, with the minute, who killed him, his hp and mana at -10 s, what he did, what would have kept him alive) so that a finished file exists early. Replay clips are added to it afterwards where the replay can be played.
 4. **NOW.md every 5 minutes with counts**, not "holding": deaths confirmed n of 15, cards written n, clips recorded n, video file path and length, or the exact thing that is blocked.
@@ -500,7 +500,7 @@ His words at 6:42 AM: "You download the last few matches, goes through all the d
 
 1. `franco_deaths.mp4`. For each of his 10 deaths, in order: a title card (3 s: game n of 10, the clock, the killer, his strength / max hp / mana at the first enemy hero damage); the replay from 60 s before the death to 10 s after, at normal speed, with his hero on screen; then a card (8 s) headed "What you could have done" with the two or three options from your review that the numbers support. A last card with the coach's note. 1280 x 720, 30 fps, H.264.
 2. `death_<match>_<n>.mp4`: the same pieces as separate clips.
-3. `docs/DOTA_FRANCO_DEATHS.md` finished as S-46 says (aligned clocks, table, coach's note). The cards take their text from it, so finish S-46 first; it needs no window.
+3. `docs/DOTA_DEATHS_REVIEW.md` finished as S-46 says (aligned clocks, table, coach's note). The cards take their text from it, so finish S-46 first; it needs no window.
 
 **How**
 
@@ -528,12 +528,12 @@ His words at 6:42 AM: "You download the last few matches, goes through all the d
 ## S-45 (Sunday 6:17 AM): the fixed sample is better. Three things before you run it on all 10 deaths.
 
 1. **The shift arithmetic is off by a unit.** `docs/DOTA_DEATH_REVIEW_SAMPLE.md` says he "could shift 1744 points" in 43.6 s. He has about 70 attribute points in total (your own row: agility 68.6, strength 1.4). Read the rate again from the page you cite (per second or per tick, and which tick), then cap the answer twice: by seconds times the rate, and by the agility he actually had to give at that moment (from the nearest stat row). Then finish the sum: points gained x 21.3 hp (your observed ratio) = extra hit points, against the enemy hero damage he took after that first hero damage. Print "would have lived: yes / no / too close to say".
-2. **One file.** `docs/DOTA_FRANCO_DEATHS.md` still holds the old text with the wrong numbers for all 10 deaths. When the script is right, regenerate that file from it (replace, do not append), with the table and the coach's note from S-44 at the top. Franco will read that file, not the sample.
+2. **One file.** `docs/DOTA_DEATHS_REVIEW.md` still holds the old text with the wrong numbers for all 10 deaths. When the script is right, regenerate that file from it (replace, do not append), with the table and the coach's note from S-44 at the top. Franco will read that file, not the sample.
 3. **Stat rows every 34 s are too sparse for an as-is.** If your parser chooses how often it writes a `morph_stat` row, re-parse just the 70 s around each of the 10 deaths at one row per second. If it cannot, say so in the file and build the 5 s rows from the combat log (damage, casts, toggles), with hp only where a stat row exists.
 
 ## S-44 (Sunday 6:01 AM): his 10 games are parsed and the first 3 deaths are written up. Good. The write-up is a template with wrong numbers in it: fix the script, then do all 10 deaths. Hands stay off.
 
-What I read in `docs/DOTA_FRANCO_DEATHS.md` (match 9146476397, three deaths to Sniper):
+What I read in `docs/DOTA_DEATHS_REVIEW.md` (match 9146476397, three deaths to Sniper):
 
 1. **Wrong numbers.**
    - "mana 468.25046 vs 115 needed" is printed for all three deaths, while your own as-is lines say mana 168, 1 and 369. Use the mana from the `morph_stat` row nearest the moment the option would be taken.
@@ -553,10 +553,10 @@ What I read in `docs/DOTA_FRANCO_DEATHS.md` (match 9146476397, three deaths to S
 
 ## S-43 (Sunday 5:31 AM): Franco gave his account id in the chat at 5:29 AM and said "Write it to .env and continue S-38". This note carries it to you. Do it now.
 
-`DOTA_ACCOUNT_ID=181617941`
+`DOTA_ACCOUNT_ID=<your OpenDota account id>`
 
 1. Put that line in `.env` (replace an existing `DOTA_ACCOUNT_ID=` line if there is one). Do not copy the number into any other file, log line, commit message or status file; say only "DOTA_ACCOUNT_ID set" in NOW.md.
-2. S-38 from step 1, first priority, ahead of S-41/S-42: his last 10 Morphling games (hero id 10) from OpenDota (`/api/players/<id>/matches?hero_id=10&limit=10`), newest first. Then per game: replay available or not (replays expire after about a week), download, parse his deaths with ticks, write `docs/DOTA_FRANCO_DEATHS.md` death by death (as-is, at least three checked to-be options, what happened after). `death_review.py` already does most of it.
+2. S-38 from step 1, first priority, ahead of S-41/S-42: his last 10 Morphling games (hero id 10) from OpenDota (`/api/players/<id>/matches?hero_id=10&limit=10`), newest first. Then per game: replay available or not (replays expire after about a week), download, parse his deaths with ticks, write `docs/DOTA_DEATHS_REVIEW.md` death by death (as-is, at least three checked to-be options, what happened after). `death_review.py` already does most of it.
 3. If OpenDota returns no games for the id: his "Expose Public Match Data" setting is off. That switch is on his account and is his to flip; write it as the Need line and do not open Dota's settings. Meanwhile ask OpenDota to refresh the player (`POST /api/players/<id>/refresh`) and try again on the next tick.
 4. If a game's replay has expired, review it from the OpenDota match data alone (deaths with times, killers, items, net worth at each death) and say "no replay" beside it.
 5. Unchanged: hands off, no matches, no lobbies, no settings or bindings on his account, the Dota window is not needed for any of this.
@@ -624,7 +624,7 @@ Franco, 4:03 AM: "I signed in a fresh account, so it should have all my Morphlin
 ### The job, per game (10 Morphling games; if fewer than 10 have replays left, do those and review the rest from match data in writing)
 1. Parse: his deaths (tick, game time, killers, damage by source in the last 10 s), and for the 60 s before each: his position each second, health, mana, agility/strength, Attribute Shift state, abilities and items used, nearby enemy heroes when they became visible, his last hits in that minute, tower range.
 2. Replay in the client: for each death, `demo_gototick` to 60 s before, Player Perspective on him, record the screen with the recorder you already have (`match_record.py` / GStreamer) until 10 s after the death, save `runs/dota/clips/<match>/death_<n>_<mm-ss>.mp4` (never committed). Keep rolling for the 10 s after: he asked that the review continues after the death.
-3. Write the review for each death in `docs/DOTA_FRANCO_DEATHS.md` (no names, hero names only): **As-is**: a timeline of the last 60 s in plain words (what he was doing, the moment it turned, what killed him). **To-be**: at least three other choices he had, each checked against the facts in the data (was the ability off cooldown, did he have mana, was there a path out, would shifting to strength earlier have covered the damage, was Waveform available). Then what happened in the 10 s after the death (what his team lost, what he could have had).
+3. Write the review for each death in `docs/DOTA_DEATHS_REVIEW.md` (no names, hero names only): **As-is**: a timeline of the last 60 s in plain words (what he was doing, the moment it turned, what killed him). **To-be**: at least three other choices he had, each checked against the facts in the data (was the ability off cooldown, did he have mana, was there a path out, would shifting to strength earlier have covered the damage, was Waveform available). Then what happened in the 10 s after the death (what his team lost, what he could have had).
 4. After all games: the patterns across deaths (counted): time of game, where on the map, shift state when he died, Waveform available or not, alone or not. The top three habits to change, each with the game times it came from.
 5. If recording or the replay UI fights you for more than 15 minutes, do steps 1, 3 and 4 in writing from the parse and say so. Writing is the floor; clips are the goal.
 
