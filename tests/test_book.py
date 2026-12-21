@@ -138,3 +138,31 @@ def test_join_book_writes_pdf_gif_and_sheet(tmp_path):
     made = book.join_book(tmp_path, files)
     assert made["pages"] == 3                      # join_book itself still reports pages
     assert (tmp_path / "book.pdf").stat().st_size > 1000 and (tmp_path / "book.gif").exists() and (tmp_path / "sheet.jpg").exists()
+
+
+def test_a_figure_pushed_past_the_frame_is_moved_back_whole_not_squashed():
+    truck = book.make_cast_member(TRUCK_LINES, PAL)
+    placed = book.use_lines(truck, PAL, 940, 390, 210, flip=True)       # would hang 230 px over the right edge
+    plan = sketch.parse_plan("\n".join(placed), PAL, book.CANVAS)
+    body = [sh for sh in plan.shapes if sh.kind == "poly"][0]
+    xs = [x for x, _ in body.pts]
+    assert max(xs) <= book.FRAME[2] - 6 and (max(xs) - min(xs)) >= 390   # the body kept its 400 px width (2 x 200)
+    huge = sketch.parse_plan("\n".join(book.use_lines(truck, PAL, 500, 400, 600)), PAL, book.CANVAS)
+    for sh in huge.shapes:                                               # larger than the frame: made smaller, still whole
+        bx0, by0, bx1, by1 = book.shape_box(sh)
+        assert bx0 >= book.FRAME[0] and bx1 <= book.FRAME[2] and by0 >= book.FRAME[1] and by1 <= book.FRAME[3]
+
+
+def test_pieces_too_small_to_fill_are_left_out_of_a_far_figure():
+    lines = TRUCK_LINES + ["ellipse 200,140 6,6 White", "poly 120,160 130,160 130,168 120,168 Yellow"]
+    truck = book.make_cast_member(lines, PAL)
+    near = book.use_lines(truck, PAL, 500, 380, 220)
+    far = book.use_lines(truck, PAL, 500, 380, 40)
+    assert len(near) == 6 and len(far) < 6
+
+
+def test_a_spilled_or_unfilled_page_is_not_kept():
+    assert book.page_spoiled({"spill_pixels": 0, "unfilled_after": 0, "line_match": 1.0}) == ""
+    assert "spilled" in book.page_spoiled({"spill_pixels": 203415, "unfilled_after": 7, "line_match": 0.889})
+    assert "unfilled" in book.page_spoiled({"spill_pixels": 0, "unfilled_after": 5})
+    assert "outline" in book.page_spoiled({"spill_pixels": 10, "unfilled_after": 0, "line_match": 0.6})

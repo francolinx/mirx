@@ -51,18 +51,18 @@ TRUCK = ("a big friendly Red fire truck seen from the side, facing right: a long
 # The cast: the model draws each of these ONCE (the model sheet), and every page reuses those drawings with
 # the `use` command, moved, scaled, flipped or tilted. So the truck is the same truck on every page.
 CAST = {
-    "truck": ("the fire truck, facing right", TRUCK, 20),
+    "truck": ("the fire truck, facing right", TRUCK, 16),
     "santa": ("Santa, standing", "Santa Claus standing, seen from the front: a round Red coat with a Black belt, a big "
               "White beard, a Rose face with two small Black eyes, a Red hat with a White rim and a White bobble, "
-              "two Red arms, Black boots", 15),
+              "two Red arms, Black boots", 12),
     "elf": ("a small elf, standing", "a small Christmas elf standing, seen from the front: a Green coat, a pointed "
             "Green hat with a Yellow bobble, a Rose face with two small Black eyes and a smile, two Green arms, "
-            "Black shoes", 13),
+            "Black shoes", 10),
     "sleigh": ("Santa's sleigh, empty, facing right", "Santa's empty sleigh seen from the side, facing right: a Dark "
                "red body that curls up at the front, a Yellow runner under it that curls up at the front, and a "
-               "Brown sack of presents in the back", 10),
+               "Brown sack of presents in the back", 8),
     "tree": ("a Christmas tree", "a Christmas pine tree: three Green triangles stacked, the widest at the bottom, a "
-             "short Brown trunk under them and a Yellow star on the top", 7),
+             "short Brown trunk under them and a Yellow star on the top", 6),
 }
 CAST_SIZE = (400, 300)                     # every cast member is designed alone on a canvas of this size
 CANVAS = (1000, 600)
@@ -117,7 +117,9 @@ PAGE_RULES = (
     "3. Order: first your far background (moon, stars, hills, village, far trees), then the use lines from the "
     "farthest figure to the nearest, then what is in front of them (snow spray as White blobs at the wheels, a "
     "Brown tube as a rope, speed lines as thin line commands behind a fast truck, falling snow as small White "
-    "ellipses of radius 3 to 5). Use at most 28 shapes of your own; the use lines do not count.\n"
+    "ellipses of radius 3 to 5, at most 10 of them). Use at most 20 shapes of your own; the use lines do not "
+    "count. At most 4 trees and at most 5 figures in one picture. Keep the whole of every figure inside the frame: "
+    "a truck 240 pixels tall is about 500 wide, so its x must leave room for half of that on each side.\n"
     "Follow the shot exactly: it says who is where, how big the truck is and which way it drives.")
 
 USE = re.compile(r"^use\s+([a-z_]+)\s+(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s+h\s*=\s*(\d+(?:\.\d+)?)\b(.*)$", re.I)
@@ -244,24 +246,45 @@ def _clip(x: float, y: float, inset: float = 2.0) -> tuple[float, float]:
 
 def use_lines(member: dict, palette: dict, x: float, y: float, h: float, flip: bool = False, tilt: float = 0.0) -> list[str]:
     """The cast member's shapes placed on the page: bottom middle at (x, y), h pixels tall, mirrored when
-    flip, turned by tilt degrees with the front end up."""
+    flip, turned by tilt degrees with the front end up. The figure stays whole: when it would cross the
+    frame it is moved back inside (and made smaller when it is larger than the frame), never squashed
+    against the edge. Pieces too small to outline and fill at this size are left out."""
     x0, y0, x1, y1 = member["box"]
-    k = max(0.05, float(h) / max(1.0, y1 - y0))
     ax, ay = (x0 + x1) / 2.0, y1
     a = math.radians((-tilt if flip else tilt))
     ca, sa = math.cos(a), math.sin(a)
+    fx0, fy0, fx1, fy1 = FRAME[0] + 6, FRAME[1] + 6, FRAME[2] - 6, FRAME[3] - 6
 
-    def tr(px: float, py: float) -> tuple[float, float]:
-        u, v = (px - ax) * k, (py - ay) * k
-        if flip:
-            u = -u
-        return _clip(x + u * ca + v * sa, y - u * sa + v * ca)
+    def placed(k: float, ox: float, oy: float):
+        def tr(px: float, py: float) -> tuple[float, float]:
+            u, v = (px - ax) * k, (py - ay) * k
+            if flip:
+                u = -u
+            return ox + u * ca + v * sa, oy - u * sa + v * ca
+        return tr
+
+    k = max(0.05, float(h) / max(1.0, y1 - y0))
+    for _ in range(2):                                # fit the box of the whole figure into the frame
+        tr = placed(k, x, y)
+        cs = [tr(px, py) for px in (x0, x1) for py in (y0, y1)]
+        bx0, by0 = min(c[0] for c in cs), min(c[1] for c in cs)
+        bx1, by1 = max(c[0] for c in cs), max(c[1] for c in cs)
+        shrink = min(1.0, (fx1 - fx0) / max(1.0, bx1 - bx0), (fy1 - fy0) / max(1.0, by1 - by0))
+        if shrink >= 0.999:
+            break
+        k *= shrink
+    x += max(0.0, fx0 - bx0) - max(0.0, bx1 - fx1)
+    y += max(0.0, fy0 - by0) - max(0.0, by1 - fy1)
+    tr = placed(k, x, y)
 
     out = []
     for sh in sketch.parse_plan("\n".join(member["lines"]), palette, CAST_SIZE).shapes:
-        t = sketch.Shape(sh.kind, [tr(px, py) for px, py in sh.pts], sh.fill, rx=sh.rx * k, ry=sh.ry * k,
+        t = sketch.Shape(sh.kind, [_clip(*tr(px, py)) for px, py in sh.pts], sh.fill, rx=sh.rx * k, ry=sh.ry * k,
                          angle=(-sh.angle if flip else sh.angle) - math.degrees(a), width=sh.width * k)
-        if t.kind == "ellipse" and min(t.rx, t.ry) < 1.5:
+        bx0, by0, bx1, by1 = shape_box(t)
+        if t.closed and min(bx1 - bx0, by1 - by0) < 6.0:          # too small to outline and pour
+            continue
+        if not t.closed and max(bx1 - bx0, by1 - by0) < 5.0:
             continue
         out.append(fmt_shape(t))
     return out
@@ -339,6 +362,18 @@ def plan_page_lines(router, i: int, n: int, page: dict, palette: dict, cast: dic
         raise sketch.SketchRefused("the page came back with nothing to draw")
     sketch.parse_plan("\n".join(lines), palette, CANVAS)            # raises when it cannot be drawn
     return lines, refused[:4]
+
+
+def page_spoiled(stats: dict) -> str:
+    """Why a drawn page must not be kept ('' when it is fine): colour that ran out of its shape, or
+    shapes left white, or lines that are not where they were drawn."""
+    if (stats.get("spill_pixels") or 0) > 1500:
+        return f"colour spilled over {stats['spill_pixels']} pixels"
+    if (stats.get("unfilled_after") or 0) > 3:
+        return f"{stats['unfilled_after']} pieces were left unfilled"
+    if stats.get("line_match") is not None and stats["line_match"] < 0.85:
+        return f"only {stats['line_match']:.0%} of the outline is where it was drawn"
+    return ""
 
 
 def cast_sheet(cast: dict, palette: dict):
@@ -438,7 +473,7 @@ def main() -> int:
     ap.add_argument("--no-overlay", action="store_true")
     ap.add_argument("--no-takeover", action="store_true")
     ap.add_argument("--effort", default="low")
-    ap.add_argument("--bold", type=int, default=6, help="pencil passes per letter stroke (1 to 6)")
+    ap.add_argument("--bold", type=int, default=5, help="pencil passes per letter stroke (1 to 6); the cover gets one more")
     ap.add_argument("--keep", type=float, default=1.5, help="seconds a finished page stays on screen")
     ap.add_argument("--point-ms", type=float, default=1.0)
     ap.add_argument("--frames", action="store_true", help="record every Paint window at 5 frames a second")
@@ -569,7 +604,8 @@ def main() -> int:
                 def write_words(sk, say, strokes=strokes, words=words, i=i):
                     name = pick_colour(sk.driver.colours, ["Dark red", "Red"] if i == 0 else ["Black"])
                     say(f"Writing by hand: {words}", (WORDS_BOX[0] + 40, WORDS_BOX[1] + 30), "info")
-                    return {"pencil_strokes": handwriting.draw(sk, strokes, name, args.bold), "colour": name}
+                    return {"pencil_strokes": handwriting.draw(sk, strokes, name, args.bold + (1 if i == 0 else 0)),
+                            "colour": name}
 
                 t_page = time.time()
                 res = {}
@@ -580,7 +616,11 @@ def main() -> int:
                                         frames=args.frames, takeover=takeover, close_first=last_hwnd,
                                         after_draw=write_words)
                     last_hwnd = res.get("hwnd")
-                    stopped = bool((res.get("stats") or {}).get("stopped")) or (ov is not None and ov.stop.is_set())
+                    st = res.get("stats") or {}
+                    stopped = bool(st.get("stopped")) or (ov is not None and ov.stop.is_set())
+                    spoiled = page_spoiled(st)
+                    if spoiled and res.get("ok"):
+                        res["ok"], res["error"] = False, spoiled
                     if res.get("ok") or stopped:
                         break
                     row["first_try_error"] = res.get("error")
