@@ -207,3 +207,21 @@ def test_a_local_file_that_names_only_settings_keeps_the_default_buttons(tmp_pat
     monkeypatch.setattr(mirx_app, "ROOT", tmp_path)
     conf = mirx_app.load_buttons(None)
     assert [b["id"] for b in conf["buttons"]] == ["a"] and conf["env"] == {"MIRX_REPORT_SEND": "basic"}
+
+
+def test_the_icon_opens_voice_control_and_no_button_pill(tmp_path, monkeypatch):
+    """Franco, 21 Dec 12:46: clicking Mirx brought up the voice pill and, behind it, the old pill with the drawing
+    and game buttons. The icon now starts voice control and nothing else; --panel is the old pill."""
+    calls = []
+    monkeypatch.setattr(mirx_app, "ROOT", tmp_path)
+    code = mirx_app.voice_only({"env_file": "", "env": {}}, call=lambda cmd, **kw: calls.append((cmd, kw)) or 0)
+    assert code == 0 and len(calls) == 1
+    cmd, kw = calls[0]
+    assert cmd[1:] == ["scripts/mirx_voice.py", "--listen"] and kw["cwd"] == str(tmp_path)
+    log = (tmp_path / "runs" / "app" / "voice.log").read_text(encoding="utf-8")
+    assert log.startswith("START voice") and "END exit 0" in log
+    monkeypatch.setattr(mirx_app, "only_one", lambda port=0: object())
+    monkeypatch.setattr(mirx_app, "voice_only", lambda conf, held=None, call=None: 7)
+    monkeypatch.setattr(sys, "argv", ["mirx_app.py"])
+    monkeypatch.delenv("MIRX_APP_PANEL", raising=False)
+    assert mirx_app.main() == 7                                                   # no Overlay, no buttons

@@ -253,8 +253,9 @@ def test_a_goal_runs_step_by_step_and_asks_before_the_order_is_placed(bar, monke
     assert row["ok"] is False and row["state"] == "declined" and row["command"] == "go"
     assert "Paper towels" not in json.dumps(row) and row["did"] == "goto, type, click x4"   # no page text in the log
     asked = [r for r in _log(bar) if r["kind"] == "asked"][-1]
-    assert asked == {"kind": "asked", "what": "pay", "yes": False, "by": "voice", "ts": asked["ts"]}
-    from mirx import session_report
+    assert {k: asked[k] for k in ("kind", "what", "yes", "by")} == {"kind": "asked", "what": "pay", "yes": False, "by": "voice"}
+    assert asked["question"].startswith('Click "Place your order"') and asked["heard"] == "yes"   # the whole exchange,
+    from mirx import session_report                                                               # in the local log only
     got = session_report.classify(row)
     assert got["outcome"] == "stopped" and got["code"] == "not_confirmed" and "Place your order" not in got["why"]
 
@@ -382,3 +383,45 @@ def test_an_order_in_plain_words_goes_straight_to_the_goal_loop():
                  "I was on Amazon yesterday", "Okay, cool. Now let's go ahead and cancel that order we just made.",
                  "Search for fireworks", "open chrome", ""):
         assert not mv.is_goal(text), text
+
+
+def test_everything_the_pill_shows_and_every_model_step_is_logged_in_the_session(bar, monkeypatch):
+    """Franco, 21 Dec 12:46: "anytime there is a session, I need everything, all the input and the output ... logged"."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    shop, _ = _go_bar(bar, monkeypatch, T.BUY)
+    bar.handle("buy a twelve pack of paper towels on shop.example", t_end=time.time(), source="voice")
+    assert _wait(lambda: bar.pending is not None)
+    bar.handle("what are you waiting on?", t_end=time.time(), source="voice")     # not a no: the question again
+    assert _wait(lambda: any(r.get("kind") == "asked_again" for r in _log(bar)))
+    assert bar.pending is not None and any("I'm waiting for your yes to one thing" in n for n in bar.ov.notes)
+    bar.handle("no", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set())
+    rows = _log(bar)
+    assert any(r["kind"] == "pill" and r["what"] == "note" for r in rows)
+    assert any(r["kind"] == "pill" and r["what"] == "state" and r["title"] == "Working" for r in rows)
+    trace = [json.loads(l) for l in (bar.out / "go-1-trace.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(trace) >= 6 and "<<<SCREEN" in trace[0]["shown"] and '"do"' in trace[0]["answer"]
+
+
+def test_a_goal_says_where_it_is_after_a_minute_and_answers_what_are_you_doing():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mv_puzzled", ROOT / "scripts" / "mirx_voice.py")
+    mv = importlib.util.module_from_spec(spec); spec.loader.exec_module(mv)
+    for text in ("What are you waiting on?", "what are you doing", "Hello?", "why is it taking so long", "are you stuck"):
+        assert mv.PUZZLED.search(text), text
+    for text in ("add the blue one", "place the order", "no"):
+        assert not mv.PUZZLED.search(text), text
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    from mirx import go_task as G
+    said, t = [], {"t": 0.0}
+    def clk():
+        t["t"] += 7.0                                        # every reading of the clock is 7 s of work
+        return t["t"]
+    model = T.script(*([{"do": "scroll", "dir": "down", "amount": 1}] * 12), {"do": "done", "say": "ok"})
+    res = G.run("x", T.Shop(), model, clock=clk, sleep=lambda s: None, on_slow=said.append, max_seconds=999)
+    assert said and said[0].startswith("This is taking a while") and "tell me what to change" in said[0]
+    assert res["check_ins"] == len(said) <= 3 and any(x["code"] == "over_a_minute" for x in res["trouble"])

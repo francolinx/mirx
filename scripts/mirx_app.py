@@ -1,7 +1,12 @@
-"""Mirx as an app: one click, and the pill opens with buttons under it. No terminal.
+"""Mirx as an app: one click, and Mirx is listening. No terminal.
 
-    pythonw scripts/mirx_app.py                 Windows; the shortcut from scripts\\make_app_shortcut.ps1 runs this
-    python  scripts/mirx_app.py --buttons FILE  another set of buttons
+    pythonw scripts/mirx_app.py                 Windows; the shortcut from scripts\\make_app_shortcut.ps1 runs this:
+                                                voice control and nothing else (one pill, listening)
+    pythonw scripts/mirx_app.py --panel         the older pill with buttons under it (drawing, the picture book)
+    python  scripts/mirx_app.py --buttons FILE  another set of buttons (the panel)
+
+Since 21 Dec the icon opens voice control only: the panel came up behind the voice pill and looked like an
+old version of Mirx (Franco). MIRX_APP_PANEL=1 makes the panel the default again.
 
 The buttons come from a JSON file: `mirx_app.json` in the repository's top folder when it is there (your
 own buttons for this machine; not tracked by Git), otherwise `config/app_buttons.json`. A button has an
@@ -186,17 +191,41 @@ def note_run(button: str, code: int | None, stopped: bool, seconds: float, log_f
     threading.Thread(target=work, daemon=True).start()
 
 
+def voice_only(conf: dict, held=None, call=None) -> int:
+    """The icon opens voice control and nothing else: one pill, listening at once. The button pill is --panel.
+    `held` is the port that keeps a second click from opening a second Mirx; it is held while voice runs."""
+    logs = ROOT / "runs" / "app"
+    logs.mkdir(parents=True, exist_ok=True)
+    call = call or subprocess.call
+    with open(logs / "voice.log", "w", encoding="utf-8", errors="replace") as log:
+        log.write(f"START voice {time.strftime('%H:%M:%S')}\n")
+        log.flush()
+        try:
+            code = call(command(["python", "scripts/mirx_voice.py", "--listen"]), cwd=str(ROOT),
+                        env=child_env(conf.get("env_file") or "", conf.get("env")), stdout=log, stderr=subprocess.STDOUT,
+                        stdin=subprocess.DEVNULL, creationflags=0x08000000 if sys.platform == "win32" else 0)
+        except Exception as exc:  # noqa: BLE001 - written down; there is no pill to say it on
+            log.write(f"COULD NOT START: {type(exc).__name__}: {exc}\n")
+            return 1
+        log.write(f"END exit {code} {time.strftime('%H:%M:%S')}\n")
+    return 0 if code in (0, 3) else int(code or 1)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--buttons", default="", help="a button file to use instead of mirx_app.json")
     ap.add_argument("--seconds", type=float, default=0.0, help="close by itself after this long (for tests)")
     ap.add_argument("--no-voice", action="store_true", help="do not listen for the buttons' names and for stop")
     ap.add_argument("--no-start", action="store_true", help="open with the buttons only, whatever \"start\" says")
+    ap.add_argument("--panel", action="store_true", help="the pill with buttons (drawing, the picture book) instead "
+                                                         "of going straight into voice control")
     args = ap.parse_args()
     held = only_one()
     if held is None and os.environ.get("MIRX_APP_MANY", "0") != "1":
         return 0                                               # the pill is on the screen already
     conf = load_buttons(Path(args.buttons) if args.buttons else None)
+    if not (args.panel or args.buttons or args.no_start or os.environ.get("MIRX_APP_PANEL", "0") == "1"):
+        return voice_only(conf, held)
     by_id = {b["id"]: b for b in conf["buttons"]}
     hint = conf["hint"] or ("Click a button" if by_id else "No buttons yet: see scripts/mirx_app.py")
     logs = ROOT / "runs" / "app"

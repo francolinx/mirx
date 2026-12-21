@@ -289,6 +289,9 @@ def diagnose(res: dict) -> list[dict]:
         "a thing below the screen could not be scrolled to before the click")
     add("gate", "asked", [r["n"] for r in rows if r.get("gate") == "confirm"], "a step needed the person's yes")
     add("person", "question", [r["n"] for r in rows if r.get("do") == "ask"], "the person was asked something")
+    if (res.get("seconds") or 0) - (res.get("waited") or 0) > 60:
+        found.append({"stage": "loop", "code": "over_a_minute", "steps": [],
+                      "why": f"the work itself took {round((res.get('seconds') or 0) - (res.get('waited') or 0))} s"})
     wanders = [r["n"] for r in rows if r.get("do") in ("scroll", "wait", "back")]
     if len(wanders) >= 4:
         add("loop", "wandering", wanders, "many steps only scrolled, waited or went back")
@@ -390,7 +393,8 @@ def gate(step: dict, look: dict, policy=None) -> tuple[str, str, str]:
 
 
 def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=None, on_step=None, policy=None,
-        max_steps: int = 30, max_seconds: float = 240.0, clock=time.time, sleep=time.sleep, trace=None) -> dict:
+        max_steps: int = 30, max_seconds: float = 240.0, clock=time.time, sleep=time.sleep, trace=None,
+        on_slow=None, slow_after: float = 60.0) -> dict:
     """Carry the goal out. Returns {"state", "say", "steps": [...], "did": [...], "asked": n}.
 
     state: done | cannot | stuck | stopped | declined (no yes to a step that pays, sends or deletes) | refused
@@ -403,7 +407,9 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     notes = notes or (lambda: [])
     stop = stop or (lambda: False)
     on_step = on_step or (lambda row: None)
-    trace = trace or (lambda n, shown, answer: None)         # what the model was shown and what it said (checks only)
+    trace = trace or (lambda n, shown, answer: None)         # what the model was shown and what it said
+    on_slow = on_slow or (lambda text: None)                 # a minute of work and not done: tell the person, ask
+    slow = {"next": slow_after, "n": 0}                      # what is wrong (Franco, 21 Dec), without stopping
     t0 = clock()
     history: list[str] = []
     added: list[str] = []
@@ -416,7 +422,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
 
     def end(state: str, say: str) -> dict:
         res = {"state": state, "say": say, "steps": rows, "did": did, "seconds": round(clock() - t0, 1),
-               "waited": round(waited[0], 1), "added": added, "last_saw": saw_of(look), "misses": misses}
+               "waited": round(waited[0], 1), "added": added, "last_saw": saw_of(look), "misses": misses,
+               "check_ins": slow["n"]}
         res["trouble"] = diagnose(res)
         return res
 
@@ -445,6 +452,12 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     for n in range(1, max_steps + 1):
         if stop():
             return end("stopped", "Stopped.")
+        busy_s = clock() - t0 - waited[0]
+        if busy_s >= slow["next"] and slow["n"] < 3:         # the person hears where it is, and can say what is wrong
+            slow["n"] += 1
+            slow["next"] += slow_after
+            on_slow(f"This is taking a while ({int(busy_s)} s). I'm on: {did[-1] if did else 'finding the way'}. "
+                    f"If something is wrong, tell me what to change, or say stop.")
         if look.get("blocked"):                              # this system will not let Mirx read or act yet
             return end("cannot", str(look["blocked"])[:240])
         if getattr(body, "touched", None) is not None and body.touched():
