@@ -1,6 +1,6 @@
-Time: 19:35
-Doing: MLOOP219 set 5 (current version: M-49 rules + jump logging + confirm fix, TTC_ACT 0.50; M-54 (a)/(b) both reverted): f8ab09d0e5 4.8 s 170 (side keys 2, needed 2, unneeded 0, bumps 0); 80a4581b8b 9.6 s 373 (3/3/0/0, one HUD read glitch 100012); c4eaaf3534 4.0 s 178 (2/2/0/0); 15fb7f5580 10.9 s 52 (5/5/0/0); fb6e1b13aa 8.9 s 362 (2/2/0/0); b26f03c2cc 4.1 s 151 (2/2/0/0) -> median 6.85 s (sets 12.45 / 9.7 / 8.6 / 9.15 / 6.85; 30-run median ~9.25 s), median score 174, fps 27.3-28.4, unfreezes 0. Side keys 16, needed 16, unneeded 0, bumps 0
-On screen: Subway Surfers after run b26f03c2cc (Continue? -> menu)
-Last result: set 5 median 6.85 s; 30-run median ~9.25 s; best run fc05511982 26.6 s 1273; footage runs/subway/best_run.mp4 30.0 s
+Time: 19:42
+Doing: MLOOP219 set 6: beac6b7f1a 12.8 s 604 (side keys 6, needed 6, unneeded 0, bumps 0); 093f631a52 3.7 s 170 (2/2/0/0); b5c2a83f3a 5.7 s 225 (3/3/0/0); 69155b2fdc 31.4 s alive (total 34.7 s) - FIRST RUN OVER 30 s ALIVE, best score read 1394, 26 actions, cleared 22, hit 4, rolls 0/4, 954 frames saved (11/11/0/0); bcfc32f43e 15.2 s 756 (6/6/0/0, 532 frames); 5f125f3943 8.0 s 341 (2/2/0/0) -> median 10.4 s (sets 12.45 / 9.7 / 8.6 / 9.15 / 6.85 / 10.4; 36-run median ~8.8 s), fps 27.5-28.7, unfreezes 0. Side keys 30, needed 30, unneeded 0, bumps 0. 1 run interrupted by the person (69dec81920, not counted). FOOTAGE: runs/subway/best_run.mp4 = 34.7 s (971 frames, 9.0 MB, h264 426x992 28 fps) from run 69155b2fdc (31.4 s alive) - full run
+On screen: Subway Surfers after run 5f125f3943 (Continue? -> menu)
+Last result: set 6 median 10.4 s; first run over 30 s alive (69155b2fdc 31.4 s); best_run.mp4 now 34.7 s
 Stuck: no; next: keep running sets of 6 on MLOOP219
 Need: nothing
