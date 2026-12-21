@@ -1116,17 +1116,23 @@ class Sight:
                 return got.QueryInterface(getattr(U, kind)) if got else None
             except Exception:  # noqa: BLE001
                 return None
-        box = pattern(el, 10005, "IUIAutomationExpandCollapsePattern")
-        if box is None:
+        # A button's menu, and a box one can type into, are the page's own work: said at once (asking them to open through
+        # UI Automation took five seconds, 21 Dec).
+        box = pattern(el, 10005, "IUIAutomationExpandCollapsePattern") if thing.get("role") == "ComboBox" else None
+        try:
+            typed_into = bool(el.GetCurrentPattern(10014))            # UIA_TextPatternId
+        except Exception:  # noqa: BLE001
+            typed_into = False
+        if box is None or typed_into:
             return "not a list of the system's own"
         try:
             box.Expand()
         except Exception:  # noqa: BLE001
             return "not a list of the system's own"
         have: list[tuple[str, object]] = []
-        t_end = time.time() + 1.2
+        t_end = time.time() + 0.8
         while time.time() < t_end and not have:
-            time.sleep(0.1)
+            time.sleep(0.06)
             try:
                 arr = el.FindAllBuildCache(4, self.uia.CreatePropertyCondition(P_TYPE, T_LISTITEM), self.cache)
                 have = [(clean(arr.GetElement(i).CachedName, 200), arr.GetElement(i)) for i in range(arr.Length)]

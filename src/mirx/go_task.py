@@ -972,6 +972,8 @@ def pick_drawn(thing: dict, option: str, look: dict, body, sleep) -> str:
             return body.click(next(t for t in new if t["name"] == hit)) or ""
         have = [t["name"] for t in new] or have
         field = next((t for t in now.get("things") or [] if t.get("focus") and t["role"] in ("ComboBox", "Textbox")), None)
+        if turn == 4 and not new and not field:                  # it was open already, and that click closed it
+            body.click(thing)
         if turn == 3 and not typed and field and hasattr(body, "type_here"):
             typed = True
             if body.keys("ctrl+a") or body.type_here(option):    # in place of what stood in it
