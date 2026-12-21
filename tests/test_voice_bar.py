@@ -545,3 +545,24 @@ def test_his_own_words_are_the_request_and_the_reading_stands_beside_them():
     assert whole_request("go on Amazon and find towels", "go on Amazon and find towels.") == "go on Amazon and find towels"
     assert whole_request("now the same for Dana", "message Dana that the boxes came") == "now the same for Dana\n(read as: message Dana that the boxes came)"
     assert whole_request("please go on amazon and find towels", "go on Amazon and find towels") == "please go on amazon and find towels"
+
+
+def test_a_question_that_needs_no_looking_up_is_answered_at_once(bar, monkeypatch):
+    """21 Dec: "what's 18 percent of 240" opened the calculator, typed the sum and never said the answer."""
+    from mirx import voice_intent
+
+    class Router:
+        def __init__(self, text): self.text, self.shown = text, ""
+        def call(self, kind, messages, **kw):
+            self.shown = messages[-1]["content"]
+            return type("R", (), {"text": self.text})()
+    r = Router('{"action":"answer","say":"43.2"}')
+    assert voice_intent.interpret_real(r, "what's 18 percent of 240", before=['"x" -> done: y']) == {"action": "answer", "say": "43.2"}
+    assert "It is " in r.shown and 'Asked just before: "x" -> done: y' in r.shown
+    monkeypatch.setattr(bar, "decide", lambda text, tid: {"action": "answer", "say": "18 percent of 240 is 43.2.", "by": "auto"})
+    _say(bar, "what's 18 percent of 240")
+    assert "18 percent of 240 is 43.2." in bar.ov.notes and bar.talk.before()[-1].endswith("done: 18 percent of 240 is 43.2.")
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is True and row["command"] == "answer"
+    from mirx import session_report
+    assert session_report.classify(row)["outcome"] == "done"

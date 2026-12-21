@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 INTENT_SYSTEM = (
     "You turn one spoken request into one action for a desktop agent that can draw pictures in Paint and "
@@ -67,6 +68,7 @@ REAL_SYSTEM = (
     '{"action":"go","text":"<the whole request in plain words, with every detail the person gave>"}\n'
     '{"action":"draw","what":"<the picture to draw in Paint, as a short plain description>"}\n'
     '{"action":"change","what":"<what to add to or change in the picture that is on the canvas>"}\n'
+    '{"action":"answer","say":"<the answer, one short sentence>"}\n'
     '{"action":"cannot","why":"<one short sentence>"}\n'
     '{"action":"none"}\n'
     "Use desktop when nothing has to be read off the screen: opening an app, typing given text, pressing keys, "
@@ -98,6 +100,9 @@ REAL_SYSTEM = (
     "asked just before (\"no, the other one\", \"now the same for Dana\", \"and send it\") are a go: put what they "
     "mean into text. Examples: \"go on Amazon and order a pack of AA batteries\" is go; \"find me a flight to Boston "
     "on Friday\" is go; \"open Chrome\" is desktop; \"scroll down\" is desktop.\n"
+    "Use answer only for a question you can answer for certain by yourself, with nothing to look up and nothing to do on "
+    "the computer: a sum (\"what's 18 percent of 240\"), a unit, a date, a spelling, what a word means. A question about "
+    "the person's own things, a price, the news, a person, a place or what is on the screen is a go. "
     "Use draw and change as for pictures: change only when a picture is on the canvas. Use cannot only for what no program on this computer "
     "could do, and say so in why; when in doubt it is a go. Use none for a remark, half a sentence with no request "
     "in it, or words meant for someone else.\n"
@@ -126,6 +131,7 @@ def interpret_real(router, text: str, picture: str | None = None, front_app: str
     messages = [{"role": "system", "content": REAL_SYSTEM},
                 {"role": "user", "content": f"Picture on the canvas now: {picture or 'none'}\n"
                                             f"Window in front now: {front_app or 'an app window'}\n"
+                                            f"It is {time.strftime('%A, %B %d, %Y, %I:%M %p')}.\n"
                                             + (f"Asked just before: {' | '.join(before)}\n" if before else "") + f"Spoken words: {text}"}]
     failed = 0
     for budget in (600, 1200, 1200):
@@ -159,6 +165,8 @@ def interpret_real(router, text: str, picture: str | None = None, front_app: str
         # Notepad while the sheets were in front, so there is one way for every job now.
         if action in ("go", "here", "task") and str(data.get("text") or "").strip():
             return {"action": "go", "text": str(data["text"]).strip()[:1500]}
+        if action == "answer" and str(data.get("say") or "").strip():
+            return {"action": "answer", "say": " ".join(str(data["say"]).split())[:300]}
         if action == "cannot":
             return {"action": "cannot", "why": str(data.get("why") or "").strip()[:160]}
         if action == "none":
