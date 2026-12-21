@@ -560,6 +560,10 @@ def com_here() -> bool:
     if sys.platform != "win32":
         return False
     try:
+        if "comtypes" not in sys.modules and not hasattr(sys, "coinit_flags"):
+            sys.coinit_flags = 0                         # multithreaded: read by comtypes when it is first imported
+        import warnings
+        warnings.filterwarnings("ignore", message="Apply externally defined coinit_flags", category=UserWarning)
         import comtypes
         try:
             comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
@@ -577,9 +581,9 @@ class Sight:
     def __init__(self, api=None):
         if sys.platform != "win32":
             raise RuntimeError("see_win.Sight is the Windows part; this system has its own")
-        from pywinauto.uia_defines import IUIA          # pywinauto sets the process's COM mode (multithreaded)
-        com_here()
-        from . import desktop_cmd
+        com_here()                                       # before pywinauto: importing it already makes a COM object, in this
+        from pywinauto.uia_defines import IUIA           # very thread (21 Dec: every typed request failed on that, and a spoken
+        from . import desktop_cmd                        # one worked only because the open microphone keeps COM alive)
         self.api = api or desktop_cmd.DeskApi()
         self.uia = IUIA().iuia
         self.cache = self.uia.CreateCacheRequest()
