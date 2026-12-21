@@ -5,6 +5,7 @@ A test marked with several system markers (the shared conformance suite) runs on
 it is currently on, and only if that system's desktop is available."""
 
 import importlib.util
+import os
 import shutil
 import sys
 
@@ -27,7 +28,9 @@ def _browser_ok() -> bool:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             path = p.chromium.executable_path
-            return bool(path)
+            # the path is known before the browser is downloaded: it must also be on disk
+            # (`python -m playwright install chromium`), or the browser tests are skipped, not failed
+            return bool(path) and os.path.exists(path)
     except Exception:
         return False
 

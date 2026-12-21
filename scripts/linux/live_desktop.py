@@ -41,7 +41,7 @@ def main() -> int:
     led = Ledger(ledger, machine="live-desktop")
     router = Router(led)
     agent = LinuxAgent(router=router)
-    result: dict = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": "spark-23a1"}
+    result: dict = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": __import__("socket").gethostname()}
     try:
         agent.act(parse('open "gedit"'))
         obs = agent.observe()
