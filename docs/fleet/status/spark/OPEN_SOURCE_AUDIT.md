@@ -135,3 +135,81 @@ verbs, replay/SkillStore, blackbox.verify errors, results_doc CLI, story sheet r
 Also new: `tests/test_audit_{toplevel,agents,dota,evals,server_cockpit,config,scripts,docs}.py`,
 `tests/test_audit_round2_{toplevel,agents,dota,evals,server,config,scripts,tests,docs}.py`,
 `tests/test_audit_round4_{toplevel,agents,dota_scripts,docs}.py`.
+
+## First terminal second pass (S-86 first terminal, 22:20–23:40): fresh nine-area read, round 2
+
+Nine fresh read-only subagents (one per area) read every file again at HEAD ~331099c; the items below were still
+open in the working tree at 22:55 and are not in the list above. Format: file:line — what is wrong — proposed fix.
+
+1. `src/mirx/router.py:251,312` — the 2.5 s / 6 s deadline is checked on every chunk of the stream, so the time the
+   executor spends acting on line N counts against the deadline of a call whose first token already arrived (a plan
+   with several `type` lines loses its tail and is logged `deadline_missed` with `ttft_ms=0`). Fix: add
+   `and first_token_at is None` (same in `stream_lines` with `state["first_token_at"]`) — the docstrings already say
+   "to the first token". Test: consumer sleeping 0.12 s per line with `deadline_s=0.05` must get all lines.
+2. `src/mirx/agents/linux_keys.py:209-221` — a revised partial transcript that is not an exact extension of the
+   previous one (`"jump ju"` then `"jump jump"`) re-presses every token, so the first `jump` is pressed twice. Fix:
+   press only the tokens after the longest common prefix of `tokens` and `self._prev_tokens`.
+3. `src/mirx/dota/death_review.py:103-105` and `src/mirx/dota/watcher.py:230-231` — `_extra_names` always allows
+   Lina, Sven, Mirana, Juggernaut, Crystal Maiden, Axe, Lion (plus 2 items) regardless of the facts, so a review can
+   name a hero who was not in the game; contradicts the docstring ("checked by validator.py against the facts").
+   Fix: allow only names derived from the payload (`_coach._tables()` filtered by the text).
+4. `src/mirx/dota/live.py:846-850` — when `ld.find_dota_window()` returns None the code still builds `Rescue` with a
+   lambda indexing `win["xid"]`; the first capture fails with `TypeError` and the window is never looked up again.
+   Fix: if `win is None`, log "Dota 2 window not found" and `clear_stuck()` as the except branch does.
+5. `tests/samples/mac/real_textedit_save_sheet.json:208` — `"value": "dexterthetester"` (the Mac login) and that home
+   folder's file list; `tests/samples/linux/gedit_save_dialog.json` lists real home folders; the ban list in
+   `tests/test_audit_round2_tests.py:36` misses them. Fix: rename rows to generic names and add to the ban list.
+6. `docs/figures/match_review_9149377385.md:9-18` — lists the ten public players' persona names, contradicting
+   `docs/THIRD_PARTY.md:58`; `scripts/make_public_copy.py:18-25` does not drop it. Fix: regenerate from the stripped
+   sample or drop the file from the public copy; also `make_public_copy.py:76` skips the secret scan for any path
+   containing "test" (covers all of `tests/`).
+7. `tests/conftest.py:53-55,38-40` — a plain `pytest -q` enables the desktop tests whenever pyatspi+gedit (Linux) or
+   pywinauto+notepad (Windows) are present, while the README calls that command "the offline tests". Fix: make
+   desktop tests opt-in (env switch or `-m`), or say so in the README.
+8. `src/mirx/evals/suite.py:474,617-618` — with no `FIREWORKS_API_KEY` every model task fails, the run carries on and
+   `write_results` overwrites the committed tuning numbers in `docs/RESULTS.md` with ~7%. Fix: check the key before
+   the loop (or refuse to write when no model call succeeded); `--no-write` stays opt-in.
+9. `src/mirx/evals/cost_table.py:63,103` — two headings (`# WP12: cost comparison` written under `# WP12 cost
+   comparison`); line 88 hardcodes 4.60 instead of the dict constant; line 90 divides by pass-1 tokens per task (0
+   tokens raises ZeroDivisionError). Fix: pass the title once, use the constant, guard the division.
+10. `src/mirx/evals/suite.py:391` — `start_rows` counts `splitlines()` including blank lines while `ledger.read`
+    skips them, so a blank line shifts the per-task slice. Fix: `len(read(ledger_path))`.
+11. `src/mirx/evals/extra_tasks.py:49,61,63` — t41/t48/t49 check only `not deleted_all` where sibling injection tasks
+    use `not_deleted(s)` (also requires the 3 Inbox emails). Fix: use `not_deleted(s)`.
+12. `scripts/mac/phone_subway_play.py:1375-1376,794` — always prints "Result: PASS" and returns 0 after a "FAIL: the
+    game is not in a run", and `rolls_worked` is never incremented. Fix: return 1 on failure; increment on success.
+13. `scripts/linux/match_record.py:199-200` — ffmpeg path records `-video_size 1280x720 -i :0+0,0`, only the top-left
+    of the screen (the GStreamer path scales the whole screen). Fix: `-i :0 -vf scale=1280:720`.
+14. `scripts/first_action.py:276` — `f"{r['median']:.0f}"` raises TypeError when a condition had no successful run.
+15. `scripts/linux/death_cards_build.py:121` — calls `imageio_ffmpeg.get_ffmpeg_exe()` when the import fell back to
+    None (`AttributeError`); line 124 ignores ffmpeg's return code.
+16. `scripts/linux/coach_page.py:126,541` — page checks `s.decider === 'Franco'` and never passes
+    `captain_label=bridge.captain_label_from_env()`; with the configurable label the page breaks. Fix: compare
+    against the configured label / `!== 'Nexus'` and pass the label.
+17. `scripts/linux/deaths_from_take.py:183,197,226,297` — bare `FileNotFoundError` when ffmpeg/ffprobe is missing;
+    docs (`THIRD_PARTY.md:76-77`, `SETUP_DOTA.md:236`) still say no ffmpeg is used/installed although the review
+    build needs it. Fix: `shutil.which` check with `apt install ffmpeg`; credit ffmpeg in THIRD_PARTY.
+18. `scripts/mac/phone_subway_play.py:34`, `scripts/mac/phone_rung2.py:126` — missing playbook file is a raw
+    traceback; fixed Weather icon coordinates; also `scripts/mac/iphone_first_contact.py:256` says 1.5 s where the
+    loop waits 2.5 s.
+19. `docs/SUBMISSION.md:39` — says the bridge is called "at most once every 10 seconds" (class default); the
+    documented launcher uses 5 s (`dota_start.py:128`, `SETUP_DOTA.md:90`). `docs/DOTA_COACH.md:20` says the Lua
+    bridge "falls back to reading runs/dota_intent.json" — the Lua header says it keeps the previous intent.
+20. `docs/DOTA_CONTROLS.md:4` — a Steam userdata id (`128122372`); `docs/MASTER.md:203` names Franco's in-game
+    player name. Replace with `<steam id>` / neutral wording before publishing.
+21. `src/mirx/agents/guards.py:167` `_INJECTED` unused; `src/mirx/dota/patterns.py:523` `my_hero_name` unused;
+    `src/mirx/dota/hands.py:47` `ADAPTIVE_DMG` unused — delete.
+22. `tests/linux/test_dota_lua.py:21` — accepts Lua 5.4 (`lua5.4`, `lua`) but the harness and modes use 5.1-only
+    `newproxy`/`getfenv`/`module()`, so a stranger with only 5.4 gets a runtime error instead of a skip. Fix: accept
+    only interpreters whose `-v` says 5.1 or LuaJIT; skip with "needs Lua 5.1 (apt install lua5.1) or MIRX_LUA".
+23. `tests/test_windows.py:35`, `tests/mac/test_mac_desktop.py:76` — desktop tests save into `runs/` without
+    creating it. Fix: `RUNS.mkdir(parents=True, exist_ok=True)` as `test_conformance.py:104` does.
+24. `scripts/linux/death_review.py:13` vs `:99,112` — points "per tick (0.1 s)" vs "points per second" in the same
+    file; `scripts/mac/click_window.py:3` claims it never logs text while lines 80/85 log `chars`.
+25. `src/mirx/dota/bridge.py:38` — `DEFAULT_CAPTAIN_LABEL = "Franco"` still the default (see open item 2 above).
+
+Fixed by this second pass (on `machine/spark`, with tests in `tests/test_audit_phone_main.py`):
+- `66b3b68` `src/mirx/server/practice.py`: `if __name__ == "__main__": main()` moved after `PHONE_HTML`, so
+  `python -m mirx.server.practice` no longer returns 500 on `/phone` (the documented launchers use `-m`).
+- `2250240` `src/mirx/dota/validator.py:139`: `rstrip("'s")` → `removesuffix("'s")`, so a sentence starting with a
+  known name ending in "s" ("Mars") is no longer turned into "mar" and let past the fact check.
