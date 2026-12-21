@@ -83,9 +83,18 @@ def main() -> int:
     errs = [((apply_homography(Hm, *s)[0] - d[0]) ** 2 + (apply_homography(Hm, *s)[1] - d[1]) ** 2) ** 0.5
             for s, d in pairs]
     data = json.loads(OUT.read_text()) if OUT.exists() else {}
-    data[f"{W}x{H}"] = {"screen_to_world_offset": Hm, "points": len(pairs),
-                         "median_error_units": sorted(errs)[len(errs) // 2], "max_error_units": max(errs),
-                         "camera": "dota_camera_lock 1", "at": time.strftime("%Y-%m-%d %H:%M")}
+    entry = {"screen_to_world_offset": Hm, "points": len(pairs),
+             "median_error_units": sorted(errs)[len(errs) // 2], "max_error_units": max(errs),
+             "camera": "dota_camera_lock 1", "at": time.strftime("%Y-%m-%d %H:%M")}
+    try:
+        # the schema the hands path reads (live.py _screen_map): world offset -> screen affine
+        from dota_screen_calibrate import fit_affine
+        aff = fit_affine([(d, s) for s, d in pairs])
+        entry["screen"] = {"affine": aff, "hero_center": [cx, cy], "pairs": len(pairs),
+                           "at": entry["at"]}
+    except Exception:  # noqa: BLE001 - homography is still written
+        pass
+    data[f"{W}x{H}"] = entry
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1))
     print(json.dumps(data[f"{W}x{H}"], indent=1))
