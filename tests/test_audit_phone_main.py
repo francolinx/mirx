@@ -136,3 +136,15 @@ def test_practice_rename_refuses_overwrite_and_infinity_is_400(tmp_path):
     assert r.status_code == 409
     r = c.post("/api/files/action", content='{"action":"delete","id":Infinity}', headers={"content-type": "application/json"})
     assert r.status_code == 400
+
+
+def test_change_gate_raised_threshold_is_honoured(monkeypatch):
+    from mirx.agents import frames
+    def grid(png, size):
+        return [0.0] * (size * size) if png == b"a" else [0.0235] * (size * size)
+    monkeypatch.setattr(frames, "grey_grid", grid)
+    g = frames.ChangeGate(threshold=0.5, size=4)
+    assert g.changed(b"a") is True
+    assert g.changed(b"b") is False          # uniform +0.0235 is under 0.5: not sent
+    g2 = frames.ChangeGate(size=4)            # defaults still catch a small change
+    assert g2.changed(b"a") and g2.changed(b"b")

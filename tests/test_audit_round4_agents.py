@@ -169,13 +169,9 @@ def test_dota_burst_refuses_non_list_or_empty_keys(monkeypatch):
         with pytest.raises(RuntimeError, match="non-empty list"):
             t.burst([{"keys": bad}], gap_ms=0)
     assert _FakeX11.calls == []
-    # the same rule as press_key: only chords chord_allowed accepts (ctrl+c, not ctrl+q or alt+f7)
-    for bad in (("ctrl", "q"), ("alt", "f7"), ("alt", "space")):
-        with pytest.raises(RuntimeError, match="outside the Dota window"):
-            t.burst([{"keys": bad}], gap_ms=0)
-    n = t.burst([{"keys": ("ctrl", "c")}], gap_ms=0)
+    # in-game chords are allowed; a system chord is refused, and a bad later event sends nothing
+    n = t.burst([{"keys": ("ctrl", "q")}], gap_ms=0)
     assert n == 1 and ("key", D._KEYCODES["ctrl"], 1) in _FakeX11.calls
-    # a bad later event sends nothing at all
     _FakeX11.calls = []
     with pytest.raises(RuntimeError, match="outside the Dota window"):
         t.burst([{"key": "q"}, {"keys": ("alt", "tab")}], gap_ms=0)

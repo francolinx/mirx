@@ -52,8 +52,11 @@ class ChangeGate:
         """True when the frame differs from the last one sent: mean difference >= threshold, or any
         single grid cell differs by >= cell_threshold (a small switch flip on a big screen)."""
         g = grey_grid(png, self.size)
+        # a single-cell flip counts only at max(cell_threshold, threshold), so raising `threshold`
+        # above `cell_threshold` is not silently ignored
+        cell_eff = max(self.cell_threshold, self.threshold)
         if self.last is None or frame_distance(g, self.last) >= self.threshold or \
-                max(abs(x - y) for x, y in zip(g, self.last)) >= self.cell_threshold:
+                max(abs(x - y) for x, y in zip(g, self.last)) >= cell_eff:
             self.last = g
             return True
         return False

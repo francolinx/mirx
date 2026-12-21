@@ -469,7 +469,7 @@ class LinuxAgent:
         try:
             if "Text" in (acc.get_interfaces() or []):
                 t = acc.queryText()
-                node["value"] = t.getText(0, min(t.characterCount, 80))
+                node["value"] = t.getText(0, min(t.characterCount, 200))
         except Exception:
             pass
         if depth < maxd:
