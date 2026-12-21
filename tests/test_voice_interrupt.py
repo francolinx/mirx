@@ -37,6 +37,9 @@ class FakeOverlay:
     def note(self, text, where=None, ms=0) -> None:
         self.notes.append(text)
 
+    def hide(self) -> None:
+        self.notes.append("(hidden)")
+
     def close(self) -> None:
         pass
 

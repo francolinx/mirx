@@ -133,6 +133,8 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
         def say(text, at, kind):
             if overlay is None:
                 return
+            if overlay.stop.is_set() and kind != "stop":
+                return                                 # a stop was asked for: the pill says so, not the next step
             where = (left + cw + 16, top + int(at[1] * ch / h)) if at else None
             target = (left + int(at[0] * cw / w), top + int(at[1] * ch / h)) if at else None   # ring on the shape
             overlay.note(text, where, ms=6000 if kind in ("fix", "stop", "pause") else 3200, target=target)

@@ -168,6 +168,7 @@ class VoiceGuard:
                 except Exception:  # noqa: BLE001
                     pass
             try:
+                self.ov.hide()                         # the note of the step it was on: gone, so the words below show
                 self.ov.state("Stopping", f"heard: {text}"[:70], "paused")
             except Exception:  # noqa: BLE001
                 pass
