@@ -251,3 +251,17 @@ def test_what_is_below_comes_in_the_pages_own_order_so_a_result_keeps_its_parts_
     s.below(look)
     names = [t["name"] for t in look["things"] if t.get("below")]
     assert names == ["Result 1", "Add to cart", "Result 2", "Add to cart"]
+
+
+def test_slow_page_is_remembered_by_title_when_there_is_no_address():
+    s, look, doc, a = _sight()
+    look["address"] = ""                                  # Firefox on AT-SPI: no address field
+    look["title"] = "Shop"
+    s.below(look)
+    assert s._slow_page == "title:Shop"
+    s2, look2, _, _ = _sight()
+    look2["address"] = ""
+    look2["title"] = "Shop"
+    s2._slow_page = "title:Shop"
+    s2.below(look2)
+    assert not any(t.get("below") for t in look2["things"])

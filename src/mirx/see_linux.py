@@ -331,6 +331,8 @@ class Sight:
             return look
         look["deep"] = True
         page = str(look.get("address") or "").split("#")[0]
+        if not page:                                          # Firefox lists no address field on AT-SPI
+            page = ("title:" + str(look.get("title") or "")) if look.get("title") else ""
         if self.last is not look or (page and self._slow_page == page):
             return look
         t0 = time.perf_counter()
