@@ -50,3 +50,24 @@ physical person's input (needs Franco at the keyboard).
   helvetica; it is the dark pill with the octagon logo and the two buttons. It does not take the keyboard: with
   the review full screen in Totem the active window stayed Totem (pid 4124404) before, during and after the pill
   showed. Not tested with the microphone (see PortAudio above).
+
+## S-96: the watch with begin(), the read below the screen, and a fact from a table
+
+21 December 2026, 09:38-09:45 EST, same Spark and Firefox throwaway profile (`runs/web_check/profile-ff4`),
+planner files taken again (`go_task.py`, `see*.py`, tests; 44 tests passed).
+
+- **Watch with `begin()`:** the eBay job below ran to `done` with `touched=False` and did NOT end with "Paused: you
+  took the mouse or keyboard" at step 1; a synthetic click still does not count (tests and the live run).
+- **`Sight.below(look)` written for Linux** (`src/mirx/see_linux.py`): time-bounded (0.7 s) AT-SPI walk under the
+  view, things whose centre is below the bottom of the view within 1.5 screens, arranged with `see_win.arrange`
+  numbered on from the screen's list, `BELOW` line, each thing marked `below`, `look["below_ms"]`; a page whose
+  below-read took over 500 ms is skipped at later steps. `click` scrolls a below thing into view first
+  (`Component.scrollTo`, else the wheel by its distance), waits until it says SHOWING and its place holds still,
+  otherwise returns why. Stand-in tests in `tests/test_see_linux.py` (4, like the Windows ones).
+- **Same eBay job, "search for AA batteries and add a pack to the cart":**
+  - with `below`: **done, 6 steps, 26.2 s** (step 1 clicked a link that was below the screen: scrolled to and
+    clicked; below reads 202-393 ms per step; look 78-256 ms; model 844-1457 ms).
+  - without `below` (method removed for the run): **done, 7 steps, 26.4 s** (two scrolls, 1668 ms and 912 ms).
+- **A fact from a table:** `--goal "Go to Wikipedia, open the article about the Golden Gate Bridge and tell me its
+  total length"`: **done, 2 steps, 6.8 s** (laptop: 2 steps, 7.2 s); answer: "8,980 ft (about 1.70 mi / 2.74 km)";
+  below reads 335 and 369 ms, looks 108 and 145 ms.

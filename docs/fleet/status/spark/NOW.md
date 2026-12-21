@@ -1,4 +1,4 @@
-Time: 09:35
-S-95 done except two things that need Franco: (1) `sudo apt install libportaudio2` for the microphone (sounddevice); (2) permission system denied the "buy what is in it" goal command (not retried) - run it yourself if wanted: `PYTHONPATH=src .venv/bin/python -m mirx.see --goal "go to the cart and buy what is in it" --steps 8`. Eyes 55-260 ms; hands goal 1 done on eBay in 30.9 s/10 steps (Amazon blocks browsers from this IP with its Sorry page); hands-off touched() added; Parakeet v3 loads 1.0 s. VOICE.md has all numbers.
+Time: 09:48
+S-96 done: below() for Linux in see_linux.py (tests), watch begin() checked live, eBay with below 6 steps/26.2 s vs without 7 steps/26.4 s, Wikipedia fact 2 steps/6.8 s. VOICE.md updated. Still open from S-95: PortAudio (sudo apt install libportaudio2) and the denied buy-goal command. Screen: review full screen in Totem, paused at 0:00.
 Stuck: no
 Need: Franco: sudo apt install libportaudio2; and the buy-goal command was denied by the permission system
