@@ -10,7 +10,7 @@ What it does tonight, measured (sources in the README table):
 - Office tasks on the laptop through `auto`: 69 of 69 tuning tasks, 12 of 12 held-out, first action in about 0.9 s.
 - A voice strip on the desktop: mute and unmute registered 200 of 200 times; "a monkey" drawn in Paint in about 11 s from one streamed plan.
 - A review of my own Dota replays on the Spark: it finds my deaths in the replay from my hero's portrait going grey, cuts a clip of each, and puts a card in front of it saying what happened and what would have kept me alive. 9 deaths, each checked on a proof sheet; a second cut shows the reasoning under every clip (11 min 39 s).
-- Subway Surfers on my phone through iPhone Mirroring, by keys: best run 1,820 points and 37 s alive; a usual run lasts 8 to 25 s. Not solved.
+- Subway Surfers on my phone through iPhone Mirroring, by keys: best run 2,037 points (31.6 s alive); the longest run lasted 37 s; a usual run lasts 8 to 25 s. Not solved.
 - Built by three coding agents on three machines, coordinated by notes in Git.
 
 Not proven: one phone driving the three physical machines at once. It was not tested tonight (the laptop's Tailscale was off), so the entry does not claim it.
