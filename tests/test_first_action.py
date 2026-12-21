@@ -218,7 +218,8 @@ def test_the_client_keeps_an_idle_connection_open_for_90_s(tmp_path, monkeypatch
     monkeypatch.setattr(openai, "OpenAI", FakeOpenAI)
     router = Router(ledger_mod.Ledger(tmp_path / "l.jsonl"), prices={})
     assert isinstance(router.client, FakeOpenAI) and router.client is router.client
-    assert made["limits"].keepalive_expiry == 90.0
+    assert made["limits"].keepalive_expiry == 90.0                     # the SDK's own default is 5 s
+    assert made["limits"].max_connections == openai.DEFAULT_CONNECTION_LIMITS.max_connections
     assert isinstance(made["openai"]["http_client"], FakeHttpx)
     assert made["openai"]["timeout"] == 60.0 and made["openai"]["max_retries"] == 2
 
