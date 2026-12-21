@@ -17,8 +17,9 @@ front: "minimize the screen", "maximize this window", "bring it back", "show the
 command changes the window's state and nothing else: Mirx does not click, type, read or close anything
 in a window it did not open (src/mirx/window_cmd.py; MIRX_WINDOW_COMMANDS=0 turns it off).
 
-Real desktop (off until you type a word): say "turn on real mode"; a box comes up; type `real` and press
-Enter, and it is on until Mirx closes or you say "turn off real mode". Then: "open Chrome", "open File
+Real desktop is on from the start (Franco, 21 Dec: "every time I use it, it is the real mode"). "Turn off
+real mode" keeps Mirx to the windows it opens itself until you say "turn on real mode";
+MIRX_REAL_WORD=1 brings back the box where the word `real` has to be typed first. Then: "open Chrome", "open File
 Explorer", "type hello there", "press enter", "new tab", "scroll down", "switch to Notepad", "close this
 window", or several in one sentence ("open my browser and search for fireworks ai"). One plain command
 is matched with no model call; anything longer is decided by Nexus `auto`, which picks the steps the
@@ -122,10 +123,13 @@ class VoiceBar:
         self.pending: dict | None = None           # a question to the person that waits for its answer
         self.sight = None                          # the eyes and hands for goals (src/mirx/see_win.py)
         self.decided: dict[str, dict] = {}         # what the model already said about words that took over
-        # Real-desktop steps (open any app, type, keys): possible on Windows, and OFF until the person at this
-        # computer types the word in the box (real_gate). MIRX_REAL_DESKTOP=0 takes the possibility away.
+        # Real-desktop steps (open any app, type, keys, goals in any window): ON from the start. "Turn off real
+        # mode" ends them until "turn on real mode"; MIRX_REAL_WORD=1 asks for the typed word first (real_gate);
+        # MIRX_REAL_DESKTOP=0 takes the possibility away. The steps that pay, send or delete still ask each time.
         self.real_ready = os.environ.get("MIRX_REAL_DESKTOP", "1") != "0"
-        self.real = False
+        self.real_word = os.environ.get("MIRX_REAL_WORD", "0") == "1"
+        self.real = self.real_ready and not self.real_word
+        self.real_said_off = False
         self.ask_real = real_gate.ask_typed
         self.ov = Overlay(on_event=self.on_event)
         if self.ov.alive:
@@ -302,7 +306,7 @@ class VoiceBar:
             self.quit.set()
             return
         if kind == "real" and arg == "off":
-            self.real = False
+            self.real, self.real_said_off = False, True
             if self.agent is not None:
                 self.agent.release_adopted()       # the windows it was working in are the person's again
             self.log(kind="real", on=False, by="voice")
@@ -374,9 +378,16 @@ class VoiceBar:
             front = ""
         return interpret_real(self.router, text, picture, front or None, task_id=tid)
 
-    def _real_on(self) -> bool:
-        """Real-desktop mode for this session: on already, or the person types the word now."""
+    def _real_on(self, asked: bool = False) -> bool:
+        """Real-desktop mode for this session: on already; or turned on now by "turn on real mode" (asked);
+        or, only with MIRX_REAL_WORD=1, the person types the word now. Off while they said "turn off real mode"."""
         if self.real:
+            return True
+        if not self.real_ready or (self.real_said_off and not asked):
+            return False
+        if not self.real_word:
+            self.real, self.real_said_off = True, False
+            self.log(kind="real", on=True, by="voice")
             return True
         self.ov.state("Waiting for you", "type the word in the box", "paused")
         self.ov.note("That works on your real desktop. Type the word in the box to allow it for this session.",
@@ -384,6 +395,8 @@ class VoiceBar:
         ok = bool(self.ask_real())
         self.log(kind="real", on=ok, by="typed word" if ok else "no word typed")
         self.real = ok
+        if ok:
+            self.real_said_off = False
         return ok
 
     def decide(self, text: str, tid: str) -> dict:
@@ -403,6 +416,8 @@ class VoiceBar:
             plan = desktop_cmd.quick_plan(text)
             if plan:
                 return {"action": "desktop", "steps": plan, "by": "grammar"}
+        if self.real_ready and self.real and is_goal(text):   # "go to Amazon and order ...": no deciding call
+            return {"action": "go", "text": text.strip(), "by": "grammar"}
         got = self._interpret(text, self.picture["what"] if self.picture else None, tid)
         if got["action"] != "unknown":
             got["by"] = "auto"
@@ -589,8 +604,8 @@ class VoiceBar:
                 row.update(ok=False, state="cannot", error=want.get("why"))
             elif want["action"] == "real":
                 self.stray.reset()
-                ok = self._real_on()
-                self.ov.note("Real desktop is on for this session. Say \"turn off real mode\" to end it." if ok
+                ok = self._real_on(asked=True)
+                self.ov.note("Real desktop is on. Say \"turn off real mode\" to end it." if ok
                              else "Real desktop stays off.", None, 5000)
                 row.update(ok=ok, state="real on" if ok else "real off")
             elif want["action"] == "desktop":
@@ -770,6 +785,22 @@ def keep_listening(bar, listener) -> bool:
     not started at all, so the loop left the moment it printed READY); the microphone is retried by the listener
     and never ends it."""
     return not bar.quit.is_set() and not bar.ov.quit.is_set() and listener.is_alive()
+
+
+GOAL_START = re.compile(
+    r"(?i)^(?:(?:ok(?:ay)?|um+|uh+|hey|so|now|alright|all right|and|then|please|mirx|yeah|yes)[,.!]?\s+)*"
+    r"(?:(?:can|could|would|will) you\s+|please\s+|i (?:want|need) you to\s+)?"
+    r"(?:go (?:to|on|back to|over to)|search(?: for)?|find|look up|order|buy|get me|add|check ?out|put)\b")
+GOAL_PLACE = re.compile(r"(?i)\b(amazon|ebay|walmart|target|best ?buy|youtube|wikipedia|etsy|costco|"
+                        r"[a-z0-9-]+(?:\.| dot )(?:com|org|net|io|co)|cart|check ?out)\b")
+
+
+def is_goal(text: str) -> bool:
+    """Words that plainly ask for work on a website ("go to Amazon and order a screen protector"): they go to
+    the goal loop at once, without the call that decides what the words are. The verb has to open the sentence,
+    so a remark that only mentions a site ("I was on Amazon yesterday") is still decided by the model."""
+    t = str(text or "").strip()
+    return bool(t) and len(t.split()) <= 45 and bool(GOAL_START.match(t)) and bool(GOAL_PLACE.search(t))
 
 
 NO_KEY = (f"No Fireworks key: Mirx can hear you and cannot decide anything. Put FIREWORKS_API_KEY=... in "

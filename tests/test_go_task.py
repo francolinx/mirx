@@ -338,3 +338,49 @@ def test_a_failed_goal_says_where_it_went_wrong_by_stage_with_no_page_text():
     assert "secret" not in text and "private+words" not in text
     assert G.diagnose({"steps": [{"n": 1, "do": "click", "gate": "allow", "result": "it moved off the screen",
                                   "saw": {"browser": True, "page": True, "things": 9, "has_address": True}}]})[0]["code"] == "step_did_not_happen"
+
+
+class SlowOrder(Shop):
+    """After "Place your order" the shop keeps showing the checkout page for a while (it is taking the order),
+    then the thank-you page; or, with forever=True, never moves on. Measured on Amazon, 21 Dec 2026: the model saw
+    the old page and wanted to click "Place your order" a second time."""
+    def __init__(self, stale_looks=5, forever=False):
+        super().__init__()
+        self.stale, self.forever = stale_looks, forever
+    def look(self):
+        if self.at == "thanks" and (self.forever or self.stale > 0):
+            self.stale -= 1
+            return self.PAGES["checkout"](self)
+        return self.PAGES[self.at](self)
+
+
+def test_one_request_places_at_most_one_order_and_ends_when_it_is_placed():
+    shop, asked = SlowOrder(stale_looks=5), []
+    model = script(*BUY[:6], {"do": "click", "id": 1}, {"do": "done", "say": "never reached"})
+    res = G.run("buy paper towels", shop, model, confirm=lambda q, k: asked.append(q) or True, **KW)
+    assert shop.log.count("click Place your order") == 1 and len(asked) == 1
+    assert res["state"] == "done" and 'The page says: "Order placed, thanks!"' in res["say"]
+    assert any(t["code"] == "second_order_click" for t in res["trouble"])
+
+
+def test_an_order_page_that_does_not_move_is_never_clicked_twice():
+    shop = SlowOrder(forever=True)
+    model = script(*BUY[:6], {"do": "click", "id": 1}, {"do": "click", "id": 1})
+    res = G.run("buy paper towels", shop, model, confirm=lambda q, k: True, **KW)
+    assert shop.log.count("click Place your order") == 1
+    assert res["state"] == "stuck" and "will not click it again" in res["say"]
+
+
+def test_the_order_question_names_the_card_the_page_will_charge_and_never_more_than_four_digits():
+    look = page("Checkout", "shop.example/checkout", ("Button", "Place your order"),
+                texts=("Paying with Chase Debit Card ending in 8571", "Order total:", "$4.53"))
+    assert G.order_summary(look) == "Order total $4.53, paying with Chase Debit Card ending 8571"
+    assert G.paying_with(["Robins Financial Debit Card 1304 (expired)"]) == ""
+    assert G.paying_with(["Order total: $4.53"]) == ""
+
+
+def test_the_rules_ask_for_speed_and_only_the_order_question():
+    for words in ("asks nothing but the order question", "without asking: untick them", "never ask which one",
+                  "Never ask about the delivery address or the payment method", "amazon.com/s?k=",
+                  "Never click a button that places an order a second time"):
+        assert words in G.SYSTEM, words

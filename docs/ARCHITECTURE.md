@@ -17,7 +17,7 @@ today, what was measured, and what is not built. The fleet picture further down 
   LOOP      a goal that needs the screen: look, ONE step from Nexus,    go_task.py (no operating-system code in it)
     |       check it, do it, wait for the page, look again
   GATE      never-do rules; a step that pays, sends or deletes asks     go_task.gate, policy.py, real_gate.py,
-    |       you each time; the typed word for the real desktop;        config/policy.toml, agents/guards.py,
+    |       you each time; "turn off real mode" to stay in Mirx's apps; config/policy.toml, agents/guards.py,
     |       your hand on the mouse stops it                             agents/mac_takeover.py
   EYES      the window in front as a numbered list, in the page's own   see.py: see_win.py (UI Automation),
     |       order (the system's accessibility list), read in one pass   see_mac.py (AX), see_linux.py (AT-SPI)
