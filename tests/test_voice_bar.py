@@ -123,3 +123,52 @@ def test_a_window_command_asks_no_model_and_changes_only_the_windows_state(bar, 
     row = [r for r in _log(bar) if r["kind"] == "result"][-1]
     assert row["ok"] is True and row["command"] == "window" and row["decided_by"] == "grammar" and row["app"] == "Chrome"
     assert "Minimized Chrome." in bar.ov.notes
+
+
+def _real_bar(bar, monkeypatch, typed: bool, plan=None):
+    from mirx import desktop_cmd
+    ran: list[list] = []
+    asked: list[int] = []
+    steps = plan or [{"do": "open", "app": "Google Chrome"}, {"do": "type", "text": "hello"}]
+    monkeypatch.setattr(bar.mod, "interpret_real", lambda router, text, picture=None, front_app=None, task_id=None:
+                        {"action": "desktop", "steps": desktop_cmd.clean_steps(steps)})
+    monkeypatch.setattr(desktop_cmd, "run_steps", lambda steps, policy, **kw: ran.append(steps) or
+                        {"ok": True, "done": steps, "said": "Done: " + desktop_cmd.describe(steps) + "."})
+    bar.real_ready = True
+    bar.ask_real = lambda: asked.append(1) or typed
+    return ran, asked
+
+
+def test_real_desktop_steps_wait_for_the_typed_word_and_do_not_run_without_it(bar, monkeypatch):
+    ran, asked = _real_bar(bar, monkeypatch, typed=False)
+    _say(bar, "open chrome and type hello")
+    assert asked == [1] and ran == [] and bar.real is False
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is False and row["command"] == "desktop" and "real desktop is off" in row["state"]
+    assert any("stays off" in n for n in bar.ov.notes)
+
+
+def test_once_the_word_was_typed_the_steps_run_and_the_box_does_not_come_again(bar, monkeypatch):
+    ran, asked = _real_bar(bar, monkeypatch, typed=True)
+    _say(bar, "open chrome and type hello")
+    _say(bar, "open chrome and type hello")
+    assert asked == [1] and len(ran) == 2 and bar.real is True
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is True and row["did"].startswith("open Google Chrome") and row["decided_by"] == "auto"
+    _say(bar, "turn off real mode")
+    assert bar.real is False
+    _say(bar, "open chrome and type hello")
+    assert asked == [1, 1]                                       # off again: the word is asked for again
+
+
+def test_turn_on_real_mode_is_the_box_and_nothing_else(bar, monkeypatch):
+    ran, asked = _real_bar(bar, monkeypatch, typed=True)
+    _say(bar, "Turn on real mode.")
+    assert asked == [1] and ran == [] and bar.real is True and bar.asked == []
+
+
+def test_without_real_desktop_the_old_decision_is_used(bar, monkeypatch):
+    ran, asked = _real_bar(bar, monkeypatch, typed=True)
+    bar.real_ready = False
+    _say(bar, "that looks nice")
+    assert bar.asked == ["that looks nice"] and ran == [] and asked == []

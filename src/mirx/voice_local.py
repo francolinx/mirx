@@ -45,6 +45,9 @@ _STOP_NOT = {"don't", "dont", "do", "not", "never", "won't", "wont", "can't", "c
 _MUTE = {"mute", "mute yourself", "mute the mic", "mute the microphone", "mute mic", "stop listening",
          "go on mute", "go mute"}
 _QUIT = {"quit", "quit mirx", "exit", "exit mirx", "close mirx", "goodbye mirx", "shut down mirx"}
+_REAL = re.compile(r"^(?:(?:turn|switch)\s+(on|off)\s+(?:the\s+)?real(?:[ -]?desktop)?(?:\s+mode)?"
+                   r"|(?:turn|switch)\s+(?:the\s+)?real(?:[ -]?desktop)?(?:\s+mode)?\s+(on|off)"
+                   r"|real(?:[ -]?desktop)?\s+mode\s+(on|off)|(enable|disable|leave|stop)\s+real(?:[ -]?desktop)?(?:\s+mode)?)$")
 _DRAW = re.compile(r"^(?:(?:i want you to|i'd like you to|i would like you to|go ahead and|now)\s+)?"
                    r"(?:draw|paint|sketch)(?:\s+(?:me|us))?\s+(.{2,200})$")
 _FILLER = re.compile(r"^(?:please|can you|could you|would you|hey mirx|hey|ok|okay|mirx|so|and)[,\s]+|[\s.!?,]+$")
@@ -66,7 +69,7 @@ def stop_phrase(norm: str) -> bool:
 
 def command_of(text: str) -> tuple[str, str]:
     """(kind, argument) for a transcript: stop, mute, quit, draw <what>, window <minimize | maximize |
-    restore | desktop>, or task <the words as said>."""
+    restore | desktop>, real <on | off>, or task <the words as said>."""
     norm = re.sub(r"\s+", " ", str(text or "").strip().lower())
     prev = None
     while prev != norm:
@@ -82,6 +85,10 @@ def command_of(text: str) -> tuple[str, str]:
     m = _DRAW.match(norm)
     if m:
         return "draw", m.group(1).strip()
+    m = _REAL.match(norm)
+    if m:                                            # "turn on real mode": the typed box follows; it is never the answer
+        word = next(g for g in m.groups() if g)
+        return "real", "on" if word in ("on", "enable") else "off"
     if os.environ.get("MIRX_WINDOW_COMMANDS", "1") != "0":
         from .window_cmd import request as window_request
         op = window_request(text)                    # "minimize the screen", "bring it back", "show the desktop"

@@ -1,0 +1,483 @@
+"""Real-desktop steps for voice mode: open any installed app, type, press keys and scroll in the window
+in front, close or switch windows.
+
+    {"do": "open", "app": "Google Chrome"}     {"do": "type", "text": "fireworks ai"}
+    {"do": "keys", "keys": "ctrl+t"}           {"do": "scroll", "dir": "down", "amount": 3}
+    {"do": "window", "op": "close"}            {"do": "window", "op": "switch", "app": "Notepad"}
+
+These act on the person's real desktop, so they run only after the person at this computer turned
+real-desktop mode on by typing a word (src/mirx/real_gate.py), and every step passes the checks here and
+the policy gate (src/mirx/policy.py) before anything is sent:
+
+- a forbidden app is not opened, and nothing is typed or pressed while one is in front;
+- text that looks like a password, key or card number is not typed, and nothing is typed into a
+  password field, a terminal, the Run box or the Start menu's search (text there runs as a command);
+- only the keys in ALLOWED_KEYS are pressed; Delete is not one of them, and Enter is refused while a
+  mail or chat program is in front, because there it sends;
+- the work stops the moment `stop()` says so (the person's hand on the mouse, the stop button, "stop").
+
+Nothing on the screen is read here: these steps do not need it. What Nexus `auto` decides is which steps
+the spoken words ask for (voice_intent.interpret_real); what may run is decided by this file.
+Windows only.
+"""
+
+from __future__ import annotations
+
+import difflib
+import json
+import re
+import subprocess
+import sys
+import time
+
+from . import window_cmd
+from .commands import Command
+
+MAX_STEPS = 8
+DOS = ("open", "type", "keys", "scroll", "window", "wait")
+WINDOW_OPS = window_cmd.OPS + ("close", "switch")
+
+ALLOWED_KEYS = {
+    "enter", "tab", "shift+tab", "escape", "backspace", "space", "up", "down", "left", "right", "home", "end",
+    "pageup", "pagedown", "f5", "f11", "win",
+    "ctrl+a", "ctrl+c", "ctrl+v", "ctrl+x", "ctrl+z", "ctrl+y", "ctrl+s", "ctrl+f", "ctrl+l", "ctrl+t", "ctrl+w",
+    "ctrl+n", "ctrl+tab", "ctrl+shift+tab", "ctrl+shift+t", "ctrl+plus", "ctrl+minus", "ctrl+0",
+    "alt+tab", "alt+left", "alt+right",
+}
+_KEY_NAMES = {"return": "enter", "esc": "escape", "del": "delete", "page up": "pageup", "page down": "pagedown",
+              "pgup": "pageup", "pgdn": "pagedown", "windows": "win", "start": "win", "control": "ctrl", "cmd": "ctrl",
+              "command": "ctrl", "spacebar": "space", "arrow up": "up", "arrow down": "down", "arrow left": "left",
+              "arrow right": "right", "=": "plus", "+": "plus", "-": "minus"}
+# programs (by the name of the executable, lower case, no .exe) where text would run as a command
+NO_TYPE_APPS = {"windowsterminal", "cmd", "powershell", "pwsh", "conhost", "openconsole", "wt", "regedit", "mmc",
+                "searchhost", "searchapp", "startmenuexperiencehost", "shellexperiencehost", "bash", "wsl",
+                "1password", "keepass", "keepassxc", "bitwarden", "lastpass", "credentialuibroker", "consent"}
+# programs where Enter sends something to another person
+SEND_APPS = {"outlook", "olk", "hxoutlook", "thunderbird", "ms-teams", "teams", "msteams", "slack", "discord",
+             "whatsapp", "whatsapp.root", "telegram", "signal", "messenger", "zoom", "skype", "phoneexperiencehost"}
+_ALIASES = {"chrome": "google chrome", "edge": "microsoft edge", "explorer": "file explorer", "files": "file explorer",
+            "file manager": "file explorer", "my files": "file explorer", "vs code": "visual studio code",
+            "vscode": "visual studio code", "code": "visual studio code", "calc": "calculator", "obs": "obs studio",
+            "the calculator": "calculator", "command line": "command prompt", "the browser": "microsoft edge",
+            "browser": "microsoft edge", "my browser": "microsoft edge", "powerpoint": "powerpoint",
+            "ms paint": "paint", "microsoft paint": "paint", "the settings": "settings"}
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9+ ]+", " ", str(text or "").lower())).strip()
+
+
+def norm_keys(keys: str) -> str:
+    """"Control T", "Ctrl + T", "ctrl-t" and "ctrl+t" are the same chord; modifiers come first, in one order."""
+    raw = " ".join(str(keys or "").strip().lower().split())
+    if raw in ("+", "=", "-"):
+        return _KEY_NAMES[raw]
+    for many, one in _KEY_NAMES.items():
+        if " " in many:
+            raw = raw.replace(many, one)
+    parts = [_KEY_NAMES.get(p, p) for p in re.split(r"\s*\+\s*|\s*-\s*|\s+", raw) if p]
+    if not parts:
+        return ""
+    mods = [m for m in ("ctrl", "alt", "shift", "win") if m in parts[:-1]]
+    return "+".join(mods + [parts[-1]])
+
+
+def clean_steps(steps) -> list[dict]:
+    """The steps a decision asked for, kept only in the shapes this file knows. Anything else makes the
+    whole list invalid (ValueError): half a plan is not run."""
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("no steps")
+    if len(steps) > MAX_STEPS:
+        raise ValueError(f"more than {MAX_STEPS} steps")
+    out: list[dict] = []
+    for s in steps:
+        if not isinstance(s, dict):
+            raise ValueError("a step that is not an object")
+        do = str(s.get("do") or "").strip().lower()
+        if do == "open":
+            app = " ".join(str(s.get("app") or "").split())[:60]
+            if not app:
+                raise ValueError("open without an app")
+            out.append({"do": "open", "app": app})
+        elif do == "type":
+            text = " ".join(str(s.get("text") or "").split())[:400]
+            if not text:
+                raise ValueError("type without text")
+            out.append({"do": "type", "text": text})
+        elif do == "keys":
+            keys = norm_keys(s.get("keys"))
+            if not keys:
+                raise ValueError("keys without a key")
+            out.append({"do": "keys", "keys": keys})
+        elif do == "scroll":
+            direction = str(s.get("dir") or "down").strip().lower()
+            if direction not in ("up", "down"):
+                raise ValueError("scroll that is neither up nor down")
+            try:
+                amount = max(1, min(10, int(float(s.get("amount") or 3))))
+            except (TypeError, ValueError):
+                amount = 3
+            out.append({"do": "scroll", "dir": direction, "amount": amount})
+        elif do == "window":
+            op = str(s.get("op") or "").strip().lower()
+            if op not in WINDOW_OPS:
+                raise ValueError(f"window step {op!r}")
+            step = {"do": "window", "op": op}
+            if op == "switch":
+                app = " ".join(str(s.get("app") or "").split())[:60]
+                if not app:
+                    raise ValueError("switch without an app")
+                step["app"] = app
+            out.append(step)
+        elif do == "wait":
+            try:
+                seconds = max(0.2, min(5.0, float(s.get("seconds") or 1.0)))
+            except (TypeError, ValueError):
+                seconds = 1.0
+            out.append({"do": "wait", "seconds": round(seconds, 1)})
+        else:
+            raise ValueError(f"unknown step {do!r}")
+    return out
+
+
+def describe(steps: list[dict]) -> str:
+    """The steps in a line a person can read; typed text is shown, since it is what they just said."""
+    bits = []
+    for s in steps:
+        if s["do"] == "open":
+            bits.append(f"open {s['app']}")
+        elif s["do"] == "type":
+            bits.append(f"type \"{s['text'][:40]}{'...' if len(s['text']) > 40 else ''}\"")
+        elif s["do"] == "keys":
+            bits.append(f"press {s['keys']}")
+        elif s["do"] == "scroll":
+            bits.append(f"scroll {s['dir']}")
+        elif s["do"] == "window":
+            bits.append(f"switch to {s['app']}" if s["op"] == "switch" else
+                        {"desktop": "show the desktop", "close": "close the window"}.get(s["op"], f"{s['op']} the window"))
+        elif s["do"] == "wait":
+            bits.append("wait")
+    return ", ".join(bits)
+
+
+def match_app(said: str, names: list[str]) -> str | None:
+    """The installed app whose Start-menu name the spoken name means, or None when none is close enough
+    or two are equally close. "Chrome" is Google Chrome; "obs" is OBS Studio (64bit)."""
+    want = _norm(said)
+    want = re.sub(r"^(?:the|my|a|an)\s+", "", want)
+    want = re.sub(r"\s+(?:app|application|program|window)$", "", want)
+    want = _ALIASES.get(want, want)
+    if not want:
+        return None
+    table = {}
+    for n in names:
+        table.setdefault(_norm(n), n)
+    if want in table:
+        return table[want]
+    plain = {re.sub(r"\s*(?:\(.*?\)|64 ?bit|32 ?bit|x64|x86)\s*", " ", k).strip(): v for k, v in table.items()}
+    if want in plain:
+        return plain[want]
+    wt = set(want.split())
+    scored = []
+    for key, name in plain.items():
+        kt = set(key.split())
+        if wt and wt <= kt:
+            score = 0.9 + 0.09 * len(wt) / max(1, len(kt))            # every spoken word is in the name
+        elif kt and kt <= wt:
+            score = 0.86
+        else:
+            score = difflib.SequenceMatcher(None, want, key).ratio()
+        scored.append((score, name))
+    scored.sort(reverse=True)
+    if not scored or scored[0][0] < 0.8:
+        return None
+    if len(scored) > 1 and scored[0][0] - scored[1][0] < 0.02 and scored[0][0] < 0.97:
+        return None                                                    # two apps fit equally: do not guess
+    return scored[0][1]
+
+
+def exe_base(exe: str) -> str:
+    return re.sub(r"\.exe$", "", str(exe or "").replace("\\", "/").rsplit("/", 1)[-1].strip().lower())
+
+
+def check_step(step: dict, policy, front_exe: str = "", password_field: bool | None = None) -> str:
+    """Why this step may not run, in words for the pill; empty when it may. `front_exe` is the program
+    in front, `password_field` whether the keyboard is in a password field (None: not known)."""
+    do, base = step["do"], exe_base(front_exe)
+    front_name = window_cmd.app_name(front_exe) or base
+    if do == "open":
+        v = policy.check(Command(verb="open", target=step["app"], raw=f'open "{step["app"]}"'))
+        return "" if v.decision == "allow" else f"I do not open {step['app']}: {v.rule or 'the policy says no'}."
+    if do in ("type", "keys", "scroll") or (do == "window" and step["op"] == "close"):
+        probe = Command(verb="type" if do == "type" else "press", target=step.get("keys"), text=step.get("text"),
+                        raw=do)
+        v = policy.check(probe, focused_app=front_name or None)
+        if v.decision == "block":
+            return (f"I do not type that: {v.rule}." if "secret" in v.rule or "pattern" in v.rule
+                    else f"I leave {front_name or 'that program'} alone: {v.rule}.")
+    if do == "type":
+        if password_field:
+            return "That is a password field: I never type into one."
+        if base in NO_TYPE_APPS:
+            return f"I do not type into {front_name or base}: text there runs as a command."
+    if do == "keys":
+        keys = step["keys"]
+        if keys.split("+")[-1] == "delete":
+            return "Delete is not a key I press by voice: deleting waits for you."
+        if keys not in ALLOWED_KEYS:
+            return f"{keys} is not a key I press by voice."
+        if keys.split("+")[-1] == "enter" and base in SEND_APPS:
+            return f"Enter would send something in {front_name or base}: I leave that key to you."
+        if keys.split("+")[-1] == "enter" and base in NO_TYPE_APPS:
+            return f"I do not press Enter in {front_name or base}: it would run a command."
+    return ""
+
+
+# ---------- doing it (Windows) ----------
+
+_VK = {"enter": 0x0D, "tab": 0x09, "escape": 0x1B, "backspace": 0x08, "space": 0x20, "left": 0x25, "up": 0x26,
+       "right": 0x27, "down": 0x28, "home": 0x24, "end": 0x23, "pageup": 0x21, "pagedown": 0x22, "f5": 0x74,
+       "f11": 0x7A, "win": 0x5B, "ctrl": 0x11, "alt": 0x12, "shift": 0x10, "plus": 0xBB, "minus": 0xBD}
+_EXTENDED = {"left", "up", "right", "down", "home", "end", "pageup", "pagedown", "win"}
+_apps_cache: dict = {"at": 0.0, "apps": {}}
+
+
+class DeskApi(window_cmd.WinApi):
+    """Keys, text, the wheel and app launching, on top of the window manager calls. Input is sent with
+    SendInput, which marks it as injected: the hands-off watcher does not take it for the person."""
+
+    def __init__(self):
+        super().__init__()
+        ct, wt = self.ct, self.wt
+        ULONG_PTR = ct.c_size_t
+
+        class KI(ct.Structure):
+            _fields_ = [("wVk", wt.WORD), ("wScan", wt.WORD), ("dwFlags", wt.DWORD), ("time", wt.DWORD),
+                        ("dwExtraInfo", ULONG_PTR)]
+
+        class MI(ct.Structure):
+            _fields_ = [("dx", wt.LONG), ("dy", wt.LONG), ("mouseData", wt.DWORD), ("dwFlags", wt.DWORD),
+                        ("time", wt.DWORD), ("dwExtraInfo", ULONG_PTR)]
+
+        class U(ct.Union):
+            _fields_ = [("ki", KI), ("mi", MI)]
+
+        class INPUT(ct.Structure):
+            _fields_ = [("type", wt.DWORD), ("u", U)]
+
+        self.KI, self.MI, self.INPUT = KI, MI, INPUT
+        self.u.SendInput.argtypes = [ct.c_uint, ct.POINTER(INPUT), ct.c_int]
+        self.u.SendInput.restype = ct.c_uint
+        self.u.GetCursorPos.argtypes = [ct.POINTER(wt.POINT)]
+        self.u.SetCursorPos.argtypes = [ct.c_int, ct.c_int]
+
+    # --- what is in front ---
+    def front(self) -> dict | None:
+        w = window_cmd.pick_front(self.windows(), self.foreground())
+        if w is not None:
+            w["exe"] = self.exe_of(w)
+        return w
+
+    def foreground_exe(self) -> str:
+        """The program that has the keyboard right now, even when it is not an application window (the
+        Start menu, a dialog): typing goes there."""
+        hwnd = self.foreground()
+        return self.exe_of(self.describe(hwnd)) if hwnd else ""
+
+    def password_field(self) -> bool | None:
+        """Whether the keyboard is in a password field, asked of UI Automation; None when it cannot say."""
+        try:
+            import comtypes
+            try:
+                comtypes.CoInitialize()
+            except Exception:  # noqa: BLE001 - already initialised on this thread
+                pass
+            from pywinauto.uia_defines import IUIA
+            el = IUIA().iuia.GetFocusedElement()
+            return bool(el.CurrentIsPassword) if el is not None else None
+        except Exception:  # noqa: BLE001 - no UI Automation here: not known
+            return None
+
+    # --- apps ---
+    def start_apps(self) -> dict[str, str]:
+        """Start-menu name -> application id, as Windows lists them (Get-StartApps). Kept for five minutes."""
+        if _apps_cache["apps"] and time.time() - _apps_cache["at"] < 300:
+            return _apps_cache["apps"]
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                              "[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+                              "Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
+                             creationflags=0x08000000)
+        rows = json.loads(out.stdout or "[]")
+        rows = rows if isinstance(rows, list) else [rows]
+        apps = {str(r["Name"]): str(r["AppID"]) for r in rows if r.get("Name") and r.get("AppID")}
+        if apps:
+            _apps_cache["apps"], _apps_cache["at"] = apps, time.time()
+        return apps
+
+    def launch(self, app_id: str) -> None:
+        subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app_id}"], creationflags=0x08000000)
+
+    # --- input ---
+    def _send(self, items: list) -> int:
+        arr = (self.INPUT * len(items))(*items)
+        return int(self.u.SendInput(len(items), arr, self.ct.sizeof(self.INPUT)))
+
+    def _key(self, vk: int = 0, scan: int = 0, flags: int = 0):
+        inp = self.INPUT()
+        inp.type = 1                                                    # INPUT_KEYBOARD
+        inp.u.ki = self.KI(vk, scan, flags, 0, 0)
+        return inp
+
+    def type_text(self, text: str) -> None:
+        units = text.encode("utf-16-le")
+        codes = [int.from_bytes(units[i:i + 2], "little") for i in range(0, len(units), 2)]
+        for i in range(0, len(codes), 8):                               # a few characters at a time: none is dropped
+            batch = []
+            for c in codes[i:i + 8]:
+                batch += [self._key(0, c, 0x0004), self._key(0, c, 0x0004 | 0x0002)]    # KEYEVENTF_UNICODE, +KEYUP
+            self._send(batch)
+            time.sleep(0.012)
+
+    def press(self, keys: str) -> None:
+        parts = keys.split("+")
+        vks = []
+        for p in parts:
+            vk = _VK.get(p) or (ord(p.upper()) if len(p) == 1 and p.isalnum() else None)
+            if vk is None:
+                raise ValueError(f"no such key: {p}")
+            vks.append((vk, 0x0001 if p in _EXTENDED else 0))            # KEYEVENTF_EXTENDEDKEY
+        self._send([self._key(vk, 0, ext) for vk, ext in vks] +
+                   [self._key(vk, 0, ext | 0x0002) for vk, ext in reversed(vks)])
+
+    def wheel(self, notches: int, rect: tuple | None = None) -> None:
+        """Turn the wheel over the window in front (the pointer is moved onto it when it is elsewhere)."""
+        ct, wt = self.ct, self.wt
+        if rect:
+            pt = wt.POINT()
+            self.u.GetCursorPos(ct.byref(pt))
+            x1, y1, x2, y2 = rect
+            if not (x1 < pt.x < x2 and y1 < pt.y < y2):
+                self.u.SetCursorPos((x1 + x2) // 2, (y1 + y2) // 2)
+                time.sleep(0.05)
+        for _ in range(abs(notches)):
+            inp = self.INPUT()
+            inp.type = 0                                                # INPUT_MOUSE
+            inp.u.mi = self.MI(0, 0, (120 if notches > 0 else -120) & 0xFFFFFFFF, 0x0800, 0, 0)    # MOUSEEVENTF_WHEEL
+            self._send([inp])
+            time.sleep(0.03)
+
+    # --- windows ---
+    def close_window(self, hwnd: int) -> None:
+        self.u.PostMessageW(hwnd, 0x0010, 0, 0)                          # WM_CLOSE: the program asks about unsaved work
+
+    def app_windows(self) -> list[dict]:
+        """Application windows, minimized ones too, front to back, each with its program."""
+        out = []
+        for w in self.windows():
+            if window_cmd.is_app_window({**w, "iconic": False}):
+                w["exe"] = self.exe_of(w)
+                out.append(w)
+        return out
+
+    def bring(self, hwnd: int) -> None:
+        if self.state(hwnd).get("iconic"):
+            self.show(hwnd, window_cmd.SW_RESTORE)
+            time.sleep(0.15)
+        self.press("alt")                                               # lets a background program take the front
+        self.to_front(hwnd)
+
+
+def find_window(said: str, wins: list[dict]) -> dict | None:
+    """The open window the spoken app name means: by the program's name, front-most first."""
+    names = {}
+    for w in wins:
+        label = window_cmd.app_name(w.get("exe", "")) or exe_base(w.get("exe", ""))
+        if label:
+            names.setdefault(label, w)
+    hit = match_app(said, list(names))
+    return names.get(hit) if hit else None
+
+
+def run_steps(steps: list[dict], policy, api=None, stop=None, on_step=None, memory: dict | None = None) -> dict:
+    """Run the steps in order, each one checked first. Stops at the first step that may not or could not
+    run, and when `stop()` is true. Returns ok, done (the steps that ran), said (a line for the pill),
+    and why when it stopped early."""
+    try:
+        api = api or DeskApi()
+    except Exception as exc:  # noqa: BLE001 - not Windows
+        return {"ok": False, "done": [], "said": "I can only do that on Windows.", "why": str(exc)[:120]}
+    done: list[dict] = []
+
+    def end(ok: bool, said: str, why: str = "") -> dict:
+        return {"ok": ok, "done": done, "said": said, **({"why": why} if why else {})}
+
+    for step in steps:
+        if stop is not None and stop():
+            return end(False, "Stopped.", "stopped by the person")
+        if on_step is not None:
+            on_step(step)
+        do = step["do"]
+        if do == "wait":
+            time.sleep(step["seconds"])
+            done.append(step)
+            continue
+        front_exe = api.foreground_exe() if do in ("type", "keys", "scroll", "window") else ""
+        why = check_step(step, policy, front_exe, api.password_field() if do == "type" else None)
+        if why:
+            return end(False, why, why)
+        if do == "open":
+            apps = api.start_apps()
+            name = match_app(step["app"], list(apps))
+            if not name:
+                return end(False, f"I found no app called {step['app']} on this computer.", "no such app")
+            why = check_step({"do": "open", "app": name}, policy)
+            if why:
+                return end(False, why, why)
+            before = api.foreground()
+            api.launch(apps[name])
+            t_end = time.time() + 7.0
+            while time.time() < t_end and api.foreground() == before:    # its window takes the front
+                if stop is not None and stop():
+                    return end(False, "Stopped.", "stopped by the person")
+                time.sleep(0.1)
+            came = api.foreground() != before
+            time.sleep(0.6)
+            done.append({"do": "open", "app": name})
+            if not came and step is not steps[-1]:
+                front = api.front()                 # was it in front already? otherwise the next keys would
+                if front is None or find_window(name, [front]) is None:          # land in some other window
+                    return end(False, f"{name} did not come to the front in time, so I stopped there.",
+                               "the app did not take the front")
+        elif do == "type":
+            api.type_text(step["text"])
+            time.sleep(0.15)
+            done.append(step)
+        elif do == "keys":
+            api.press(step["keys"])
+            time.sleep(0.35 if step["keys"] in ("enter", "alt+tab", "win", "ctrl+t", "ctrl+n") else 0.12)
+            done.append(step)
+        elif do == "scroll":
+            w = api.front()
+            api.wheel((3 if step["dir"] == "up" else -3) * step["amount"], w["rect"] if w else None)
+            done.append(step)
+        elif do == "window":
+            op = step["op"]
+            if op in window_cmd.OPS:
+                res = window_cmd.run(op, api, memory)
+                if not res.get("ok"):
+                    return end(False, res.get("said") or "That window did not change.", res.get("why", ""))
+            elif op == "close":
+                w = api.front()
+                if w is None:
+                    return end(False, "There is no window to close: only the desktop is in front.", "no window")
+                api.close_window(w["hwnd"])
+                time.sleep(0.4)
+            else:
+                w = find_window(step["app"], api.app_windows())
+                if w is None:
+                    return end(False, f"I see no open window of {step['app']}.", "no such window")
+                api.bring(w["hwnd"])
+                time.sleep(0.4)
+            done.append(step)
+    return end(True, "Done: " + describe(done) + ".")
