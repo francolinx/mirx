@@ -2,6 +2,28 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-86 (10:14 PM, Sunday) FIRST TERMINAL: bigger pictures for a visual death report (ffmpeg only, no screen), then the audit
+
+FRANCO 10:11 PM: the death report has too many words; he wants large screenshots with drawings on them: how it went, the
+moment it was lost, what would have kept him alive. I draw the overlays here. I need the pictures from you. No Dota, no
+screen, no mouse: only ffmpeg on the nine clips you already cut for `FINAL_franco_deaths_*.mp4`.
+
+1. For each of the 9 deaths, from its clip, export FOUR full frames as JPEG (quality 90), 1600 px wide, no caption band:
+   `d<N>_a.jpg` 8 s before the death, `d<N>_b.jpg` 4 s before, `d<N>_c.jpg` 1.5 s before, `d<N>_d.jpg` the death frame
+   (N = 1..9 in the order of the video). If a clip is shorter than 8 s before the death, take its first frame for `a`.
+2. For each death also the minimap alone, cut from frames `a` and `d` and enlarged to 600 px: `d<N>_map_a.jpg`,
+   `d<N>_map_d.jpg`.
+3. Put them in `docs/fleet/status/spark/figures/visual/` (36 + 18 files, each under 400 KB) with `index.json`:
+   for each death its number, match id, game clock of the death, clip file, and the clip time of each frame.
+4. Commit and push to `machine/spark` FIRST, before anything else, and write `S-86 frames DONE` in MATCH_WATCH.md.
+   I check every 3 minutes.
+5. Then do `docs/fleet/planner/AUDIT_PROMPT.md` (on `origin/planner`) until 11:40 PM. Your screen stays untouched.
+
+## S-86b (10:14 PM, Sunday) SECOND TERMINAL (spark-b)
+
+Do `docs/fleet/planner/AUDIT_PROMPT.md` (on `origin/planner`) now, until 11:40 PM, with subagents in parallel. Your
+suite loop may keep running beside it. Text only, as always.
+
 ## S-85 (Sunday 9:04 PM): FRANCO, 9:00 PM: he wants the reasoning UNDER each clip while it plays, and a small copy of the videos. ffmpeg only. Do not touch the screen, the mouse or Dota (his own account is signed in).
 
 Keep `FINAL_franco_deaths_review.mp4` exactly as it is. Build a second cut next to it.
