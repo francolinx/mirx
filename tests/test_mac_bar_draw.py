@@ -1,0 +1,98 @@
+"""scripts/mac/mirx_bar.py with AppKit replaced by stand-ins: every line of the drawing code runs once, the
+buttons reach the Bar class, and the four ways of bringing the phone forward are each asked of macOS.
+This cannot show that the bar looks right on a Mac; it shows that the file runs and is wired."""
+import importlib.util
+import sys
+import types
+from pathlib import Path
+from unittest.mock import MagicMock
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Obj:
+    @classmethod
+    def alloc(cls): return cls()
+    def init(self): return self
+    def __getattr__(self, name):
+        m = MagicMock(name=name); object.__setattr__(self, name, m); return m
+
+
+def load(monkeypatch, tmp_path, front_bundle):
+    target = MagicMock(name="iPhoneMirroring")
+    appkit = MagicMock(name="AppKit")
+    appkit.NSObject, appkit.NSButton = type("NSObject", (Obj,), {}), type("NSButton", (Obj,), {})
+    appkit.NSWindowStyleMaskBorderless, appkit.NSWindowStyleMaskNonactivatingPanel = 0, 128
+    for name in ("NSWindowCollectionBehaviorCanJoinAllSpaces", "NSWindowCollectionBehaviorStationary",
+                 "NSWindowCollectionBehaviorFullScreenAuxiliary"):
+        setattr(appkit, name, 1)
+    appkit.NSRunningApplication.runningApplicationsWithBundleIdentifier_.return_value = [target]
+    appkit.NSWorkspace.sharedWorkspace.return_value.frontmostApplication.return_value.bundleIdentifier.side_effect = front_bundle
+    frame = appkit.NSScreen.mainScreen.return_value.visibleFrame.return_value
+    frame.origin.x, frame.origin.y, frame.size.width, frame.size.height = 0.0, 0.0, 1920.0, 1050.0
+    AS = MagicMock(name="ApplicationServices")
+    AS.AXUIElementCopyAttributeValue.return_value = (0, [MagicMock(name="window")])
+    helper = MagicMock(name="AppHelper")
+    tools = types.ModuleType("PyObjCTools"); tools.AppHelper = helper
+    objc = types.ModuleType("objc"); objc.python_method = lambda f: f
+    for name, mod in (("AppKit", appkit), ("ApplicationServices", AS), ("PyObjCTools", tools), ("objc", objc)):
+        monkeypatch.setitem(sys.modules, name, mod)
+    spec = importlib.util.spec_from_file_location("mirx_bar_under_test", ROOT / "scripts" / "mac" / "mirx_bar.py")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "LOG", tmp_path / "subway.log"); monkeypatch.setattr(mod, "EVENTS", tmp_path / "events.jsonl")
+    monkeypatch.setattr(mod, "BEST", tmp_path / "best_run.mp4")
+    monkeypatch.setattr(mod.subprocess, "Popen", MagicMock(name="Popen"))          # nothing real is ever started here
+    return mod, appkit, AS, helper, target
+
+
+def test_the_bar_is_built_and_a_click_on_play_tries_every_way_then_asks(monkeypatch, tmp_path):
+    from mirx import mac_bar
+    monkeypatch.setattr(mac_bar, "STEP_S", 0.0)
+    mod, appkit, AS, helper, target = load(monkeypatch, tmp_path, lambda: "com.apple.Terminal")
+    started = []
+    monkeypatch.setattr(mod, "Player", lambda: started.append(1) or MagicMock())
+    seen = {}
+
+    def loop(installInterrupt=None):
+        ctl = appkit.NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_.call_args[0][1]
+        ctl.play_(None)
+        for _ in range(8):
+            ctl.tick_(None)
+        seen["status"] = ctl.status.setStringValue_.call_args[0][0]
+        seen["button"] = appkit.NSAttributedString.alloc.return_value.initWithString_attributes_.call_args[0][0]
+        ctl.best_(None)
+        seen["best"] = ctl.status.setStringValue_.call_args[0][0]
+        ctl.quit_(None)
+
+    helper.runEventLoop.side_effect = loop
+    assert mod.main() == 0
+    assert appkit.NSPanel.alloc.return_value.initWithContentRect_styleMask_backing_defer_.call_args[0][1] == 128
+    appkit.NSPanel.alloc.return_value.initWithContentRect_styleMask_backing_defer_.return_value.orderFrontRegardless.assert_called_once()
+    assert target.activateWithOptions_.called and target.activateFromApplication_options_.called        # activate, handoff
+    AS.AXUIElementSetAttributeValue.assert_called_once(); AS.AXUIElementPerformAction.assert_called_once()   # accessibility
+    assert mod.subprocess.Popen.call_args[0][0] == ["/usr/bin/open", "-b", "com.apple.ScreenContinuity"]  # open
+    assert started == []                                                    # the phone never came forward: no player
+    assert seen["status"] == "Click iPhone Mirroring in the Dock. The set starts when it is in front."
+    assert seen["button"] == "Stop" and "no best-run video" in seen["best"]
+    helper.stopEventLoop.assert_called_once()
+
+
+def test_with_the_phone_in_front_the_click_starts_the_player_and_the_end_is_written_down(monkeypatch, tmp_path):
+    mod, appkit, AS, helper, target = load(monkeypatch, tmp_path, lambda: "com.apple.ScreenContinuity")
+    proc = MagicMock(); proc.poll.return_value = None
+    monkeypatch.setattr(mod, "Player", lambda: proc)
+
+    def loop(installInterrupt=None):
+        ctl = appkit.NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_.call_args[0][1]
+        ctl.play_(None); ctl.tick_(None)
+        (tmp_path / "subway.log").write_text("set of 3: 478, 1770, 1681; median 1681\n", encoding="utf-8")
+        proc.poll.return_value = 0
+        ctl.tick_(None)
+        loop.status = ctl.status.setStringValue_.call_args[0][0]
+
+    helper.runEventLoop.side_effect = loop
+    assert mod.main() == 0
+    assert not target.activateWithOptions_.called and loop.status == "The set is over. set of 3: 478, 1770, 1681; median 1681"
+    import json
+    row = json.loads((tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert row["outcome"] == "done" and row["front_by"] == "it was in front" and row["button"] == "subway"
