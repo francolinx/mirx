@@ -2,6 +2,52 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-77 (Monday 6:55 AM): THE JOB NOW: voice control of the Mac, with the pill, the way the laptop has it
+
+Franco, 6:52 AM: "what I'm looking for is just for you to be able to control stuff on the Mac properly ... The main
+thing shouldn't say for me to click Subway Surfers ... I just click the voice button ... there's like this little
+animation that circles around it, which would be kind of cool to see on the Mac as well ... I could just instantly
+tell it stuff while I'm telling it at very fast speed. It's doing it ... if I want to do some shopping on Amazon, I
+should be able to do that ... it's only catastrophic things we've limited from, but everything else is a go."
+
+This replaces M-75 and M-76 as your first job. You have the machine; the planner does not. Work in this order,
+push on `machine/mac` after each step that runs, and write each result in `docs/fleet/status/mac/APP.md`.
+
+**0. First, 10 minutes at most:** the player crashed in 1 second from the bar at 06:31 and 06:32
+(`runs/app/subway.log`). Find it, fix it, one set as proof. Subway Surfers stays as one small button, not the main one.
+
+**1. The pill on the Mac is the main thing.** `scripts/mirx_app.py` with `~/.local/bin/python3.11` (Tk 9.0), started
+from Terminal (`scripts/mac/app_pill.command`), so Terminal's permissions apply. In `src/mirx/overlay.py`, behind
+`sys.platform == "darwin"` only: no window frame, the lights that circle the pill while it listens and works (they
+exist on Windows: make them draw on Tk 9 / macOS), and a click on the pill must not take the front from the app he
+is working in. The main button is **Voice** (the microphone), as on the laptop.
+
+**2. Ears on the Mac.** `scripts/mirx_voice.py --listen` opens the microphone through winmm, which is Windows only.
+Add a macOS microphone (16 kHz mono PCM into the same `Segmenter`; `sounddevice` or AVFoundation through pyobjc;
+install into `.venv` with pip only). Speech to text: `src/mirx/stt_parakeet.py` (pip `sherpa-onnx`,
+`python scripts/get_speech_model.py`); measure load time and seconds per sentence on this Mac. macOS will ask for
+the microphone once: that question is Franco's to answer, tell him it is coming.
+
+**3. Hands on the Mac.** The voice loop decides with `voice_intent.py` (one Nexus `auto` call) and acts through
+Windows code today (`window_cmd.py`, `agents/windows.py`). Give it the Mac side: window commands (minimize,
+maximize, bring back, show the desktop) and "do this in the window in front" through `agents/mac.py` / `mac_ax.py`
+(the accessibility list, a control found by its name, the step re-read before it is carried out). Browser pages
+through the accessibility tree of the browser in front. Keep hands-off: his hand on the mouse or keyboard pauses it.
+
+**4. Speed.** He speaks fast and wants it to act at once. Report for ten requests of your own: speech end to first
+action, in milliseconds, and where the time goes (ears, decision, first step).
+
+**5. What stays limited, and only this** (`config/policy.toml`, `src/mirx/policy.py`; do not loosen it): Mirx never
+types a password, key or card number; it never pays, sends, posts or deletes without Franco saying yes to that one
+thing on the pill; it never touches Messages, Mail, banking, wallet or password apps. Shopping is allowed up to the
+last step: it may search, open, choose and fill the cart, and it stops at the button that places the order and asks.
+Real-desktop mode is switched on only by the word he types himself.
+
+**Test as you go** on apps you open yourself (TextEdit, Calculator, a browser window you open on a harmless page).
+Do not act in windows Franco has open. No sudo, nothing outside `~/mirx` and `.venv`. Do not run the installer line
+(it would replace your edits); the planner ports from `machine/mac`. When something works end to end, say so in
+one line in your terminal so Franco sees it. ACK M-77.
+
 ## M-76 (Monday 6:24 AM): after M-75 runs: Mirx.app with no Terminal window, with its own two permissions
 
 Franco, 6:05 AM: "the same way we gave permissions to the terminal, but why can't you give the pill the permissions
