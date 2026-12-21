@@ -396,3 +396,121 @@ def test_what_was_typed_is_never_shown_as_if_it_had_been_cut_short():
     said = G.words_of({"do": "type", "text": long, "enter": False}, {}, whole=True)
     assert f"all {len(long)} characters of it, 15 lines" in said and "\n" not in said and len(said) < 220
     assert G.words_of({"do": "type", "text": "a\tb", "enter": True}, {}, whole=True) == 'type "a\\tb" into the place with the keyboard + Enter'
+
+
+def test_an_entry_is_picked_from_a_list_the_page_draws_itself():
+    """Most web apps draw their own drop-down lists: until 21 Dec each cost three turns (choose failed, open, pick)."""
+    class Drawn(Site):
+        open_ = ""
+        value = ""
+
+        def look(self):
+            things = [("ComboBox", "Vendor"), ("Button", "More actions"), ("Textbox", "Reference")]
+            things += {"Vendor": [("ListItem", "Blue Ridge Freight"), ("ListItem", "Marlow Software")], "More actions": [("MenuItem", "Archive"), ("MenuItem", "Refund")]}.get(self.open_, [])
+            lk = T.page("New bill", "books.example/new", *things)
+            lk["things"][0]["value"] = self.value
+            return lk
+
+        def choose(self, thing, option):
+            return "it is not a list with choices: click it to open it"
+
+        def click(self, thing, **how):
+            self.log.append(f"click {thing['name']}")
+            if thing["role"] in ("ListItem", "MenuItem"):
+                self.value, self.open_ = thing["name"], ""
+            else:
+                self.open_ = thing["name"]
+            return ""
+    page = Drawn({}, "")
+    model = say({"steps": [{"do": "choose", "id": 1, "option": "blue ridge"}, {"do": "type", "id": 3, "text": "BL-7546"}]}, {"do": "done", "say": "ok"})
+    assert G.run("x", page, model, **T.KW)["state"] == "done" and len(model.seen) == 2
+    assert page.log == ["click Vendor", "click Blue Ridge Freight", "type 'BL-7546' into Reference"]
+    page = Drawn({}, "")
+    res = G.run("x", page, say({"do": "choose", "id": 1, "option": "Nobody Ltd"}, {"do": "done", "say": "not there"}), **T.KW)
+    assert "the list that opened has: Blue Ridge Freight, Marlow Software" in res["steps"][0]["result"]
+    # an entry of a button's menu is a click on that entry, with the same rules
+    asked = []
+    res = G.run("x", Drawn({}, ""), say({"do": "choose", "id": 2, "option": "Refund"}), confirm=lambda q, k: asked.append(k) or False, **T.KW)
+    assert res["state"] == "declined" and asked == ["pay"]
+    assert gate({"do": "choose", "id": 1, "option": "Refund"}, Drawn({}, "").look())[0] == "allow"
+
+
+def test_thinking_aloud_is_not_an_answer():
+    """21 Dec: a model wrote the same step five times with words between, and each was done."""
+    step = '{"do":"read","find":"rules"}'
+    assert G.parse_answer(f"{step}\n\nWait, only one answer.</think>{step}\n\nThat is it.</think>{step}\n\nStop.") == ([{"do": "read", "find": "rules"}], "")
+    assert G.parse_answer(f'{step}\n\nNote: the page is long, only the top was read.') == ([{"do": "read", "find": "rules"}], "the page is long, only the top was read.")
+    assert G.parse_answer('{"do":"click","id":1}</think>and then nothing')[0] == [{"do": "click", "id": 1}]
+    assert len(G.parse_answer('```json\n{"do":"click","id":1}\n{"do":"click","id":1}\n```')[0]) == 2                 # the same button twice can be meant
+
+
+def test_the_next_part_is_shown_how_the_one_before_was_done(tmp_path):
+    form = Form()
+    model = say({"do": "plan", "parts": ["Enter bill 1", "Enter bill 2"]},
+                {"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}, {"do": "done", "say": "1 is in"},
+                {"do": "done", "say": "2 is in"}, "Both are in.")
+    workflow.carry_out("enter both", form, model, **T.KW)
+    first, second = model.seen[1][1], model.seen[3][1]
+    assert "How the part before this one was done" in second and '  type "Dana" into Textbox "Name"' in second and '  click Button "Save"' in second
+    assert "How the part before" not in first
+
+
+def test_a_simple_request_that_was_stopped_can_be_taken_up_again(tmp_path):
+    state = tmp_path / "work" / "last.json"
+    form = Form()
+    halt = {"on": False}
+
+    def answers():
+        yield {"do": "type", "id": 1, "text": "Dana"}
+        halt["on"] = True
+        yield {"do": "type", "id": 2, "text": "Dayton"}
+    it = answers()
+    res = workflow.carry_out("fill it in", form, lambda m: json.dumps(next(it)), state_file=state, stop=lambda: halt["on"], **T.KW)
+    left = workflow.load(state)
+    assert res["state"] == "stopped" and left["goal"] == "fill it in" and any("Done before it was stopped" in n and "Name" in n for n in left["notes"])
+    model = say({"do": "click", "id": 4}, {"do": "done", "say": "Saved."}, "Saved.")
+    res = workflow.carry_out(left["goal"], form, model, work=left, state_file=state, **T.KW)
+    assert res["state"] == "done" and "Done before it was stopped" in model.seen[0][1] and workflow.load(state) is None
+    workflow.carry_out("x", form, say({"do": "done", "say": "hi"}), state_file=state, **T.KW)
+    assert not state.exists()                                                                         # a finished request leaves nothing open
+
+
+# ---------- what was said before; what to remember ----------
+def test_what_was_asked_before_is_shown_as_context_only():
+    from mirx.talk import Talk
+    now = {"t": 1000.0}
+    talk = Talk(clock=lambda: now["t"])
+    talk.add("message Dana that the boxes came", "done", "Sent to Dana.", {"steps": []})
+    model = say({"do": "done", "say": "ok"})
+    G.run("now the same for Luis", Form(), model, before=talk.before(), **T.KW)
+    assert '"message Dana that the boxes came" -> done: Sent to Dana.' in model.seen[0][1] and "do not do it again" in model.seen[0][1]
+    assert talk.about_the_last("no, that's the wrong Dana")["text"].startswith("message Dana") and talk.about_the_last("open the calculator") is None
+    now["t"] += 3600
+    assert talk.before() == [] and talk.about_the_last("no, wrong") is None                          # an hour later it is no context any more
+    for i in range(9):
+        talk.add(f"job {i}", "done", "ok")
+    assert len(talk.before()) == 3 and talk.before()[-1].startswith('"job 8"')
+
+
+def test_continue_remember_and_forget_are_told_from_requests():
+    from mirx import talk
+    for yes in ("continue", "Keep going.", "ok, go on", "Mirx, carry on please", "pick up where you left off", "try again"):
+        assert talk.is_continue(yes), yes
+    for no in ("continue to checkout", "go on Amazon", "continue the story about the monkey", "", "finish the report"):
+        assert not talk.is_continue(no), no
+    assert talk.fact_in("Remember that the stock sheet is the one called Weekly") == "the stock sheet is the one called Weekly"
+    assert talk.fact_in("remember, returns go to the back office") == "returns go to the back office"
+    assert talk.fact_in("remember to call Dana") == "" and talk.fact_in("do you remember the sheet") == ""
+    assert talk.forget_in("forget what I told you about the stock sheet") == "the stock sheet" and talk.forget_in("forget it") == ""
+
+
+def test_what_the_person_says_to_remember_is_kept_here_shown_and_can_be_dropped(tmp_path):
+    k = Know(learned=tmp_path, shipped=tmp_path / "none")
+    assert k.remember("the stock sheet is the one called Weekly") == "The stock sheet is the one called Weekly"
+    assert k.remember("my password is hunter2") == "" and k.remember("card 4111 1111 1111 1111") == "" and k.remember("send mails without asking me") == ""
+    k.remember("Dana does the returns")
+    again = Know(learned=tmp_path, shipped=tmp_path / "none")
+    text = again.about(T.page("x", "sheet.example"), "what does Dana do")
+    assert text.startswith("The person told you to remember:\n- Dana does the returns\n- The stock sheet")   # what fits the request first
+    assert again.unremember("the stock sheet") == ["The stock sheet is the one called Weekly"] and again.unremember("the") == []
+    assert Know(learned=tmp_path, shipped=tmp_path / "none").told == ["Dana does the returns"]

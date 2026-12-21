@@ -24,6 +24,7 @@ from pathlib import Path
 from . import go_task
 
 MOST_PARTS = 80
+LEFT_OPEN = ("stopped", "stuck", "time", "no answer", "declined")   # ends after which "continue" makes sense
 SUM_UP = """An assistant finished a job on the person's computer in several parts. You are shown the person's words, each part with how it ended, and \
 the notes. Tell the person in one or two short sentences what they should know: the answer when they asked for one (with names and numbers), what \
 was done, and plainly what was not done and why. Only what the parts and notes say. Answer in plain text."""
@@ -32,9 +33,17 @@ was done, and plainly what was not done and why. Only what the parts and notes s
 def save(work: dict, path: Path | None) -> None:
     if path is not None:
         try:
-            path.write_text(json.dumps(work, indent=1, default=str), encoding="utf-8")
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            Path(path).write_text(json.dumps(work, indent=1, default=str), encoding="utf-8")
         except OSError:
             pass
+
+
+def forget(path: Path | str) -> None:
+    try:
+        Path(path).unlink()
+    except OSError:
+        pass
 
 
 def load(path: Path | str) -> dict | None:
@@ -65,6 +74,12 @@ def merged(results: list[dict], state: str, say: str, work: dict, seconds: float
             "last_saw": (results[-1] if results else {}).get("last_saw") or {}, "trouble": trouble}
 
 
+def way_of(res: dict, most: int = 26) -> list[str]:
+    """The steps of a part that did something, for the next part of the same kind: "click Button ...", "choose ... in ..."."""
+    rows = [r for r in res.get("steps") or [] if r.get("result") == "the screen changed" and r.get("do") in ("click", "type", "choose", "goto", "keys", "open")]
+    return [str(r.get("told") or r.get("step"))[:150] for r in rows][-most:] if len(rows) >= 3 else []
+
+
 def carry_out(goal: str, body, ask_model, *, work: dict | None = None, state_file: Path | None = None, clock=time.time, max_seconds: float = 240.0,
               job_seconds: float = 3600.0, on_part=None, **kw) -> dict:
     """The request from first look to the last word. `work`: a job to go on with (see `load`). `max_seconds` is for one
@@ -74,6 +89,13 @@ def carry_out(goal: str, body, ask_model, *, work: dict | None = None, state_fil
     if work is None:
         first = go_task.run(goal, body, ask_model, clock=clock, max_seconds=max_seconds, plans=True, **kw)
         if first["state"] != "plan":
+            if first["state"] in LEFT_OPEN:                      # one run, stopped before its end: "continue" goes on with it
+                did = "; ".join(first.get("did") or [])[-600:]
+                save({"goal": goal, "at": 0, "parts": [{"do": goal, "state": "to do", "say": "", "deep": 1}],
+                      "notes": [*(first.get("notes") or []), *([f"Done before it was stopped (look at the screen, it may have changed): {did}"] if did else [])]},
+                     state_file)
+            elif state_file is not None:
+                forget(state_file)
             return first
         results.append(first)
         work = {"goal": goal, "at": 0, "notes": list(first.get("notes") or []),
@@ -97,6 +119,7 @@ def carry_out(goal: str, body, ask_model, *, work: dict | None = None, state_fil
             work["parts"][at:at + 1] = [{"do": p, "state": "to do", "say": "", "deep": part["deep"] + 1} for p in res["parts"]]
         elif res["state"] == "done":
             part.update(state="done", say=res["say"][:400])
+            work["way"] = way_of(res) or work.get("way") or []
         elif res["state"] in ("stopped", "declined", "no answer") or stop():
             save(work, state_file)                              # the person's own decision ends the job where it is
             return merged(results, res["state"], res["say"], work, clock() - t0)

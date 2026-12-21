@@ -9,7 +9,8 @@ Two layers, the same format:
 
 - `config/know/*.md`, shipped with Mirx: written by hand, about public sites and Windows programs.
 - a folder on this computer (`runs/know/`, never committed, never sent): what Mirx worked out itself. After a job,
-  one model call rewrites the notes of the places it worked in (`learn`).
+  one model call rewrites the notes of the places it worked in (`learn`). The same folder holds `you.md`: what the
+  person told Mirx to remember, in their own words ("remember that the stock sheet is the one called Weekly").
 
 The model that takes the steps is shown only the notes for where it is, and for the places the person's words name.
 
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHIPPED = ROOT / "config" / "know"
 LEARNED = ROOT / "runs" / "know"
 MOST, LONGEST = 16, 230                                        # notes per place that Mirx keeps itself, and their length
+YOURS = "you.md"                                               # the person's own: written only when they say "remember"
 
 LEARN = """You keep the notes that make a computer assistant quicker and surer the next time it works in the same place. \
 You are shown one finished job: what the person asked, each step with what came of it, how it ended, and the notes so far. \
@@ -87,9 +89,13 @@ class Know:
         for p in sorted(self.shipped_dir.glob("*.md")) if self.shipped_dir.is_dir() else []:
             self.shipped.append(self._parse(p))
         self.mine: dict[str, dict] = {}
+        self.told: list[str] = []                                # what the person said to remember
         for p in sorted(self.learned.glob("*.md")) if self.learned.is_dir() else []:
             d = self._parse(p)
-            self.mine[d["name"]] = d
+            if p.name == YOURS:
+                self.told = d["notes"]
+            else:
+                self.mine[d["name"]] = d
 
     @staticmethod
     def _parse(path: Path) -> dict:
@@ -123,6 +129,10 @@ class Know:
         """The notes that matter now, as the model reads them, or ""."""
         place, out, used = place_of(look), [], set()
         with self.lock:
+            if self.told:                                        # those that share a word with the request first
+                g = set(re.findall(r"[a-z0-9]{3,}", goal.lower()))
+                told = sorted(self.told, key=lambda n: -len(g & set(re.findall(r"[a-z0-9]{3,}", n.lower()))))
+                out += ["The person told you to remember:"] + [f"- {n}" for n in told[:12]]
             here = [d for d in [*self.mine.values(), *self.shipped] if self._fits(d, place)]
             errands = [d for d in self.shipped if d["words"] and self._named(d, goal) and d not in here]
             named = [d for d in [*self.mine.values(), *self.shipped] if d not in here and d not in errands and self._named(d, goal)]
@@ -144,6 +154,37 @@ class Know:
         return text if len(text) <= limit else text[:limit].rsplit("\n", 1)[0]
 
     # ---- writing ----
+    def remember(self, words: str) -> str:
+        """Keep a fact in the person's own words, on this computer only. The line that was kept, or "" for one that is not:
+        a password, a card number or an order to skip their yes is never written down."""
+        t = " ".join(str(words or "").split()).strip(" .")
+        if len(t) < 4 or UNSAFE.search(t) or re.search(r"\b(?:\d[ -]?){13,19}\b", t):
+            return ""
+        t = t[0].upper() + t[1:400]
+        with self.lock:
+            if t.lower() not in [x.lower() for x in self.told]:
+                self.told.append(t)
+                self._save_told()
+        return t
+
+    def unremember(self, words: str) -> list[str]:
+        """Drop what the words are about ("forget the stock sheet"): the lines that hold all of their longer words."""
+        want = set(re.findall(r"[a-z0-9]{3,}", str(words or "").lower())) - {"the", "that", "about", "what", "said", "told", "you", "and", "our"}
+        with self.lock:
+            gone = [n for n in self.told if want and want <= set(re.findall(r"[a-z0-9]{3,}", n.lower()))]
+            if gone:
+                self.told = [n for n in self.told if n not in gone]
+                self._save_told()
+        return gone
+
+    def _save_told(self) -> None:
+        try:
+            self.learned.mkdir(parents=True, exist_ok=True)
+            (self.learned / YOURS).write_text("# you\n(what you told Mirx to remember; on this computer only, edit it as you like)\n\n"
+                                              + "".join(f"- {n}\n" for n in self.told), encoding="utf-8")
+        except OSError:
+            pass
+
     def learn(self, goal: str, res: dict, ask_model, *, feedback: str = "") -> dict:
         """After a job: the notes of the places it worked in, rewritten by one model call. Returns {place: notes} for what
         changed. Never raises: notes are a help, not a need."""
