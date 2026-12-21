@@ -384,3 +384,44 @@ def test_the_rules_ask_for_speed_and_only_the_order_question():
                   "Never ask about the delivery address or the payment method", "amazon.com/s?k=",
                   "Never click a button that places an order a second time"):
         assert words in G.SYSTEM, words
+
+
+def test_a_page_whose_bottom_keeps_loading_counts_as_still_once_its_top_holds():
+    """Amazon's results page, 21 Dec: suggestions and ads keep arriving under the results for seconds."""
+    class Busy(Shop):
+        n = 0
+        def look(self):
+            lk = self.PAGES["results"](self) if self.at == "results" else self.PAGES[self.at](self)
+            if self.at == "results":                                # the results stay; what comes under them changes
+                Busy.n += 1
+                stay = [{"id": 10 + i, "role": "Link", "name": f"result {i}", "value": "", "rect": (0, 0, 1, 1),
+                         "raw": 0, "focus": False} for i in range(45)]
+                ads = [{"id": 100 + i, "role": "Link", "name": f"ad {Busy.n}-{i}", "value": "", "rect": (0, 0, 1, 1),
+                        "raw": 0, "focus": False} for i in range(20)]
+                lk["things"] = lk["things"] + stay + ads
+            return lk
+    shop = Busy()
+    shop.at = "home"
+    t = types.SimpleNamespace(t=0.0)
+    def clk(): t.t += 0.01; return t.t
+    from mirx import see_win
+    before = see_win.fingerprint(shop.look())
+    shop.type_into({"name": "Search Shop"}, "towels", True)
+    look, changed = G._settle({"do": "type", "id": 1, "text": "towels", "enter": True}, shop, before, clk, lambda s: None, lambda: False)
+    assert changed and look["title"].startswith("Shop: towels") and Busy.n <= 4      # it did not wait for the ads
+
+
+def test_after_proceed_to_checkout_the_next_step_waits_for_the_new_page():
+    class Slow(Shop):
+        left = 3
+        def look(self):
+            if self.at == "checkout" and Slow.left > 0:                  # the cart page is still on the screen
+                Slow.left -= 1
+                return self.PAGES["cart"](self)
+            return self.PAGES[self.at](self)
+    shop = Slow()
+    shop.at, shop.cart = "cart", 1
+    model = script({"do": "click", "id": 1}, {"do": "click", "id": 1}, {"do": "done", "say": "Ordered."})
+    res = G.run("buy paper towels", shop, model, confirm=lambda q, k: True, **KW)
+    assert shop.log.count("click Proceed to checkout") == 1 and "click Place your order" in shop.log
+    assert res["state"] == "done"

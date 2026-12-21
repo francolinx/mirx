@@ -220,6 +220,50 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
     return {"things": things, "lines": lines, "private": private, "address": address}
 
 
+def chrome_default() -> bool:
+    """True when the person's default browser for web addresses is Chrome (Windows' own setting)."""
+    try:
+        import winreg
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                             r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice")
+        prog = str(winreg.QueryValueEx(key, "ProgId")[0] or "")
+    except Exception:  # noqa: BLE001 - not known: the computer's own way of opening the browser is used
+        return False
+    return prog.lower().startswith("chromehtml")
+
+
+def chrome_at(address: str, *, popen=None, local_app_data: str | None = None, is_default=None) -> bool:
+    """Start the person's Chrome straight into the profile they used last, at `address`. With several profiles
+    Chrome otherwise opens its profile picker first (21 Dec, Franco's order: two steps and 9 s lost picking the
+    profile and loading the page again). Reads only which profile was used last from Chrome's "Local State".
+    False, and nothing started, when Chrome is not the default browser or the profile is not known."""
+    import json
+    import os
+    import subprocess
+    from pathlib import Path
+    is_default = is_default or chrome_default
+    if not is_default():
+        return False
+    base = Path(local_app_data if local_app_data is not None else os.environ.get("LOCALAPPDATA", ""))
+    data = base / "Google" / "Chrome" / "User Data"
+    exe = next((p for p in (Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Google/Chrome/Application/chrome.exe",
+                            Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Google/Chrome/Application/chrome.exe",
+                            base / "Google/Chrome/Application/chrome.exe") if p.is_file()), None)
+    try:
+        state = json.loads((data / "Local State").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return False
+    prof = state.get("profile") or {}
+    last = prof.get("last_used") or next(iter(prof.get("last_active_profiles") or []), None)
+    if not exe or not last or not re.match(r"^[\w .-]{1,60}$", str(last)) or not (data / str(last)).is_dir():
+        return False
+    try:
+        (popen or subprocess.Popen)([str(exe), f"--profile-directory={last}", address], close_fds=True)
+    except Exception:  # noqa: BLE001
+        return False
+    return True
+
+
 def fingerprint(look: dict) -> str:
     """Changes when the page changes: the title, the address and the names on it (not their numbers)."""
     import hashlib
@@ -850,6 +894,14 @@ class Sight:
         and types the address only once a browser IS in front: an address typed into another program would be
         text sent somewhere it was never meant to go."""
         if not self._browser_in_front():
+            address = url if "://" in url else "https://" + url
+            if chrome_at(address):                                        # the page opens in the person's own
+                t_end = time.time() + 8.0                                 # profile: nothing to type
+                while time.time() < t_end and not self._browser_in_front():
+                    time.sleep(0.2)
+                if self._browser_in_front():
+                    self.own_tab, self.last = True, None
+                    return ""
             why = self.open("Browser")
             if why:
                 return why

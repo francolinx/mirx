@@ -55,6 +55,7 @@ Rules:
 - Reading the list: it is in the page's own order. A line "— item —" starts one row of a list (one search result, one message, one file); the title, the price and the buttons that follow it, up to the next such line, belong to that one row. To act on a result, use the button or the link inside that result's own block.
 - Leave alone what the person did not ask about: never remove or change something already in a cart, a list or an account. Before you go to checkout, read the cart: if it holds anything the person did not ask to buy now, leave those things out of this order without asking: untick them (a "Deselect all" link, then ticking the one being bought, is quickest), or use "Save for later" when the cart has no tick boxes. Never delete them.
 - Speed matters: the person wants it done in as few steps as possible and asks nothing but the order question. Use ask only when they must do something themselves (sign in, a human check) or the goal is impossible without their word.
+- After adding to the cart, go straight to the cart by its address (amazon.com/gp/cart/view.html on Amazon) instead of looking for the cart link, whose count changes as the page updates.
 - After the button that places the order has been clicked, the goal is reached: answer done and say what the page shows. Never click a button that places an order a second time.
 - Choosing: take what the person named. When they did not say which one, take the first good match that is not marked Sponsored; when they need it quickly, prefer the one that arrives soonest. When their words leave the size, colour or count open, take the most usual one (one item, the standard size) and say which you took in the order question's page; never ask which one.
 - When the list shows "The person added: ...", follow those words too; added words that are plainly not about this task (talk meant for someone else) are ignored.
@@ -522,6 +523,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         if same >= 2:
             return end("stuck", f"I kept getting nowhere with: {said}.")
         before = see_win.fingerprint(look)
+        address_before = str(look.get("address") or "")
         why_not = _act(step, look, body, sleep)
         if why_not:
             row["result"] = why_not
@@ -532,6 +534,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         if step["do"] in ("click", "type") and getattr(body, "last_at", None):
             row["at"] = list(body.last_at)
         look, changed = _settle(step, body, before, clock, sleep, stop)
+        if step["do"] == "click" and decision == "allow" and name and NAV.search(name):
+            look = _after_nav(name, address_before, look, body, clock, sleep, stop)
         if decision == "confirm" and kind == "pay" and name:
             paid.append(name)
             if not PAY_START.search(name):                   # this button places the order: wait for the page to
@@ -600,6 +604,34 @@ def _act(step: dict, look: dict, body, sleep) -> str:
     return f"no such step: {do}"
 
 
+def core_print(look: dict, n: int = 40) -> str:
+    """The top of the page: title, address and the first `n` things on the screen. A shop keeps loading
+    pictures, ads and suggestions further down for seconds after the page can be used (Amazon's results page,
+    21 Dec: about 8 s), so the page counts as still once its top holds still."""
+    import hashlib
+    top = [t for t in look.get("things") or [] if not t.get("below")][:n]
+    body = "|".join([str(look.get("title")), str(look.get("address"))]
+                    + [f'{t["role"]}:{t["name"]}:{t.get("value", "")}:{t.get("state") or ""}' for t in top])
+    return hashlib.sha1(body.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+NAV = re.compile(r"(?i)\b(proceed to checkout|check ?out|continue|go to (?:the )?cart|view cart|next)\b")
+
+
+def _after_nav(name: str, address: str, look: dict, body, clock, sleep, stop, limit: float = 3.0) -> dict:
+    """After a button that leads to another page ("Proceed to checkout"): while the old page is still shown with
+    that button on it, wait for the new one, so the next step is not decided on the old page (21 Dec: the model
+    clicked "Proceed to checkout" a second time on the page that was still leaving)."""
+    def still(lk):
+        return str(lk.get("address") or "") == address and any(
+            t.get("name") == name and not t.get("below") for t in lk.get("things") or [])
+    t_end = clock() + limit
+    while still(look) and clock() < t_end and not stop():
+        sleep(0.25)
+        look = body.look()
+    return look
+
+
 def _settle(step: dict, body, before: str, clock, sleep, stop) -> tuple[dict, bool]:
     """Wait for the screen to follow the step, then for it to hold still. Returns (the new look, it changed)."""
     from . import see_win
@@ -617,11 +649,12 @@ def _settle(step: dict, body, before: str, clock, sleep, stop) -> tuple[dict, bo
         fp = see_win.fingerprint(look)
     if fp == before:
         return look, False
-    t_end = clock() + (5.0 if big else 2.5)                 # a page arrives in pieces: wait until it can be read
-    while clock() < t_end and not stop():                   # and two looks agree
+    t_end = clock() + (3.0 if big else 2.0)                 # a page arrives in pieces: wait until it can be read
+    fp = core_print(look)                                   # and the top of it holds still for one more look
+    while clock() < t_end and not stop():
         sleep(0.2)
         nxt = body.look()
-        nfp = see_win.fingerprint(nxt)
+        nfp = core_print(nxt)
         if nfp == fp and see_win.readable(nxt):
             return nxt, True
         look, fp = nxt, nfp
