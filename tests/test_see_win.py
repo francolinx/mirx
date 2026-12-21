@@ -255,3 +255,21 @@ def test_a_table_cell_that_holds_only_a_footnote_link_still_says_its_value():
                             "  · 8,980 ft (2,737.1 m), about 1.7 mi (2.7 km)", '4 Link "[2]"', S.END,
                             '5 DataItem "Width"', '6 DataItem "90 ft (27.4 m)"']
     assert all("full" not in t for t in got["things"])
+
+
+def test_what_is_chosen_is_said_and_choosing_something_else_is_a_change():
+    def radio(name, top, checked):
+        item = it(S.T_RADIO, name, (100, top, 600, top + 24))
+        item["checked"] = checked
+        return item
+    box = it(S.T_CHECK, "Gift receipt", (100, 300, 300, 324)); box["checked"] = False
+    switch = it(S.T_BUTTON, "Dark mode", (100, 340, 300, 364)); switch["checked"] = True
+    plain = it(S.T_BUTTON, "Deliver to this address", (100, 380, 400, 410))
+    raw = [radio("1 Example Street", 200, True), radio("9 Sample Road", 230, False), box, switch, plain]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['1 RadioButton "1 Example Street" (selected)', '2 RadioButton "9 Sample Road" (not selected)',
+                            '3 CheckBox "Gift receipt" (not checked)', '4 Button "Dark mode" (on)',
+                            '5 Button "Deliver to this address"']
+    before = S.fingerprint({"title": "t", "address": "a", **got})
+    raw[0]["checked"], raw[1]["checked"] = False, True                  # the other address is picked
+    assert S.fingerprint({"title": "t", "address": "a", **S.arrange(raw, FRAME)}) != before

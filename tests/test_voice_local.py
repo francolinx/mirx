@@ -138,3 +138,172 @@ def test_long_speech_with_no_pause_is_not_a_request():
     assert not voice_local.too_long(["draw a boat sailing in front of the sunset"], 3.2)
     assert voice_local.too_long(["word " * 12] * 6, 20.0)            # 72 words
     assert voice_local.too_long(["a few words"], 25.5)               # more than 25 s of speech
+
+
+def test_a_quiet_voice_is_heard_and_does_not_raise_the_bar_against_itself(monkeypatch):
+    """Seen on the laptop: a voice that reaches the microphone at 150 to 450 left no words under the old floor of 300."""
+    monkeypatch.delenv("MIRX_MIC_FLOOR", raising=False)
+    silence, soft, murmur = block(1), block(350), block(90)     # RMS about 0.7, 250 and 64
+    seg = Segmenter()
+    assert len(feed(seg, [silence] * 40 + [soft] * 60 + [silence] * 30)) == 1
+    seg = Segmenter()
+    assert feed(seg, [silence] * 40 + [murmur] * 60) == [] and seg.noise * 3.0 < seg.floor   # not taken for "the room"
+    assert len(feed(seg, [soft] * 40 + [silence] * 30)) == 1                       # and the next sentence is still heard
+    assert Segmenter(floor=300).floor == 300.0
+    assert feed(Segmenter(floor=300), [silence] * 40 + [soft] * 60 + [silence] * 30) == []    # the old behaviour
+    monkeypatch.setenv("MIRX_MIC_FLOOR", "200")
+    assert Segmenter().floor == 200.0
+    monkeypatch.setenv("MIRX_MIC_FLOOR", "nonsense")
+    assert Segmenter().floor == 80.0
+
+
+def test_the_detector_counts_what_began_and_what_was_too_short_to_be_speech():
+    seg = Segmenter()
+    silence, loud = block(1), block(4000)
+    feed(seg, [silence] * 20 + [loud] * 4 + [silence] * 30)             # a knock: began, too short
+    assert (seg.starts, seg.short) == (1, 1)
+    assert len(feed(seg, [loud] * 30 + [silence] * 30)) == 1 and (seg.starts, seg.short) == (2, 1)
+
+
+def test_the_name_is_an_address_however_the_speech_model_spells_it():
+    """Parakeet writes "Mirx" as "Mercs" nearly every time; a person's dictation gives Mertz, Merts, Mert."""
+    from mirx.voice_local import command_of
+    for said in ("Mercs, minimize the screen.", "Hey Mertz, minimize my screen", "merks minimize the screen", "Mirx, minimize the screen."):
+        assert command_of(said) == ("window", "minimize"), said
+    assert command_of("Mert, draw a cat") == ("draw", "a cat")
+    assert command_of("Mercs, stop.") == ("stop", "") and command_of("Stop, Mercs.") == ("stop", "")
+    # words that only begin like the name are content, and the name inside a sentence is content too
+    for said in ("Mercy is a virtue", "Merge the two files", "Mark the task done", "Mirror my screen",
+                 "Open Notepad and write hello from Mercs."):
+        assert command_of(said) == ("task", said), said
+
+
+# ---- the microphone on Linux, through a recorder program the desktop already has (no PortAudio, no sudo) ----
+import sys as _sys
+import time
+
+import pytest
+
+_FAKE_RECORDER = ("import sys, time\n"
+                  "b = (1000).to_bytes(2, 'little', signed=True) * 480\n"
+                  "while True:\n"
+                  "    sys.stdout.buffer.write(b); sys.stdout.buffer.flush(); time.sleep(0.01)\n")
+
+
+def test_recording_devices_on_linux_list_microphones_before_what_the_computer_plays():
+    from mirx import voice_local as V
+    text = ("52\talsa_output.usb-headset.analog-stereo.monitor\tPipeWire\ts16le 2ch 48000Hz\tSUSPENDED\n"
+            "53\talsa_input.usb-headset.mono-fallback\tPipeWire\ts16le 1ch 48000Hz\tSUSPENDED\n"
+            "77\tmirx_test.monitor\tPipeWire\tfloat32le 2ch 48000Hz\tIDLE\n")
+    assert V.sources_from(text) == ["alsa_input.usb-headset.mono-fallback",
+                                    "alsa_output.usb-headset.analog-stereo.monitor", "mirx_test.monitor"]
+    assert V.sources_from("") == []
+
+
+def test_the_linux_reader_hands_over_30_ms_blocks_from_a_recorder_program(monkeypatch):
+    from mirx import voice_local as V
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [[_sys.executable, "-c", _FAKE_RECORDER]])
+    mic = V.MicPipe().start()
+    try:
+        blocks, end = [], time.time() + 3.0
+        while len(blocks) < 5 and time.time() < end:
+            blocks += mic.read(0.3)
+    finally:
+        mic.close()
+    assert len(blocks) >= 5 and all(len(b) == V.BLOCK * 2 for b in blocks)
+    assert int.from_bytes(blocks[0][:2], "little", signed=True) == 1000
+    assert mic.proc.poll() is not None                          # the recorder is ended with the reader
+
+
+def test_a_recorder_that_cannot_open_the_device_is_passed_over_for_the_next_one(monkeypatch):
+    from mirx import voice_local as V
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [
+        [_sys.executable, "-c", "raise SystemExit(3)"], [_sys.executable, "-c", _FAKE_RECORDER]])
+    mic = V.MicPipe().start()
+    try:
+        assert mic.read(1.0)
+    finally:
+        mic.close()
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [[_sys.executable, "-c", "raise SystemExit(3)"]])
+    with pytest.raises(RuntimeError, match="could not be opened"):
+        V.MicPipe().start()
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [])
+    with pytest.raises(RuntimeError, match="no recorder program"):
+        V.MicPipe().start()
+
+
+def test_on_linux_the_recorder_program_is_used_when_there_is_one(monkeypatch):
+    from mirx import voice_local as V
+    monkeypatch.setattr(V.sys, "platform", "linux")
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [["parec"]])
+    assert isinstance(V.open_mic(None), V.MicPipe)
+    monkeypatch.setattr(V, "input_devices", lambda: ["usb-mic", "mirx_test.monitor"])
+    assert V.MicPipe(device=1).source == "mirx_test.monitor" and V.MicPipe(device=None).source is None
+    assert V.listed_or_default() == [(0, "usb-mic"), (1, "mirx_test.monitor")]
+    monkeypatch.setattr(V, "input_devices", lambda: [])
+    assert V.listed_or_default() == [(None, "default")]
+
+
+def test_pipewire_sources_are_listed_without_pactl_and_microphones_come_first():
+    """The Spark has PipeWire but no pactl (S-98): pw-dump lists the same sources."""
+    import json
+    from mirx import voice_local as V
+    dump = json.dumps([
+        {"id": 33, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink",
+                                                                       "node.name": "mirx_test",
+                                                                       "node.description": "mirx_test"}}},
+        {"id": 48, "type": "PipeWire:Interface:Node", "info": {"props": {
+            "media.class": "Audio/Source", "node.name": "alsa_input.usb-Camera.analog-stereo",
+            "node.description": "USB 2.0 Camera Analog Stereo"}}},
+    ])
+    assert V.sources_from_pw(dump) == ["USB 2.0 Camera Analog Stereo", "mirx_test.monitor"]
+    assert V.sources_from_pw("not json") == [] and V.sources_from_pw("") == []
+
+
+def test_pw_record_gets_no_raw_flag_and_takes_a_source_by_name(monkeypatch):
+    """Measured on the Spark: pw-record has no --raw option (s16 to stdout is raw), and --target takes the
+    source's name or description. arecord gets the ALSA device the sound server really offers."""
+    import shutil
+    from mirx import voice_local as V
+    monkeypatch.setattr(shutil, "which", lambda name: {"pw-record": "/usr/bin/pw-record", "arecord": "/usr/bin/arecord"}.get(name))
+    monkeypatch.setattr(V, "_arecord_input_device", lambda arecord: "pipewire")
+    plain = V.recorder_commands()
+    assert all("--raw" not in c for c in plain if c[0].endswith("pw-record"))
+    assert any(c[0].endswith("arecord") and c[-2:] == ["-D", "pipewire"] for c in plain)
+    named = V.recorder_commands("USB 2.0 Camera Analog Stereo")
+    assert named[0][0].endswith("pw-record") and named[0][-3:] == ["--target", "USB 2.0 Camera Analog Stereo", "-"]
+    assert "--raw" not in named[0]
+
+
+def test_a_recorder_that_writes_half_a_block_at_a_time_is_still_read(monkeypatch):
+    """A pipe gives what is ready, often less than asked (measured on the Spark with pw-record, S-98): a short
+    read must not end the reader. The blocks are joined back to the full 30 ms."""
+    from mirx import voice_local as V
+    half = _sys.executable, "-c", (
+        "import sys, time\n"
+        "b = (1000).to_bytes(2, 'little', signed=True) * 240\n"
+        "while True:\n"
+        "    sys.stdout.buffer.write(b); sys.stdout.buffer.flush(); time.sleep(0.005)\n")
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [list(half)])
+    mic = V.MicPipe().start()
+    try:
+        blocks, end = [], time.time() + 3.0
+        while len(blocks) < 6 and time.time() < end:
+            blocks += mic.read(0.3)
+    finally:
+        mic.close()
+    assert len(blocks) >= 6 and all(len(b) == V.BLOCK * 2 for b in blocks)
+
+
+def test_a_sink_monitor_is_found_in_pw_link_and_pw_record_waits_for_the_link(monkeypatch):
+    """A sink's monitor is a port, not a node (S-98): pw-record is started with autoconnect off and its node
+    named, then the monitor port is linked into it."""
+    import shutil
+    from mirx import voice_local as V
+    listing = "alsa_input.usb-Camera:capture_FL\nmirx_test:monitor_FL\nmirx_test:monitor_FR\n"
+    assert V.monitor_port(listing, "mirx_test") == "mirx_test:monitor_FL"
+    assert V.monitor_port(listing, "other") is None
+    monkeypatch.setattr(shutil, "which", lambda name: {"pw-record": "/usr/bin/pw-record"}.get(name))
+    cmd = V.recorder_commands("mirx_test.monitor")[0]
+    assert cmd[0].endswith("pw-record") and "--target" not in cmd
+    assert "node.autoconnect=false" in " ".join(cmd) and f"node.name={V.MON_PW_NAME}" in " ".join(cmd)

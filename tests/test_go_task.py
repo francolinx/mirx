@@ -316,3 +316,5 @@ def test_the_order_total_is_read_from_the_page_when_it_is_there():
     assert G.order_summary(Shop.PAGES["checkout"](Shop())) == "Order total $21.38"
     assert G.order_summary(Shop.PAGES["cart"](Shop())) == ""
     assert G.host_of("amazon.com/s?k=x") == "amazon.com" and G.host_of("https://www.amazon.com/") == "www.amazon.com"
+    for path in ("C:/Users/me/shop/review.html", "file:///C:/Users/me/shop/review.html", "/home/me/shop/review.html"):
+        assert G.host_of(path) == ""                            # a file on this computer is on no site

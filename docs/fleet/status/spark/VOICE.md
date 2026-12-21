@@ -1,5 +1,10 @@
 # Mirx by voice on Linux: eyes, hands, hands-off, ears, pill on the Spark (S-95)
 
+**Mirx on the Spark can hear now, with no sudo:** the microphone is the USB 2.0 Camera Analog Stereo, read
+through `pw-record` (no PortAudio, no `pactl`, no `parec` here); a recorded sentence played into a null sink's
+monitor was heard and logged ("Open the calculator."; "stop" came out as "So"). The address in Firefox is read
+too (`look["address"]`, S-99).
+
 Run 21 December 2026, 08:50-09:30 EST, on the Spark (GB10), X11 session (`XDG_SESSION_TYPE=x11`, DISPLAY=:1),
 `gsettings get org.gnome.desktop.interface toolkit-accessibility` = true. Only windows opened for the check were
 worked in; no Dota, no Steam, no sudo.
@@ -99,3 +104,78 @@ planner files taken again (`go_task.py`, `see*.py`, tests; 44 tests passed).
   - Wikipedia Golden Gate Bridge total length: **done, 15 steps, 47.5 s** with the planner file before the title
     fallback (below ~730 ms every step); second run with the fallback (page already open): **done, 1 step, 3.8 s**;
     earlier S-96 file: done, 2 steps, 6.8 s. Answer each time: 8,980 ft (2,737.1 m).
+
+
+## S-98: the microphone without PortAudio, listening with a recorded sentence
+
+21 December 2026, 10:30-11:00 EST, same Spark (x11, toolkit-accessibility true, PipeWire 1.0.5 running,
+`pactl`/`parec`/`paplay`/`espeak-ng` absent; `arecord`, `pw-record`, `pw-play`, `pw-link`, `wpctl`, `pw-dump`,
+`spd-say` present). Planner files taken: `voice_local.py`, `mirx_voice.py`, `test_voice_local.py`; Spark error
+texts kept by hand (faster-whisper / openai / FIREWORKS_API_KEY hints); planner's 300 s wait for an answer stands.
+
+- **What is there:** a real microphone, `USB 2.0 Camera Analog Stereo` (PipeWire source 48, vol 0.82). No `pactl`,
+  so `input_devices()` returned [] and `--mic-check` could only try the default. Fixes in `src/mirx/voice_local.py`:
+  - `sources_from_pw()`: when `pactl` is missing, list sources from `pw-dump` (Audio/Source by description,
+    microphones first), and add each Audio/Sink's monitor as `<node.name>.monitor` (the null-sink test's name).
+  - `recorder_commands()`: `pw-record` has **no `--raw`** option here (it failed: "unrecognized option '--raw'");
+    removed. `arecord -D pulse` fails on the Spark ("Unknown PCM pulse": PipeWire, no PulseAudio): `_arecord_input_device()`
+    reads `arecord -L` and uses `-D pipewire` when listed (else `-D pulse`, else the default).
+  - A sink's monitor is a port, not a node: `pw-record --target mirx_test.monitor` set `target.object` but WirePlumber
+    linked the default source (the camera) instead. For a `.monitor` source `pw-record` now starts with
+    `node.autoconnect=false node.name=mirx-rec`, and `link_monitor()` runs `pw-link <sink>:monitor_FL mirx-rec:input_MONO`
+    (same way as `--target mirx_test.monitor` was verified with a manual link: audio transcribed "Open the calculator.").
+  - `MicPipe._pump`: a pipe read can return less than asked; the old `len(data) < want: break` ended the reader after
+    8 blocks (0.24 s). It now joins short reads into 30 ms blocks (196 blocks in 6 s measured). Regression test added.
+  - `scripts/mirx_voice.py`: on Linux the pill is off by default, so `bar.ov.alive` was False and `--listen` exited at
+    once; the loop now keeps listening when no pill process exists (`bar.ov.proc is None`).
+- **`--mic-check`** (`PYTHONPATH=src .venv/bin/python scripts/mirx_voice.py --mic-check`):
+  `MIC {"devices": [{"device": 0, "name": "USB 2.0 Camera Analog Stereo", "through": "pw-record", "blocks": 4,
+  "median": 0.0, "max": 0.0}, {"device": 1, "name": "mirx_test.monitor", "through": "pw-record", "blocks": 8,
+  "median": 279.2, "max": 2264.1}], "using": "the default device"}` (camera mic quiet in an empty room; the monitor
+  had residual audio). Null sink was created with `pw-cli create-node adapter '{ factory.name=support.null-audio-sink
+  node.name=mirx_test media.class=Audio/Sink object.linger=true audio.position=[FL FR] }'` (no `pactl load-module`
+  here) and destroyed with `pw-cli destroy 68`; speech was `spd-say -l en` (speech-dispatcher, espeak-ng module).
+- **Listening, real mode off** (`MIRX_MIC=mirx_test.monitor ... mirx_voice.py --listen`, sentences played into
+  `mirx_test`): session `runs/voice/20261221-105322`:
+  - "open the calculator" -> heard **"Open the calculator."**, command task, stt 100 ms, `since_speech_ms` 915;
+    Nexus `auto` decided `go`, result refused: "refused: real desktop is off".
+  - "go on eBay and search for double A batteries" -> heard **"Go on eBay and search for double amataries."**,
+    task, stt 68 ms, `since_speech_ms` 940 (slower rate -35: "Go on eMay, and search for double amataries.",
+    stt 131 ms, 927 ms). Nexus `auto` decided `none` (not a request); nothing done.
+  - "stop" -> heard as noise **"So"** (0.78 s, stt 29 ms), not recognised as "stop" (espeak-ng's synthetic "stop"
+    is unclear to Parakeet; tried rates -10 and -35).
+  - Parakeet model loaded in 1.05 s; `tests/test_voice_local.py` + `test_voice_bar.py`: 38 passed.
+
+## S-99: the address in Firefox, and `below` on Linux
+
+21 December 2026, 10:44-11:20 EST, Spark. Planner files taken: `see_linux.py`, `see_win.py`, `see_mac.py`,
+`go_task.py` and their tests (50 passed).
+
+1. **The address in Firefox.** Firefox lists the address bar on AT-SPI as an editable **combo box** inside the
+   tool bar **"Navigation"**, named after its placeholder ("Search with Google or enter address"); its text comes
+   through `Text.get_text` (value `http://127.0.0.1:8765/index.html`, later `www.ebay.com/sch/i.html?_nkw=AA_batteries`
+   — Firefox shows it without the scheme). Added `address_from(raw)` in `src/mirx/see_linux.py` and
+   `look["address"] = got.get("address") or address_from(raw)`: matches the placeholder label (Chrome/Firefox) or
+   an editable combo box under the Navigation/Address tool bar (any language/search engine), ignores page combo
+   boxes. Live `mirx.see --look` now prints `Address: www.ebay.com/sch/i.html?_nkw=AA_batteries`. Stand-in tests in
+   `tests/test_see_linux.py` (placeholder, other-language toolbar fallback, page box ignored, Chrome entry);
+   `tests/test_see_linux.py`: 17 passed.
+3. **`below` on Linux** (off unless `MIRX_BELOW=1`, already in planner's file). Instrumented `look` with
+   `below_nodes`, `below_walk_ms`, `below_arrange_ms` (also `below_ms`). On the eBay search page (Firefox,
+   profile-ff7, view 166,217..1446,1075):
+   - walk visits **592-779 nodes** (4 runs) in **125-221 ms** total (walk 124-219 ms, arrange 0-1 ms), adding 66-70
+     things (cap 70). (S-97's 621-749 ms was a colder/other scroll state; the walk prunes by the visible band.)
+   - **one wheel notch moves Firefox 113-114 points** (51 things shifted, 3 notches 114, 114, 114); **Page Down
+     moves 750 points**. `notches_for` assumes 100 points/notch; with the 0.85 margin one requested screenful moves
+     ~0.97 of a screen (114/100 x 0.85), so the wheel fallback is about right.
+   - **eBay job** "search for AA batteries and add a pack to the cart", fresh Firefox profile at
+     `ebay.com/sch/i.html?_nkw=AA_batteries`, `--steps 20 --wait 1`:
+     - **with `MIRX_BELOW=1`: 5/5 done** — b1 7 steps 19.2 s; b2 6 steps 18.3 s; b3 8 steps 20.9 s; b4 7 steps 16.0 s;
+       b5 8 steps 22.7 s (earlier profile-ff7 trial: 3 steps 8.0 s). below 87-397 ms a step, look 43-238 ms.
+     - **without `below`: 5 clean runs not obtained.** First batch: n1 stuck 20 steps 71.9 s (wandered to
+       amazon.com), n2 stopped 1 step 4.5 s and n3 stopped 0 steps 0.1 s (hands-off/Stopped), n4 done 13 steps
+       37.8 s and n5 done 19 steps 47.6 s but on Amazon (the model left eBay; not the same job). Second batch: n3
+       stuck 11 steps 43.3 s on eBay; the others hit focus/Chrome problems. Then eBay answered **403 SORRY
+       "Something went wrong on our end"** to Firefox (all profiles) and to `curl` after ~15 loads from this IP, so
+       the remaining without-below runs are **Blocked** until the block clears. Only the with-below numbers above
+       are a clean comparison.

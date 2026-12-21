@@ -454,12 +454,12 @@ class VoiceBar:
 
     def _ask_words(self, question: str) -> str:
         """A question only the person can answer, or a thing only they may do (signing in). Their next words
-        are the answer; three minutes with none is no answer."""
+        are the answer; five minutes with none is no answer."""
         pending = {"kind": "words", "event": threading.Event(), "words": None, "button": None}
         self.pending = pending
         self.ov.state("Waiting for you", question[:78], "paused")
-        self.ov.note(question[:215], None, 180000)
-        self._wait_answer(pending, 180.0)
+        self.ov.note(question[:215], None, 300000)
+        self._wait_answer(pending, 300.0)
         self.pending = None
         words = str(pending["words"] or "")
         self.log(kind="asked", what="question", answered=bool(words))
@@ -783,7 +783,7 @@ def main() -> int:
     if args.mic_check:
         rows = device_levels(1.5)
         chosen = pick_device()
-        print("MIC " + json.dumps({"devices": rows, "using": "Windows default" if chosen is None else chosen}), flush=True)
+        print("MIC " + json.dumps({"devices": rows, "using": "the default device" if chosen is None else chosen}), flush=True)
         return 0 if rows else 1
 
     if sys.platform == "win32":                    # the main thread keeps COM alive for the threads that read
@@ -855,7 +855,8 @@ def main() -> int:
                             on_error=mic_error, on_level=mic_level, device=pick_device())
         listener.start()
         print("READY " + json.dumps({"muted": bar.ov.muted, "log": str(bar.out)}), flush=True)
-        while not bar.quit.is_set() and not bar.ov.quit.is_set() and bar.ov.alive and listener.is_alive():
+        while (not bar.quit.is_set() and not bar.ov.quit.is_set() and listener.is_alive()
+               and (bar.ov.alive or bar.ov.proc is None)):   # no pill on Linux by default: keep listening
             time.sleep(0.25)
             if not bar.busy.is_set() and not bar.ov.muted and time.time() - bar.last_activity > bar.idle_s:
                 bar.mute_myself("nothing said", f"Muted: nothing was said for {round(bar.idle_s / 60)} minutes.")

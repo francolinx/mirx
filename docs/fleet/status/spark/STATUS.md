@@ -2,7 +2,7 @@ machine: spark
 role: spark
 user: darkstar
 branch: machine/spark
-last_commit: see git log (machine/spark 35771a2 at 19:43 EST, tree clean; 20 loop cycles since the merge, all 0 fallbacks, 451/451 answered)
+last_commit: S-99/S-98 (this commit; see git log)
 stop_time: 2026-12-19 08:00 Eastern (overnight orders, docs/fleet/OVERNIGHT.md); resumed session 2026-12-19 17:11 EST (system clock) after the stop: working the Spark packages the hub left (S-P2 Lua team feed, S-P9 recording/clips, S-P10 kit) until the 20:00 feature freeze
 nexus: Claude Code Connection: on, Provider: Fireworks, Model: auto
 tests_offline: 486 passed, 166 skipped on `MIRX_LUA=~/.local/bin/lua5.1 .venv/bin/python -m pytest -q tests` (2026-12-19 19:25 EST, final tree: merged main d2ea290 + item-coach affordable fix + Linux X11 focus fix + dota_clips folder fallback)
@@ -32,6 +32,15 @@ Saturday checkpoints (in this order):
 
 ## Done
 
+- S-99 + S-98 (2026-12-21 11:30 EST, Spark, no screen work after 11:26): Firefox address read into
+  `look["address"]` (combo box in "Navigation" tool bar; live + 4 stand-in tests; 17 passed in test_see_linux);
+  mic without sudo via `pw-record` (no `pactl`/PortAudio): `sources_from_pw`, `-D pipewire`, no `--raw`, monitor
+  linking, partial-read fix, headless `--listen` fix; `--mic-check` lists USB 2.0 Camera Analog Stereo and
+  mirx_test.monitor through pw-record; null-sink listen test heard "Open the calculator." (stt 100 ms,
+  since_speech_ms 915) and "go on eBay..." (68 ms, 940), "stop" heard as "So"; 38 voice tests passed. `below`
+  instrumented (592-779 nodes, 125-221 ms), wheel notch 113-114 pt, Page Down 750 pt; eBay job with below 5/5 done
+  (6-8 steps, 16.0-22.7 s); without below blocked by eBay 403 after ~15 loads. Details in VOICE.md. ACK S-100 in
+  MATCH_WATCH.md: loop stopped, no calculator/editor window open, stray Chrome/Firefox closed.
 - P6 point 3 (death review wording, 2026-12-19 17:47 EST, spark-23a1, simulator only): first 10-run
   measurement 36/40 accepted (rejections: "Teleport"/"Waveformed" wording, moment without mm:ss);
   REVIEW_SYSTEM prompt now names Town Portal Scroll/Waveform and requires moment as mm:ss (validator

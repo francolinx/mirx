@@ -58,7 +58,21 @@ def to_raw(node: dict) -> dict | None:
     return {"type": kind, "name": name, "value": value if kind in (W.T_EDIT, W.T_COMBO) else "",
             "rect": (fr[0], fr[1], fr[0] + fr[2], fr[1] + fr[3]), "offscreen": False,
             "enabled": node.get("enabled") is not False, "password": role == "password text",
-            "focus": bool(node.get("focused")), "el": node.get("el")}
+            "focus": bool(node.get("focused")), "checked": node.get("checked"), "el": node.get("el")}
+
+
+CHECKABLE = ("radio button", "check box", "toggle button", "check menu item", "radio menu item")
+CHOOSABLE = ("page tab", "list item", "tree item", "table cell")
+
+
+def checked_of(role: str, has) -> bool | None:
+    """Is this thing the chosen one: True or False for a radio button, a check box or a switch, True for the
+    selected tab or row, None for everything else. `has(name)` says whether the thing has that AT-SPI state."""
+    if role in CHECKABLE:
+        return bool(has("CHECKED") or has("PRESSED"))
+    if role in CHOOSABLE and has("SELECTED"):
+        return True
+    return None
 
 
 def key_codes(chord: str) -> tuple[list[int], int] | None:
@@ -67,6 +81,30 @@ def key_codes(chord: str) -> tuple[list[int], int] | None:
     if not parts or parts[-1] not in KEYCODE or any(p not in MODS for p in parts[:-1]):
         return None
     return [MODS[p] for p in parts[:-1]], KEYCODE[parts[-1]]
+
+
+def address_from(raw: list[dict]) -> str:
+    """The browser's address bar among the things read, and its text, or "". Firefox on Linux lists it as an
+    editable combo box named after its placeholder ("Search with Google or enter address"), inside the tool bar
+    "Navigation"; the placeholder changes with the language and the search engine, so the tool bar is the
+    fallback. Chrome lists an entry named "Address and search bar" (already picked up by arrange)."""
+    for it in raw:
+        if it.get("type") in (W.T_EDIT, W.T_COMBO) and not it.get("password"):
+            if W.ADDRESS_BAR.match(W.clean(it.get("name"))) and it.get("value"):
+                return W.clean(it.get("value"), 300)
+    for it in raw:
+        if it.get("type") != W.T_COMBO or it.get("password") or not it.get("value"):
+            continue
+        try:
+            par = it.get("el").get_parent() if it.get("el") is not None else None
+            while par is not None and str(par.get_role_name() or "") not in ("tool bar", "frame", "window", "application"):
+                par = par.get_parent()
+            if par is not None and str(par.get_role_name() or "") == "tool bar" \
+                    and str(par.get_name() or "") in ("Navigation", "Address"):
+                return W.clean(it.get("value"), 300)
+        except Exception:                                     # noqa: BLE001 - no parent to ask: keep looking
+            continue
+    return ""
 
 
 def is_human_source(sourceid: int, xtest_ids: set[int]) -> bool:
@@ -175,6 +213,10 @@ class Sight:
         self.last_at = None
         self._raw = None
         self._slow_page = ""
+        # The read below the screen is off on Linux until it is a gain there. Measured on the Spark (S-97): the
+        # walk costs 0.6 to 0.75 s a step in Firefox, Firefox does not scroll to a thing when asked, and two of
+        # four clicks on things below the screen did not land. MIRX_BELOW=1 turns it on for the work on it.
+        self.read_below = os.environ.get("MIRX_BELOW", "") == "1"
 
     def touched(self) -> bool:
         """True when a person's own mouse or keyboard input arrived (hands-off rule; XInput2 raw events
@@ -222,6 +264,7 @@ class Sight:
                     "editable": bool(st.contains(A.StateType.EDITABLE)),
                     "enabled": bool(st.contains(A.StateType.ENABLED) or st.contains(A.StateType.SENSITIVE)),
                     "focused": bool(st.contains(A.StateType.FOCUSED)),
+                    "checked": checked_of(role, lambda name: st.contains(getattr(A.StateType, name))),
                     "hidden": not (st.contains(A.StateType.SHOWING) and st.contains(A.StateType.VISIBLE)),
                     "frame": (float(ext.x), float(ext.y), float(ext.width), float(ext.height))}
             if role in ("frame", "window", "application", "dialog", "alert"):
@@ -267,6 +310,7 @@ class Sight:
                     "browser": browser, "frame": frame, "view": (frame[0], top if top is not None else frame[1], frame[2], frame[3]),
                     "raw": raw, "page": bool(info["page"]), "loading": bool(browser and not info["page"]), "scroll": None,
                     "scale": 1.0, "cut": info["cut"], **got}
+            look["address"] = got.get("address") or address_from(raw)   # Firefox's address bar is a combo box
             if not look["loading"] or attempt == tries - 1:
                 break
             time.sleep(0.4)
@@ -302,6 +346,7 @@ class Sight:
                     node = {"el": acc, "role": role, "name": str(acc.get_name() or ""), "value": "",
                             "editable": bool(st.contains(A.StateType.EDITABLE)),
                             "enabled": bool(st.contains(A.StateType.ENABLED) or st.contains(A.StateType.SENSITIVE)),
+                            "checked": checked_of(role, lambda name: st.contains(getattr(A.StateType, name))),
                             "focused": False, "frame": (x, y, w, h)}
                     item = to_raw(node)
                     if item is not None and (item["name"] or item["type"] == W.T_TEXT):
@@ -320,6 +365,7 @@ class Sight:
                     except Exception:  # noqa: BLE001
                         continue
                 stack.extend(reversed(kids))                      # the first child is looked at next
+        self._below_seen = seen
         return out
 
     def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
@@ -327,7 +373,7 @@ class Sight:
         can choose a thing there without scrolling first; a click on one scrolls it into view (`click`).
         Once per look (`look["deep"]`), only for a browser page, never while it is loading; a page whose
         below-read took over half a second is not read below again at every step."""
-        if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
+        if not self.read_below or look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
             return look
         look["deep"] = True
         page = str(look.get("address") or "").split("#")[0]
@@ -346,10 +392,12 @@ class Sight:
             return look
         vl, vt, vr, vb = look["view"]
         reach = max(200.0, (vb - vt) * float(screens))
+        self._below_seen = 0
         try:
             under = self._below_walk(win, vb, reach, time.perf_counter() + 0.7)
         except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
             return look
+        t1 = time.perf_counter()
         got = W.arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
                         first_id=len(look["things"]) + 1)
         base = len(look["raw"])
@@ -361,7 +409,11 @@ class Sight:
             look["things"] = look["things"] + got["things"]
             look["lines"] = look["lines"] + [W.BELOW] + got["lines"]
             look["private"] = look["private"] + got["private"]
-        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        t2 = time.perf_counter()
+        look["below_ms"] = int((t2 - t0) * 1000)
+        look["below_nodes"] = int(getattr(self, "_below_seen", 0))     # how many things the walk looked at
+        look["below_walk_ms"] = int((t1 - t0) * 1000)
+        look["below_arrange_ms"] = int((t2 - t1) * 1000)
         if look["below_ms"] > 500 and page:
             self._slow_page = page
         return look

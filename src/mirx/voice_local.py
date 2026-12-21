@@ -1,9 +1,9 @@
-"""Voice on this machine's own microphone (Windows): capture, end-of-speech detection, speech to text.
+"""Voice on the laptop's own microphone (Windows): capture, end-of-speech detection, speech to text.
 
 The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments are found by
 loudness against a running noise floor; each finished segment is transcribed ON THIS MACHINE by
 Whisper (faster-whisper, `pip install faster-whisper`; model base.en unless MIRX_STT_MODEL says
-otherwise), so audio never leaves this machine. The model is looked for on this machine first (see
+otherwise), so audio never leaves the laptop. The model is looked for on this machine first (see
 `model_on_disk`), so a Hugging Face cache that points at a drive which is not plugged in cannot stop Mirx
 from hearing. Fireworks' hosted Whisper is refused for a Nexus-plan
 key (403), which is why the local helper is the default. Transcription only: what to DO with the
@@ -289,7 +289,6 @@ def load_local(name: str | None = None):
                 raise RuntimeError("local speech to text needs the faster-whisper package: "
                                    "pip install faster-whisper (or pip install -e '.[voice]'), or set "
                                    "MIRX_STT=fireworks with a key that includes the audio endpoints") from exc
-            from faster_whisper import WhisperModel
             opts = {"device": "cpu", "compute_type": "int8", "cpu_threads": max(2, min(8, os.cpu_count() or 4))}
             here, model = model_on_disk(name), None
             if here:
@@ -361,8 +360,149 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
             "model": f"whisper {_local['name']} (local)", "seconds": seconds}
 
 
+def sources_from(text: str) -> list[str]:
+    """Recording devices out of `pactl list short sources`: microphones first, then the "monitor" of each
+    loudspeaker (what the computer itself is playing: used by the check that plays a recorded sentence)."""
+    names = [parts[1] for parts in (line.split("\t") for line in str(text or "").splitlines()) if len(parts) > 1]
+    return [n for n in names if not n.endswith(".monitor")] + [n for n in names if n.endswith(".monitor")]
+
+
+def sources_from_pw(dump_text: str) -> list[str]:
+    """Recording devices out of `pw-dump` (JSON, one object per PipeWire object): every node whose media.class
+    is Audio/Source, named as its description (or its node.name when it has none), microphones before the
+    "monitor" of each loudspeaker. Used where `pactl` is not installed, as on the Spark (S-98)."""
+    import json
+    try:
+        objs = json.loads(str(dump_text or "") or "[]")
+    except ValueError:
+        return []
+    names: list[str] = []
+    for o in objs if isinstance(objs, list) else []:
+        try:
+            info = o.get("info") or {}
+            props = info.get("props") or {}
+            cls = props.get("media.class")
+            node = str(props.get("node.name") or "")
+            if cls == "Audio/Sink" and node:
+                mon = node + ".monitor"                       # what the computer plays, as pactl names it
+                if mon not in names:
+                    names.append((mon, True))
+                continue
+            if cls != "Audio/Source":
+                continue
+            shown = str(props.get("node.description") or node)
+            if shown and shown not in names:
+                names.append((shown, node.endswith(".monitor")))
+        except Exception:  # noqa: BLE001 - one odd object does not stop the list
+            continue
+    return [n for n, mon in names if not mon] + [n for n, mon in names if mon]
+
+
+def _arecord_input_device(arecord: str) -> str | None:
+    """Which ALSA device name `arecord` uses for the sound server here: `pipewire` or `pulse` when it lists one,
+    otherwise its default. The Spark has PipeWire and no PulseAudio: `-D pulse` fails there (S-98)."""
+    import subprocess
+    try:
+        got = subprocess.run([arecord, "-L"], capture_output=True, text=True, timeout=3).stdout or ""
+    except Exception:  # noqa: BLE001
+        return None
+    words = {line.strip() for line in got.splitlines() if line and not line.startswith((" ", "\t"))}
+    for dev in ("pipewire", "pulse"):
+        if dev in words:
+            return dev
+    return None
+
+
+MON_PW_NAME = "mirx-rec"
+
+
+def monitor_port(listing: str, sink: str) -> str | None:
+    """The first output port of a sink's monitor in `pw-link -o` ("<sink>:monitor_FL"), or None."""
+    want = str(sink or "") + ":monitor_"
+    for line in str(listing or "").splitlines():
+        port = line.strip()
+        if port.startswith(want):
+            return port
+    return None
+
+
+def link_monitor(sink: str, node: str = MON_PW_NAME, tries: int = 12) -> bool:
+    """Link a sink's monitor port into a `pw-record` started with autoconnect off (its node name is `node`):
+    the only way found on the Spark (PipeWire without pactl, S-98) to record a null sink's monitor."""
+    import shutil
+    import subprocess
+    pw_link = shutil.which("pw-link")
+    if not pw_link:
+        return False
+    for _ in range(max(1, tries)):
+        try:
+            out = subprocess.run([pw_link, "-o"], capture_output=True, text=True, timeout=3).stdout
+            port = monitor_port(out, sink)
+            if port:
+                done = subprocess.run([pw_link, port, f"{node}:input_MONO"], capture_output=True, timeout=3)
+                if done.returncode == 0:
+                    return True
+        except Exception:  # noqa: BLE001 - try again while the stream comes up
+            pass
+        time.sleep(0.15)
+    return False
+
+
+def recorder_commands(source: str | None = None) -> list[list[str]]:
+    """The programs a Linux desktop already has that can hand over the microphone as plain sound, in the order
+    they are tried: PulseAudio's or PipeWire's `parec`, ALSA's `arecord`, PipeWire's `pw-record`. Each writes
+    16 kHz mono 16-bit samples to its output and nothing else. No package has to be installed for this, and
+    nothing needs the administrator. Where a source is named, `pw-record` goes first: it takes the source by
+    name (`--target`), while `arecord` can only be pointed at one through the sound server."""
+    import shutil
+    out: list[list[str]] = []
+    parec, arecord, pw = shutil.which("parec"), shutil.which("arecord"), shutil.which("pw-record")
+    if parec:
+        out.append([parec, "--format=s16le", f"--rate={RATE}", "--channels=1", "--raw", "--latency-msec=30"]
+                   + ([f"--device={source}"] if source else []))
+    monitor = bool(source and source.endswith(".monitor"))
+    pw_cmd = None
+    if pw:
+        pw_cmd = [pw, "--format", "s16", "--rate", str(RATE), "--channels", "1"]
+        if monitor:                                           # a sink's monitor is a port, not a node: linked by name
+            pw_cmd += ["--properties", f"node.autoconnect=false node.name={MON_PW_NAME}"]
+        elif source:
+            pw_cmd += ["--target", source]
+        pw_cmd += ["-"]
+    if source and pw_cmd:
+        out.append(pw_cmd)
+    if arecord:
+        dev = _arecord_input_device(arecord)
+        out.append([arecord, "-q", "-t", "raw", "-f", "S16_LE", "-r", str(RATE), "-c", "1"]
+                   + (["-D", dev] if dev else []))             # the chosen source goes in PULSE_SOURCE
+    if pw_cmd and not source:
+        out.append(pw_cmd)
+    return out
+
+
 def input_devices() -> list[str]:
-    """Names of the recording devices Windows offers (the first is not necessarily the default)."""
+    """Names of the recording devices this computer offers (the first is not necessarily the default). On
+    Linux they are the sound server's sources: from `pactl` when it is installed, else from `pw-dump` (the
+    Spark has PipeWire without the PulseAudio tools, S-98); on a Mac the default device is used and none are
+    listed."""
+    if sys.platform.startswith("linux"):
+        import shutil
+        import subprocess
+        pactl = shutil.which("pactl")
+        if pactl:
+            try:
+                got = subprocess.run([pactl, "list", "short", "sources"], capture_output=True, text=True, timeout=4)
+                return sources_from(got.stdout)
+            except Exception:  # noqa: BLE001
+                return []
+        pw_dump = shutil.which("pw-dump")
+        if pw_dump:
+            try:
+                got = subprocess.run([pw_dump], capture_output=True, text=True, timeout=4)
+                return sources_from_pw(got.stdout)
+            except Exception:  # noqa: BLE001
+                return []
+        return []
     if sys.platform != "win32":
         return []
     import ctypes
@@ -480,7 +620,7 @@ class Mic:
 
     def __init__(self, blocks: int = 12, device: int | None = None):
         if sys.platform != "win32":
-            raise RuntimeError("the microphone reader is Windows only (winmm)")
+            raise RuntimeError("the laptop microphone reader is Windows only")
         self.device = 0xFFFFFFFF if device is None else int(device)      # none: the Windows default
         import ctypes
         from ctypes import wintypes
@@ -566,10 +706,10 @@ class Mic:
 
 
 class MicPort:
-    """The default recording device on macOS and Linux, through PortAudio (the `sounddevice` package): 16 kHz
-    mono 16-bit in 30 ms blocks, the same as the Windows reader gives. Nothing is kept and nothing leaves the
-    computer here: the blocks go to the segmenter and the local speech model. (Written for the Mac and the
-    Spark; not yet run there.)"""
+    """The default recording device on a Mac, through PortAudio (the `sounddevice` package): 16 kHz mono
+    16-bit in 30 ms blocks, the same as the Windows reader gives. Nothing is kept and nothing leaves the
+    computer here: the blocks go to the segmenter and the local speech model. On Linux it is used only when
+    no recorder program is there (`MicPipe`). (Not yet run on a Mac.)"""
 
     def __init__(self, blocks: int = 12, device: int | None = None):
         try:
@@ -625,9 +765,108 @@ class MicPort:
             pass
 
 
-def open_mic(device: int | None = None):
-    """The microphone reader for this system (not started yet)."""
-    return Mic(device=device) if sys.platform == "win32" else MicPort(device=device)
+class MicPipe:
+    """The microphone on Linux, read from a recorder program the desktop already has (`recorder_commands`):
+    16 kHz mono 16-bit in 30 ms blocks, the same as the other readers give. The Spark showed why: PortAudio is
+    a system package there, and installing one needs the administrator; these programs are already present.
+    Nothing is kept and nothing leaves the computer: the blocks go to the segmenter and the local speech model.
+    `device` is a number from `input_devices()`, a source's name, or None for the default microphone."""
+
+    def __init__(self, blocks: int = 12, device=None):
+        import queue as _queue
+        names = input_devices() if isinstance(device, int) else []
+        self.source = (names[device] if isinstance(device, int) and 0 <= device < len(names)
+                       else (str(device) if isinstance(device, str) and device else None))
+        self.max = max(4, int(blocks))
+        self.q: "_queue.Queue[bytes]" = _queue.Queue(maxsize=400)
+        self._empty, self._full = _queue.Empty, _queue.Full
+        self.proc = None
+        self.program = ""
+        self.open = False
+
+    def _pump(self, proc) -> None:
+        want = BLOCK * 2
+        buf = bytearray()
+        while self.open and proc.poll() is None:
+            data = proc.stdout.read(want - len(buf))
+            if not data:                                       # the recorder ended
+                break
+            buf += data                                        # a pipe hands over what is ready, often less than asked
+            while len(buf) >= want:
+                block = bytes(buf[:want])
+                del buf[:want]
+                try:
+                    self.q.put_nowait(block)
+                except self._full:
+                    pass                                       # nobody is reading: the oldest sound is not kept
+
+    def start(self) -> "MicPipe":
+        import subprocess
+        import threading
+        commands = recorder_commands(self.source)
+        if not commands:
+            raise RuntimeError("no recorder program was found here (parec, arecord or pw-record), so the "
+                               "microphone cannot be read")
+        env = dict(os.environ)
+        if self.source:
+            env["PULSE_SOURCE"] = self.source
+        why = ""
+        for cmd in commands:
+            try:
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                        stdin=subprocess.DEVNULL, env=env, bufsize=0)
+            except Exception as exc:  # noqa: BLE001
+                why = f"{os.path.basename(cmd[0])}: {type(exc).__name__}"
+                continue
+            time.sleep(0.35)                                   # one that cannot open the device ends at once
+            if proc.poll() is not None:
+                why = f"{os.path.basename(cmd[0])} ended at once (code {proc.returncode})"
+                continue
+            if os.path.basename(cmd[0]) == "pw-record" and self.source and self.source.endswith(".monitor"):
+                if not link_monitor(self.source[:-len(".monitor")]):
+                    proc.kill()
+                    why = "pw-record started but the monitor of the loudspeaker was not linked"
+                    continue
+            self.proc, self.program, self.open = proc, os.path.basename(cmd[0]), True
+            threading.Thread(target=self._pump, args=(proc,), daemon=True).start()
+            return self
+        raise RuntimeError(f"the microphone could not be opened ({why}); check that a recording device is on")
+
+    def read(self, timeout: float = 0.2) -> list[bytes]:
+        out: list[bytes] = []
+        try:
+            out.append(self.q.get(timeout=timeout))
+        except self._empty:
+            return out
+        while len(out) < self.max:
+            try:
+                out.append(self.q.get_nowait())
+            except self._empty:
+                break
+        return out
+
+    def close(self) -> None:
+        if not self.open:
+            return
+        self.open = False
+        try:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=1.5)
+            except Exception:  # noqa: BLE001
+                self.proc.kill()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def open_mic(device=None):
+    """The microphone reader for this system (not started yet): winmm on Windows, a recorder program the
+    desktop already has on Linux, PortAudio on a Mac (and on Linux when no such program is there)."""
+    if sys.platform == "win32":
+        return Mic(device=device)
+    if sys.platform.startswith("linux") and recorder_commands():
+        return MicPipe(device=device)
+    return MicPort(device=device if isinstance(device, int) else None)
 
 
 def pick_device() -> int | None:
@@ -644,13 +883,24 @@ def pick_device() -> int | None:
     return None
 
 
+def listed_or_default() -> list[tuple]:
+    """(device, name) for every recording device that can be named, or the default one alone where none can
+    (a Mac, or Linux without `pactl`)."""
+    names = input_devices()
+    if names or sys.platform == "win32":
+        return list(enumerate(names))
+    return [(None, "default")]
+
+
 def device_levels(seconds: float = 1.5) -> list[dict]:
     """Loudness heard on each recording device for a moment (nothing kept): which microphone is live."""
     out = []
-    for i, name in enumerate(input_devices()):
+    for i, name in listed_or_default():
         row = {"device": i, "name": name}
         try:
-            mic = Mic(device=i).start()
+            mic = open_mic(i).start()
+            if getattr(mic, "program", ""):
+                row["through"] = mic.program
         except Exception as exc:  # noqa: BLE001
             row["error"] = str(exc)[:80]
             out.append(row)
