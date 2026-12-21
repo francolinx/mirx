@@ -4,8 +4,8 @@ Franco's orders tonight (9:51 PM and 10:11 PM): what we publish must be the best
 who brings only a Fireworks key must be able to use it. This audit is that cross-check, on your system. It is for every
 Claude Code session of the fleet EXCEPT the first Mac session (it keeps playing Subway Surfers).
 
-Work in parallel. Start as many subagents as you can run at once (at least six), one per area below, and keep every one
-of them busy until 11:40 PM. When an area is finished, give its subagent the next round.
+Work in parallel: one subagent per area below (at least six at a time), because the areas do not depend on each other and
+the time is short. When an area is finished, its subagent takes the next round (points 5 and 6).
 
 1. `git fetch origin` and merge `origin/planner` into your own branch (it contains `main`). Read `docs/ECHO_REVIEW.md`,
    `scripts/first_run.py` and the README section "Three commands" first.
