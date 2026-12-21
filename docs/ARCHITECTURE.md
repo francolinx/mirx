@@ -14,11 +14,15 @@ today, what was measured, and what is not built. The fleet picture further down 
     |       decided with no model call
   BRAIN     one call to Fireworks Nexus `auto` says what kind of        voice_intent.py, decide.py, router.py
     |       request it is; then one step at a time
-  GATE      never-do rules, approvals, the typed word for the real      policy.py, real_gate.py, config/policy.toml,
-    |       desktop, and your hand on the mouse stops it                agents/guards.py, agents/mac_takeover.py, here_task.py
-  EYES      the names of the controls in the window in front            agents/windows.py (UIA), mac_ax.py (AX),
-    |       (the system's accessibility list), re-read before a click   agents/linux.py (AT-SPI)
-  HANDS     a click, keys or a swipe, per system                        agents/*.py, scripts/mac/phone_subway_play.py
+  LOOP      a goal that needs the screen: look, ONE step from Nexus,    go_task.py (no operating-system code in it)
+    |       check it, do it, wait for the page, look again
+  GATE      never-do rules; a step that pays, sends or deletes asks     go_task.gate, policy.py, real_gate.py,
+    |       you each time; the typed word for the real desktop;        config/policy.toml, agents/guards.py,
+    |       your hand on the mouse stops it                             agents/mac_takeover.py
+  EYES      the window in front as a numbered list, in the page's own   see.py: see_win.py (UI Automation),
+    |       order (the system's accessibility list), read in one pass   see_mac.py (AX), see_linux.py (AT-SPI)
+  HANDS     a click, keys, the wheel, an address, per system; a thing   the same three files; the phone:
+    |       is read again right before it is clicked                    scripts/mac/phone_subway_play.py
     |
   EVENT LOG every stage writes a line; after a session a report says    session_report.py, docs/EVENT_LOG.md
             what was asked, what was done, where it got stuck and why;
@@ -33,8 +37,9 @@ by voice or by taking the mouse (`scripts/mirx_app.py`, `src/mirx/overlay.py`; o
 | Ears | Parakeet TDT 0.6B v3 on the processor (sherpa-onnx), Whisper `base.en` behind it | 192 synthetic readings each: Parakeet 159 word for word, 3.9% of words wrong, about 0.25 s a sentence; Whisper 139, 7.0%, about 1.3 s (`docs/APP.md`) | Not measured on a person's voice at a real microphone. The microphone is open with no wake word. |
 | Grammar | Fixed phrases, with the name Mirx taken as an address however it is spelt | Unit tests only | |
 | Brain | Nexus `auto` for every decision; each call is a ledger row with the model that served it | First action 909 ms median on the laptop (submitted figure) | |
-| Gate | Policy file, approvals, real-desktop switch typed by the person, hands-off | Tests in `tests/test_core.py`, `test_here_task.py`; hands-off on Windows and the Mac | Hands-off on Linux |
-| Eyes | The accessibility list of the window in front; a named control is found by its name | Calculator on Windows, three requests of three (21 Dec, 4:41 AM) | An aim model for things the list does not have. Measured on the Spark, not wired: Deixis-0.8B hit 42 of 90 named targets (median miss 2 px, 274 ms), Deixis-4B 46 of 90 (812 ms), both said "not found" 10 of 10 times for things that were not there. Half is too few to click on its word alone: it is a fallback whose click gets checked. |
+| Loop | `go_task.py`: one goal carried out a step at a time in the window in front; what is said meanwhile goes into the same goal | On the laptop, Chrome 159 (21 Dec, 8:20 AM): a blank tab to "1 item in cart" on Amazon in 28 s and 10 steps; cart to checkout stopped at the sign-in page and asked in 4.5 s; two requests in a row through `scripts/mirx_voice.py` with the real pill | Fewer steps: what is just below the screen is not offered yet. The whole list of ideas is in `docs/FUSION.md` |
+| Gate | Policy file, approvals, real-desktop switch typed by the person, hands-off; in the loop, a yes for each step that pays, sends or deletes (a button under the pill, or the words) | Tests in `tests/test_core.py`, `test_here_task.py`; hands-off on Windows and the Mac | Hands-off on Linux |
+| Eyes | The accessibility list of the window in front, read in one cached call and kept in the page's own order (`see_win.py`); the Mac's and Linux's are written and have not run there | Calculator on Windows, three requests of three (21 Dec, 4:41 AM); an Amazon results page in Chrome: 150 to 200 ms a look | An aim model for things the list does not have. Measured on the Spark, not wired: Deixis-0.8B hit 42 of 90 named targets (median miss 2 px, 274 ms), Deixis-4B 46 of 90 (812 ms), both said "not found" 10 of 10 times for things that were not there. Half is too few to click on its word alone: it is a fallback whose click gets checked. |
 | Hands | Windows UIA and input, macOS accessibility and events, Linux AT-SPI and keys; the phone through iPhone Mirroring, Subway Surfers only | Submitted figures in `docs/RESULTS.md`; on macOS 27 the phone window is brought forward through LaunchServices (0.06 s) | A fast hand for Dota (Dexter-1, Lumine-2): not measured yet |
 | Event log | `voice.jsonl`, `ledger.jsonl`, `report.md` per session; `runs/app/events.jsonl` per button run; a collector that only takes rows | The collector's rules were checked as the public role (insert yes; read, change, delete, oversize, forged time no) | Reading the reports back in one place for many users |
 | App | Pill on Windows; on the Mac the bar, then the pill, then a plain box, all run from Terminal | The bar's behaviour is tested off a Mac; on the Mac the pill was seen drawing and a set ran from the box | The bar has not run on a Mac as of 6:20 AM. A Mirx.app that needs no Terminal (its own Screen Recording and Accessibility). |

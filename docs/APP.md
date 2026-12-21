@@ -65,6 +65,27 @@ mode", it also works outside its own three apps:
 | "Type hello from Mirx", "press enter", "new tab", "go back", "scroll down" | text, a key from a short list, or the wheel, in the window in front |
 | "Switch to Notepad", "close this window" | bring a window forward, or ask it to close (the program asks about unsaved work) |
 | "Click the seven button", "open the navigation menu and choose Scientific" | read the window in front and click or type in it, one step at a time |
+| "Go on Amazon and order me a pack of AA batteries", "search YouTube for lo-fi and play the first one" | a whole job on a website or in an app: see the next part |
+
+### A whole job by voice
+
+Anything that needs the screen to be read is worked on one step at a time (`src/mirx/go_task.py`): Mirx looks at the
+window in front (its buttons, links and text by name), Nexus `auto` picks ONE step, the rules check it, real input
+carries it out, and it looks again, until the job is done. It says what it is doing on the pill.
+
+| When | What Mirx does |
+| --- | --- |
+| The job needs a website | Opens it in a new tab of your own browser; the page you had open stays as it was |
+| You say something while it works ("no, the bigger pack") | The words go into the same job |
+| A site wants you signed in | It says so and waits. Sign in yourself, then say "continue". It never types a password, a sign-in code or a card number |
+| A step would pay or place an order | It stops and shows the total. Click **Yes, place the order** under the pill, or say "place the order". A bare "yes" does not buy. Anything else is a no |
+| A step would send, post or delete something | It stops and asks, each time: the button, or "yes, send it" / "yes, delete it" |
+| You say "stop", or take the mouse or keyboard | It ends at once |
+
+It never works in a wallet, a password manager, a terminal or a browser extension's own pages. On a Mac the phone's
+window (iPhone Mirroring) is never a goal's window either. Measured on the Windows laptop in Chrome 159 on
+21 December: from a blank tab to "1 item in cart" on Amazon in 28 seconds; from the cart to Amazon's sign-in page,
+where it stopped and asked, in 4.5 seconds. The Mac's and Linux's parts are written and have not run there yet.
 
 One plain command is matched by a small grammar with no model call. Anything longer goes to Nexus `auto`, which picks
 the steps (`voice_intent.interpret_real`); `src/mirx/desktop_cmd.py` and the policy gate decide what may run:
@@ -79,20 +100,17 @@ The box is the only way in (`src/mirx/real_gate.py`): no setting, file or enviro
 and `MIRX_REAL_DESKTOP=0` takes the feature away altogether. `scripts\mirx_voice.py --hear-only --as-real --say "..."`
 shows what would be done.
 
-**Clicking a thing you name.** For a request about something inside the window in front, Mirx reads that window
-through Windows' accessibility list (the names and kinds of its buttons, menus, boxes and text, up to 2,500 of
-them), sends that list with your words to Nexus `auto`, and carries out the step that comes back; then it reads the
-window again, up to eight steps. Password boxes are never put on the list, and neither are the title bar's own
-buttons. A step that was already done is questioned before it is done again: Nexus is asked whether the task is
-complete (`src/mirx/here_task.py`), because a second click can undo the first. In this mode the text of the window
-in front goes to Nexus: that is what you allow when you type the word, and the box says so. The names of the
-controls it clicked are kept in the run's `voice.jsonl` on this computer.
+**What goes to Nexus.** For a whole job, or for a thing you name in the window in front, the names and kinds of that
+window's buttons, links, boxes and text go to Nexus `auto` with your words: what is on the screen now, as a list, not
+a picture. That is what you allow when you type the word, and the box says so. Password and card fields are never on
+the list, and neither is the browser's own toolbar. What was on the screen stays on this computer
+(`runs/voice/<time>/go-N.json`); the session's report carries only the kinds of steps taken and why it ended.
 
-What it cannot do yet: it knows a control by its name, not by how it looks, so "click the blue button" or a thing
-with no name in the list (a picture, a game, a canvas on a web page) is answered with what it cannot do. In a
-browser it cannot tell a search box from a message box: Enter there is pressed when you ask for it. Tested on
-Calculator only (21 December): "click the seven button", "open the navigation menu and choose Scientific", then
-"... choose Standard" each ended done with the right result. Web pages and other programs are not proven.
+**What it cannot do yet.** It knows a thing by its name, not by how it looks: "click the blue button", or a thing
+with no name in the list (a picture, a game, a canvas on a web page), ends with what it could not do. A browser
+window that is covered or on a screen that is off cannot be read (the browser stops listing its page), and Mirx
+says so. Proven on Calculator, and on Amazon in Chrome on the Windows laptop (21 December); other programs and sites
+are not proven.
 
 **What it will not do.** With real desktop off, tasks run only in Notepad, Calculator and Paint windows that Mirx opened: it does not click,
 type, read or close anything in another window, and a request for that is refused in words on the pill. The window
