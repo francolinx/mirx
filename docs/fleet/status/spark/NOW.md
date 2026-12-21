@@ -1,4 +1,4 @@
-Time: 00:20
-S-89: the death review is on the Spark's screen in Totem (GNOME Videos), full screen, paused at 0:00 (shows "Death 1 of 8. Minute 3:12. Killed by Sniper."). Space plays it. mpv is not installed, and Totem cannot play the H.264 mp4 (no H.264 decoder on this system), so it plays runs/dota/review/FINAL_franco_deaths_captioned_720p.webm: a VP9 copy of FINAL_franco_deaths_captioned_720p.mp4 made with ffmpeg, same 699 s (11:39), 1280x720. The mp4 is unchanged. Dota not started; nothing else touched.
-Stuck: no
-Need: nothing
+Time: 01:45
+S-90 blocked: no tkinter on the Spark (neither .venv nor system python3; python3-tk is not installed), so the Mirx pill cannot be drawn here. Franco, type once: `! sudo apt install python3-tk` (then the .venv needs it too: it uses the system Python, so the same package covers it; if not, recreate the venv with --system-site-packages). Step 1 is done (planner's app files taken, tests/test_app_shell.py 10 passed); steps 3-7 wait for tkinter. The death review is still full screen in Totem, paused, untouched.
+Stuck: yes (tkinter)
+Need: Franco: sudo apt install python3-tk
