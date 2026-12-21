@@ -100,10 +100,12 @@ def decide(im, t, state):
     # M-55 step 5 (C): his own lane's first blocker by walking up his column from ry-90; when it is
     # not a barrier and its base is past row 400, move to an open side whose block_row is at least
     # 60 px farther (or None); if no side is open, stay and look again next frame
+    early_consulted = False
     if elapsed >= 2.0 and o["kind"] != "low" and o["kind"] != "high" and runner is not None:
         _ry = float(runner[1]) if runner[1] > 600 else 730.0
         _own = SS.own_block(im, lane, _ry - 90.0, W)
         if _own is not None and _own >= SS.ROW_EARLY:
+            early_consulted = True
             _side, _why = SS.early_side(im, lane, _ry, _own, W)
             if _side is not None:
                 if t < float(state.get("stumble_until", -1e9)):
@@ -116,6 +118,9 @@ def decide(im, t, state):
     if o["kind"] == "blocked":
         if elapsed < 2.0:
             return "none", "first 2.0 s"
+        if early_consulted:
+            # M-57: early_side already looked at his lane's solid blocker and said stay
+            return "none", "stay (early_side said stay)"
         # M-39: see the train at 1.2 s (not 0.8 s); a train read from the covered band (ttc None) acts
         if ttc is not None and ttc > 1.2:
             return "none", f"train ahead {round(ttc, 2)} s (wait)"
