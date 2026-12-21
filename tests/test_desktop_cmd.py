@@ -30,7 +30,7 @@ def test_steps_keep_only_the_shapes_this_file_knows():
 
 @pytest.mark.parametrize("said,app", [("Chrome", "Google Chrome"), ("the calculator", "Calculator"),
                                       ("file explorer", "File Explorer"), ("vs code", "Visual Studio Code"),
-                                      ("obs", "OBS Studio (64bit)"), ("note pad", "Notepad"), ("my browser", "Microsoft Edge"),
+                                      ("obs", "OBS Studio (64bit)"), ("note pad", "Notepad"), ("edge", "Microsoft Edge"),
                                       ("settings app", "Settings"), ("paint", "Paint"), ("outlook", "Outlook (new)")])
 def test_a_spoken_name_finds_the_installed_app(said, app):
     assert dc.match_app(said, NAMES) == app
@@ -202,3 +202,15 @@ def test_the_decision_for_real_desktop_is_checked_for_shape_before_anyone_runs_i
 def test_the_words_that_switch_the_mode():
     assert command_of("Turn on real mode.") == ("real", "on") and command_of("turn real desktop mode off") == ("real", "off")
     assert command_of("open the real estate page")[0] == "task"
+
+
+def test_the_browser_with_no_name_is_this_computers_own():
+    assert dc.browser_from_id("BraveHTML") == "Brave" and dc.browser_from_id("MSEdgeHTM") == "Microsoft Edge"
+    assert dc.browser_from_id("FirefoxURL-308046B0AF4A39CB") == "Firefox" and dc.browser_from_id("") == ""
+    assert dc.is_browser_word("my browser") and dc.is_browser_word("the Browser") and not dc.is_browser_word("Brave")
+    api = FakeDesk(apps={"Brave": "id:Brave", "Microsoft Edge": "id:Edge"})
+    api.default_browser = lambda: "Brave"
+    assert dc.run_steps(dc.clean_steps([{"do": "open", "app": "Browser"}]), POLICY, api)["ok"] and api.calls == [("launch", "id:Brave")]
+    api = FakeDesk(apps={"Brave": "id:Brave", "Microsoft Edge": "id:Edge"})
+    api.default_browser = lambda: ""
+    assert dc.run_steps(dc.clean_steps([{"do": "open", "app": "the browser"}]), POLICY, api)["ok"] and api.calls == [("launch", "id:Edge")]

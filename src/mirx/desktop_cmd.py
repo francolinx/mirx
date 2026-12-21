@@ -58,9 +58,23 @@ SEND_APPS = {"outlook", "olk", "hxoutlook", "thunderbird", "ms-teams", "teams", 
 _ALIASES = {"chrome": "google chrome", "edge": "microsoft edge", "explorer": "file explorer", "files": "file explorer",
             "file manager": "file explorer", "my files": "file explorer", "vs code": "visual studio code",
             "vscode": "visual studio code", "code": "visual studio code", "calc": "calculator", "obs": "obs studio",
-            "the calculator": "calculator", "command line": "command prompt", "the browser": "microsoft edge",
-            "browser": "microsoft edge", "my browser": "microsoft edge", "powerpoint": "powerpoint",
+            "the calculator": "calculator", "command line": "command prompt", "powerpoint": "powerpoint",
             "ms paint": "paint", "microsoft paint": "paint", "the settings": "settings"}
+_BROWSER_WORDS = {"browser", "web browser", "internet browser", "default browser", "the internet", "internet"}
+_BROWSER_IDS = (("brave", "Brave"), ("firefox", "Firefox"), ("msedge", "Microsoft Edge"), ("chrome", "Google Chrome"),
+                ("opera", "Opera"), ("vivaldi", "Vivaldi"), ("arc", "Arc"))
+
+
+def browser_from_id(prog_id: str) -> str:
+    """The browser a Windows "https" handler id names: BraveHTML is Brave, MSEdgeHTM is Microsoft Edge."""
+    low = str(prog_id or "").lower()
+    return next((name for key, name in _BROWSER_IDS if low.startswith(key)), "")
+
+
+def is_browser_word(said: str) -> bool:
+    """"the browser", "my browser": no browser was named, so the computer's default one is meant."""
+    want = re.sub(r"^(?:the|my|a|an)\s+", "", _norm(said))
+    return want in _BROWSER_WORDS
 
 
 def _norm(text: str) -> str:
@@ -318,6 +332,16 @@ class DeskApi(window_cmd.WinApi):
             _apps_cache["apps"], _apps_cache["at"] = apps, time.time()
         return apps
 
+    def default_browser(self) -> str:
+        """The name of the browser that opens links on this computer ("" when it cannot be told)."""
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\Shell\Associations"
+                                                           r"\UrlAssociations\https\UserChoice") as key:
+                return browser_from_id(winreg.QueryValueEx(key, "ProgId")[0])
+        except Exception:  # noqa: BLE001 - no such setting: not known
+            return ""
+
     def launch(self, app_id: str) -> None:
         subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app_id}"], creationflags=0x08000000)
 
@@ -446,7 +470,10 @@ def run_steps(steps: list[dict], policy, api=None, stop=None, on_step=None, memo
             return end(False, why, why)
         if do == "open":
             apps = api.start_apps()
-            name = match_app(step["app"], list(apps))
+            said = step["app"]
+            if is_browser_word(said):                                   # no browser named: this computer's own
+                said = api.default_browser() or "Microsoft Edge"
+            name = match_app(said, list(apps))
             if not name:
                 return end(False, f"I found no app called {step['app']} on this computer.", "no such app")
             why = check_step({"do": "open", "app": name}, policy)

@@ -81,8 +81,8 @@ REAL_SYSTEM = (
     '{"do":"window","op":"switch","app":"<the app to bring to the front>"}\n'
     '{"do":"wait","seconds":<0.3 to 3>}\n'
     "Hints: \"go to the start menu and open X\" is one open step for X. To search the web or go to a site: open "
-    "the browser the person names (Microsoft Edge when they name none), keys ctrl+l, type the words or the "
-    "address, keys enter. To write something in an app: open it, then type. A sum in the calculator: open "
+    "the browser the person names (the app name Browser when they name none: the computer's own is used), "
+    "keys ctrl+l, type the words or the address, keys enter. To write something in an app: open it, then type. A sum in the calculator: open "
     "Calculator, then type it, for example 12+30=. win opens the Start menu and nothing may be typed there.\n"
     "Use task only for work in Notepad, Calculator or Paint that needs reading or clicking what is inside the "
     "window (saving a note under a name, a calculation with several parts). Use draw and change as for pictures: "
