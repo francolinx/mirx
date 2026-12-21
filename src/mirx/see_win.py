@@ -141,8 +141,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
             continue
         dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
                     and abs(x["rect"][0] - e["rect"][0]) < 6 and abs(x["rect"][1] - e["rect"][1]) < 6), None)
-        if dup or len(things) >= max_things:
-            continue
+        if dup or len(things) >= max_things or len(lines) >= max_lines:
+            continue                                              # a thing whose line is not shown gets no number
         e["id"] = first_id + len(things)
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")

@@ -228,6 +228,24 @@ def test_what_is_under_the_screen_is_read_once_for_each_step_the_model_is_shown(
     assert shop.deepened == 2 and '9 Link "Footer"' in model.seen[0]          # once per look that was shown, not per poll
 
 
+def test_a_step_on_a_thing_below_the_screen_says_so_in_its_row():
+    class Deep(Shop):
+        def __init__(self):
+            super().__init__(); self.at = "home"
+
+        def below(self, look):
+            if not look.get("deep"):
+                look["deep"], look["below_ms"] = True, 40
+                look["things"] = look["things"] + [{"id": 90, "role": "Link", "name": "Further down", "value": "",
+                                                    "rect": (0, 900, 10, 910), "raw": 0, "focus": False, "below": True}]
+                look["lines"] = look["lines"] + ['90 Link "Further down"']
+            return look
+    shop = Deep()
+    res = G.run("x", shop, script({"do": "click", "id": 90}, {"do": "done", "say": "ok"}), **KW)
+    assert res["steps"][0].get("below") is True and res["steps"][0]["below_ms"] == 40
+    assert not res["steps"][1].get("below")
+
+
 def test_a_question_to_the_person_and_its_answer():
     shop = Shop(); shop.at = "product"
     model = script({"do": "ask", "question": "One pack or two?"}, {"do": "click", "id": 1}, {"do": "done", "say": "Added one pack."})

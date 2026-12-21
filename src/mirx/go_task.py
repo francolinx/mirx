@@ -375,6 +375,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         row = {"n": n, "step": said, "do": step["do"], "model_ms": model_ms, "look_ms": look.get("ms")}
         if look.get("below_ms") is not None:
             row["below_ms"] = look["below_ms"]
+        if step["do"] in ("click", "type") and (thing_of(look, step["id"]) or {}).get("below"):
+            row["below"] = True                              # the thing was under the screen: scrolled to, then used
         rows.append(row)
         on_step(row)
         if step["do"] == "done":
@@ -521,7 +523,9 @@ def run_checked(goal: str, body, *, max_steps: int = 25, own_hwnd: int = 0, out_
         return bool(own_hwnd and front and int(front.get("hwnd") or 0) != int(own_hwnd))
 
     def on_step(row: dict) -> None:
-        say(f"  {row['n']:>2}. {row['step']}   (model {row.get('model_ms')} ms, look {row.get('look_ms')} ms)")
+        say(f"  {row['n']:>2}. {row['step']}   (model {row.get('model_ms')} ms, look {row.get('look_ms')} ms"
+            + (f", below {row['below_ms']} ms" if row.get("below_ms") else "")
+            + (", it was below the screen" if row.get("below") else "") + ")")
 
     def confirm(question: str, kind: str) -> bool:
         asked.append(f"[{kind}] {question}")
