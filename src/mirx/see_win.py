@@ -288,8 +288,9 @@ class Sight:
                 doc, scroll = None, None
                 if browser:
                     doc = self._page(root)
-                    if doc is None and attempt < tries - 1:       # a browser turns its page list on at the first
-                        time.sleep(0.4)                           # ask: it is there a moment later
+                    if doc is None and attempt < tries - 1:       # a browser lists a page's contents only once an
+                        self._wake(int(w["hwnd"]))                # assistive program has asked: ask, and look again
+                        time.sleep(0.4)
                         continue
                     raw = self._toolbar(root)                     # the address; the browser's own buttons and tabs
                     if doc is not None:                           # are never listed: the page is what is worked in
@@ -353,8 +354,50 @@ class Sight:
                 u.GetDpiForWindow.restype = wintypes.UINT
             except AttributeError:
                 pass
+            self._enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+            u.EnumChildWindows.argtypes = [wintypes.HWND, self._enum_proc, wintypes.LPARAM]
+            u.EnumChildWindows.restype = wintypes.BOOL
+            u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+            u.GetClassNameW.restype = ctypes.c_int
+            u.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                                              wintypes.UINT, wintypes.UINT, ctypes.c_void_p]
+            u.SendMessageTimeoutW.restype = ctypes.c_ssize_t
             self._u32 = u
         return self._u32
+
+    def _wake(self, hwnd: int) -> bool:
+        """Chrome and the browsers built on it list what is on a page only after a program that reads the screen
+        has shown itself. This is the usual way to do that: one WM_GETOBJECT to the page's own window, then its
+        name is read. Nothing on the page is touched. True when a page window was found and asked."""
+        now = time.time()
+        woke = getattr(self, "_woke", {})
+        if now - woke.get(hwnd, 0.0) < 1.5:
+            return False
+        woke[hwnd] = now
+        self._woke = woke
+        try:
+            import ctypes
+            u = self._user32()
+            found: list[int] = []
+
+            def each(child, _lparam):
+                buf = ctypes.create_unicode_buffer(80)
+                u.GetClassNameW(child, buf, 80)
+                if buf.value.startswith("Chrome_RenderWidgetHostHWND") and child:
+                    found.append(int(child))
+                return True
+
+            u.EnumChildWindows(hwnd, self._enum_proc(each), 0)
+            for child in found[:6]:
+                res = ctypes.c_size_t(0)
+                u.SendMessageTimeoutW(child, 0x003D, 0, 1, 0x0002, 300, ctypes.byref(res))   # WM_GETOBJECT, id 1
+                try:
+                    _ = self.uia.ElementFromHandle(child).CurrentName
+                except Exception:  # noqa: BLE001
+                    pass
+            return bool(found)
+        except Exception:  # noqa: BLE001
+            return False
 
     def _work_area(self, hwnd: int) -> tuple | None:
         """The part of the window's monitor that windows can show on (the taskbar is not in it)."""
