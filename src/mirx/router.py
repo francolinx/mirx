@@ -342,11 +342,10 @@ class Router:
             raise
         finally:
             self._last_call_at = time.time()
-            if missed:
-                try:
-                    stream.close()
-                except Exception:  # noqa: BLE001
-                    pass
+            try:
+                stream.close()       # also on a mid-stream error or an early stop: never leak the connection
+            except Exception:  # noqa: BLE001
+                pass
             # Runs even if the caller stops reading at `done`: the call is still logged.
             note = "deadline_missed" if missed else ("empty reply" if yielded == 0 else None)
             ttft = int((first_token_at - t0) * 1000) if first_token_at else None

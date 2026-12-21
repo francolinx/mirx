@@ -3,6 +3,8 @@
 - save_path_allowed: a file dialog may confirm only an absolute path that resolves inside runs/.
 - literal_keys: escape pywinauto key codes so dialog text is typed exactly as checked.
 - chord_allowed(keys, system): one refusal table per system for system-level key chords.
+- system_chord(keys, system): True only for a system-level key or chord (OS key, task switch,
+  launcher, lock, screenshot, virtual-terminal switch), for callers that allow in-game keys.
 
 The Windows agent imports these under its old names; the mac and linux agents use them too.
 """
@@ -61,13 +63,16 @@ _MAC_IN_APP_CHORDS = {
     frozenset({"cmd", "f"}), frozenset({"cmd", "shift", "s"}),
 }
 
-# Linux: Super in any combination, Alt+Tab, Alt+F2, Alt+F4, Ctrl+Alt+T, Ctrl+Alt+Delete, Ctrl+Alt+arrows.
+# Linux: Super in any combination, Alt+Tab, Alt+F2, Alt+F4, Ctrl+Alt+T, Ctrl+Alt+Delete, Ctrl+Alt+arrows,
+# Ctrl+Alt+F1..F12 (virtual terminal switch), Ctrl+Alt+Backspace (X server kill on old configs).
 _LINUX_OS_KEYS = {"super", "meta", "win", "windows", "cmd"}
 _LINUX_OS_CHORDS = {
     frozenset({"alt", "tab"}), frozenset({"alt", "f2"}), frozenset({"alt", "f4"}),
     frozenset({"ctrl", "alt", "t"}), frozenset({"ctrl", "alt", "delete"}),
     frozenset({"ctrl", "alt", "up"}), frozenset({"ctrl", "alt", "down"}), frozenset({"ctrl", "alt", "left"}),
     frozenset({"ctrl", "alt", "right"}), frozenset({"ctrl", "esc"}),
+    frozenset({"ctrl", "alt", "backspace"}),
+    *[frozenset({"ctrl", "alt", f"f{n}"}) for n in range(1, 13)],
 }
 # Explicit in-app chords only: save, copy, paste, undo/redo, select all, new document, close window.
 _LINUX_IN_APP_CHORDS = {

@@ -158,10 +158,15 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
         global _client
         key = os.environ.get("FIREWORKS_API_KEY")
         if not key:
-            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
+            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it); "
+                               "`python scripts/first_run.py --check` checks the key.")
         model = os.environ.get("MIRX_STT_MODEL", STT_MODEL)
         if _client is None:
-            from openai import OpenAI
+            try:
+                from openai import OpenAI
+            except ImportError as exc:
+                raise RuntimeError("hosted speech to text needs the openai package: "
+                                   "pip install -e '.[llm]'") from exc
             _client = OpenAI(base_url=os.environ.get("MIRX_STT_BASE_URL", STT_BASE).rstrip("/") + "/v1", api_key=key,
                              timeout=20.0, max_retries=1)
         t0 = time.perf_counter()

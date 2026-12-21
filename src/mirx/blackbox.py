@@ -291,9 +291,11 @@ def verify(run_dir: str | Path) -> tuple[bool, str]:
                     return False, f"line {line.get('seq')}: prev does not match the line before"
                 body = {k: v for k, v in line.items() if k not in ("prev", "hash")}
                 h = _sha(body)
-                if line.get("hash") and line["hash"] != h:
+                if not line.get("hash"):
+                    return False, f"line {line.get('seq')}: hash is missing"
+                if line["hash"] != h:
                     return False, f"line {line.get('seq')}: hash does not match its content"
-                prev = line.get("hash") or h
+                prev = line["hash"]
     except Exception as exc:  # noqa: BLE001
         return False, f"unreadable trace: {exc}"
     return True, f"chain holds ({n} lines)"

@@ -168,7 +168,7 @@ def validate_review(review: dict, strings: set[str], numbers: set[float]) -> tup
         if not ok:
             bad += [f"choice {i + 1}: {x}" for x in b]
         bad += [f"choice {i + 1}: {x}" for x in wording_problems(c)]
-    # the moment must be a clock time inside the window
+    # the moment must carry a clock time (mm:ss); the facts already restrict numbers to the window
     m = re.search(r"\b(\d{1,2}):(\d{2})\b", review.get("moment") or "")
     if not m:
         bad.append("moment: no clock time")

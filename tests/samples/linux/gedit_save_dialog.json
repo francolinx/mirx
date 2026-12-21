@@ -4409,8 +4409,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "gmaps_models",
-                           "value": "gmaps_models",
+                           "name": "sample_models",
+                           "value": "sample_models",
                            "showing": true,
                            "children": []
                           }
@@ -4464,8 +4464,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "gmaps_public",
-                           "value": "gmaps_public",
+                           "name": "sample_public",
+                           "value": "sample_public",
                            "showing": true,
                            "children": []
                           }
@@ -4574,8 +4574,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "gmaps_venue",
-                           "value": "gmaps_venue",
+                           "name": "sample_venue",
+                           "value": "sample_venue",
                            "showing": true,
                            "children": []
                           }
@@ -4849,8 +4849,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "lymescope-stretch-private-20261115T072916Z",
-                           "value": "lymescope-stretch-private-20261115T072916Z",
+                           "name": "project-gamma",
+                           "value": "project-gamma",
                            "showing": true,
                            "children": []
                           }
@@ -4904,8 +4904,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "lymescope-stretch-review-20261115T072916Z",
-                           "value": "lymescope-stretch-review-20261115T072916Z",
+                           "name": "project-delta",
+                           "value": "project-delta",
                            "showing": true,
                            "children": []
                           }
@@ -4959,8 +4959,8 @@
                           },
                           {
                            "role": "table cell",
-                           "name": "lymescope-stretch-verify-20261115T072916Z",
-                           "value": "lymescope-stretch-verify-20261115T072916Z",
+                           "name": "project-epsilon",
+                           "value": "project-epsilon",
                            "showing": true,
                            "children": []
                           }

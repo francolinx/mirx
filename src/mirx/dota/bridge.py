@@ -10,6 +10,8 @@ the coach page can show how fast each one came back.
 
     .venv/bin/python -m mirx.dota.bridge --port 8780    (the port strategy_bridge.lua posts to;
                                                          the coach page serves this on 8780 too)
+
+The voice-captain override shows the decider label from CAPTAIN_LABEL (default "Franco").
 """
 
 from __future__ import annotations
@@ -33,6 +35,14 @@ from ..router import Router
 
 INTENTS = ["push_lane", "defend", "farm", "group", "retreat", "attempt_objective"]
 DEFAULT_INTENT = "farm"
+DEFAULT_CAPTAIN_LABEL = "Franco"
+LEDGER_PATH = Path(__file__).resolve().parents[3] / "runs" / "dota_bridge.jsonl"
+
+
+def captain_label_from_env(environ=None) -> str:
+    """Decider label for the captain override: CAPTAIN_LABEL, else DEFAULT_CAPTAIN_LABEL."""
+    env = os.environ if environ is None else environ
+    return str(env.get("CAPTAIN_LABEL") or DEFAULT_CAPTAIN_LABEL)
 
 SYSTEM = (
     "You advise a Dota 2 bot team in a LOCAL lobby. From the JSON state, pick exactly ONE intent from "
@@ -68,9 +78,11 @@ def parse_intent(text: str) -> str | None:
 class Strategist:
     def __init__(self, router: Router, ledger: Ledger, min_interval_s: float = 10.0, task_id: str = "dota-bridge",
                  intent_file: str | Path | None = None, override_log: str | Path | None = None,
-                 override_seconds: float = 45.0, worker_timeout_s: float = 20.0):
+                 override_seconds: float = 45.0, worker_timeout_s: float = 20.0,
+                 captain_label: str = DEFAULT_CAPTAIN_LABEL):
         self.router, self.ledger = router, ledger
         self.min_interval_s, self.task_id = min_interval_s, task_id
+        self.captain_label = str(captain_label or DEFAULT_CAPTAIN_LABEL)
         self.intent_file = Path(intent_file) if intent_file else None
         self.override_log = Path(override_log) if override_log else None
         self.override_seconds = float(override_seconds)
@@ -250,7 +262,7 @@ class Strategist:
             if self.override_intent is not None:
                 return {"intent": self.intent, "source": "captain", "calls": self.calls,
                         "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now),
-                        "decider": "Franco", "override_remaining_s": self.override_remaining(now)}
+                        "decider": self.captain_label, "override_remaining_s": self.override_remaining(now)}
             if self.last_call_at is not None and now - self.last_call_at < self.min_interval_s:
                 return {"intent": self.intent, "source": "cached", "calls": self.calls,
                         "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now)}
@@ -264,7 +276,7 @@ class Strategist:
         return {"intent": self.intent, "seq": self.seq, "age_s": self._age(now),
                 "source": "captain" if active else "last", "calls": self.calls,
                 "last_latency_s": self.last_latency_s,
-                "decider": "Franco" if active else "Nexus",
+                "decider": self.captain_label if active else "Nexus",
                 "override_remaining_s": self.override_remaining(now),
                 "override_intent": self.override_intent if active else None}
 
@@ -344,7 +356,7 @@ class Strategist:
                                        else round(max(0.0, now - self.last_request_at), 2)),
                 "last_intent_delivered": self.last_delivered,
                 "latest_state": dict(self.latest_state) if isinstance(self.latest_state, dict) else None,
-                "decider": "Franco" if self.override_intent is not None and now < self.override_until else "Nexus",
+                "decider": self.captain_label if self.override_intent is not None and now < self.override_until else "Nexus",
                 "override_active": self.override_intent is not None and now < self.override_until,
                 "override_intent": self.override_intent if now < self.override_until else None,
                 "override_remaining_s": self.override_remaining(now),
@@ -395,8 +407,9 @@ def main() -> None:
     parser.add_argument("--interval", type=float, default=5.0, help="seconds between strategy calls")
     args = parser.parse_args()
     token = os.environ.get("BOT_TOKEN", "mirx-bot")
-    led = Ledger("runs/dota_bridge.jsonl", machine="strategist")
-    strategist = Strategist(Router(led), led, min_interval_s=args.interval)
+    led = Ledger(LEDGER_PATH, machine="strategist")
+    strategist = Strategist(Router(led), led, min_interval_s=args.interval,
+                            captain_label=captain_label_from_env())
     print(f"Strategist bridge on http://127.0.0.1:{args.port}/intent (header X-Bot-Token or body token), "
           f"one background call every {args.interval:g} s")
     uvicorn.run(create_app(token, strategist), host="127.0.0.1", port=args.port, log_level="warning")

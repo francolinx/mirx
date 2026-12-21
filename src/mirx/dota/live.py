@@ -139,14 +139,16 @@ def make_dota_sender(gap_ms: float = 20.0):
         import os
         import time as _t
         if os.environ.get("MIRX_DOTA_LOCAL_LOBBY") != "1":
-            raise RuntimeError("Dota target flag off (MIRX_DOTA_LOCAL_LOBBY=1)")
+            raise RuntimeError("Dota target flag off: set MIRX_DOTA_LOCAL_LOBBY=1 to let the hands send "
+                               "input in a local bot lobby")
         t = state["target"]
         if t is None or _t.time() - state["tried"] > 5.0:
             state["tried"] = _t.time()
             from mirx.agents import linux_dota as ld
             w = ld.find_dota_window()
             if w is None:
-                raise RuntimeError("Dota 2 window not found")
+                raise RuntimeError("Dota 2 window not found: start Dota 2 on an X11 desktop session "
+                                   "and check the game window is running")
             t = ld.DotaTarget(xid=w["xid"], pid=w["pid"], x=w["x"], y=w["y"], w=w["w"], h=w["h"],
                               wm_class=str(w.get("wm_class") or ""))
             state["target"] = t

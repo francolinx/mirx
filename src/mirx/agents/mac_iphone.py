@@ -976,18 +976,20 @@ class IPhoneMirrorSession:
                     act = rescue_action(self.router, png, f'open the app "{name}" on the iPhone', seen)
             except Exception:  # noqa: BLE001
                 break
-            action = str((act or {}).get("action", "fail")).lower()
+            if not isinstance(act, dict):
+                break                             # malformed answer: stop, never crash the rescue
+            action = str(act.get("action", "fail")).lower()
             steps.append(action)
             try:
                 if action == "tap":
-                    size = _png_size(png) or (int(w["w"]), int(w["h"]))
+                    # the grid is a fraction of the picture, which is the same fraction of the window
+                    # (the PNG can be 2x points on a Retina display; `click` checks against window points)
                     gx = float(act.get("x", -1)); gy = float(act.get("y", -1))
                     if not (0 <= gx <= 1000 and 0 <= gy <= 1000):
                         break
-                    self.click(gx / 1000.0 * size[0], gy / 1000.0 * size[1])
+                    self.click(gx / 1000.0 * w["w"], gy / 1000.0 * w["h"])
                     time.sleep(0.45)
                 elif action == "swipe":
-                    size = _png_size(png) or (int(w["w"]), int(w["h"]))
                     frm = act.get("from"); to = act.get("to")
                     if not (isinstance(frm, (list, tuple)) and len(frm) == 2
                             and isinstance(to, (list, tuple)) and len(to) == 2):

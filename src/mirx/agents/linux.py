@@ -569,7 +569,7 @@ class LinuxAgent:
         self._kill_proc(proc)
         if handed_off:
             raise RuntimeError(f"refused: {exe} exited at once (another instance is probably already "
-                               f"running); close it and try again")
+                               f"running, or it failed to start); close any other instance and try again")
         raise RuntimeError(f"launched {exe} but no window appeared")
 
     # ---------- Dota 2 local bot lobby target (flag off by default) ----------

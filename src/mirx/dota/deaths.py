@@ -77,7 +77,7 @@ def _own_row(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
 
 
 def _own_player_id(sample: dict, hero: str = HERO, side: str = "radiant"):
-    """His player slot as the game reports it: his row's player_id, else the post's player_slot."""
+    """The player's slot as the game reports it: the player's row's player_id, else the post's player_slot."""
     row = _own_row(sample, hero, side)
     if row.get("player_id") is not None:
         return row.get("player_id")
@@ -94,7 +94,7 @@ TP_ITEMS = ("item_tpscroll", "item_town_portal_scroll")
 
 
 def _items(player_post: dict) -> list[str]:
-    """Every item he holds (carried, backpack, teleport), both spellings of an empty slot skipped."""
+    """Every item the player holds (carried, backpack, teleport), both spellings of an empty slot skipped."""
     out = []
     for slot, v in (player_post.get("items") or {}).items():
         name = (v or {}).get("name")

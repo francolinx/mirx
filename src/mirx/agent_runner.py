@@ -137,6 +137,9 @@ class DispatcherClient:
                 raise RuntimeError(f"dispatcher at {self.base} refused the request to {path} "
                                    f"(HTTP {exc.code}): check FLEET_TOKEN in .env matches the dispatcher's token") from exc
             raise
+        except urllib.error.URLError as exc:
+            raise RuntimeError(f"cannot reach the dispatcher at {self.base} ({exc.reason}): start it with "
+                               f"`python -m mirx.server.dispatcher` (or scripts/first_run.py) and check FLEET_URL") from exc
 
     def register(self, name: str, kind: str, info: dict | None = None, machine_id: str | None = None,
                  system: str | None = None, commit: str | None = None) -> dict:

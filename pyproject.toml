@@ -6,14 +6,16 @@ build-backend = "setuptools.build_meta"
 name = "mirx"
 version = "0.1.0"
 description = "A phone-orchestrated fleet of computer-use agents, routed through Fireworks Nexus Auto."
+readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
 llm = ["openai>=1.40"]
-server = ["fastapi>=0.110", "uvicorn>=0.29", "websockets>=12"]
+server = ["fastapi>=0.110", "uvicorn>=0.29", "websockets>=13"]
 dev = ["pytest>=8", "httpx>=0.27"]
-browser = ["playwright>=1.40", "websockets>=12"]  # live mode streams frames over websockets
+browser = ["playwright>=1.40", "websockets>=13", "Pillow"]  # live mode streams frames over websockets; picture mode reads PNGs with Pillow
 windows = ["pywinauto>=0.6.8"]
 mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobjc-framework-Cocoa"]
 linux = ["numpy>=1.26"]  # deaths_from_take.py (PyGObject comes from system packages)
@@ -22,6 +24,9 @@ voice = ["faster-whisper>=1.0"]  # local speech to text for the laptop microphon
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+mirx = ["cockpit/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -65,6 +65,8 @@ class ChangeGate:
 def settle(capture: Callable | None, max_wait: float = SETTLE_S, poll: float = 0.05) -> bytes | None:
     """After an action, wait until two captures in a row match (quiet period) or max_wait, then
     return the last frame. Never raises on a None capture; returns the last non-None frame seen."""
+    if capture is None:
+        return None
     start = time.monotonic()
     prev = capture()
     while True:

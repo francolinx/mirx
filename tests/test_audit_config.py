@@ -123,3 +123,12 @@ def test_browser_extra_includes_websockets_used_by_live_mode():
     text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     m = re.search(r'^browser = \[(.*)\]', text, re.M)
     assert m and "websockets" in m.group(1)
+
+
+def test_websockets_extra_is_13_or_newer_for_legacy_connect():
+    """live_screen.py and agents/browser.py pass legacy=True to websockets connect (needs >=13)."""
+    import re
+    text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    for extra in ("server", "browser"):
+        m = re.search(rf'^{extra} = \[(.*)\]', text, re.M)
+        assert m and re.search(r'websockets>=(\d+)', m.group(1)).group(1) >= "13"

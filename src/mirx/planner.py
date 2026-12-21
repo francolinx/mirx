@@ -55,7 +55,7 @@ def observation_text(obs: dict) -> str:
             lines.append(f"{key}: {obs[key]}")
     history = obs.get("history") or []
     if history:
-        # ponytail: whole recent history (long multi-app tasks lose track with only the last 12)
+        # whole recent history (long multi-app tasks lose track with only the last 12)
         recent = history[-40:]
         # a hint note repeated by the executor is shown once (its last occurrence), commands always
         recent = [h for i, h in enumerate(recent) if not h.startswith("(") or h not in recent[i + 1:]]
