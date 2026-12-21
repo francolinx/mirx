@@ -506,8 +506,11 @@ def main() -> int:
     state = (lambda *a: ov.state(*a)) if ov is not None else (lambda *a: None)
     guard = None
     if ov is not None and ov.alive and not args.no_voice:      # the microphone as a brake: "stop" ends the drawing
-        from mirx.voice_guard import VoiceGuard
-        guard = VoiceGuard(ov).start()
+        try:
+            from mirx.voice_guard import VoiceGuard
+            guard = VoiceGuard(ov).start()
+        except Exception:  # noqa: BLE001 - listening is an extra: it must never keep a drawing from starting
+            guard = None
 
     # 1. the story
     if src is not None:

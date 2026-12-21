@@ -107,8 +107,11 @@ def main() -> int:
             ov.ready.wait(4.0)
         guard = None
         if ov.alive and not args.no_voice:             # the microphone as a brake: "stop" ends the drawing
-            from mirx.voice_guard import VoiceGuard
-            guard = VoiceGuard(ov).start()
+            try:
+                from mirx.voice_guard import VoiceGuard
+                guard = VoiceGuard(ov).start()
+            except Exception:  # noqa: BLE001 - listening is an extra: it must never keep a drawing from starting
+                guard = None
         if args.plan_file:                             # no model call: say what is really happening
             ov.state("Working", f"{args.what}: from the plan saved earlier", "working")
         else:

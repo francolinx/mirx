@@ -33,14 +33,14 @@ MIN_MS = 150         # "stop" said sharply is shorter than the 300 ms voice mode
 
 
 def unavailable() -> str:
-    """Why the guard cannot listen here; empty when it can."""
+    """Why the guard cannot listen here; empty when it can. (Whether the speech model is installed shows
+    when it is loaded, in the background, so a drawing never waits for it.)"""
     if os.environ.get("MIRX_VOICE_STOP", "1") == "0":
         return "MIRX_VOICE_STOP=0"
     if stt_backend() != "local":
         return "speech to text is not the local one"          # never send a room's audio out for a stop word
-    try:
-        import faster_whisper  # noqa: F401
-    except Exception:  # noqa: BLE001
+    import importlib.util
+    if importlib.util.find_spec("faster_whisper") is None:
         return "faster-whisper is not installed"
     return ""
 
