@@ -724,7 +724,7 @@ def main() -> None:
         try:
             from .agents.mac_iphone import IPhoneMirrorSession, confirm_iphone_mirror
         except ImportError:
-            print("iPhone Mirroring support is not in this checkout (it lives on machine/mac until merged).", flush=True)
+            print("iPhone Mirroring support is not in this checkout.", flush=True)
             raise SystemExit(2)
         if not confirm_iphone_mirror():
             print("iPhone Mirroring was not confirmed; nothing was started.", flush=True)

@@ -4,7 +4,7 @@
     type #5 "hello world"
     press cmd+s
     open "Safari"
-    open "Notepad" "C:\\repo\\runs\\note.txt"      (a file inside runs/ only; see guards.save_path_allowed)
+    open "Notepad" "runs/note.txt"                (a file inside runs/ only; see guards.save_path_allowed)
     goto "https://example.com"
     scroll down
     drag #3 #9                                  (from one element or x,y to another)

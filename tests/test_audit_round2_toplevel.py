@@ -124,3 +124,10 @@ def test_blackbox_verify_rejects_a_line_whose_hash_key_was_removed(tmp_path):
     trace.write_text("\n".join(lines) + "\n", encoding="utf-8")
     ok, msg = verify(box.dir)
     assert ok is False and "hash is missing" in msg
+
+
+def test_system_prompt_on_a_browser_surface_names_the_machines_own_desktop_apps():
+    from mirx.planner import DESKTOP_APPS, system_prompt
+    text = system_prompt({"url": "http://127.0.0.1:8000", "app": "Browser"}, desktop="linux")
+    assert DESKTOP_APPS["linux"] in text
+    assert "Windows desktop apps" not in text

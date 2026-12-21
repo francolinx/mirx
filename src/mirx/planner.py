@@ -140,7 +140,10 @@ def system_prompt(obs: dict, desktop: str = "windows") -> str:
                                      "- If the screen is not what you expected"))]
         return "\n".join(drop + [PICTURE])
     if obs.get("url"):
-        return base
+        lines = base.splitlines()
+        if desktop in DESKTOP_APPS:
+            lines = [DESKTOP_APPS[desktop] if l.startswith("- Windows desktop apps:") else l for l in lines]
+        return "\n".join(lines)
     drop = [l for l in base.splitlines()
             if not l.startswith("- Web apps (Practice Office)") and not l.startswith("- Each observation has a `text:` part") and not l.startswith("- Multi-app tasks")]
     if desktop in DESKTOP_APPS:
