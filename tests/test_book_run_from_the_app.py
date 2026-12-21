@@ -89,7 +89,7 @@ def book(tmp_path, monkeypatch):
     monkeypatch.setattr(voice_guard, "VoiceGuard", FakeGuard)
     monkeypatch.setattr(win, "WindowsAgent", lambda: object())
     monkeypatch.setattr(sketch_win, "close_paint", lambda agent, hwnd, patience=2.5: closed.append(hwnd) or "ended")
-    monkeypatch.setattr(mod, "Router", lambda led: object())
+    monkeypatch.setattr(mod, "Router", lambda led, **kw: object())
     monkeypatch.setattr(mod, "load_dotenv", lambda: None)
     monkeypatch.setattr(mod, "join_book", lambda out, files: {"pages": 0})
     monkeypatch.setattr(mod.time, "sleep", lambda s: None)

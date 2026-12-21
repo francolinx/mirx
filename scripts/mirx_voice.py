@@ -93,7 +93,7 @@ class VoiceBar:
         self.out = ROOT / "runs" / "voice" / time.strftime("%Y%m%d-%H%M%S")
         self.out.mkdir(parents=True, exist_ok=True)
         self.led = Ledger(self.out / "ledger.jsonl", machine="laptop-voice")
-        self.router = Router(self.led)
+        self.router = Router(self.led, warm_before_call=False)   # warmed when he starts talking, not in front of a call
         self.hear_only = hear_only
         self.idle_s = idle_minutes * 60.0
         self.busy = threading.Event()
@@ -239,6 +239,12 @@ class VoiceBar:
         ring = getattr(self.ov, "mic", None)       # the ring on the microphone button: listening, and hearing you
         if ring is not None:
             ring(not self.ov.muted, speaking)
+        warm = getattr(self.router, "warm_soon", None)
+        if speaking and not self.ov.muted and warm is not None:
+            try:                                   # after a pause the connection is opened again while he talks
+                warm()
+            except Exception:  # noqa: BLE001 - a keep-alive never stands in the way of hearing him
+                pass
         if speaking and not self.busy.is_set():
             self.ov.state("Hearing you", " ".join(self.pieces)[-60:], "listening")
 

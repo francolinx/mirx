@@ -7,6 +7,7 @@ response and written to the ledger: that is the evidence of which model did whic
 from __future__ import annotations
 
 import os
+import threading
 import time
 import tomllib
 from dataclasses import dataclass
@@ -28,6 +29,8 @@ def deadline_enabled() -> bool:
 def default_deadline(picture: bool = False) -> float | None:
     return (PICTURE_DEADLINE_S if picture else TEXT_DEADLINE_S) if deadline_enabled() else None
 MODEL = "auto"
+KEEP_OPEN_S = 90.0             # an idle HTTPS connection to Nexus stays open this long (httpx alone: 5 s), so a
+                               # step after a pause does not set the connection up again
 PRICES_FILE = Path(__file__).resolve().parents[2] / "config" / "prices.toml"
 
 
@@ -101,11 +104,18 @@ def _usage(resp: Any) -> tuple[int, int, int]:
 
 
 class Router:
-    def __init__(self, ledger: Ledger, client: Any = None, prices: dict | None = None):
+    def __init__(self, ledger: Ledger, client: Any = None, prices: dict | None = None,
+                 warm_before_call: bool = True):
         self.ledger = ledger
         self.prices = load_prices() if prices is None else prices
         self._client = client
         self._last_call_at: float | None = None
+        # True: after 30 s idle a call first sends the keep-alive and waits for it (the runner warms in its idle
+        # loop, so there it seldom happens). The voice strip passes False: in the 21 Dec sessions that wait was
+        # 0.9-1.2 s in front of a 0.7 s step; it warms with warm_soon() when someone starts talking instead.
+        self.warm_before_call = warm_before_call
+        self._client_lock = threading.Lock()
+        self._warming = threading.Lock()
 
     def warm(self) -> None:
         """Level 2+: if the connection has been idle more than 30 s, send one tiny keep-alive call so
@@ -124,18 +134,49 @@ class Router:
         self._log("plan", None, "keep-alive", served, p, c, cached,
                   int((time.perf_counter() - t0) * 1000), note="keep-alive (idle > 30 s)")
 
+    def warm_soon(self) -> bool:
+        """The keep-alive off the critical path: in a background thread, only after 30 s idle (level 2+), and
+        never two at once. The voice strip calls it when someone starts talking, so the connection is open
+        again by the time the words are understood. True when one was started."""
+        if fa_level() < 2 or self._last_call_at is None or time.time() - self._last_call_at <= 30:
+            return False
+        if not self._warming.acquire(blocking=False):
+            return False
+
+        def run() -> None:
+            try:
+                self.warm()
+            finally:
+                self._warming.release()
+        threading.Thread(target=run, name="mirx-keep-alive", daemon=True).start()
+        return True
+
     @property
     def client(self):
         if self._client is None:
-            from openai import OpenAI  # lazy: tests need neither SDK nor key
-
-            key = os.environ.get("FIREWORKS_API_KEY")
-            if not key:
-                raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
-            # a stalled connection must not hang a task for the SDK's 10-minute default
-            self._client = OpenAI(base_url=os.environ.get("NEXUS_BASE_URL", DEFAULT_BASE_URL), api_key=key,
-                                  timeout=60.0, max_retries=2)
+            with self._client_lock:            # warm_soon's thread and a real call may both get here first
+                if self._client is None:
+                    self._client = self._new_client()
         return self._client
+
+    @staticmethod
+    def _new_client():
+        from openai import OpenAI  # lazy: tests need neither SDK nor key
+
+        key = os.environ.get("FIREWORKS_API_KEY")
+        if not key:
+            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
+        extra: dict[str, Any] = {}
+        try:
+            import httpx
+            from openai import DefaultHttpxClient
+            extra["http_client"] = DefaultHttpxClient(limits=httpx.Limits(
+                max_connections=100, max_keepalive_connections=20, keepalive_expiry=KEEP_OPEN_S))
+        except Exception:  # noqa: BLE001 - an older SDK keeps its own pool (5 s); calls work the same
+            pass
+        # a stalled connection must not hang a task for the SDK's 10-minute default
+        return OpenAI(base_url=os.environ.get("NEXUS_BASE_URL", DEFAULT_BASE_URL), api_key=key,
+                      timeout=60.0, max_retries=2, **extra)
 
     def _log(self, kind, task_id, label, served, p, c, cached, ms, note=None, timing=None,
              ttft_ms=None) -> float | None:
@@ -156,7 +197,8 @@ class Router:
         note `deadline_missed` and DeadlineMissed is raised; the caller picks the fallback."""
         if kind not in MODEL_KINDS:
             raise ValueError(f"kind must be one of {MODEL_KINDS}")
-        self.warm()
+        if self.warm_before_call:
+            self.warm()
         t0 = time.perf_counter()
         client = self.client
         if deadline_s is not None:
@@ -194,7 +236,8 @@ class Router:
         if kind not in MODEL_KINDS:
             raise ValueError(f"kind must be one of {MODEL_KINDS}")
         import threading
-        self.warm()
+        if self.warm_before_call:
+            self.warm()
         t0 = time.perf_counter()
         client = self.client
         if deadline_s is not None:
@@ -284,7 +327,8 @@ class Router:
         complete line) as wall-clock times, for the time-to-first-action measurement (H05).
         """
         t0 = time.perf_counter()
-        self.warm()
+        if self.warm_before_call:
+            self.warm()
         client = self.client
         if deadline_s is not None:
             params.setdefault("timeout", deadline_s)

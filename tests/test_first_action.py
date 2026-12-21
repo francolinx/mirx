@@ -152,5 +152,76 @@ def test_keepalive_only_after_thirty_seconds_idle(tmp_path, monkeypatch):
     assert len(client.calls) == 1                           # condition 1: no keep-alive
 
 
+class SlowClient(FakeStreamClient):
+    """A keep-alive that takes a moment, as the real one does (0.9-1.2 s on 21 Dec)."""
+
+    def _create(self, **kw):
+        time.sleep(0.2)
+        return super()._create(**kw)
+
+
+def test_a_call_whose_owner_warms_elsewhere_does_not_wait_for_a_keep_alive(tmp_path, monkeypatch):
+    monkeypatch.delenv("MIRX_FA", raising=False)
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    client = FakeStreamClient()
+    router = Router(led, client=client, prices={}, warm_before_call=False)
+    router._last_call_at = time.time() - 31
+    router.call("decide", [{"role": "user", "content": "x"}], task_id="t")
+    assert len(client.calls) == 1 and client.calls[0].get("max_tokens") != 4       # only the real call
+    old = FakeStreamClient()
+    keeps = Router(led, client=old, prices={})                                        # the runner's default
+    keeps._last_call_at = time.time() - 31
+    keeps.call("decide", [{"role": "user", "content": "x"}], task_id="t")
+    assert [c.get("max_tokens") for c in old.calls][0] == 4 and len(old.calls) == 2
+
+
+def test_warm_soon_sends_one_keep_alive_in_the_background(tmp_path, monkeypatch):
+    monkeypatch.delenv("MIRX_FA", raising=False)
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    client = SlowClient()
+    router = Router(led, client=client, prices={}, warm_before_call=False)
+    assert router.warm_soon() is False                          # nothing called yet: start-up warms instead
+    router._last_call_at = time.time() - 5
+    assert router.warm_soon() is False                          # the connection is fresh
+    router._last_call_at = time.time() - 31
+    t0 = time.perf_counter()
+    assert router.warm_soon() is True
+    assert time.perf_counter() - t0 < 0.1                       # it does not wait for the answer
+    assert router.warm_soon() is False                          # one at a time
+    end = time.time() + 3
+    while not client.calls and time.time() < end:
+        time.sleep(0.01)
+    while router._warming.locked() and time.time() < end:
+        time.sleep(0.01)
+    assert len(client.calls) == 1 and client.calls[0]["max_tokens"] == 4
+    assert ledger_mod.read(led.path)[-1]["command"] == "keep-alive"
+    assert router.warm_soon() is False                          # it just talked to the server
+    monkeypatch.setenv("MIRX_FA", "1")
+    router._last_call_at = time.time() - 31
+    assert router.warm_soon() is False                          # condition 1: no keep-alive at all
+
+
+def test_the_client_keeps_an_idle_connection_open_for_90_s(tmp_path, monkeypatch):
+    import openai
+    made: dict = {}
+
+    class FakeHttpx:
+        def __init__(self, **kw):
+            made["limits"] = kw.get("limits")
+
+    class FakeOpenAI:
+        def __init__(self, **kw):
+            made["openai"] = kw
+
+    monkeypatch.setenv("FIREWORKS_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(openai, "DefaultHttpxClient", FakeHttpx)
+    monkeypatch.setattr(openai, "OpenAI", FakeOpenAI)
+    router = Router(ledger_mod.Ledger(tmp_path / "l.jsonl"), prices={})
+    assert isinstance(router.client, FakeOpenAI) and router.client is router.client
+    assert made["limits"].keepalive_expiry == 90.0
+    assert isinstance(made["openai"]["http_client"], FakeHttpx)
+    assert made["openai"]["timeout"] == 60.0 and made["openai"]["max_retries"] == 2
+
+
 def test_first_action_script_exists_and_is_importable():
     assert (ROOT / "scripts" / "first_action.py").exists()
