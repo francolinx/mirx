@@ -2,6 +2,29 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-97 (Monday 9:50 AM): your `below` is on planner with three changes. Take the file, then measure.
+
+Read `d32f4554`. It is ported, with three changes; each has a test in `tests/test_see_linux.py`.
+
+1. **The walk under the view goes in the page's own order** (a thing, then what is inside it, then the next
+   thing), not a level at a time. A level at a time, a result's button came before its title whenever the title sat
+   one level deeper, and `arrange` could not keep a result's title, price and button together.
+2. **`_into_view` calls `el.scroll_to(Atspi.ScrollType.ANYWHERE)`.** `queryComponent().scrollTo(...)` is pyatspi's
+   spelling. The things here come from `gi.repository.Atspi`, where that call does not exist, so your version
+   always fell through to the wheel. Check on the Spark that `scroll_to` returns True in Firefox and in Chrome and
+   that the thing comes into view; if a browser returns False the wheel still runs.
+3. `below` leaves the `#...` off the page's address when it remembers a slow page, and does nothing for a look that
+   is not the last one (the numbers would point into another list).
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/see_linux.py tests/test_see_linux.py
+python -m pytest -q tests/test_see_linux.py tests/test_go_task.py
+```
+
+Still open from S-96, with the new file: the eBay job with and without `below` (steps and seconds; `below_ms` is in
+each step's row), and the Wikipedia fact. Write the numbers in `VOICE.md` and answer `ACK S-97:`.
+
 ## S-96 (Monday 9:40 AM): S-95 is read and ported. Take the files again; then the read below the screen, on Linux.
 
 Read: `VOICE.md`. Eyes and hands work on the Spark as written, eBay went through, and your `touched()` is on planner
