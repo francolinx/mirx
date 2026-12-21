@@ -150,6 +150,17 @@ def main() -> int:
     def colour(rgb, alpha=1.0):
         return AppKit.NSColor.colorWithCalibratedRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], alpha)
 
+    def layer_of(view):
+        """The view's own layer, which carries its colour and its round corners. AppKit makes it when asked;
+        if it has not yet, one is given to the view."""
+        view.setWantsLayer_(True)
+        lay = view.layer()
+        if lay is None:
+            from Quartz import CALayer
+            lay = CALayer.layer()
+            view.setLayer_(lay)
+        return lay
+
     class BarButton(AppKit.NSButton):
         def acceptsFirstMouse_(self, event):     # the first click counts, although the bar is never the key window
             return True
@@ -157,15 +168,14 @@ def main() -> int:
     def button(title, x, w, rgb, action, target):
         b = BarButton.alloc().initWithFrame_(AppKit.NSMakeRect(x, 30.0, w, 36.0))
         b.setBordered_(False)
-        b.setWantsLayer_(True)
-        b.layer().setCornerRadius_(11.0)
+        layer_of(b).setCornerRadius_(11.0)
         b.setTarget_(target)
         b.setAction_(action)
         paint(b, title, rgb)
         return b
 
     def paint(b, title, rgb):
-        b.layer().setBackgroundColor_(colour(rgb).CGColor())
+        layer_of(b).setBackgroundColor_(colour(rgb).CGColor())
         style = AppKit.NSMutableParagraphStyle.alloc().init()
         style.setAlignment_(AppKit.NSTextAlignmentCenter)
         attrs = {AppKit.NSForegroundColorAttributeName: AppKit.NSColor.whiteColor(),
@@ -225,11 +235,10 @@ def main() -> int:
                                  | AppKit.NSWindowCollectionBehaviorFullScreenAuxiliary)
 
     back = AppKit.NSView.alloc().initWithFrame_(AppKit.NSMakeRect(0.0, 0.0, W, H))
-    back.setWantsLayer_(True)
-    back.layer().setBackgroundColor_(colour((0.07, 0.08, 0.10), 0.96).CGColor())
-    back.layer().setCornerRadius_(20.0)
-    back.layer().setBorderWidth_(1.0)
-    back.layer().setBorderColor_(colour((1.0, 1.0, 1.0), 0.14).CGColor())
+    layer_of(back).setBackgroundColor_(colour((0.07, 0.08, 0.10), 0.96).CGColor())
+    layer_of(back).setCornerRadius_(20.0)
+    layer_of(back).setBorderWidth_(1.0)
+    layer_of(back).setBorderColor_(colour((1.0, 1.0, 1.0), 0.14).CGColor())
     panel.setContentView_(back)
 
     logo = AppKit.NSImage.alloc().initWithContentsOfFile_(str(ROOT / "assets" / "mirx.png"))
