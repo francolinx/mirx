@@ -324,3 +324,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 22:18 set of 3: 2ea818ce36 12.8 s 534; ca36a1e41a 4.9 s 156; ed55dee253 10.7 s 375 (median 10.7 s, score 375).
 - 22:20 set of 3: 0f0619bd08 5.8 s 210; a94c424d7f 27.5 s 133 (best 1330); 046e772dcc 9.5 s 416 (median 9.5 s); 1 interrupted.
 - 22:26 6cd5ade277 10.3 s 373; 2 runs timed out on the menu (High Score 1,820 = game's own high score, matches best 1820; CLAIM not tapped).
+- 22:33 ACK M-66: addressed to the second terminal (mac-b) only; first terminal keeps playing. Set of 3: 29a67d718e 4.9 s 203; 797a953b27 18.3 s 824; c4ca973624 11.8 s 554 (median 11.8 s, score 554); 2 interrupted by the person.
