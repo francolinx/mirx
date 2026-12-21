@@ -125,3 +125,12 @@ def test_linux_kinds_and_keys():
                                        "h": ({"role": "link", "name": "Hidden", "frame": (10, 150, 50, 20), "hidden": True}, [])}[k],
                        WIN, convert=L.to_raw, is_page=lambda n: n.get("role") == "document web")
     assert [r["name"] for r in raw] == ["Cart"] and info["top"] == 100 and info["page"] is True
+
+
+def test_what_is_chosen_comes_from_the_value_on_the_mac():
+    from mirx import see_mac as M
+    on = M.to_raw({"role": "AXRadioButton", "title": "1 Example Street", "value": 1, "frame": (0, 0, 200, 20)})
+    off = M.to_raw({"role": "AXRadioButton", "title": "9 Sample Road", "value": 0, "frame": (0, 30, 200, 20)})
+    box = M.to_raw({"role": "AXCheckBox", "title": "Gift receipt", "value": 0, "frame": (0, 60, 200, 20)})
+    link = M.to_raw({"role": "AXLink", "title": "Help", "frame": (0, 90, 50, 20)})
+    assert (on["checked"], off["checked"], box["checked"], link["checked"]) == (True, False, False, None)

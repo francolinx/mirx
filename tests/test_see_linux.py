@@ -251,3 +251,13 @@ def test_what_is_below_comes_in_the_pages_own_order_so_a_result_keeps_its_parts_
     s.below(look)
     names = [t["name"] for t in look["things"] if t.get("below")]
     assert names == ["Result 1", "Add to cart", "Result 2", "Add to cart"]
+
+
+def test_what_is_chosen_comes_from_the_states_on_linux():
+    assert L.checked_of("radio button", lambda name: name == "CHECKED") is True
+    assert L.checked_of("radio button", lambda name: False) is False
+    assert L.checked_of("toggle button", lambda name: name == "PRESSED") is True
+    assert L.checked_of("page tab", lambda name: name == "SELECTED") is True
+    assert L.checked_of("page tab", lambda name: False) is None and L.checked_of("link", lambda name: True) is None
+    raw = L.to_raw({"role": "check box", "name": "Gift receipt", "frame": (0, 0, 20, 20), "checked": False})
+    assert raw["checked"] is False

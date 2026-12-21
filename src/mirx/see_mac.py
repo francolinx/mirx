@@ -72,10 +72,12 @@ def to_raw(node: dict) -> dict | None:
     if str(node.get("id") or "") == "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD" or (
             kind == W.T_EDIT and re.match(r"(?i)^(address and search( bar)?|smart search field)", name or "")):
         name = "Address and search bar"                          # Safari's and Chrome's address field, one name
+    on = value.strip().lower() in ("1", "1.0", "true")            # a check box, a radio button, a tab: 1 is "this one"
+    checked = on if kind in (W.T_CHECK, W.T_RADIO) else (True if kind == W.T_TAB and on else None)
     return {"type": kind, "name": name, "value": value if kind in (W.T_EDIT, W.T_COMBO) else "",
             "rect": (fr[0], fr[1], fr[0] + fr[2], fr[1] + fr[3]), "offscreen": False,
             "enabled": node.get("enabled") is not False, "password": sub == "AXSecureTextField",
-            "focus": bool(node.get("focused")), "el": node.get("el")}
+            "focus": bool(node.get("focused")), "checked": checked, "el": node.get("el")}
 
 
 def walk(root, read, frame: tuple, *, limit: int = 1600, budget_s: float = 2.5, clock=time.time, convert=None,

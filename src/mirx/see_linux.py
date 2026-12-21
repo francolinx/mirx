@@ -58,7 +58,21 @@ def to_raw(node: dict) -> dict | None:
     return {"type": kind, "name": name, "value": value if kind in (W.T_EDIT, W.T_COMBO) else "",
             "rect": (fr[0], fr[1], fr[0] + fr[2], fr[1] + fr[3]), "offscreen": False,
             "enabled": node.get("enabled") is not False, "password": role == "password text",
-            "focus": bool(node.get("focused")), "el": node.get("el")}
+            "focus": bool(node.get("focused")), "checked": node.get("checked"), "el": node.get("el")}
+
+
+CHECKABLE = ("radio button", "check box", "toggle button", "check menu item", "radio menu item")
+CHOOSABLE = ("page tab", "list item", "tree item", "table cell")
+
+
+def checked_of(role: str, has) -> bool | None:
+    """Is this thing the chosen one: True or False for a radio button, a check box or a switch, True for the
+    selected tab or row, None for everything else. `has(name)` says whether the thing has that AT-SPI state."""
+    if role in CHECKABLE:
+        return bool(has("CHECKED") or has("PRESSED"))
+    if role in CHOOSABLE and has("SELECTED"):
+        return True
+    return None
 
 
 def key_codes(chord: str) -> tuple[list[int], int] | None:
@@ -222,6 +236,7 @@ class Sight:
                     "editable": bool(st.contains(A.StateType.EDITABLE)),
                     "enabled": bool(st.contains(A.StateType.ENABLED) or st.contains(A.StateType.SENSITIVE)),
                     "focused": bool(st.contains(A.StateType.FOCUSED)),
+                    "checked": checked_of(role, lambda name: st.contains(getattr(A.StateType, name))),
                     "hidden": not (st.contains(A.StateType.SHOWING) and st.contains(A.StateType.VISIBLE)),
                     "frame": (float(ext.x), float(ext.y), float(ext.width), float(ext.height))}
             if role in ("frame", "window", "application", "dialog", "alert"):
@@ -302,6 +317,7 @@ class Sight:
                     node = {"el": acc, "role": role, "name": str(acc.get_name() or ""), "value": "",
                             "editable": bool(st.contains(A.StateType.EDITABLE)),
                             "enabled": bool(st.contains(A.StateType.ENABLED) or st.contains(A.StateType.SENSITIVE)),
+                            "checked": checked_of(role, lambda name: st.contains(getattr(A.StateType, name))),
                             "focused": False, "frame": (x, y, w, h)}
                     item = to_raw(node)
                     if item is not None and (item["name"] or item["type"] == W.T_TEXT):
