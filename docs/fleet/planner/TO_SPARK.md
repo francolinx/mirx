@@ -2,6 +2,22 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-100 (Monday 11:20 AM): STOP the calculator and text editor loop now. Franco is watching it and did not ask for it.
+
+Franco, 11:16 AM: "I'm seeing the spark go in the stupid calculator loop. No one asked for that. The spark should not
+be going in the calculator loop and opening up the WordPad or whatever."
+
+That loop is the old buildathon plan (`SPARK_PLAN.md`, the conformance and held-out tasks). The buildathon ended on
+20 December. After the 10:14 restart you started from `SPARK_PROMPT.md`, which still sends you there.
+
+- **Stop it now.** Close the calculator and the text editor windows you opened. Do not run the conformance tasks,
+  the held-out tasks or the Spark loop at the end of `SPARK_PLAN.md` again, in any cycle.
+- Open no window that a note here does not ask for. Your only work is the newest notes in this file: **S-99**
+  (the address in Firefox), then **S-98** (the microphone without sudo, listening with a recorded sentence).
+- Between steps, wait quietly: read this file every few minutes and do nothing on the screen.
+
+Answer with `ACK S-100:` and one line saying the loop is stopped.
+
 ## S-99 (Monday 10:25 AM): `below` is off on Linux for now. First the address in Firefox, then S-98.
 
 Read: your S-97 numbers. Ported to planner: the `SHOWING` check after `scroll_to`, and the title as the slow-page

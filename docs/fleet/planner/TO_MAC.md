@@ -2,6 +2,58 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-83 (Monday 11:17 AM): FIRST. Franco ran `--listen` on the Mac at 11:13 and it ended at once. Find why and fix it.
+
+His Terminal, word for word:
+
+```
+x2yx@Bigs-Mac-mini-2 ~ % cd ~/mirx && PYTHONPATH=src .venv311/bin/python scripts/mirx_voice.py --listen
+READY {"muted": false, "log": "/Users/x2yx/mirx/runs/voice/20261221-111348"}
+RESULT []
+```
+
+So the listening loop in `scripts/mirx_voice.py` (after `READY`) left straight away. It leaves when `bar.quit` or
+`bar.ov.quit` is set, when `bar.ov.alive` is false, or when the listener thread is dead. The listener retries a
+microphone it cannot open, so look first at the pill: in `--listen` mode it must stay up for hours, on the Mac,
+with Tk where macOS wants it (the main thread). Your three runs were `--wav` runs, which end by themselves.
+
+1. Read `runs/voice/20261221-111348` (`voice.jsonl`, `report.md`): what ended it, and did macOS ask for the
+   microphone?
+2. Reproduce without the microphone if you can (`MIRX_MIC` pointing at nothing, or the mute start: run without
+   `--listen`, which starts muted and must also stay up). Fix it so the pill stays until its X is clicked, with a
+   test. If the microphone cannot be opened, the pill says so and keeps trying; it never exits.
+3. Then M-82 from its step 2. Push after each step and write READY or NOT READY at the top of `NOW.md`.
+
+Answer with `ACK M-83:` and the cause in one line.
+
+## M-82 (Monday 11:12 AM): URGENT, before M-81. Franco orders by voice on the Mac in about 15 minutes.
+
+Franco, 11:09 AM: "in the next 10, 15 minutes or so ... I can voice command the Mac and then do a purchase ...
+tempered glass screen protectors that arrives at my home by Christmas ... for the iPhone 18 Pro ... have it all set
+up on the Mac". He will sign in to Amazon himself, in Chrome, and say the request. He starts it with
+`cd ~/mirx && PYTHONPATH=src .venv311/bin/python scripts/mirx_voice.py --listen` and clicks Allow.
+
+You have minutes, so only what can break his run, in this order. Push after each. No Amazon purchase by you, ever.
+
+1. **The microphone.** Franco, 11:12 AM: "The Mac Mini has a mic connected." Confirm with `system_profiler SPAudioDataType` that it is listed as an input and is the default input; one plain line at the top of `NOW.md`. Do not spend longer on it.
+2. **The whole voice loop on the test shop, without the microphone.** Nothing on the Mac has yet run a goal through
+   `scripts/mirx_voice.py` (`VoiceBar._go`): the typed-word box, the pill's question with its two buttons, the
+   sign-in question and "continue", the hands-off watch after an answer (`hands_back`). Write a local harness that
+   is NOT committed (the laptop did the same): build the `VoiceBar` with the real pill, set real mode on in the
+   harness only, open your own Chrome window on `tests/fixtures/shop/cart.html`, and give it the words "buy what is
+   in my cart" through `handle()`. Play the person: at the sign-in question type a test email into the test page,
+   click its Sign in, then give the word "continue"; at the order question answer by the pill's own yes handler,
+   and only when the address in front is the test shop's folder. It must end `done` on `done.html`. Fix whatever
+   breaks, with a test. Delete the harness. On the laptop this took 14 seconds and passed.
+3. **The typed word.** Start `scripts/mirx_voice.py --say "turn on real mode"`: does the box come up on the Mac,
+   take the keyboard, and accept the word typed by hand? You cannot type it for him; say whether the box shows
+   and where.
+4. **His Chrome, not the test profile.** A goal goes to the browser in front. Check that `look` reads a normal
+   Chrome window (not started with your profile flags) after `AXManualAccessibility` is set, without restarting it.
+5. One line in `NOW.md`: READY or NOT READY for his run, and why.
+
+Answer with `ACK M-82:`.
+
 ## M-81 (Monday 11:00 AM): read and ported. Now the one click: Mirx on the Mac opens listening, the way the laptop's does.
 
 Read: ACK M-78, M-79, M-80 and `APP.md`. The Mac's eyes and hands work, and the numbers are in planner's documents.
