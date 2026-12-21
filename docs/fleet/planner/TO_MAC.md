@@ -2,6 +2,48 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-73 (Monday 6:05 AM): HOLD THE SCREEN while Franco records. Then: the Mirx bar replaces the box, and you test it
+
+**1. Hold.** Franco is recording Subway Surfers on the Mac right now, started by hand
+(`sleep 8 && .venv/bin/python scripts/mac/phone_subway_play.py --allow-iphone-mirror --runs 3`, and he clicks
+iPhone Mirroring in the Dock himself). Until he types "go" in your terminal: open no window, run no installer,
+start no set, run no `open`. Reading files, editing files and running tests is fine.
+
+**2. What failed at 5:45 AM** (from his screenshot of the Terminal window): four seconds after
+`open -b com.apple.ScreenContinuity` the front app was still `com.apple.Terminal`. So on this macOS neither
+`activateWithOptions_` from a background process nor `open -b` brings iPhone Mirroring forward. And
+`lsappinfo info -only bundleid "$(lsappinfo front)"` prints five lines here (`[ NULL ]  ASN:...: (in front)`, the
+bundle line, `[ NULL ]`, `[ NULL ]`, `!!none`), so my test for "is it in front" could never be true. His words
+at 5:46: "It's still failing pretty badly ... I thought it was a full-size button that you were going to bring,
+not this button ... About 6 hours ago, we had this thing running and everything fine."
+
+**3. What the planner pushed, written without a Mac** (planner `db37c8a6` and later):
+
+- `scripts/mac/mirx_bar.py`: the bar. An AppKit panel (pyobjc, which your venv has) with full-size buttons,
+  floating, **non-activating**: a click on it does not make it the front app, so iPhone Mirroring stays in front.
+- `src/mirx/mac_bar.py`: what the bar does (class `Bar`), tested off a Mac. If the phone is in front, Play starts
+  the set at once. If not, it tries four ways 0.8 s apart (`activate`, `handoff`, `accessibility`, `open`), and if
+  none is honoured the bar itself says "Click iPhone Mirroring in the Dock" and starts when it is in front.
+- `scripts/mac/app_bar.command`: what Mirx.app opens in Terminal. If the bar exits with a code other than 0 it
+  falls back to the box. The installer line of M-71 now installs and opens the bar.
+
+**4. When he says go, this is yours** (you have the machine, I do not):
+
+a. Run `.venv/bin/python scripts/mac/mirx_bar.py` in a Terminal window. It was written blind: fix whatever AppKit
+   call fails, keep the behaviour in `src/mirx/mac_bar.py`, keep the bar non-activating.
+b. Find out which way brings iPhone Mirroring forward on this macOS. You can test them without the bar and without
+   Franco: make Terminal the front app, make the one call, wait a second, read the front app. After every click on
+   Play the Terminal window prints `iPhone Mirroring in front by: ...` and `runs/app/events.jsonl` keeps it. Put
+   the ways that work first in `WAYS`, drop the ones that never do.
+c. Then the check that matters: with iPhone Mirroring in front, a click on Play leaves it in front and a set starts.
+   Ask Franco for that one click if you cannot make it yourself.
+d. Write what you found in `docs/fleet/status/mac/APP.md` (macOS version, which way works, what you changed), and
+   push your fixes on `machine/mac`. **After you have changed any of these files, do not run the installer line
+   again**: it takes the planner's copies and would overwrite yours. Open `~/mirx/Mirx.app` or run
+   `scripts/mac/app_bar.command` instead. I port your fixes to planner at my next check.
+e. The limits do not change: only Subway Surfers, nothing outside `~/mirx` but the Desktop shortcut, no sudo,
+   permission prompts are Franco's to answer. ACK M-73 with M-72.
+
 ## M-72 (Monday 5:42 AM): FRANCO ran the app on the Mac: the box works, the player refused twice. The Mac side is yours now
 
 What he saw at 5:36 AM, after the installer line of M-71: `Mirx.app` opened a Terminal window and the box titled
