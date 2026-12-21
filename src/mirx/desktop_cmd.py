@@ -65,6 +65,14 @@ _BROWSER_IDS = (("brave", "Brave"), ("firefox", "Firefox"), ("msedge", "Microsof
                 ("opera", "Opera"), ("vivaldi", "Vivaldi"), ("arc", "Arc"))
 
 
+# programs that may be installed without a Start-menu entry (seen: Chrome on the laptop): found by their
+# executable in the App Paths registry and started directly
+_KNOWN_EXES = {"chrome.exe": "Google Chrome", "msedge.exe": "Microsoft Edge", "firefox.exe": "Firefox",
+               "brave.exe": "Brave", "winword.exe": "Word", "excel.exe": "Excel", "powerpnt.exe": "PowerPoint",
+               "code.exe": "Visual Studio Code", "obs64.exe": "OBS Studio", "spotify.exe": "Spotify",
+               "discord.exe": "Discord", "slack.exe": "Slack", "steam.exe": "Steam", "vlc.exe": "VLC media player"}
+
+
 def browser_from_id(prog_id: str) -> str:
     """The browser a Windows "https" handler id names: BraveHTML is Brave, MSEdgeHTM is Microsoft Edge."""
     low = str(prog_id or "").lower()
@@ -250,6 +258,54 @@ def check_step(step: dict, policy, front_exe: str = "", password_field: bool | N
     return ""
 
 
+_Q_LEAD = (r"(?:(?:now|then|and|so|just|please|hey|ok|okay|alright|mirx|can you|could you|would you|will you|"
+           r"i want you to|i need you to|go ahead and)\s+)*")
+_Q_TAIL = r"(?:\s+(?:please|for me|now|right now|mirx))*"
+_Q_KEYS = [
+    (r"(?:open\s+)?(?:a\s+)?new tab", "ctrl+t"), (r"close\s+(?:this\s+|the\s+|that\s+)?tab", "ctrl+w"),
+    (r"(?:go\s+)?back(?:\s+a page)?", "alt+left"), (r"go\s+forward", "alt+right"),
+    (r"(?:refresh|reload)(?:\s+(?:the\s+|this\s+)?page)?", "f5"), (r"select all", "ctrl+a"),
+    (r"copy(?:\s+(?:that|this|it))?", "ctrl+c"), (r"paste(?:\s+(?:that|this|it))?", "ctrl+v"),
+    (r"undo(?:\s+(?:that|this|it))?", "ctrl+z"), (r"save(?:\s+(?:it|this|the file))?", "ctrl+s"),
+    (r"(?:press|hit)\s+(enter|escape|tab|space|backspace)", None),
+]
+_Q_NOT_AN_APP = {"folder", "document", "website", "site", "link", "page", "email", "mail", "tab", "window",
+                 "door", "it", "this", "that", "and", "then", "with", "in", "on", "to", "from", "up", "a", "new"}
+
+
+def quick_plan(text: str) -> list[dict] | None:
+    """The steps for one plain command, with no model call, or None when the words are anything more than
+    that: "new tab", "close this window", "scroll down", "go back", "switch to Notepad", "open Brave",
+    "type hello there". A sentence with "and" in it, or one that needs thought, goes to Nexus."""
+    raw = " ".join(str(text or "").split()).strip(" .!?,")
+    norm = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9' +-]+", " ", raw.lower())).strip()
+    m = re.match(rf"^{_Q_LEAD}(.*?){_Q_TAIL}$", norm)
+    body = (m.group(1) if m else norm).strip()
+    if not body or len(body) > 80:
+        return None
+    for rule, keys in _Q_KEYS:
+        k = re.fullmatch(rule, body)
+        if k:
+            return clean_steps([{"do": "keys", "keys": keys or k.group(1)}])
+    if re.fullmatch(r"close\s+(?:(?:this|the|that|my|current)\s+)*(?:window|app|application|program)", body):
+        return clean_steps([{"do": "window", "op": "close"}])
+    k = re.fullmatch(r"scroll\s+(up|down)(?:\s+(a bit|a little|a lot|more|some more|further))?", body)
+    if k:
+        return clean_steps([{"do": "scroll", "dir": k.group(1), "amount": 8 if k.group(2) == "a lot" else 3}])
+    k = re.fullmatch(r"(?:switch|change)\s+(?:over\s+)?to\s+(?:the\s+)?(.+?)(?:\s+window)?", body)
+    if k and not (set(k.group(1).split()) & _Q_NOT_AN_APP) and len(k.group(1).split()) <= 4:
+        return clean_steps([{"do": "window", "op": "switch", "app": k.group(1)}])
+    k = re.fullmatch(r"(?:open|launch)(?:\s+up)?\s+(?:the\s+|my\s+)?(.+)", body)
+    if (k and not (set(k.group(1).split()) & _Q_NOT_AN_APP) and len(k.group(1).split()) <= 4
+            and not re.search(r"\bfiles?\b(?!\s+(?:explorer|manager))", k.group(1))):     # "open the file ..." is not an app
+        return clean_steps([{"do": "open", "app": k.group(1)}])
+    if re.match(r"^(?:type|write)\s+\S", body):
+        k = re.search(r"\b(?:type|write)\s+", raw, re.I)
+        if k and len(raw) - k.end() >= 1 and not re.match(r"(?:a|an|the|me|us|up|down|about|something)\b", raw[k.end():], re.I):
+            return clean_steps([{"do": "type", "text": raw[k.end():]}])  # the words as said, capitals kept
+    return None
+
+
 # ---------- doing it (Windows) ----------
 
 _VK = {"enter": 0x0D, "tab": 0x09, "escape": 0x1B, "backspace": 0x08, "space": 0x20, "left": 0x25, "up": 0x26,
@@ -328,9 +384,31 @@ class DeskApi(window_cmd.WinApi):
         rows = json.loads(out.stdout or "[]")
         rows = rows if isinstance(rows, list) else [rows]
         apps = {str(r["Name"]): str(r["AppID"]) for r in rows if r.get("Name") and r.get("AppID")}
+        have = {_norm(n) for n in apps}
+        for name, path in self._app_paths().items():                    # installed, but not in the Start menu
+            if _norm(name) not in have:
+                apps[name] = "exe:" + path
         if apps:
             _apps_cache["apps"], _apps_cache["at"] = apps, time.time()
         return apps
+
+    def _app_paths(self) -> dict[str, str]:
+        found: dict[str, str] = {}
+        try:
+            import os
+            import winreg
+            for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+                for exe, name in _KNOWN_EXES.items():
+                    try:
+                        with winreg.OpenKey(hive, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\" + exe) as key:
+                            path = str(winreg.QueryValueEx(key, "")[0]).strip('"')
+                    except OSError:
+                        continue
+                    if name not in found and os.path.isfile(path):
+                        found[name] = path
+        except Exception:  # noqa: BLE001 - no registry here
+            pass
+        return found
 
     def default_browser(self) -> str:
         """The name of the browser that opens links on this computer ("" when it cannot be told)."""
@@ -343,7 +421,10 @@ class DeskApi(window_cmd.WinApi):
             return ""
 
     def launch(self, app_id: str) -> None:
-        subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app_id}"], creationflags=0x08000000)
+        if app_id.startswith("exe:"):
+            subprocess.Popen([app_id[4:]], creationflags=0x08000000)
+        else:
+            subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app_id}"], creationflags=0x08000000)
 
     # --- input ---
     def _send(self, items: list) -> int:
@@ -480,6 +561,12 @@ def run_steps(steps: list[dict], policy, api=None, stop=None, on_step=None, memo
             if why:
                 return end(False, why, why)
             before = api.foreground()
+            there = find_window(name, api.app_windows())
+            if there is not None:                                       # open already: bring it forward, as a click
+                api.bring(there["hwnd"])                                # on its taskbar button would
+                time.sleep(0.4)
+                done.append({"do": "open", "app": name})
+                continue
             api.launch(apps[name])
             t_end = time.time() + 7.0
             while time.time() < t_end and api.foreground() == before:    # its window takes the front

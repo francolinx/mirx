@@ -17,11 +17,12 @@ front: "minimize the screen", "maximize this window", "bring it back", "show the
 command changes the window's state and nothing else: Mirx does not click, type, read or close anything
 in a window it did not open (src/mirx/window_cmd.py; MIRX_WINDOW_COMMANDS=0 turns it off).
 
-Real desktop (off until you type a word): "open Chrome", "open File Explorer", "type hello there",
-"press enter", "new tab", "scroll down", "switch to Notepad", "close this window", or several in one
-sentence ("open Edge and search for fireworks ai"). The first such request brings up a box; type `real`
-and press Enter, and it is on until Mirx closes or you say "turn off real mode". Nexus `auto` decides
-which steps the words ask for; src/mirx/desktop_cmd.py and the policy gate decide what may run: no
+Real desktop (off until you type a word): say "turn on real mode"; a box comes up; type `real` and press
+Enter, and it is on until Mirx closes or you say "turn off real mode". Then: "open Chrome", "open File
+Explorer", "type hello there", "press enter", "new tab", "scroll down", "switch to Notepad", "close this
+window", or several in one sentence ("open my browser and search for fireworks ai"). One plain command
+is matched with no model call; anything longer is decided by Nexus `auto`, which picks the steps the
+words ask for; src/mirx/desktop_cmd.py and the policy gate decide what may run: no
 passwords, keys or card numbers, nothing typed into a password field, a terminal or the Start menu,
 no Delete key, no Enter in a mail or chat program, no forbidden app. It does not read the screen, so
 "click the blue button" is answered with what it cannot do yet. MIRX_REAL_DESKTOP=0 removes it.
@@ -128,6 +129,8 @@ class VoiceBar:
             self.ov.state("Muted", hint, "muted", detail_ms=3000)      # the hint goes away; the word stays
         elif self.real:
             self.ov.state("Listening", "real desktop is on", "listening", detail_ms=0)
+        elif self.real_ready:
+            self.ov.state("Listening", 'say "open the calculator", or "turn on real mode"', "listening", detail_ms=7000)
         else:
             self.ov.state("Listening", 'say "open the calculator" or "stop"', "listening", detail_ms=5000)
 
@@ -322,8 +325,10 @@ class VoiceBar:
         return True
 
     def _interpret(self, text: str, picture: str | None, tid: str) -> dict:
-        """One Nexus `auto` call: with real-desktop steps among the answers where they are possible."""
-        if not self.real_ready:
+        """One Nexus `auto` call. With real desktop off it is the same decision as ever (a picture, a change
+        to it, a task for Notepad / Calculator / Paint, or nothing); once the person has turned real desktop
+        on, real-desktop steps are among the answers."""
+        if not (self.real_ready and self.real):
             return interpret(self.router, text, picture, task_id=tid)
         front = ""
         try:
@@ -359,6 +364,11 @@ class VoiceBar:
             return {"action": "real", "what": arg, "by": "grammar"}
         if kind == "draw" and self.picture is None:
             return {"action": "draw", "what": arg, "by": "grammar"}
+        if self.real_ready and self.real:          # one plain command ("new tab", "open Brave"): no model call
+            from mirx import desktop_cmd
+            plan = desktop_cmd.quick_plan(text)
+            if plan:
+                return {"action": "desktop", "steps": plan, "by": "grammar"}
         got = self._interpret(text, self.picture["what"] if self.picture else None, tid)
         if got["action"] != "unknown":
             got["by"] = "auto"
@@ -506,6 +516,9 @@ class VoiceBar:
                         "blocked": f"Could not do that: {out.get('blocked') or 'blocked'}"}.get(out.get("state"), "Done.")
                 if out.get("state") == "paused_by_user" and self.ov.stop.is_set():
                     said = "Stopped."                           # by the word or the button, not by a touch
+                if out.get("state") == "blocked" and self.real_ready and not self.real:
+                    said = (said[:120] + ' Outside Notepad, Calculator and Paint I need real mode: say "turn on '
+                            'real mode".')
                 self.ov.note(said[:200], None, 5000)
         except Exception as exc:  # noqa: BLE001 - one line on the strip, then back to listening
             row.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:300])
@@ -554,6 +567,8 @@ def main() -> int:
     ap.add_argument("--say", action="append", default=[], help="a typed command; repeat for several in a row")
     ap.add_argument("--wav", action="append", default=[], help="a 16 kHz mono 16-bit recording; repeat for pieces")
     ap.add_argument("--hear-only", action="store_true", help="show what would be done, do nothing")
+    ap.add_argument("--as-real", action="store_true",
+                    help="with --hear-only: decide as if real desktop were on (still nothing is done)")
     ap.add_argument("--mic-check", action="store_true")
     ap.add_argument("--keep", type=float, default=6.0, help="seconds the result stays on screen (--say / --wav)")
     ap.add_argument("--idle-minutes", type=float, default=10.0,
@@ -571,6 +586,8 @@ def main() -> int:
 
     bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes,
                    automute=args.automute)
+    if args.as_real and args.hear_only:            # a look at the decisions only: hear-only never acts
+        bar.real = True
     try:
         if stt_backend() == "local" and not args.say:
             bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")

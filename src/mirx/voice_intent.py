@@ -103,12 +103,16 @@ def interpret_real(router, text: str, picture: str | None = None, front_app: str
     messages = [{"role": "system", "content": REAL_SYSTEM},
                 {"role": "user", "content": f"Picture on the canvas now: {picture or 'none'}\n"
                                             f"Program in front now: {front_app or 'not known'}\nSpoken words: {text}"}]
-    for budget in (600, 1200):
+    failed = 0
+    for budget in (600, 1200, 1200):
         try:
             res = router.call("decide", messages, task_id=task_id, label="voice intent (real desktop)",
                               max_tokens=budget, reasoning_effort="low", deadline_s=6.0)
-        except Exception:  # noqa: BLE001 - no answer: the grammar decides
-            return {"action": "unknown"}
+        except Exception:  # noqa: BLE001 - a missed deadline (seen live: one call in twelve): once more, then
+            failed += 1                                                 # the grammar decides
+            if failed >= 2:
+                return {"action": "unknown"}
+            continue
         m = re.search(r"\{.*\}", res.text or "", re.S)
         if not m:
             continue

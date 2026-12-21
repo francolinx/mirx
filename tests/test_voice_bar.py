@@ -139,36 +139,40 @@ def _real_bar(bar, monkeypatch, typed: bool, plan=None):
     return ran, asked
 
 
-def test_real_desktop_steps_wait_for_the_typed_word_and_do_not_run_without_it(bar, monkeypatch):
+def test_with_real_desktop_off_nothing_changes_and_no_box_comes_up(bar, monkeypatch):
+    ran, asked = _real_bar(bar, monkeypatch, typed=True)
+    _say(bar, "that looks nice")
+    assert bar.asked == ["that looks nice"] and ran == [] and asked == [] and bar.real is False
+
+
+def test_the_word_has_to_be_typed_and_without_it_real_desktop_stays_off(bar, monkeypatch):
     ran, asked = _real_bar(bar, monkeypatch, typed=False)
-    _say(bar, "open chrome and type hello")
-    assert asked == [1] and ran == [] and bar.real is False
+    _say(bar, "Turn on real mode.")
+    assert asked == [1] and bar.real is False and ran == [] and bar.asked == []
     row = [r for r in _log(bar) if r["kind"] == "result"][-1]
-    assert row["ok"] is False and row["command"] == "desktop" and "real desktop is off" in row["state"]
-    assert any("stays off" in n for n in bar.ov.notes)
+    assert row["ok"] is False and row["command"] == "real" and any("stays off" in n for n in bar.ov.notes)
 
 
 def test_once_the_word_was_typed_the_steps_run_and_the_box_does_not_come_again(bar, monkeypatch):
     ran, asked = _real_bar(bar, monkeypatch, typed=True)
+    _say(bar, "Turn on real mode.")
+    assert asked == [1] and bar.real is True and ran == []
     _say(bar, "open chrome and type hello")
-    _say(bar, "open chrome and type hello")
-    assert asked == [1] and len(ran) == 2 and bar.real is True
+    assert asked == [1] and len(ran) == 1 and bar.asked == []     # the real-desktop decision, not the old one
     row = [r for r in _log(bar) if r["kind"] == "result"][-1]
     assert row["ok"] is True and row["did"].startswith("open Google Chrome") and row["decided_by"] == "auto"
+    _say(bar, "New tab.")
+    assert ran[-1] == [{"do": "keys", "keys": "ctrl+t"}]          # one plain command: the grammar, no model
+    assert [r for r in _log(bar) if r["kind"] == "result"][-1]["decided_by"] == "grammar"
     _say(bar, "turn off real mode")
     assert bar.real is False
-    _say(bar, "open chrome and type hello")
-    assert asked == [1, 1]                                       # off again: the word is asked for again
-
-
-def test_turn_on_real_mode_is_the_box_and_nothing_else(bar, monkeypatch):
-    ran, asked = _real_bar(bar, monkeypatch, typed=True)
-    _say(bar, "Turn on real mode.")
-    assert asked == [1] and ran == [] and bar.real is True and bar.asked == []
-
-
-def test_without_real_desktop_the_old_decision_is_used(bar, monkeypatch):
-    ran, asked = _real_bar(bar, monkeypatch, typed=True)
-    bar.real_ready = False
     _say(bar, "that looks nice")
-    assert bar.asked == ["that looks nice"] and ran == [] and asked == []
+    assert bar.asked == ["that looks nice"] and len(ran) == 2     # off again: the old decision, nothing runs
+
+
+def test_a_plan_that_arrives_with_real_desktop_off_still_meets_the_box(bar, monkeypatch):
+    ran, asked = _real_bar(bar, monkeypatch, typed=False)
+    monkeypatch.setattr(bar, "decide", lambda text, tid: {"action": "desktop", "by": "auto",
+                                                          "steps": [{"do": "keys", "keys": "ctrl+t"}]})
+    _say(bar, "new tab")
+    assert asked == [1] and ran == [] and bar.real is False

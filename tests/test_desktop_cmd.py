@@ -132,19 +132,19 @@ def quick(monkeypatch):
 
 def test_open_then_type_then_enter_in_that_order():
     api = FakeDesk()
-    steps = dc.clean_steps([{"do": "open", "app": "note pad"}, {"do": "type", "text": "hello from Mirx"},
+    steps = dc.clean_steps([{"do": "open", "app": "the calculater"}, {"do": "type", "text": "hello from Mirx"},
                             {"do": "keys", "keys": "enter"}, {"do": "scroll", "dir": "down", "amount": 2}])
     seen = []
     got = dc.run_steps(steps, POLICY, api, on_step=lambda s: seen.append(s["do"]))
-    assert got["ok"] and api.calls == [("launch", "id:Notepad"), ("type", "hello from Mirx"), ("press", "enter"), ("wheel", -6)]
-    assert seen == ["open", "type", "keys", "scroll"] and got["said"].startswith("Done: open Notepad, type")
+    assert got["ok"] and api.calls == [("launch", "id:Calculator"), ("type", "hello from Mirx"), ("press", "enter"), ("wheel", -6)]
+    assert seen == ["open", "type", "keys", "scroll"] and got["said"].startswith("Done: open Calculator, type")
 
 
 def test_nothing_is_typed_when_the_app_never_came_to_the_front(monkeypatch):
     clock = {"t": 0.0}
     monkeypatch.setattr(dc.time, "time", lambda: clock.__setitem__("t", clock["t"] + 0.5) or clock["t"])
     api = FakeDesk(comes_front=False)
-    got = dc.run_steps(dc.clean_steps([{"do": "open", "app": "Notepad"}, {"do": "type", "text": "hello"}]), POLICY, api)
+    got = dc.run_steps(dc.clean_steps([{"do": "open", "app": "Calculator"}, {"do": "type", "text": "hello"}]), POLICY, api)
     assert not got["ok"] and "did not come to the front" in got["said"] and ("type", "hello") not in api.calls
 
 
@@ -214,3 +214,28 @@ def test_the_browser_with_no_name_is_this_computers_own():
     api = FakeDesk(apps={"Brave": "id:Brave", "Microsoft Edge": "id:Edge"})
     api.default_browser = lambda: ""
     assert dc.run_steps(dc.clean_steps([{"do": "open", "app": "the browser"}]), POLICY, api)["ok"] and api.calls == [("launch", "id:Edge")]
+
+
+@pytest.mark.parametrize("said,steps", [
+    ("Close this window.", [{"do": "window", "op": "close"}]), ("New tab.", [{"do": "keys", "keys": "ctrl+t"}]),
+    ("Scroll down.", [{"do": "scroll", "dir": "down", "amount": 3}]), ("Go back", [{"do": "keys", "keys": "alt+left"}]),
+    ("Switch to Notepad.", [{"do": "window", "op": "switch", "app": "notepad"}]),
+    ("Can you open file explorer please", [{"do": "open", "app": "file explorer"}]),
+    ("open the calculator", [{"do": "open", "app": "calculator"}]), ("Press enter", [{"do": "keys", "keys": "enter"}]),
+    ("Mirx, type Dear Sam", [{"do": "type", "text": "Dear Sam"}]),
+])
+def test_one_plain_command_needs_no_model(said, steps):
+    assert dc.quick_plan(said) == steps
+
+
+@pytest.mark.parametrize("said", ["Open the file report.txt", "open brave and search for cats", "open it",
+                                  "close the door", "go to the store", "write a poem about cats", "start the timer",
+                                  "Open Notepad and write hello", "what a nice day", ""])
+def test_anything_more_goes_to_the_model(said):
+    assert dc.quick_plan(said) is None
+
+
+def test_an_app_that_is_open_already_is_brought_forward_not_started_twice():
+    api = FakeDesk()
+    got = dc.run_steps(dc.clean_steps([{"do": "open", "app": "notepad"}, {"do": "type", "text": "hi"}]), POLICY, api)
+    assert got["ok"] and api.calls == [("bring", 200), ("type", "hi")]
