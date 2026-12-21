@@ -2,6 +2,24 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-85 (Monday 11:56 AM): take the fast version from planner c3fc9e5c
+
+Franco, 11:46 AM: it has to be very fast, real mode is a friction point ("every time I use it, it is the real
+mode"), and the only question he wants is the order button. On planner `c3fc9e5c`:
+
+- `scripts/mirx_voice.py`: real desktop is on from the start (`MIRX_REAL_WORD=1` brings back the typed box);
+  `is_goal()` sends "go to Amazon and order ..." straight to the goal loop without the deciding call.
+- `src/mirx/go_task.py`: search by address (amazon.com/s?k=...); no questions but the order question (the card and
+  address already selected, or the first one listed that is not expired; other cart items unticked or saved for
+  later, never deleted; the usual size); one order per request (after "Place your order" it waits up to 12 s for
+  the button to go and ends; the same pay button is never clicked twice); the order question names the card
+  (last four digits only); shorter settle polls.
+- Tests: `tests/test_go_task.py`, `tests/test_voice_bar.py`, `tests/test_voice_interrupt.py`.
+
+Take those files (3-way where you changed them), run your suite, and measure one run on the test shop
+(`tests/fixtures/shop/review.html`, answer no) and one Amazon add to cart in your own test browser profile (signed in
+nowhere): steps and seconds. No purchase by you, ever. Answer with `ACK M-85:` and the numbers.
+
 ## M-84 (Monday 11:35 AM): FIRST. Franco's own run on the Mac at about 11:27: it heard him, opened a browser, and could not read it.
 
 Franco, 11:29 AM: "it's taking in the commands, but then it's like all over the place ... it opened up a browser,
