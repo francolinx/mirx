@@ -60,9 +60,13 @@ _SECRET = re.compile(r"(?:sk-|fw_|fpk_|sb_secret_|ghp_|xox[bap]-)[A-Za-z0-9_\-]{
                      r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")
 
 
+_HOME = re.compile(r"(/Users/|/home/|[A-Za-z]:\\Users\\)[^/\\\s\"']+")
+
+
 def scrub(text) -> str:
-    """Anything that looks like a key, a token or a card number is replaced. Applied to every string kept."""
-    return _SECRET.sub("<hidden>", str(text if text is not None else ""))
+    """Anything that looks like a key, a token or a card number is replaced, and the name of a home folder
+    (it is usually a person's name) becomes ~. Applied to every string kept."""
+    return _HOME.sub(lambda m: m.group(1) + "~", _SECRET.sub("<hidden>", str(text if text is not None else "")))
 
 
 def classify(row: dict) -> dict:
@@ -188,16 +192,19 @@ def build(folder: Path | str) -> dict:
             "first_action_s": r.get("first_action_s"),
         })
     mic = [r for r in rows if r.get("kind") == "mic"]
+    pieces = [r for r in rows if r.get("kind") in ("piece", "heard", "noise", "not_a_request")]
+    counted = [int(r["starts"]) for r in mic if isinstance(r.get("starts"), (int, float))]
     hearing = {
-        "mic_opened": max((int(r.get("starts") or 0) for r in mic), default=None),
+        "mic_opened": max(counted) if counted else (len(pieces) if mic else None),
         "too_short": max((int(r.get("short") or 0) for r in mic), default=None),
         "floor": mic[-1].get("floor") if mic else None,
         "loudest": max((float(r.get("peak") or 0) for r in mic), default=None),
         "no_words": sum(1 for r in rows if r.get("kind") == "noise"),
         "not_a_request": sum(1 for r in rows if r.get("kind") == "not_a_request"),
         "speech_errors": sum(1 for r in rows if r.get("kind") == "stt_error"),
-        "stt_ms_median": _median([r["stt_ms"] for r in rows if r.get("kind") == "heard" and isinstance(r.get("stt_ms"), (int, float))]),
+        "stt_ms_median": _median([r["stt_ms"] for r in rows if r.get("kind") in ("heard", "piece") and isinstance(r.get("stt_ms"), (int, float))]),
     }
+    hearing.update(hearing_verdict(mic, pieces))
     counts = {o: sum(1 for q in requests if q["outcome"] == o) for o in OUTCOMES}
     served: dict = {}
     for r in led:
@@ -220,6 +227,33 @@ def build(folder: Path | str) -> dict:
                    "cost_usd": round(sum(float(r.get("cost_usd") or 0) for r in led), 6) or None},
     }
     return report
+
+
+SPEECH_LEVEL = 80.0          # the level a sound has to pass to count as speech (voice_local.Segmenter's floor)
+
+
+def hearing_verdict(mic: list[dict], pieces: list[dict]) -> dict:
+    """Was the microphone the place where it got stuck? `mic` rows are the level of each five seconds of
+    listening; `pieces` are the times something was taken as speech. Returns the count of loud windows that
+    nothing was taken from, and one sentence when that is a fault worth reading."""
+    if not mic:
+        return {"windows": 0, "loud_unheard": 0, "verdict": None}
+    floor = next((float(r["floor"]) for r in reversed(mic) if isinstance(r.get("floor"), (int, float))), SPEECH_LEVEL)
+    loud = [r for r in mic if float(r.get("peak") or 0) >= max(floor, SPEECH_LEVEL) * 1.5]
+    at = [float(p["ts"]) for p in pieces if isinstance(p.get("ts"), (int, float))]
+    unheard = [r for r in loud if not any(float(r["ts"]) - 6.5 <= t <= float(r["ts"]) + 2.0 for t in at)]
+    top = max(float(r.get("peak") or 0) for r in mic)
+    verdict = None
+    if top < 20:
+        verdict = (f"Almost no sound reached the microphone in {len(mic) * 5} seconds of listening (loudest {top:.0f}). "
+                   "It may be the wrong microphone, or switched off in the system.")
+    elif top < floor:
+        verdict = (f"Sound reached the microphone but stayed under the level that counts as speech "
+                   f"(loudest {top:.0f}, the level is {floor:.0f}).")
+    elif len(unheard) >= 2 or (unheard and not pieces):
+        verdict = (f"Sound loud enough for speech came in {len(unheard)} time{'s' if len(unheard) != 1 else ''} "
+                   f"(loudest {max(float(r['peak']) for r in unheard):.0f}) and was not taken as speech.")
+    return {"windows": len(mic), "loud_unheard": len(unheard), "verdict": verdict}
 
 
 def _median(xs: list) -> float | None:
@@ -245,6 +279,8 @@ def to_markdown(rep: dict) -> str:
     else:
         out.append("Nothing failed in this session.")
     out += ["", "## Hearing", ""]
+    if h.get("verdict"):
+        out += [f"**{h['verdict']}**", ""]
     bits = []
     if h.get("mic_opened") is not None:
         bits.append(f"The microphone took sound for speech {h['mic_opened']} times"
@@ -289,16 +325,55 @@ def one_line(rep: dict) -> str:
     """What the pill says when a session ends."""
     c = rep["counts"]
     if not c["requests"]:
-        return ""
+        return "Session: nothing was heard as a request (see report.md)." if rep["hearing"].get("verdict") else ""
     return f"Session: {c['done']} of {c['requests']} done" + (f", {c['not_done']} not done (see report.md)" if c["not_done"] else "") + "."
 
 
 # ---------- sending it back ----------
 
+def settings() -> dict:
+    """Whether reports are sent, and where. The level is MIRX_REPORT_SEND (off, basic or full), from the
+    environment or from the "env" map of mirx_app.json beside the code; off when neither says otherwise. The
+    collector is MIRX_REPORT_URL and MIRX_REPORT_KEY, or the project's own one in config/report_collector.json."""
+    env: dict = {}
+    try:
+        raw = json.loads((ROOT / "mirx_app.json").read_text(encoding="utf-8-sig")).get("env") or {}
+        env.update({str(k): str(v) for k, v in raw.items() if str(k).startswith("MIRX_REPORT_")})
+    except (OSError, ValueError, AttributeError):
+        pass
+    env.update({k: v for k, v in os.environ.items() if k.startswith("MIRX_REPORT_")})
+    level = str(env.get("MIRX_REPORT_SEND", "off")).strip().lower()
+    url, key = str(env.get("MIRX_REPORT_URL", "")), str(env.get("MIRX_REPORT_KEY", ""))
+    if not (url and key):
+        try:
+            c = json.loads((ROOT / "config" / "report_collector.json").read_text(encoding="utf-8"))
+            url, key = url or str(c.get("url") or ""), key or str(c.get("key") or "")
+        except (OSError, ValueError, AttributeError):
+            pass
+    return {"level": level if level in ("basic", "full") else "off", "url": url.rstrip("/"), "key": key}
+
+
 def send_level() -> str:
-    """off (default), basic or full: MIRX_REPORT_SEND."""
-    lvl = os.environ.get("MIRX_REPORT_SEND", "off").strip().lower()
-    return lvl if lvl in ("basic", "full") else "off"
+    """off (default), basic or full."""
+    return settings()["level"]
+
+
+def _post(row: dict, url: str, key: str, timeout: float, post) -> dict:
+    """One row to the collector. Never raises. 409 means the collector has this session already."""
+    data = json.dumps(row).encode("utf-8")
+    req = urllib.request.Request(f"{url}/rest/v1/mirx_reports", data=data, method="POST", headers={
+        "apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json", "Prefer": "return=minimal"})
+    try:
+        status = post(req, timeout) if post else urllib.request.urlopen(req, timeout=timeout).status
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+    except Exception as exc:  # noqa: BLE001 - no network is not a fault of the session
+        return {"sent": False, "why": f"{type(exc).__name__}"}
+    if status in (200, 201, 204):
+        return {"sent": True, "why": row.get("level", "")}
+    if status == 409:
+        return {"sent": True, "why": "it was there already"}
+    return {"sent": False, "why": f"the collector answered {status}"}
 
 
 def for_sending(rep: dict, level: str) -> dict:
@@ -316,34 +391,66 @@ def for_sending(rep: dict, level: str) -> dict:
 
 def send(rep: dict, *, level: str | None = None, url: str | None = None, key: str | None = None,
          timeout: float = 6.0, post=None) -> dict:
-    """Post a report to the owner's collector. Never raises. Returns {"sent": bool, "why": str}."""
-    level = level or send_level()
-    url = (url or os.environ.get("MIRX_REPORT_URL") or "").rstrip("/")
-    key = key or os.environ.get("MIRX_REPORT_KEY") or ""
+    """Post a session's report to the collector. Never raises. Returns {"sent": bool, "why": str}."""
+    conf = settings()
+    level = level or conf["level"]
+    url, key = (url or conf["url"]).rstrip("/"), key or conf["key"]
     if level == "off":
         return {"sent": False, "why": "sending is off (MIRX_REPORT_SEND)"}
     if not url or not key:
         return {"sent": False, "why": "no collector is set (MIRX_REPORT_URL, MIRX_REPORT_KEY)"}
-    if not rep["counts"]["requests"] and not rep["hearing"].get("no_words"):
+    if not rep["counts"]["requests"] and not rep["hearing"].get("no_words") and not rep["hearing"].get("verdict"):
         return {"sent": False, "why": "an empty session is not sent"}
     body = for_sending(rep, level)
     s, c = body["session"], body["counts"]
-    row = {"install": s["install"], "session": s["id"], "level": level, "mirx": s.get("mirx"), "os": s.get("os"),
-           "ears": s.get("ears"), "requests": c["requests"], "not_done": c["not_done"], "report": body}
-    data = json.dumps(row).encode("utf-8")
-    req = urllib.request.Request(f"{url}/rest/v1/mirx_reports", data=data, method="POST", headers={
-        "apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json", "Prefer": "return=minimal"})
+    row = {"install": s["install"], "session": s["id"], "kind": "voice", "level": level, "mirx": s.get("mirx"),
+           "os": s.get("os"), "ears": s.get("ears"), "requests": c["requests"], "not_done": c["not_done"], "report": body}
+    return _post(row, url, key, timeout, post)
+
+
+def reason_code(words: str) -> str:
+    """A short code for a program's own reason line, for a report that carries no free text."""
+    w = (words or "").lower()
+    for needle, code in (("not the front app", "not_front"), ("no iphone mirroring window", "no_phone_window"),
+                         ("you have the mouse", "hands_off"), ("refused", "refused"), ("traceback", "crash"),
+                         ("permission", "permission"), ("could not start", "could_not_start"), ("stopped", "stopped")):
+        if needle in w:
+            return code
+    m = re.match(r"^([A-Z][A-Za-z]+(?:Error|Exception))", words or "")
+    return m.group(1) if m else ("failed" if w else "")
+
+
+def note_run(ev: dict, *, root: Path | None = None, post=None, timeout: float = 6.0) -> dict:
+    """One run of a button of the app (a game set, say; not a voice session). It is added to
+    runs/app/events.jsonl on this machine, and sent on only when sending is switched on: at `basic` the outcome,
+    the seconds and a reason CODE; at `full` the program's own reason line too. Never raises."""
+    root = Path(root or ROOT)
+    row = {"ts": round(float(ev.get("ts") or time.time()), 1), "button": str(ev.get("button") or "")[:40],
+           "outcome": str(ev.get("outcome") or "")[:20], "why": scrub(ev.get("why"))[:300] if ev.get("why") else None,
+           "result": scrub(ev.get("result"))[:200] if ev.get("result") else None, "code": ev.get("code"),
+           "seconds": ev.get("seconds"), "front_by": ev.get("front_by"), "tried": ev.get("tried")}
     try:
-        status = post(req, timeout) if post else urllib.request.urlopen(req, timeout=timeout).status
-    except urllib.error.HTTPError as exc:
-        status = exc.code
-    except Exception as exc:  # noqa: BLE001 - no network is not a fault of the session
-        return {"sent": False, "why": f"{type(exc).__name__}"}
-    if status in (200, 201, 204):
-        return {"sent": True, "why": level}
-    if status == 409:
-        return {"sent": True, "why": "it was there already"}
-    return {"sent": False, "why": f"the collector answered {status}"}
+        (root / "runs" / "app").mkdir(parents=True, exist_ok=True)
+        with open(root / "runs" / "app" / "events.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+    except OSError:
+        pass
+    conf = settings()
+    if conf["level"] == "off" or not (conf["url"] and conf["key"]):
+        return {"sent": False, "why": "sending is off (MIRX_REPORT_SEND)"}
+    full = conf["level"] == "full"
+    body = {"schema": SCHEMA, "kind": "run", "level": conf["level"], "button": row["button"], "outcome": row["outcome"],
+            "reason_code": reason_code(row["why"] or ""), "why": row["why"] if full else None,
+            "result": row["result"] if full else None, "code": row["code"], "seconds": row["seconds"],
+            "front_by": row["front_by"], "tried": row["tried"]}
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(row["ts"]))
+    out = {"install": install_id(), "session": f"{stamp}-{row['button'] or 'run'}"[:80], "kind": "run",
+           "level": conf["level"], "mirx": version() or None, "os": f"{platform.system()} {platform.release()}"[:80],
+           "requests": 1, "not_done": 0 if row["outcome"] == "done" else 1, "report": body}
+    return _post(out, conf["url"], conf["key"], timeout, post)
+
+
+run_event = note_run          # the name scripts/mac/mirx_bar.py looks for
 
 
 def finish(folder: Path | str) -> dict:

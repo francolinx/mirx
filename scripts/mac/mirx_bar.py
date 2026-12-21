@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""The Mirx bar on a Mac: full-size buttons in a small dark bar at the top of the screen.
+"""The Mirx bar on a Mac: the logo, the name, one Play button and an X, in a small dark bar with no window frame.
 
     .venv/bin/python scripts/mac/mirx_bar.py          (Mirx.app starts it in Terminal)
+
+Play starts Subway Surfers on the phone and keeps playing, set after set, until you click Stop (the same button).
+X closes Mirx. The bar stays on the screen the whole time.
 
 It is drawn with AppKit, which the Mac's own setup already has (pyobjc), so it needs no Tk. The bar is a
 floating panel that does NOT become the front app when you click it: iPhone Mirroring stays in front, which is
@@ -12,8 +15,8 @@ It runs from Terminal on purpose: the player then has the permissions Terminal a
 and Accessibility). The bar asks for no permission of its own and opens iPhone Mirroring never: it only brings
 a running one forward.
 
-Exit code 0: closed with Quit. Any other code: the bar could not be drawn, and the caller
-(scripts/mac/app_bar.command) falls back to the plain box.
+Exit code 0: closed with X. Any other code: the bar could not be drawn, and the caller
+(scripts/mac/app_bar.command) falls back to the pill, then to the plain box.
 """
 from __future__ import annotations
 
@@ -30,11 +33,10 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from mirx import mac_bar  # noqa: E402
 
-W, H = 820.0, 92.0
+W, H = 430.0, 74.0
 PLAYER = ["scripts/mac/phone_subway_play.py", "--allow-iphone-mirror", "--runs", "3"]
 LOG = ROOT / "runs" / "app" / "subway.log"
 EVENTS = ROOT / "runs" / "app" / "events.jsonl"
-BEST = ROOT / "runs" / "subway" / "best_run.mp4"
 COLOURS = {"idle": (0.72, 0.75, 0.80), "busy": (0.55, 0.78, 1.0), "ask": (1.0, 0.80, 0.30),
            "ok": (0.50, 0.90, 0.60), "bad": (1.0, 0.50, 0.45)}
 
@@ -139,7 +141,7 @@ def main() -> int:
             except Exception:  # noqa: BLE001
                 subprocess.Popen(["/usr/bin/open", "-b", mac_bar.PHONE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    bar = mac_bar.Bar(front=front, bring=bring, start=Player, read_log=read_log, on_event=note_event)
+    bar = mac_bar.Bar(front=front, bring=bring, start=Player, read_log=read_log, on_event=note_event, loop=True)
 
     def colour(rgb, alpha=1.0):
         return AppKit.NSColor.colorWithCalibratedRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], alpha)
@@ -149,10 +151,10 @@ def main() -> int:
             return True
 
     def button(title, x, w, rgb, action, target):
-        b = BarButton.alloc().initWithFrame_(AppKit.NSMakeRect(x, 20.0, w, 52.0))
+        b = BarButton.alloc().initWithFrame_(AppKit.NSMakeRect(x, 30.0, w, 36.0))
         b.setBordered_(False)
         b.setWantsLayer_(True)
-        b.layer().setCornerRadius_(14.0)
+        b.layer().setCornerRadius_(11.0)
         b.setTarget_(target)
         b.setAction_(action)
         paint(b, title, rgb)
@@ -163,21 +165,20 @@ def main() -> int:
         style = AppKit.NSMutableParagraphStyle.alloc().init()
         style.setAlignment_(AppKit.NSTextAlignmentCenter)
         attrs = {AppKit.NSForegroundColorAttributeName: AppKit.NSColor.whiteColor(),
-                 AppKit.NSFontAttributeName: AppKit.NSFont.boldSystemFontOfSize_(16.0),
+                 AppKit.NSFontAttributeName: AppKit.NSFont.boldSystemFontOfSize_(13.5),
                  AppKit.NSParagraphStyleAttributeName: style}
         b.setAttributedTitle_(AppKit.NSAttributedString.alloc().initWithString_attributes_(title, attrs))
+
+    def guarded(fn):
+        try:
+            fn()
+        except Exception:  # noqa: BLE001 - one bad click or tick must not take the bar down
+            traceback.print_exc()
 
     class Controller(AppKit.NSObject):
         def play_(self, sender):
             guarded(bar.press_stop if bar.state != mac_bar.IDLE else bar.press_play)
-            self.render()
-
-        def best_(self, sender):
-            if BEST.is_file():
-                subprocess.Popen(["/usr/bin/open", str(BEST)])
-            else:
-                bar.status, bar.mood = "There is no best-run video yet (runs/subway/best_run.mp4).", "bad"
-            self.render()
+            guarded(self.render)
 
         def quit_(self, sender):
             guarded(bar.press_stop)
@@ -185,22 +186,17 @@ def main() -> int:
 
         def tick_(self, timer):
             guarded(bar.tick)
-            self.render()
+            guarded(self.render)
 
         @objc.python_method
         def render(self):
-            if getattr(self, "shown", None) == (bar.status, bar.mood, bar.state):
+            now = (bar.status, bar.mood, bar.state)
+            if getattr(self, "mirx_shown", None) == now:
                 return
-            self.shown = (bar.status, bar.mood, bar.state)
-            self.status.setStringValue_(bar.status)
-            self.status.setTextColor_(colour(COLOURS.get(bar.mood, COLOURS["idle"])))
-            paint(self.playButton, bar.play_label(), (0.85, 0.25, 0.22) if bar.state != mac_bar.IDLE else (0.10, 0.48, 0.98))
-
-    def guarded(fn):
-        try:
-            fn()
-        except Exception:  # noqa: BLE001 - one bad tick must not take the bar down
-            traceback.print_exc()
+            self.mirx_shown = now
+            self.mirx_status.setStringValue_(bar.status)
+            self.mirx_status.setTextColor_(colour(COLOURS.get(bar.mood, COLOURS["idle"])))
+            paint(self.mirx_play, bar.play_label(), (0.85, 0.25, 0.22) if bar.state != mac_bar.IDLE else (0.10, 0.48, 0.98))
 
     app = AppKit.NSApplication.sharedApplication()
     app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)          # no Dock icon, no menu bar
@@ -227,38 +223,37 @@ def main() -> int:
     back = AppKit.NSView.alloc().initWithFrame_(AppKit.NSMakeRect(0.0, 0.0, W, H))
     back.setWantsLayer_(True)
     back.layer().setBackgroundColor_(colour((0.07, 0.08, 0.10), 0.96).CGColor())
-    back.layer().setCornerRadius_(22.0)
+    back.layer().setCornerRadius_(20.0)
     back.layer().setBorderWidth_(1.0)
     back.layer().setBorderColor_(colour((1.0, 1.0, 1.0), 0.14).CGColor())
     panel.setContentView_(back)
 
     logo = AppKit.NSImage.alloc().initWithContentsOfFile_(str(ROOT / "assets" / "mirx.png"))
     if logo is not None:
-        view = AppKit.NSImageView.alloc().initWithFrame_(AppKit.NSMakeRect(18.0, 18.0, 56.0, 56.0))
+        view = AppKit.NSImageView.alloc().initWithFrame_(AppKit.NSMakeRect(14.0, 30.0, 36.0, 36.0))
         view.setImage_(logo)
         view.setImageScaling_(AppKit.NSImageScaleProportionallyUpOrDown)
         back.addSubview_(view)
 
     title = AppKit.NSTextField.labelWithString_("Mirx")
-    title.setFrame_(AppKit.NSMakeRect(86.0, 50.0, 200.0, 26.0))
-    title.setFont_(AppKit.NSFont.boldSystemFontOfSize_(19.0))
+    title.setFrame_(AppKit.NSMakeRect(58.0, 36.0, 110.0, 24.0))
+    title.setFont_(AppKit.NSFont.boldSystemFontOfSize_(18.0))
     title.setTextColor_(AppKit.NSColor.whiteColor())
     back.addSubview_(title)
 
-    status = AppKit.NSTextField.wrappingLabelWithString_(bar.status)
-    status.setFrame_(AppKit.NSMakeRect(86.0, 12.0, 268.0, 36.0))
-    status.setFont_(AppKit.NSFont.systemFontOfSize_(12.5))
+    status = AppKit.NSTextField.labelWithString_(bar.status)          # one line under the buttons, cut at its end
+    status.setFrame_(AppKit.NSMakeRect(16.0, 7.0, W - 32.0, 16.0))
+    status.setFont_(AppKit.NSFont.systemFontOfSize_(11.5))
     status.setTextColor_(colour(COLOURS["idle"]))
-    status.setMaximumNumberOfLines_(2)
+    status.setLineBreakMode_(AppKit.NSLineBreakByTruncatingTail)
     status.setSelectable_(False)
     back.addSubview_(status)
 
     ctl = Controller.alloc().init()
-    ctl.status = status
-    ctl.playButton = button(bar.play_label(), 366.0, 220.0, (0.10, 0.48, 0.98), "play:", ctl)
-    back.addSubview_(ctl.playButton)
-    back.addSubview_(button("Show the best run", 596.0, 150.0, (0.26, 0.29, 0.34), "best:", ctl))
-    back.addSubview_(button("Quit", 756.0, 50.0, (0.26, 0.29, 0.34), "quit:", ctl))
+    ctl.mirx_status = status
+    ctl.mirx_play = button(bar.play_label(), 176.0, 196.0, (0.10, 0.48, 0.98), "play:", ctl)
+    back.addSubview_(ctl.mirx_play)
+    back.addSubview_(button("\u2715", 380.0, 36.0, (0.26, 0.29, 0.34), "quit:", ctl))
 
     timer = AppKit.NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_(0.25, ctl, "tick:", None, True)
     AppKit.NSRunLoop.currentRunLoop().addTimer_forMode_(timer, AppKit.NSRunLoopCommonModes)

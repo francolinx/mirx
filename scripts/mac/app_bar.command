@@ -1,7 +1,7 @@
 #!/bin/bash
 # Mirx on the Mac: the bar with its buttons (scripts/mac/mirx_bar.py). Mirx.app opens this file in Terminal, so
 # the game runs with the permissions Terminal already has (Screen Recording and Accessibility).
-# If the bar cannot be drawn on this Mac, the same buttons come up in a plain macOS box instead.
+# If the bar cannot be drawn on this Mac, the Tk pill comes up instead, and the plain macOS box after that.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 1
 py="${MIRX_PYTHON:-$root/.venv/bin/python}"
@@ -19,5 +19,5 @@ code=$?
 [ "$code" -eq 0 ] && exit 0
 echo
 echo "The Mirx bar did not start on this Mac (code $code; the reason is above and in runs/app/bar_error.log)."
-echo "The same buttons come up in a plain box instead."
-exec "$root/scripts/mac/app_dialog.command"
+echo "The pill comes up instead."
+exec "$root/scripts/mac/app_pill.command"

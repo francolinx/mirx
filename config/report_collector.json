@@ -1,0 +1,5 @@
+{
+ "about": "Where session reports go when MIRX_REPORT_SEND is basic or full (it is off unless you set it). See docs/EVENT_LOG.md. The key is a publishable one: it can add a report and can read nothing.",
+ "url": "https://cqwtssrkbcgeykylbxtc.supabase.co",
+ "key": "sb_publishable_GytsC3OwmMje5i38jtSX5Q_znpsrqvW"
+}

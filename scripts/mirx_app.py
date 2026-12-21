@@ -21,6 +21,7 @@ asked and nothing is sent anywhere. Windows only for now; `--no-voice` or MIRX_A
     {"title": "Mirx", "hint": "Click a button",
      "env_file": "C:/path/to/another/.env",          optional: where the key is, when not in ./.env
      "start": "voice",                               optional: this button starts by itself when Mirx opens
+     (a button may say "loop": true: when its command ends well it starts again, until Stop)
      "env": {"MIRX_REPORT_SEND": "off"},             optional: MIRX_ settings for the programs the buttons start
      "buttons": [{"id": "monkey", "text": "Draw a monkey",
                   "run": ["python", "scripts/sketch_paint.py", "a monkey"]}]}
@@ -104,6 +105,9 @@ def load_buttons(path: Path | None) -> dict:
     for cand in ([path] if path else [ROOT / "mirx_app.json", ROOT / "config" / "app_buttons.json"]):
         if cand and cand.is_file():
             raw = json.loads(cand.read_text(encoding="utf-8-sig"))
+            base = ROOT / "config" / "app_buttons.json"
+            if not path and "buttons" not in raw and cand != base and base.is_file():
+                raw = {**json.loads(base.read_text(encoding="utf-8-sig")), **raw}     # it names only what it changes
             buttons = raw.get("buttons")
             if isinstance(buttons, dict):                      # one list per system
                 buttons = buttons.get(SYSTEM, [])
@@ -167,6 +171,21 @@ def command(run: list) -> list[str]:
     return cmd
 
 
+def note_run(button: str, code: int | None, stopped: bool, seconds: float, log_file: Path | None) -> None:
+    """One line in runs/app/events.jsonl for every run of a button, and on to the owner's collector only if
+    sending is switched on (src/mirx/session_report.py). In a thread: the pill never waits for the network."""
+    def work() -> None:
+        try:
+            from mirx import session_report
+            why = why_it_ended(log_file) if (log_file and code not in (0, None) and not stopped) else ""
+            outcome = "stopped" if stopped else ("done" if code == 0 else "failed")
+            session_report.note_run({"button": button, "outcome": outcome, "why": why or None, "code": code,
+                                     "seconds": round(seconds, 1)})
+        except Exception:  # noqa: BLE001 - the report is never the thing that breaks the pill
+            pass
+    threading.Thread(target=work, daemon=True).start()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--buttons", default="", help="a button file to use instead of mirx_app.json")
@@ -219,6 +238,9 @@ def main() -> int:
     if conf["start"] and not args.no_start and os.environ.get("MIRX_APP_START", "1") != "0":
         events.put({"event": "chip", "id": conf["start"]})    # opens by itself, as if clicked
     deaf_told = False
+    stop_asked = False                                         # Stop was clicked or said: a looping button ends there
+    began = 0.0
+    quick = 0                                                  # runs in a row that were over at once
     child: subprocess.Popen | None = None
     running: dict | None = None
     log = None
@@ -244,6 +266,7 @@ def main() -> int:
                                                 else "the microphone could not be opened.")
                         + " The buttons still work.", None, 9000)
             if kind == "stop" and child is not None and child.poll() is None:
+                stop_asked = True
                 child.terminate()
             if kind == "heard" and child is None:
                 words = " ".join(str(ev.get("text") or "").split())[:44]
@@ -276,6 +299,9 @@ def main() -> int:
                     continue
                 ov.chips([])
                 hint_until = 0.0
+                began = time.time()
+                if not ev.get("again"):
+                    stop_asked, quick = False, 0
                 said = f"Heard: {ev['said']}" if ev.get("said") else ""
                 if own_pill:
                     if guard is not None:
@@ -299,11 +325,17 @@ def main() -> int:
                     log.close()
                 name = running["text"] if running else ""
                 log_file = logs / f"{running['id']}.log" if running else None
+                was, took = running or {}, time.time() - began
                 child, log, running, after_hold = None, None, None, ""
                 if guard is not None:
                     guard.pause(False)
-                if code in (0, 3):
-                    home("" if code == 0 else "Stopped")
+                note_run(was.get("id", ""), code, stop_asked, took, log_file)
+                quick = quick + 1 if took < 3.0 else 0
+                if code == 0 and was.get("loop") and not stop_asked and quick < 2:
+                    events.put({"event": "chip", "id": was["id"], "again": True})     # the next round, until Stop
+                    continue
+                if code in (0, 3) or stop_asked:
+                    home("" if code == 0 and not stop_asked else "Stopped")
                 else:                                          # an error: say why, in the program's own words
                     why = why_it_ended(log_file) if log_file else ""
                     home(f"{name} stopped with an error")

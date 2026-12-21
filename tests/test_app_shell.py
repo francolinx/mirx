@@ -173,7 +173,7 @@ def test_the_mac_has_a_button_that_plays_the_game_and_one_that_shows_the_best_ru
     mac = {b["id"]: b for b in raw["buttons"]["mac"]}
     assert mac["subway"]["run"][:2] == ["python", "scripts/mac/phone_subway_play.py"]
     assert "--allow-iphone-mirror" in mac["subway"]["run"]          # the player refuses to start without it
-    assert mac["subway"]["pill"] == "hide"                           # nothing of Mirx lies over the phone's window
+    assert mac["subway"]["pill"] == "mine" and mac["subway"]["loop"] is True   # the pill stays, so Stop is there: it plays until Stop
     assert (REPO / mac["subway"]["run"][1]).is_file()
     assert mac["best"]["run"][0] == "open"
 
@@ -197,3 +197,13 @@ def test_the_button_file_can_pass_mirx_settings_and_nothing_else(tmp_path, monke
     assert conf["env"] == {"MIRX_REPORT_SEND": "full", "MIRX_REPORT_URL": "https://c.example"}
     env = mirx_app.child_env("", conf["env"])
     assert env["MIRX_REPORT_SEND"] == "full" and env.get("PATH") != "/evil"
+
+
+def test_a_local_file_that_names_only_settings_keeps_the_default_buttons(tmp_path, monkeypatch):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "app_buttons.json").write_text(json.dumps({"title": "Mirx", "buttons": {
+        mirx_app.SYSTEM: [{"id": "a", "text": "A", "run": ["python", "x.py"]}]}}), encoding="utf-8")
+    (tmp_path / "mirx_app.json").write_text(json.dumps({"env": {"MIRX_REPORT_SEND": "basic"}}), encoding="utf-8")
+    monkeypatch.setattr(mirx_app, "ROOT", tmp_path)
+    conf = mirx_app.load_buttons(None)
+    assert [b["id"] for b in conf["buttons"]] == ["a"] and conf["env"] == {"MIRX_REPORT_SEND": "basic"}

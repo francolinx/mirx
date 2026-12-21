@@ -27,6 +27,9 @@ TEXT_IDLE = "iPhone Mirroring must be open on the game."
 TEXT_FRONTING = "Bringing iPhone Mirroring to the front."
 TEXT_ASK = "Click iPhone Mirroring in the Dock. The set starts when it is in front."
 TEXT_RUNNING = "Playing a set of {n}. Take the mouse and it waits."
+TEXT_LOOP = "Playing, set {k}. It keeps going until you click Stop."
+TEXT_HANDS = "Take your hand off the mouse. It goes on when the mouse is still."
+QUICK_S = 3.0                                   # a set that is over sooner than this did not really play
 
 
 def parse_bundle(text: str) -> str:
@@ -72,10 +75,14 @@ class Bar:
     """
 
     def __init__(self, *, front, bring, start, read_log, on_event=None, clock=time.time, runs: int = 3,
-                 ways: tuple = WAYS):
+                 ways: tuple = WAYS, loop: bool = False):
         self.front, self.bring, self.start, self.read_log = front, bring, start, read_log
         self.on_event = on_event or (lambda ev: None)
         self.clock, self.runs, self.ways = clock, runs, tuple(ways)
+        self.loop = loop                        # True: set after set, until Stop or a set that fails
+        self.sets = 0                           # sets finished since Play was clicked
+        self.quick = 0                          # sets in a row that were over at once
+        self.last = ""                          # the last set's own last line (its scores)
         self.state = IDLE
         self.status = TEXT_IDLE
         self.mood = "idle"                      # idle | busy | ask | ok | bad: the colour of the status line
@@ -91,6 +98,7 @@ class Bar:
         if self.state != IDLE:
             return
         self.since, self.tried, self.front_by, self.stopping = self.clock(), [], "", False
+        self.sets, self.quick, self.last = 0, 0, ""
         if self.front() == PHONE:
             self.front_by = "it was in front"
             self._start()
@@ -129,11 +137,28 @@ class Bar:
                 self._end("not started", "iPhone Mirroring was not in front, so nothing was started")
         elif self.state == RUNNING and self.proc is not None:
             code = self.proc.poll()
-            if code is not None:
-                outcome, words = why_it_ended(self.read_log(), code)
-                if self.stopping:
-                    outcome, words = "stopped", "stopped by you"
-                self._end(outcome, words, code)
+            if code is None:
+                log = self.read_log()
+                tail = next((ln for ln in reversed(log.splitlines()) if ln.strip()), "")
+                if "you have the mouse" in tail.lower():
+                    self.status, self.mood = TEXT_HANDS, "ask"
+                else:
+                    self.status, self.mood = self._playing(), "busy"
+                return
+            outcome, words = why_it_ended(self.read_log(), code)
+            if self.stopping:
+                outcome, words = "stopped", "stopped by you"
+            took = self.clock() - self.started
+            if self.loop and outcome == "done":
+                self.quick = self.quick + 1 if took < QUICK_S else 0
+                if self.quick >= 2:
+                    self._end("failed", "the player ended at once, twice in a row", code)
+                    return
+                self.sets, self.last = self.sets + 1, words
+                self._report("done", words, code, took)
+                self._start()                   # the next set; the player brings the phone forward itself if it must
+                return
+            self._end(outcome, words, code)
 
     # ---- inside ----
     def _try_next(self) -> None:
@@ -152,20 +177,30 @@ class Bar:
             self._end("failed", f"the player did not start: {type(exc).__name__}: {exc}"[:200])
             return
         self.state, self.started = RUNNING, self.clock()
-        self.status, self.mood = TEXT_RUNNING.format(n=self.runs), "busy"
+        self.status, self.mood = self._playing(), "busy"
+
+    def _playing(self) -> str:
+        if not self.loop:
+            return TEXT_RUNNING.format(n=self.runs)
+        return TEXT_LOOP.format(k=self.sets + 1) + (f" Last set: {self.last}" if self.last else "")
+
+    def _report(self, outcome: str, words: str, code: int | None, took: float) -> None:
+        self.on_event({"button": "subway", "outcome": outcome, "why": words if outcome != "done" else None,
+                       "result": words if outcome == "done" else None, "code": code, "seconds": round(took, 1),
+                       "front_by": self.front_by or None, "tried": [w for w, _ in self.tried],
+                       "set": self.sets if self.loop else None})
 
     def _end(self, outcome: str, words: str, code: int | None = None) -> None:
-        took = round(self.clock() - (self.started or self.since), 1)
+        took = self.clock() - (self.started or self.since)
         self.state, self.proc = IDLE, None
+        played = f" {self.sets} set{'s' if self.sets != 1 else ''} played." if self.loop and self.sets else ""
         if outcome == "done":
             self.status, self.mood = f"The set is over. {words}", "ok"
         elif outcome == "stopped":
-            self.status, self.mood = "Stopped.", "idle"
+            self.status, self.mood = "Stopped." + played + (f" Last set: {self.last}" if self.last else ""), "idle"
         elif outcome == "not started":
             self.status, self.mood = "iPhone Mirroring was not in front. Nothing was started.", "bad"
         else:
-            self.status, self.mood = f"It did not run: {words}", "bad"
-        self.on_event({"button": "subway", "outcome": outcome, "why": words if outcome != "done" else None,
-                       "result": words if outcome == "done" else None, "code": code, "seconds": took,
-                       "front_by": self.front_by or None, "tried": [w for w, _ in self.tried]})
+            self.status, self.mood = f"It did not run: {words}" + played, "bad"
+        self._report(outcome, words, code, took)
         self.started = 0.0

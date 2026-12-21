@@ -30,7 +30,7 @@ if [ -z "$tkpy" ]; then
 fi
 echo "Mirx: the pill with the buttons is at the top of the screen (drawn by $tkpy). Closing this window ends Mirx."
 echo "After Play Subway Surfers, take your hand off the mouse: the game starts when the mouse is still."
-echo "The pill leaves the screen while a set is played, so nothing of Mirx lies over the phone, and comes back after it."
+echo "It plays set after set until you click the square Stop button on the pill. Keep the pill off the phone's window."
 MIRX_PYTHON="$venv" "$tkpy" scripts/mirx_app.py --no-voice 2> >(tee runs/app/pill_error.log >&2)
 code=$?
 [ "$code" -eq 0 ] && exit 0

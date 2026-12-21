@@ -83,7 +83,8 @@ def test_nothing_is_started_when_the_phone_never_comes_forward():
     assert bar.state == B.IDLE and mac.procs == [] and bar.mood == "bad"
     assert bar.status == "iPhone Mirroring was not in front. Nothing was started."
     assert mac.events == [{"button": "subway", "outcome": "not started", "why": "iPhone Mirroring was not in front, so nothing was started",
-                           "result": None, "code": None, "seconds": mac.events[0]["seconds"], "front_by": None, "tried": list(B.WAYS)}]
+                           "result": None, "code": None, "seconds": mac.events[0]["seconds"], "front_by": None, "tried": list(B.WAYS),
+                           "set": None}]
 
 
 def test_the_players_own_reason_is_what_the_bar_says():
@@ -118,3 +119,43 @@ def test_a_reason_gets_a_code_for_reports_without_free_text():
     assert B.reason_code("FAIL: no iPhone Mirroring window found") == "no_phone_window"
     assert B.reason_code("RuntimeError: boom") == "RuntimeError" and B.reason_code("") == ""
     assert B.why_it_ended("", 3) == ("failed", "it stopped with code 3")
+
+
+def test_in_a_loop_set_follows_set_until_stop_and_every_set_is_written_down():
+    mac = Mac(front=B.PHONE); bar = mac.bar(loop=True)
+    bar.press_play()
+    assert bar.status == "Playing, set 1. It keeps going until you click Stop."
+    for k, line in enumerate(("set of 3: 478, 1770, 1681; median 1681", "set of 3: 116, 614, 895; median 614"), start=1):
+        mac.run(bar, 30.0)                                   # a set takes its time
+        mac.log = line + "\n"; mac.procs[-1].code = 0
+        mac.run(bar, 0.5)
+        assert bar.state == B.RUNNING and len(mac.procs) == k + 1            # the next set is already running
+        assert bar.status == f"Playing, set {k + 1}. It keeps going until you click Stop. Last set: {line}"
+    assert [e["outcome"] for e in mac.events] == ["done", "done"] and [e["set"] for e in mac.events] == [1, 2]
+    bar.press_stop(); mac.run(bar, 0.5)
+    assert bar.state == B.IDLE and mac.procs[-1].stopped and len(mac.procs) == 3
+    assert bar.status == "Stopped. 2 sets played. Last set: set of 3: 116, 614, 895; median 614"
+    assert mac.events[-1]["outcome"] == "stopped"
+
+
+def test_a_loop_ends_on_a_set_that_fails_and_does_not_spin_on_a_player_that_ends_at_once():
+    mac = Mac(front=B.PHONE); bar = mac.bar(loop=True)
+    bar.press_play(); mac.run(bar, 20.0)
+    mac.log = "FAIL: no iPhone Mirroring window found\n"; mac.procs[-1].code = 1; mac.run(bar, 0.5)
+    assert bar.state == B.IDLE and len(mac.procs) == 1 and bar.status == "It did not run: FAIL: no iPhone Mirroring window found"
+    mac2 = Mac(front=B.PHONE); bar2 = mac2.bar(loop=True)
+    bar2.press_play()
+    for _ in range(4):                                       # a player that says "done" the moment it starts
+        if mac2.procs and bar2.state == B.RUNNING:
+            mac2.procs[-1].code = 0
+        mac2.run(bar2, 0.25)
+    assert bar2.state == B.IDLE and len(mac2.procs) == 2 and "ended at once, twice in a row" in bar2.status
+
+
+def test_while_the_player_waits_for_the_mouse_the_bar_says_so():
+    mac = Mac(front=B.PHONE); bar = mac.bar(loop=True)
+    bar.press_play()
+    mac.log = "run 1\nYou have the mouse. Waiting.\n"; mac.run(bar, 0.5)
+    assert bar.status == "Take your hand off the mouse. It goes on when the mouse is still." and bar.mood == "ask"
+    mac.log += "run 1 goes on\n"; mac.run(bar, 0.5)
+    assert bar.status.startswith("Playing, set 1.") and bar.mood == "busy"
