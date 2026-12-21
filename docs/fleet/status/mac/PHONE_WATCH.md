@@ -301,3 +301,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 20:50 set F of 3: 0d3e172b91 4.9 s 159; 867298b7e3 7.0 s 27 (best 226); 378814f03e 11.9 s 539 (median 7.0 s, score 159).
 - 20:57 ACK M-61: fixes 1-3 in (one dec_state per run, lane_from_blob, set_shift_gated); truth 0 wrong; replay 10/11. Set of 3: d417ad60e5 7.1 s 28 (best 266); f63b26ae1e 7.3 s 309; 7d8ba5518e 8.6 s 281 (median 7.3 s, score 281). lane_resync tonight: 851 total, 0->1 162, 2->1 185.
 - 21:07 M-61 fixes 4-6 in (planks, kind_by_height, opposite vertical lock 0.7 s); replay 10/11. Set of 3: c73d2d8f1b 18.7 s 823; 380d0bee1f 7.8 s 282; 1f7cb1b95a 7.2 s 236 (median 7.8 s, score 282).
+- 20:58 set of 3 (fixes 1-6): 446f811b6a 20.9 s 1003; 5e90fae5ec 8.9 s 348; c378f2a0e2 15.6 s 639 (median 15.6 s, score 639); 1 interrupted.
