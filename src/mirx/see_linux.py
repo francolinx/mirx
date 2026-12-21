@@ -69,6 +69,95 @@ def key_codes(chord: str) -> tuple[list[int], int] | None:
     return [MODS[p] for p in parts[:-1]], KEYCODE[parts[-1]]
 
 
+def is_human_source(sourceid: int, xtest_ids: set[int]) -> bool:
+    """True when a raw input event came from a device that is not Mirx's own XTEST pointer/keyboard."""
+    return int(sourceid) > 0 and int(sourceid) not in xtest_ids
+
+
+class _RawWatch:
+    """XInput2 raw events on the root window: did input arrive from a device that is not Mirx's XTEST?
+
+    A person's mouse and keyboard are real slave devices; the events Mirx sends through XTest
+    (AT-SPI's synthetic events and agents/linux_dota.py) carry the XTEST pointer/keyboard as their source.
+    Only the event's sourceid is read; no keys, positions or text."""
+
+    def __init__(self):
+        import ctypes
+        self.ct = ctypes
+        self.x11 = ctypes.CDLL("libX11.so.6")
+        self.xi = ctypes.CDLL("libXi.so.6")
+        c = ctypes
+        self.x11.XOpenDisplay.restype = c.c_void_p
+        self.x11.XOpenDisplay.argtypes = [c.c_char_p]
+        self.x11.XDefaultRootWindow.restype = c.c_ulong
+        self.x11.XDefaultRootWindow.argtypes = [c.c_void_p]
+        self.x11.XQueryExtension.argtypes = [c.c_void_p, c.c_char_p, c.POINTER(c.c_int), c.POINTER(c.c_int),
+                                             c.POINTER(c.c_int)]
+        self.x11.XPending.argtypes = [c.c_void_p]
+        self.x11.XNextEvent.argtypes = [c.c_void_p, c.c_void_p]
+        self.x11.XGetEventData.argtypes = [c.c_void_p, c.c_void_p]
+        self.x11.XFreeEventData.argtypes = [c.c_void_p, c.c_void_p]
+        self.x11.XFlush.argtypes = [c.c_void_p]
+        self.xi.XIQueryVersion.argtypes = [c.c_void_p, c.POINTER(c.c_int), c.POINTER(c.c_int)]
+
+        class _DevInfo(c.Structure):
+            _fields_ = [("deviceid", c.c_int), ("name", c.c_char_p), ("use", c.c_int), ("attachment", c.c_int),
+                        ("enabled", c.c_int), ("num_classes", c.c_int), ("classes", c.c_void_p)]
+
+        class _Mask(c.Structure):
+            _fields_ = [("deviceid", c.c_int), ("mask_len", c.c_int), ("mask", c.POINTER(c.c_ubyte))]
+
+        self.dpy = self.x11.XOpenDisplay(None)
+        if not self.dpy:
+            raise RuntimeError("no X11 display")
+        major, minor = c.c_int(2), c.c_int(0)
+        self.xi.XIQueryVersion(self.dpy, c.byref(major), c.byref(minor))
+        op, ev, err = c.c_int(), c.c_int(), c.c_int()
+        self.x11.XQueryExtension(self.dpy, b"XInputExtension", c.byref(op), c.byref(ev), c.byref(err))
+        self.opcode = op.value
+        self.xi.XIQueryDevice.restype = c.POINTER(_DevInfo)
+        self.xi.XIQueryDevice.argtypes = [c.c_void_p, c.c_int, c.POINTER(c.c_int)]
+        n = c.c_int(0)
+        infos = self.xi.XIQueryDevice(self.dpy, 0, c.byref(n))   # XIAllDevices
+        self.xtest: set[int] = set()
+        for i in range(n.value):
+            nm = (infos[i].name or b"").decode("utf-8", "replace").upper()
+            if "XTEST" in nm:
+                self.xtest.add(int(infos[i].deviceid))
+        self.xi.XIFreeDeviceInfo(infos)
+        root = self.x11.XDefaultRootWindow(self.dpy)
+        mask = (c.c_ubyte * 4)()
+        for num in (13, 14, 15, 16, 17):                       # raw key press/release, button press/release, motion
+            mask[num >> 3] |= 1 << (num & 7)
+        m = _Mask(0, 4, c.cast(mask, c.POINTER(c.c_ubyte)))    # XIAllDevices
+        self.xi.XISelectEvents.argtypes = [c.c_void_p, c.c_ulong, c.POINTER(_Mask), c.c_int]
+        self.xi.XISelectEvents(self.dpy, root, c.byref(m), 1)
+        self.x11.XFlush(self.dpy)
+        self.buf = (c.c_ubyte * 192)()
+
+    def human(self) -> bool:
+        """Drain pending X events; True when any raw input event came from a non-XTEST device."""
+        c = self.ct
+        seen = False
+        while self.x11.XPending(self.dpy) > 0:
+            self.x11.XNextEvent(self.dpy, self.buf)
+            if c.c_int.from_buffer(self.buf, 0).value != 35:  # GenericEvent
+                continue
+            if c.c_int.from_buffer(self.buf, 32).value != self.opcode:
+                continue
+            evtype = c.c_int.from_buffer(self.buf, 36).value
+            if evtype not in (13, 14, 15, 16, 17):
+                continue
+            if self.x11.XGetEventData(self.dpy, self.buf):
+                data = c.c_void_p.from_buffer(self.buf, 48).value
+                if data:
+                    sourceid = c.c_int.from_address(data + 52).value
+                    if is_human_source(sourceid, self.xtest):
+                        seen = True
+                self.x11.XFreeEventData(self.dpy, self.buf)
+        return seen
+
+
 class Sight:
     """Linux: looks at the window in front through AT-SPI and acts in it with synthetic X11 events."""
 
@@ -84,6 +173,17 @@ class Sight:
         self.last: dict | None = None
         self.own_tab = False
         self.last_at = None
+        self._raw = None
+
+    def touched(self) -> bool:
+        """True when a person's own mouse or keyboard input arrived (hands-off rule; XInput2 raw events
+        whose source device is not Mirx's XTEST)."""
+        try:
+            if self._raw is None:
+                self._raw = _RawWatch()
+            return self._raw.human()
+        except Exception:  # noqa: BLE001 - no watch possible: do not claim a touch
+            return False
 
     # ---- eyes ----
     def _active(self):
