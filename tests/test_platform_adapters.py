@@ -42,6 +42,8 @@ def test_allow_lists_refuse_everything_not_launched_by_the_agent():
         a = cls.__new__(cls)
         a.allowed_apps = {"Notes"} if cls is mac.MacAgent else {"gedit"}
         a.owned = {7: "Notes" if cls is mac.MacAgent else "gedit"}
+        if cls is linux.LinuxAgent:          # Linux re-reads the process exe and fails closed without it
+            a._proc_exe = lambda pid: a.owned.get(pid, "")
         assert a.is_allowed(7)
         assert not a.is_allowed(8)                                   # a window we did not launch
         a.owned[9] = "Terminal"                                      # not on the allow-list

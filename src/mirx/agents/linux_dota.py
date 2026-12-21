@@ -457,7 +457,7 @@ class DotaTarget:
             return 0
         if not (0 <= gap_ms <= 2000):
             raise RuntimeError("refused: gap_ms out of range")
-        from .guards import chord_allowed
+        from .guards import chord_allowed, system_chord
         # validate every event before anything is sent, so a bad later event leaves nothing pressed
         for ev in events:
             if not isinstance(ev, dict):
@@ -466,14 +466,14 @@ class DotaTarget:
                 if not isinstance(ev["keys"], (list, tuple)) or not ev["keys"]:
                     raise RuntimeError("refused: keys must be a non-empty list of key names")
                 combo = "+".join(str(k) for k in ev["keys"])
-                if not chord_allowed(combo, "linux"):
+                if system_chord(combo, "linux"):
                     raise RuntimeError(f"refused: {combo!r} would act outside the Dota window")
                 for k in ev["keys"]:
                     if keycode_for(str(k)) is None:
                         raise RuntimeError(f"refused: unsupported key {str(k)!r} for Dota")
             elif "key" in ev:
                 k = str(ev["key"])
-                if not chord_allowed(k, "linux"):
+                if system_chord(k, "linux"):
                     raise RuntimeError(f"refused: {k!r} would act outside the Dota window")
                 if keycode_for(k) is None:
                     raise RuntimeError(f"refused: unsupported key {k!r} for Dota")
