@@ -2,7 +2,7 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
-## M-75 (Monday 6:40 AM): FRANCO 6:05 AM: he wants the small frameless Mirx with Play/Stop and an X, playing until he says stop
+## M-75 (Monday 6:13 AM): FRANCO 6:05 AM: he wants the small frameless Mirx with Play/Stop and an X, playing until he says stop
 
 His words: "the pill ... It came up and then it went away. So bring it back ... that script you gave me just does
 3 runs ... right now it's stuck in the camera screen. I don't know, it got lost ... It would be nice if you can get
