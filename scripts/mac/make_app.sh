@@ -7,16 +7,28 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 venv="$root/.venv/bin/python"
 [ -x "$venv" ] || { echo "There is no .venv in $root yet. Make it first (docs/SETUP_MAC.md)."; exit 1; }
 py="${MIRX_APP_PYTHON:-$venv}"      # the pill needs Tk: another Python that has it can be given here
-"$py" -c "import tkinter" 2>/dev/null || { echo "$py has no Tk. Set MIRX_APP_PYTHON to a Python that has it."; exit 1; }
+mode="${MIRX_APP_MODE:-pill}"        # pill: the pill with its buttons. dialog: the buttons in a plain macOS box
+if [ "$mode" = "pill" ]; then
+  "$py" -c "import tkinter" 2>/dev/null || { echo "$py has no Tk. Set MIRX_APP_PYTHON to a Python that has it, or MIRX_APP_MODE=dialog."; exit 1; }
+fi
 dest="${1:-$HOME/Applications}"
 app="$dest/Mirx.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+if [ "$mode" = "pill" ]; then
 cat > "$app/Contents/MacOS/Mirx" <<SH
 #!/bin/bash
 cd "$root"
 export MIRX_PYTHON="$venv"
 exec "$py" "$root/scripts/mirx_app.py" >> "$root/runs/app_launch.log" 2>&1
 SH
+else                                 # Terminal runs the buttons, so the game keeps the permissions Terminal has
+cat > "$app/Contents/MacOS/Mirx" <<SH
+#!/bin/bash
+cd "$root"
+chmod +x "$root/scripts/mac/app_dialog.command"
+exec /usr/bin/open -a Terminal "$root/scripts/mac/app_dialog.command"
+SH
+fi
 chmod +x "$app/Contents/MacOS/Mirx"
 mkdir -p "$root/runs"
 cat > "$app/Contents/Info.plist" <<PLIST
