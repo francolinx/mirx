@@ -50,8 +50,10 @@ def parse_screen(text: str) -> dict:
     for i, c in enumerate(data.get("controls") or [], 1):
         if isinstance(c, dict) and c.get("label"):
             try:
-                x, y = int(float(c.get("x") or 0)), int(float(c.get("y") or 0))
-            except (TypeError, ValueError):
+                fx, fy = float(c.get("x") or 0), float(c.get("y") or 0)
+                x = int(fx) if fx == fx and abs(fx) < 1e6 else 0
+                y = int(fy) if fy == fy and abs(fy) < 1e6 else 0
+            except (TypeError, ValueError, OverflowError):
                 x, y = 0, 0
             elements[f"#{i}"] = f"{str(c['label'])[:60]} at ({x},{y})"
     return {"app": str(data.get("app") or "Screen")[:40], "elements": elements,
@@ -201,16 +203,12 @@ def _ask(router: Router, png: bytes, target: str, task_id: str | None, deadline_
         left = time_left()
         if left is not None and left <= 0:
             raise DeadlineMissed("locate: deadline passed")
-        budget = left if left is not None else None
-        if cap is not None:
-            budget = cap if budget is None else min(budget, cap)
         out = router.stream_json(messages, _candidate, task_id=task_id, label="locate",
-                                 deadline_s=budget, max_tokens=900, reasoning_effort="low")
+                                 deadline_s=deadline_s, max_tokens=900, reasoning_effort="low")
         return out if out is not None else {"not_found": True}
 
     try:
-        # the first look gets 60% of the budget so the half-size retry still has time to run
-        out = ask(png, cap=(deadline_s * 0.6 if deadline_s is not None else None))
+        out = ask(png)
     except DeadlineMissed:
         half = half_png(png)
         if half is None:

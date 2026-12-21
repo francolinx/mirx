@@ -70,6 +70,8 @@ def test_parse_screen_tolerates_null_and_float_coordinates():
     from mirx.agents.screenshot import parse_screen
     out = parse_screen('{"app": "Settings", "controls": [{"label": "Wi-Fi", "x": null, "y": "12.5"}]}')
     assert out["elements"] == {"#1": "Wi-Fi at (0,12)"}
+    out = parse_screen('{"app": "Settings", "controls": [{"label": "Bad", "x": Infinity, "y": 1e400}]}')
+    assert out["elements"] == {"#1": "Bad at (0,0)"}
 
 
 def test_wait_seconds_are_bounded_numbers():
@@ -105,6 +107,9 @@ def test_live_screen_blanks_when_front_app_unknown_and_forbidden_list_set():
     s2 = LiveScreenSender(lambda: b"", lambda j, label: sent.append(label), lambda: True,
                           front_app=lambda: "", forbidden=[])
     assert s2.step() != "blank"
+    s3 = LiveScreenSender(lambda: b"", lambda j, label: sent.append(label), lambda: True,
+                          front_app=lambda: "  ", forbidden=["1Password"])
+    assert s3.step() == "blank"
 
 
 def test_stamp_pid_requires_the_module_invocation(monkeypatch):
@@ -134,8 +139,13 @@ def test_practice_rename_refuses_overwrite_and_infinity_is_400(tmp_path):
     c = TestClient(create_app())
     r = c.post("/api/files/action", json={"action": "rename", "folder": "Inbox", "name": "report.txt", "new_name": "notes.txt"})
     assert r.status_code == 409
-    r = c.post("/api/files/action", content='{"action":"delete","id":Infinity}', headers={"content-type": "application/json"})
-    assert r.status_code == 400
+    r = c.post("/api/mail/action", content='{"action":"delete","id":Infinity}', headers={"content-type": "application/json"})
+    assert r.status_code == 400 and "id must be a number" in r.text
+    # move also refuses to overwrite
+    c.post("/api/files/action", json={"action": "move", "folder": "Inbox", "to": "Archive", "name": "notes.txt"})
+    c.post("/api/files/action", json={"action": "rename", "folder": "Inbox", "name": "report.txt", "new_name": "notes.txt"})
+    r = c.post("/api/files/action", json={"action": "move", "folder": "Inbox", "to": "Archive", "name": "notes.txt"})
+    assert r.status_code == 409
 
 
 def test_change_gate_raised_threshold_is_honoured(monkeypatch):
@@ -196,5 +206,5 @@ def test_locate_retries_at_half_size_after_a_real_timeout():
 
     out = locate_with_status(R(), png, "Settings", deadline_s=0.2)
     assert out == {"timeout": True}
-    assert R.calls == 2                       # first look (60% budget) then the half-size retry
-    assert R.deadlines[0] <= 0.13 and R.deadlines[1] <= 0.2
+    assert R.calls == 2                       # first look, then the half-size retry
+    assert R.deadlines == [0.2, 0.2]

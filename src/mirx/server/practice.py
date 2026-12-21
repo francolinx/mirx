@@ -226,6 +226,8 @@ def create_app() -> FastAPI:
                     if not isinstance(src, str) or not isinstance(dst, str):
                         raise HTTPException(400, "folder and to must be strings")
                     if old in folders.get(src, {}) and dst in folders:
+                        if dst != src and old in folders[dst]:
+                            raise HTTPException(409, "a file with that name already exists")
                         folders[dst][old] = folders[src].pop(old)
                     else:
                         raise HTTPException(404, "no such file or folder")

@@ -150,7 +150,7 @@ class LiveScreenSender:
             return "idle"
         app = self.front_app()
         # when a forbidden list is set, an unreadable front app is treated as forbidden (fail closed)
-        bad = is_forbidden(app, self.forbidden) if app else ("unknown" if self.forbidden else "")
+        bad = is_forbidden(app, self.forbidden) if (app or "").strip(". ") else ("unknown" if self.forbidden else "")
         if bad:
             if self._state != "blank":
                 self.post(blank_jpeg(), BLANK_LABEL)
