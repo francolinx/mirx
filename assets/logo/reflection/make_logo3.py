@@ -246,8 +246,9 @@ def wall_square():
     q = math.pi * (r - mid) / 2
     flat = (w - rim) / 2 - (r - mid)
     lights = [(d, n, n - flat - q - 150, q + 150 + 90, rim * 0.42, 0.34, True), (d, n, n - flat - q * 0.92, q * 0.84, rim * 0.42, 0.95, True)]
+    kk = (w / 2 - r) + (r - rim) / math.sqrt(2)
     return dict(extras=[], out=rrect_d(x, x, w, w, r), inn=rrect_d(x + rim, x + rim, w - 2 * rim, w - 2 * rim, r - rim),
-                lights=lights, glass=(512, 512, w / 2 - rim, w / 2 - rim))
+                lights=lights, glass=(512, 512, w / 2 - rim, w / 2 - rim), diag=[(sx * kk, sy * kk) for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1))])
 
 
 def table_mirror():
@@ -256,6 +257,98 @@ def table_mirror():
     base = f"M{cx - 196},968 A196,84 0 0 1 {cx + 196},968 Z"
     return dict(extras=[stem, base], join=14, out=ellipse_d(cx, cy, R, R), inn=ellipse_d(cx, cy, R - rim, R - rim),
                 lights=ellipse_lights(cx, cy, R - rim / 2, R - rim / 2, rim * 0.42), glass=(cx, cy, R - rim, R - rim))
+
+
+def hand_square():
+    cx, w, r, rim, y = 512, 636, 176, 58, 40
+    x, mid = cx - w / 2, rim / 2
+    d = rrect_d(x + mid, y + mid, w - rim, w - rim, r - mid)
+    n = rrect_len(w - rim, w - rim, r - mid)
+    q = math.pi * (r - mid) / 2
+    flat = (w - rim) / 2 - (r - mid)
+    lights = [(d, n, n - flat - q - 110, q + 110 + 70, rim * 0.42, 0.34, True), (d, n, n - flat - q * 0.92, q * 0.84, rim * 0.42, 0.95, True)]
+    kk = (w / 2 - r) + (r - rim) / math.sqrt(2)
+    return dict(extras=[paddle_d(cx, y + w + 18, 1002), rrect_d(cx - 100, y + w - 16, 200, 54, 27)], shine=[(cx - 16, y + w + 82, cx - 34, 930)],
+                out=rrect_d(x, y, w, w, r), inn=rrect_d(x + rim, y + rim, w - 2 * rim, w - 2 * rim, r - rim), lights=lights,
+                glass=(cx, y + w / 2, w / 2 - rim, w / 2 - rim), diag=[(sx * kk, sy * kk) for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1))])
+
+
+def rpoly_d(pts, rc):
+    """A convex polygon with rounded corners; the points run clockwise on screen."""
+    n, cuts = len(pts), []
+    for i in range(n):
+        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % n]
+        v1, v2 = (p0[0] - p1[0], p0[1] - p1[1]), (p2[0] - p1[0], p2[1] - p1[1])
+        l1, l2 = math.hypot(*v1), math.hypot(*v2)
+        cut = rc / math.tan(math.acos((v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2)) / 2)
+        cuts.append(((p1[0] + v1[0] * cut / l1, p1[1] + v1[1] * cut / l1), (p1[0] + v2[0] * cut / l2, p1[1] + v2[1] * cut / l2)))
+    d = f"M{cuts[0][1][0]:.1f},{cuts[0][1][1]:.1f}"
+    for i in range(1, n + 1):
+        a, b = cuts[i % n]
+        d += f" L{a[0]:.1f},{a[1]:.1f} A{rc:.1f},{rc:.1f} 0 0 1 {b[0]:.1f},{b[1]:.1f}"
+    return d + " Z"
+
+
+def wall_octagon():
+    c, ao, rim = 512, 450, 72
+
+    def octa(a):
+        rv = a / math.cos(math.radians(22.5))
+        return [(c + rv * math.cos(math.radians(22.5 + 45 * i)), c + rv * math.sin(math.radians(22.5 + 45 * i))) for i in range(8)]
+
+    am = ao - rim / 2
+    side = 2 * am * math.tan(math.radians(22.5))
+
+    def seg(ang, frac, op, ww):
+        ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        px, py, h = c + am * ca, c + am * sa, side * frac / 2
+        return (f'<line x1="{px + sa * h:.1f}" y1="{py - ca * h:.1f}" x2="{px - sa * h:.1f}" y2="{py + ca * h:.1f}" stroke="#ffffff" '
+                f'stroke-opacity="{op}" stroke-width="{ww:.1f}" stroke-linecap="round"/>')
+
+    w = rim * 0.42
+    return dict(extras=[], out=rpoly_d(octa(ao), 66), inn=rpoly_d(octa(ao - rim), 30),
+                lights=[seg(180, 0.60, 0.34, w), seg(225, 0.66, 0.95, w), seg(45, 0.46, 0.5, w * 0.86)], glass=(c, c, ao - rim, ao - rim))
+
+
+def wall_pebble():
+    """A frame that is not quite round: one smooth, uneven outline."""
+    c, rim = 512, 72
+
+    def r(t):
+        return 428 * (1 + 0.066 * math.cos(t - 0.9) + 0.052 * math.cos(2 * t + 0.6) + 0.028 * math.cos(3 * t - 1.2))
+
+    def loop(inset):
+        pts = [(c + (r(t) - inset) * math.cos(t), c + (r(t) - inset) * math.sin(t)) for t in (2 * math.pi * i / 180 for i in range(180))]
+        return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
+
+    def arc(t0, t1, op, ww):
+        pts = [(c + (r(t) - rim / 2) * math.cos(t), c + (r(t) - rim / 2) * math.sin(t))
+               for t in (math.radians(t0 + (t1 - t0) * i / 30) for i in range(31))]
+        return ('<path d="M' + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + f'" fill="none" stroke="#ffffff" stroke-opacity="{op}" '
+                f'stroke-width="{ww:.1f}" stroke-linecap="round" stroke-linejoin="round"/>')
+
+    gx, gy = c + 428 * 0.066 * math.cos(0.9), c + 428 * 0.066 * math.sin(0.9)
+    diag = []
+    for deg in (225, 315, 135, 45):
+        t = math.radians(deg)
+        diag.append((c + (r(t) - rim) * math.cos(t) - gx, c + (r(t) - rim) * math.sin(t) - gy))
+    w = rim * 0.42
+    return dict(extras=[], out=loop(0), inn=loop(rim), lights=[arc(186, 248, 0.34, w), arc(212, 250, 0.95, w), arc(30, 58, 0.5, w * 0.86)],
+                glass=(gx, gy, 336, 336), diag=diag)
+
+
+def silver(m, face_name="talleyes"):
+    """The cut he chose: silver frame, the face of cut 16, four small notches off the frame."""
+    g = min(m["glass"][2], m["glass"][3])
+    return svg(draw(m, face_name, rim="url(#silver)", arms=(0.80, round(40 * g / 272))))
+
+
+SILVER = [  # number, label, builder
+    (1, "Round hand mirror", hand_round), (2, "Oval hand mirror", hand_oval), (3, "Dressed hand mirror", hand_crest),
+    (4, "Square hand mirror", hand_square), (5, "Table mirror", table_mirror), (6, "Round, no handle", wall_round),
+    (7, "Oval, no handle", wall_oval), (8, "Rounded square, no handle", wall_square), (9, "Octagon, no handle", wall_octagon),
+    (10, "Pebble, no handle", wall_pebble),
+]
 
 
 def draw(m, face_name, rim="url(#rim)", glass="url(#glass)", flat=False, ink=INK, scale=1.16, dy=-0.04, arms=False):
@@ -284,15 +377,19 @@ def draw(m, face_name, rim="url(#rim)", glass="url(#glass)", flat=False, ink=INK
     if arms:                                                    # the X: four arms come off the frame, the centre stays open
         inner, aw = (0.76, 52) if arms is True else arms
         k = 1 / math.sqrt(2)
-        ends = [(gx + sx * hw * 1.05 * k, gy + sy * hh * 1.05 * k, gx + sx * hw * inner * k, gy + sy * hh * inner * k)
-                for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1))]
+        diag = m.get("diag") or [(sx * hw * k, sy * hh * k) for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1))]
+        ends = [(gx + 1.05 * ax, gy + 1.05 * ay, gx + inner * ax, gy + inner * ay) for ax, ay in diag]
         for x1, y1, x2, y2 in ends:
             p.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#0f172a" stroke-opacity="0.22" stroke-width="{aw + 14}" stroke-linecap="round"/>')
         for x1, y1, x2, y2 in ends:
             p.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{rim}" stroke-width="{aw}" stroke-linecap="round"/>')
     p.append(f'<path d="{m["out"]} {m["inn"]}" fill="{rim}" fill-rule="evenodd"/>')
     if not flat:
-        for d, n, a, b, w, o, *px in m["lights"]:
+        for light in m["lights"]:
+            if isinstance(light, str):
+                p.append(light)
+                continue
+            d, n, a, b, w, o, *px = light
             start, ln = (a, b) if px else (a * n, b * n)
             p.append(f'<path d="{d}" fill="none" stroke="#ffffff" stroke-opacity="{o}" stroke-width="{w:.1f}" stroke-linecap="round" '
                      f'stroke-dasharray="{ln:.1f} {n:.1f}" stroke-dashoffset="{-start:.1f}"/>')
