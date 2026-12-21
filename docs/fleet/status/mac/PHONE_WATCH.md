@@ -327,3 +327,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 22:33 ACK M-66: addressed to the second terminal (mac-b) only; first terminal keeps playing. Set of 3: 29a67d718e 4.9 s 203; 797a953b27 18.3 s 824; c4ca973624 11.8 s 554 (median 11.8 s, score 554); 2 interrupted by the person.
 - 22:38 partial set: 930893d212 26.6 s 1560; 19f835bea3 10.5 s 485; 3rd run blocked: TextEdit frontmost (iPhone Mirroring not front). HUD TOP RUN target 24,939. fps 21.7-23.1 (load 5).
 - 22:38 set of 3: 930893d212 26.6 s 1560; 19f835bea3 10.5 s 485; 9a4bc96c86 28.2 s 1449 (median 26.6 s, score 1449).
+- 22:42 set of 3: 49ae2a572e 22.4 s 1162; 250615e01d 8.8 s 371; 006ac17eb3 5.2 s 187 (median 8.8 s, score 371).
