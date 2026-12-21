@@ -691,8 +691,11 @@ def main() -> int:
         print("VOICE " + json.dumps(guard.report(), default=str), flush=True)
     if ov is not None:
         ok = summary["pages_ok"] == len(rows)
-        ov.state("Done" if ok else "Stopped", f"{summary['pages_ok']} of {len(rows)} pages in {total:.0f} s",
-                 "done" if ok else "error")
+        said = f"{summary['pages_ok']} of {len(rows)} pages in {total:.0f} s"
+        if not ok and guard is not None and guard.stop_words:
+            said = f"Stopped by voice. Heard: {guard.stop_words}"
+        ov.hide()                                      # the last step's note: gone, so these words show
+        ov.state("Done" if ok else "Stopped", said, "done" if ok else "error")
         time.sleep(3.0)
         ov.close()
     if summary["pages_ok"] == len(rows):

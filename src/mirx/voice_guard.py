@@ -105,6 +105,11 @@ class VoiceGuard:
     def listening(self) -> bool:
         return not self.why_off and not self._quit.is_set() and not bool(getattr(self.ov, "muted", False))
 
+    @property
+    def stop_words(self) -> str:
+        """The words that stopped the work, as they were heard; empty when no spoken stop came."""
+        return next((str(h.get("text") or "") for h in reversed(self.heard) if h.get("stop")), "")
+
     def report(self) -> dict:
         return {"on": not self.why_off, "why_off": self.why_off, "heard": self.heard[-12:],
                 "mic_open": bool(self.listener is not None and self.listener.mic_open)}

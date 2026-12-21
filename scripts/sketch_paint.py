@@ -127,11 +127,15 @@ def main() -> int:
             res["run"] = n
             rows.append(res)
             print("RESULT " + json.dumps(res, default=str), flush=True)
-            ov.state("Done" if res.get("ok") else "Stopped", res.get("summary", ""), "done" if res.get("ok") else "error")
+            summary = res.get("summary", "")
+            if not res.get("ok") and guard is not None and guard.stop_words:
+                summary = f"Stopped by voice. Heard: {guard.stop_words}"
+            ov.state("Done" if res.get("ok") else "Stopped", summary, "done" if res.get("ok") else "error")
             c = res.get("canvas_on_screen")                      # beside the picture, never on it
-            ov.note(res.get("summary", ""), (c[0] + c[2] + 16, c[1] + c[3] - 60) if c else None,
+            ov.note(summary, (c[0] + c[2] + 16, c[1] + c[3] - 60) if c else None,
                     ms=int(max(2.0, args.keep) * 1000))
-            ov.stop.wait(max(0.0, args.keep))          # the picture stays; stop (button or word) ends the wait
+            if ov.stop.wait(max(0.0, args.keep)):      # the picture stays; stop (button or word) ends the wait
+                time.sleep(1.5)                        # long enough to read why it stopped
         finally:
             if takeover is not None:
                 takeover.stop()
