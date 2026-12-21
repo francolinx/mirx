@@ -104,7 +104,9 @@ DESKTOP_APPS = {
                      '`App:` names its program. Work only inside this window, with the elements listed: click buttons, links, '
                      'tabs, list items and menu items with click #N, and enter text with type #N "text". Do not open another '
                      'app and do not close the window. One or two commands are usually the whole task: do what was asked and '
-                     'finish with done. If the thing asked for is not among the listed elements, finish with '
+                     'finish with done. After a click that opens a menu, a list or a pane, the next observation lists its '
+                     'items: click the item that was asked for, then finish with done; do not click the same control twice. '
+                     'If the thing asked for is not among the listed elements, finish with '
                      'done "cannot: <what is missing>"; do not click something else instead. Sending, deleting and paying '
                      'are refused.'),
     "mac": ('- Desktop apps (macOS): the allowed apps are TextEdit and Calculator; open them with open "TextEdit" / "Calculator". '

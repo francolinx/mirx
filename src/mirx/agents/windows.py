@@ -735,6 +735,9 @@ class WindowsAgent:
                             continue
                     except Exception:  # noqa: BLE001 - not known: a plain field
                         pass
+                if foreign and _window_chrome(c, ct):
+                    continue                     # the title bar is not part of a task (seen live: the planner
+                                                 # opened the system menu, and the next click only closed it)
                 if is_dialog:
                     # Dialogs: only the real fields and decision buttons matter (the file picker
                     # also exposes dozens of list properties and toolbar buttons).
@@ -794,6 +797,8 @@ class WindowsAgent:
         if v in ("path", "fill", "size"):
             raise RuntimeError(f"refused: {v!r} works only while drawing in a Paint window")
         if v == "open":
+            if self.adopted and self._active in self.adopted:
+                raise RuntimeError("refused: this task works in the window in front only; it opens no app")
             self.launch(cmd.target or "")
             return
         if v == "wait":
@@ -970,6 +975,28 @@ class WindowsAgent:
         self.owned.clear()
         self.adopted.clear()
         self._refs.clear()
+
+
+_CHROME_NAMES = re.compile(r"^(?:minimi[sz]e|maximi[sz]e|restore|close)(?:\s.*)?$", re.I)
+
+
+def _window_chrome(c, ct: str) -> bool:
+    """The window's own frame: its system menu and the minimize / maximize / close buttons of the title bar."""
+    try:
+        name = (c.window_text() or "").strip()
+        if ct == "MenuItem" and name.lower() == "system":
+            return True
+        if ct == "Button" and _CHROME_NAMES.match(name):
+            aid = ""
+            try:
+                aid = c.automation_id() or ""
+            except Exception:  # noqa: BLE001
+                pass
+            return aid in ("Minimize", "Maximize", "Close", "Restore") or name.lower().split()[0] in ("minimize", "maximize", "restore") \
+                or bool(re.match(r"(?i)^close\s+\S", name)) and aid in ("", "Close")
+    except Exception:  # noqa: BLE001 - cannot tell: keep it
+        return False
+    return False
 
 
 def chord_allowed(keys: str) -> bool:

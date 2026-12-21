@@ -488,8 +488,8 @@ class VoiceBar:
                         try:
                             out = run_task(want["text"], agent,
                                            make_planner(self.router, task_id=tid, desktop="windows-real"),
-                                           Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=10,
-                                           max_rounds=5, timing=timing, t_submit=t_end, takeover=self.takeover,
+                                           Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=8,
+                                           max_rounds=4, timing=timing, t_submit=t_end, takeover=self.takeover,
                                            on_step=on_step)
                         finally:
                             agent.release_adopted()
@@ -499,7 +499,9 @@ class VoiceBar:
                                    did="; ".join(str(c) for c in (out.get("executed") or []))[:200],
                                    first_action_s=round(first - t_end, 2) if first and t_end else None)
                         said = {"done": "Done.", "paused_by_user": "Paused: you took the mouse or keyboard.",
-                                "blocked": f"Could not do that: {out.get('blocked') or 'blocked'}"}.get(out.get("state"), "Done.")
+                                "blocked": f"I could not finish that in the {name} window"
+                                           + (f": {out.get('blocked')}" if out.get("blocked") else ".")
+                                }.get(out.get("state"), "Done.")
                         if out.get("state") == "paused_by_user" and self.ov.stop.is_set():
                             said = "Stopped."
                         self.ov.note(said[:200], None, 5000)

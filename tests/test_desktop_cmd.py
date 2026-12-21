@@ -264,3 +264,32 @@ def test_the_planner_is_told_what_real_desktop_means():
 def test_a_particular_thing_in_the_window_in_front_is_its_own_answer():
     got = interpret_real(FakeRouter(['{"action":"here","text":"click Downloads"}']), "click on downloads", None, "File Explorer")
     assert got == {"action": "here", "text": "click Downloads"}
+
+
+class _Ctl:
+    def __init__(self, name, aid=""):
+        self.name, self.aid = name, aid
+
+    def window_text(self):
+        return self.name
+
+    def automation_id(self):
+        return self.aid
+
+
+def test_the_title_bar_is_not_part_of_a_task_in_the_persons_window():
+    from mirx.agents.windows import _window_chrome
+    assert _window_chrome(_Ctl("System"), "MenuItem") and _window_chrome(_Ctl("Minimize Calculator", "Minimize"), "Button")
+    assert _window_chrome(_Ctl("Maximize Calculator", "Maximize"), "Button") and _window_chrome(_Ctl("Close Calculator", "Close"), "Button")
+    assert not _window_chrome(_Ctl("Close Navigation", "TogglePaneButton"), "Button")       # a button of the app itself
+    assert not _window_chrome(_Ctl("Seven", "num7Button"), "Button") and not _window_chrome(_Ctl("File"), "MenuItem")
+    assert not _window_chrome(_Ctl("Clear"), "Button") and not _window_chrome(_Ctl("Close tab", "CloseTab"), "Button")
+
+
+def test_a_task_in_the_window_in_front_opens_no_app():
+    from mirx.agents.windows import WindowsAgent
+    from mirx.commands import parse
+    a = WindowsAgent()
+    a.adopt_front(4242, "Brave")
+    with pytest.raises(RuntimeError, match="window in front only"):
+        a.act(parse('open "Calculator"'))
