@@ -4,8 +4,9 @@
     python scripts/check_web.py --look --url https://www.amazon.com            what Mirx sees of the page, and how fast
     python scripts/check_web.py --goal "find AA batteries and add them to the cart" --url https://www.amazon.com
 
-The browser is started with a profile folder of its own under runs/web_check (no accounts, no history, nothing of
-the person's), and only that browser is closed at the end. Nothing is bought: the profile is signed in nowhere, and
+The browser is Chrome started with a profile folder of its own under runs/web_check and with extensions and sync
+off (no accounts, no history, nothing of the person's; their own Chrome keeps running untouched), and only that
+browser is closed at the end. Nothing is bought: the profile is signed in nowhere, and
 a step that pays is refused here (this script answers no to every question). Windows only for now.
 """
 from __future__ import annotations
@@ -21,8 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-BROWSER = {"edge": [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"],
-           "chrome": [r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]}
+# Chrome only. Edge is not used here: started with a new profile folder it copies the person's Chrome data
+# (bookmarks, history, extensions) into that folder by itself, which a check must never cause.
+BROWSER = {"chrome": [r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                      os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")]}
 
 
 def idle_seconds() -> float:
@@ -37,7 +40,7 @@ def idle_seconds() -> float:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--browser", default="edge", choices=sorted(BROWSER))
+    ap.add_argument("--browser", default="chrome", choices=sorted(BROWSER))
     ap.add_argument("--url", default="https://www.amazon.com")
     ap.add_argument("--look", action="store_true", help="only look: print what is seen and the time it took")
     ap.add_argument("--probe", type=float, default=0.0, help="look every half second for this many seconds and print what was found")
@@ -70,9 +73,8 @@ def main() -> int:
     profile = ROOT / "runs" / "web_check" / f"profile-{args.browser}"
     profile.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen([exe, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
-                             "--disable-features=msEdgeWelcomePage,PrivacySandboxSettings4", "--new-window",
-                             "--hide-crash-restore-bubble", "--disable-session-crashed-bubble",
-                             "--start-maximized", args.url])
+                             "--disable-extensions", "--disable-sync", "--disable-features=PrivacySandboxSettings4",
+                             "--new-window", "--hide-crash-restore-bubble", "--start-maximized", args.url])
     out: dict = {"browser": args.browser, "url": args.url, "goal": args.goal}
     try:
         from mirx import desktop_cmd, see_win
@@ -165,7 +167,7 @@ def _cmdline(pid: int) -> str:
 def _close_profile(profile: Path) -> None:
     """Close only the browser processes that were started with this script's own profile folder."""
     ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + str(profile).replace("'", "''")
-          + "*' -and $_.Name -match 'msedge|chrome' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }")
+          + "*' -and $_.Name -match 'chrome' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }")
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=30, creationflags=0x08000000)
 
 

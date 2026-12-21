@@ -157,6 +157,34 @@ def test_it_ends_when_told_to_stop_when_stuck_and_when_the_model_says_nothing_us
     assert res["state"] == "cannot" and res["say"] == "no such site"
 
 
+def test_a_wallet_or_another_extension_page_is_left_alone_and_a_bare_confirm_about_money_asks_first():
+    wallet = page("MetaMask", "chrome-extension://abcdefgh/home.html#/send", ("Button", "Next"), ("Textbox", "Amount"))
+    assert G.gate({"do": "click", "id": 1}, wallet)[0] == "refuse"
+    assert G.gate({"do": "type", "id": 2, "text": "1"}, wallet)[0] == "refuse"
+    assert G.gate({"do": "keys", "keys": "enter"}, wallet)[0] == "refuse"
+    assert G.gate({"do": "keys", "keys": "ctrl+w"}, wallet)[0] == "allow"                     # the way out stays open
+    assert G.gate({"do": "goto", "url": "amazon.com"}, wallet)[0] == "allow"
+    assert G.gate({"do": "click", "id": 1}, page("x", "extension://abc/popup.html", ("Button", "Unlock")))[0] == "refuse"
+    pay = page("Review", "bank.example/transfer", ("Button", "Confirm"), texts=("Payment method: card ending 4417",))
+    assert G.gate({"do": "click", "id": 1}, pay)[::2] == ("confirm", "pay")
+    plain = page("Settings", "app.example/settings", ("Button", "Confirm"), texts=("Dark mode is on",))
+    assert G.gate({"do": "click", "id": 1}, plain)[0] == "allow"
+
+
+def test_it_waits_for_a_page_that_is_still_arriving_before_it_asks_the_model():
+    class Slow(Shop):
+        def __init__(self):
+            super().__init__(); self.at = "home"; self.n = 0
+        def look(self):
+            self.n += 1
+            if self.n <= 3:                                  # the first looks: the page is not there yet
+                return {**page("Shop", "shop.example"), "loading": True, "lines": []}
+            return super().look()
+    shop, model = Slow(), script({"do": "done", "say": "ok"})
+    assert G.run("x", shop, model, **KW)["state"] == "done"
+    assert "Search Shop" in model.seen[0] and "still loading" not in model.seen[0]
+
+
 def test_a_question_to_the_person_and_its_answer():
     shop = Shop(); shop.at = "product"
     model = script({"do": "ask", "question": "One pack or two?"}, {"do": "click", "id": 1}, {"do": "done", "say": "Added one pack."})

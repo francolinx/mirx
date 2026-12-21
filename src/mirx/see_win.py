@@ -33,6 +33,7 @@ ROLES = {T_BUTTON: "Button", T_SPLIT: "Button", T_EDIT: "Textbox", T_LINK: "Link
          T_TREEITEM: "TreeItem", T_DATAITEM: "DataItem", T_SLIDER: "Slider", T_SPINNER: "Spinner"}
 ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that are often only a row around other things
 INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
+ITEM, END = "— item —", "—"                                      # where a row of a list begins, and where the list ends
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
 
 # A field whose label says one of these is the person's own to fill in. It is never offered to the model.
@@ -54,11 +55,14 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
     """Turn what UI Automation returned into what the model is shown.
 
     raw item: {"type": int, "name": str, "value": str, "rect": (l, t, r, b), "offscreen": bool, "enabled": bool,
-               "password": bool, "focus": bool}; `frame` is the window's rectangle; `top` is where the page starts
-    in a browser (everything above it is the browser's own toolbar).
+               "password": bool, "focus": bool}, in the order the window itself lists them (the order a page is
+    built in: a search result's title, price and button come one after the other, a side column comes as one
+    block). That order is kept. `frame` is the part of the window that is on the screen; `top` is where the page
+    starts in a browser (everything above it is the browser's own toolbar).
 
     Returns {"things": [{"id", "role", "name", "value", "rect", "raw", "focus"}], "lines": [str], "private": [str],
-             "address": str}. `lines` is the whole list in reading order, things with their number, text without.
+             "address": str}. `lines` is the whole list: things with their number, text without, and a line
+    "— item —" where a row of a list begins (a search result, a message, a file), so what belongs together shows.
     """
     fl, ft, fr, fb = frame
     ft = max(ft, top) if top is not None else ft
@@ -74,7 +78,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
             continue
         cx, cy = (l + r) / 2, (t + b) / 2
         if not (fl <= cx <= fr and ft <= cy <= fb):
-            continue                                              # outside the window, or in the browser's toolbar
+            continue                                              # off the screen, or in the browser's toolbar
         if kind == T_EDIT and (it.get("password") or PRIVATE_FIELD.search(name or "")):
             private.append(name or "a password field")
             continue
@@ -89,6 +93,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
         elif kind == T_TEXT and name:
             seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
                          "focus": False})
+
     # A row that holds things of its own (a search result with its links and buttons) is not the thing to click:
     # what is inside it is. A row with nothing usable inside (a file in a list, an option in a menu) stays.
     inner = [e for e in seen if e["role"] in INNER]
@@ -106,18 +111,30 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                 return True
         return False
 
-    seen = [e for e in seen if not (e["role"] in ROWS and holds_another(e))]
-    seen.sort(key=lambda e: (e["rect"][1] // 14, e["rect"][0]))
+    def say(line: str) -> None:
+        if len(lines) < max_lines:
+            lines.append(line)
 
     # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
     things, lines, last_names = [], [], []
+    row = None                                                    # the rectangle of the row being listed
     for e in seen:
+        if e["role"] in ROWS and holds_another(e):
+            row = e["rect"]
+            if not lines or lines[-1] != ITEM:
+                say(ITEM)
+            continue
+        if row is not None:
+            cx, cy = (e["rect"][0] + e["rect"][2]) / 2, (e["rect"][1] + e["rect"][3]) / 2
+            if not (row[0] <= cx <= row[2] and row[1] <= cy <= row[3]):
+                row = None                                        # past the end of that row
+                if lines and lines[-1] not in (ITEM, END):
+                    say(END)
         key = e["name"].lower()
         if not e["role"]:
             if any(key and (key in n or n in key) for n in last_names[-6:]) or len(key) < 2:
                 continue
-            if len(lines) < max_lines:
-                lines.append(f'  · {e["name"]}')
+            say(f'  · {e["name"]}')
             last_names.append(key)
             continue
         dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
@@ -126,10 +143,11 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
             continue
         e["id"] = len(things) + 1
         things.append(e)
-        if len(lines) < max_lines:
-            lines.append(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
-                         + (" (has the keyboard)" if e["focus"] else ""))
+        say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
+            + (" (has the keyboard)" if e["focus"] else ""))
         last_names.append(key)
+    while lines and lines[-1] in (ITEM, END):
+        lines.pop()
     return {"things": things, "lines": lines, "private": private, "address": address}
 
 
@@ -149,12 +167,26 @@ def describe(look: dict) -> str:
     if look.get("private"):
         out.append("Fields here that only the person may fill in (not offered to you): "
                    + "; ".join(sorted(set(look["private"]))[:6]))
+    if look.get("loading"):
+        out.append("The page cannot be read yet: it is still loading.")
+        return "\n".join(out)
     where = page_position(look.get("scroll"))
     if where:
         out.append(where)
-    out.append("On the screen now, top to bottom (a number is a thing you can use; a line with · is text):")
-    out += look.get("lines") or ["(nothing readable yet)"]
+    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text; "
+               f'"{ITEM}" starts one row of a list, such as one search result with its price and its buttons):')
+    out += look.get("lines") or ["(nothing readable)"]
     return "\n".join(out)
+
+
+def readable(look: dict) -> bool:
+    """False while a browser page is still arriving (no page yet, or a page with nothing on it that is not a
+    blank page by its address)."""
+    if look.get("loading"):
+        return False
+    if not look.get("browser") or look.get("lines"):
+        return True
+    return bool(re.match(r"(?i)^(about:|chrome://newtab|edge://newtab|$)", str(look.get("address") or "")))
 
 
 def page_position(scroll: dict | None) -> str:
@@ -259,13 +291,11 @@ class Sight:
                     if doc is None and attempt < tries - 1:       # a browser turns its page list on at the first
                         time.sleep(0.4)                           # ask: it is there a moment later
                         continue
-                    raw = self._toolbar(root)
-                    if doc is not None:                           # the page itself; the browser's toolbar is left out
+                    raw = self._toolbar(root)                     # the address; the browser's own buttons and tabs
+                    if doc is not None:                           # are never listed: the page is what is worked in
                         top = doc.CachedBoundingRectangle.top
                         raw = raw + self._all(doc, 4)
                         scroll = self._scroll_info(doc)
-                    else:                                         # no page found: the whole window, toolbar and all
-                        raw = self._all(root, 4)
                 else:
                     raw = self._all(root, 4)
             except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
@@ -276,7 +306,8 @@ class Sight:
             view = (frame[0], max(frame[1], top) if top is not None else frame[1], frame[2], frame[3])
             look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
-                    "page": doc is not None, "scroll": scroll, "scale": self._scale(int(w["hwnd"])), **got}
+                    "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
+                    "scale": self._scale(int(w["hwnd"])), **got}
             if got["things"] or not browser or attempt >= min(2, tries - 1):
                 break
             time.sleep(0.35)                                      # the page is there, its list is still being made
@@ -381,6 +412,11 @@ class Sight:
         except Exception:  # noqa: BLE001
             return []
 
+    def begin(self) -> None:
+        """A new task starts: the first address it goes to opens in a tab of its own."""
+        self.own_tab = False
+        self.last_at = None
+
     # ---- hands ----
     def _still(self, thing: dict) -> tuple | None:
         """The thing's place now, or None when it is gone or is something else (the page changed)."""
@@ -471,6 +507,9 @@ class Sight:
                 return why
             time.sleep(0.9)
             self.own_tab = False
+        blank = re.match(r"(?i)^(about:blank|chrome://newtab/?|edge://newtab/?|)$", str((self.last or {}).get("address") or "x"))
+        if blank and (self.last or {}).get("browser"):
+            self.own_tab = True                                           # an empty tab is in front: it is used
         if not getattr(self, "own_tab", False):
             self.api.press("ctrl+t")
             self.own_tab = True

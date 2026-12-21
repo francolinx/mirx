@@ -9,17 +9,21 @@ def it(kind, name, rect, **kw):
             "enabled": kw.pop("enabled", True), "password": kw.pop("password", False), "focus": kw.pop("focus", False)}
 
 
-def test_reading_order_numbers_and_text_beside_its_thing():
-    raw = [it(S.T_TEXT, "$19.99", (120, 300, 180, 320)), it(S.T_LINK, "Paper towels, 12 rolls", (120, 260, 600, 290)),
-           it(S.T_EDIT, "Search Amazon", (200, 100, 700, 130), value="towels", focus=True), it(S.T_BUTTON, "Go", (705, 100, 740, 130)),
-           it(S.T_TEXT, "Paper towels, 12 rolls", (120, 262, 598, 288)),      # the link's own words: not said twice
-           it(S.T_BUTTON, "Add to cart", (120, 330, 240, 360)), it(S.T_LINK, "Below the screen", (120, 900, 300, 930)),
+def test_the_pages_own_order_is_kept_with_numbers_for_things_and_text_beside_its_thing():
+    raw = [it(S.T_EDIT, "Search Amazon", (200, 100, 700, 130), value="towels", focus=True), it(S.T_BUTTON, "Go", (705, 100, 740, 130)),
+           it(S.T_LINK, "Filter: 12 rolls", (10, 262, 100, 288)),                # a side column comes as its own block,
+           it(S.T_LINK, "Filter: 24 rolls", (10, 300, 100, 326)),                # not mixed into the results beside it
+           it(S.T_LINK, "Paper towels, 12 rolls", (120, 260, 600, 290)),
+           it(S.T_TEXT, "Paper towels, 12 rolls", (120, 262, 598, 288)),         # the link's own words: not said twice
+           it(S.T_TEXT, "$19.99", (120, 300, 180, 320)), it(S.T_BUTTON, "Add to cart", (120, 330, 240, 360)),
+           it(S.T_LINK, "Below the screen", (120, 900, 300, 930)),
            it(S.T_BUTTON, "Hidden", (10, 10, 60, 40), offscreen=True), it(S.T_BUTTON, "", (300, 300, 340, 340)),
            it(S.T_BUTTON, "Greyed out", (400, 400, 500, 430), enabled=False)]
     got = S.arrange(raw, FRAME)
     assert got["lines"] == ['1 Textbox "Search Amazon" = "towels" (has the keyboard)', '2 Button "Go"',
-                            '3 Link "Paper towels, 12 rolls"', '  · $19.99', '4 Button "Add to cart"']
-    assert [t["id"] for t in got["things"]] == [1, 2, 3, 4] and got["things"][2]["raw"] == 1
+                            '3 Link "Filter: 12 rolls"', '4 Link "Filter: 24 rolls"',
+                            '5 Link "Paper towels, 12 rolls"', '  · $19.99', '6 Button "Add to cart"']
+    assert [t["id"] for t in got["things"]] == [1, 2, 3, 4, 5, 6] and got["things"][4]["raw"] == 4
 
 
 def test_a_password_or_payment_field_is_never_offered_and_is_named_as_the_persons():
@@ -46,27 +50,38 @@ def test_the_list_has_a_limit_and_the_fingerprint_follows_the_page():
     raw = [it(S.T_LINK, f"Result {i}", (10, 10 + 20 * i, 300, 26 + 20 * i)) for i in range(39)] \
         + [it(S.T_LINK, f"More {i}", (500, 10 + 20 * i, 800, 26 + 20 * i)) for i in range(39)]
     got = S.arrange(raw, FRAME, max_things=50)
-    assert len(got["things"]) == 50 and got["things"][0]["name"] == "Result 0" and got["things"][1]["name"] == "More 0"
+    assert len(got["things"]) == 50 and got["things"][0]["name"] == "Result 0" and got["things"][49]["name"] == "More 10"
     a = S.fingerprint({"title": "t", "address": "a", "things": got["things"]})
     b = S.fingerprint({"title": "t", "address": "a/2", "things": got["things"]})
     assert a != b and a == S.fingerprint({"title": "t", "address": "a", "things": list(got["things"])})
     assert S.clean("a  b\n c" + "x" * 200, 10) == "a b cxxxx…"
 
 
-def test_a_row_that_only_holds_other_things_is_not_offered_and_a_plain_row_is():
+def test_a_row_that_only_holds_other_things_becomes_a_heading_and_a_plain_row_stays_a_thing():
     raw = [it(S.T_LISTITEM, "Best SellerAA batteries 48 pack$15.99Add to cart", (100, 200, 900, 420)),   # a search result
            it(S.T_LINK, "AA batteries 48 pack", (260, 210, 700, 240)), it(S.T_TEXT, "$15.99", (260, 250, 330, 270)),
            it(S.T_BUTTON, "Add to cart", (260, 380, 380, 410)),
+           it(S.T_LISTITEM, "AAA batteries 20 pack$9.49Add to cart", (100, 430, 900, 490)),                 # the next result
+           it(S.T_LINK, "AAA batteries 20 pack", (260, 435, 700, 455)), it(S.T_TEXT, "$9.49", (260, 458, 330, 472)),
+           it(S.T_BUTTON, "Add to cart", (260, 474, 380, 488)),
+           it(S.T_LINK, "Next page", (400, 495, 500, 499)),
            it(S.T_LISTITEM, "report.docx", (100, 500, 900, 530)),                                           # a file in a list
-           it(S.T_EDIT, "Name", (140, 502, 400, 528), value="report.docx")]
-    raw += [it(S.T_LISTITEM, "Holiday dealsUp to 45% off", (100, 600, 500, 700)),                         # a card that is one link
-            it(S.T_LINK, "Holiday deals Up to 45% off", (100, 600, 500, 700)),
-            it(S.T_LISTITEM, "Option A", (600, 600, 900, 640)), it(S.T_LISTITEM, "Option B", (600, 640, 900, 680))]
+           it(S.T_EDIT, "Name", (140, 502, 400, 528), value="report.docx"),
+           it(S.T_LISTITEM, "Holiday dealsUp to 45% off", (100, 600, 500, 700)),                            # a card that is one link
+           it(S.T_LINK, "Holiday deals Up to 45% off", (100, 600, 500, 700)),
+           it(S.T_LISTITEM, "Option A", (600, 600, 900, 640)), it(S.T_LISTITEM, "Option B", (600, 640, 900, 680))]
     got = S.arrange(raw, FRAME)
-    assert [f'{t["role"]} {t["name"]}' for t in got["things"]] == [
-        "Link AA batteries 48 pack", "Button Add to cart", "ListItem report.docx", "Textbox Name",
-        "Link Holiday deals Up to 45% off", "ListItem Option A", "ListItem Option B"]
-    assert "  · $15.99" in got["lines"]
+    assert got["lines"] == [S.ITEM, '1 Link "AA batteries 48 pack"', "  · $15.99", '2 Button "Add to cart"',
+                            S.ITEM, '3 Link "AAA batteries 20 pack"', "  · $9.49", '4 Button "Add to cart"',
+                            S.END, '5 Link "Next page"', '6 ListItem "report.docx"', '7 Textbox "Name" = "report.docx"',
+                            S.ITEM, '8 Link "Holiday deals Up to 45% off"', S.END, '9 ListItem "Option A"', '10 ListItem "Option B"']
+    text = S.describe({**got, "app": "Chrome", "title": "t", "browser": True, "address": "a"})
+    assert "starts one row of a list" in text and text.count(S.ITEM) == 4
+    assert S.describe({"app": "Chrome", "title": "t", "browser": True, "address": "a", "loading": True, "lines": []}).endswith(
+        "The page cannot be read yet: it is still loading.")
+    assert not S.readable({"browser": True, "loading": True}) and not S.readable({"browser": True, "lines": [], "address": "https://x.example"})
+    assert S.readable({"browser": True, "lines": [], "address": "about:blank"}) and S.readable({"browser": False, "lines": []})
+    assert S.readable({"browser": True, "lines": ["1 Link"], "address": "https://x.example"})
 
 
 def test_where_on_the_page_and_how_far_one_screen_of_scrolling_is():
