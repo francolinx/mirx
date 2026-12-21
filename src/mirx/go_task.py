@@ -321,6 +321,11 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             return fn(*args)
         finally:
             waited[0] += clock() - t_w
+            if hasattr(body, "hands_back"):                  # they clicked the answer, or typed their sign-in:
+                try:                                         # that is not taking the task over
+                    body.hands_back()
+                except Exception:  # noqa: BLE001
+                    pass
 
     from . import see_win
     if hasattr(body, "begin"):
