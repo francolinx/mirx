@@ -6,3 +6,5 @@ then `--no-write` keeps hub-owned docs/RESULTS.md untouched). One line per pass 
 
 | time (EST) | set | passed | tokens/task | median s | served models |
 | --- | --- | --- | --- | --- | --- |
+| 20:06 | tuning | 60/63 | 6530.8 | 4.59 | auto, deepseek-v4p1-flash-1214-ultrafast |
+| 20:08 | heldout | 12/12 | 7797.9 | 5.89 | auto, deepseek-v4p1-flash-1214-ultrafast |
