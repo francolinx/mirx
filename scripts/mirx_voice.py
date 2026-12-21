@@ -764,6 +764,12 @@ def main() -> int:
         print("MIC " + json.dumps({"devices": rows, "using": "Windows default" if chosen is None else chosen}), flush=True)
         return 0 if rows else 1
 
+    if sys.platform == "win32":                    # the main thread keeps COM alive for the threads that read
+        try:                                       # the screen (src/mirx/see_win.py)
+            from mirx import see_win
+            see_win.com_here()
+        except Exception:  # noqa: BLE001 - without it the first look switches COM on itself
+            pass
     bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes,
                    automute=args.automute)
     if args.as_real and args.hear_only:            # a look at the decisions only: hear-only never acts

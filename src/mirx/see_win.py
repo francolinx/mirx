@@ -214,18 +214,37 @@ def notches_for(amount: float, view_height: float, scale: float = 1.0, browser: 
     return max(1, min(40, int(max(0.1, float(amount)) * 0.85 * max(200.0, float(view_height)) / per_notch)))
 
 
+_COM = __import__("threading").local()
+
+
+def com_here() -> bool:
+    """UI Automation is COM, and COM has to be switched on in every thread that uses it. Voice mode runs each
+    request in a thread of its own, so every look begins with this (it costs nothing the second time). Call it
+    once from the program's main thread as well: the thread that lives longest keeps COM alive for the others."""
+    if getattr(_COM, "on", False):
+        return True
+    if sys.platform != "win32":
+        return False
+    try:
+        import comtypes
+        try:
+            comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
+        except OSError:
+            pass                                         # this thread already has COM in another mode: it works
+        _COM.on = True
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 class Sight:
     """Windows: looks at the window in front through UI Automation and acts in it with real input."""
 
     def __init__(self, api=None):
         if sys.platform != "win32":
             raise RuntimeError("see_win.Sight is the Windows part; this system has its own")
-        import comtypes
         from pywinauto.uia_defines import IUIA          # pywinauto sets the process's COM mode (multithreaded)
-        try:
-            comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
-        except OSError:
-            pass
+        com_here()
         from . import desktop_cmd
         self.api = api or desktop_cmd.DeskApi()
         self.uia = IUIA().iuia
@@ -265,6 +284,7 @@ class Sight:
     def look(self, tries: int = 4) -> dict:
         """One look at the window in front. Never raises: a window that cannot be read gives an empty list."""
         t0 = time.perf_counter()
+        com_here()
         w = self.front()
         if w is None:
             self.last = {"app": "Desktop", "title": "", "hwnd": 0, "browser": False, "address": "", "things": [],
@@ -554,7 +574,19 @@ class Sight:
             self.api.press("enter")
         return ""
 
+    def _moved(self) -> str:
+        """'' when the window that was read is still the one in front; otherwise why nothing is sent. Keys and the
+        wheel go to whatever is in front, so this is asked before each of them."""
+        want = int((self.last or {}).get("hwnd") or 0)
+        w = self.front()
+        if want and w is not None and int(w.get("hwnd") or 0) != want:
+            return "another window came to the front, so nothing was sent to it"
+        return ""
+
     def keys(self, chord: str) -> str:
+        why = self._moved()
+        if why:
+            return why
         self.api.press(chord)
         return ""
 
@@ -563,11 +595,17 @@ class Sight:
         look = self.last or {}
         view = look.get("view") or look.get("frame")
         ok = bool(view and view[2] > view[0] and view[3] > view[1])
+        why = self._moved()
+        if why:
+            return why
         n = notches_for(amount, (view[3] - view[1]) if ok else 800, look.get("scale") or 1.0, bool(look.get("browser")))
         self.api.wheel((1 if direction == "up" else -1) * n, view if ok else None)
         return ""
 
     def back(self) -> str:
+        why = self._moved()
+        if why:
+            return why
         self.api.press("alt+left")
         return ""
 
@@ -577,17 +615,28 @@ class Sight:
         res = desktop_cmd.run_steps([{"do": "open", "app": app}], Policy.load(), api=self.api)
         return "" if res.get("ok") else str(res.get("why") or res.get("said") or "it did not open")
 
-    def goto(self, url: str) -> str:
-        """Go to an address in the browser: in a new tab the first time in a task (the page the person had open
-        is left as it was), in that same tab afterwards. Opens the computer's own browser when none is in front."""
+    def _browser_in_front(self) -> bool:
         from .desktop_cmd import exe_base
         w = self.front()
-        if w is None or exe_base(w.get("exe") or "") + ".exe" not in BROWSERS:
+        return w is not None and exe_base(w.get("exe") or "") + ".exe" in BROWSERS
+
+    def goto(self, url: str) -> str:
+        """Go to an address in the browser: in a new tab the first time in a task (the page the person had open
+        is left as it was), in that same tab afterwards. Opens the computer's own browser when none is in front,
+        and types the address only once a browser IS in front: an address typed into another program would be
+        text sent somewhere it was never meant to go."""
+        if not self._browser_in_front():
             why = self.open("Browser")
             if why:
                 return why
-            time.sleep(0.9)
+            t_end = time.time() + 7.0
+            while time.time() < t_end and not self._browser_in_front():
+                time.sleep(0.25)
+            if not self._browser_in_front():
+                return "the browser did not come to the front, so nothing was typed"
+            time.sleep(0.5)
             self.own_tab = False
+            self.last = None
         blank = re.match(r"(?i)^(about:blank|chrome://newtab/?|edge://newtab/?|)$", str((self.last or {}).get("address") or "x"))
         if blank and (self.last or {}).get("browser"):
             self.own_tab = True                                           # an empty tab is in front: it is used
@@ -598,6 +647,8 @@ class Sight:
         else:
             self.api.press("ctrl+l")
             time.sleep(0.25)
+        if not self._browser_in_front():
+            return "the browser is not in front any more, so nothing was typed"
         address = url if "://" in url else "https://" + url
         self.api.type_text(address)
         time.sleep(0.12)
