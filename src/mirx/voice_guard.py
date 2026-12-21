@@ -74,7 +74,9 @@ class VoiceGuard:
         if microphone:
             self.listener = Listener(lambda pcm, t_end: self.feed(pcm, t_end),
                                      is_muted=lambda: bool(getattr(self.ov, "muted", False)),
+                                     on_hearing=lambda speaking: self._ring(True, speaking),
                                      on_error=self._mic_error, end_ms=END_MS, min_ms=MIN_MS)
+            self._ring(True)                 # the microphone button shows that Mirx is listening
             self.listener.early = None       # no early pass: long speech is never transcribed here
             self.listener.seg.end_override = None
             self.listener.start()
@@ -100,6 +102,15 @@ class VoiceGuard:
         self._quit.set()
         if self.listener is not None:
             self.listener.stop()
+            self._ring(False)
+
+    def _ring(self, live: bool, hearing: bool = False) -> None:
+        show = getattr(self.ov, "mic", None)
+        if show is not None:
+            try:
+                show(live, hearing)
+            except Exception:  # noqa: BLE001 - a picture on a button never breaks the work
+                pass
 
     @property
     def listening(self) -> bool:
@@ -133,6 +144,7 @@ class VoiceGuard:
 
     def _mic_error(self, text: str) -> None:
         self.why_off = f"microphone: {text}"[:160]
+        self._ring(False)
         self._muted(True)
 
     def _warm(self) -> None:

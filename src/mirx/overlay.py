@@ -20,6 +20,7 @@ does nothing.
           {"op": "chips", "items": [{"id": "hello", "text": "Say hello"}]}   (buttons under the pill; [] removes them)
           {"op": "show", "on": false}                                        (take the pill off the screen, or put it back)
           {"op": "handover", "ms": 900}                  (leave the screen the moment another Mirx program's pill is on it)
+          {"op": "mic", "live": true, "hot": false}      (a ring on the microphone button: listening; bright: hearing you)
     out:  {"event": "ready", "pid": 1234}   {"event": "hotkeys", "mute": true, "stop": true}
           {"event": "mute", "on": true}   {"event": "stop"}   {"event": "quit"}   {"event": "geometry", ...}
           {"event": "chip", "id": "hello"}                                   (a button under the pill was clicked)
@@ -153,6 +154,10 @@ class Overlay:
     def show(self, on: bool = True) -> None:
         """Take the pill off the screen (another Mirx program is showing its own), or put it back."""
         self._send({"op": "show", "on": bool(on)})
+
+    def mic(self, live: bool, hearing: bool = False) -> None:
+        """A ring round the microphone button: dim green while Mirx listens, bright while it hears speech."""
+        self._send({"op": "mic", "live": bool(live), "hot": bool(hearing)})
 
     def handover(self, seconds: float = 0.9) -> None:
         """Leave the screen the moment another Mirx program's pill is on it, so the two never overlap and
@@ -345,7 +350,8 @@ def serve() -> int:
     st = {"muted": False, "mode": "idle", "drag": None, "w": PWMIN, "cx": sw // 2, "text": "Mirx", "detail": "",
           "wmode": None, "clear_job": None, "hot": {"mute": False, "stop": False},
           "W": PWMIN + 2 * M, "H": PH, "px0": M, "chips": [], "note_text": "", "note_until": 0.0,
-          "sub": "", "sub_n": 0, "phase": 0, "path": [], "shown": True, "handover": None}
+          "sub": "", "sub_n": 0, "phase": 0, "path": [], "shown": True, "handover": None,
+          "mic_live": False, "mic_hot": False}
     root.geometry(f"{PWMIN + 2 * M}x{PH}+{sw // 2 - PWMIN // 2 - M}+{py}")
     try:
         root.attributes("-alpha", float(os.environ.get("MIRX_OVERLAY_ALPHA", "0.85")))   # see-through glass
@@ -431,6 +437,10 @@ def serve() -> int:
         lw = max(1, S(2))
         mx = bx("mic")
         cv.create_oval(mx - br, my - br, mx + br, my + br, fill="#dc2626" if st["muted"] else BTN, outline="", tags=("mic",))
+        if st["mic_live"] and not st["muted"]:           # listening: a dim green ring; hearing speech: a bright one
+            g = S(2)
+            cv.create_oval(mx - br - g, my - br - g, mx + br + g, my + br + g, tags=("mic",),
+                           outline="#4ade80" if st["mic_hot"] else "#15803d", width=max(1, S(2) if st["mic_hot"] else S(1)))
         _round_rect(cv, mx - S(3), my - S(8), mx + S(3), my + S(2), S(3), fill="#ffffff", outline="", tags=("mic",))
         cv.create_arc(mx - S(6), my - S(6), mx + S(6), my + S(5), start=180, extent=180, style="arc",
                       outline="#ffffff", width=lw, tags=("mic",))
@@ -722,6 +732,11 @@ def serve() -> int:
                     st["chips"] = [{"id": str(i.get("id")), "text": str(i.get("text") or "")[:40]}
                                    for i in items if isinstance(i, dict) and i.get("text")][:6]
                     draw()
+                elif op == "mic":
+                    live, hot = bool(m.get("live")), bool(m.get("hot"))
+                    if (live, hot) != (st["mic_live"], st["mic_hot"]):
+                        st["mic_live"], st["mic_hot"] = live, hot
+                        draw()
                 elif op == "handover":
                     now = time.time()
                     st["handover"] = (now, now + max(100, int(m.get("ms") or 900)) / 1000.0)

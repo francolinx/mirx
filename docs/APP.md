@@ -17,7 +17,7 @@ All three run `scripts/mirx_app.py`.
 - **The chip under the pill** says what Mirx is doing right now, and its words change with every step.
 - **The buttons** under the pill start things. A button's program shows its own pill, so the app's pill steps aside the moment that one is on the screen and comes back when the program ends.
 - Clicking the icon a second time does nothing: there is one pill.
-- **Your voice stops it, like your hand on the mouse.** While a drawing runs, the microphone listens for "stop" (also "Mirx, stop", "wait", "hold on", "cancel"). The speech is turned into text on this computer and only compared with those words; nothing is sent anywhere. The microphone button closes the microphone; red means Mirx is not listening. Windows only for now. `scripts/check_voice_stop.py --mic 12` lets you try it without drawing.
+- **Your voice stops it, like your hand on the mouse.** While a drawing runs, the microphone listens for "stop" (also "Mirx, stop", "wait", "hold on", "cancel"). The speech is turned into text on this computer and only compared with those words; nothing is sent anywhere. The microphone button has a thin green ring while Mirx listens and a bright one while it hears you; a click closes the microphone, and red means Mirx is not listening. Windows only for now. `scripts/check_voice_stop.py --mic 12` lets you try it without drawing.
 
 ## Your own buttons
 

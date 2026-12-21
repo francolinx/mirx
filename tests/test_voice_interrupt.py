@@ -125,6 +125,19 @@ def test_a_closed_microphone_hears_nothing(monkeypatch):
         g.close()
 
 
+def test_the_microphone_button_shows_listening_and_hearing(monkeypatch):
+    g, ov, calls = _guard(monkeypatch, [])
+    rings: list[tuple] = []
+    ov.mic = lambda live, hearing=False: rings.append((live, hearing))
+    try:
+        g._ring(True)
+        g._ring(True, True)                                          # speech started
+        g._ring(True, False)                                         # and ended
+    finally:
+        g.close()
+    assert rings == [(True, False), (True, True), (True, False)]
+
+
 def test_where_it_cannot_listen_the_button_shows_red(monkeypatch):
     g, ov, calls = _guard(monkeypatch, [], available=False)
     assert ov.muted is True and g.report()["on"] is False and "faster-whisper" in g.report()["why_off"]

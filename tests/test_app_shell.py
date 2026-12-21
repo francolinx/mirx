@@ -86,7 +86,8 @@ def test_handover_is_one_message_and_a_second_app_finds_the_port_held(monkeypatc
     sent = []
     monkeypatch.setattr(ov, "_send", sent.append)
     ov.handover(0.9)
-    assert sent == [{"op": "handover", "ms": 900}]
+    ov.mic(True, hearing=True)
+    assert sent == [{"op": "handover", "ms": 900}, {"op": "mic", "live": True, "hot": True}]
     first = mirx_app.only_one(47999)
     assert first is not None
     try:
