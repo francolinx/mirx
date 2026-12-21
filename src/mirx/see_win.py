@@ -287,7 +287,7 @@ class Sight:
                     frame = (max(frame[0], work[0]), max(frame[1], work[1]), min(frame[2], work[2]), min(frame[3], work[3]))
                 doc, scroll = None, None
                 if browser:
-                    doc = self._page(root)
+                    doc = self._page(root, int(w["hwnd"]))
                     if doc is None and attempt < tries - 1:       # a browser lists a page's contents only once an
                         self._wake(int(w["hwnd"]))                # assistive program has asked: ask, and look again
                         time.sleep(0.4)
@@ -319,51 +319,64 @@ class Sight:
         self.last = look
         return look
 
-    def _page(self, root):
+    def _page(self, root, hwnd: int = 0):
         """The web page of a browser window: the largest document on the screen. A browser has other documents
-        too (a side panel, a bubble of its own, frames inside the page); the page is the biggest of them."""
-        try:
-            arr = root.FindAllBuildCache(4, self.is_document, self.cache)
-        except Exception:  # noqa: BLE001
-            return None
+        too (a side panel, a bubble of its own, frames inside the page); the page is the biggest of them. Edge
+        lists its page under the window; Chrome lists it only under the page's own window inside it, so that is
+        asked as well."""
         best, area = None, 0
-        for i in range(arr.Length):
-            el = arr.GetElement(i)
+
+        def consider(el) -> None:
+            nonlocal best, area
             try:
                 if el.GetCachedPropertyValue(P_OFFSCREEN):
-                    continue
+                    return
                 rc = el.CachedBoundingRectangle
                 a = max(0, rc.right - rc.left) * max(0, rc.bottom - rc.top)
             except Exception:  # noqa: BLE001
-                continue
+                return
             if a > area:
                 best, area = el, a
+
+        try:
+            arr = root.FindAllBuildCache(4, self.is_document, self.cache)
+            for i in range(arr.Length):
+                consider(arr.GetElement(i))
+        except Exception:  # noqa: BLE001
+            pass
+        if best is None and hwnd:
+            for child in self._page_windows(hwnd)[:4]:
+                try:
+                    el = self.uia.ElementFromHandleBuildCache(child, self.cache)
+                    if int(el.GetCachedPropertyValue(P_TYPE) or 0) == T_DOCUMENT:
+                        consider(el)
+                    arr = el.FindAllBuildCache(4, self.is_document, self.cache)
+                    for i in range(arr.Length):
+                        consider(arr.GetElement(i))
+                except Exception:  # noqa: BLE001
+                    continue
         return best
 
-    def _user32(self):
-        if getattr(self, "_u32", None) is None:
+    def _page_windows(self, hwnd: int, visible_only: bool = True) -> list[int]:
+        """The windows inside a Chrome-family browser window that hold a web page (one per open page; the one
+        that shows is visible)."""
+        try:
             import ctypes
-            from ctypes import wintypes
-            u = ctypes.WinDLL("user32", use_last_error=True)       # a handle of its own: its argument types are ours
-            u.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
-            u.MonitorFromWindow.restype = ctypes.c_void_p
-            u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-            u.GetMonitorInfoW.restype = wintypes.BOOL
-            try:
-                u.GetDpiForWindow.argtypes = [wintypes.HWND]
-                u.GetDpiForWindow.restype = wintypes.UINT
-            except AttributeError:
-                pass
-            self._enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-            u.EnumChildWindows.argtypes = [wintypes.HWND, self._enum_proc, wintypes.LPARAM]
-            u.EnumChildWindows.restype = wintypes.BOOL
-            u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
-            u.GetClassNameW.restype = ctypes.c_int
-            u.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
-                                              wintypes.UINT, wintypes.UINT, ctypes.c_void_p]
-            u.SendMessageTimeoutW.restype = ctypes.c_ssize_t
-            self._u32 = u
-        return self._u32
+            u = self._user32()
+            found: list[int] = []
+
+            def each(child, _lparam):
+                buf = ctypes.create_unicode_buffer(80)
+                u.GetClassNameW(child, buf, 80)
+                if child and buf.value.startswith("Chrome_RenderWidgetHostHWND") and (
+                        not visible_only or u.IsWindowVisible(child)):
+                    found.append(int(child))
+                return True
+
+            u.EnumChildWindows(hwnd, self._enum_proc(each), 0)
+            return found
+        except Exception:  # noqa: BLE001
+            return []
 
     def _wake(self, hwnd: int) -> bool:
         """Chrome and the browsers built on it list what is on a page only after a program that reads the screen
@@ -380,16 +393,7 @@ class Sight:
         try:
             import ctypes
             u = self._user32()
-            found: list[int] = []
-
-            def each(child, _lparam):
-                buf = ctypes.create_unicode_buffer(80)
-                u.GetClassNameW(child, buf, 80)
-                if buf.value.startswith("Chrome_RenderWidgetHostHWND") and child:
-                    found.append(int(child))
-                return True
-
-            u.EnumChildWindows(hwnd, self._enum_proc(each), 0)
+            found = self._page_windows(hwnd, visible_only=False)
             log.append(f"page windows: {len(found)}")
             for child in found[:6]:
                 res = ctypes.c_size_t(0)

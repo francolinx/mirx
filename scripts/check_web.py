@@ -105,7 +105,7 @@ def main() -> int:
                     woke = True
                     print("wake:", sight._wake(int(mine["hwnd"])), getattr(sight, "wake_log", None), flush=True)
                 look = sight.look(tries=1)
-                docs = []
+                docs, inner = [], []
                 try:
                     root = sight.uia.ElementFromHandleBuildCache(int(mine["hwnd"]), sight.cache)
                     arr = root.FindAllBuildCache(4, sight.is_document, sight.cache)
@@ -115,9 +115,17 @@ def main() -> int:
                         docs.append(f"{rc.right - rc.left}x{rc.bottom - rc.top}{' off' if el.GetCachedPropertyValue(see_win.P_OFFSCREEN) else ''}")
                 except Exception as exc:  # noqa: BLE001
                     docs.append(f"ERROR {type(exc).__name__}: {exc}"[:120])
+                for child in sight._page_windows(int(mine["hwnd"]), visible_only=False):
+                    try:
+                        el = sight.uia.ElementFromHandleBuildCache(child, sight.cache)
+                        n = el.FindAllBuildCache(4, sight.on_screen, sight.cache).Length
+                        d = el.FindAllBuildCache(4, sight.is_document, sight.cache).Length
+                        inner.append(f"type {el.GetCachedPropertyValue(see_win.P_TYPE)} below {n} docs {d}")
+                    except Exception as exc:  # noqa: BLE001
+                        inner.append(f"ERROR {type(exc).__name__}")
                 print(f"t={time.time() - t0:5.1f}s look {look['ms']:4d} ms  page={look.get('page')}  things={len(look['things']):3d} "
-                      f"lines={len(look['lines']):3d} raw={len(look['raw']):4d}  frame={look.get('frame')} view={look.get('view')} "
-                      f"scale={look.get('scale')} scroll={look.get('scroll')}  documents={docs}", flush=True)
+                      f"lines={len(look['lines']):3d} raw={len(look['raw']):4d}  view={look.get('view')} "
+                      f"scroll={look.get('scroll')}  documents under the window={docs}  page windows={inner}", flush=True)
                 time.sleep(0.5)
             print(see_win.describe(look)[:3000])
         elif args.look or not args.goal:
