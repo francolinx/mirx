@@ -216,7 +216,7 @@ def test_text_that_was_typed_is_never_in_a_report(tmp_path, monkeypatch):
     rows = [{"kind": "result", "ts": 10.0, "text": "write my address in the box", "command": "here", "ok": True, "state": "done",
              "did": 'click #2  [Edit: Address]; type #2 "221B Baker Street, London"; click #5  [Button: Save]', "steps": 3}]
     rep = R.build(session(tmp_path, rows))
-    assert rep["requests"][0]["did"] == "click #2  [Edit: Address]; type #2 <26 chars>; click #5  [Button: Save]"
+    assert rep["requests"][0]["did"] == "click #2  [Edit: Address]; type #2 <25 chars>; click #5  [Button: Save]"
     sent = []
     R.send(rep, level="full", url="https://c.example", key="k", post=lambda req, t: sent.append(req.data.decode("utf-8")) or 201)
     assert "Baker" not in sent[0] and "[Button: Save]" in sent[0]
