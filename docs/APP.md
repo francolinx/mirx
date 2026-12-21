@@ -53,7 +53,33 @@ button file, opening Mirx is opening voice control; its X (or "quit") brings the
 | "Minimize the screen", "maximize this window", "bring it back", "show the desktop" | The window in front changes state | a small grammar, no model |
 | "Stop", "wait", "Mirx, stop" | The running task ends at once | no model |
 
-**What it will not do.** Tasks run only in Notepad, Calculator and Paint windows that Mirx opened: it does not click,
+### Real desktop (off until you type a word)
+
+Say **"turn on real mode"**. A box comes up; type `real` and press Enter. Until Mirx closes, or you say "turn off real
+mode", it also works outside its own three apps:
+
+| Say | Steps |
+| --- | --- |
+| "Open Chrome", "open File Explorer", "open Settings" | open any installed app by its name (an app that is open already is brought forward) |
+| "Open my browser and search for fireworks ai" | open the default browser, the address bar, type, Enter |
+| "Type hello from Mirx", "press enter", "new tab", "go back", "scroll down" | text, a key from a short list, or the wheel, in the window in front |
+| "Switch to Notepad", "close this window" | bring a window forward, or ask it to close (the program asks about unsaved work) |
+
+One plain command is matched by a small grammar with no model call. Anything longer goes to Nexus `auto`, which picks
+the steps (`voice_intent.interpret_real`); `src/mirx/desktop_cmd.py` and the policy gate decide what may run:
+
+- a forbidden app (`config/policy.toml`) is not opened, and nothing is typed or pressed while one is in front;
+- text that looks like a password, a key or a card number is not typed; nothing is typed into a password field, a
+  terminal, the Run box or the Start menu's search, where text runs as a command;
+- keys come from an allow-list: no Delete, and no Enter while a mail or chat program is in front, where it sends;
+- your hand on the mouse or keyboard, the stop button or "stop" ends it at once.
+
+The box is the only way in (`src/mirx/real_gate.py`): no setting, file or environment variable answers for the person,
+and `MIRX_REAL_DESKTOP=0` takes the feature away altogether. It does not read the screen, so "click the blue button"
+is answered with what it cannot do. In a browser it cannot tell a search box from a message box: Enter there is
+pressed when you ask for it. `scripts\mirx_voice.py --hear-only --as-real --say "..."` shows what would be done.
+
+**What it will not do.** With real desktop off, tasks run only in Notepad, Calculator and Paint windows that Mirx opened: it does not click,
 type, read or close anything in another window, and a request for that is refused in words on the pill. The window
 commands are the one exception, and a narrow one: they change a window's state through the window manager, as the
 buttons in its title bar would, and touch nothing inside it (`src/mirx/window_cmd.py`; `MIRX_WINDOW_COMMANDS=0` turns
