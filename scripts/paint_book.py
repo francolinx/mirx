@@ -94,7 +94,9 @@ STORY_SYSTEM = (
     "always a snowy night outdoors. Only things that are easy to draw with simple coloured shapes. Do not put "
     "words or letters in the pictures. Keep each line under 70 words, each page on ONE line, and never use the "
     "| sign inside <words> or <picture>.\n"
-    "The story must make sense from page 2 to page {n}: a problem, the hero on the way, the rescue, a happy ending.")
+    "The story must make sense from page 2 to page {n}: a problem, the hero on the way, the rescue, a happy ending. "
+    "No two pages say the same thing: each sentence moves the story one step on, and the last page is the happy "
+    "ending with everyone together.")
 
 PAGE_RULES = (
     "\nThis picture is one page of a picture book, {pw} wide and {ph} high. Three things are different from a "
@@ -236,8 +238,8 @@ def design_cast(router_for, palette: dict, effort: str = "low", names: list[str]
     return out
 
 
-def _clip(x: float, y: float) -> tuple[float, float]:
-    return min(max(x, FRAME[0] + 2), FRAME[2] - 2), min(max(y, FRAME[1] + 2), FRAME[3] - 2)
+def _clip(x: float, y: float, inset: float = 2.0) -> tuple[float, float]:
+    return (min(max(x, FRAME[0] + inset), FRAME[2] - inset), min(max(y, FRAME[1] + inset), FRAME[3] - inset))
 
 
 def use_lines(member: dict, palette: dict, x: float, y: float, h: float, flip: bool = False, tilt: float = 0.0) -> list[str]:
@@ -303,7 +305,11 @@ def expand_page(raw_lines, palette: dict, cast: dict) -> tuple[list[str], list[t
         if isinstance(got, sketch.Shape):
             if count >= MAX_PAGE_SHAPES:
                 break
-            got.pts = [_clip(px, py) for px, py in got.pts]
+            # a blob or a tube is a smooth curve through its points and swings past them: keep those further in
+            inset = 16.0 if got.kind in ("blob", "tube") else 2.0
+            if got.kind == "tube":
+                inset += got.width / 2.0
+            got.pts = [_clip(px, py, inset) for px, py in got.pts]
             if got.kind == "ellipse":                 # an ellipse must not leave the frame either
                 cx, cy = got.pts[0]
                 got.rx = min(got.rx, max(2.0, min(cx - FRAME[0], FRAME[2] - cx)))
