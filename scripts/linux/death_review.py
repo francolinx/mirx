@@ -28,6 +28,9 @@ def main():
     cand = [ROOT / "runs" / "dota" / "replays" / f"{mid}.dump.jsonl",
             ROOT / "runs" / "dota" / "replays" / f"franco_{mid}.dump.jsonl"]
     dump_path = next((c for c in cand if c.exists()), cand[0])
+    if not dump_path.exists():
+        print(f"no replay dump at {dump_path}; parse the replay first (see docs/DOTA_COACH.md, mirxdump)")
+        return 1
     for l in dump_path.open():
         try: rows.append(json.loads(l))
         except Exception: pass
