@@ -1139,12 +1139,17 @@ class Sight:
         self.last_at = None
 
     # ---- hands ----
+    @staticmethod
+    def _name_now(el, role) -> str:
+        """What the thing is called now, in the way it was called when it was read (`_raw`)."""
+        return clean(el.CurrentName) or (words_of_id(el.GetCurrentPropertyValue(P_AID)) if role in ("Textbox", "ComboBox") else "")
+
     def _still(self, thing: dict) -> tuple | None:
         """The thing's place now, or None when it is gone or is something else (the page changed)."""
         look = self.last or {}
         try:
             el = look["raw"][thing["raw"]]["el"]
-            name = clean(el.CurrentName)
+            name = self._name_now(el, thing["role"])
             rc = el.CurrentBoundingRectangle
         except Exception:  # noqa: BLE001
             return None
@@ -1253,7 +1258,7 @@ class Sight:
         com_here()
         try:
             el = (self.last or {})["raw"][thing["raw"]]["el"]
-            name = clean(el.CurrentName)
+            name = self._name_now(el, thing.get("role"))
         except Exception:  # noqa: BLE001
             return "it is not there any more"
         if name != thing["name"]:

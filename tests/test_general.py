@@ -701,3 +701,14 @@ def test_only_documents_that_are_drawn_are_copied():
     assert drawn({"exe": "excel.exe"})
     assert not drawn({"browser": True, "address": "docs.google.com/forms/d/1"}) and not drawn({"browser": True, "address": "mail.google.com"})
     assert not drawn({"exe": "notepad.exe", "address": "docs.google.com/document/d/1"})
+
+
+def test_a_box_called_by_its_id_is_still_there_when_it_is_used():
+    from types import SimpleNamespace
+    from mirx.see_win import P_AID, Sight
+    eyes = object.__new__(Sight)
+    el = SimpleNamespace(CurrentName="", CurrentBoundingRectangle=SimpleNamespace(left=1, top=2, right=60, bottom=20),
+                         GetCurrentPropertyValue=lambda pid: "t-name-box" if pid == P_AID else "")
+    eyes.last = {"raw": [{"el": el}]}
+    assert eyes._still({"raw": 0, "role": "Textbox", "name": "name box"}) == (1, 2, 60, 20)
+    assert eyes._still({"raw": 0, "role": "Button", "name": "name box"}) is None
