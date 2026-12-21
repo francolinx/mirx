@@ -440,7 +440,7 @@ def serve() -> int:
         if st["mic_live"] and not st["muted"]:           # listening: a dim green ring; hearing speech: a bright one
             g = S(2)
             cv.create_oval(mx - br - g, my - br - g, mx + br + g, my + br + g, tags=("mic",),
-                           outline="#4ade80" if st["mic_hot"] else "#15803d", width=max(1, S(2) if st["mic_hot"] else S(1)))
+                           outline="#4ade80" if st["mic_hot"] else "#16a34a", width=max(1, S(2) if st["mic_hot"] else S(1)))
         _round_rect(cv, mx - S(3), my - S(8), mx + S(3), my + S(2), S(3), fill="#ffffff", outline="", tags=("mic",))
         cv.create_arc(mx - S(6), my - S(6), mx + S(6), my + S(5), start=180, extent=180, style="arc",
                       outline="#ffffff", width=lw, tags=("mic",))
