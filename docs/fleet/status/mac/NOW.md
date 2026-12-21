@@ -1,7 +1,6 @@
-Time: 21:12
-Doing: ACK M-62, M-63, M-64, M-65. Module re-fetched (planks, teal floor, ramp_at, RAMP_HEAD, ROW_EARLY 360, is_pale); truth table wrong rows 0. M-65: look-ahead (own_block + early_side) moved BEFORE the "clear" return (every ground frame, runner None allowed), gate own >= ROW_EARLY - RAMP_HEAD; M-62 fix 7: is_pale copied into subway_reader and used in lane_obstacle's row loop; M-63 point 2: thin red strip (height < 0.22 gauge) is not a barrier; M-61 1/5/6 already in. Replay 10/11: e744129583 PASS (RIGHT), fc05511982 PASS (no side at ramps), d342e36367 no side at ramps, 8c00fd3449 LEFT -3973 (planner -3978), 07b67133a1 FAIL as before (left per M-60). M-63 point 5: 1a00f55fd4 last frame - he is ROLLING at contact (tucked, feet up, under the striped bar between the posts), not standing.
-SET: 1cb533332e 7.9 s 354 (3 actions, cleared 3, hit 0); 04c2b21128 36.8 s alive (44.7 s total) 1820 NEW BEST SCORE (18 actions, cleared 17, hit 1, rolls 0/3, 1105 frames); 454bf2cfff 25.5 s 1304 (19 actions, cleared 17, hit 2, rolls 0/5, 734 frames) -> median 25.5 s, median score 1304, fps 24.7-24.9, unfreezes 0, 0 bumps. FOOTAGE rebuilt: runs/subway/best_run.mp4 = 44.7 s (1251 frames, 11.0 MB, h264 426x992 28 fps) from run 04c2b21128 (score 1820, 36.8 s). TOP RUN ~25,000
+Time: 21:17
+Doing: M-65 version, set of 3 for score: ed9f86fed8 11.4 s 512 (6 actions, cleared 4, hit 2, rolls 0/2); 5ef47987f9 11.8 s 504 (5 actions, cleared 4, hit 1); 0dc2c9bef1 30.1 s alive (34.8 s total) 1466 (19 actions, cleared 18, hit 1, rolls 0/3, 853 frames) -> median 11.8 s, median score 504, fps 24.6-24.9, unfreezes 0, 0 bumps. Best score 04c2b21128 1820 (36.8 s); best_run.mp4 44.7 s; TOP RUN ~25,000
 On screen: Subway Surfers (menu)
-Last result: median 25.5 s, median score 1304; NEW BEST SCORE 1820 (04c2b21128, 36.8 s); best_run.mp4 44.7 s
-Stuck: no; next: next set of 3; log per side key ms before end
+Last result: set median 11.8 s / score 504; best 0dc2c9bef1 1466 / 30.1 s
+Stuck: no; next: next set of 3
 Need: nothing
