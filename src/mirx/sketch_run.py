@@ -46,16 +46,21 @@ def change_note(lines: list[str], change: str) -> str:
 def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000, 600), point_delay: float = 0.002,
                   effort: str = "low", plan_text: str | None = None, task_id: str | None = None,
                   frames: bool = False, takeover=None, t_request: float | None = None,
-                  base_lines: list[str] | None = None, change: str | None = None, close_first=None) -> dict:
+                  base_lines: list[str] | None = None, change: str | None = None, close_first=None,
+                  plan_size: tuple[int, int] | None = None, after_draw=None) -> dict:
     """Returns the result row: times, counts, the served model and where the pictures are. The caller
     owns `agent` (and closes its windows) and the overlay. `base_lines` + `change`: redraw the last
-    picture with a change. `close_first`: the last picture's window, closed while the plan is written."""
+    picture with a change. `close_first`: the last picture's window, closed while the plan is written.
+    `plan_size`: the model plans the picture for this smaller area (the top-left part of the canvas),
+    leaving the rest empty (a picture book writes its words there). `after_draw(sketcher, say)`: called
+    when the picture is finished and before the final capture; what it returns is kept as `after`."""
     from PIL import Image
     from .sketch_win import close_paint, open_paint
     extra = change_note(base_lines, change) if (base_lines and change) else ""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     w, h = int(size[0]), int(size[1])
+    pw, ph = (int(plan_size[0]), int(plan_size[1])) if plan_size else (w, h)
     t_req = t_request or time.time()
     result: dict = {"what": what, "canvas": [w, h], "ok": False}
     stop = overlay.stop if overlay is not None else None
@@ -69,7 +74,7 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
 
         def ask():
             try:
-                early["plan"] = sketch.plan_sketch(router, what, known, (w, h), task_id=task_id, effort=effort,
+                early["plan"] = sketch.plan_sketch(router, what, known, (pw, ph), task_id=task_id, effort=effort,
                                                    on_note=lambda n: say_state("Planning", n, "thinking"),
                                                    extra=extra)
             except Exception as exc:  # noqa: BLE001 - raised again on the main thread
@@ -106,9 +111,13 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
             result["plan_s"] = 0.0
         else:
             t_plan = time.time()
-            plan = sketch.plan_sketch(router, what, colours, (w, h), task_id=task_id, effort=effort,
+            plan = sketch.plan_sketch(router, what, colours, (pw, ph), task_id=task_id, effort=effort,
                                       on_note=lambda n: say_state("Planning", n, "thinking"), extra=extra)
             result["plan_s"] = round(time.time() - t_plan, 2)
+            if (pw, ph) != (w, h):                    # planned for a part of the canvas: bind it to the whole canvas
+                planned = plan
+                plan = sketch.parse_plan("\n".join(planned.lines), colours, (w, h), what)
+                plan.refused = planned.refused
         (out / "plan.txt").write_text("\n".join(plan.lines) + "\n", encoding="utf-8")
         result.update(shapes=len(plan.shapes), refused_lines=plan.refused[:6], plan_lines=list(plan.lines))
         led_path = getattr(getattr(router, "ledger", None), "path", None)
@@ -159,6 +168,13 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
         t_draw = time.time()
         stats = sk.draw(plan)
         result["draw_s"] = round(time.time() - t_draw, 2)
+        if after_draw is not None and not stats["stopped"]:
+            t_after = time.time()
+            try:
+                result["after"] = after_draw(sk, say)
+            except sketch.Stopped:
+                stats["stopped"] = True
+            result["after_s"] = round(time.time() - t_after, 2)
         result["first_stroke_s"] = round(first["t"] - t_req, 2) if "t" in first else None
         result["total_s"] = round(time.time() - t_req, 2)
         sk.expected.convert("RGB").save(out / "preview.png")
