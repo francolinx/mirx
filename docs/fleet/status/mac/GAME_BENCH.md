@@ -502,3 +502,6 @@ Subway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).
 | 494 | 20:32 | 9 | 0 | 0.0 | 0 | 0 | 0 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | 7e86da211e |
 | 495 | 20:32 | 59 | 0 | 12.9 | 7 | 7 | 6 | 1 | 0/4 | drag 130pt/10x8ms/hold0ms | 4bdae338ce |
 | 496 | 20:33 | 1407 | 0 | 32.8 | 19 | 21 | 17 | 2 | 0/7 | drag 130pt/10x8ms/hold0ms | 1d312a7697 |
+| 497 | 20:36 | 28 | 0 | 8.3 | 3 | 3 | 2 | 1 | 0/0 | drag 130pt/10x8ms/hold0ms | 24bc72f76c |
+| 498 | 20:37 | 257 | 0 | 7.6 | 2 | 2 | 2 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | 52041340c7 |
+| 499 | 20:37 | 253 | 0 | 7.4 | 1 | 1 | 1 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | 77c193bcb5 |

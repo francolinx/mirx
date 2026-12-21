@@ -296,3 +296,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 20:25 ACK M-60: playing sets of 3; set A: e9fb7018a1 6.6 s 227; 9547afe2ec 15.9 s 683; b0a9421128 8.8 s 342 (median 8.8 s, score 342). Replay 07b67133a1 left as is per M-60.
 - 20:32 set B of 3: ed2a7cc68b 5.4 s 191; 1a47922dc5 16.5 s 750; c8d979999d 27.6 s 1194 (median 16.5 s, score 750).
 - 20:36 set C of 3: f055df8ed2 6.0 s 195; 4bdae338ce 12.9 s 59 (best 590); 1d312a7697 27.2 s 1407 NEW BEST SCORE; best_run.mp4 rebuilt 32.7 s from it.
+- 20:40 set D of 3: 24bc72f76c 8.3 s 28 (best 288); 52041340c7 7.0 s 257; 77c193bcb5 6.2 s 253 (median 7.0 s, score 253).
