@@ -1,6 +1,6 @@
 # Sources to study and splice from
 
-Every project Franco collected, with what to take from it. Checked on 17 December 2026 unless marked. Confirm each licence yourself in the checkout before adapting any code; record what you take in `docs/THIRD_PARTY.md`.
+Every project the authors collected, with what to take from it. Checked on 17 December 2026 unless marked. Confirm each licence yourself in the checkout before adapting any code; record what you take in `docs/THIRD_PARTY.md`.
 
 **Re-checked on 18 December 2026.** The whole list at https://openskydive.ai/ecosystem/ was read that evening: 72 checkouts, licences read from each, nothing executed. Every project has a row in `docs/ECOSYSTEM.md`; the parts Mirx would take, and where each would live, are in `docs/ARCHITECTURE.md`. The tables below were corrected where that reading found them wrong, and the new sources are in "Added on 18 December".
 

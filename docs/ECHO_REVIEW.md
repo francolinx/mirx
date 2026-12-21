@@ -45,7 +45,7 @@ weights are marked research and non-commercial (2,428 training rows carry resear
 buildathon is about Nexus `auto` making every model decision. After the buildathon it fits the DGX Spark as a
 local second opinion for picture screens (the mirrored phone, Dota): Mirx already asks twice before a risky
 click (`picture.py` D2) and already looks again at a crop (D3), so the model would slot in as the second,
-independent answer. Not for Origins or any paid use unless it is retrained without those rows.
+independent answer. Not for the commercial product or any paid use unless it is retrained without those rows.
 
 ## Mirx beside it
 

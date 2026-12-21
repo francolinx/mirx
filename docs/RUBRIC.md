@@ -5,7 +5,7 @@ Score the project against this every fifth hardening cycle and write the result 
 ## What the organisers have said
 
 - Official rules page: "Final criteria and weights are pending." Also: "Token count, spend, and estimated savings earn no judging points."
-- Franco's screenshot of the Indie track: user value 40%, technical execution 30%, presentation and demo 25%, documentation 5%.
+- The Indie track weights shown at the time: user value 40%, technical execution 30%, presentation and demo 25%, documentation 5%.
 - A host said on stream that judges will not read very long generated descriptions. Keep every description short.
 - Required: public repository, a demo video with a human speaker running the project on a real input and showing Nexus use, a Nexus dashboard screenshot, disclosure of prior work and AI assistance.
 
@@ -50,7 +50,7 @@ Use the 40/30/25/5 weights until the organisers publish others.
 - Most entries use Nexus to write their code; few run Nexus inside the product. Running it inside the product, with a ledger, is an advantage.
 - None showed measured results against a baseline. Measured numbers are an advantage.
 - Screen shares failed live three times; the hosts played pre-recorded videos instead.
-- Hosts responded to: a working live demo, a personal reason, the Savings page on screen, naming the served model, concrete speed numbers.
+- Hosts responded to: a working live demo, a personal reason, the cockpit cost/ledger view on screen, naming the served model, concrete speed numbers.
 
 ## Self-score format
 

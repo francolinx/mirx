@@ -2,7 +2,7 @@
 
 Project: **Mirx** (working name; called Fleetdive until 18 December 2026) — https://github.com/francolinx/mirx. The repository was private during the buildathon; if this link does not open for you, it has not been published yet.
 
-## Short version for the form (draft of Sunday 6:14 PM; Franco rewrites it in his own words)
+## Short version for the form
 
 Mirx is a control tower for several computers at once, by phone and by voice. A small agent on each machine (a Windows laptop, a Mac with a mirrored iPhone, Linux on a DGX Spark) reads the screen, plans one step at a time and acts behind a policy gate. Every model decision goes through Fireworks Nexus Auto, and the served model, tokens and cost are logged per step.
 
@@ -57,7 +57,6 @@ Start the fleet with `scripts\demo.ps1` (or `-NoBrowser -Port 8870`), open the c
 
 ## My favorite feature about Fireworks Nexus Auto is…
 
-*(draft for Franco to rewrite in his own words)*
 
 …that it is one model id, `auto`, that just works for everything this product does — planning a click, answering a strict-JSON yes/no, reading a screenshot, picking a team intent from a game state, reviewing a match — and it tells you which model actually served each call. That last part turned into the best feature of the product: because every call comes back with its served model and token counts, the phone can show what each step cost, and the ledger becomes evidence instead of a claim. Swapping `auto` in for a pinned frontier model never made me change a prompt; it just quietly picked fast models for the easy steps and vision when an image arrived.
 
