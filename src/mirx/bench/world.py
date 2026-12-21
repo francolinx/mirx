@@ -284,8 +284,9 @@ class World:
         threading.Thread(target=self.srv.serve_forever, name="mirx-bench-world", daemon=True).start()
 
     def chrome_flags(self) -> tuple[str, ...]:
-        """What Mirx's own Chrome needs to find these sites: their names point at this server, and nowhere else."""
-        return (f"--host-resolver-rules=MAP *.{DOMAIN} 127.0.0.1:{self.port}",)
+        """What Mirx's own Chrome needs to find these sites: their names point at this server. No other name leads
+        anywhere, so a task can never wander onto the real internet (21 Dec: one went looking on the real Marketplace)."""
+        return (f"--host-resolver-rules=MAP *.{DOMAIN} 127.0.0.1:{self.port}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--no-proxy-server")
 
     def new(self, sid: str, seed: int) -> dict:
         with self.lock:

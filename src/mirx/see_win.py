@@ -35,7 +35,8 @@ ROLES = {T_BUTTON: "Button", T_SPLIT: "Button", T_EDIT: "Textbox", T_LINK: "Link
          T_TREEITEM: "TreeItem", T_DATAITEM: "DataItem", T_SLIDER: "Slider", T_SPINNER: "Spinner"}
 ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that are often only a row around other things
 INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
-ITEM, END = "— item —", "—"                                      # where a row of a list begins, and where the list ends
+ITEM, END = "— item —", "—"                                      # where a long row of a list begins, and where the list ends
+ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
 BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
@@ -132,7 +133,30 @@ def date_value(kind: str, text: str) -> str:
     return ""
 
 
-def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: int = 210, top: int | None = None,
+def rows_on_lines(lines: list[str], marks: list[int], limit: int = ROW_LINE) -> list[str]:
+    """A short row of a list or a table on one line, its parts with | between them ("— 7 Link "#1055" | Dana Webb |
+    $235.40"), so what belongs together cannot be mixed up; a long one (a search result with much to say) as a block
+    from "— item —" on. `marks` says which row each line is of; 0 is no row."""
+    out, i, block = [], 0, False
+    while i < len(lines):
+        j = i + 1
+        while marks[i] and j < len(lines) and marks[j] == marks[i]:
+            j += 1
+        parts = [x for x in lines[i:j] if x != ITEM]
+        if not marks[i]:
+            if block:
+                out.append(END)
+            out += parts
+            block = False
+        elif parts:
+            one = " | ".join(re.sub(r"^(\d+) DataItem ", r"\1 ", re.sub(r"^  [·#] ", "", x)) for x in parts)
+            block = len(one) > limit
+            out += [ITEM, *parts] if block else [ROW + one]
+        i = j
+    return out
+
+
+def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: int = 300, top: int | None = None,
             first_id: int = 1) -> dict:
     """Turn what UI Automation returned into what the model is shown.
 
@@ -144,8 +168,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
     starts in a browser (everything above it is the browser's own toolbar).
 
     Returns {"things": [{"id", "role", "name", "value", "rect", "raw", "focus"}], "lines": [str], "private": [str],
-             "address": str}. `lines` is the whole list: things with their number, text without, and a line
-    "— item —" where a row of a list begins (a search result, a message, a file), so what belongs together shows.
+             "address": str}. `lines` is the whole list: things with their number, text without, and each row of a list
+    or a table (a search result, a message, an order) kept together: see `rows_on_lines`.
     """
     fl, ft, fr, fb = frame
     ft = max(ft, top) if top is not None else ft
@@ -216,9 +240,10 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                 return True
         return False
 
-    def say(line: str) -> None:
+    def say(line: str, of: int = 0) -> None:
         if len(lines) < max_lines:
             lines.append(line)
+            marks.append(of)
 
     def own_words(i: int, e: dict) -> str:
         """What a row says that nothing listed inside it says. A row's name is its contents run together; a
@@ -266,7 +291,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
 
     # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
     things, lines, last_names = [], [], []
-    row = None                                                    # the rectangle of the row being listed
+    marks: list[int] = []                                         # for each line, the row it is of (0: none)
+    row, rows = None, 0                                           # the row being listed; how many there were
     if inside:
         say(BOX)
     for at, e in enumerate(seen):
@@ -274,21 +300,22 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
             say(BEHIND)
             row, last_names = None, []
             max_lines, max_things = min(max_lines, len(lines) + 70), min(max_things, len(things) + 50)
+        if row is not None:
+            l, t, r, b = row["rect"]
+            if not (l <= (e["rect"][0] + e["rect"][2]) / 2 <= r and t <= (e["rect"][1] + e["rect"][3]) / 2 <= b):
+                row = None                                        # past the end of that row
         if e["role"] in ROWS and holds_another(e):
-            row = e["rect"]
-            if not lines or lines[-1] != ITEM:
-                say(ITEM)
+            cell = row is not None and e["role"] == row["role"] == "DataItem" and \
+                (e["rect"][3] - e["rect"][1]) * 2 >= row["rect"][3] - row["rect"][1]
+            if not cell:                                          # a cell with a link in it is a part of its row; a table
+                row, rows = e, rows + 1                           # inside a table (an old page's layout) has its own rows
+                say(ITEM, rows)
             own = own_words(at, e)                                # a cell's value that only the cell itself says
             if own and own.lower() not in last_names[-6:]:
-                say(f"  · {own}")
+                say(f"  · {own}", rows)
                 last_names.append(own.lower())
             continue
-        if row is not None:
-            cx, cy = (e["rect"][0] + e["rect"][2]) / 2, (e["rect"][1] + e["rect"][3]) / 2
-            if not (row[0] <= cx <= row[2] and row[1] <= cy <= row[3]):
-                row = None                                        # past the end of that row
-                if lines and lines[-1] not in (ITEM, END):
-                    say(END)
+        of = rows if row is not None else 0
         key = e["name"].lower()
         if not e["role"]:
             if len(key) < 3:                                      # "2" in a quantity column says something, "|" does not
@@ -296,7 +323,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                     continue
             elif any(key and len(n) > 2 and (key in n or n in key) for n in last_names[-6:]):
                 continue
-            say(f'  # {e["name"]}' if e.get("head") else f'  · {e["name"]}')
+            say(f'  # {e["name"]}' if e.get("head") else f'  · {e["name"]}', of)
             last_names.append(key)
             continue
         dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
@@ -307,9 +334,10 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
             + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
-            + (f' (choices: {clean(" | ".join(e["options"]), 200)})' if e.get("options") else ""))
+            + (f' (choices: {clean(" / ".join(e["options"]), 200)})' if e.get("options") else ""), of)
         last_names.append(key)
-    while lines and lines[-1] in (ITEM, END, BEHIND):
+    lines = rows_on_lines(lines, marks)
+    while lines and lines[-1] == BEHIND:
         lines.pop()
     for e in things:
         e.pop("full", None)
@@ -388,10 +416,26 @@ def describe(look: dict) -> str:
         out.append(where)
     if look.get("windows"):
         out.append("Other programs open now: " + ", ".join(look["windows"][:12]))
-    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text, # a heading; "
-               f'"{ITEM}" starts one row of a list, such as one search result with its price and its buttons):')
+    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text, # a heading; a line that "
+               "starts with — is one row of a list or a table, its parts with | between them; a longer row is a block that starts with "
+               f'"{ITEM}"):')
     out += look.get("lines") or ["(nothing readable)"]
     return "\n".join(out)
+
+
+def words_of_page(look: dict) -> list[str]:
+    """The lines of a look without the numbers, and without the kinds that only say "this can be clicked": what stays
+    in mind of a page once another one is shown."""
+    def part(x: str) -> str:
+        m = re.match(r'^(?:\d+ )?(?:([A-Z]\w+) )?"(.*)"(.*)$', x)
+        if not m:
+            return re.sub(r"^[·] ", "", x)
+        return m[2] + m[3] if m[1] in (None, "Link", "DataItem", "ListItem", "Tab", "MenuItem", "TreeItem") else f'{m[1]} "{m[2]}"{m[3]}'
+    out = []
+    for ln in look.get("lines") or []:
+        if ln not in (ITEM, END, BOX, BEHIND, BELOW):
+            out.append(" | ".join(part(x) for x in re.sub(r"^— ", "", ln.strip()).split(" | ")))
+    return out
 
 
 def readable(look: dict) -> bool:
