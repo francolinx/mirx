@@ -124,8 +124,10 @@ def is_yes(words: str, kind: str = "pay") -> bool:
 
 
 def host_of(address: str) -> str:
+    """The site an address is on, or "" for a page that is a file on this computer (a browser shows such a
+    page's address as a path, "C:/Users/..." or "/home/...", and a path has no site)."""
     a = str(address or "").strip()
-    if not a:
+    if not a or re.match(r"(?i)^(file:|[a-z]:[\\/]|/|~)", a):
         return ""
     return (urlparse(a if "://" in a else "https://" + a).hostname or "").lower()
 
