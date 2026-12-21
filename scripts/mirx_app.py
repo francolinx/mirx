@@ -119,14 +119,16 @@ def load_buttons(path: Path | None) -> dict:
 
 
 def why_it_ended(log_file: Path) -> str:
-    """The reason a button's program gave for failing: its last line that starts with ERROR, without the
-    word; else the last line it wrote (the error of a crash). Empty when the log says nothing."""
+    """The reason a button's program gave for failing: its last line that starts with ERROR (or, with none,
+    with FAIL: or refused:), without the word; else the last line it wrote (the error of a crash). Empty when
+    the log says nothing."""
     try:
         lines = [ln.strip() for ln in log_file.read_text(encoding="utf-8", errors="replace")[-6000:].splitlines()]
     except OSError:
         return ""
     lines = [ln for ln in lines if ln and not ln.startswith(("START ", "END exit"))]
     said = [ln[6:].strip() for ln in lines if ln.startswith("ERROR ")]
+    said = said or [ln.split(":", 1)[1].strip() for ln in lines if ln.startswith(("FAIL:", "refused:"))]
     return (said[-1] if said else (lines[-1] if lines else ""))[:200]
 
 

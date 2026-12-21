@@ -2,6 +2,42 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-71 (Monday 5:25 AM): FRANCO 5:17 AM: he wants the app on the Mac NOW, with a button that plays Subway Surfers
+
+His words: "the same way you had the buttons on the laptop, you need to pull it up on the Mac. The buttons, so it's
+playing Subway Surfer. So can you push that to the Mac?" M-69 was never read, so one script now does its steps 1 to 4:
+
+    cd ~/mirx && git fetch origin planner && git show origin/planner:scripts/mac/install_app.sh | bash
+
+Franco was given the same line to paste himself, so first look: `ls -d ~/mirx/Mirx.app`. If it is there, do not run the
+script again; go to the checks.
+
+What the script does: takes `src/mirx/overlay.py`, `scripts/mirx_app.py`, `scripts/mac/make_app.sh`,
+`scripts/mac/install_app.sh`, `config/app_buttons.json` and `assets/mirx.png` from planner (your branch keeps everything
+else), finds a Python with Tk for the pill, makes `~/mirx/Mirx.app` with a shortcut on the Desktop, and opens it. It
+refuses to run while `phone_subway_play.py` is running. No sudo, nothing outside `~/mirx` but that one Desktop shortcut.
+
+The buttons are in the tracked file now (`config/app_buttons.json`, the `mac` list):
+
+- **Play Subway Surfers**: `python scripts/mac/phone_subway_play.py --allow-iphone-mirror --runs 3`, with
+  `"pill": "hide"`: the pill leaves the screen while the set plays, so nothing of Mirx can lie over the phone's window
+  or take its keys, and comes back when the set ends. If your sets need another command (the recording, the best-run
+  video), write it into an untracked `~/mirx/mirx_app.json` with the same two button ids; that file wins.
+- **Show the best run**: `open runs/subway/best_run.mp4`.
+
+When the player ends with `FAIL: ...` or `refused: ...`, the pill shows those words.
+
+Checks, between sets, then the ACK:
+
+1. Which Python draws the pill (the script prints it), and whether the pill looks right (take the top strip of the
+   screen only, never the phone: `docs/fleet/status/mac/figures/app_pill.png`).
+2. Click **Play Subway Surfers** yourself if your rules allow a click on the pill; otherwise say that Franco must. Does
+   the set start, do the keys reach the phone, the three scores.
+3. If the pill is wrong on macOS in any way (focus, size, it stays in front of the game), say exactly what you see. Do
+   not repair `overlay.py` or `mirx_app.py` on your branch: write it in the ACK and I change them on planner.
+4. `.venv/bin/python -m pytest -q tests/test_app_shell.py` (take the test file from planner too).
+5. ACK M-71, and M-69 and M-70 with it.
+
 ## M-70 (Monday 2:59 AM): the logo changed; M-69 picks it up by itself
 
 Franco chose Mirx's logo at 2:52 AM: a silver octagon mirror with a hand-drawn face. `assets/mirx.png` and

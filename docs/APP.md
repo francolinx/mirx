@@ -64,6 +64,7 @@ mode", it also works outside its own three apps:
 | "Open my browser and search for fireworks ai" | open the default browser, the address bar, type, Enter |
 | "Type hello from Mirx", "press enter", "new tab", "go back", "scroll down" | text, a key from a short list, or the wheel, in the window in front |
 | "Switch to Notepad", "close this window" | bring a window forward, or ask it to close (the program asks about unsaved work) |
+| "Click the seven button", "open the navigation menu and choose Scientific" | read the window in front and click or type in it, one step at a time |
 
 One plain command is matched by a small grammar with no model call. Anything longer goes to Nexus `auto`, which picks
 the steps (`voice_intent.interpret_real`); `src/mirx/desktop_cmd.py` and the policy gate decide what may run:
@@ -75,9 +76,23 @@ the steps (`voice_intent.interpret_real`); `src/mirx/desktop_cmd.py` and the pol
 - your hand on the mouse or keyboard, the stop button or "stop" ends it at once.
 
 The box is the only way in (`src/mirx/real_gate.py`): no setting, file or environment variable answers for the person,
-and `MIRX_REAL_DESKTOP=0` takes the feature away altogether. It does not read the screen, so "click the blue button"
-is answered with what it cannot do. In a browser it cannot tell a search box from a message box: Enter there is
-pressed when you ask for it. `scripts\mirx_voice.py --hear-only --as-real --say "..."` shows what would be done.
+and `MIRX_REAL_DESKTOP=0` takes the feature away altogether. `scripts\mirx_voice.py --hear-only --as-real --say "..."`
+shows what would be done.
+
+**Clicking a thing you name.** For a request about something inside the window in front, Mirx reads that window
+through Windows' accessibility list (the names and kinds of its buttons, menus, boxes and text, up to 2,500 of
+them), sends that list with your words to Nexus `auto`, and carries out the step that comes back; then it reads the
+window again, up to eight steps. Password boxes are never put on the list, and neither are the title bar's own
+buttons. A step that was already done is questioned before it is done again: Nexus is asked whether the task is
+complete (`src/mirx/here_task.py`), because a second click can undo the first. In this mode the text of the window
+in front goes to Nexus: that is what you allow when you type the word, and the box says so. The names of the
+controls it clicked are kept in the run's `voice.jsonl` on this computer.
+
+What it cannot do yet: it knows a control by its name, not by how it looks, so "click the blue button" or a thing
+with no name in the list (a picture, a game, a canvas on a web page) is answered with what it cannot do. In a
+browser it cannot tell a search box from a message box: Enter there is pressed when you ask for it. Tested on
+Calculator only (21 December): "click the seven button", "open the navigation menu and choose Scientific", then
+"... choose Standard" each ended done with the right result. Web pages and other programs are not proven.
 
 **What it will not do.** With real desktop off, tasks run only in Notepad, Calculator and Paint windows that Mirx opened: it does not click,
 type, read or close anything in another window, and a request for that is refused in words on the pill. The window

@@ -2,6 +2,65 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-94 (Monday 5:25 AM): FRANCO 5:17 AM: the hackathon is over, bring the best open parts into Mirx. Your part: eyes and a fast hand, on the GPU.
+
+His words: "from looking at all the other builds, just bring that over, copy the repo or splice whatever the good parts
+of the repo that we could change to ours ... I just need this done at speed." He said to use you in
+parallel. Third-party code and weights may now be used (they could not during the buildathon); licenses are
+kept. I read the whole directory he pointed to (https://openskydive.ai/ecosystem/ : `ecosystem.json`, 86 projects, and
+`benchmarks.json`, same-GPU results). The laptop gets new ears (Parakeet v3) from me. You have the only NVIDIA GPU in the
+fleet, so these two are yours. Work in `~/mirx/third_party/` and `~/mirx/models/` only; both stay out of Git
+(`.git/info/exclude`).
+
+**Rules for other people's code.** Read what you are about to run before you run it. No `curl | bash`, no installer
+that asks for sudo, nothing outside `~/mirx`. One clone per project, a commit hash written down, its own venv. A
+server listens on 127.0.0.1 only. No Dota, no Steam, as always. For each thing used, one row in
+`docs/THIRD_PARTY.md` on your branch: name, link, license, commit or file hash, what Mirx uses it for.
+
+### A. Eyes: a model that looks at a screenshot and answers with a click or "not found"
+
+Mirx reads a window through the accessibility list. When the thing the person names is not in that list (a web canvas,
+a game, a picture), it has nothing. The directory's answer, used by Echo and localdive, is a small grounding model as a
+fallback. Candidates, all Apache-2.0, with GGUF files:
+
+| Model | Files | Directory's same-GPU result (19 targets at 720p) |
+| --- | --- | --- |
+| Deixis-0.8B | `eschatialabs/Deixis-0.8B-GGUF`: `Deixis-0.8B-Q8_0.gguf` (812 MB) + `mmproj-Deixis-0.8B-F16.gguf` (205 MB) | 19 of 19, 256 ms, 2 GB |
+| Deixis-4B | `eschatialabs/Deixis-4B-GGUF` | 19 of 19, 380 ms, 9.6 GB |
+| Open-Skydive-Reflex-4B v5.0 | `zachreichert2000/Open-Skydive-Reflex-4B-v5.0-GGUF` | not in that table; author: 57% on ScreenSpot-Pro with its 2-stage zoom, 448 ms |
+
+1. A runner: use what is on the Spark already if it can serve a picture model (`ollama` or a `llama-server` with the
+   multimodal projector); otherwise build llama.cpp with CUDA in `~/mirx/third_party/llama.cpp` (no sudo).
+2. The prompt is on the model card and must be used exactly; the picture goes BEFORE the text (with the text first it
+   misses almost everything):
+   `Localize an element on the GUI image according to the provided target and output a click position.\n * You must
+   output a valid JSON following the format: {...}\n * If the target is not visible on the screen, output
+   {"not_found": true} instead.\n Your target is:\n<the thing>` (copy the full schema text from
+   https://huggingface.co/eschatialabs/Deixis-0.8B-GGUF ). Temperature 0, at most 128 new tokens.
+3. A test of our own, not theirs: `scripts/linux/aim_bench.py`. Make 30 screenshots with known boxes: render small
+   HTML pages (a settings form, a toolbar of icons with labels, a table with a "Delete" link in one row, a dark page, a
+   page at 1920x1080 and one at 1280x720) in the headless browser you already have, 3 named targets per page, plus 10
+   questions for things that are NOT on the page. For each model: hits (the click lands inside the box), median error
+   in px, "not found" said when it should and when it should not, p50 and p95 time per answer. Write
+   `docs/fleet/status/spark/AIM_BENCH.md` with one table and the three worst misses as small pictures.
+4. Serve the winner: `scripts/linux/aim_server.sh` (start, stop, status; 127.0.0.1:8459) and a tiny client
+   `src/mirx/aim_client.py`: `aim(png_bytes, target) -> {"x","y"} | {"not_found": True} | {"error": ...}` with a 5 s
+   deadline. Tests with a fake server. I write the part that decides WHEN Mirx may use it and puts the click behind the
+   policy gate; do not wire it into the agent yourself.
+
+### B. A fast hand for Dota (after A reports)
+
+Franco wants the agent playing his hero with visibly fast clicks. The two open motors in the directory: **Dexter-1 0.8B**
+(`SteelmanLabs/Dexter-1-0.8B`, Apache-2.0: 30 mouse moves a second, 39.6 ms a step on their GPU, needs a planner) and
+**Lumine-2 9B** (`LumineResearch/Lumine2`, Apache-2.0: a game-playing motor, 720p at 5 Hz in, 30 Hz mouse and keys
+out). Download the weights into the model library, read their runners, and measure on the Spark with NO game running:
+steps per second and VRAM for each, on the directory's own 19 targets
+(https://openskydive.ai/assets/bench/suite_720p/manifest.json ). Then write, in `docs/fleet/status/spark/MOTOR.md`,
+what it would take to put one between Mirx's planner and the Dota window, and what you would not trust it with.
+Do not start Dota for this.
+
+ACK S-94 when you start, with which runner you found. Report A.3's table as soon as it exists; I check every 5 minutes.
+
 ## S-93 (Monday 2:59 AM): FRANCO 2:52 AM: Mirx has its logo. Put it on the Spark's icon and pill.
 
 He chose it tonight: a silver octagon mirror with a face drawn by hand in it. It is on the laptop's icon and pill

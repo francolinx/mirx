@@ -487,48 +487,32 @@ class VoiceBar:
                                 self.ov.state("Working", str(step["command"])[:70], "working")
 
                         from mirx.decide import work_done
+                        from mirx.here_task import Complete, RepeatWatch, says_many
                         self.ov.state("Reading", where, "thinking")
-                        # The planner sees the window again after every click, and a small model sometimes does
-                        # the same click twice instead of saying done (seen live: the navigation pane opened and
-                        # the right item chosen, twice over). The same command a second time is not carried out:
-                        # the task stops there and Nexus is asked whether what was done is the whole task.
-                        did: list[str] = []
-                        last: dict = {"els": {}, "again": False}
-                        many = bool(re.search(r"\b(?:twice|again|times|each|every|all)\b", want["text"].lower()))
-                        see, do = agent.observe, agent.act
-
-                        def observe():
-                            obs = see()
-                            last["els"] = dict(obs.get("elements") or {})
-                            return obs
-
-                        def act(cmd):
-                            label = str(last["els"].get(cmd.target or "", ""))[:60]
-                            line = f"{cmd.raw}  [{label}]" if label else cmd.raw
-                            if not many and cmd.verb in ("click", "type") and line in did:
-                                last["again"] = True
-                                self.takeover.brake()
-                                return
-                            do(cmd)
-                            if cmd.verb not in ("wait", "done"):
-                                did.append(line)
-
-                        agent.observe, agent.act = observe, act
+                        # A step that was already done is questioned before it is done again: Nexus is asked
+                        # whether the task is complete. Yes ends the task as done; no carries the step out.
+                        watch = RepeatWatch(agent, lambda done: work_done(self.router, want["text"], done, task_id=tid),
+                                            many=says_many(want["text"]))
                         try:
-                            out = run_task(want["text"], agent,
-                                           make_planner(self.router, task_id=tid, desktop="windows-real"),
-                                           Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=8,
-                                           max_rounds=4, timing=timing, t_submit=t_end, takeover=self.takeover,
-                                           on_step=on_step)
+                            with watch:
+                                out = run_task(want["text"], agent,
+                                               make_planner(self.router, task_id=tid, desktop="windows-real"),
+                                               Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=8,
+                                               max_rounds=4, timing=timing, t_submit=t_end, takeover=self.takeover,
+                                               on_step=on_step)
+                        except Complete:
+                            out = {"success": True, "state": "done", "blocked": None}
+                            self.led.record(kind="gate", task_id=tid, command="done", gate="allow",
+                                            note="a step came up again; decider: task already complete")
                         finally:
-                            agent.__dict__.pop("observe", None)
-                            agent.__dict__.pop("act", None)
                             agent.release_adopted()
+                        did = watch.did
                         ok, state = bool(out.get("success")), out.get("state")
-                        if not ok and did and not self.ov.stop.is_set() and (last["again"] or state == "blocked"):
+                        if not ok and did and state == "blocked" and not self.ov.stop.is_set():
+                            # the rounds ran out: the work may be whole all the same
                             ok = work_done(self.router, want["text"], did, task_id=tid)
                             state = "done" if ok else "blocked"
-                            self.log(kind="here_judged", task=tid, done=ok, did=did)
+                        self.log(kind="here", task=tid, state=state, asked_done=watch.asks, did=did)
                         first = timing.get("t_first_action")
                         row.update(ok=ok, state=state, blocked=None if ok else out.get("blocked"),
                                    steps=len(did), app=name, did="; ".join(did)[:240],

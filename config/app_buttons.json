@@ -8,6 +8,10 @@
       {"id": "voice", "text": "Voice control", "run": ["python", "scripts/mirx_voice.py", "--listen"]}
     ],
     "linux": [],
-    "mac": []
+    "mac": [
+      {"id": "subway", "text": "Play Subway Surfers", "pill": "hide",
+       "run": ["python", "scripts/mac/phone_subway_play.py", "--allow-iphone-mirror", "--runs", "3"]},
+      {"id": "best", "text": "Show the best run", "pill": "mine", "run": ["open", "runs/subway/best_run.mp4"]}
+    ]
   }
 }

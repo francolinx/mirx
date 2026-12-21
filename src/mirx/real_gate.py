@@ -1,7 +1,7 @@
 """Real-desktop mode is turned on by the person at this computer, by typing a word.
 
-Voice mode may open apps, type and press keys on the real desktop (src/mirx/desktop_cmd.py) only after
-`ask_typed()` returned True in this session: a small box comes up, and the person types the word and
+Voice mode may open apps, type, press keys (src/mirx/desktop_cmd.py) and read and click in the window in
+front (scripts/mirx_voice.py, "here") on the real desktop only after `ask_typed()` returned True in this session: a small box comes up, and the person types the word and
 presses Enter. A click or a spoken "yes" is not enough, on purpose: the microphone hears a room, and a
 word typed at this keyboard says that the owner is sitting at it. Escape, closing the box, a wrong word
 or no answer in time all mean no. There is no setting, file or environment variable that answers for
@@ -18,7 +18,8 @@ from pathlib import Path
 
 WORD = "real"
 TEXT = ("Let Mirx work on your real desktop for this session?\n\n"
-        "It will open apps, type and press keys in the window in front when you ask it to.\n"
+        "It will open apps, type, press keys and click the thing you name in the window in front.\n"
+        "To click, it reads that window's buttons and text and sends them to Nexus, which picks the step.\n"
         "It never types passwords, pays, sends or deletes, and it stops when you take the mouse or say stop.\n\n"
         "Type  {word}  and press Enter to allow it.   Escape: no.")
 

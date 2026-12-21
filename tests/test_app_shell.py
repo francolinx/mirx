@@ -163,3 +163,26 @@ def test_the_tracked_voice_button_listens_when_clicked(monkeypatch):
     conf = mirx_app.load_buttons(mirx_app.ROOT / "config" / "app_buttons.json")
     voice = next(b for b in conf["buttons"] if b["id"] == "voice")
     assert voice["run"][:2] == ["python", "scripts/mirx_voice.py"] and "--listen" in voice["run"]
+
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def test_the_mac_has_a_button_that_plays_the_game_and_one_that_shows_the_best_run():
+    raw = json.loads((REPO / "config" / "app_buttons.json").read_text(encoding="utf-8"))
+    mac = {b["id"]: b for b in raw["buttons"]["mac"]}
+    assert mac["subway"]["run"][:2] == ["python", "scripts/mac/phone_subway_play.py"]
+    assert "--allow-iphone-mirror" in mac["subway"]["run"]          # the player refuses to start without it
+    assert mac["subway"]["pill"] == "hide"                           # nothing of Mirx lies over the phone's window
+    assert (REPO / mac["subway"]["run"][1]).is_file()
+    assert mac["best"]["run"][0] == "open"
+
+
+def test_the_pill_names_a_fail_line_when_there_is_no_error_line(tmp_path):
+    log = tmp_path / "subway.log"
+    log.write_text("START 05:20\nlooking for the phone\nFAIL: no iPhone Mirroring window found\nEND exit 1\n", encoding="utf-8")
+    assert mirx_app.why_it_ended(log) == "no iPhone Mirroring window found"
+    log.write_text("refused: pass --allow-iphone-mirror to run this check.\n", encoding="utf-8")
+    assert mirx_app.why_it_ended(log) == "pass --allow-iphone-mirror to run this check."
+    log.write_text("FAIL: early\nERROR the key is missing\n", encoding="utf-8")
+    assert mirx_app.why_it_ended(log) == "the key is missing"             # an ERROR line still comes first
