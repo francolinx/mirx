@@ -46,21 +46,25 @@ On a Windows 11 laptop, in Chrome 159, on Monday 21 December 2026:
 
 | What | Result |
 | --- | --- |
-| From a blank tab to "1 item in cart" on Amazon | 28 seconds, 10 steps |
-| From the cart to checkout | Stopped at Amazon's sign-in page and asked, in 4.5 seconds |
-| One look at an Amazon results page (its buttons, links and text by name) | 150 to 200 ms |
-| One step chosen by Nexus `auto` | 0.7 to 2.7 seconds |
+| From a blank tab to "1 item in cart" on Amazon | 17 to 19 seconds, 5 steps. What is just below the screen is offered too, and the page scrolls to it by itself; with that taken out the same job took 6 steps, and an earlier run that morning took 28 seconds and 10 steps |
+| From the cart to checkout | Stopped at Amazon's sign-in page and asked, in about 5 seconds |
+| A fact read from a table on Wikipedia ("tell me its total length") | 7 seconds, 2 steps |
+| One look at an Amazon results page (its buttons, links and text by name) | 150 to 200 ms, and 80 to 310 ms more for what is below the screen |
+| One step chosen by Nexus `auto` | 0.7 to 2.8 seconds |
 | One spoken sentence turned into text on the laptop (Parakeet TDT 0.6B v3) | 531 ms |
-| Tests | 899 pass (214 need a machine this one is not and are skipped) |
+| Tests | 915 pass (214 need a machine this one is not and are skipped) |
+
+On a DGX Spark (Linux, X11, Firefox), the same day: a pack of batteries into an eBay cart in 31 seconds and 10 steps, 55 to 260 ms a look.
 
 Those runs were made in a browser window opened for the test, signed in nowhere. The step that places an order has not been run with a real account: it is covered by tests with a stand-in shop.
 
 ## What is not done
 
-- **Mac and Linux.** Their eyes, hands and microphone are written ([`src/mirx/see_mac.py`](src/mirx/see_mac.py), [`src/mirx/see_linux.py`](src/mirx/see_linux.py)) and have **not yet run** on a Mac or on Linux.
+- **Mac.** Its eyes, hands and microphone are written ([`src/mirx/see_mac.py`](src/mirx/see_mac.py)) and have **not yet run** on a Mac.
+- **Linux.** The eyes and hands ([`src/mirx/see_linux.py`](src/mirx/see_linux.py)) ran on a DGX Spark, on X11 only. It has **not been driven by voice** there yet: the microphone needs one system package (`libportaudio2`). What is below the screen is offered on Windows only so far.
 - **Speed.** A step takes a few seconds. The fastest projects in the field act many times a second with a model that moves the pointer itself.
 - **Windows with no list.** Mirx knows a thing by its name. A game or a canvas, where nothing has a name, cannot be worked in yet.
-- **Sites.** Proven on Amazon and on the Windows calculator. Other sites and programs are not proven.
+- **Sites.** Proven on Amazon, on a Wikipedia article and on the Windows calculator; on Linux, on eBay. Other sites and programs are not proven.
 
 What Mirx took from each of the 86 projects in the OpenSkydive directory, and what is next, is in [`docs/FUSION.md`](docs/FUSION.md).
 
