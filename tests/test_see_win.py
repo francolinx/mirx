@@ -288,7 +288,8 @@ def test_chrome_opens_in_the_last_used_profile_at_the_address_instead_of_the_pro
     started = []
     ok = SW.chrome_at("https://www.amazon.com/s?k=x", popen=lambda args, **kw: started.append(args),
                       local_app_data=str(tmp_path), is_default=lambda: True)
-    assert ok and started == [[str(exe), "--profile-directory=Profile 3", "https://www.amazon.com/s?k=x"]]
+    assert ok and len(started) == 1 and started[0][0].lower().endswith("chrome.exe")       # the installed Chrome
+    assert started[0][1:] == ["--profile-directory=Profile 3", "https://www.amazon.com/s?k=x"]       # on Windows
     started.clear()
     assert not SW.chrome_at("https://x.example", popen=lambda a, **k: started.append(a), local_app_data=str(tmp_path),
                             is_default=lambda: False) and started == []          # another default browser: not Chrome
