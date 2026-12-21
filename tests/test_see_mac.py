@@ -134,3 +134,117 @@ def test_what_is_chosen_comes_from_the_value_on_the_mac():
     box = M.to_raw({"role": "AXCheckBox", "title": "Gift receipt", "value": 0, "frame": (0, 60, 200, 20)})
     link = M.to_raw({"role": "AXLink", "title": "Help", "frame": (0, 90, 50, 20)})
     assert (on["checked"], off["checked"], box["checked"], link["checked"]) == (True, False, False, None)
+
+
+def test_a_number_from_the_accessibility_api_is_read_as_the_value():
+    """On the Mac the value of a radio button is an NSNumber (1 / 0), not text; the chosen address must say so."""
+    class One:
+        """The radio element: AXUIElementCopyMultipleAttributeValues hands back a number for AXValue."""
+        def __init__(self, value):
+            self.value = value
+
+    class FakeAS:
+        kAXValueCGPointType = 1
+        kAXValueCGSizeType = 2
+        @staticmethod
+        def AXUIElementCopyMultipleAttributeValues(el, names, flag, out):
+            vals = [names.index(n) for n in names]
+            row = ["AXRadioButton", "", "1 Example Street", "", el.value, True, False, (0, 0), (200, 20), ""]
+            return 0, [row[i] for i in vals]
+        @staticmethod
+        def AXValueGetValue(v, kind, out):
+            if kind == 1:
+                return True, types.SimpleNamespace(x=v[0], y=v[1])
+            return True, types.SimpleNamespace(width=v[0], height=v[1])
+
+    class B:
+        AS = FakeAS
+        def attr(self, el, name):
+            return [] if name in ("AXChildren", "AXVisibleChildren") else None
+
+    s = M.Sight(B())
+    s.b = B()
+    on = M.to_raw(s._read(One(1))[0])
+    off = M.to_raw(s._read(One(0))[0])
+    box = M.to_raw(s._read(One(True))[0])
+    assert (on["checked"], off["checked"], box["checked"]) == (True, False, True)
+    assert W.state_of("RadioButton", on["checked"]) == "selected" and W.state_of("RadioButton", off["checked"]) == "not selected"
+
+
+class BelowBackend:
+    """Chrome on the Mac as measured 21 Dec 2026: the toolbar above the page, and everything under the view
+    clamped to one pixel at the bottom edge of the view until AXScrollToVisible is performed on it."""
+    def __init__(self):
+        self.scrolled = []
+        self.AS = types.SimpleNamespace(
+            AXUIElementPerformAction=lambda el, action: self._scroll(el, action),
+            AXValueGetValue=lambda v, kind, out: (True, types.SimpleNamespace(x=v[0], y=v[1]) if kind == 1
+                                                  else types.SimpleNamespace(width=v[0], height=v[1])))
+        self.tree = {
+            "win": ({"role": "AXWindow", "frame": (0, 0, 1200, 927)}, ["bar", "web"]),
+            "bar": ({"role": "AXToolbar", "frame": (0, 40, 1200, 46)}, ["reload"]),
+            "reload": ({"role": "AXButton", "title": "Reload", "frame": (5, 45, 30, 30)}, []),
+            "web": ({"role": "AXWebArea", "frame": (0, 86, 1200, 841)}, ["main"]),
+            "main": ({"role": "AXGroup", "frame": (100, 200, 1000, 727)}, ["h1", "pay", "terms", "more"]),
+            "h1": ({"role": "AXHeading", "title": "Review your order", "frame": (120, 220, 300, 36)}, []),
+            "pay": ({"role": "AXButton", "title": "Place your order", "frame": (120, 926, 136, 1)}, []),
+            "terms": ({"role": "AXStaticText", "value": "By placing your order you agree", "frame": (120, 926, 300, 1)}, []),
+            "more": ({"role": "AXLink", "title": "Battery tester", "frame": (120, 926, 90, 1)}, []),
+        }
+        self.positions = {"pay": (120, 926, 136, 1), "terms": (120, 926, 300, 1), "more": (120, 926, 90, 1)}
+
+    def _scroll(self, el, action):
+        if action != "AXScrollToVisible" or el not in self.positions:
+            return -25205
+        x, y, w, h = self.positions[el]
+        self.positions[el] = (x, 500, w, 32)
+        self.scrolled.append(el)
+        return 0
+
+    trusted = lambda self: True
+    def front_pid(self): return 77
+    def bundle_id(self, pid): return "com.google.Chrome"
+    def app_element(self, pid): return "app"
+    def attr(self, el, name):
+        if el == "app":
+            return {"AXFocusedWindow": "win", "AXFocusedUIElement": None}.get(name)
+        if el == "win" and name == "AXTitle":
+            return "Review your order"
+        node = self.tree.get(el, ({}, []))[0]
+        if name == "AXChildren":
+            return self.tree[el][1] if el in self.tree else None
+        if name in ("AXRole", "AXSubrole", "AXTitle", "AXDescription", "AXValue", "AXIdentifier"):
+            key = {"AXRole": "role", "AXSubrole": "subrole", "AXTitle": "title", "AXDescription": "desc",
+                   "AXValue": "value", "AXIdentifier": "id"}[name]
+            return node.get(key, "")
+        if name in ("AXEnabled", "AXFocused"):
+            return True if name == "AXEnabled" else False
+        return None
+    def windows(self, pid): return ["win"]
+    def frame(self, el):
+        x, y, w, h = self.positions.get(el) or self.tree[el][0]["frame"]
+        return (float(x), float(y), float(w), float(h))
+    def set_attr(self, el, name, value): return True
+    def human_detected(self): return False
+    def hardware_click(self, pid, x, y, frame=None, owned=True): self.clicked = (pid, x, y)
+    def hardware_key(self, pid, keycode, flags=0, owned=True): pass
+    def hardware_scroll(self, pid, x, y, dy, frame=None, owned=True, steps=6, step_dy=40): self.scrolled.append(("wheel", dy))
+
+
+def test_what_is_under_the_screen_is_listed_below_and_a_click_scrolls_it_into_view_first():
+    b = BelowBackend()
+    s = M.Sight(b)
+    s._read = lambda el: (dict(b.tree[el][0], el=el, frame=b.frame(el)), b.tree[el][1]) if el in b.tree else None
+    look = s.look()
+    assert look["things"] == [] and "  · Review your order" in look["lines"]      # the toolbar is above the page
+    look = s.below(look)
+    assert look["deep"] is True and "below_ms" in look
+    names = [(t["name"], bool(t.get("below"))) for t in look["things"]]
+    assert names == [("Place your order", True), ("Battery tester", True)]
+    assert W.BELOW in look["lines"]
+    pay = next(t for t in look["things"] if t["name"] == "Place your order")
+    assert pay["rect"][1] > look["view"][3]                      # given a place under the view
+    assert s.click(pay) == ""
+    assert b.scrolled == ["pay"]                                  # scrolled to before the click
+    assert b.clicked[0] == 77 and 500 < b.clicked[2] < 532        # clicked where it now is, inside the view
+    assert s.below(look) is look and "deep" in look               # once per look only
