@@ -152,6 +152,10 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 - **Spark and Mac icons: notes S-90 and M-69 sent 1:37 AM; no ACK yet.** Neither machine has pushed since 12:18 AM (Spark) and 12:31 AM (Mac). Franco was given the two lines to type (1:45 AM). At each check: ACKs, `figures/app_pill.png` on both branches (LOOK at them), tkinter yes or no, on the Mac whether keys still reach the phone with the pill up. Next note ids: S-91, M-70.
 - **Nexus still refuses calls (cap)**: every button draws from a saved plan; Franco knows.
 - Do not move the laptop's mouse while he is at it (idle under 20 s): the check scripts in `Downloads\mirx_planner\runs\app\check_app*.py` skip by themselves.
+- **Since 1:46 AM** (planner head `c889e9b`, laptop clone the same): the microphone button has a green ring while Mirx listens and a bright one while it hears speech (`Overlay.mic`; seen on the laptop 1:51 AM); "Say hello" ran whole with the listener on (46.9 s, 1:50 AM) and was stopped by a recording of "Stop." fed in at 20 s (0.8 s, exit 3, 1:53 AM); the launchers take `MIRX_APP_PYTHON` (a Python that has Tk) and buttons run on `MIRX_PYTHON`; README on `planner` has the section "Open it like an app, stop it with your voice" with `docs/figures/pill_app.gif` (from the 1:21 AM run, plain backdrop). Whole suite: 713 passed, 214 skipped.
+- **Spark: ACK S-90 at 1:45 AM = blocked, no tkinter** (step 1 done, screen untouched). S-91 (1:48 AM): go on if Franco typed `sudo apt install python3-tk`; otherwise a second Python with its own Tk through `uv` inside `~/mirx`, if uv is there. Franco was told both ways at 1:49 AM. Next ids S-92, M-70.
+- **Screen captures on the laptop**: from about 1:39 AM his browser (his Nexus account page) was in front of my backdrop. My capture archives there are deleted. Capture the pill's band only, look at every frame before it goes anywhere, nothing with his browser in Git.
+- **Asked 1:49 AM, no answer yet**: whether the app, the pill and the voice stop go on `main` (they are on `planner` only).
 
 **STATE 12:36 AM Monday 21 December (where it differs from the block above, the block above is right).**
 
