@@ -1,4 +1,4 @@
-Time: 02:00
-S-90/S-91 done the second-Python way (no sudo): uv-managed CPython 3.12.15 in ~/mirx/.venv-pill (Tk 9.0) draws the pill; buttons run on .venv. Icon: ~/Desktop/Mirx.desktop and the applications menu entry. Buttons (mirx_app.json, untracked): "Play the death review" = totem --fullscreen runs/dota/review/FINAL_franco_deaths_captioned_720p.webm; "Show the death cards" = eog --fullscreen docs/fleet/status/spark/figures/death_cards.jpg; both "pill": "hide". tests/test_app_shell.py 11 passed. Pill screenshot: figures/app_pill.png. Screen restored: review full screen in Totem, paused at 0:00 (a Chrome notification from an hour ago sits at the top; not mine, left alone).
+Time: 02:05
+S-92 done. Review button now `bash -c "totem --quit; sleep 0.7; exec totem --fullscreen runs/dota/review/FINAL_franco_deaths_captioned_720p.webm"` (pill hide): tried with a Totem open and with none, both full screen and playing from 0:00, both returned only when Totem closed. Pill font: helvetica in both .desktop files (MIRX_OVERLAY_FONT=helvetica); screenshots figures/app_pill_{helvetica,nimbus_sans_l,urw_gothic_l}.png. Screen restored: review full screen in Totem, paused at 0:00 (a Chrome notification at the top is not mine, left alone).
 Stuck: no
 Need: nothing
