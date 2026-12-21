@@ -62,14 +62,20 @@ def decide(im, t, state):
     at the moment of acting; one action per barrier; nothing in the first 2.0 s."""
     lane = int(state.get("lane", 1))
     runner = state.get("runner")
-    # the camera follows him sideways: place the track from his x and his counted lane
-    if runner is not None and runner[1] > 600:
+    # M-58: anchor HIS track on its two rails every frame he is on the ground, BEFORE read_lanes
+    # (prev starts at 0.48 W = the centre lane); the runner blob is only the second choice
+    _cx = SS.set_shift_from_rails(im, lane, prev=state.get("rail_cx")) if (runner is None or runner[1] > 600) else None
+    if _cx is not None:
+        state["rail_cx"] = _cx
+    elif runner is not None and runner[1] > 600:
         rx, ry = runner[0], runner[1]
         tw = SR.TRACK_SLOPE * (ry - SR.TRACK_Y0)
         shift_now = (rx - (0.48 * W + (lane - 1) * tw / 3.0)) / max(1.0, ry - SR.TRACK_Y0)
         prev = state.get("shift")
         state["shift"] = shift_now if prev is None else 0.6 * prev + 0.4 * shift_now
-    SR.TRACK_SHIFT = float(state.get("shift") or 0.0)
+        SR.TRACK_SHIFT = float(state["shift"])
+    elif state.get("shift") is not None:
+        SR.TRACK_SHIFT = float(state["shift"])
     lanes = SR.read_lanes(im, W, runner=runner)
     hist = state.setdefault("hist", {})
     for ln in (0, 1, 2):
@@ -126,29 +132,24 @@ def decide(im, t, state):
             return "none", f"train ahead {round(ttc, 2)} s (wait)"
         # M-39: a side is closed only when a train is right beside him: under 30% ground at his
         # own rows (y 600..700). Among open sides take the longer free run, however short.
-        best = None
-        runs = {}
-        # M-55: a side lane is a candidate only when side_state() says it is open (real side
-        # column 2.2 gauges away, track-only colours); among candidates the farthest block_row
-        # wins (None = clear to the top), centre lane on a tie
-        ry = float(runner[1]) if runner is not None else 730.0
-        for side, sl, sgn in (("left", lane - 1, -1), ("right", lane + 1, 1)):
-            if not (0 <= sl <= 2):
-                runs[side] = "edge"
-                continue
-            st = SS.side_state(im, lane, sgn, ry, W)
-            if not st["open"]:
-                runs[side] = f"blocked(near {None if st['near'] is None else round(st['near'] * 100)}%, row {st['block_row']})"
-                continue
-            br = st["block_row"]
-            runs[side] = "clear" if br is None else f"row {br}"
-            key = (1e9 if br is None else float(br), 0 if sl == 1 else -1)
-            if best is None or key > best[0]:
-                best = (key, side, sl, br)
-        if best is None:
-            return "none", f"boxed in, train ahead {None if ttc is None else round(ttc, 2)} s {runs}"
-        _, side, sl, br = best
-        run = "clear" if br is None else br
+        # M-58 step 3: one rule everywhere - early_side() chooses the side (own_row from
+        # own_block, or 520 when own_block is None but the band check says blocked); nothing else
+        _ry = float(runner[1]) if runner is not None and runner[1] > 600 else 730.0
+        _own = SS.own_block(im, lane, _ry - 90.0, W)
+        if _own is None:
+            _own = 520.0
+        _side, _why = SS.early_side(im, lane, _ry, _own, W)
+        if _side is None:
+            return "none", f"stay: {_why}"
+        side = _side
+        sl = lane - 1 if side == "left" else lane + 1
+        if t < float(state.get("stumble_until", -1e9)):
+            return "none", f"stumble calm: no side ({side} blocked 2 s)"
+        if t - float(state.get("last_side_t", -1e9)) < 0.7:
+            return "none", f"side lock 0.7 s ({side} blocked)"
+        state["last_side_t"] = t
+        state["last_side_dir"] = side
+        return side, f"blocked fallback: {_why}"
         # M-49: calm-down and locks. No side key for 2 s after a stumble; no other side key for
         # 0.7 s after any side key; the opposite key is locked 1.2 s unless a train is in his lane
         if t < float(state.get("stumble_until", -1e9)):

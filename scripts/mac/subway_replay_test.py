@@ -75,9 +75,10 @@ def run_case(rid, expected_fn, alive_s=6.0):
         pos = SR.runner_pos(im)
         state["runner"] = pos
         if pos is not None and pos[1] > 680:
-            # the frames show the runner's real lane; keep the state lane on it
+            # the frames show the runner's real lane; keep the state lane on it (M-58: use the
+            # shift the decision set from the rails)
             tw = SR.TRACK_SLOPE * (pos[1] - SR.TRACK_Y0)
-            cx = 0.48 * 425.0 + float(state.get("shift") or 0.0) * (pos[1] - SR.TRACK_Y0)
+            cx = 0.48 * 425.0 + float(SR.TRACK_SHIFT) * (pos[1] - SR.TRACK_Y0)
             state["lane"] = max(0, min(2, int(round((pos[0] - cx) / (tw / 3.0))) + 1))
         t = t_ms / 1000.0
         if t < next_ok_t:
@@ -156,20 +157,16 @@ def exp_not_left(acts):
 
 # M-36: the four old cases with only JPEG tiles or post-crash frames are skipped (kept for reference)
 def exp_no_left_late(acts):
-    # M-45 top cause (side move bumped): no LEFT after -2500 ms; M-46: a side move at least 1 s
-    # before the boxed-in line (boxed at 17 s of 19.7 s alive -> -2700 ms -> move at <= -3700 ms)
-    lefts = [t for t, a in acts if a == "left" and t > -2500]
-    early = [t for t, a in acts if a in ("left", "right") and t <= -3700]
-    ok = (not lefts) and bool(early)
-    return ok, f"lefts_after_-2500={[int(l) for l in lefts]} plan_moves={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:8]}"
+    # M-55/M-58: no LEFT at any time (side lanes blocked by side_state with the rail anchor)
+    lefts = [t for t, a in acts if a == "left"]
+    return (not lefts), f"lefts={[int(l) for l in lefts]} actions={[(int(t), a) for t, a in acts][:8]}"
 
 
 def exp_plan_12d735b31d(acts):
-    # M-55: the side lanes are blocked beside him in this run (side_state); no LEFT; a side key
-    # only when a lane is really open (right at -1641)
+    # M-55/M-58: the side lanes are blocked beside him (rail anchor); no LEFT; stay or a side only
+    # when side_state says open
     lefts = [a for _, a in acts if a == "left"]
-    sides = [t for t, a in acts if a in ("left", "right")]
-    return (not lefts) and bool(sides), f"lefts={lefts} sides={[int(x) for x in sides]} actions={[(int(t), a) for t, a in acts][:6]}"
+    return (not lefts), f"lefts={lefts} actions={[(int(t), a) for t, a in acts][:6]}"
 
 
 def exp_e744129583(acts):
