@@ -5,7 +5,7 @@ clock, hero, level, gold, items, abilities, kills/deaths, alive flag and recent 
 both shapes of game state: one player (`player` + `hero`, when playing) and all ten players
 (`allplayers`, when spectating). Missing fields never raise.
 
-    .venv\\Scripts\\python.exe -m mirx.dota.gsi --port 8760
+    .venv/bin/python -m mirx.dota.gsi --port 8760      (the coach page serves /gsi on port 8780)
 """
 
 from __future__ import annotations
@@ -230,13 +230,17 @@ def create_app(token: str, store: StateStore | None = None) -> FastAPI:
 
     def check(tok_q: str | None, tok_h: str | None) -> None:
         if not hmac.compare_digest((tok_q or tok_h or "").encode(), token.encode()):
-            raise HTTPException(403, "bad GSI token")
+            raise HTTPException(403, "bad GSI token: set GSI_TOKEN in .env and use the same token in "
+                                     "gamestate_integration_mirx.cfg")
 
     @app.post("/gsi")
     async def post_state(request: Request, token_q: str | None = Query(None, alias="token"),
                          x_gsi_token: str | None = Header(None)):
         check(token_q, x_gsi_token)
-        body: Any = await request.json()
+        try:
+            body: Any = await request.json()
+        except Exception:  # noqa: BLE001 - malformed body: say what to send
+            raise HTTPException(400, "state post must be a JSON object") from None
         if not isinstance(body, dict):
             raise HTTPException(400, "state post must be a JSON object")
         return store.update(body)

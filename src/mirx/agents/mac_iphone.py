@@ -3,7 +3,7 @@
 The mirrored phone is a video stream with no accessibility tree, so it is observed ONLY as pictures
 (`mirx.agents.screenshot.observe_image`, one image turn per changed frame through the router: a
 `frames.ChangeGate` drops unchanged frames before any model call).
-Franco opens iPhone Mirroring himself, in his own account, at the keyboard. This module makes the
+A person opens iPhone Mirroring at the keyboard, in their own account. This module makes the
 window usable only when ALL of these hold:
 
 - the runner was started with `--allow-iphone-mirror` (`allow_iphone_mirror=True`), and
@@ -23,7 +23,7 @@ picture call must clearly say the screen is not a password/passcode/card/verific
 before a single key is sent. Every action still asks for approval.
 
 The runner flags (`--allow-iphone-mirror`) live in the hub-owned `agent_runner.py`; the request is
-in docs/fleet/status/mac/REQUESTS.md. See docs/IPHONE_MIRRORING.md for Franco's exact steps.
+in docs/fleet/status/mac/REQUESTS.md. See docs/IPHONE_MIRRORING.md for the exact steps.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ def phone_app_forbidden(label: str) -> bool:
 _APP_NAME = re.compile(r"^[A-Za-z0-9 &.\-]+$")
 MAX_APP_NAME = 30
 PHONE_PRESS = {"home": "cmd+1", "switcher": "cmd+2", "spotlight": "cmd+3"}
-# Tonight's watched-session limit (planner orders): only these apps may be opened on the phone.
+# Session limit: only these apps may be opened on the phone (any other name is refused).
 PHONE_SESSION_APPS = ("Clock", "Calculator", "Weather", "Maps", "App Store", "Subway Surfers")
 
 
@@ -170,7 +170,7 @@ MIN_PHONE_ASPECT = 1.5
 
 def phone_window_candidates(wins: list[dict]) -> list[dict]:
     """The iPhone Mirroring windows ordered so the mirrored phone comes first. The phone is a
-    tall portrait window (425x936 on Franco's Mac); helper panels are wide or squat (the 640x662
+    tall portrait window (425x936 in testing); helper panels are wide or squat (the 640x662
     'Welcome to iPhone Mirroring' panel, 1920x30 menu strips, a 64x64 tile), so phone-shaped
     windows (height/width >= 1.5) come first, largest area first, then the rest by height/width."""
     def ratio(w):
@@ -213,7 +213,7 @@ PHONE_SCREEN_STATES = ("ok", "banner", "iphone_in_use", "disconnected", "dimmed"
 PHONE_SCREEN_NOTES = {
     "banner": "A notification banner is on the screen; it is not part of the app (do not read it aloud).",
     "iphone_in_use": "The screen says the iPhone is in use; wait until the phone is free, then look again.",
-    "disconnected": "The phone is disconnected from iPhone Mirroring; stop and ask Franco to reconnect it.",
+    "disconnected": "The phone is disconnected from iPhone Mirroring; stop and ask the person at the keyboard to reconnect it.",
     "dimmed": "The screen is dimmed; one tap on an empty area wakes it, then look again.",
 }
 
@@ -988,7 +988,10 @@ class IPhoneMirrorSession:
                     time.sleep(0.45)
                 elif action == "swipe":
                     size = _png_size(png) or (int(w["w"]), int(w["h"]))
-                    frm = act.get("from") or [0, 0]; to = act.get("to") or [0, 0]
+                    frm = act.get("from"); to = act.get("to")
+                    if not (isinstance(frm, (list, tuple)) and len(frm) == 2
+                            and isinstance(to, (list, tuple)) and len(to) == 2):
+                        break
                     self.swipe(float(frm[0]) / 1000.0 * w["w"], float(frm[1]) / 1000.0 * w["h"],
                                float(to[0]) / 1000.0 * w["w"], float(to[1]) / 1000.0 * w["h"])
                     time.sleep(0.45)
@@ -1003,7 +1006,7 @@ class IPhoneMirrorSession:
                     break
                 else:
                     break
-            except RuntimeError:
+            except (RuntimeError, TypeError, ValueError):
                 break
         png = self.capture_fn(int(self.last_window)) if self.last_window is not None else None
         ok = bool(png and phone_app_proof(name, self._ocr(png)))

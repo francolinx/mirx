@@ -13,7 +13,7 @@ dependencies = []
 llm = ["openai>=1.40"]
 server = ["fastapi>=0.110", "uvicorn>=0.29", "websockets>=12"]
 dev = ["pytest>=8", "httpx>=0.27"]
-browser = ["playwright>=1.40"]
+browser = ["playwright>=1.40", "websockets>=12"]  # live mode streams frames over websockets
 windows = ["pywinauto>=0.6.8"]
 mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobjc-framework-Cocoa"]
 linux = ["numpy>=1.26"]  # deaths_from_take.py (PyGObject comes from system packages)

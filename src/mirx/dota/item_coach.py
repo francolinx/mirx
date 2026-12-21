@@ -7,8 +7,8 @@ professional games), /heroes/10/matchups, /benchmarks?hero_id=10 and up to 20 pa
 matches with Morphling. Personal fields (personaname, account_id) are stripped.
 
 Live, the coach knows the phase from the game clock (before the horn; 0 to 10 minutes; 10 to 15
-minutes), Franco's gold and items from the game state, and the enemy mid from the team feed or from
-Franco saying it. A tip may name only an item from the phase list or the sampled purchases that he
+minutes), the player's gold and items from the game state, and the enemy mid from the team feed or
+from the player saying it. A tip may name only an item from the phase list or the sampled purchases that he
 does not already own, with its cost from samples/items.json; it may say he can afford it only when
 his gold covers the cost. Every tip is checked by validate_item_tip; a rejected tip is dropped.
 The lane opponent facts are the opponent's row from samples/heroes.json and the counts from sampled
@@ -91,6 +91,11 @@ def phase_lists() -> dict[str, list[tuple[str, int]]]:
                 rows.append((k, int(count)))
         out[phase] = sorted(rows, key=lambda r: -r[1])
     return out
+
+
+def fetched_count() -> int:
+    """How many pro matches were fetched into data/matches/ (manifest match_ids), not a hard-coded number."""
+    return len(_load("manifest.json", {}).get("match_ids") or [])
 
 
 def phase_for(clock: float) -> str:
@@ -299,7 +304,8 @@ def live_facts(clock: float, gold: int, owned: list[str], opponent_id: int | Non
         "sampled_mid_games_N": summary["pooled"]["n"],
         "health_frac": health_frac,
         "sampled_games_scope": ("Morphling mid games" if summary.get("mid_only") else
-                                "all Morphling games in the 60 fetched pro matches (none were mid)"),
+                                f"all Morphling games in the {fetched_count()} fetched pro matches "
+                                f"(none were mid)"),
         "label": f"reasoning over hero facts and N={summary['pooled']['n']} sampled games, not a statistics table",
     }
     if opponent_id is not None:

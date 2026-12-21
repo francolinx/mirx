@@ -1,8 +1,8 @@
 """Machine agent runner: registers with the dispatcher, pulls tasks, runs the executor, streams
 ledger rows back, forwards "confirm" verdicts to the approval queue and waits for the phone.
 
-    .venv\\Scripts\\python.exe -m mirx.agent_runner --agent mock --name laptop --dry-run
-    .venv\\Scripts\\python.exe -m mirx.agent_runner --agent browser --name laptop --url http://127.0.0.1:8765
+    python -m mirx.agent_runner --agent mock --name laptop --dry-run
+    python -m mirx.agent_runner --agent browser --name laptop --url http://127.0.0.1:8765
 """
 
 from __future__ import annotations
@@ -129,8 +129,14 @@ class DispatcherClient:
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.address(path), data=data, method=method,
                                      headers={"X-Fleet-Token": self.token, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            return json.loads(resp.read().decode() or "{}")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read().decode() or "{}")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                raise RuntimeError(f"dispatcher at {self.base} refused the request to {path} "
+                                   f"(HTTP {exc.code}): check FLEET_TOKEN in .env matches the dispatcher's token") from exc
+            raise
 
     def register(self, name: str, kind: str, info: dict | None = None, machine_id: str | None = None,
                  system: str | None = None, commit: str | None = None) -> dict:

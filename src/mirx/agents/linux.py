@@ -1,4 +1,4 @@
-"""Linux agent (DGX Spark): the AT-SPI accessibility tree of a window this agent launched itself.
+"""Linux agent: the AT-SPI accessibility tree of a window this agent launched itself.
 
 Same allow-list design as the Windows and macOS agents: only windows launched by this agent
 (tracked by process id) from an allow-list of apps may be observed or acted on. The allow-list is
@@ -12,7 +12,7 @@ owned window is the active one, re-checked immediately before the keys are sent.
 File dialogs (GTK file chooser, in the same process as the editor) may only confirm a path inside
 runs/; the path is typed literally by setting the field's text directly.
 
-Setup for Franco: docs/SETUP_SPARK.md.
+Setup: docs/SETUP_SPARK.md.
 """
 
 from __future__ import annotations
@@ -366,7 +366,7 @@ class LinuxAgent:
                                        else bool(allow_dota_local_lobby))
         self._dota = None                        # linux_dota.DotaTarget once attached
         self._dota_refs: dict[str, tuple[int, int]] = {}   # picture element ref -> (x, y)
-        # Live mode (Franco's priority, 18 Dec): while a task runs, changed frames of our own active
+        # Live mode (the default during tasks): while a task runs, changed frames of our own active
         # window stream to Nexus continuously, newest frame only, on by default during tasks
         # (MIRX_LIVE=0 turns it off). Text observation stays the observation for these apps.
         self.router = router
@@ -546,13 +546,18 @@ class LinuxAgent:
         exe = ALLOWED_APPS.get(key)
         if not exe or exe not in self.allowed_apps:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
-        proc = subprocess.Popen([exe], start_new_session=True, stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL)
+        try:
+            proc = subprocess.Popen([exe], start_new_session=True, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            raise RuntimeError(f"{exe} is not installed or did not start ({type(exc).__name__})") from exc
         self._procs.append(proc)
         end = time.time() + 15
+        handed_off = False
         while time.time() < end:
             if proc.poll() is not None:
-                break                          # handed off to another instance: not ours
+                handed_off = True              # handed off to another instance: not ours
+                break
             app_acc = self._find_app(proc.pid)
             if app_acc is not None and any(self._showing(w) for w in self._top_windows(app_acc)):
                 time.sleep(0.5)                # let the window finish drawing
@@ -562,6 +567,9 @@ class LinuxAgent:
                 return proc.pid
             time.sleep(0.25)
         self._kill_proc(proc)
+        if handed_off:
+            raise RuntimeError(f"refused: {exe} exited at once (another instance is probably already "
+                               f"running); close it and try again")
         raise RuntimeError(f"launched {exe} but no window appeared")
 
     # ---------- Dota 2 local bot lobby target (flag off by default) ----------

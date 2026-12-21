@@ -341,6 +341,8 @@ def open_paint(agent, canvas_file, size: tuple[int, int], stop=None, point_delay
                takeover=None) -> tuple:
     """Launches Paint on a blank canvas file inside runs/, maximises it and returns (driver, info).
     Raises RuntimeError when the canvas, the Pencil, the Fill tool or the colours cannot be found."""
+    if _user32 is None:
+        raise RuntimeError("Paint drawing is Windows only")
     hwnd = agent.launch("Paint", str(canvas_file))
     _user32.ShowWindow(wintypes.HWND(int(hwnd)), 3)        # maximise: the whole canvas must be on screen
     time.sleep(0.5)

@@ -1,8 +1,9 @@
 """Local pixel read of unit health bars in a Dota frame (S-19: the near-hero screen map).
 
 Enemy creeps show a red bar above them, allied creeps a green bar. A bar is a horizontal run of
-saturated colour 1-2 px tall, 20-120 px wide. Returns the bar's centre x and bottom y (screen
-pixels, the frame's own size). No model, no saved picture.
+saturated colour 1-2 px tall, BAR_MIN_W to BAR_MAX_W px wide (18-140). Returns, per bar, its centre
+x and top y (screen pixels, the frame's own size) plus w and the body point (body_x, body_y). No
+model, no saved picture.
 """
 
 from __future__ import annotations

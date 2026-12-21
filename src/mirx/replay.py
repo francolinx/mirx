@@ -23,7 +23,15 @@ class SkillStore:
         self.path = Path(path)
         self._skills: dict[str, dict] = {}
         if self.path.exists():
-            self._skills = json.loads(self.path.read_text(encoding="utf-8"))
+            try:
+                loaded = json.loads(self.path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise RuntimeError(f"saved skills file {self.path} is not readable JSON ({exc}); "
+                                   "delete it to start with no saved skills") from exc
+            if not isinstance(loaded, dict):
+                raise RuntimeError(f"saved skills file {self.path} is not a JSON object; "
+                                   "delete it to start with no saved skills")
+            self._skills = loaded
 
     def get(self, intent: str, app: str | None = None) -> list[str] | None:
         skill = self._skills.get(key_for(intent, app))

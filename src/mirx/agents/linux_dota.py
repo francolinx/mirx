@@ -480,9 +480,14 @@ class DotaTarget:
                             time.sleep(gap)
                         continue
                     if "keys" in ev:
+                        from .guards import system_chord
+                        ks = [str(k) for k in ev["keys"]]
+                        combo = "+".join(ks)
+                        if not ks or system_chord(combo, "linux"):
+                            raise RuntimeError(f"refused: {combo!r} would act outside the Dota window")
                         codes = []
-                        for k in ev["keys"]:
-                            kc = keycode_for(str(k))
+                        for k in ks:
+                            kc = keycode_for(k)
                             if kc is None:
                                 raise RuntimeError(f"refused: unsupported key {k!r} for Dota")
                             codes.append(kc[0])
@@ -494,6 +499,9 @@ class DotaTarget:
                             x.xtst.XTestFakeKeyEvent(x.dpy, code, 0, 0)
                         x.x11.XFlush(x.dpy)
                     elif "key" in ev:
+                        from .guards import system_chord
+                        if system_chord(str(ev["key"]), "linux"):
+                            raise RuntimeError(f"refused: {ev['key']!r} would act outside the Dota window")
                         kc = keycode_for(str(ev["key"]))
                         if kc is None:
                             raise RuntimeError(f"refused: unsupported key {ev['key']!r} for Dota")

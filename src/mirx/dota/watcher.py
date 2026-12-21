@@ -12,7 +12,7 @@ firing at most once in 30 seconds:
 The alert line is built here, so it is on the page within the same second; an `auto` call may add
 one line of why and what to do (coach.py / the live page), and if the validator rejects it the alert
 stands alone. Rune and other timers live in timers.toml, marked UNVERIFIED for the current patch,
-and that detector is off until Franco confirms the times in the game.
+and that detector is off until the times are confirmed in the game.
 """
 
 from __future__ import annotations

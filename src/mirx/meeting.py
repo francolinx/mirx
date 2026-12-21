@@ -61,7 +61,7 @@ def _find_line(quote: str, lines: list[dict]) -> int | None:
         return None
     for i, line in enumerate(lines):
         t = re.sub(r"\W+", " ", str(line.get("text", "")).lower()).strip()
-        if q in t or t in q:
+        if t and (q in t or t in q):          # an empty line must not match every quote
             return i
     # fall back to the longest overlapping word run
     qwords = set(q.split())

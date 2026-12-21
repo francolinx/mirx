@@ -1,7 +1,8 @@
 """S-P8 (P5, built on the laptop for the Spark, simulator only): twenty matches, one note - why he dies.
 
-Counts made in code from public OpenDota match JSON (the 20 fetched professional matches with
-Morphling, or his own recent matches when DOTA_ACCOUNT_ID is set in .env), each with the matches and
+Counts made in code from public OpenDota match JSON (the fetched professional matches with
+Morphling — the script's --matches, default 20 of the 60 fetched — or his own recent matches when
+DOTA_ACCOUNT_ID is set in .env), each with the matches and
 times behind it. One `auto` call writes the coach's note from the counts (top three patterns with
 their evidence and one habit), checked by validator.py against the counts. Output: death_patterns.md
 and the /patterns page.

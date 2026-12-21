@@ -115,3 +115,11 @@ def test_router_requires_key_and_uses_nexus_base_url(monkeypatch, tmp_path):
     r2 = Router(Ledger(tmp_path / "l2.jsonl", machine="t"), prices={})
     assert r2.client is not None
     assert seen["base_url"] == "https://example.invalid/v1" and seen["api_key"] == "test-key"
+
+
+def test_browser_extra_includes_websockets_used_by_live_mode():
+    """browser.py imports websockets for live mode; a stranger installing .[browser] must get it."""
+    import re
+    text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    m = re.search(r'^browser = \[(.*)\]', text, re.M)
+    assert m and "websockets" in m.group(1)

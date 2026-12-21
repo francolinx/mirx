@@ -1,9 +1,9 @@
-"""Voice on the laptop's own microphone (Windows): capture, end-of-speech detection, speech to text.
+"""Voice on this machine's own microphone (Windows): capture, end-of-speech detection, speech to text.
 
 The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments are found by
 loudness against a running noise floor; each finished segment is transcribed ON THIS MACHINE by
 Whisper (faster-whisper, `pip install faster-whisper`; model base.en unless MIRX_STT_MODEL says
-otherwise), so audio never leaves the laptop. Fireworks' hosted Whisper is refused for a Nexus-plan
+otherwise), so audio never leaves this machine. Fireworks' hosted Whisper is refused for a Nexus-plan
 key (403), which is why the local helper is the default. Transcription only: what to DO with the
 words is decided by the small grammar below (stop, mute, quit, draw: no model) or by the planner
 through Nexus `auto`, never here. While muted, the microphone is closed: nothing is read or kept.
@@ -136,7 +136,12 @@ def load_local(name: str | None = None):
     name = name or os.environ.get("MIRX_STT_MODEL", "base.en")
     with _local_lock:
         if _local["model"] is None or _local["name"] != name:
-            from faster_whisper import WhisperModel
+            try:
+                from faster_whisper import WhisperModel
+            except ImportError as exc:
+                raise RuntimeError("local speech to text needs the faster-whisper package: "
+                                   "pip install faster-whisper (or pip install -e '.[voice]'), or set "
+                                   "MIRX_STT=fireworks with a key that includes the audio endpoints") from exc
             _local["model"] = WhisperModel(name, device="cpu", compute_type="int8",
                                            cpu_threads=max(2, min(8, os.cpu_count() or 4)))
             _local["name"] = name
@@ -275,7 +280,7 @@ class Mic:
 
     def __init__(self, blocks: int = 12, device: int | None = None):
         if sys.platform != "win32":
-            raise RuntimeError("the laptop microphone reader is Windows only")
+            raise RuntimeError("the microphone reader is Windows only (winmm)")
         self.device = 0xFFFFFFFF if device is None else int(device)      # none: the Windows default
         import ctypes
         from ctypes import wintypes

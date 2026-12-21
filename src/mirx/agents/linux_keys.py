@@ -7,7 +7,7 @@ The helper switches itself off after 10 idle minutes.
 Keys go only to a test window this helper launched itself; if the focused window is not that
 window, or its process is no longer the allow-listed test app, the press is refused. Dota 2 and
 Steam are refused by name and are not on the list. Allowing voice-to-keys in a local bot match is
-Franco's decision, not the builder's.
+the operator's decision, not the builder's.
 """
 
 from __future__ import annotations
@@ -74,7 +74,8 @@ def load_word_lists(path: str | pathlib.Path = KEYS_CONFIG_DEFAULT) -> dict[str,
 
 class X11TestWindowSender:
     """Real backend: launches a test app (gedit by default) as our own process, checks the X11
-    focused window belongs to that pid, and sends a press/hold/release tap through XTest."""
+    focused window belongs to that pid, and sends a press/hold/release tap through pyatspi's
+    synthetic X11 key events."""
 
     def __init__(self, agent=None):
         self.agent = agent

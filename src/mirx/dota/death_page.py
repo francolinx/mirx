@@ -1,5 +1,5 @@
 """S-P5 (P5, simulator only): the /deaths page. One card per death window, in order: a small map drawn
-here from the coordinates (his path for the 60 seconds, enemy sightings, allies; lines and dots, no
+here from the coordinates (the player's path for the 60 seconds, enemy sightings, allies; lines and dots, no
 game art), a health line, the facts, the review (or "no review this time" when rejected), and the clip when one
 exists. No external requests."""
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import coach as _coach
 from .death_review import clock, display_ability
-from .deaths import _franco
+from .deaths import _own_row
 
 MAP = 200
 
@@ -45,7 +45,7 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
     path = []
     for s in in_win:
-        me = _franco(s, hero, side)
+        me = _own_row(s, hero, side)
         p = _row_xy(me)
         if p is not None:
             path.append(p)
@@ -95,7 +95,7 @@ def health_svg(samples: list[dict], win: dict, hero: str = "npc_dota_hero_morphl
     w, h = 220, 44
     pts = []
     for i, s in enumerate(in_win):
-        f = _franco(s, hero, side)
+        f = _own_row(s, hero, side)
         frac = (f.get("health") or 0) / max(1, f.get("max_health") or 1)
         pts.append(f"{round(i / max(1, len(in_win) - 1) * w, 1)},{round(h - frac * (h - 4) - 2, 1)}")
     return (f'<svg class="hp" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Health line">'
@@ -180,7 +180,11 @@ def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str
         rv = (reviews.get("windows") or {}).get(str(n)) if isinstance(reviews, dict) else None
         review = rv.get("review") if rv else None
         bad = rv.get("bad") if rv else None
-        clip = next((c for c in (deaths_dir / f"{n}.mp4", deaths_dir / f"{n}.webm") if c.exists()), None)
+        # clips: dota_clips.py writes death_<n>.<ext> beside deaths.html (in the match folder);
+        # older layouts kept <n>.<ext> under deaths/. The src is relative to deaths.html (match folder).
+        clip = next((c for c in (d / f"death_{n}.mp4", d / f"death_{n}.webm",
+                                 deaths_dir / f"{n}.mp4", deaths_dir / f"{n}.webm") if c.exists()), None)
+        clip_src = (clip.name if clip.parent == d else f"deaths/{clip.name}") if clip else ""
         deaths = " and ".join(clock(t) for t in win["deaths"])
         cards.append(
             f"<div class='card' id='death-{n}'><h2>Death {n} - {deaths} - window {clock(win['start_s'])} to {clock(win['end_s'])}</h2>"
@@ -188,7 +192,7 @@ def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str
             f"<div class='row'><div>{mini_map_svg(samples, win, facts_list, hero, side)}<br>{health_svg(samples, win, hero, side)}</div>"
             f"<div style='flex:1;min-width:280px'>{''.join(facts_html(f) for f in facts_list)}</div></div>"
             f"{review_html(review, bad)}"
-            + (f"<video src='{html.escape(clip.name)}' autoplay loop muted playsinline></video>" if clip else "")
+            + (f"<video src='{html.escape(clip_src)}' autoplay loop muted playsinline></video>" if clip else "")
             + "</div>")
     pattern = (reviews.get("pattern") if isinstance(reviews, dict) else None)
     pat_html = f"<div class='card'><h2>Pattern across this match's deaths</h2><div class='review'>{html.escape(pattern)}</div></div>" if pattern else ""

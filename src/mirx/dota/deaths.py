@@ -2,7 +2,7 @@
 samples and the team table; the model computes nothing. The zone table is APPROXIMATE until real
 map coordinates have been seen in the game (docs/DOTA_COACH.md).
 
-A death window runs from 60 seconds before a death of Franco's hero to 5 seconds after it; deaths
+A death window runs from 60 seconds before a death of the player's hero to 5 seconds after it; deaths
 less than 60 seconds apart share one window. Facts are written to runs/dota/<match>/deaths/<n>.json.
 """
 
@@ -67,8 +67,8 @@ def place_name(x, y, side: str = "radiant", towers: list[dict] | None = None) ->
     return f"{word} {owner} {lane} {tier} tower"
 
 
-def _franco(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
-    """His row: the hero named by the game on the side named by the game (fixture default: Morphling, radiant)."""
+def _own_row(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
+    """The player's row: the hero named by the game on the side named by the game (fixture default: Morphling, radiant)."""
     for r in sample.get("team") or []:
         if r.get("hero") == hero and str(r.get("team", "")).lower() == str(side).lower():
             return r
@@ -78,7 +78,7 @@ def _franco(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
 
 def _own_player_id(sample: dict, hero: str = HERO, side: str = "radiant"):
     """His player slot as the game reports it: his row's player_id, else the post's player_slot."""
-    row = _franco(sample, hero, side)
+    row = _own_row(sample, hero, side)
     if row.get("player_id") is not None:
         return row.get("player_id")
     post = sample.get("player") or {}
@@ -160,7 +160,7 @@ def _xy(r: dict):
 def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, side: str = "radiant",
                      towers: list[dict] | None = None) -> dict:
     me_t = _at(samples, t)
-    me = _franco(me_t, hero, side)
+    me = _own_row(me_t, hero, side)
     enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
     has_feed = len(me_t.get("team") or []) > 1
     pos = _xy(me)
@@ -169,7 +169,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         s = _at(samples, tt)
         if s is None:
             return None
-        f = _franco(s, hero, side)
+        f = _own_row(s, hero, side)
         h = s["player"].get("hero") or {}
         return {"t": tt, "health": f.get("health"), "max_health": f.get("max_health"),
                 "health_frac": round((f.get("health") or 0) / max(1, f.get("max_health") or 1), 3),
@@ -181,7 +181,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
     for s in samples:
         tt = int(s["clock"])
         if win["start_s"] <= tt <= t:
-            f = _franco(s, hero, side)
+            f = _own_row(s, hero, side)
             if (f.get("health") or 0) <= 0.5 * max(1, f.get("max_health") or 1):
                 fall_s = tt
                 break
@@ -215,7 +215,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         s = _at(samples, t - back)
         if s is None:
             continue
-        f = _franco(s, hero, side)
+        f = _own_row(s, hero, side)
         p = _xy(f)
         near = [r["hero"] for r in s["team"] if r.get("team") == enemy_side and r.get("visible")
                 and p is not None and _xy(r) is not None and _dist(_xy(r), p) <= NEAR_AT_DEATH]
@@ -230,7 +230,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
         s = _at(samples, t - back)
         if s is None:
             continue
-        f = _franco(s, hero, side)
+        f = _own_row(s, hero, side)
         p = _xy(f)
         allies[str(back)] = [r["hero"] for r in s["team"] if r.get("team") == side and r is not f
                              and r.get("hero") != hero and p is not None and _xy(r) is not None
@@ -272,7 +272,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
             elif e.get("type") == "ability_used" and e.get("player_id") in (own_id, None):
                 used.append({"t": tt, "ability": e["ability"]})
     start = _at(samples, win["start_s"])
-    lvl_start = _franco(start, hero, side)["level"] if start else me["level"]
+    lvl_start = _own_row(start, hero, side)["level"] if start else me["level"]
     items_now = _items(me_t["player"])
     # an enemy that was unseen at the death could have been next to him: the coach cannot know
     unseen_at_death = [r for r in me_t["team"]

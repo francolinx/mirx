@@ -8,6 +8,9 @@
     goto "https://example.com"
     scroll down
     drag #3 #9                                  (from one element or x,y to another)
+    path x1,y1 x2,y2 x3,y3 ...                  (Paint only: one continuous brush stroke, 3 to 12 points)
+    fill x,y                                    (Paint only: bucket fill at a point on the 0..1000 grid)
+    size 1|2|3|4                                (Paint only: brush width)
     hold ctrl 800                               (hold a key for a number of milliseconds)
     send #7
     delete #3

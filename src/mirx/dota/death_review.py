@@ -62,7 +62,7 @@ def display_ability(name: str | None) -> str:
         return ""
     if name in ABILITY_NAMES:
         return ABILITY_NAMES[name]
-    return str(name).replace("npc_dota_hero_", "").replace("morphling_", "").replace("morphling_", "") \
+    return str(name).replace("npc_dota_hero_", "").replace("morphling_", "") \
         .replace("_", " ").title()
 
 

@@ -127,11 +127,14 @@ class Router:
     @property
     def client(self):
         if self._client is None:
-            from openai import OpenAI  # lazy: tests need neither SDK nor key
-
             key = os.environ.get("FIREWORKS_API_KEY")
             if not key:
-                raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
+                raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it); "
+                                   "`python scripts/first_run.py --check` checks the key.")
+            try:
+                from openai import OpenAI  # lazy: tests need neither SDK nor key
+            except ImportError as exc:
+                raise RuntimeError("model calls need the openai package: pip install -e '.[llm]'") from exc
             # a stalled connection must not hang a task for the SDK's 10-minute default
             self._client = OpenAI(base_url=os.environ.get("NEXUS_BASE_URL", DEFAULT_BASE_URL), api_key=key,
                                   timeout=60.0, max_retries=2)
@@ -262,13 +265,11 @@ class Router:
                     threading.Thread(target=drain, name="mirx-drain", daemon=True).start()
                     return got
         except BaseException:
-            if state["missed"]:
-                try:
-                    stream.close()
-                except Exception:  # noqa: BLE001
-                    pass
-            if state["missed"]:
-                log()
+            try:
+                stream.close()
+            except Exception:  # noqa: BLE001
+                pass
+            log()                    # a failed stream still spent tokens: log it (missed or not)
             raise
         log()
         return None

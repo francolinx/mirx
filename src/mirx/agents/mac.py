@@ -17,7 +17,7 @@ closed.
 All macOS calls go through a backend (`mac_ax.PyObjCBackend` in production, a fake in offline
 tests), so the guards and the tree conversion are tested without a desktop.
 
-Setup for Franco: docs/SETUP_MAC.md.
+Setup: docs/SETUP_MAC.md.
 """
 
 from __future__ import annotations
@@ -242,7 +242,7 @@ class MacAgent:
     _sleep = staticmethod(time.sleep)          # tests replace it to run without real waits
 
     def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, backend=None, router=None,
-                 observe: str = "text", live_enabled: bool = True, picture_mode: str = "controls"):
+                 observe: str = "text", live_enabled: bool | None = None, picture_mode: str = "controls"):
         if backend is None:                      # an injected backend (offline tests) needs no macOS
             if not _is_macos():
                 raise RuntimeError("MacAgent runs only on macOS with PyObjC installed")
@@ -259,7 +259,8 @@ class MacAgent:
         self.observe_mode = observe              # "image": picture mode / live stream (no AX text)
         self.picture_mode = picture_mode         # "one_call": hub PicturePlanner + locate() (D1-D3)
         self.router = router                     # needed for picture mode and live mode
-        self.live_enabled = live_enabled
+        self.live_enabled = ((os.environ.get("MIRX_LIVE", "1") != "0") if live_enabled is None
+                             else bool(live_enabled))
         self._live = None                        # frames.LiveStream while a task runs
         self.last_live: dict | None = None
         self._last_action_at = 0.0
@@ -1280,8 +1281,8 @@ class MacAgent:
     # ---------- cleanup ----------
 
     def reset(self) -> None:
-        self._pending_calc_reset = None
         """Start each task clean: close what the previous task opened."""
+        self._pending_calc_reset = None
         self.close()
 
     def _dismiss_sheet(self, sheet) -> None:
@@ -1302,8 +1303,8 @@ class MacAgent:
         walk(tree)
 
     def close(self) -> None:
-        self._pending_calc_reset = None
         """Close everything this agent launched and leave no process or sheet behind."""
+        self._pending_calc_reset = None
         try:
             self.stop_live()
         except Exception:  # noqa: BLE001 - a stopped stream never blocks cleanup

@@ -1,7 +1,7 @@
 """S-P3 (P5, built on the laptop for the Spark, simulator only): one line a second - the match recorder.
 
 runs/dota/<match>/samples.jsonl: one line a second with the game clock and the wall clock. From the
-game state: Franco's x, y, health, max health, mana, level, gold (reliable and unreliable), last hits,
+game state: the player's x, y, health, max health, mana, level, gold (reliable and unreliable), last hits,
 denies, alive, respawn seconds, buyback, every ability with level, cooldown and can-cast, every item
 slot including the teleport slot and the neutral slot with cooldown and charges. Plus the latest team
 table. A missing field never raises. A 40-minute match stays under 20 MB (about 1 KB a line).

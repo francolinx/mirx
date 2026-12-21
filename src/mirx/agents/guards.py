@@ -101,9 +101,9 @@ def _parse(keys: str, system: str) -> set[str]:
 def chord_allowed(keys: str, system: str = "windows") -> bool:
     """True only for a key or in-app chord that stays inside the window the agent launched.
 
-    system is one of "windows", "mac", "linux". Anything system-level (task switch, launcher, lock,
-    screenshot, window manager, quit) is refused; mac and linux allow only an explicit list of
-    in-app chords plus single keys.
+    system is one of "windows", "mac", "linux", "iphone". Anything system-level (task switch,
+    launcher, lock, screenshot, window manager, quit) is refused; mac and linux allow only an
+    explicit list of in-app chords plus single keys; iphone allows only its own small table.
     """
     system = (system or "windows").lower()
     if system not in ("windows", "mac", "linux", "iphone"):
@@ -129,6 +129,24 @@ def chord_allowed(keys: str, system: str = "windows") -> bool:
     if len(parts) == 1:
         return True
     return parts in _LINUX_IN_APP_CHORDS
+
+
+def system_chord(keys: str, system: str = "windows") -> bool:
+    """True when a key or chord is system-level (OS key, task switch, launcher, lock, screenshot),
+    as opposed to an in-app chord. `system` is one of "windows", "mac", "linux", "iphone"."""
+    system = (system or "windows").lower()
+    if system not in ("windows", "mac", "linux", "iphone"):
+        return True
+    parts = _parse(keys, system)
+    if not parts:
+        return True
+    if system == "windows":
+        return bool(parts & _WINDOWS_OS_KEYS) or any(c <= parts for c in _WINDOWS_OS_CHORDS)
+    if system == "iphone":
+        return parts not in _IPHONE_ALLOWED
+    if system == "mac":
+        return any(c <= parts for c in _MAC_OS_CHORDS) or "fn" in parts
+    return bool(parts & _LINUX_OS_KEYS) or any(c <= parts for c in _LINUX_OS_CHORDS)
 
 
 # ---------- takeover detection (part E1) ----------

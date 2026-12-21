@@ -743,7 +743,7 @@ class Hands:
                             return actions + [{"kind": "walk", "wx": camp[0], "wy": camp[1], "jungle": True}]
                     return actions
                 return actions
-        # 0c lane (full mode only: assist leaves the mouse to Franco)
+        # 0c lane (full mode only: assist leaves the mouse to the player)
         if self.mode == MODE_FULL:
             hx, hy = (h_x_y(feed) if feed else (None, None))
             if not self.walked_to_mid and clock_now(post) >= 0 and hx is not None:

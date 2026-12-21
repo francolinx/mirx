@@ -1,4 +1,4 @@
-"""The black box: one hash-chained trace for everything Mirx does (Franco's order, M-03).
+"""The black box: one hash-chained trace for everything Mirx does (M-03).
 
 One run is one command: a sentence, one rung test, or a game match. Its files live in
 `runs/blackbox/<yyyymmdd>/<hhmmss>_<run_id>/` (`trace.jsonl`, `pictures/`, `summary.json`) and one
@@ -46,6 +46,13 @@ def set_active(bb: "Blackbox | None") -> None:
         _active = bb
 
 
+def system_name() -> str:
+    """The machine name recorded in a trace: windows, mac, linux (or whatever platform says)."""
+    import platform
+    s = platform.system().lower()
+    return {"darwin": "mac", "windows": "windows", "linux": "linux"}.get(s, s or "unknown")
+
+
 def _sha(line_without_prev: dict) -> str:
     data = json.dumps(line_without_prev, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
@@ -64,10 +71,11 @@ class Blackbox:
     """One traced run. `write()` is non-blocking; a writer thread appends the lines in order."""
 
     def __init__(self, command: str = "", *, source: str = "script", target: str = "phone",
-                 machine: str = "mac", root: str | Path | None = None, run_id: str | None = None,
+                 machine: str | None = None, root: str | Path | None = None, run_id: str | None = None,
                  auto_start: bool = True):
         self.root = Path(root) if root else DEFAULT_ROOT
-        self.machine = machine
+        self.machine = machine or system_name()          # this machine, not always "mac"
+        self._lock = threading.Lock()                    # seq, prev and the queue stay in the same order
         self.run_id = run_id or uuid.uuid4().hex[:10]
         now = time.localtime()
         stamp = time.strftime("%Y%m%d", now)
@@ -117,30 +125,31 @@ class Blackbox:
         """Append one line (queued). Returns the line as recorded (seq, hash chain filled in)."""
         if kind not in KINDS:
             raise ValueError(f"unknown blackbox kind {kind!r}")
-        self._seq += 1
-        now = time.time()
-        line = {"seq": self._seq, "t_ms": int(now * 1000), "ms": int((now - self.started_at) * 1000),
-                "run_id": self.run_id, "machine": self.machine, "kind": kind}
-        line.update(fields)
-        body = dict(line)
-        body["prev"] = self._prev
-        self._prev = _sha({k: v for k, v in body.items() if k != "prev"})
-        line["prev"] = body["prev"]
-        line["hash"] = self._prev
-        if kind == "model":
-            self._counts["model_calls"] += 1
-        elif kind == "look":
-            self._counts["looks"] += 1
-        elif kind == "act":
-            self._counts["acts"] += 1
-            if self._first_action_ms is None:
-                self._first_action_ms = float(line["ms"])
-        elif kind == "gate" and str(fields.get("verdict", "")).lower() in ("refuse", "block", "deny"):
-            self._counts["refused"] += 1
-        if self._slowest["kind"] is None or float(line["ms"]) > self._slowest["ms"]:
-            self._slowest = {"kind": kind, "ms": float(line["ms"])}
-        if self._writer is not None and not self._closed:
-            self._queue.put(line)
+        with self._lock:
+            self._seq += 1
+            now = time.time()
+            line = {"seq": self._seq, "t_ms": int(now * 1000), "ms": int((now - self.started_at) * 1000),
+                    "run_id": self.run_id, "machine": self.machine, "kind": kind}
+            line.update(fields)
+            body = dict(line)
+            body["prev"] = self._prev
+            self._prev = _sha({k: v for k, v in body.items() if k != "prev"})
+            line["prev"] = body["prev"]
+            line["hash"] = self._prev
+            if kind == "model":
+                self._counts["model_calls"] += 1
+            elif kind == "look":
+                self._counts["looks"] += 1
+            elif kind == "act":
+                self._counts["acts"] += 1
+                if self._first_action_ms is None:
+                    self._first_action_ms = float(line["ms"])
+            elif kind == "gate" and str(fields.get("verdict", "")).lower() in ("refuse", "block", "deny"):
+                self._counts["refused"] += 1
+            if self._slowest["kind"] is None or float(line["ms"]) > self._slowest["ms"]:
+                self._slowest = {"kind": kind, "ms": float(line["ms"])}
+            if self._writer is not None and not self._closed:
+                self._queue.put(line)                    # queued under the lock: file order == seq order
         return line
 
     def picture(self, png: bytes | None, name: str) -> str | None:
@@ -164,8 +173,9 @@ class Blackbox:
                    total_ms=int((time.time() - self.started_at) * 1000),
                    first_action_ms=self._first_action_ms, slowest=self._slowest, **self._counts)
         self._queue.join()
-        self._closed = True
-        self._queue.put(None)
+        with self._lock:
+            self._closed = True
+            self._queue.put(None)
         if self._writer is not None:
             self._writer.join(timeout=2.0)
         summary = {"run_id": self.run_id, "command": self.command, "source": self.source,

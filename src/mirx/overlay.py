@@ -1,4 +1,4 @@
-"""On-screen overlay for the Windows laptop: the strip you watch while Mirx works.
+"""On-screen overlay for Windows: the strip you watch while Mirx works.
 
 A small always-on-top pill at the top of the screen says what Mirx is doing and carries three buttons:
 the microphone (mute / unmute; also Ctrl+Alt+M), stop (also Ctrl+Alt+S) and close (the X; a right-click

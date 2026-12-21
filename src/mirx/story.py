@@ -79,7 +79,7 @@ def load_sheet(path: str | Path) -> list[dict]:
 def write_sheet(path: str | Path, cards: list[dict], draft: bool = True) -> None:
     lines = []
     if draft:
-        lines.append("# DRAFT - made from the narration; edit freely. The words in the final video are Franco's.")
+        lines.append("# DRAFT - made from the narration; edit freely. The words in the final video are yours.")
     lines.append("# Each [[card]]: id, title (at most 40 characters; stroke titles at most 12 in BLOCK CAPITALS),")
     lines.append("# and draw (one line saying what the diagram shows; may be empty).")
     for c in cards:
@@ -216,10 +216,15 @@ class CardDeck:
         self.spawn_stamp(text, int(x), int(y), int(width))
 
     def _spawn_stamp(self, text: str, x: int, y: int, width: int) -> None:
+        import os
         import subprocess
         import sys
         self.runs.mkdir(parents=True, exist_ok=True)
-        self.stamp_proc = subprocess.Popen([sys.executable, "-m", "mirx.stamp_window", text, str(x), str(y), str(width)])
+        src = str(Path(__file__).resolve().parents[1])      # so the child finds mirx without an install
+        env = dict(os.environ)
+        env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
+        self.stamp_proc = subprocess.Popen([sys.executable, "-m", "mirx.stamp_window", text, str(x), str(y), str(width)],
+                                           env=env)
         try:
             self._pidfile.write_text(str(self.stamp_proc.pid), encoding="ascii")
         except Exception:  # noqa: BLE001

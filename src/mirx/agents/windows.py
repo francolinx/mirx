@@ -27,9 +27,9 @@ ALLOWED_APPS = {
 # The executable that must own the window (Calculator is a UWP app: its frame belongs to the shared
 # ApplicationFrameHost, so it is identified by the CalculatorApp.exe core window hosted inside it).
 APP_EXE = {"notepad": "notepad.exe", "calculator": "calculatorapp.exe", "paint": "mspaint.exe"}
-# Real-app mode (--real, Franco at the keyboard, typed confirmation): a small allow-list of everyday
+# Real-app mode (--real, a person at the keyboard, typed confirmation): a small allow-list of everyday
 # real apps on top of the sandbox three. An already-open window of one of these is adopted (and left
-# open when the agent resets or closes: closing it could lose Franco's unsaved work).
+# open when the agent resets or closes: closing it could lose the person's unsaved work).
 REAL_APPS = {"word": ("winword.exe", "Word"), "excel": ("excel.exe", "Excel"), "outlook": ("outlook.exe", "Outlook")}
 RUNS_DIR = pathlib.Path(__file__).resolve().parents[3] / "runs"
 _FILE_FIELD_IDS = ("1001", "1148")
@@ -214,7 +214,10 @@ class WindowsAgent:
                 time.sleep(0.3)
             raise RuntimeError(f"launched {exe} but no {token} window appeared")
         before = {w["hwnd"] for w in _enum_visible()}
-        proc = subprocess.Popen([exe] + ([path] if path else []))
+        try:
+            proc = subprocess.Popen([exe] + ([path] if path else []))
+        except OSError as exc:
+            raise RuntimeError(f"{token} is not installed or did not start ({type(exc).__name__})") from exc
         self._procs.append(proc)
         end = time.time() + 15
         found: list[dict] = []
@@ -931,7 +934,7 @@ class WindowsAgent:
                 for w in wins:
                     _user32.PostMessageW(w["hwnd"], _WM_CLOSE, 0, 0)
             time.sleep(0.8)
-        # ponytail: Windows 11 Notepad may keep a windowless process (and its session tabs) after close;
+        # Note: Windows 11 Notepad may keep a windowless process (and its session tabs) after close;
         # it is left alone - killing it makes Notepad restore those tabs on the next launch.
         self.stop_live()
         self.allowed_pids.clear()

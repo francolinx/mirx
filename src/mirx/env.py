@@ -24,5 +24,6 @@ def fleet_token() -> str:
     load_dotenv()
     token = os.environ.get("FLEET_TOKEN", "")
     if not token:
-        raise RuntimeError("FLEET_TOKEN is not set. Put it in .env (never commit it).")
+        raise RuntimeError("FLEET_TOKEN is not set. Put it in .env (never commit it); "
+                           "`python scripts/first_run.py` creates .env and a fleet token.")
     return token

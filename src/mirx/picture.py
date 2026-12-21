@@ -107,7 +107,7 @@ class PicturePlanner:
                 second = locate(self.router, png, target, task_id=self.task_id, deadline_s=self.deadline_s)
                 answer = agree(first, second)
         except DeadlineMissed:
-            answer = {"not_found": True}
+            return [f'done "cannot: timed out locating {target}"']
         pt = point_px(answer, size)
         if pt is None:
             return [f'done "cannot: {target} not on screen"']

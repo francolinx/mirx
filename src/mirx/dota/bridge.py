@@ -8,7 +8,8 @@ coach page service). The answer must be one intent from a fixed list; unknown, i
 answers keep the previous intent. Every real decision is kept in `decisions` with its latency so
 the coach page can show how fast each one came back.
 
-    .venv/bin/python -m mirx.dota.bridge --port 8761
+    .venv/bin/python -m mirx.dota.bridge --port 8780    (the port strategy_bridge.lua posts to;
+                                                         the coach page serves this on 8780 too)
 """
 
 from __future__ import annotations
@@ -357,7 +358,8 @@ def create_app(token: str, strategist: Strategist, team_sink=None, creeps_sink=N
 
     def check(tok: str | None) -> None:
         if not hmac.compare_digest((tok or "").encode(), token.encode()):
-            raise HTTPException(403, "bad bot token")
+            raise HTTPException(403, "bad bot token: set BOT_TOKEN in .env and patch the same value into "
+                                     "strategy_bridge.lua")
 
     # Plain `def` (not `async def`): FastAPI runs it in the thread pool. It answers from the last
     # decision at once; the model call runs in the Strategist's background thread.
@@ -389,7 +391,7 @@ def main() -> None:
     from ..env import load_dotenv
     load_dotenv()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=8761)
+    parser.add_argument("--port", type=int, default=8780)
     parser.add_argument("--interval", type=float, default=5.0, help="seconds between strategy calls")
     args = parser.parse_args()
     token = os.environ.get("BOT_TOKEN", "mirx-bot")

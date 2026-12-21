@@ -78,7 +78,12 @@ class BrowserAgent:
     def __init__(self, base_url: str = "http://127.0.0.1:8770", profile_dir: str | Path | None = None,
                  headless: bool = True, allowed_origins: list[str] | None = None,
                  observe: str = "text", router=None, live: bool | None = None, picture_mode: str = "one_call"):
-        from playwright.sync_api import sync_playwright
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError as exc:
+            raise RuntimeError("the browser agent needs Playwright: run "
+                               "`python -m pip install -e '.[browser]'` and "
+                               "`python -m playwright install chromium`") from exc
 
         if observe not in ("text", "image"):
             raise ValueError("observe must be 'text' or 'image'")
