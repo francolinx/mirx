@@ -255,9 +255,9 @@ openai 3.74.1, httpx 0.29.0. Run with `PYTHONPATH=src .venv311/bin/python ...`.
 
 ### 5. The pill
 
-- `scripts/mirx_voice.py` with `.venv311` (Tk 9.0) ran three times (wav mode): the overlay drew, the session
-  closed cleanly (exit 0). While it was on screen `lsappinfo front` stayed **Google Chrome** (ASN 0x0-0x52052)
-  on all three checks, so the pill does not take the front.
+- `scripts/mirx_voice.py` with `.venv311` (Tk 9.0) ran three times (wav mode) and closed cleanly. CORRECTION
+  (M-83): in those runs the pill was NOT started at all (`Overlay` was opt-in off Windows), so "front stayed
+  Google Chrome" said nothing about the pill. See the M-83 section below for the real pill.
 - The yes/no chips (`Overlay.chips`) were not seen live: no goal ran to a paying step through the voice loop
   (covered offline by `tests/test_voice_bar.py`, 54 passed with the other three files).
 
@@ -292,3 +292,46 @@ openai 3.74.1, httpx 0.29.0. Run with `PYTHONPATH=src .venv311/bin/python ...`.
    cart page with 1 item:
    `PYTHONPATH=src .venv311/bin/python -m mirx.see --goal "go to the cart and buy what is in it" --steps 8`
    (it should stop at Amazon's sign-in page with `state=no answer` and never type into it).
+
+
+## M-83: why Franco's `--listen` ended at once (Monday 21 December 2026, 11:17–11:27 EST)
+
+- **Cause, one line:** `Overlay` was opt-in off Windows (`sys.platform != "win32"` returned before starting the
+  pill process), so on the Mac `bar.ov.alive` was False and the `--listen` loop (`while ... and bar.ov.alive
+  ...`) left the moment it printed READY. `runs/voice/20261221-111348/voice.jsonl` has only `session` and
+  `stt_model_loaded` (0.84 s), no `mic_error`, no `mute`, no `quit` — the pill never existed and the mic was
+  never opened (macOS did not ask then; the microphone is now **authorized**).
+- **Fixes (all planner-owned files; local fixes to take into planner):**
+  1. `src/mirx/overlay.py` `Overlay.__init__`: the pill now starts by default on `darwin` too (`MIRX_OVERLAY=0`
+     still turns it off).
+  2. `src/mirx/overlay.py` `serve()`: on the Mac a Tk window makes its process the front app when it appears and
+     when it is clicked (measured). The pill now records the app that was in front and gives the front back
+     (`_mac_give_front_back`: `activateWithOptions_(NSApplicationActivateIgnoringOtherApps)`) 60 ms after it
+     appears and 40 ms after a click on a chip / mic / stop. Measured with Chrome in front: after pill start
+     front = Google Chrome; after a real click on the pill front = Google Chrome. Without this, the Yes chip
+     would have made every following step refuse with "another app came to the front".
+  3. `scripts/mirx_voice.py`: `keep_listening(bar, listener)` — the loop ends on `bar.quit`, `bar.ov.quit` (the
+     pill's X) or a dead listener thread, never because the pill is missing or died.
+  4. `src/mirx/voice_local.py` `Listener.run`: a `mic.read` that raises closes the mic, reports it and retries;
+     the listener thread never dies on a read error.
+  5. Tests: `tests/mac/test_mac_voice_loop.py` (4 tests: pill starts on darwin and `MIRX_OVERLAY=0` turns it
+     off; `keep_listening` stays up without a pill and ends on X / quit / dead listener; front handed back).
+- **Measured after the fix:** `PYTHONPATH=src .venv311/bin/python scripts/mirx_voice.py --listen` stayed up the
+  full 12 s of a timeout, pill process `python -m mirx.overlay --serve` alive, **heard real speech through the
+  USB mic** ("I think uh", 2.67 s, Parakeet stt 78 ms, Nexus auto -> none), mic level peak 923. Muted run (no
+  `--listen`) also stayed up 12 s with the pill.
+- **M-82 step 1:** `system_profiler SPAudioDataType`: default input = **"onn. USB 2.0 webcam audio"** (USB, 2
+  input channels, 48 kHz, "Default Input Device: Yes"); iPhone (2)/(3) microphones also listed. One line at
+  the top of NOW.md.
+- **M-82 step 2 (harness, not committed, in the session scratchpad):** the real `VoiceBar` with the real pill,
+  real mode on in the harness only, own Chrome on `tests/fixtures/shop/cart.html`, "buy what is in my cart"
+  through `handle()`. Runs: the model decided `go` (auto). Loop: 1. click "Proceed to checkout (1 item)" ->
+  screen changed; 2. ask sign-in -> the harness (as the person) typed `test@example.com` into the test page
+  and clicked its Sign in -> `address.html`, then said "continue"; 3. click "Deliver to this address" -> screen
+  changed; 4. click "Use this payment method" -> refused "you have the mouse or keyboard" because a real mouse
+  click arrived at that moment (the person at the machine); the hands-off watch stopped the goal. An earlier
+  run reached the pay question on `review.html` and showed the pill's chips, but its click failed because the
+  harness's own person thread called `look()` on the loop's Sight (fixed in the harness with a separate Sight).
+  **Not yet seen end to end: payment -> review -> pill Yes -> `done.html`** (the loop was interrupted by the
+  person twice). Each piece separately: pay question with "Order total $11.54" (11:00, 1.2 s), below-screen
+  click into view (11:03), chip Yes handler wired to `on_event`.
