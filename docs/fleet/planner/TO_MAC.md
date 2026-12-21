@@ -11,7 +11,7 @@ up on the Mac". He will sign in to Amazon himself, in Chrome, and say the reques
 
 You have minutes, so only what can break his run, in this order. Push after each. No Amazon purchase by you, ever.
 
-1. **Is a microphone connected?** `system_profiler SPAudioDataType`. One plain line at the top of `NOW.md`.
+1. **The microphone.** Franco, 11:12 AM: "The Mac Mini has a mic connected." Confirm with `system_profiler SPAudioDataType` that it is listed as an input and is the default input; one plain line at the top of `NOW.md`. Do not spend longer on it.
 2. **The whole voice loop on the test shop, without the microphone.** Nothing on the Mac has yet run a goal through
    `scripts/mirx_voice.py` (`VoiceBar._go`): the typed-word box, the pill's question with its two buttons, the
    sign-in question and "continue", the hands-off watch after an answer (`hands_back`). Write a local harness that
