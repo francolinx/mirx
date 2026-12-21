@@ -174,6 +174,7 @@ class Sight:
         self.own_tab = False
         self.last_at = None
         self._raw = None
+        self._slow_page = ""
 
     def touched(self) -> bool:
         """True when a person's own mouse or keyboard input arrived (hands-off rule; XInput2 raw events
@@ -273,6 +274,141 @@ class Sight:
         self.last = look
         return look
 
+    def _below_walk(self, win, vb: float, reach: float, deadline: float) -> list[dict]:
+        """Walk the page under the view: nodes whose centre lies below the bottom of the view (`vb`) and
+        whose top is within `reach`, whether or not the system calls them showing. Time-bounded."""
+        A = self.A
+        out: list[dict] = []
+        queue = [win]
+        head = 0
+        seen = 0
+        while head < len(queue) and time.perf_counter() < deadline and seen < 8000:
+            acc = queue[head]
+            head += 1
+            seen += 1
+            try:
+                st = acc.get_state_set()
+                if st.contains(A.StateType.DEFUNCT):
+                    continue
+                ext = acc.get_extents(A.CoordType.SCREEN)
+                x, y, w, h = float(ext.x), float(ext.y), float(ext.width), float(ext.height)
+            except Exception:  # noqa: BLE001
+                continue
+            if w >= 3 and h >= 3 and (y + h / 2) > vb and y < vb + reach:
+                try:
+                    role = str(acc.get_role_name() or "")
+                    if role in ("document web", "document frame", "frame", "window", "application"):
+                        raise ValueError("container")     # the page itself is not a thing below the screen
+                    node = {"el": acc, "role": role, "name": str(acc.get_name() or ""), "value": "",
+                            "editable": bool(st.contains(A.StateType.EDITABLE)),
+                            "enabled": bool(st.contains(A.StateType.ENABLED) or st.contains(A.StateType.SENSITIVE)),
+                            "focused": False, "frame": (x, y, w, h)}
+                    item = to_raw(node)
+                    if item is not None and (item["name"] or item["type"] == W.T_TEXT):
+                        out.append(item)
+                except Exception:  # noqa: BLE001
+                    pass
+            if h <= 0 or w <= 0 or (y + h >= vb and y <= vb + reach):
+                try:
+                    n = min(int(acc.get_child_count()), 400)
+                except Exception:  # noqa: BLE001
+                    continue
+                for i in range(n):
+                    try:
+                        queue.append(acc.get_child_at_index(i))     # breadth first: the page's own order
+                    except Exception:  # noqa: BLE001
+                        continue
+        return out
+
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+        """Add to a look what is just under the screen on a web page (the next screen and a half), so the model
+        can choose a thing there without scrolling first; a click on one scrolls it into view (`click`).
+        Once per look (`look["deep"]`), only for a browser page, never while it is loading; a page whose
+        below-read took over half a second is not read below again at every step."""
+        if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
+            return look
+        look["deep"] = True
+        page = str(look.get("address") or "")
+        if page and self._slow_page == page:
+            return look
+        t0 = time.perf_counter()
+        app, win = self._active()
+        if win is None:
+            return look
+        try:
+            if int(win.get_process_id()) != int(look.get("pid") or 0):
+                return look
+        except Exception:  # noqa: BLE001
+            return look
+        vl, vt, vr, vb = look["view"]
+        reach = max(200.0, (vb - vt) * float(screens))
+        try:
+            under = self._below_walk(win, vb, reach, time.perf_counter() + 0.7)
+        except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
+            return look
+        got = W.arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
+                        first_id=len(look["things"]) + 1)
+        base = len(look["raw"])
+        for t in got["things"]:
+            t["raw"] += base
+            t["below"] = True
+        if got["things"]:
+            look["raw"] = look["raw"] + under
+            look["things"] = look["things"] + got["things"]
+            look["lines"] = look["lines"] + [W.BELOW] + got["lines"]
+            look["private"] = look["private"] + got["private"]
+        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        if look["below_ms"] > 500 and page:
+            self._slow_page = page
+        return look
+
+    def _into_view(self, thing: dict) -> str:
+        """Bring a thing that is below the screen into view: the page is asked to scroll to it
+        (Component.scrollTo), or the wheel is turned by its distance. '' once its state says it is showing
+        and its place holds still; otherwise why it was not clicked."""
+        look = self.last or {}
+        try:
+            el = look["raw"][thing["raw"]]["el"]
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        asked = False
+        try:
+            el.queryComponent().scrollTo(self.A.ScrollType.ANYWHERE)
+            asked = True
+        except Exception:  # noqa: BLE001 - this page does not offer it: the wheel then
+            pass
+        if not asked:
+            why = self._front_still()
+            if why:
+                return why
+            view = look.get("view") or look.get("frame") or (0, 0, 0, 0)
+            l, t, r, b = thing["rect"]
+            distance = (t + b) / 2 - (view[1] + view[3]) / 2
+            height = max(200.0, float(view[3] - view[1]))
+            n = W.notches_for(abs(distance) / height / 0.85, height, 1.0, True)
+            x, y = int((view[0] + view[2]) / 2), int((view[1] + view[3]) / 2)
+            for _ in range(n):
+                self.A.generate_mouse_event(x, y, "b5c" if distance > 0 else "b4c")
+                time.sleep(0.02)
+        was, t_end = None, time.time() + 1.6
+        while time.time() < t_end:
+            time.sleep(0.16)
+            try:
+                st = el.get_state_set()
+                ext = el.get_extents(self.A.CoordType.SCREEN)
+                now = (float(ext.x), float(ext.y), float(ext.width), float(ext.height))
+            except Exception:  # noqa: BLE001
+                return "it is not there any more"
+            if now == was and st.contains(self.A.StateType.SHOWING):
+                break
+            was = now
+        try:
+            if not el.get_state_set().contains(self.A.StateType.SHOWING):
+                return "it did not come onto the screen (scroll to it and look again)"
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        return ""
+
     def begin(self) -> None:
         """A new task starts. What the person did with the mouse and keyboard before it (typing the request,
         clicking the pill) is not a takeover of this task: the watch starts here, with nothing in it."""
@@ -304,6 +440,10 @@ class Sight:
         why = self._front_still()
         if why:
             return why
+        if thing.get("below"):
+            why = self._into_view(thing)
+            if why:
+                return why
         try:
             got = self._read((self.last or {})["raw"][thing["raw"]]["el"])
         except Exception:  # noqa: BLE001

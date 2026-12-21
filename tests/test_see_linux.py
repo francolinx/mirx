@@ -64,3 +64,171 @@ def test_a_new_task_and_an_answered_question_forget_what_the_person_did_before(m
     assert s.touched() is False
     s._raw.pending = True                                     # and this is a takeover
     assert s.touched() is True
+
+
+# ---------- below the screen, with a stand-in for AT-SPI (like tests/test_see_win.py) ----------
+
+class _States:
+    def __init__(self, showing=True, defunct=False):
+        self.s = {"ENABLED", "SENSITIVE"}
+        if showing:
+            self.s |= {"SHOWING", "VISIBLE"}
+        if defunct:
+            self.s.add("DEFUNCT")
+
+    def contains(self, kind):
+        return kind in self.s
+
+
+class _Ext:
+    def __init__(self, r):
+        self.x, self.y, self.width, self.height = r[0], r[1], r[2] - r[0], r[3] - r[1]
+
+
+class _Comp:
+    def __init__(self, el):
+        self.el = el
+
+    def scrollTo(self, where):
+        self.el.scrolls += 1
+        if self.el.can_show:
+            r = self.el.rect
+            h = r[3] - r[1]
+            self.el.rect = (r[0], 300.0, r[2], 300.0 + h)       # comes onto the screen (view y 100..800)
+            self.el.showing = True
+
+
+class _El:
+    def __init__(self, role, name, rect, showing=True, can_show=True):
+        self.role, self.name, self.rect, self.showing, self.can_show = role, name, rect, showing, can_show
+        self.kids = []
+        self.scrolls = 0
+
+    def get_role_name(self):
+        return self.role
+
+    def get_name(self):
+        return self.name
+
+    def get_state_set(self):
+        return _States(self.showing)
+
+    def get_extents(self, ct):
+        return _Ext(self.rect)
+
+    def get_child_count(self):
+        return len(self.kids)
+
+    def get_child_at_index(self, i):
+        return self.kids[i]
+
+    def get_process_id(self):
+        return 5
+
+    def queryComponent(self):
+        return _Comp(self)
+
+    def queryText(self):
+        raise RuntimeError("no text")
+
+
+class _A:
+    class StateType:
+        DEFUNCT, EDITABLE, ENABLED, SENSITIVE, FOCUSED, FOCUSED, SHOWING, VISIBLE = (
+            "DEFUNCT", "EDITABLE", "ENABLED", "SENSITIVE", "FOCUSED", "FOCUSED", "SHOWING", "VISIBLE")
+
+    class CoordType:
+        SCREEN = "SCREEN"
+
+    class ScrollType:
+        ANYWHERE = "ANYWHERE"
+
+    def __init__(self):
+        self.clicks = []
+        self.wheel = []
+
+    def generate_mouse_event(self, x, y, kind):
+        if kind == "b1c":
+            self.clicks.append((x, y))
+        else:
+            self.wheel.append((x, y, kind))
+
+
+def _page():
+    win = _El("frame", "Shop", (0, 0, 1000, 800))
+    doc = _El("document web", "Shop page", (0, 100, 1000, 5000))
+    win.kids = [doc]
+    doc.kids = [
+        _El("link", "First result", (100, 200, 600, 230)),
+        _El("push button", "Add to cart", (100, 240, 220, 270)),
+        _El("push button", "Half under the taskbar", (100, 790, 300, 830), showing=False),
+        _El("link", "Fourth result", (100, 900, 600, 930), showing=False),
+        _El("push button", "Add to cart", (100, 970, 220, 1000), showing=False),
+        _El("link", "In a closed menu", (100, 1100, 300, 1130), showing=False, can_show=False),
+        _El("link", "Far down the page", (100, 5000, 600, 5030), showing=False),
+    ]
+    return win, doc
+
+
+def _sight():
+    from mirx import see_win as W
+    a = _A()
+    s = L.Sight(atspi=a)
+    s.wayland = False
+    win, doc = _page()
+    s._active = lambda: (type("App", (), {"get_name": lambda self: "Firefox"})(), win)
+    s.front = lambda: {"pid": 5}
+    view = (0, 100, 1000, 800)
+    raw = [L.to_raw({"role": "link", "name": "First result", "frame": (100, 200, 600, 230), "el": doc.kids[0]}),
+           L.to_raw({"role": "push button", "name": "Add to cart", "frame": (100, 240, 220, 270), "el": doc.kids[1]})]
+    look = {"app": "Firefox", "exe": "firefox", "title": "Shop", "hwnd": 5, "pid": 5, "browser": True, "page": True,
+            "loading": False, "view": view, "frame": (0, 0, 1000, 800), "raw": raw, "scroll": None, "scale": 1.0,
+            **W.arrange(raw, (0, 0, 1000, 800), top=100), "address": "https://shop.example/s"}
+    s.last = look
+    return s, look, doc, a
+
+
+def test_below_lists_what_is_under_the_screen_by_its_place_and_numbers_on():
+    from mirx import see_win as W
+    s, look, doc, a = _sight()
+    assert [t["name"] for t in look["things"]] == ["First result", "Add to cart"]
+    got = s.below(look)
+    assert got is look and look["deep"] and W.BELOW in look["lines"]
+    under = [t for t in look["things"] if t.get("below")]
+    assert [(t["id"], t["name"]) for t in under] == [(3, "Half under the taskbar"), (4, "Fourth result"),
+                                                     (5, "Add to cart"), (6, "In a closed menu")]
+    assert all(look["raw"][t["raw"]]["el"].name == t["name"] for t in look["things"])
+    assert "below_ms" in look
+    n = len(look["things"])
+    s.below(look)
+    assert len(look["things"]) == n                               # once per look
+
+
+def test_a_click_on_a_thing_below_scrolls_to_it_and_lands_on_it():
+    s, look, doc, a = _sight()
+    s.below(look)
+    cart = next(t for t in look["things"] if t["id"] == 5)
+    assert s.click(cart) == ""
+    el = look["raw"][cart["raw"]]["el"]
+    assert el.scrolls == 1 and a.clicks
+    x, y = a.clicks[0]
+    assert el.rect[0] <= x <= el.rect[2] and el.rect[1] <= y <= el.rect[3]
+    assert 100 <= y <= 800
+
+
+def test_a_thing_that_never_comes_onto_the_screen_is_not_clicked():
+    s, look, doc, a = _sight()
+    s.below(look)
+    hidden = next(t for t in look["things"] if t["name"] == "In a closed menu")
+    assert "did not come onto the screen" in s.click(hidden) and a.clicks == []
+
+
+def test_not_for_a_non_browser_or_a_slow_page():
+    s, look, doc, a = _sight()
+    look["browser"] = False
+    s.below(look)
+    assert not any(t.get("below") for t in look["things"])
+    s2, look2, _, _ = _sight()
+    s2._slow_page = "https://shop.example/s"
+    s2.below(look2)
+    assert not any(t.get("below") for t in look2["things"])
