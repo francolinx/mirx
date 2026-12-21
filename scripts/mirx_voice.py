@@ -791,7 +791,8 @@ GOAL_START = re.compile(
     r"(?i)^(?:(?:ok(?:ay)?|um+|uh+|hey|so|now|alright|all right|and|then|please|mirx|yeah|yes)[,.!]?\s+)*"
     r"(?:(?:can|could|would|will) you\s+|please\s+|i (?:want|need) you to\s+)?"
     r"(?:go (?:to|on|back to|over to)|search(?: for)?|find|look up|order|buy|get me|add|check ?out|put)\b")
-GOAL_PLACE = re.compile(r"(?i)\b(amazon|ebay|walmart|target|best ?buy|youtube|wikipedia|etsy|costco|"
+GOAL_PLACE = re.compile(r"(?i)\b(amazon|ebay|walmart|target|best ?buy|youtube|wikipedia|etsy|costco|facebook|"
+                        r"marketplace|craigslist|offerup|zillow|reddit|google maps|"
                         r"[a-z0-9-]+(?:\.| dot )(?:com|org|net|io|co)|cart|check ?out)\b")
 
 
