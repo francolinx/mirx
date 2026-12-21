@@ -277,3 +277,43 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 18:21 MLOOP219 set 2: 6.3, 12.8, 10.8, 8.6, 15.1, 6.8 s -> median 9.7 s (12-run median 11.45 s); 29 side keys 0 unneeded 0 bumps. Jump table 21 rows: ttc <0.3 5/3, 0.3-0.5 3/3, None 5/2; running 5/4, rolling 5/4, air 3/0.
 - 18:29 ACK M-51: side-first when his lane is blocked within 1.1 s (good side = free beside on his rows and free run >= max(1.5x his, 250 px)); jump/roll only at a low blocker (height <= 1.3x his); train = taller, never jump/roll; death log with h vs his. Replay 7/7. Offline check: 10/11 labelled runs now side-key >= 0.6 s before end. Set 1 median 9.3 s.
 - 18:33 M-51 set 2: 4.3, 3.4, 11.7, 4.1, 6.3, 2.7 s -> median 4.2 s; two sets 9.3 / 4.2 -> 12-run median 7.15 s vs MLOOP219 11.45 s -> M-51 REVERTED.
+- 18:39 MLOOP219 set 3: 14.9, 6.8, 12.5, 4.1, 6.6, 10.4 s -> median 8.6 s (18-run median 10.6 s); 17 side keys 0 unneeded 0 bumps.
+- 18:51 ACK M-52: early lane choice by free run to the horizon (median of 3 frames), >= 1.5x his and +250 px, no ping-pong, M-51 fallback; replay 7/7. Offline 13 keys, median lead 0 s, 0 with >= 1.5 s. Set 1 median 6.8 s, side keys 17 (16 fallback, 1 early), 0 unneeded, 0 bumps.
+- 18:54 ACK M-53: figures/freerun_debug.jpg committed (6 frames, 2 runs, bars + px + blocker name + M-52 action); by eye the bars are right in 5 of 6 frames (8c00fd3449 -1492 ms lane 0 '0 px train' looks wrong).
+- 19:01 M-52 set 2: 6.7, 13.8, 14.8, 3.7, 6.8, 9.6 s -> median 8.2 s; two sets 6.8/8.2 -> 12-run median 6.9 s vs MLOOP219 11.45 s -> M-52 REVERTED. Set 2 lead: 21 keys, 2 early (ttc 0.98, 2.34 s), 19 fallback.
+- 19:07 MLOOP219 set 4: 8.6, 7.3, 26.6, 4.5, 9.7, 13.1 s -> median 9.15 s (24-run median 10.05 s); 28 side keys 0 unneeded 1 bump. Best run fc05511982 26.6 s 1273; best_run.mp4 30.0 s.
+- M-54 (a) barrier fix (gap under band -> jump; gap -> red-panel vote, default roll): set of 6 median 6.5 s (5.7, 3.1, 12.2, 7.0, 6.0, 14.1) -> reverted by the median rule. Up/Down table (38 runs since M-50 logging): Up cleared 51 / hit 26; Down cleared 51 / hit 26.
+- ACK M-54: (a) barrier fix tried and reverted (median 6.5 s); Up 51/26, Down 51/26; (b) early move by distance to the first train in view (1.5x and +60 px), replay 7/7.
+- 19:25 M-54 (b) early move by first train distance: replay 7/7. Set 1 median 7.2 s (15.1, 5.7, 4.7, 8.7, 10.0, 3.1); 18 side keys, 2 early train, 16 blocked-branch; 0 unneeded, 0 bumps.
+- 19:29 M-54 (b) set 2: 10.2, 4.0, 14.5, 9.3, 10.0, 5.3 s -> median 9.65 s; two sets 7.2/9.65 -> 12-run median 9.0 s vs MLOOP219 9.15 s -> reverted.
+- 19:35 MLOOP219 set 5: 4.8, 9.6, 4.0, 10.9, 8.9, 4.1 s -> median 6.85 s (30-run median ~9.25 s); 16 side keys 0 unneeded 0 bumps.
+- 19:42 MLOOP219 set 6: 12.8, 3.7, 5.7, 31.4, 15.2, 8.0 s -> median 10.4 s; 30 side keys 0 unneeded 0 bumps. FIRST RUN OVER 30 s ALIVE: 69155b2fdc 31.4 s (954 frames); best_run.mp4 34.7 s.
+- 19:53 ACK M-55 + M-56: subway_side.py copied; truth table 7/8 OK (1 wrong row e744129583 -2354 left; frame figures/side_truth_wrong_e744129583.jpg); figures/sidecols_debug.jpg; wired side_state/barrier_kind/early_side; replay 10/11 (07b67133a1 FAIL right -2610). TOP RUN target ~25,000 (HUD 24,527 at score 473); best score fc05511982 1273, 26.6 s; best_run.mp4 30.0 s.
+- 19:56 ACK M-57: subway_side.py identical. Replay of the 3 runs: e744129583 matches (RIGHT -3130 early_side, RIGHT -1688); differs on fc05511982 (RIGHT -2161 fallback), d342e36367 (RIGHT -1930 fallback), 07b67133a1 (RIGHT -2610 fallback): the blocked-branch fallback fires on the band-train read without the early_side distance rule.
+- 19:57 M-57 follow-up: blocked fallback stays when early_side consulted and said stay; replay 10/11 (07b67133a1 -2610 is replay lane-state drift when blob None). Next: 12 live runs.
+- 21:20 ACK M-58: subway_side.py re-fetched (rail anchor); truth table wrong rows 0; decide uses set_shift_from_rails before read_lanes, blocked branch uses early_side only; replay 10/11 (07b67133a1 FAIL: rail anchor picks the neighbouring track when blob None).
+- 20:20 ACK M-59: playing. 12 runs on M-58 version: median 8.65 s, median score 315; best 4fd86f1cfe 1160 / 25.6 s; 25 side keys 0 bumps. Best score overall fc05511982 1273.
+- 20:25 ACK M-60: playing sets of 3; set A: e9fb7018a1 6.6 s 227; 9547afe2ec 15.9 s 683; b0a9421128 8.8 s 342 (median 8.8 s, score 342). Replay 07b67133a1 left as is per M-60.
+- 20:32 set B of 3: ed2a7cc68b 5.4 s 191; 1a47922dc5 16.5 s 750; c8d979999d 27.6 s 1194 (median 16.5 s, score 750).
+- 20:36 set C of 3: f055df8ed2 6.0 s 195; 4bdae338ce 12.9 s 59 (best 590); 1d312a7697 27.2 s 1407 NEW BEST SCORE; best_run.mp4 rebuilt 32.7 s from it.
+- 20:40 set D of 3: 24bc72f76c 8.3 s 28 (best 288); 52041340c7 7.0 s 257; 77c193bcb5 6.2 s 253 (median 7.0 s, score 253).
+- 20:45 set E of 3: 1a00f55fd4 12.5 s 498; d8671de282 11.6 s 473; 780ffdf463 3.6 s 169 (median 11.6 s, score 473); 1 interrupted by the person.
+- 20:50 set F of 3: 0d3e172b91 4.9 s 159; 867298b7e3 7.0 s 27 (best 226); 378814f03e 11.9 s 539 (median 7.0 s, score 159).
+- 20:57 ACK M-61: fixes 1-3 in (one dec_state per run, lane_from_blob, set_shift_gated); truth 0 wrong; replay 10/11. Set of 3: d417ad60e5 7.1 s 28 (best 266); f63b26ae1e 7.3 s 309; 7d8ba5518e 8.6 s 281 (median 7.3 s, score 281). lane_resync tonight: 851 total, 0->1 162, 2->1 185.
+- 21:07 M-61 fixes 4-6 in (planks, kind_by_height, opposite vertical lock 0.7 s); replay 10/11. Set of 3: c73d2d8f1b 18.7 s 823; 380d0bee1f 7.8 s 282; 1f7cb1b95a 7.2 s 236 (median 7.8 s, score 282).
+- 20:58 set of 3 (fixes 1-6): 446f811b6a 20.9 s 1003; 5e90fae5ec 8.9 s 348; c378f2a0e2 15.6 s 639 (median 15.6 s, score 639); 1 interrupted.
+- 21:12 ACK M-62, M-63, M-64, M-65: module re-fetched (planks, teal, ramp, ROW_EARLY 360, is_pale); look-ahead before the clear return; is_pale + thin-red-strip test in lane_obstacle. Truth 0 wrong; replay 10/11 (07b67133a1 known). 1a00f55fd4: rolling at contact. Set: 1cb533332e 7.9 s 354; 04c2b21128 36.8 s 1820 NEW BEST SCORE; 454bf2cfff 25.5 s 1304 -> median 25.5 s, score 1304; best_run.mp4 44.7 s.
+- 21:17 set of 3 (M-65 version): ed9f86fed8 11.4 s 512; 5ef47987f9 11.8 s 504; 0dc2c9bef1 30.1 s 1466 (median 11.8 s, score 504).
+- 21:23 set of 3: 9701f7230f 5.2 s 19 (best 159); 560f0eedaf 8.8 s 304; 3fc81ec115 5.4 s 199 (median 5.4 s, score 199).
+- 21:29 set of 3: b77d9f0d3c 23.0 s 1092; 740eccff7d 15.5 s 687; 79f2a5bdfa 7.1 s 254 (median 15.5 s, score 687).
+- 21:34 set of 3: d48fa8b450 8.5 s 270; 3995ae4e13 22.8 s 971; 1a74b3aac8 9.1 s 351 (median 9.1 s, score 351).
+- 21:39 set of 3: 952b437955 11.6 s 611; fde38e748d 5.9 s 265; 7cdbc382f1 31.4 s 1402 (median 11.6 s, score 611).
+- 21:42 set of 3: 02d006976b 6.0 s 270; 523323b0a5 9.1 s 436; 2a4804de49 8.4 s 298 (median 8.4 s, score 298).
+- 21:47 set of 3: 76a6c1b458 25.1 s 135 (best 1347); 35a0a3191b 10.0 s 391; c47ed1bef0 8.8 s 403 (median 10.0 s, score 391).
+- 21:40 set of 3: 81b3e7efac 18.7 s 927; 6ad615157e 14.7 s 747; 9c9da38ce1 20.2 s 955 (median 18.7 s, score 927).
+- 21:46 set of 3: 0d2d05ed30 7.0 s 272; 58fb6e0b8b 7.9 s 298; 79aaf76cc4 18.7 s 856 (median 7.9 s, score 298).
+- 21:50 set of 3: a855127df4 12.6 s 56 (best 561); 744358cf2b 13.9 s 521; b6853d5a56 4.4 s 156 (median 12.6 s, score 156).
+- 21:56 set of 3: eaa4463393 6.9 s 25 (best 218); 0f4f8fc87c 10.3 s 423; c8c6da0af4 15.4 s 71 (best 576) (median 10.3 s).
+- 21:52 set of 3: a08521bf76 6.1 s 18 (best 183); bca5651bc8 7.0 s 296; 186adaa2cc 10.8 s 42 (best 401) (median 7.0 s).
+- 21:58 set of 3: a31c4bab6b 18.5 s 832; a6031a8ed1 19.3 s 85 (best 850); 5a43a3c61e 21.1 s 872 (median 19.3 s, score 832).
+- 21:59 set of 3: 7ef9770207 32.9 s 1640; b98bcc6d6c 35.4 s 1602; e6517ebae7 9.5 s 407 (median 32.9 s, score 1602).

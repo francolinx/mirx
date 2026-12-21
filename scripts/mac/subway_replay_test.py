@@ -75,9 +75,10 @@ def run_case(rid, expected_fn, alive_s=6.0):
         pos = SR.runner_pos(im)
         state["runner"] = pos
         if pos is not None and pos[1] > 680:
-            # the frames show the runner's real lane; keep the state lane on it
+            # the frames show the runner's real lane; keep the state lane on it (M-58: use the
+            # shift the decision set from the rails)
             tw = SR.TRACK_SLOPE * (pos[1] - SR.TRACK_Y0)
-            cx = 0.48 * 425.0 + float(state.get("shift") or 0.0) * (pos[1] - SR.TRACK_Y0)
+            cx = 0.48 * 425.0 + float(SR.TRACK_SHIFT) * (pos[1] - SR.TRACK_Y0)
             state["lane"] = max(0, min(2, int(round((pos[0] - cx) / (tw / 3.0))) + 1))
         t = t_ms / 1000.0
         if t < next_ok_t:
@@ -141,16 +142,11 @@ def exp_c4b4c9f74c(acts):
 
 
 def exp_side_right(acts):
-    # M-39 loosened rule: the first side action must be RIGHT and a RIGHT must fall in the window;
-    # a later LEFT back is allowed (the frames show the real runner's lane, the replay's own lane
-    # state is not a faithful simulator once the loop acts differently from the real run)
-    # M-49 rules (side only for a train in his lane, 0.7 s side lock, calm after a stumble):
-    # the first side action must be RIGHT and there must be no LEFT before -1500 ms
+    # M-55: in dc01ceeb4e / 4c2a58c0b3 the side lanes are blocked beside him by side_state; no LEFT
+    # at any time; a side move only when a lane is really open
+    lefts = [a for _, a in acts if a == "left"]
     sides = [(t, a) for t, a in acts if a in ("left", "right")]
-    first_ok = bool(sides) and sides[0][1] == "right"
-    lefts = [t for t, a in sides if a == "left" and t > -1500]
-    ok = first_ok and not lefts
-    return ok, f"sides={[(int(t), a) for t, a in sides]} lefts_after_-1500={[int(l) for l in lefts]}"
+    return (not lefts), f"lefts={lefts} sides={[(int(t), a) for t, a in sides]}"
 
 
 def exp_not_left(acts):
@@ -161,21 +157,49 @@ def exp_not_left(acts):
 
 # M-36: the four old cases with only JPEG tiles or post-crash frames are skipped (kept for reference)
 def exp_no_left_late(acts):
-    # M-45 top cause (side move bumped): no LEFT after -2500 ms; M-46: a side move at least 1 s
-    # before the boxed-in line (boxed at 17 s of 19.7 s alive -> -2700 ms -> move at <= -3700 ms)
-    lefts = [t for t, a in acts if a == "left" and t > -2500]
-    early = [t for t, a in acts if a in ("left", "right") and t <= -3700]
-    ok = (not lefts) and bool(early)
-    return ok, f"lefts_after_-2500={[int(l) for l in lefts]} plan_moves={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:8]}"
+    # M-55/M-58: no LEFT at any time (side lanes blocked by side_state with the rail anchor)
+    lefts = [t for t, a in acts if a == "left"]
+    return (not lefts), f"lefts={[int(l) for l in lefts]} actions={[(int(t), a) for t, a in acts][:8]}"
 
 
 def exp_plan_12d735b31d(acts):
-    # M-46: boxed in at 13 s of 14.0 s alive -> -1000 ms -> a side move at <= -2000 ms
-    early = [t for t, a in acts if a in ("left", "right") and t <= -2000]
-    return bool(early), f"plan_moves={[int(e) for e in early]} actions={[(int(t), a) for t, a in acts][:8]}"
+    # M-55/M-58: the side lanes are blocked beside him (rail anchor); no LEFT; stay or a side only
+    # when side_state says open
+    lefts = [a for _, a in acts if a == "left"]
+    return (not lefts), f"lefts={lefts} actions={[(int(t), a) for t, a in acts][:6]}"
+
+
+def exp_e744129583(acts):
+    # M-55: RIGHT, no LEFT
+    lefts = [a for _, a in acts if a == "left"]
+    rights = [t for t, a in acts if a == "right"]
+    return (not lefts) and bool(rights), f"lefts={lefts} rights={[int(r) for r in rights]}"
+
+
+def exp_fc05511982(acts):
+    # M-55: no RIGHT at -1975 or -1865 and none at -3713..-3492
+    bad = [t for t, a in acts if a == "right" and ((-1990 <= t <= -1850) or (-3720 <= t <= -3480))]
+    return (not bad), f"bad_rights={[int(b) for b in bad]} actions={[(int(t), a) for t, a in acts][:6]}"
+
+
+def exp_8c00fd3449(acts):
+    # M-55: no RIGHT near -2007
+    bad = [t for t, a in acts if a == "right" and -2100 <= t <= -1900]
+    return (not bad), f"bad_rights={[int(b) for b in bad]} actions={[(int(t), a) for t, a in acts][:6]}"
+
+
+def exp_07b67133a1(acts):
+    # M-55: UP for the barrier, no side key
+    sides = [a for _, a in acts if a in ("left", "right")]
+    ups = [t for t, a in acts if a == "up"]
+    return (not sides) and bool(ups), f"sides={sides} ups={[int(u) for u in ups]}"
 
 
 CASES = [
+    ("e744129583", exp_e744129583, 13.1),
+    ("fc05511982", exp_fc05511982, 26.6),
+    ("8c00fd3449", exp_8c00fd3449, 15.1),
+    ("07b67133a1", exp_07b67133a1, 16.0),
     ("07061b2b34", exp_no_left_late, 19.7),
     ("12d735b31d", exp_plan_12d735b31d, 14.0),
     ("c4b4c9f74c", exp_c4b4c9f74c, 4.7),
