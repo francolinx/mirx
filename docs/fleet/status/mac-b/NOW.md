@@ -8,6 +8,10 @@ Started 22:16 EST, Sunday 20 December 2026. Runs until 23:40 EST.
 - 22:21 checkpoint pushed (9d882d9): evals fixes + tests/test_evals_audit.py + OPEN_SOURCE_AUDIT.md.
 - 22:31 round-2 fixes pushed (30da491): 9 areas fixed; full offline suite 779 passed, 214 skipped, 42 deselected, 0 failed; secret scan 0 hits.
 - 22:34 second fresh clone of 30da491: install OK, `first_run.py` NOT READY exits 1 without a key, offline suite 779 passed, 214 skipped, 42 deselected, 0 failed.
-- 22:47 round-3 fixes done (fresh adversarial reviewers over the diff + test writer tests/test_audit_round3.py): policy/mic_clock/cost_usd
-  validation, dota camera-lock/rescue/player-slot, agents scroll/cmd keys/dialog guard, evals --only empty, live_screen mac fallback,
-  blackbox finish lock, make_public_copy account-id gate, README/SETUP_SPARK fixes. Full offline suite running; commit + push next.
+- 22:49 round-3 fixes pushed (0113148): 5 fresh adversarial reviewers over the diff + test writer (tests/test_audit_round3.py);
+  full offline suite 837 passed, 215 skipped, 42 deselected, 0 failed.
+- 22:51 redactions pushed (c0fdb3f): Dota account id removed from docs, renamed review-doc links fixed, dummy test fixture id.
+- 22:54 third fresh clone of 0113148: install OK, `first_run.py` NOT READY exits 1 without a key, offline suite 837 passed, 215 skipped,
+  42 deselected, 0 failed. README updated to these counts; OPEN_SOURCE_AUDIT.md holds fixed + still-open lists.
+- Areas done: all 9 (src/mirx top level, agents, dota, server+cockpit, evals, scripts, tests, docs+README, config) read in full, fixed,
+  and re-read by fresh adversarial reviewers. 4 commits pushed to `machine/mac-b`.
