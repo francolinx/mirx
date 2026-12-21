@@ -28,6 +28,9 @@ def main():
         try: rows.append(json.loads(l))
         except Exception: pass
     horn = next((r["ts"] for r in rows if r.get("k") == "combatlog" and r.get("type") == "DOTA_COMBATLOG_GAME_STATE" and r.get("value") == 5), None)
+    if horn is None:
+        print("no horn (DOTA_COMBATLOG_GAME_STATE value 5) in the dump")
+        return 1
     stats = [r for r in rows if r.get("k") == "morph_stat"]
     cl = [r for r in rows if r.get("k") == "combatlog"]
     togg = [r for r in rows if r.get("k") == "toggle"]

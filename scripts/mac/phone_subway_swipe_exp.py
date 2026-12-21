@@ -23,6 +23,12 @@ sys.path.insert(0, str(ROOT / "src"))
 OUT = ROOT / "runs" / "subway_swipe_exp.json"
 
 
+def median_or_none(values):
+    """Median of a list of numbers (upper middle for an even count), or None when empty."""
+    s = sorted(values)
+    return s[len(s) // 2] if s else None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-iphone-mirror", action="store_true")
@@ -262,6 +268,7 @@ def main() -> int:
         dur, dist, hold = [int(float(v)) for v in spec.split(",")]
         landed = 0
         seen = []
+        sends = []
         for i in range(args.count):
             # make sure a live run is on screen
             items = OCR.ocr_items(cap())
@@ -288,6 +295,7 @@ def main() -> int:
                 else:
                     direction = "left" if i % 2 == 0 else "right"
             send_ms = swipe(dist, dur, hold, direction, start_x=(base[0] if base is not None and direction in ("left", "right") else None))
+            sends.append(round(send_ms, 1))
             t_send = time.perf_counter()
             ok = False
             first_ms = None
@@ -312,10 +320,10 @@ def main() -> int:
                      sent=1, ms_to_sent=round(send_ms, 1), landed=ok,
                      ms_to_seen=round(first_ms, 1) if first_ms is not None else None)
             time.sleep(max(0.05, args.gap_ms / 1000.0 - 0.4))
-        med = sorted(seen)[len(seen) // 2] if seen else None
+        med = median_or_none(seen)
         row = {"setting": f"dur {dur} ms, {dist} pt, hold {hold} ms", "duration_ms": dur, "distance": dist,
                "hold_ms": hold, "direction": args.direction, "landed": landed, "count": args.count,
-               "median_seen_ms": med, "median_send_ms": round(sorted([0])[0], 1)}
+               "median_seen_ms": med, "median_send_ms": median_or_none(sends)}
         results.append(row)
         data.append(row)
         OUT.write_text(json.dumps(data, indent=2), encoding="utf-8")

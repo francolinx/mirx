@@ -28,6 +28,21 @@ SECRET = re.compile(r"(fw_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za
 TEXT_EXT = {".md", ".py", ".txt", ".json", ".toml", ".ps1", ".sh", ".yml", ".yaml", ".html", ".js", ".css", ".go", ".lua", ".cfg", ".ini", ""}
 
 
+def find_text_containing(root: Path, needle: str) -> list[str]:
+    """Pure-Python replacement for `grep -rl`: relative paths of text files under root containing needle."""
+    hits: list[str] = []
+    for p in sorted(root.rglob("*")):
+        if not p.is_file() or ".git" in p.parts:
+            continue
+        try:
+            data = p.read_bytes()
+        except OSError:
+            continue
+        if needle.encode("utf-8") in data:
+            hits.append(p.relative_to(root).as_posix())
+    return hits
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
@@ -63,10 +78,10 @@ def main() -> int:
         else:
             shutil.copy2(src, dst)
         kept += 1
-    left = subprocess.run(["grep", "-rl", a.account_id, str(out)], capture_output=True, text=True).stdout.strip()
+    left = find_text_containing(out, a.account_id)
     print(f"kept {kept} files, dropped {dropped}, account id replaced in {redacted} file(s)")
     if left:
-        print("STOP: the account id is still in:\n" + left); return 3
+        print("STOP: the account id is still in:\n" + "\n".join(left)); return 3
     if hits:
         print("STOP: secret-shaped text at:\n  " + "\n  ".join(hits)); return 3
     for cmd in (["git", "init", "-q", "-b", "main"], ["git", "add", "-A"],

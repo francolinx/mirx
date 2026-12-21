@@ -75,7 +75,8 @@ def office_b(s):
 def desk(s):
     words = {"+": "plus", "*": "times", "-": "minus", "/": "divided by"}
     sums = ", then ".join(f"{a} {words[op]} {b}" for a, op, b in s["sums"])
-    return (f"Open Notepad, type the text Mirx long task {s['tag']}, and save the file as {RUNS / f'long_{s['tag']}.txt'}. "
+    tag = s["tag"]
+    return (f"Open Notepad, type the text Mirx long task {tag}, and save the file as {RUNS / f'long_{tag}.txt'}. "
             f"Then open Calculator and compute {sums}.")
 
 

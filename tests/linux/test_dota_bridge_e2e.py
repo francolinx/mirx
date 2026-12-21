@@ -94,7 +94,10 @@ def test_cached_answer_does_not_add_a_decision():
         assert r["source"] == "last" and r["intent"] == "farm" and r["seq"] == 1
         assert r["age_s"] is not None and r["last_latency_s"] is not None
         assert len(strat.decisions) == 1 and strat.calls == 1
-        assert r["source"] != "cached" or True
+        # the sync path inside the interval answers "cached" with the same intent and adds no decision
+        cached = strat.decide({"clock": 30})
+        assert cached["source"] == "cached" and cached["intent"] == "farm" and cached["seq"] == 1
+        assert len(strat.decisions) == 1 and strat.calls == 1
 
 
 def test_sim_match_intents_change_gold_towers_and_heroes():

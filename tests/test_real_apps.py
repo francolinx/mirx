@@ -84,7 +84,7 @@ class FakeModel:
 def test_real_runner_asks_approval_and_does_not_replay_a_sending_skill(tmp_path, monkeypatch):
     """With real=True: a saved skill containing a send is planned instead of replayed, and the send waits
     for the phone. A fake console confirms real mode; no real app is touched (MockDesktop)."""
-    from tests.test_runner import PlannerClient, free_port, next_step, server  # noqa: F401 - reuse fixture
+    from test_runner import PlannerClient, free_port, next_step, server  # noqa: F401 - reuse fixture
     import uvicorn
     from mirx import ledger as ledger_mod
     from mirx.router import Router
@@ -144,7 +144,7 @@ def test_real_runner_asks_approval_and_does_not_replay_a_sending_skill(tmp_path,
 
 
 def test_real_runner_replays_a_safe_skill(tmp_path):
-    from tests.test_runner import free_port  # noqa: F401
+    from test_runner import free_port  # noqa: F401
     import uvicorn
     from mirx import ledger as ledger_mod
     from mirx.router import Router

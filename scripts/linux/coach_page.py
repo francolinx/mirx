@@ -203,6 +203,7 @@ class CoachService:
         self.coach = coach.LiveCoach(router, ledger, task_id="dota-live", min_interval_s=min_interval_s,
                                      every_n_posts=every_n_posts)
         self.calls: list[dict] = []
+        self._last_row: dict | None = None
         self.latest_tip: dict | None = None
         self.tips_log: list[dict] = []
         self._last_ts = None
@@ -213,7 +214,7 @@ class CoachService:
         if row.get("kind") not in ("strategy",):
             return
         with self._lock:
-            self.calls.append({
+            entry = {
                 "label": row.get("command") or row.get("kind"),
                 "served_model": row.get("served_model"),
                 "tokens": (row.get("prompt_tokens") or 0) + (row.get("completion_tokens") or 0),
@@ -221,8 +222,10 @@ class CoachService:
                 "latency_ms": row.get("latency_ms"),
                 "task_id": row.get("task_id"),
                 "at": time.strftime("%H:%M:%S"),
-            })
+            }
+            self.calls.append(entry)
             self.calls = self.calls[-12:]
+            self._last_row = entry
 
     def poll_forever(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -236,7 +239,7 @@ class CoachService:
                     if tip:
                         with self._lock:
                             new_rows = self.calls[before:]
-                            last = new_rows[-1] if new_rows else {}
+                            last = new_rows[-1] if new_rows else (self._last_row or {})
                             self.latest_tip = {"text": tip, "clock": st.get("clock"),
                                                "served_model": last.get("served_model"),
                                                "cost_usd": last.get("cost_usd"),

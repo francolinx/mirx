@@ -18,6 +18,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEATHS = ROOT / "runs" / "subway" / "deaths"
 
 
+def event_time_ms(r_ms: float, res_ms: float, frame_ms: float) -> float:
+    """Put an event on the frame clock. `r_ms` is the event's blackbox ms (since the trace started),
+    `res_ms` the trace's result ms, and `frame_ms` the frame-clock time that the result corresponds
+    to: the last frame's time for full footage (frames are ms since the run start), +300 ms for the
+    death window (frames are ms relative to the Continue? read, the result lands ~300 ms later)."""
+    return (r_ms - res_ms) + frame_ms
+
+
 def main() -> int:
     from PIL import Image, ImageDraw
     import imageio_ffmpeg
@@ -37,16 +45,20 @@ def main() -> int:
     # trace: gates and acts (blackbox ms) -> ms relative to the end
     tf = glob.glob(str(ROOT / "runs" / "blackbox" / "*" / f"*_{rid}" / "trace.jsonl"))
     events = []
-    cut_ms = None
     if tf:
         rows = [json.loads(l) for l in open(tf[0]) if l.strip()]
         res = [r for r in rows if r.get("kind") == "result"]
-        cut_ms = (res[-1].get("ms") if res else 0) - 300
+        res_ms = res[-1].get("ms", 0) if res else 0
+        # full footage: frames are ms since the run start, so the result maps to the last frame;
+        # death window: frames are ms relative to the Continue? read, the result lands ~300 ms later
+        frame_ms = frames[-1][0] if full.is_dir() else 300.0
         for r in rows:
             if r.get("kind") == "gate" and str(r.get("action", "")).startswith("decide"):
-                events.append((r.get("ms", 0) - cut_ms, f"{r.get('action','').replace('decide ', '').upper()}: {r.get('rule','')[:70]}"))
+                events.append((event_time_ms(r.get("ms", 0), res_ms, frame_ms),
+                               f"{r.get('action','').replace('decide ', '').upper()}: {r.get('rule','')[:70]}"))
             elif r.get("kind") == "act" and r.get("what") == "swipe":
-                events.append((r.get("ms", 0) - cut_ms, f"swipe {r.get('where', ['?'])[0]} landed={r.get('landed')} tries={r.get('tries')}"))
+                events.append((event_time_ms(r.get("ms", 0), res_ms, frame_ms),
+                               f"swipe {r.get('where', ['?'])[0]} landed={r.get('landed')} tries={r.get('tries')}"))
     events.sort()
     w0, h = frames[0][1].size
     w = w0 + (w0 % 2)                    # libx264 needs even dimensions

@@ -60,6 +60,16 @@ def ref(obs, needle):
     raise AssertionError(f"no element matching {needle!r} in {list(obs['elements'].values())[:20]}")
 
 
+def calc_ref(obs, name):
+    """Exact Calculator button match: "Button: 1" (not "Button: 10 to the X"), "Button: + (Add)"."""
+    want = f"button: {name}".lower()
+    for r, label in obs["elements"].items():
+        low = label.lower()
+        if low == want or low.startswith(want + " ("):
+            return r
+    raise AssertionError(f"no Calculator button {name!r} in {list(obs['elements'].values())[:20]}")
+
+
 def wait_obs(agent, ok, timeout=6.0):
     end = time.time() + timeout
     obs = agent.observe()
@@ -166,8 +176,10 @@ def test_5_calculator_sum_is_42():
         obs = agent.observe()
         assert obs["elements"], "the calculator window should expose elements"
         for name in CALC_BUTTONS:
-            obs = wait_obs(agent, lambda o, n=name: any(n.lower() in l.lower() for l in o["elements"].values()))
-            agent.act(parse(f'click {ref(obs, name)}'))
+            obs = wait_obs(agent, lambda o, n=name: any(
+                l.lower() == f"button: {n}".lower() or l.lower().startswith(f"button: {n} (".lower())
+                for l in o["elements"].values()))
+            agent.act(parse(f"click {calc_ref(obs, name)}"))
         time.sleep(0.6)
         assert "42" in agent.observe()["text"]
     finally:

@@ -477,13 +477,16 @@ def test_death_facts_carry_the_tower_place_and_the_zone():
 def test_team_post_towers_are_stored_and_bad_ones_dropped(tmp_path):
     led = Ledger(tmp_path / "l.jsonl", machine="test")
     live = LiveMatch(None, led, root=tmp_path, reviewer=_review).start()
-    live.on_team({"clock": 10, "poster_team": "radiant", "rows": _real_rows(),
-                  "towers": TOWERS + [{"team": "neutral", "tier": "tier1", "lane": "mid", "x": 1, "y": 1},
-                                      {"team": "dire", "tier": "tier1", "lane": "mid", "x": "x", "y": 1}]})
-    assert live.towers == TOWERS
-    # a later post without towers keeps the landmarks
-    live.on_team({"clock": 11, "poster_team": "radiant", "rows": _real_rows()})
-    assert live.towers == TOWERS
+    try:
+        live.on_team({"clock": 10, "poster_team": "radiant", "rows": _real_rows(),
+                      "towers": TOWERS + [{"team": "neutral", "tier": "tier1", "lane": "mid", "x": 1, "y": 1},
+                                          {"team": "dire", "tier": "tier1", "lane": "mid", "x": "x", "y": 1}]})
+        assert live.towers == TOWERS
+        # a later post without towers keeps the landmarks
+        live.on_team({"clock": 11, "poster_team": "radiant", "rows": _real_rows()})
+        assert live.towers == TOWERS
+    finally:
+        live.stop()
 
 
 def test_death_card_shows_the_tower_place_when_present(tmp_path):
@@ -534,22 +537,25 @@ def test_item_tips_are_logged_per_match_for_the_audit(tmp_path):
 
 def test_creep_feed_route_stores_the_feed_and_drops_bad_rows(tmp_path):
     client, live, root = _app(tmp_path)
-    bad = client.post("/creeps", json={"clock": 1, "hero": {}, "creeps": []}, headers={"X-Bot-Token": "wrong"})
-    assert bad.status_code == 403
-    body = {"clock": 12.3, "hero": {"x": 100, "y": 200, "health": 500, "max_health": 520,
-                                    "attack_damage": 60, "attack_range": 500, "attack_point": 0.3,
-                                    "seconds_per_attack": 1.5, "projectile_speed": 1150},
-            "creeps": [{"side": "enemy", "x": 300, "y": 200, "health": 40, "max_health": 550, "dist": 200,
-                        "kill_now": True, "incoming": 60, "unit": "npc_dota_creep_badguys_melee"},
-                       {"side": "nobody", "x": 1, "y": 1, "health": 5},
-                       {"side": "ally", "x": "x", "y": 1, "health": 5}]}
-    r = client.post("/creeps", json=body, headers={"X-Bot-Token": BOT_TOKEN})
-    assert r.status_code == 200 and r.json() == {"ok": True, "creeps": 1}
-    st = client.get("/status").json()
-    assert st["creeps"]["clock"] == 12.3 and st["creeps"]["hero"]["attack_damage"] == 60
-    assert len(st["creeps"]["creeps"]) == 1 and st["creeps"]["creeps"][0]["kill_now"] is True
-    assert st["creeps_age_s"] is not None and st["creeps_age_s"] < 5
-    assert live.creeps_fresh()
+    try:
+        bad = client.post("/creeps", json={"clock": 1, "hero": {}, "creeps": []}, headers={"X-Bot-Token": "wrong"})
+        assert bad.status_code == 403
+        body = {"clock": 12.3, "hero": {"x": 100, "y": 200, "health": 500, "max_health": 520,
+                                        "attack_damage": 60, "attack_range": 500, "attack_point": 0.3,
+                                        "seconds_per_attack": 1.5, "projectile_speed": 1150},
+                "creeps": [{"side": "enemy", "x": 300, "y": 200, "health": 40, "max_health": 550, "dist": 200,
+                            "kill_now": True, "incoming": 60, "unit": "npc_dota_creep_badguys_melee"},
+                           {"side": "nobody", "x": 1, "y": 1, "health": 5},
+                           {"side": "ally", "x": "x", "y": 1, "health": 5}]}
+        r = client.post("/creeps", json=body, headers={"X-Bot-Token": BOT_TOKEN})
+        assert r.status_code == 200 and r.json() == {"ok": True, "creeps": 1}
+        st = client.get("/status").json()
+        assert st["creeps"]["clock"] == 12.3 and st["creeps"]["hero"]["attack_damage"] == 60
+        assert len(st["creeps"]["creeps"]) == 1 and st["creeps"]["creeps"][0]["kill_now"] is True
+        assert st["creeps_age_s"] is not None and st["creeps_age_s"] < 5
+        assert live.creeps_fresh()
+    finally:
+        live.stop()
 
 
 def test_hands_act_only_while_the_bot_feed_is_fresh(tmp_path):
@@ -590,22 +596,28 @@ def test_hands_act_only_while_the_bot_feed_is_fresh(tmp_path):
 
 def test_hands_switch_route(tmp_path):
     client, live, root = _app(tmp_path)
-    bad = client.post("/hands", json={"mode": "fast"})
-    assert bad.status_code == 400
-    ok = client.post("/hands", json={"mode": "assist"})
-    assert ok.status_code == 200 and ok.json() == {"ok": True, "mode": "assist"}
-    st = client.get("/status").json()
-    assert st["hands"]["mode"] == "assist" and "actions" in st["hands"]
-    assert client.post("/hands", json={"mode": "off"}).json()["mode"] == "off"
+    try:
+        bad = client.post("/hands", json={"mode": "fast"})
+        assert bad.status_code == 400
+        ok = client.post("/hands", json={"mode": "assist"})
+        assert ok.status_code == 200 and ok.json() == {"ok": True, "mode": "assist"}
+        st = client.get("/status").json()
+        assert st["hands"]["mode"] == "assist" and "actions" in st["hands"]
+        assert client.post("/hands", json={"mode": "off"}).json()["mode"] == "off"
+    finally:
+        live.stop()
 
 
 def test_path_less_creep_post_goes_to_the_creep_feed_not_the_strategist(tmp_path):
     client, live, root = _app(tmp_path)
-    before = client.get("/stats", headers={"X-Bot-Token": BOT_TOKEN}).json()["requests"]
-    body = {"kind": "creeps", "token": BOT_TOKEN, "clock": 5.0,
-            "hero": {"x": 1, "y": 2, "attack_damage": 50},
-            "creeps": [{"side": "enemy", "x": 10, "y": 20, "health": 30, "kill_now": True}]}
-    r = client.post("/", json=body)
-    assert r.status_code == 200 and r.json() == {"ok": True, "creeps": 1}
-    assert client.get("/stats", headers={"X-Bot-Token": BOT_TOKEN}).json()["requests"] == before
-    assert live.creeps["creeps"][0]["kill_now"] is True
+    try:
+        before = client.get("/stats", headers={"X-Bot-Token": BOT_TOKEN}).json()["requests"]
+        body = {"kind": "creeps", "token": BOT_TOKEN, "clock": 5.0,
+                "hero": {"x": 1, "y": 2, "attack_damage": 50},
+                "creeps": [{"side": "enemy", "x": 10, "y": 20, "health": 30, "kill_now": True}]}
+        r = client.post("/", json=body)
+        assert r.status_code == 200 and r.json() == {"ok": True, "creeps": 1}
+        assert client.get("/stats", headers={"X-Bot-Token": BOT_TOKEN}).json()["requests"] == before
+        assert live.creeps["creeps"][0]["kill_now"] is True
+    finally:
+        live.stop()

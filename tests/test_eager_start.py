@@ -98,7 +98,7 @@ def test_prepared_used_only_when_text_fingerprint_and_age_match(tmp_path):
         if case in ("same", "trailing punctuation is normalised away"):
             assert "prepared_used" in notes, case
             assert agent.acted[0] == "click #1", case
-            assert calls == [] or calls[0] != intent or True    # planner was asked again after the first action
+            assert calls == [intent]              # the prepared first command was used; the planner was asked again after it
         else:
             assert "prepared_discarded" in notes and "prepared_used" not in notes, case
 

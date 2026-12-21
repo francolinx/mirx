@@ -56,10 +56,15 @@ def main() -> None:
         if dest.exists():
             ok.append(name)
             continue
-        proc = subprocess.run(
-            ["git", "clone", "--depth", "1", "--no-tags", url, str(dest)],
-            capture_output=True, text=True, timeout=600,
-        )
+        try:
+            proc = subprocess.run(
+                ["git", "clone", "--depth", "1", "--no-tags", url, str(dest)],
+                capture_output=True, text=True, timeout=600,
+            )
+        except subprocess.TimeoutExpired:
+            failed.append(name)
+            print(f"FAILED {name}: timed out after 600 s")
+            continue
         (ok if proc.returncode == 0 else failed).append(name)
         if proc.returncode != 0:
             print(f"FAILED {name}: {proc.stderr.strip().splitlines()[-1] if proc.stderr.strip() else 'unknown error'}")

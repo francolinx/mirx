@@ -18,6 +18,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 
+def swipe_line(done: int, base_x: float, xs: list) -> str:
+    """One summary line for a recorded right swipe; never raises when no blob was seen."""
+    if not xs:
+        return f"right swipe #{done + 1} from x={base_x:.0f}: no runner blob in the frames"
+    return (f"right swipe #{done + 1} from x={base_x:.0f}: x range {min(xs):.0f}..{max(xs):.0f} "
+            f"(moved {max(xs) - min(xs):.0f} px)")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-iphone-mirror", action="store_true")
@@ -240,7 +248,7 @@ def main() -> int:
             time.sleep(0.01)
         xs = [f[2][0] for f in frames if f[2] is not None]
         moved = (max(xs) - min(xs)) if xs else 0
-        print(f"right swipe #{done+1} from x={base[0]:.0f}: x range {min(xs):.0f}..{max(xs):.0f} (moved {moved:.0f} px), frames {len(frames)}", flush=True)
+        print(swipe_line(done, base[0], xs) + f", frames {len(frames)}", flush=True)
         for i, (ts, png, pos) in enumerate(frames):
             name = out / f"{time.strftime('%H%M%S')}_r{done+1}_{i:02d}_{int((ts - t_send) * 1000):+04d}ms.png"
             draw(png, pos, name)

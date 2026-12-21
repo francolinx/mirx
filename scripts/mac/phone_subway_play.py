@@ -827,6 +827,7 @@ def main() -> int:
         last_down_t = -10.0
         lane_count = 1                                  # M-32 D1: lane by counting confirmed side moves
         dec_hist: dict = {}                             # M-35 decide() history (per run)
+        dec_state: dict = {"lane": 1, "run_start_t": 0.0, "runner": None, "hist": dec_hist}
         side_state: dict = {}                           # M-49: last_side_t / last_side_dir / stumble_until
         side_keys = 0
         side_needed = 0
@@ -1088,7 +1089,11 @@ def main() -> int:
                 # M-35: the whole decision lives in subway_decision.decide(), shared with the replay test
                 lane = lane_count
                 lanes = SR.read_lanes(im, W, runner=pos)
-                dec_state = {"lane": lane, "run_start_t": 0.0, "runner": pos, "hist": dec_hist}
+                # one persistent state per run: decide() keeps its per-barrier readings, the
+                # acted flag and the smoothed camera shift across frames (like the replay test)
+                dec_state["lane"] = lane
+                dec_state["runner"] = pos
+                dec_state["hist"] = dec_hist
                 # M-38 follow-up: resync the counted lane from the runner blob when he is clearly
                 # in another lane than counted (a move that landed without a confirmation)
                 if pos is not None and pos[1] > 600 and pending_swipe is None and (t_frame - t_start) > 1.0:
