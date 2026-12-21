@@ -100,7 +100,9 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
             if o is e:
                 continue
             ol, ot, o_r, ob = o["rect"]
-            if l <= (ol + o_r) / 2 <= r and t <= (ot + ob) / 2 <= b and (o_r - ol) * (ob - ot) < area:
+            inside = l <= (ol + o_r) / 2 <= r and t <= (ot + ob) / 2 <= b
+            smaller = (o_r - ol) * (ob - ot) < area or (o["role"] not in ROWS and (o_r - ol) * (ob - ot) <= area * 1.05)
+            if inside and smaller:                             # a link as large as its row: the link is the thing
                 return True
         return False
 
@@ -275,9 +277,9 @@ class Sight:
             look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "scroll": scroll, "scale": self._scale(int(w["hwnd"])), **got}
-            if got["things"] or not browser or attempt == tries - 1:
+            if got["things"] or not browser or attempt >= min(2, tries - 1):
                 break
-            time.sleep(0.45)                                      # the page is there, its list is still being made
+            time.sleep(0.35)                                      # the page is there, its list is still being made
         look.setdefault("things", []); look.setdefault("lines", []); look.setdefault("private", [])
         look.setdefault("address", ""); look.setdefault("raw", []); look.setdefault("app", "a window")
         look.setdefault("title", ""); look.setdefault("browser", browser); look.setdefault("hwnd", int(w["hwnd"]))

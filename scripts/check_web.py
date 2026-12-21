@@ -89,7 +89,11 @@ def main() -> int:
         if mine is None:
             print("FAIL: the browser window did not come up"); return 1
         api.bring(mine["hwnd"])
-        time.sleep(1.0 if args.probe else 4.0)
+        try:
+            ctypes.windll.user32.ShowWindow(int(mine["hwnd"]), 3)   # maximized: the whole window is on the screen
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(1.0 if args.probe else 3.0)
         sight = see_win.Sight(api)
         if args.probe:
             t0 = time.time()
@@ -125,7 +129,12 @@ def main() -> int:
                   f"address {first['address'][:60]!r}", flush=True)
             res = go_task.run_checked(args.goal, sight, max_steps=args.steps, own_hwnd=int(mine["hwnd"]))
             out["result"] = {k: v for k, v in res.items() if k != "looks"}
-            print(json.dumps(out["result"], indent=1)[:6000])
+            last = sight.look()
+            print(f"RESULT state={res['state']} seconds={res['seconds']} steps={len(res['steps'])} asked={res.get('asked')} "
+                  f"touched={res.get('touched')}\n  say: {res['say']}\n  ends on: {last['title'][:70]!r} {last['address'][:90]!r}")
+            for line in last["lines"]:
+                if "cart" in line.lower() or "subtotal" in line.lower():
+                    print("  page says:", line.strip()[:110])
     finally:
         if args.out:
             Path(args.out).write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")

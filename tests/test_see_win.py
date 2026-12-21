@@ -59,9 +59,13 @@ def test_a_row_that_only_holds_other_things_is_not_offered_and_a_plain_row_is():
            it(S.T_BUTTON, "Add to cart", (260, 380, 380, 410)),
            it(S.T_LISTITEM, "report.docx", (100, 500, 900, 530)),                                           # a file in a list
            it(S.T_EDIT, "Name", (140, 502, 400, 528), value="report.docx")]
+    raw += [it(S.T_LISTITEM, "Holiday dealsUp to 45% off", (100, 600, 500, 700)),                         # a card that is one link
+            it(S.T_LINK, "Holiday deals Up to 45% off", (100, 600, 500, 700)),
+            it(S.T_LISTITEM, "Option A", (600, 600, 900, 640)), it(S.T_LISTITEM, "Option B", (600, 640, 900, 680))]
     got = S.arrange(raw, FRAME)
     assert [f'{t["role"]} {t["name"]}' for t in got["things"]] == [
-        "Link AA batteries 48 pack", "Button Add to cart", "ListItem report.docx", "Textbox Name"]
+        "Link AA batteries 48 pack", "Button Add to cart", "ListItem report.docx", "Textbox Name",
+        "Link Holiday deals Up to 45% off", "ListItem Option A", "ListItem Option B"]
     assert "  · $15.99" in got["lines"]
 
 
