@@ -634,7 +634,7 @@ class Sight:
         why = self._front_still()
         if why:
             return "the browser is not in front any more, so nothing was typed"
-        self.A.generate_keyboard_event(0, url if "://" in url else "https://" + url, self.A.KeySynthType.STRING)
+        self.A.generate_keyboard_event(0, full_address(url), self.A.KeySynthType.STRING)
         time.sleep(0.12)
         self._press("delete")                                     # drops what the address field filled in by itself
         time.sleep(0.05)

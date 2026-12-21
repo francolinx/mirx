@@ -364,7 +364,7 @@ def saw_of(look: dict) -> dict:
     look = look or {}
     return {"app": str(look.get("app") or "")[:40], "exe": str(look.get("exe") or "")[:40],
             "browser": bool(look.get("browser")), "page": bool(look.get("page")), "loading": bool(look.get("loading")),
-            "hidden": bool(look.get("hidden")), "blocked": bool(look.get("blocked")), "cut": bool(look.get("cut")),
+            "busy": bool(look.get("busy")), "hidden": bool(look.get("hidden")), "blocked": bool(look.get("blocked")), "cut": bool(look.get("cut")),
             "things": len(look.get("things") or []), "lines": len(look.get("lines") or []),
             "read": len(look.get("raw") or []), "has_address": bool(look.get("address")),
             "site": host_of(look.get("address") or "") if look.get("browser") else "",
@@ -689,8 +689,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     if hasattr(body, "begin"):
         body.begin()
     look = body.look()
-    t_wait = clock() + 2.5                                   # a page that is still arriving: give it a moment
-    while not see_win.readable(look) and clock() < t_wait and not stop():
+    t_start = clock()                                        # a page that is still arriving: give it a moment
+    while not see_win.readable(look) and clock() - t_start < (8.0 if look.get("busy") else 2.5) and not stop():
         sleep(0.3)
         look = body.look()
     n = 0
@@ -890,7 +890,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             row["at"] = list(body.last_at)
         if step["do"] == "type" and MESSAGE_BOX.search(str((thing_of(look, step.get("id")) or {}).get("name") or "")):
             written = True
-        look, changed = _settle(step, body, before, clock, sleep, stop, more=bool(todo), held=held_before)
+        look, changed = _settle(step, body, before, clock, sleep, stop, more=bool(todo), held=held_before,
+                                was={k: look.get(k) for k in ("busy", "own")})
         if step["do"] == "click" and decision == "allow" and name and NAV.search(name):
             look = _after_nav(name, address_before, look, body, clock, sleep, stop)
         if str(look.get("address") or "") != address_before:
@@ -911,7 +912,9 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         row["result"] = "the screen changed" if changed else "nothing changed"
         now_at = str(look.get("address") or "")
         history.append(f"{told}: " + (("ok, now at " + now_at[:160]) if changed and now_at and now_at != address_before else
-                                      "ok, the screen changed" if changed else "nothing changed on the screen")
+                                      "ok, the screen changed" if changed else
+                                      "nothing changed on the screen yet, the browser is still loading" if look.get("busy") else
+                                      "nothing changed on the screen")
                        + (" (a cell keeps it only after enter)" if step["do"] == "type" and step.get("id") is None and not step.get("enter")
                           and not ("\t" in step["text"] and "\n" in step["text"]) else ""))
     return end("stuck", last_words(f"I used all {max_steps} steps without finishing. Done so far: {'; '.join(did[-3:])}."))
@@ -1069,35 +1072,42 @@ def _after_nav(name: str, address: str, look: dict, body, clock, sleep, stop, li
     return look
 
 
-def _settle(step: dict, body, before: str, clock, sleep, stop, more: bool = False, held: list | None = None) -> tuple[dict, bool]:
+def _settle(step: dict, body, before: str, clock, sleep, stop, more: bool = False, held: list | None = None,
+            was: dict | None = None) -> tuple[dict, bool]:
     """Wait for the screen to follow the step, then for it to hold still. Returns (the new look, it changed).
-    `more`: another step of the same answer follows, which looks its own thing up again: typing then needs no wait."""
+    `more`: another step of the same answer follows, which looks its own thing up again: typing then needs no wait.
+    `was`: the look before the step. When the browser itself says that a page is on its way because of this step, it is
+    waited for, up to 12 s: on a slow line the page before it stays on the screen that long, and says nothing."""
     from . import see_win
-    do = step["do"]
+    do, was = step["do"], was or {}
     big = do in ("click", "goto", "open", "back") or (do == "type" and step.get("enter")) or \
         (do == "keys" and step["keys"] in ("enter", "f5", "alt+left", "alt+right", "ctrl+t", "ctrl+w", "ctrl+tab", "ctrl+n", "ctrl+o", "ctrl+s"))
     limit = {"click": 3.0, "goto": 8.0, "open": 6.0, "back": 6.0}.get(do, 4.0 if big else 1.2)
     sleep(0.15 if big else 0.05 if more else 0.1)
-    t_end = clock() + limit
+    t_end, far = clock() + limit, clock() + 12.0
     look = body.look()
 
     def moved(lk) -> bool:                                   # a click that only puts the keyboard into a box is a change too
         return see_win.fingerprint(lk) != before or (do in ("click", "keys") and held is not None
                                                      and [t["name"] for t in lk.get("things") or [] if t.get("focus")] != held)
+
+    def coming(lk) -> bool:                                  # the browser fetches a page, and it does so because of this step
+        return bool(big and lk.get("busy") and clock() < far
+                    and (lk.get("loading") or (lk.get("own") == was.get("own") and (do in ("goto", "back") or not was.get("busy")))))
     if more and not big:
         return look, moved(look)
-    while not moved(look) and clock() < t_end and not stop():
+    while not stop() and ((not moved(look) and clock() < t_end) or coming(look)):
         sleep(0.15)
         look = body.look()
     if not moved(look):
         return look, False
     t_end = clock() + (3.0 if big else 2.0)                 # a page arrives in pieces: wait until it can be read
     fp = core_print(look)                                   # and the top of it holds still for one more look
-    while clock() < t_end and not stop():
+    while (clock() < t_end or coming(look)) and not stop():
         sleep(0.2)
         nxt = body.look()
         nfp = core_print(nxt)
-        if nfp == fp and see_win.readable(nxt):
+        if nfp == fp and see_win.readable(nxt) and not coming(nxt):
             return nxt, True
         look, fp = nxt, nfp
     return look, True

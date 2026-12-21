@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 INTENT_SYSTEM = (
     "You turn one spoken request into one action for a desktop agent that can draw pictures in Paint and "
@@ -64,10 +65,10 @@ REAL_SYSTEM = (
     "at the computer. The words come from speech recognition: they may have small errors and may be loosely "
     "phrased. Reply with strict JSON only, exactly one of:\n"
     '{"action":"desktop","steps":[ ... ]}\n'
-    '{"action":"go","text":"<the whole request in plain words, with every detail the person gave>"}\n'
+    '{"action":"go","text":"<the request in the person\'s own words, with misheard words put right>"}\n'
     '{"action":"draw","what":"<the picture to draw in Paint, as a short plain description>"}\n'
     '{"action":"change","what":"<what to add to or change in the picture that is on the canvas>"}\n'
-    '{"action":"task","text":"<the task in plain words>"}\n'
+    '{"action":"answer","say":"<the answer, one short sentence>"}\n'
     '{"action":"cannot","why":"<one short sentence>"}\n'
     '{"action":"none"}\n'
     "Use desktop when nothing has to be read off the screen: opening an app, typing given text, pressing keys, "
@@ -94,14 +95,17 @@ REAL_SYSTEM = (
     "sending a message, going through a list, moving things from one program into another, deleting something. The "
     "agent then looks at the screen and works step by step, for an hour if need be. It stops and asks the person "
     "before any step that pays, sends, posts or deletes, and it never types a password or a card number, so a request "
-    "to buy, send or delete something is a go, not a cannot. Put every detail the person gave into text (what, which "
-    "one, how many, which site, how fast it is needed) and leave none out. Words that only make sense with what was "
-    "asked just before (\"no, the other one\", \"now the same for Dana\", \"and send it\") are a go: put what they "
-    "mean into text. Examples: \"go on Amazon and order a pack of AA batteries\" is go; \"find me a flight to Boston "
+    "to buy, send or delete something is a go, not a cannot. In text, keep every detail the person gave (what, which "
+    "one, how many, which site, how fast it is needed), put misheard words right, and add nothing of your own: no name "
+    "of a program or a site they did not say, no meaning you suppose (\"the ones that are still open\" stays just that), "
+    "no advice and no steps. The agent sees the screen and finds out there what the words "
+    "mean. Words that only make sense with what was asked just before (\"no, the other one\", \"now the same for "
+    "Dana\", \"and send it\") are a go: put what they stand for into text. Examples: \"go on Amazon and order a pack of AA batteries\" is go; \"find me a flight to Boston "
     "on Friday\" is go; \"open Chrome\" is desktop; \"scroll down\" is desktop.\n"
-    "Use task only for work in Notepad, Calculator or Paint that needs reading or clicking what is inside the "
-    "window (saving a note under a name, a calculation with several parts). Use draw and change as for "
-    "pictures: change only when a picture is on the canvas. Use cannot only for what no program on this computer "
+    "Use answer only for a question you can answer for certain by yourself, with nothing to look up and nothing to do on "
+    "the computer: a sum (\"what's 18 percent of 240\"), a unit, a date, a spelling, what a word means. A question about "
+    "the person's own things, a price, the news, a person, a place or what is on the screen is a go. "
+    "Use draw and change as for pictures: change only when a picture is on the canvas. Use cannot only for what no program on this computer "
     "could do, and say so in why; when in doubt it is a go. Use none for a remark, half a sentence with no request "
     "in it, or words meant for someone else.\n"
     "A desktop step never types a password, a key or a card number, and desktop steps never send a message, "
@@ -123,12 +127,13 @@ def whole_request(said: str, read: str) -> str:
 def interpret_real(router, text: str, picture: str | None = None, front_app: str | None = None,
                    task_id: str | None = None, before: list[str] | None = None) -> dict:
     """The decision when real-desktop steps are possible: {"action": "desktop", "steps": [...]} (the steps
-    already checked for shape by desktop_cmd.clean_steps), or go / draw / change / task / cannot / none
+    already checked for shape by desktop_cmd.clean_steps), or go / draw / change / cannot / none
     as above, or "unknown" when the model gave no usable answer in time."""
     from .desktop_cmd import clean_steps
     messages = [{"role": "system", "content": REAL_SYSTEM},
                 {"role": "user", "content": f"Picture on the canvas now: {picture or 'none'}\n"
                                             f"Window in front now: {front_app or 'an app window'}\n"
+                                            f"It is {time.strftime('%A, %B %d, %Y, %I:%M %p')}.\n"
                                             + (f"Asked just before: {' | '.join(before)}\n" if before else "") + f"Spoken words: {text}"}]
     failed = 0
     for budget in (600, 1200, 1200):
@@ -158,10 +163,12 @@ def interpret_real(router, text: str, picture: str | None = None, front_app: str
             return {"action": "draw", "what": what}
         if action == "change" and what:
             return {"action": "change" if picture else "draw", "what": what}
-        if action == "task" and str(data.get("text") or "").strip():
-            return {"action": "task", "text": str(data["text"]).strip()[:300]}
-        if action in ("go", "here") and str(data.get("text") or "").strip():   # "here": the older name
+        # "here" and "task" are older names. 21 Dec: "in the scratch sheet make a little table" was taken for a task in
+        # Notepad while the sheets were in front, so there is one way for every job now.
+        if action in ("go", "here", "task") and str(data.get("text") or "").strip():
             return {"action": "go", "text": str(data["text"]).strip()[:1500]}
+        if action == "answer" and str(data.get("say") or "").strip():
+            return {"action": "answer", "say": " ".join(str(data["say"]).split())[:300]}
         if action == "cannot":
             return {"action": "cannot", "why": str(data.get("why") or "").strip()[:160]}
         if action == "none":

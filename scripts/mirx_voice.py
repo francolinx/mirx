@@ -186,6 +186,12 @@ class VoiceBar:
         if os.environ.get("MIRX_WARM_UP", "1") == "0" or not os.environ.get("FIREWORKS_API_KEY"):
             return
         t0 = time.perf_counter()
+        try:                                       # the eyes and the notes too: loading them took four seconds of the first request
+            _ = self.know
+            if self.real_ready and self.sight is None and caller is None:
+                self._sight()
+        except Exception as exc:  # noqa: BLE001 - the first request loads them then
+            self.log(kind="warm_up_eyes", error=type(exc).__name__)
         try:
             from mirx import go_task
             ask = (caller or go_task.model_caller)(self.router, task_id="warm-up", deadline_s=8.0)
@@ -744,18 +750,23 @@ class VoiceBar:
                 from mirx import desktop_cmd
                 plan = desktop_cmd.describe(want["steps"])
             row.update(command=want["action"], decided_by=want.get("by"),
-                       argument=want.get("what") or want.get("text") or plan or want.get("why"))
+                       argument=want.get("what") or want.get("text") or plan or want.get("why") or want.get("say"))
             self.log(kind="decided", task=tid, **{k: v for k, v in want.items() if k != "steps"},
                      **({"plan": plan} if plan else {}))
             if self.hear_only:
                 self.ov.note(f"Heard: {text}  ->  {want['action']} "
-                             f"{want.get('what') or want.get('text') or plan or want.get('why') or ''}".strip(), None, 4000)
+                             f"{want.get('what') or want.get('text') or plan or want.get('why') or want.get('say') or ''}".strip(), None, 4000)
                 row["ok"] = True
             elif want["action"] == "cannot":
                 self.stray.reset()
                 self.ov.note(("I can't do that yet: " + (want.get("why") or "it needs reading the screen."))[:200],
                              None, 6000)
                 row.update(ok=False, state="cannot", error=want.get("why"))
+            elif want["action"] == "answer":               # nothing to look up and nothing to do: said at once
+                self.stray.reset()
+                self.ov.note(want["say"][:220], None, 9000)
+                self.talk.add(text, "done", want["say"])
+                row.update(ok=True, state="answered")
             elif want["action"] == "real":
                 self.stray.reset()
                 ok = self._real_on(asked=True)

@@ -476,7 +476,7 @@ class ChromeSight:
         return self._history(-1)
 
     def goto(self, url: str) -> str:
-        address = url if "://" in url else ("http://" if re.match(r"^(127\.0\.0\.1|localhost|[\w.-]+\.test)(?=[:/?]|$)", url) else "https://") + url
+        address = full_address(url)
         try:
             r = self.page.send("Page.navigate", {"url": address}, 20)
         except CDPError as exc:
