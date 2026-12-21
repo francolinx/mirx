@@ -425,3 +425,16 @@ def test_after_proceed_to_checkout_the_next_step_waits_for_the_new_page():
     res = G.run("buy paper towels", shop, model, confirm=lambda q, k: True, **KW)
     assert shop.log.count("click Proceed to checkout") == 1 and "click Place your order" in shop.log
     assert res["state"] == "done"
+
+
+def test_a_search_on_facebook_is_not_a_message_and_asks_nothing():
+    """Franco, 21 Dec 12:44: "Send this on facebook.com?" came up for a Marketplace search, and the run stopped."""
+    look = page("Marketplace", "https://www.facebook.com/marketplace/", ("ComboBox", "Search Marketplace"),
+                ("Textbox", "Write a message"))
+    assert G.gate({"do": "type", "id": 1, "text": "boat", "enter": True}, look)[0] == "allow"
+    assert G.gate({"do": "type", "id": 2, "text": "hello", "enter": True}, look)[0] == "confirm"     # a message still asks
+    look["things"][0]["focus"] = True
+    assert G.gate({"do": "keys", "keys": "enter"}, look)[0] == "allow"
+    look["things"][0]["focus"], look["things"][1]["focus"] = False, True
+    assert G.gate({"do": "keys", "keys": "enter"}, look)[0] == "confirm"
+    assert G.is_search_box("Search Facebook") and not G.is_search_box("Search or send a message")

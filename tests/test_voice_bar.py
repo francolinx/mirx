@@ -375,7 +375,8 @@ def test_an_order_in_plain_words_goes_straight_to_the_goal_loop():
     mv = importlib.util.module_from_spec(spec); spec.loader.exec_module(mv)
     for text in ("Go back to Amazon and search for a screen protector for an iPhone 18 Pro, add to cart and check out.",
                  "Okay, can you go to amazon dot com?", "Order me a pack of AA batteries on Amazon.",
-                 "Um, find a USB C cable on eBay and add it to the cart"):
+                 "Um, find a USB C cable on eBay and add it to the cart",
+                 "Hey can you go to a Facebook marketplace and then find me a boat, a nice boat."):
         assert mv.is_goal(text), text
     for text in ("Yeah, this is very frustrating. I asked it to go to Chrome and then go to Amazon.com",
                  "I was on Amazon yesterday", "Okay, cool. Now let's go ahead and cancel that order we just made.",
