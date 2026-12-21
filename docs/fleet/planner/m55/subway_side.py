@@ -1,0 +1,204 @@
+"""M-55: where the side lanes really are, an open-track colour that leaves out snow, and a chevron
+vote that ignores the striped band.
+
+Measured by the planner on frames rebuilt from figures/freerun_debug.jpg and the death sheets
+(TO_MAC.md M-55). Pure functions on a PIL image; nothing here sends a key.
+
+Geometry: subway_reader.lane_bounds() puts lanes one rail gauge apart (tw / 3 is the gauge: the
+column of his own lane is the strip between his two rails). Neighbouring tracks are about PITCH
+gauges apart, so the reader's side columns lie on the shoulders of his own lane. Here a side lane
+is one gauge wide and centred PITCH gauges from the centre line of HIS lane (the line through the
+runner and the vanishing point, which is what lane_bounds(lane, y) follows for the counted lane).
+"""
+from __future__ import annotations
+
+import colorsys
+
+import subway_reader as SR
+
+PITCH = 2.2        # neighbouring track centres, in rail gauges: measured 2.11..2.27 on the rails of two
+                   # tracks, rows 450..630, e744129583 at -2354, -1827, -1722 and -3130 ms
+EDGE = 12          # the phone bezel: these columns of the picture are never track
+NEAR_UP = 200      # "beside him" = rows ry - NEAR_UP .. ry - NEAR_LO (the next ~0.3 s of that lane)
+NEAR_LO = 40
+OPEN_MIN = 0.20    # a side lane is open beside him at or above this track fraction
+BLOCK_BELOW = 0.20 # a row is blocked under this track fraction
+BLOCK_ROWS = 6     # this many sampled rows in a row (step 4 px) start a blocker
+
+
+def gauge(y):
+    return max(2.0, SR.TRACK_SLOPE * (y - SR.TRACK_Y0) / 3.0)
+
+
+def own_centre(lane, y, W=425.0):
+    """Centre x of the column of the lane he is counted in (same formula as lane_bounds, unclipped)."""
+    return 0.48 * W + SR.TRACK_SHIFT * (y - SR.TRACK_Y0) + (lane - 1) * gauge(y)
+
+
+def side_bounds(lane, side, y, W=425.0):
+    """Column (x0, x1) of the lane on his left (side -1) or right (side +1) at row y, or None when
+    less than 40% of it is on the picture (near his feet the side lanes are off the picture)."""
+    g = gauge(y)
+    cx = own_centre(lane, y, W) + side * PITCH * g
+    x0, x1 = max(float(EDGE), cx - g / 2.0), min(W - EDGE, cx + g / 2.0)
+    if x1 - x0 < 0.4 * g:
+        return None
+    return int(x0), int(x1)
+
+
+def is_track(r, g, b):
+    """Open track only: the lavender bed, a pink sleeper or a coin. Snow (hue about 210-226), rails
+    and trains are not track (is_ground counts snow, so a snow-topped car reads as open)."""
+    if r > 200 and g > 140 and b < 80:
+        return True                                   # coin
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    hd = h * 360.0
+    if 238.0 <= hd <= 272.0 and 0.26 <= s <= 0.58 and v >= 0.72:
+        return True                                   # bed
+    if 318.0 <= hd <= 358.0 and 0.14 <= s <= 0.46 and v >= 0.48:
+        return True                                   # sleeper (dusty pink, darker in shade)
+    return False
+
+
+def _row_fraction(px, b, y):
+    n = k = 0
+    for x in range(b[0], b[1], 2):
+        n += 1
+        if is_track(*px[x, y]):
+            k += 1
+    return (k / n) if n else None
+
+
+def side_state(im, lane, side, ry, W=425.0):
+    """What the lane beside him looks like. Returns a dict:
+    near       track fraction over rows ry-200 .. ry-40 (None when none of it is on the picture)
+    block_row  first row, going up from ry-40, where BLOCK_ROWS sampled rows in a row are under
+               BLOCK_BELOW track (a train, a snow-topped car, a barrier); None when the lane is
+               clear up to the top of the scan
+    open       near >= OPEN_MIN and no blocker below row ry-200
+    """
+    px = im.load()
+    H = im.size[1]
+    y0 = int(max(SR.SCAN_Y0, ry - NEAR_UP))
+    y1 = int(min(H - 1, ry - NEAR_LO))
+    n = k = 0
+    for y in range(y1, y0, -4):
+        b = side_bounds(lane, side, y, W)
+        if b is None:
+            continue
+        for x in range(b[0], b[1], 2):
+            n += 1
+            if is_track(*px[x, y]):
+                k += 1
+    near = (k / n) if n else None
+    block_row = None
+    low = 0
+    first_low = None
+    y = y1
+    while y > SR.SCAN_Y0:
+        b = side_bounds(lane, side, y, W)
+        f = None if b is None else _row_fraction(px, b, y)
+        if f is not None and f < BLOCK_BELOW:
+            if low == 0:
+                first_low = y
+            low += 1
+            if low >= BLOCK_ROWS:
+                block_row = first_low
+                break
+        elif f is not None:
+            low = 0
+            first_low = None
+        y -= 4
+    is_open = near is not None and near >= OPEN_MIN and (block_row is None or block_row < ry - NEAR_UP)
+    return {"near": near, "block_row": block_row, "open": is_open}
+
+
+def stripe_vote(px, x0, x1, y0, y1, xc, crim=SR.is_crimson):
+    """Chevron direction from the slope of the red stripes. Returns (ratio, s, n):
+    ratio > 0 = chevrons point up (a low barrier: jump), ratio < 0 = chevrons point down (a high
+    barrier: roll), s = edge pixels that voted, n = crimson pixels. '/' stripes left of the centre
+    xc and '\\' stripes right of it are a ^; the reverse is a V. The vertical stripes of the band
+    between the buffers and all flat edges vote 0, so the band cannot tip the vote (the old vote
+    read 'wide on top' as a V and called the jump barrier 'chevrons down')."""
+    x0 = int(x0)
+    x1 = int(x1)
+    y0 = int(y0)
+    y1 = int(y1)
+    w = x1 - x0 + 1
+    h = y1 - y0 + 1
+    if w < 3 or h < 3:
+        return 0.0, 0, 0
+    M = [[1 if crim(*px[x0 + i, y0 + j]) else 0 for i in range(w)] for j in range(h)]
+    u = s = 0
+    n = sum(map(sum, M))
+    for j in range(1, h - 1):
+        row, up, dn = M[j], M[j - 1], M[j + 1]
+        for i in range(1, w - 1):
+            dx = row[i + 1] - row[i - 1]
+            if dx == 0:
+                continue
+            dy = dn[i] - up[i]
+            if dy == 0:
+                continue
+            s += 1
+            u += dx * dy if (x0 + i) < xc else -dx * dy
+    return (u / s if s else 0.0), s, n
+
+
+def barrier_kind(im, lane, top, bottom, W=425.0):
+    """'low' (jump), 'high' (roll) or None (no clear reading) for the barrier whose crimson rows
+    run top..bottom in the lane he is counted in. Looks 0.95 gauge to each side of his lane's centre
+    (the barrier is about 1.8 gauges wide; the next lane's barrier starts beyond that)."""
+    ym = (top + bottom) // 2
+    g = gauge(ym)
+    xc = own_centre(lane, ym, W)
+    x0 = max(float(EDGE), xc - 0.95 * g)
+    x1 = min(W - EDGE, xc + 0.95 * g)
+    ratio, s, _n = stripe_vote(im.load(), x0, x1, max(0, top - 2), min(im.size[1] - 1, bottom + 2), xc)
+    if s < 20 or abs(ratio) < 0.10:
+        return None, ratio, s
+    return ("low" if ratio > 0 else "high"), ratio, s
+
+
+TRUTH = [
+    # (run id, ms before the end, lane he is in, left lane, right lane); None = not judged
+    ("07b67133a1", -1982, 1, "blocked", "blocked"),   # trains fill both side lanes (reader: 73% / 85% ground, open)
+    ("8c00fd3449", -2007, 0, None, "blocked"),        # a long train beside him in lane 1 (reader: 72%, open)
+    ("e744129583", -1722, 1, "blocked", "open"),      # train ahead; the loop sent LEFT twice and died
+    ("e744129583", -1827, 1, "blocked", "blocked"),   # the jump barrier of lane 2 is beside him at this moment
+    ("e744129583", -2354, 1, "blocked", "open"),
+    ("e744129583", -3130, 0, None, "open"),           # the loop sent RIGHT here: right
+    ("fc05511982", -3977, 0, None, "blocked"),        # gift cars beside him; RIGHT was sent 3 times
+    ("fc05511982", -2279, 1, "blocked", None),        # a snow-topped car beside him on the left
+]
+
+
+def truth_table(load_frames, runner_pos=None):
+    """Print the side-lane reading for every TRUTH row from the saved frames and return the number
+    of wrong rows. load_frames(run_id) -> [(t_ms, image)] (subway_replay_test.load_frames)."""
+    runner_pos = runner_pos or SR.runner_pos
+    wrong = 0
+    for rid, want_ms, lane, left, right in TRUTH:
+        frames = load_frames(rid)
+        t_ms, im = min(frames, key=lambda f: abs(f[0] - want_ms))
+        pos = runner_pos(im)
+        rx, ry = (pos[0], pos[1]) if pos is not None and pos[1] > 600 else (None, 730.0)
+        if rx is not None:
+            SR.TRACK_SHIFT = (rx - (0.48 * 425.0 + (lane - 1) * gauge(ry))) / max(1.0, ry - SR.TRACK_Y0)
+        line = f"{rid} {t_ms:+.0f} ms lane {lane} runner {'?' if rx is None else int(rx)}:"
+        for side, name, want in ((-1, "left", left), (1, "right", right)):
+            st = side_state(im, lane, side, ry)
+            got = "open" if st["open"] else "blocked"
+            ok = "" if want is None else ("  OK" if got == want else "  WRONG")
+            if want is not None and got != want:
+                wrong += 1
+            near = "n/a" if st["near"] is None else f"{st['near']:.0%}"
+            line += f"  {name} {got} (near {near}, block row {st['block_row']}){ok}"
+        print(line)
+    print("wrong rows:", wrong)
+    return wrong
+
+
+if __name__ == "__main__":
+    import subway_replay_test as T
+    raise SystemExit(1 if truth_table(T.load_frames) else 0)
