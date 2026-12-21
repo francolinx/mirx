@@ -213,6 +213,21 @@ def test_the_persons_yes_in_words():
     assert not G.is_yes("no", "send") and not G.is_yes("don't send it", "send") and not G.is_yes("hmm", "delete")
 
 
+def test_what_is_under_the_screen_is_read_once_for_each_step_the_model_is_shown():
+    class Deep(Shop):
+        def __init__(self):
+            super().__init__(); self.at = "home"; self.deepened = 0
+        def below(self, look):
+            if not look.get("deep"):
+                look["deep"] = True
+                self.deepened += 1
+                look["lines"] = look["lines"] + ["— below the screen —", '9 Link "Footer"']
+            return look
+    shop, model = Deep(), script({"do": "wait", "seconds": 0.2}, {"do": "done", "say": "ok"})
+    assert G.run("x", shop, model, **KW)["state"] == "done"
+    assert shop.deepened == 2 and '9 Link "Footer"' in model.seen[0]          # once per look that was shown, not per poll
+
+
 def test_a_question_to_the_person_and_its_answer():
     shop = Shop(); shop.at = "product"
     model = script({"do": "ask", "question": "One pack or two?"}, {"do": "click", "id": 1}, {"do": "done", "say": "Added one pack."})

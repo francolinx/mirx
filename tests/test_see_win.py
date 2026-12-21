@@ -105,3 +105,133 @@ def test_the_windows_part_has_every_piece_the_look_calls():
     set_at_run_time = set(re.findall(r"self\.(_[a-z_0-9]+) = ", src))
     missing = sorted(n for n in called - set_at_run_time if not hasattr(S.Sight, n))
     assert not missing, missing
+
+
+def test_what_is_below_the_screen_is_numbered_on_from_the_screens_own_list_and_does_not_change_the_fingerprint():
+    on = S.arrange([it(S.T_LINK, "First result", (100, 200, 600, 230)), it(S.T_BUTTON, "Add to cart", (100, 240, 220, 270))], FRAME)
+    under = S.arrange([it(S.T_LINK, "Fourth result", (100, 900, 600, 930)), it(S.T_TEXT, "$7.49", (100, 940, 160, 960)),
+                       it(S.T_BUTTON, "Add to cart", (100, 970, 220, 1000))], (0, 796, 1000, 2000), first_id=len(on["things"]) + 1)
+    assert [t["id"] for t in under["things"]] == [3, 4] and under["lines"] == ['3 Link "Fourth result"', "  · $7.49", '4 Button "Add to cart"']
+    for t in under["things"]:
+        t["below"] = True
+    look = {"title": "t", "address": "a", "things": on["things"] + under["things"]}
+    assert S.fingerprint(look) == S.fingerprint({"title": "t", "address": "a", "things": on["things"]})   # the screen's own
+    assert "scrolls there by itself" in S.BELOW
+
+
+# ---- what is below the screen: read by place, clicked only once it is on the screen --------------------------
+class _Rect:
+    def __init__(self, l, t, r, b):
+        self.left, self.top, self.right, self.bottom = l, t, r, b
+
+
+class _El:
+    """A stand-in for one UI Automation element of a page."""
+    def __init__(self, kind, name, rect, off=False, shows=True):
+        self.kind, self.name, self.rect, self.off, self.shows = kind, name, tuple(rect), off, shows
+
+    CachedBoundingRectangle = property(lambda self: _Rect(*self.rect))
+    CurrentBoundingRectangle = property(lambda self: _Rect(*self.rect))
+    CurrentName = property(lambda self: self.name)
+    CurrentIsOffscreen = property(lambda self: self.off)
+
+    def GetCachedPropertyValue(self, pid):
+        return {S.P_TYPE: self.kind, S.P_NAME: self.name, S.P_OFFSCREEN: self.off, S.P_ENABLED: True,
+                S.P_PASSWORD: False, S.P_FOCUS: False, S.P_VALUE: ""}.get(pid)
+
+    def GetCurrentPattern(self, pid):
+        return None                                               # this page offers no "scroll to me": the wheel
+
+
+class _Page:
+    def __init__(self, els):
+        self.els, self.reads = els, 0
+
+    def FindAllBuildCache(self, scope, cond, cache):
+        self.reads += 1
+        page = self
+
+        class Arr:
+            Length = len(page.els)
+            GetElement = staticmethod(lambda i: page.els[i])
+        return Arr()
+
+
+class _Hands:
+    """The wheel moves the page: 100 points a notch. What is then inside the view is on the screen."""
+    def __init__(self, els, view):
+        self.els, self.view, self.turned = els, view, 0
+
+    def front(self):
+        return {"hwnd": 5}
+
+    def wheel(self, notches, rect=None):
+        self.turned += notches
+        for e in self.els:
+            l, t, r, b = e.rect
+            e.rect = (l, t + notches * 100, r, b + notches * 100)
+            e.off = not (e.shows and self.view[1] <= (e.rect[1] + e.rect[3]) / 2 <= self.view[3])
+
+
+VIEW = (0, 100, 1000, 800)
+
+
+def _sight(els, scroll=None):
+    s = S.Sight.__new__(S.Sight)
+    s.uia = type("U", (), {"CreateTrueCondition": lambda self: None})()
+    s.cache, s._doc, s._slow_page, s.last_at = None, _Page(els), "", None
+    s.api = _Hands(els, VIEW)
+    s.clicked = []
+    s.click_at = lambda x, y: s.clicked.append((x, y))
+    raw = [s._raw(e) for e in els if not e.off]
+    look = {"browser": True, "page": True, "view": VIEW, "frame": (0, 0, 1000, 800), "raw": raw, "scale": 1.0,
+            "hwnd": 5, "address": "https://shop.example/s", "scroll": scroll or {"at": 0.0, "view": 20.0},
+            **S.arrange(raw, (0, 0, 1000, 800), top=100)}
+    s.last = look
+    return s, look
+
+
+def _page_els():
+    return [_El(S.T_LINK, "First result", (100, 200, 600, 230)),
+            _El(S.T_BUTTON, "Add to cart", (100, 240, 220, 270)),
+            _El(S.T_BUTTON, "Half under the taskbar", (100, 790, 300, 830)),          # "on the screen" to the system
+            _El(S.T_LINK, "Fourth result", (100, 900, 600, 930), off=True),
+            _El(S.T_BUTTON, "Add to cart", (100, 970, 220, 1000), off=True),
+            _El(S.T_LINK, "In a closed menu", (100, 1100, 300, 1130), off=True, shows=False),
+            _El(S.T_LINK, "Far down the page", (100, 5000, 600, 5030), off=True)]
+
+
+def test_below_lists_what_is_under_the_screen_by_its_place_and_numbers_on_from_the_screen():
+    s, look = _sight(_page_els())
+    assert [t["name"] for t in look["things"]] == ["First result", "Add to cart"]
+    got = s.below(look)
+    assert got is look and look["deep"] and S.BELOW in look["lines"]
+    under = [t for t in look["things"] if t.get("below")]
+    assert [(t["id"], t["name"]) for t in under] == [(3, "Half under the taskbar"), (4, "Fourth result"),
+                                                     (5, "Add to cart"), (6, "In a closed menu")]
+    assert all(look["raw"][t["raw"]]["el"].name == t["name"] for t in look["things"])     # each number, its own element
+    assert s.below(look) is look and s._doc.reads == 1                                    # once for a look, not twice
+
+
+def test_a_click_on_a_thing_below_the_screen_scrolls_to_it_and_lands_on_it():
+    s, look = _sight(_page_els())
+    s.below(look)
+    cart = next(t for t in look["things"] if t["id"] == 5)
+    assert s.click(cart) == ""
+    (x, y), el = s.clicked[0], look["raw"][cart["raw"]]["el"]
+    assert s.api.turned < 0 and el.rect[0] <= x <= el.rect[2] and el.rect[1] <= y <= el.rect[3]
+    assert VIEW[1] <= y <= VIEW[3]                                                        # inside the view, not beside
+
+
+def test_a_thing_that_never_comes_onto_the_screen_is_not_clicked():
+    s, look = _sight(_page_els())
+    s.below(look)
+    hidden = next(t for t in look["things"] if t["name"] == "In a closed menu")
+    assert "did not come onto the screen" in s.click(hidden) and s.clicked == []
+
+
+def test_a_page_too_long_to_read_every_step_and_the_bottom_of_a_page_are_left_alone():
+    for scroll in ({"at": 0.0, "view": 1.0}, {"at": 100.0, "view": 20.0}, {"at": 0.0, "view": 100.0}):
+        s, look = _sight(_page_els(), scroll=scroll)
+        s.below(look)
+        assert s._doc.reads == 0 and not any(t.get("below") for t in look["things"])

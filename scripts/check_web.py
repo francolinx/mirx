@@ -153,8 +153,12 @@ def main() -> int:
                 print(f"look {n + 1}: {look['ms']} ms, {len(look['things'])} things, {len(look['lines'])} lines, "
                       f"{len(look['raw'])} raw, private fields: {look['private']}")
                 time.sleep(0.6)
+            on = len(look["things"])
+            look = sight.below(look)
+            print(f"below the screen: {len(look['things']) - on} more things in {look.get('below_ms')} ms")
             print(see_win.describe(look))
-            out["look"] = {"ms": look["ms"], "things": len(look["things"]), "lines": look["lines"]}
+            out["look"] = {"ms": look["ms"], "things": len(look["things"]), "lines": look["lines"],
+                           "below_ms": look.get("below_ms")}
         else:
             from mirx import go_task
             first = sight.look()

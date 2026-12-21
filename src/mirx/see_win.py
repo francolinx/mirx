@@ -34,6 +34,7 @@ ROLES = {T_BUTTON: "Button", T_SPLIT: "Button", T_EDIT: "Textbox", T_LINK: "Link
 ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that are often only a row around other things
 INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
 ITEM, END = "— item —", "—"                                      # where a row of a list begins, and where the list ends
+BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
 
 # A field whose label says one of these is the person's own to fill in. It is never offered to the model.
@@ -51,7 +52,8 @@ def clean(text, limit: int = 90) -> str:
     return t if len(t) <= limit else t[: limit - 1].rstrip() + "…"
 
 
-def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: int = 210, top: int | None = None) -> dict:
+def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: int = 210, top: int | None = None,
+            first_id: int = 1) -> dict:
     """Turn what UI Automation returned into what the model is shown.
 
     raw item: {"type": int, "name": str, "value": str, "rect": (l, t, r, b), "offscreen": bool, "enabled": bool,
@@ -141,7 +143,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                     and abs(x["rect"][0] - e["rect"][0]) < 6 and abs(x["rect"][1] - e["rect"][1]) < 6), None)
         if dup or len(things) >= max_things:
             continue
-        e["id"] = len(things) + 1
+        e["id"] = first_id + len(things)
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
             + (" (has the keyboard)" if e["focus"] else ""))
@@ -155,7 +157,8 @@ def fingerprint(look: dict) -> str:
     """Changes when the page changes: the title, the address and the names on it (not their numbers)."""
     import hashlib
     body = "|".join([str(look.get("title")), str(look.get("address"))] + [f'{t["role"]}:{t["name"]}:{t["value"]}'
-                                                                       for t in look.get("things") or []])
+                                                                       for t in look.get("things") or []
+                                                                       if not t.get("below")])
     return hashlib.sha1(body.encode("utf-8", "replace")).hexdigest()[:16]
 
 
@@ -254,6 +257,8 @@ class Sight:
         self.on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
         self.is_document = self.uia.CreatePropertyCondition(P_TYPE, T_DOCUMENT)
         self.last: dict | None = None
+        self._doc = None                                          # the page of the last look (a browser's document)
+        self._slow_page = ""                                      # a page whose whole list took too long to read
 
     # ---- eyes ----
     def front(self) -> dict | None:
@@ -301,6 +306,7 @@ class Sight:
         look: dict = {}
         for attempt in range(max(1, tries)):
             raw, top, frame = [], None, (0, 0, 0, 0)
+            self._doc = None
             try:
                 root = self.uia.ElementFromHandleBuildCache(int(w["hwnd"]), self.cache)
                 rc = root.CachedBoundingRectangle
@@ -316,6 +322,7 @@ class Sight:
                         time.sleep(0.4)
                         continue
                     raw = self._toolbar(root)                     # the address; the browser's own buttons and tabs
+                    self._doc = doc
                     if doc is not None:                           # are never listed: the page is what is worked in
                         top = doc.CachedBoundingRectangle.top
                         raw = raw + self._all(doc, 4)
@@ -513,6 +520,105 @@ class Sight:
         except Exception:  # noqa: BLE001
             return []
 
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+        """Add to a look what is just under the screen on a web page (the next screen and a half), so the model
+        can choose a thing there without scrolling first; a click on one scrolls it into view (`click`). Reading
+        a whole page costs several times what the screen costs (measured: 1,587 things in about 450 ms against
+        153 in 64 ms on an Amazon results page 22 screens long), so this is done once per step, for the look the
+        model is shown, and never while waiting for a page to settle. A page too long to read in a second is
+        left alone: the screen's own list is then all there is, as before."""
+        if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
+            return look
+        look["deep"] = True
+        doc = self._doc
+        sc = look.get("scroll") or {}
+        view_pct, at = float(sc.get("view") or 0), float(sc.get("at") or 0)
+        if doc is None or self.last is not look or view_pct >= 95 or at >= 99.5:
+            return look                                           # no page, or nothing of it lies below
+        if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == look.get("address")):
+            return look                                           # sixty screens and more: too long to read each step
+        t0 = time.perf_counter()
+        vl, vt, vr, vb = look["view"]
+        reach = max(200.0, (vb - vt) * float(screens))
+        try:
+            arr = doc.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.cache)
+            under = []
+            for i in range(arr.Length):
+                el = arr.GetElement(i)
+                try:                                              # by its place, not by what it calls itself: a
+                    rc = el.CachedBoundingRectangle               # button half under the taskbar is "on the screen"
+                    if (rc.top + rc.bottom) / 2 <= vb or rc.top >= vb + reach or rc.right - rc.left < 3 \
+                            or rc.bottom - rc.top < 3:            # to the system, and was not offered above
+                        continue
+                except Exception:  # noqa: BLE001
+                    continue
+                item = self._raw(el)
+                item["offscreen"] = False                         # for the arranging: it is listed, as "below"
+                under.append(item)
+        except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
+            return look
+        got = arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
+                      first_id=len(look["things"]) + 1)
+        base = len(look["raw"])
+        for t in got["things"]:
+            t["raw"] += base
+            t["below"] = True
+        if got["things"]:
+            look["raw"] = look["raw"] + under
+            look["things"] = look["things"] + got["things"]
+            look["lines"] = look["lines"] + [BELOW] + got["lines"]
+            look["private"] = look["private"] + got["private"]
+        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        if look["below_ms"] > 1000:
+            self._slow_page = str(look.get("address") or "")
+        return look
+
+    def _into_view(self, thing: dict) -> str:
+        """Bring a thing that is below the screen into view: the page is asked to scroll to it (which puts it in
+        the middle), or the wheel is turned by its distance. '' once it is on the screen and holding still;
+        otherwise why it was not clicked (a thing inside a closed menu has a place on the page and never shows)."""
+        look = self.last or {}
+        try:
+            el = look["raw"][thing["raw"]]["el"]
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        asked = False
+        try:
+            pat = el.GetCurrentPattern(10017)                     # UIA_ScrollItemPatternId
+            if pat:
+                from pywinauto.uia_defines import IUIA
+                pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollItemPattern).ScrollIntoView()
+                asked = True
+        except Exception:  # noqa: BLE001 - this page does not offer it: the wheel then
+            pass
+        if not asked:
+            why = self._moved()
+            if why:
+                return why
+            view = look.get("view") or look.get("frame")
+            l, t, r, b = thing["rect"]
+            distance = (t + b) / 2 - (view[1] + view[3]) / 2
+            height = max(200.0, float(view[3] - view[1]))
+            n = notches_for(abs(distance) / height / 0.85, height, look.get("scale") or 1.0, True)
+            self.api.wheel((-1 if distance > 0 else 1) * n, view)
+        was, t_end = None, time.time() + 1.6
+        while time.time() < t_end:                                # pictures arriving above it move it: wait until
+            time.sleep(0.16)                                      # two looks at its place agree
+            try:
+                rc = el.CurrentBoundingRectangle
+                now = (rc.left, rc.top, rc.right, rc.bottom)
+            except Exception:  # noqa: BLE001
+                return "it is not there any more"
+            if now == was:
+                break
+            was = now
+        try:
+            if el.CurrentIsOffscreen:
+                return "it did not come onto the screen (scroll to it and look again)"
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        return ""
+
     def begin(self) -> None:
         """A new task starts: the first address it goes to opens in a tab of its own."""
         self.own_tab = False
@@ -545,7 +651,12 @@ class Sight:
         api._send([up])
 
     def click(self, thing: dict) -> str:
-        """Click the thing where it is now. '' when done, or why not."""
+        """Click the thing where it is now (a thing below the screen is scrolled to first). '' when done, or why
+        not."""
+        if thing.get("below"):
+            why = self._into_view(thing)
+            if why:
+                return why
         rect = self._still(thing)
         if rect is None:
             return "it is not there any more"
