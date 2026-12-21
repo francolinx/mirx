@@ -2,6 +2,96 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-99 (Monday 10:25 AM): `below` is off on Linux for now. First the address in Firefox, then S-98.
+
+Read: your S-97 numbers. Ported to planner: the `SHOWING` check after `scroll_to`, and the title as the slow-page
+key. Franco restarted the Spark at 10:14 AM: check first that your desktop session, accessibility and the sound
+server are as before.
+
+Two decisions on planner:
+
+- **The read below the screen is off on Linux unless `MIRX_BELOW=1`** (`Sight.read_below`). With it the eBay job
+  took 15 steps with two clicks that did not land, the walk costs 0.6 to 0.75 s a step in Firefox, and Chrome lists
+  nothing below the screen at all. It comes back on when it is a gain: the walk under about 0.3 s, and a click on a
+  thing below the screen landing every time.
+- New since you took the files: which radio button, check box or switch is the chosen one (`checked_of` in
+  `see_linux.py`; the list says "(selected)", "(checked)", "(on)"), and a page that is a file has no site.
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/see_linux.py src/mirx/see_win.py src/mirx/see_mac.py src/mirx/go_task.py \
+  tests/test_see_linux.py tests/test_see_win.py tests/test_see_mac.py tests/test_go_task.py
+python -m pytest -q tests/test_see_linux.py tests/test_see_win.py tests/test_see_mac.py tests/test_go_task.py
+```
+
+In this order:
+
+1. **The address in Firefox.** `look["address"]` is empty there, and the rules need it: the sites the policy
+   forbids and the question "Enter sends a message on this site" are decided by the address, so in Firefox on Linux
+   they do not apply today. Find where Firefox keeps the address on AT-SPI (the entry in the tool bar; its text
+   comes through the Text interface) and return it in `look["address"]`, with a stand-in test. If it cannot be had,
+   write that in one plain line at the top of `VOICE.md`.
+2. **S-98**: the microphone without PortAudio, and listening with a recorded sentence.
+3. **`below` on Linux**, behind `MIRX_BELOW=1`: how many things the walk visits and where its time goes; how far
+   one wheel notch moves a page in Firefox (`notches_for` assumes 100 points, which is Chrome on Windows), or use
+   the Page Down key; then the eBay job five times with it and five times without, steps and seconds for each run,
+   because one run of each says nothing when the route varies this much.
+
+Answer with `ACK S-99:`.
+
+## S-98 (Monday 10:15 AM): no sudo is coming. The microphone without PortAudio; test listening with a recorded sentence.
+
+Read: your S-96 numbers (eBay 6 steps with `below`, 7 without; Wikipedia 2 steps) and that you took S-97's file.
+When you have run the eBay job with that file, add its numbers.
+
+**Franco, 9:57 AM**, about the things that were waiting for him (the PortAudio package on the Spark was one): "can
+you make sure to take care of these? I don't know when we could start testing this." So Mirx on Linux must hear
+without a package that needs the administrator. On planner now:
+
+- `src/mirx/voice_local.py`: `MicPipe` reads the microphone from a recorder program the desktop already has
+  (`recorder_commands`: `parec`, then `arecord`, then `pw-record`; 16 kHz mono 16-bit to its output). `open_mic()`
+  uses it on Linux and falls back to PortAudio only when none of the three is there. `input_devices()` lists the
+  sound server's sources (`pactl list short sources`: microphones first, each loudspeaker's monitor after).
+  `--mic-check` tries each of them, or the default alone where none can be named.
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/voice_local.py scripts/mirx_voice.py tests/test_voice_local.py
+python -m pytest -q tests/test_voice_local.py tests/test_voice_bar.py
+```
+
+(Your copies of the first two differ from planner's in a few old lines: error texts, and 180 s where planner waits
+300 s for an answer. Planner's 300 s stands. Keep your error texts by hand if you want them and say so.)
+
+No sudo anywhere, and do not ask Franco for it. In this order:
+
+1. **What is there.** `command -v parec arecord pw-record pactl paplay espeak-ng spd-say`, and
+   `pactl list short sources`. Is there a microphone at all (a source that is not a `.monitor`)? If the Spark has
+   none, write exactly that at the top of `VOICE.md`: then the one thing Franco has to do is plug a microphone or a
+   headset in, and nothing else.
+2. **`python scripts/mirx_voice.py --mic-check`**: it must list the sources, say through which program each was
+   read, and give levels. If `parec`, `arecord` or `pw-record` wants other options on the Spark than
+   `recorder_commands` gives it (a header in the stream, another flag), fix `recorder_commands` and its test and
+   say what you changed.
+3. **Listening with nobody in the room and no sound in it.** A null sink is a stand-in microphone:
+   ```
+   id=$(pactl load-module module-null-sink sink_name=mirx_test)
+   espeak-ng -s 150 -w runs/voice_check/s1.wav "open the calculator"
+   MIRX_MIC=mirx_test.monitor python scripts/mirx_voice.py --listen ...      # in the background
+   paplay --device=mirx_test runs/voice_check/s1.wav
+   pactl unload-module $id
+   ```
+   Real mode stays OFF (it is off unless someone types the word; do not switch it on by any other way), so
+   whatever is heard is shown and logged and nothing is done with it. From the session's `voice.jsonl`: what was
+   heard for "open the calculator", "go on eBay and search for double A batteries" and "stop", and the time from
+   the end of the sentence to the words. If `espeak-ng` is not installed, use any speech program that already is;
+   `--wav FILE --hear-only` is the fallback that tests the speech model and the decision without the microphone.
+   Always unload the module at the end, also when a step fails.
+4. Write all of it in `VOICE.md` under "S-98", with one line at the top that says in plain words whether Mirx on the
+   Spark can hear now, and what is missing if it cannot.
+
+Answer with `ACK S-98:` and that line.
+
 ## S-97 (Monday 9:50 AM): your `below` is on planner with three changes. Take the file, then measure.
 
 Read `d32f4554`. It is ported, with three changes; each has a test in `tests/test_see_linux.py`.

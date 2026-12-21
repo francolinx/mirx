@@ -58,7 +58,21 @@ def to_raw(node: dict) -> dict | None:
     return {"type": kind, "name": name, "value": value if kind in (W.T_EDIT, W.T_COMBO) else "",
             "rect": (fr[0], fr[1], fr[0] + fr[2], fr[1] + fr[3]), "offscreen": False,
             "enabled": node.get("enabled") is not False, "password": role == "password text",
-            "focus": bool(node.get("focused")), "el": node.get("el")}
+            "focus": bool(node.get("focused")), "checked": node.get("checked"), "el": node.get("el")}
+
+
+CHECKABLE = ("radio button", "check box", "toggle button", "check menu item", "radio menu item")
+CHOOSABLE = ("page tab", "list item", "tree item", "table cell")
+
+
+def checked_of(role: str, has) -> bool | None:
+    """Is this thing the chosen one: True or False for a radio button, a check box or a switch, True for the
+    selected tab or row, None for everything else. `has(name)` says whether the thing has that AT-SPI state."""
+    if role in CHECKABLE:
+        return bool(has("CHECKED") or has("PRESSED"))
+    if role in CHOOSABLE and has("SELECTED"):
+        return True
+    return None
 
 
 def key_codes(chord: str) -> tuple[list[int], int] | None:
@@ -175,6 +189,10 @@ class Sight:
         self.last_at = None
         self._raw = None
         self._slow_page = ""
+        # The read below the screen is off on Linux until it is a gain there. Measured on the Spark (S-97): the
+        # walk costs 0.6 to 0.75 s a step in Firefox, Firefox does not scroll to a thing when asked, and two of
+        # four clicks on things below the screen did not land. MIRX_BELOW=1 turns it on for the work on it.
+        self.read_below = os.environ.get("MIRX_BELOW", "") == "1"
 
     def touched(self) -> bool:
         """True when a person's own mouse or keyboard input arrived (hands-off rule; XInput2 raw events
@@ -222,6 +240,7 @@ class Sight:
                     "editable": bool(st.contains(A.StateType.EDITABLE)),
                     "enabled": bool(st.contains(A.StateType.ENABLED) or st.contains(A.StateType.SENSITIVE)),
                     "focused": bool(st.contains(A.StateType.FOCUSED)),
+                    "checked": checked_of(role, lambda name: st.contains(getattr(A.StateType, name))),
                     "hidden": not (st.contains(A.StateType.SHOWING) and st.contains(A.StateType.VISIBLE)),
                     "frame": (float(ext.x), float(ext.y), float(ext.width), float(ext.height))}
             if role in ("frame", "window", "application", "dialog", "alert"):
@@ -302,6 +321,7 @@ class Sight:
                     node = {"el": acc, "role": role, "name": str(acc.get_name() or ""), "value": "",
                             "editable": bool(st.contains(A.StateType.EDITABLE)),
                             "enabled": bool(st.contains(A.StateType.ENABLED) or st.contains(A.StateType.SENSITIVE)),
+                            "checked": checked_of(role, lambda name: st.contains(getattr(A.StateType, name))),
                             "focused": False, "frame": (x, y, w, h)}
                     item = to_raw(node)
                     if item is not None and (item["name"] or item["type"] == W.T_TEXT):
@@ -327,10 +347,12 @@ class Sight:
         can choose a thing there without scrolling first; a click on one scrolls it into view (`click`).
         Once per look (`look["deep"]`), only for a browser page, never while it is loading; a page whose
         below-read took over half a second is not read below again at every step."""
-        if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
+        if not self.read_below or look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
             return look
         look["deep"] = True
         page = str(look.get("address") or "").split("#")[0]
+        if not page:                                          # Firefox lists no address field on AT-SPI
+            page = ("title:" + str(look.get("title") or "")) if look.get("title") else ""
         if self.last is not look or (page and self._slow_page == page):
             return look
         t0 = time.perf_counter()
@@ -377,6 +399,21 @@ class Sight:
             asked = bool(el.scroll_to(self.A.ScrollType.ANYWHERE))    # here (GObject introspection)
         except Exception:  # noqa: BLE001 - this page does not offer it: the wheel then
             asked = False
+        if asked:
+            # measured on the Spark (S-97): Firefox returns True and does not move a link inside a result, so
+            # the call counts only when the thing actually says it is showing shortly after
+            t_end = time.time() + 0.45
+            shown = False
+            while time.time() < t_end:
+                time.sleep(0.12)
+                try:
+                    if el.get_state_set().contains(self.A.StateType.SHOWING):
+                        shown = True
+                        break
+                except Exception:  # noqa: BLE001
+                    break
+            if not shown:
+                asked = False
         if not asked:
             why = self._front_still()
             if why:

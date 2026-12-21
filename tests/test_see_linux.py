@@ -176,6 +176,7 @@ def _sight():
     a = _A()
     s = L.Sight(atspi=a)
     s.wayland = False
+    s.read_below = True                                           # off unless asked for on Linux (MIRX_BELOW=1)
     win, doc = _page()
     s._active = lambda: (type("App", (), {"get_name": lambda self: "Firefox"})(), win)
     s.front = lambda: {"pid": 5}
@@ -251,3 +252,43 @@ def test_what_is_below_comes_in_the_pages_own_order_so_a_result_keeps_its_parts_
     s.below(look)
     names = [t["name"] for t in look["things"] if t.get("below")]
     assert names == ["Result 1", "Add to cart", "Result 2", "Add to cart"]
+
+
+def test_what_is_chosen_comes_from_the_states_on_linux():
+    assert L.checked_of("radio button", lambda name: name == "CHECKED") is True
+    assert L.checked_of("radio button", lambda name: False) is False
+    assert L.checked_of("toggle button", lambda name: name == "PRESSED") is True
+    assert L.checked_of("page tab", lambda name: name == "SELECTED") is True
+    assert L.checked_of("page tab", lambda name: False) is None and L.checked_of("link", lambda name: True) is None
+    raw = L.to_raw({"role": "check box", "name": "Gift receipt", "frame": (0, 0, 20, 20), "checked": False})
+    assert raw["checked"] is False
+
+
+def test_slow_page_is_remembered_by_title_when_there_is_no_address(monkeypatch):
+    s, look, doc, a = _sight()
+    look["address"] = ""                                  # Firefox on AT-SPI: no address field
+    look["title"] = "Shop"
+    t = {"v": 0.0}
+    def slow():
+        t["v"] += 0.3
+        return t["v"]
+    monkeypatch.setattr(L.time, "perf_counter", slow)
+    s.below(look)
+    assert s._slow_page == "title:Shop"
+    s2, look2, _, _ = _sight()
+    look2["address"] = ""
+    look2["title"] = "Shop"
+    s2._slow_page = "title:Shop"
+    s2.below(look2)
+    assert not any(t.get("below") for t in look2["things"])
+
+
+def test_the_read_below_the_screen_is_off_on_linux_unless_asked_for(monkeypatch):
+    monkeypatch.delenv("MIRX_BELOW", raising=False)
+    assert L.Sight(atspi=_A()).read_below is False
+    s, look, doc, a = _sight()
+    s.read_below = False
+    s.below(look)
+    assert not look.get("deep") and not any(t.get("below") for t in look["things"])
+    monkeypatch.setenv("MIRX_BELOW", "1")
+    assert L.Sight(atspi=_A()).read_below is True

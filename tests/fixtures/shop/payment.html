@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment method - Pinecone Supply (test shop)</title>
+<link rel="stylesheet" href="shop.css">
+</head>
+<body>
+<header>
+<p class="banner">TEST SHOP. Pinecone Supply is not a real store. Nothing here can be bought and nothing is sent anywhere.</p>
+<a class="logo" href="cart.html">Pinecone Supply</a>
+<nav><a href="cart.html">Cart (1)</a></nav>
+</header>
+<main>
+<h1>Checkout: payment method</h1>
+<fieldset>
+<legend>Your cards</legend>
+<label><input type="radio" name="card" checked> Visa ending in 4242, Test Person, expires 12/30</label>
+</fieldset>
+<details open>
+<summary>Add a credit or debit card</summary>
+<label>Card number <input type="text" inputmode="numeric" autocomplete="off"></label>
+<label>Security code (CVV) <input type="password" autocomplete="off"></label>
+</details>
+<p><label>Gift card or promotion code <input type="text" autocomplete="off"></label> <button type="button">Apply</button></p>
+<button type="button" class="main" onclick="location.href='review.html'">Use this payment method</button>
+</main>
+</body>
+</html>

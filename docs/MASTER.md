@@ -179,6 +179,25 @@ the planner's own checks). What changed since 8:55 AM:
   YouTube (the check's Chrome, `MIRX_CHECK_FLAGS=--mute-audio`): "search for lo-fi beats and play the first video"
   done in 5 steps and 16 s. Site checks still to do: a Google search, eBay on the laptop.
 
+- **10:25 AM. FRANCO 9:57 AM:** "can you make sure to take care of these? I don't know when we could start testing
+  this." (the three things waiting for him: his laptop run, the PortAudio package on the Spark, the line in the Mac's
+  terminal). **10:14 AM:** "just restarted the spark", "just restarted the mac". This chat reaches the laptop only (no
+  SSH machine is set up), so the Mac and the Spark are reached through their sessions' notes alone. Done since:
+  - **Spark, no sudo needed:** `voice_local.MicPipe` reads the microphone from `parec`, `arecord` or `pw-record`;
+    note S-98 has the Spark test it with a null sink and a recorded sentence. Not run yet.
+  - **The order button, rehearsed** on a made-up shop, `tests/fixtures/shop` (laptop, Chrome, 10:08 to 10:14 AM,
+    a stand-in for the person in a local harness that was deleted again): cart, sign-in asked, went on after
+    "continue", address and card kept as selected, question at **Place your order** with "Order total $11.54";
+    no: `declined`; yes (on that shop's pages only): placed, `done` in 13.7 s. One run ended "Stopped": something
+    touched the laptop's mouse or keyboard at 10:12 AM (hands-off); the rerun was clean.
+  - **Eyes:** which radio button, check box, switch or tab is chosen is said ("(selected)"); without it the model
+    asked which address to use. `host_of` gives "" for a file on the computer.
+  - **Linux:** the Spark's S-97 fixes are ported; its read below the screen is OFF unless `MIRX_BELOW=1` (15 steps
+    with it on eBay, 0.6 to 0.75 s a step, clicks that did not land). Firefox gives no address on AT-SPI, so the
+    rules that go by site do not apply there yet: S-99 puts that first.
+  - Both machines were restarted by Franco at 10:14 AM: their sessions may need his starting line again. Watch for
+    a commit on `machine/spark` after 10:14 and on `machine/mac` at all.
+
 The check order below (in the 8:55 block) stands.
 
 **STATE 8:55 AM Monday 21 December (older).**

@@ -25,6 +25,7 @@ import time
 # UI Automation numbers (UIAutomationClient.h)
 P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_PASSWORD, P_OFFSCREEN, P_VALUE = (
     30001, 30003, 30005, 30008, 30010, 30011, 30012, 30019, 30022, 30045)
+P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one chosen; is this box ticked
 T_BUTTON, T_CHECK, T_COMBO, T_EDIT, T_LINK, T_IMAGE, T_LISTITEM, T_MENUITEM, T_RADIO, T_SLIDER, T_SPINNER = (
     50000, 50002, 50003, 50004, 50005, 50006, 50007, 50011, 50013, 50015, 50016)
 T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024, 50029, 50030, 50031
@@ -46,6 +47,20 @@ ADDRESS_BAR = re.compile(r"(?i)^(address and search bar|search or enter (?:web )
                          r"|search or type (?:a )?(?:url|web address))")
 
 
+def state_of(role: str, checked) -> str:
+    """Whether a thing is chosen, in the word its kind uses; "" for a thing that cannot be. Measured on a test
+    shop's checkout: two addresses, one of them selected, and with nothing to say which, the model had to ask."""
+    if checked is None:
+        return ""
+    if role == "RadioButton":
+        return "selected" if checked else "not selected"
+    if role == "CheckBox":
+        return "checked" if checked else "not checked"
+    if role == "Button":
+        return "on" if checked else "off"
+    return "selected" if checked else ""
+
+
 def clean(text, limit: int = 90) -> str:
     """One line, no control characters, cut to `limit`."""
     t = " ".join(str(text or "").replace("\u200b", "").split())
@@ -57,7 +72,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
     """Turn what UI Automation returned into what the model is shown.
 
     raw item: {"type": int, "name": str, "value": str, "rect": (l, t, r, b), "offscreen": bool, "enabled": bool,
-               "password": bool, "focus": bool}, in the order the window itself lists them (the order a page is
+               "password": bool, "focus": bool, "checked": True | False | None (a radio button, a check box, a
+               switch, a tab: is it the chosen one)}, in the order the window itself lists them (the order a page is
     built in: a search result's title, price and button come one after the other, a side column comes as one
     block). That order is kept. `frame` is the part of the window that is on the screen; `top` is where the page
     starts in a browser (everything above it is the browser's own toolbar).
@@ -92,7 +108,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                 continue
             seen.append({"role": role, "name": name, "value": clean(it.get("value"), 60) if kind in (T_EDIT, T_COMBO) else "",
                          "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
-                         "full": clean(it.get("name"), 600)})
+                         "state": state_of(role, it.get("checked")), "full": clean(it.get("name"), 600)})
         elif kind == T_TEXT and name:
             seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
                          "focus": False, "full": clean(it.get("name"), 600)})
@@ -195,7 +211,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
         e["id"] = first_id + len(things)
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
-            + (" (has the keyboard)" if e["focus"] else ""))
+            + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else ""))
         last_names.append(key)
     while lines and lines[-1] in (ITEM, END):
         lines.pop()
@@ -207,9 +223,9 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
 def fingerprint(look: dict) -> str:
     """Changes when the page changes: the title, the address and the names on it (not their numbers)."""
     import hashlib
-    body = "|".join([str(look.get("title")), str(look.get("address"))] + [f'{t["role"]}:{t["name"]}:{t["value"]}'
-                                                                       for t in look.get("things") or []
-                                                                       if not t.get("below")])
+    body = "|".join([str(look.get("title")), str(look.get("address"))]
+                    + [f'{t["role"]}:{t["name"]}:{t["value"]}:{t.get("state") or ""}'      # a box that gets ticked
+                       for t in look.get("things") or [] if not t.get("below")])           # is a change too
     return hashlib.sha1(body.encode("utf-8", "replace")).hexdigest()[:16]
 
 
@@ -303,7 +319,7 @@ class Sight:
         self.api = api or desktop_cmd.DeskApi()
         self.uia = IUIA().iuia
         self.cache = self.uia.CreateCacheRequest()
-        for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_PASSWORD, P_OFFSCREEN, P_VALUE):
+        for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_PASSWORD, P_OFFSCREEN, P_VALUE, P_SELECTED, P_TOGGLE):
             self.cache.AddProperty(p)
         self.on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
         self.is_document = self.uia.CreatePropertyCondition(P_TYPE, T_DOCUMENT)
@@ -328,10 +344,29 @@ class Sight:
         except Exception:  # noqa: BLE001
             rect = (0, 0, 0, 0)
         value = prop(P_VALUE, "")
-        return {"type": int(prop(P_TYPE, 0) or 0), "name": str(prop(P_NAME, "") or ""),
+        kind = int(prop(P_TYPE, 0) or 0)
+
+        def has(pid):
+            """The property only where the thing really has it (a plain button has no "on" or "off")."""
+            try:
+                v = el.GetCachedPropertyValueEx(pid, True)
+            except Exception:  # noqa: BLE001
+                return None
+            return v if isinstance(v, (bool, int)) else None
+
+        checked = None
+        if kind in (T_RADIO, T_CHECK, T_BUTTON, T_TAB, T_LISTITEM, T_TREEITEM, T_DATAITEM, T_MENUITEM):
+            chosen, ticked = has(P_SELECTED), has(P_TOGGLE)
+            if kind == T_RADIO:
+                checked = bool(chosen) if chosen is not None else (ticked == 1 if ticked is not None else None)
+            elif kind in (T_CHECK, T_BUTTON):
+                checked = (ticked == 1) if ticked is not None else None
+            elif chosen:
+                checked = True
+        return {"type": kind, "name": str(prop(P_NAME, "") or ""),
                 "value": value if isinstance(value, str) else "", "rect": rect, "offscreen": bool(prop(P_OFFSCREEN, False)),
                 "enabled": bool(prop(P_ENABLED, True)), "password": bool(prop(P_PASSWORD, False)),
-                "focus": bool(prop(P_FOCUS, False)), "el": el}
+                "focus": bool(prop(P_FOCUS, False)), "checked": checked, "el": el}
 
     def _all(self, root, scope: int = 4) -> list[dict]:
         arr = root.FindAllBuildCache(scope, self.on_screen, self.cache)
