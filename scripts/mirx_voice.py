@@ -763,6 +763,14 @@ def read_wav(path: str) -> bytes:
         return w.readframes(w.getnframes())
 
 
+def keep_listening(bar, listener) -> bool:
+    """The --listen loop stays until the pill's X (bar.ov.quit) or the word quit (bar.quit) or the listener
+    thread is gone. It does NOT end because the pill could not start or has died (M-83: on the Mac the pill was
+    not started at all, so the loop left the moment it printed READY); the microphone is retried by the listener
+    and never ends it."""
+    return not bar.quit.is_set() and not bar.ov.quit.is_set() and listener.is_alive()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--listen", action="store_true", help="start with the microphone on (default: muted)")
@@ -855,7 +863,7 @@ def main() -> int:
                             on_error=mic_error, on_level=mic_level, device=pick_device())
         listener.start()
         print("READY " + json.dumps({"muted": bar.ov.muted, "log": str(bar.out)}), flush=True)
-        while not bar.quit.is_set() and not bar.ov.quit.is_set() and bar.ov.alive and listener.is_alive():
+        while keep_listening(bar, listener):
             time.sleep(0.25)
             if not bar.busy.is_set() and not bar.ov.muted and time.time() - bar.last_activity > bar.idle_s:
                 bar.mute_myself("nothing said", f"Muted: nothing was said for {round(bar.idle_s / 60)} minutes.")

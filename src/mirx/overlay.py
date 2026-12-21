@@ -68,8 +68,9 @@ class Overlay:
         self._lock = threading.Lock()
         if not enabled or os.environ.get("MIRX_OVERLAY", "1") == "0":
             return
-        if sys.platform != "win32" and os.environ.get("MIRX_OVERLAY_ANY", "0") != "1":
-            return                                 # off Windows the pill is opt-in (MIRX_OVERLAY_ANY=1)
+        if sys.platform not in ("win32", "darwin") and os.environ.get("MIRX_OVERLAY_ANY", "0") != "1":
+            return                                 # on Windows and the Mac the pill is on by default (MIRX_OVERLAY=0 turns it off); elsewhere opt-in (MIRX_OVERLAY_ANY=1)
+        # (M-83: on the Mac the pill was never started, so `VoiceBar --listen` saw no pill and left at once.)
         src = str(Path(__file__).resolve().parents[1])
         env = dict(os.environ)
         env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
