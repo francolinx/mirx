@@ -142,7 +142,43 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 
 ## 8a. Current check protocol (rewritten 6:52 PM Sunday; the scheduled check points here)
 
-**STATE 6:25 AM Monday 21 December (newest; read this first; the 1:46 AM block below is older).**
+**STATE 8:55 AM Monday 21 December (newest; read this first; the blocks below are older).**
+
+FRANCO 7:32 AM: go through every project on https://openskydive.ai/ecosystem/ and fuse the best parts into Mirx; push it
+as his version to GitHub without changing what was submitted; he will run an Amazon shopping test through the whole
+pipeline; "as soon as I open it up, either on a Windows laptop, Linux, or a Mac, it should be working ... no more
+back and forth"; a log when something fails; one thing to click.
+
+- **Built since then (all on `planner`):** the goal loop `src/mirx/go_task.py` (look, ONE step from Nexus `auto`, the
+  gate, real input, look again); the Windows eyes and hands `src/mirx/see_win.py`; voice wiring in
+  `scripts/mirx_voice.py` (action `go`; yes/no for a step that pays, sends or deletes by a button under the pill or the
+  words; words said meanwhile go into the goal; a question waits for his next words); `docs/FUSION.md` (all 86
+  projects); the Mac's and Linux's bodies `see_mac.py`, `see_linux.py`, a PortAudio microphone, and the routing for
+  them. Notes **M-78** and **S-95** tell those sessions to run and fix them.
+- **Seen on the laptop (Chrome 159, a clean profile, 8:03 to 8:35 AM):** blank tab to "1 item in cart" on Amazon in
+  28 s, 10 steps; cart to checkout stopped at the sign-in page and asked in 4.5 s; two requests in a row through the
+  voice bar's own code with the real pill. **Not seen:** the order button with his account; his own voice on this
+  build; anything on the Mac or on Linux.
+- **His version on GitHub:** branch `product` of `francolinx/mirx` = `planner` plus a product README (the buildathon
+  README is kept as `docs/README_BUILDATHON.md`). Made in the worktree `/home/claude/mirx_product`; to update it:
+  `git merge origin/planner` there, run the suite, push `product`. **`main` is never pushed.**
+- **At every check, in this order:**
+  1. The laptop: a new folder in `Downloads\mirx_planner\runs\voice` is Franco's own session. Read `report.md`, then
+     the `go-N.json` files beside it (each step, its result, the reason it ended). A failed goal is the first thing
+     to fix. New rows in the collector say the same in short.
+  2. `machine/mac`: an ACK of M-78 and what `python -m mirx.see --look` printed there. Port every change it made to
+     `see_mac.py`, `voice_local.py`, `overlay.py` or `mirx_voice.py` to planner at once, then merge into `product`.
+  3. `machine/spark`: an ACK of S-95, the same.
+  4. Then the next thing in `docs/FUSION.md` part 3.
+- **Rules for checks on the laptop** (unchanged, plus two learned this morning): only when idle 20 s; only in a browser
+  the check opens itself; **Chrome with its own profile and `--disable-extensions`, never Edge** (Edge copied his
+  Chrome bookmarks, history and extensions into a new profile by itself; that folder is deleted); never cut a check's
+  output with `Select-Object -First` (it kills the script before it closes its browser: capture, then cut).
+- **What Chrome needs:** it lists its page for the plain UI Automation questions `look` asks, but stops listing a page
+  it is not showing (window covered, screen off). The check passes two flags so it works with the lid closed; in real
+  use the browser is in front.
+
+**STATE 6:25 AM Monday 21 December (older than the block above).**
 
 The buildathon is over (form deadline passed; `main` stays at the judged commit). This is product work now.
 
