@@ -15,6 +15,7 @@ state keys: lane (counted lane), run_start_t, runner=(x, y, h) or None, hist={la
 from __future__ import annotations
 
 import subway_reader as SR
+import subway_side as SS
 
 W = 425.0
 H = 936.0
@@ -96,6 +97,22 @@ def decide(im, t, state):
     bar["last_obs"] = o
     bottom = o["bottom"]
     ttc = time_to_contact(hist.get(lane, []), t, bottom)
+    # M-55 step 5 (C): his own lane's first blocker by walking up his column from ry-90; when it is
+    # not a barrier and its base is past row 400, move to an open side whose block_row is at least
+    # 60 px farther (or None); if no side is open, stay and look again next frame
+    if elapsed >= 2.0 and o["kind"] != "low" and o["kind"] != "high" and runner is not None:
+        _ry = float(runner[1]) if runner[1] > 600 else 730.0
+        _own = SS.own_block(im, lane, _ry - 90.0, W)
+        if _own is not None and _own >= SS.ROW_EARLY:
+            _side, _why = SS.early_side(im, lane, _ry, _own, W)
+            if _side is not None:
+                if t < float(state.get("stumble_until", -1e9)):
+                    return "none", f"stumble calm: no side ({_side} blocked 2 s)"
+                if t - float(state.get("last_side_t", -1e9)) < 0.7:
+                    return "none", f"side lock 0.7 s ({_side} blocked)"
+                state["last_side_t"] = t
+                state["last_side_dir"] = _side
+                return _side, f"early side (own blocker row {_own}): {_why}"
     if o["kind"] == "blocked":
         if elapsed < 2.0:
             return "none", "first 2.0 s"
@@ -106,29 +123,27 @@ def decide(im, t, state):
         # own rows (y 600..700). Among open sides take the longer free run, however short.
         best = None
         runs = {}
-        # M-45: the beside check follows the runner's own rows (he may be in the air)
-        ry = float(runner[1]) if runner is not None else 700.0
-        b0 = max(0.0, min(936.0, ry - 60.0))
-        b1 = max(b0 + 40.0, min(936.0, ry + 140.0))
-        for side, sl in (("left", lane - 1), ("right", lane + 1)):
+        # M-55: a side lane is a candidate only when side_state() says it is open (real side
+        # column 2.2 gauges away, track-only colours); among candidates the farthest block_row
+        # wins (None = clear to the top), centre lane on a tie
+        ry = float(runner[1]) if runner is not None else 730.0
+        for side, sl, sgn in (("left", lane - 1, -1), ("right", lane + 1, 1)):
             if not (0 <= sl <= 2):
                 runs[side] = "edge"
                 continue
-            g_beside = SR.ground_fraction(im, sl, b0, b1, W)
-            if g_beside < 0.30:
-                runs[side] = f"closed({g_beside:.0%})"
+            st = SS.side_state(im, lane, sgn, ry, W)
+            if not st["open"]:
+                runs[side] = f"blocked(near {None if st['near'] is None else round(st['near'] * 100)}%, row {st['block_row']})"
                 continue
-            run = SR.free_run(im, sl, min(936.0, ry + 120.0), W)
-            runs[side] = run
-            if run < MIN_FREE_RUN:
-                continue
-            centre_tie = 0 if sl == 1 else 1
-            key = (run, -centre_tie)
+            br = st["block_row"]
+            runs[side] = "clear" if br is None else f"row {br}"
+            key = (1e9 if br is None else float(br), 0 if sl == 1 else -1)
             if best is None or key > best[0]:
-                best = (key, side, sl, run)
+                best = (key, side, sl, br)
         if best is None:
             return "none", f"boxed in, train ahead {None if ttc is None else round(ttc, 2)} s {runs}"
-        _, side, sl, run = best
+        _, side, sl, br = best
+        run = "clear" if br is None else br
         # M-49: calm-down and locks. No side key for 2 s after a stumble; no other side key for
         # 0.7 s after any side key; the opposite key is locked 1.2 s unless a train is in his lane
         if t < float(state.get("stumble_until", -1e9)):
@@ -149,7 +164,10 @@ def decide(im, t, state):
     bar["last_bottom"] = max(bottom, bar["last_bottom"] or 0)
     bar["last_t"] = t
     if bottom >= READ_FROM and bar["acted"] is None:
-        bar["readings"].append(o["kind"])
+        # M-55: each barrier reading comes from barrier_kind(); None adds no reading
+        _k, _ratio, _sn = SS.barrier_kind(im, lane, o["top"], bottom, W)
+        if _k in ("low", "high"):
+            bar["readings"].append(_k)
     if bar["acted"] is not None:
         return "none", f"barrier already answered ({bar['acted']})"
     if elapsed < 2.0:

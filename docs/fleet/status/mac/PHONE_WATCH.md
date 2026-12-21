@@ -288,3 +288,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 19:29 M-54 (b) set 2: 10.2, 4.0, 14.5, 9.3, 10.0, 5.3 s -> median 9.65 s; two sets 7.2/9.65 -> 12-run median 9.0 s vs MLOOP219 9.15 s -> reverted.
 - 19:35 MLOOP219 set 5: 4.8, 9.6, 4.0, 10.9, 8.9, 4.1 s -> median 6.85 s (30-run median ~9.25 s); 16 side keys 0 unneeded 0 bumps.
 - 19:42 MLOOP219 set 6: 12.8, 3.7, 5.7, 31.4, 15.2, 8.0 s -> median 10.4 s; 30 side keys 0 unneeded 0 bumps. FIRST RUN OVER 30 s ALIVE: 69155b2fdc 31.4 s (954 frames); best_run.mp4 34.7 s.
+- 19:53 ACK M-55 + M-56: subway_side.py copied; truth table 7/8 OK (1 wrong row e744129583 -2354 left; frame figures/side_truth_wrong_e744129583.jpg); figures/sidecols_debug.jpg; wired side_state/barrier_kind/early_side; replay 10/11 (07b67133a1 FAIL right -2610). TOP RUN target ~25,000 (HUD 24,527 at score 473); best score fc05511982 1273, 26.6 s; best_run.mp4 30.0 s.
