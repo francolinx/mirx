@@ -422,3 +422,12 @@ MATCH_WATCH/NOW history) — the public copy should exclude `docs/fleet/`; `scri
   (install x11-utils)" instead of spinning 12 tries and reporting "not active"; `capture_png()` turns a missing
   `xwd` (x11-apps) into "xwd is missing (install x11-apps)" instead of a raw FileNotFoundError. Test in
   `tests/test_audit_phone_main.py`.
+
+### S-88: confirmed lines in `docs/fleet/status/spark/` (7, resolved)
+
+- `MATCH_WATCH.md`: note at the top that it is an internal build log and `DOTA_ACCOUNT_ID` is optional (only the
+  personal replay study); one absolute `/home/darkstar/...` path made repo-relative (`c5d6609`).
+- `RESULTS.md:36`: `MIRX_LUA` marked optional (tests skip when unset; `apt install lua5.1`).
+- `timelines/death_02.txt`, `death_05.txt`: line 1 now matches the body and filename (death 4 of 10, death 8 of 10).
+- `NOW.md` card-2 contradiction and the 824 s duration: both were already corrected earlier (card 2 fixed in S-84 and
+  the video rebuilt; README and NOW.md both say 816 s).
