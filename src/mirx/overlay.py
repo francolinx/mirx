@@ -595,6 +595,14 @@ def serve() -> int:
         aimed = tx is not None and ty is not None
         st["note_text"], st["note_until"] = text, time.time() + max(600, int(ms)) / 1000.0
         draw()                                          # the chip under the pill says it too
+        if (x is None or y is None) and not aimed:      # no place of its own: the chip carries it, not a second box
+            bub.withdraw()
+            ring.withdraw()
+            note["shown_at"] = time.time()
+            if note["hide_job"] is not None:
+                root.after_cancel(note["hide_job"])
+            note["hide_job"] = root.after(max(600, int(ms)), hide_note)
+            return
         bcv.delete("all")
         tid = bcv.create_text(0, 0, anchor="nw", text=text, fill="#ffffff", font=f_note, width=wrap)
         x1, y1, x2, y2 = bcv.bbox(tid)
