@@ -106,6 +106,7 @@ def test_talking_over_the_work_stops_nothing_and_long_speech_is_not_even_transcr
         time.sleep(0.05)
         assert not ov.stop.is_set() and len(calls) == 1
         assert g.report()["heard"][0] == {"seconds": 6.0, "skipped": "long"}
+        assert "text" not in g.report()["heard"][1]                  # what was said is not written down
     finally:
         g.close()
 

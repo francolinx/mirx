@@ -7,8 +7,9 @@ hand on the mouse pauses it.
 
 Speech is turned into text on this machine (the local Whisper model voice mode uses) and only compared
 with the stop words ("stop", "Mirx, stop", "wait", "hold on", "cancel", "that's enough"); nothing is
-sent anywhere and no audio is kept. Only a short stretch of speech (under MAX_S seconds) is looked at
-at all, so talking over the work costs nothing and cannot stop it by accident. The microphone button on
+sent anywhere, no audio is kept, and of the words only a stop word is written to the run's log (other
+speech leaves a line with its length, not its text). Only a short stretch of speech (under MAX_S seconds)
+is looked at at all, so talking over the work costs nothing and cannot stop it by accident. The microphone button on
 the pill closes the microphone and opens it again; red means Mirx is not listening.
 
 It is off, and the button shows red, when the microphone reader is not available (it is Windows only),
@@ -47,9 +48,10 @@ def unavailable() -> str:
 class VoiceGuard:
     """Listens for a spoken stop while `overlay`'s program works, and sets `overlay.stop`."""
 
-    def __init__(self, overlay, on_stop=None, takeover=None):
+    def __init__(self, overlay, on_stop=None, takeover=None, keep_text: bool = False):
         self.ov, self.on_stop, self.takeover = overlay, on_stop, takeover
-        self.heard: list[dict] = []          # the short things heard, as text, and what they did
+        self.keep_text = keep_text           # a check asked for by the person: show what each thing was heard as
+        self.heard: list[dict] = []          # what was heard: a stop word as text, anything else as its length only
         self.why_off = ""
         self.listener: Listener | None = None
         self.ready = threading.Event()       # the model is loaded
@@ -152,8 +154,10 @@ class VoiceGuard:
                 continue
             text = str(res.get("text") or "").strip()
             is_stop = command_of(text)[0] == "stop"
-            row = {"text": text[:80], "seconds": res.get("seconds"), "stt_ms": res.get("ms"), "stop": is_stop,
+            row = {"seconds": res.get("seconds"), "stt_ms": res.get("ms"), "stop": is_stop,
                    "after_ms": int((time.time() - t_end) * 1000)}
+            if is_stop or self.keep_text:
+                row["text"] = text[:80]
             self.heard.append(row)
             if not is_stop:
                 continue

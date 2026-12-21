@@ -34,7 +34,7 @@ def main() -> int:
     if ov.alive:
         ov.ready.wait(4.0)
     ov.state("Working", "checking the spoken stop", "working")
-    guard = VoiceGuard(ov).start(microphone=args.mic > 0)
+    guard = VoiceGuard(ov, keep_text=True).start(microphone=args.mic > 0)     # a check: show what was heard
     if guard.why_off:
         print("OFF " + json.dumps({"why": guard.why_off}), flush=True)
         ov.close()
