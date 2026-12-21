@@ -265,14 +265,12 @@ def test_dispatcher_client_401_says_to_check_the_fleet_token(monkeypatch):
 
 # ---------- picture: a locate timeout is reported as a timeout ----------
 
-def test_picture_named_target_timeout_says_timed_out(monkeypatch):
-    import mirx.picture as picture_mod
+def test_picture_named_target_timeout_says_timed_out():
+    class LateRouter:
+        def stream_json(self, messages, parse, **kw):
+            raise DeadlineMissed("late")
 
-    def late_locate(*a, **k):
-        raise DeadlineMissed("late")
-
-    monkeypatch.setattr(picture_mod, "locate", late_locate)
     obs = {"app": "Screen", "picture": True, "elements": {}, "text": "",
            "size": [400, 800], "png": b"\x89PNG\r\n\x1a\n" + b"0" * 64}
-    lines = list(PicturePlanner(object())("tap Settings", obs))
+    lines = list(PicturePlanner(LateRouter())("tap Settings", obs))
     assert lines == ['done "cannot: timed out locating Settings"']

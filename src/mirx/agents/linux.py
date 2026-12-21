@@ -135,8 +135,10 @@ ROLE_MAP = {
 DIALOG_ROLES = ("file chooser", "dialog", "alert")
 DECISION_BUTTONS = {"save", "cancel", "open", "no", "yes", "ok", "don't save", "discard", "replace"}
 # Pure navigation in a file dialog: never confirms. ctrl+l only reveals the location entry.
-SAFE_DIALOG_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end",
+# Kept consistent with chord_allowed: a key the system guard refuses is not a safe dialog key.
+_DIALOG_NAV_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end",
                     "ctrl+l"}
+SAFE_DIALOG_KEYS = {k for k in _DIALOG_NAV_KEYS if chord_allowed(k, "linux")}
 
 # Calculator keys: character -> (shift?, X11 keycode), for `type #N "17+25="` like on Windows.
 _CALC_KEYS = {
@@ -930,9 +932,8 @@ class LinuxAgent:
         if self._live is not None and self._live.running:
             return self._live
         from .frames import LiveStream
-        # A 64x64 grid (15x12 px cells on a 950 px window) so typing one line counts as a change
-        # (measured max cell delta 0.067 at 64, 0.016 at 32, 0.004 at 16); the hub's 16x16 default is
-        # tuned for pages, where one click repaints whole regions.
+        # A 64x64 grid (15x12 px cells on a 950 px window) so typing one line counts as a change;
+        # the hub's 16x16 default is tuned for pages, where one click repaints whole regions.
         router = _LiveDeadlineRouter(self.router, self.live_deadline_s)
         self._live = LiveStream(router, self._live_capture, task_id=task_id, size=64).start()
         return self._live
@@ -941,9 +942,9 @@ class LinuxAgent:
         live = self._live
         if live is not None:
             live.stop()
-            # Hub LiveStream.stop() does not wait for an in-flight image call (HLOOP29). If a frame
-            # was captured just before the task ended, give it a moment so the ledger row and the
-            # live counts include it (bounded; image calls measured 1.9-4.8 s on 2026-12-18).
+            # Hub LiveStream.stop() does not wait for an in-flight image call. If a frame was
+            # captured just before the task ended, give it a moment so the ledger row and the
+            # live counts include it (bounded by the 8 s deadline below).
             deadline = time.monotonic() + 8.0
             while live.running and time.monotonic() < deadline:
                 time.sleep(0.05)

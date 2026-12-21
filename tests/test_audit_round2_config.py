@@ -1,8 +1,8 @@
 """Open-source readiness audit, round 2: packaging and config regressions.
 
 Builds a wheel from a temporary copy of the repository (no network) to check that files outside
-`*.py` actually ship, and simulates the layout of a non-editable install to document the config
-loading gap.
+`*.py` actually ship, and simulates the layout of a non-editable install to check config
+loading.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "config"
+CONFIG = ROOT / "src" / "mirx" / "config"
 
 
 def _extras() -> dict[str, list[str]]:
@@ -84,13 +84,12 @@ def test_wheel_ships_cockpit_pages(tmp_path):
     names = set(zipfile.ZipFile(wheel).namelist())
     assert "mirx/cockpit/index.html" in names
     assert "mirx/cockpit/mic_clock.html" in names
+    for toml_name in ("policy.toml", "prices.toml", "story_cards.toml", "keys.toml"):
+        assert f"mirx/config/{toml_name}" in names
     meta = zipfile.ZipFile(wheel).read("mirx-0.1.0.dist-info/METADATA").decode("utf-8")
     assert "License: MIT" in meta and "Mirx is a phone cockpit" in meta
 
 
-@pytest.mark.xfail(strict=False, reason=(
-    "config/*.toml are outside the package and the loaders resolve Path(__file__).parents[2]/config, "
-    "so a non-editable wheel install cannot find them; tracked in OPEN_SOURCE_AUDIT"))
 def test_wheel_layout_can_load_config(tmp_path):
     """Simulate a non-editable install (site-packages/mirx, no repo-root config/) and load every config."""
     site = tmp_path / "venv" / "lib" / "python3.11" / "site-packages"

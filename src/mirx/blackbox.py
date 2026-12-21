@@ -19,17 +19,50 @@ import os
 import queue
 import threading
 import time
+import tomllib
 import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = ROOT / "runs" / "blackbox"
 KINDS = ("command", "plan", "model", "look", "gate", "act", "wait", "result", "error")
-# text that may be written to the trace word for word (rule 2); anything else is its length only
-TYPED_ALLOWED = {
-    "subway surfers", "clock", "calculator", "weather", "maps", "app store",
-    "sanford stadium, athens ga", "atlanta airport", "golden gate bridge",
-}
+# text that may be written to the trace word for word (rule 2); anything else is its length only.
+# The allowlist lives in config (blackbox.toml or blackbox_typed.toml), never in code; the generic
+# app names below always stay allowed so a missing config still records the common demo apps.
+TYPED_ALLOWED_FILE = Path(__file__).with_name("blackbox_typed.toml")
+_GENERIC_TYPED_ALLOWED = frozenset({"subway surfers", "clock", "calculator", "weather", "maps", "app store"})
+
+
+def _typed_allowed_file() -> Path | None:
+    override = os.environ.get("MIRX_TYPED_ALLOWED_FILE")
+    if override:
+        return Path(override)
+    try:
+        from .paths import config_dir
+        cfg = config_dir() / "blackbox.toml"
+        if cfg.is_file():
+            return cfg
+    except Exception:  # noqa: BLE001 - fall back to the bundled list
+        pass
+    return TYPED_ALLOWED_FILE if TYPED_ALLOWED_FILE.is_file() else None
+
+
+def typed_allowed() -> set[str]:
+    """Exact lower-case strings that may appear word for word in the trace (config + MIRX_TYPED_ALLOWED)."""
+    allowed = set(_GENERIC_TYPED_ALLOWED)
+    path = _typed_allowed_file()
+    if path is not None:
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+            allowed |= {str(x).strip().lower() for x in (data.get("allowed") or []) if str(x).strip()}
+        except Exception:  # noqa: BLE001 - unreadable config: only the generic names stay allowed
+            pass
+    extra = os.environ.get("MIRX_TYPED_ALLOWED", "")
+    allowed |= {s.strip().lower() for s in extra.split(",") if s.strip()}
+    return allowed
+
+
+TYPED_ALLOWED = typed_allowed()
 
 _active_lock = threading.Lock()
 _active: "Blackbox | None" = None
@@ -62,7 +95,7 @@ def safe_typed(text: str) -> str:
     """Typed text as it may appear in the trace: word for word only when it is on the allowed list
     (app names, the listed places), otherwise just its length. Never a key, token or password."""
     t = (text or "").strip()
-    if t.lower() in TYPED_ALLOWED:
+    if t.lower() in typed_allowed():
         return t
     return f"<{len(t)} chars>"
 

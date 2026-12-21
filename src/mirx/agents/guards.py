@@ -23,8 +23,10 @@ def literal_keys(text: str) -> str:
     return "".join("{" + ch + "}" if ch in "{}~+^%()[]" else ch for ch in text.replace("\n", " "))
 
 
-def save_path_allowed(text: str, root: pathlib.Path = RUNS_DIR) -> bool:
+def save_path_allowed(text: str, root: pathlib.Path | None = None) -> bool:
     """A file dialog may confirm only an absolute path that resolves inside root (runs/)."""
+    if root is None:
+        root = RUNS_DIR
     text = (text or "").strip().strip('"')
     if not text or not os.path.isabs(text) or text.startswith("\\\\"):
         return False

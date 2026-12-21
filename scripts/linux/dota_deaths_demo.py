@@ -1,7 +1,7 @@
 """P5 / S-P5 (built on the laptop for the Spark, simulator only): the death review on the scripted
 Morphling mid match, measured over 10 runs.
 
-    .venv\\Scripts\\python.exe scripts/linux/dota_deaths_demo.py [--runs 10] [--no-write]
+    .venv/bin/python scripts/linux/dota_deaths_demo.py [--runs 10] [--no-write]
 
 Builds the 15-minute match from the fixture (S-P1), computes the death windows and facts in code
 (S-P4), asks Nexus `auto` once per window (plus one call for the pattern), checks every answer with
@@ -89,7 +89,7 @@ def main() -> int:
     total_acc = sum(r["accepted"] for r in rows)
     total_pat = sum(1 for r in rows if r["pattern_ok"])
     lines = [
-        f"Command: `.venv\\Scripts\\python.exe scripts/linux/dota_deaths_demo.py --runs {args.runs}` on the Windows laptop, "
+        f"Command: `.venv/bin/python scripts/linux/dota_deaths_demo.py --runs {args.runs}`, "
         f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator only**: the scripted "
         f"Morphling mid match from `tests/linux/fixtures/dota/morphling_mid.json` (S-P1; 15 minutes, 5 scripted deaths, "
         f"12:00 and 12:40 share one window -> 4 windows). Facts are computed in code from the per-second samples and the "

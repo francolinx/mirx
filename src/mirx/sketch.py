@@ -256,10 +256,11 @@ def system_prompt(size: tuple[int, int], colours: list[str]) -> str:
 
 def plan_sketch(router, what: str, colours: dict[str, tuple[int, int, int]], size: tuple[int, int], *,
                 task_id: str | None = None, on_note=None, effort: str = "low", max_tokens: int = 16000,
-                extra: str = "") -> Plan:
+                extra: str = "", cancel=None) -> Plan:
     """One streamed `auto` call. Lines are validated as they arrive; `on_note(text)` is called for each
     note line so the person watching sees the plan take shape. A served model that spends its whole
-    budget thinking returns nothing: that is asked for once more with twice the budget."""
+    budget thinking returns nothing: that is asked for once more with twice the budget. `cancel`
+    (a threading.Event): stop reading the stream as soon as it is set."""
     plan = Plan(what=what, size=(int(size[0]), int(size[1])), colours=dict(colours))
     system = system_prompt(plan.size, list(colours))
     user = f"Draw: {what}" + (f"\n{extra}" if extra else "")
@@ -267,12 +268,16 @@ def plan_sketch(router, what: str, colours: dict[str, tuple[int, int, int]], siz
     parser = SketchParser(colours, size)
     try:
         for attempt, budget in enumerate((max_tokens, max_tokens * 2)):
+            if cancel is not None and cancel.is_set():
+                break
             parser = SketchParser(colours, size)
             hurry = "" if attempt == 0 else ("\nYour last answer was empty: you used the whole budget thinking. "
                                              "Think briefly and write the shape list now.")
             messages = [{"role": "system", "content": system + hurry}, {"role": "user", "content": user}]
             for raw in router.stream_lines(messages, task_id=task_id, max_tokens=budget, reasoning_effort=effort,
                                            label="sketch plan" if attempt == 0 else "sketch plan (retry)"):
+                if cancel is not None and cancel.is_set():
+                    break
                 before = parser.note
                 got = parser.parse_line(raw)
                 if got == "done":
@@ -282,6 +287,8 @@ def plan_sketch(router, what: str, colours: dict[str, tuple[int, int, int]], siz
                         on_note(parser.note)
                     except Exception:  # noqa: BLE001 - the overlay must never break a plan
                         pass
+            if cancel is not None and cancel.is_set():
+                break
             if any(s.closed for s in parser.shapes) or parser.lines or parser.refused:
                 break                                   # an answer came back (usable or not): no second call
     finally:

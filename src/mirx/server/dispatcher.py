@@ -26,10 +26,11 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from ..env import fleet_token, load_dotenv
 from ..ledger import summarize
+from ..paths import config_dir, package_dir
 from ..policy import POLICY_FILE
 
 ROOT = Path(__file__).resolve().parents[3]
-COCKPIT_DIR = ROOT / "src" / "mirx" / "cockpit"
+COCKPIT_DIR = package_dir() / "cockpit"
 DEFAULT_DB = ROOT / "runs" / "dispatcher.sqlite3"
 
 SCHEMA = """
@@ -444,7 +445,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def _story_cards() -> dict:
         """N13: the story-card cue sheet (config/story_cards.toml) and the last card drawn."""
         from ..story import SheetError, load_sheet
-        path = ROOT / "config" / "story_cards.toml"
+        path = config_dir() / "story_cards.toml"
         try:
             cards, err = load_sheet(path), None
         except (SheetError, OSError) as exc:

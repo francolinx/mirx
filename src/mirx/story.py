@@ -17,6 +17,7 @@ import tomllib
 from pathlib import Path
 
 from .draw import DRAW_SYSTEM, DrawParser, DrawRefused
+from .paths import config_dir
 
 MAX_CARDS = 10
 MAX_TITLE = 40
@@ -143,13 +144,58 @@ class FixedPlanner:
             yield line
 
 
+def process_command_line(pid: int) -> str:
+    """The command line of `pid` on this machine, or '' when it cannot be read."""
+    import subprocess
+    import sys
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return ""
+    if pid <= 1:
+        return ""
+    if sys.platform.startswith("linux"):
+        try:
+            raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+        except OSError:
+            return ""
+        return raw.replace(b"\x00", b" ").decode("utf-8", "replace").strip()
+    if sys.platform == "darwin":
+        try:
+            r = subprocess.run(["ps", "-p", str(pid), "-o", "command="],
+                               capture_output=True, text=True, timeout=3)
+            return r.stdout.strip() if r.returncode == 0 else ""
+        except Exception:  # noqa: BLE001
+            return ""
+    if sys.platform == "win32":
+        try:
+            r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                                f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine"],
+                               capture_output=True, text=True, timeout=5)
+            return r.stdout.strip()
+        except Exception:  # noqa: BLE001
+            return ""
+    return ""
+
+
+def is_stamp_pid(pid: int) -> bool:
+    """True only when `pid` is a live stamp window process (its command line names stamp_window)."""
+    import os
+    try:
+        if int(pid) <= 1 or int(pid) == os.getpid():
+            return False
+    except (TypeError, ValueError):
+        return False
+    return "stamp_window" in process_command_line(pid)
+
+
 class CardDeck:
     """Files and the stamp window for story cards: the cue sheet, kept plans, the last card drawn
     and the stamp process. `spawn_stamp(text, x, y, width)` is injectable for offline tests."""
 
     def __init__(self, runs: str | Path, sheet_path: str | Path | None = None, spawn_stamp=None):
         self.runs = Path(runs)
-        self.sheet_path = Path(sheet_path) if sheet_path else Path(__file__).resolve().parents[2] / "config" / "story_cards.toml"
+        self.sheet_path = Path(sheet_path) if sheet_path else config_dir() / "story_cards.toml"
         self.spawn_stamp = spawn_stamp or self._spawn_stamp
         self.stamp_proc = None
         self._pidfile = self.runs / "story_stamp.pid"
@@ -200,9 +246,10 @@ class CardDeck:
             self.stamp_proc = None
         try:
             pid = int(self._pidfile.read_text(encoding="ascii").strip())
-            import os
-            import signal
-            os.kill(pid, signal.SIGTERM)
+            if is_stamp_pid(pid):
+                import os
+                import signal
+                os.kill(pid, signal.SIGTERM)
         except Exception:  # noqa: BLE001 - no old stamp window
             pass
         try:

@@ -32,9 +32,16 @@ class MockDesktop:
             raise RuntimeError(f"no element {cmd.target} in {self.app}")
         if cmd.verb == "open":
             self.app = cmd.target or self.app
-        elif cmd.verb == "type" and self.app == "Notes" and cmd.target == "#1":
-            self.note += cmd.text or ""
+        elif cmd.verb == "click":
+            pass                                   # recorded in the log only
+        elif cmd.verb == "type":
+            if self.app == "Notes" and cmd.target == "#1":
+                self.note += cmd.text or ""
         elif cmd.verb == "send":
             self.sent.append(self.app)
         elif cmd.verb == "delete":
             self.deleted = True
+        elif cmd.verb == "scroll":
+            pass                                   # recorded in the log only
+        else:
+            raise ValueError(f"MockDesktop does not implement the {cmd.verb!r} verb")

@@ -2,7 +2,7 @@
 OpenDota match dumps under src/mirx/dota/data/matches/, so the folder is small and holds no player
 names, chat, team or league names, word counts, cosmetics or replay URLs.
 
-    .venv\\Scripts\\python.exe scripts\\linux\\slim_dota_data.py
+    .venv/bin/python scripts/linux/slim_dota_data.py
 
 Per player: hero_id, player_slot, isRadiant, lane, lane_role, kills_log, killed_by, purchase_log,
 lh_t, gold_t, xp_t, deaths. Per match: match_id, duration, start_time, patch, teamfights.

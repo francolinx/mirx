@@ -60,7 +60,14 @@ def shift_rate(rows):
 def cards_from_json(data):
     """Cards list from the planner death_cards.json: either a bare list or {"cards": [...]}."""
     return data if isinstance(data, list) else (data.get('cards') or [])
-def main():
+def main(argv=()):
+    import argparse
+    ap = argparse.ArgumentParser(description='Build death cards, patterns card and closing card.')
+    ap.add_argument('--planner', action='store_true',
+                    help='render docs/fleet/planner/death_cards.json (S-59) instead of the timelines')
+    args = ap.parse_args(list(argv))
+    if args.planner:
+        return render_planner_cards()
     tl = sorted((ROOT / 'runs/dota/review/timelines').glob('death_*.txt'))
     if not tl:
         print('no timelines in runs/dota/review/timelines; nothing to build')
@@ -128,16 +135,16 @@ def main():
     (ROOT / 'docs/fleet/status/spark/death_card_sample.txt').write_text(tl[0].read_text() + "\n--- card text ---\n" + "\n".join(sample) + "\n")
     print(f"cards checked against timelines: {wf_match} of {N} Waveform lines match the cast list; cards {len(files)}")
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import sys
+    raise SystemExit(main(sys.argv[1:]))
 
 
 def render_planner_cards():
     """S-59: render docs/fleet/planner/death_cards.json word for word at 1920x1080."""
     import json, subprocess
-    from pathlib import Path
     from PIL import Image, ImageDraw, ImageFont
-    import imageio_ffmpeg
-    ROOT = Path(__file__).resolve().parents[2]
+    if imageio_ffmpeg is None:
+        raise ImportError('imageio_ffmpeg is needed for the mp4 step')
     src = ROOT / 'docs/fleet/planner/death_cards.json'
     if not src.exists():
         print('no planner death_cards.json yet'); return 0

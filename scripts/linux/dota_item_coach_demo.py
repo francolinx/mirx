@@ -1,6 +1,6 @@
 """P5 / S-P6 (built on the laptop for the Spark, simulator only): the item coach on the scripted match.
 
-    .venv\\Scripts\\python.exe scripts\\linux\\dota_item_coach_demo.py [--no-write]
+    .venv/bin/python scripts/linux/dota_item_coach_demo.py [--no-write]
 
 Walks the 15 minutes of the Morphling fixture one sample a second. P6 point 6: one build order a
 phase from the sampled games (items ranked by the share of games that bought them in that phase,
@@ -115,7 +115,7 @@ def main() -> int:
         order_lines.append(f"| {ph} | " + ", ".join(f"{it['name']} {it['games']}/{summary['games']} ({it['share']:.2f})"
                                                      for it in orders[ph]) + " |")
     lines = [
-        f"Command: `.venv\\Scripts\\python.exe scripts\\linux\\dota_item_coach_demo.py` on the Windows laptop, "
+        f"Command: `.venv/bin/python scripts/linux/dota_item_coach_demo.py`, "
         f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator only**: the item "
         f"coach walked over the 15 minutes of the scripted Morphling mid match (S-P1), one sample a second, at most "
         f"one tip every 20 s. P6 point 6: one build order a phase from the sampled games (items bought in at least "

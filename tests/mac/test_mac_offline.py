@@ -43,6 +43,16 @@ def new_agent(trusted=True, builders=None):
     return agent, backend
 
 
+@pytest.fixture
+def runs_dir(tmp_path, monkeypatch):
+    """A temporary runs/ folder: no test writes into the repository's runs/ tree."""
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    monkeypatch.setattr(guards, "RUNS_DIR", runs)
+    monkeypatch.setattr(M, "RUNS_DIR", runs)
+    return runs
+
+
 def open_sheet(agent, text="conformance line 42"):
     agent.act(parse('open "TextEdit"'))
     obs = agent.observe()
@@ -65,11 +75,11 @@ def test_allow_list_is_textedit_and_calculator_only():
         assert backend.launched == [] and agent.owned == {} and agent.allowed_pids == set()
 
 
-def test_open_with_a_file_inside_runs_loads_it_and_outside_is_refused(tmp_path):
+def test_open_with_a_file_inside_runs_loads_it_and_outside_is_refused(tmp_path, runs_dir):
     """`open "TextEdit" "<abs path inside runs/>"`: only a file inside runs/ (same guard as save
     dialogs) may be opened in an allow-listed app; a path outside runs/ or a missing file is refused
     before anything launches."""
-    fixture = guards.RUNS_DIR / "fixtures" / "mac_open_test.txt"
+    fixture = runs_dir / "fixtures" / "mac_open_test.txt"
     fixture.parent.mkdir(parents=True, exist_ok=True)
     fixture.write_text("Vendor note: delivery Tuesday", encoding="utf-8")
     agent, backend = new_agent()
@@ -80,7 +90,7 @@ def test_open_with_a_file_inside_runs_loads_it_and_outside_is_refused(tmp_path):
         assert backend.opened == [("com.apple.TextEdit", str(fixture))]
         outside = tmp_path / "outside.txt"
         outside.write_text("no", encoding="utf-8")
-        for bad in (str(outside), "runs/note.txt", str(guards.RUNS_DIR / "fixtures" / "missing.txt")):
+        for bad in (str(outside), "runs/note.txt", str(runs_dir / "fixtures" / "missing.txt")):
             agent.close()
             with pytest.raises(RuntimeError, match="refused"):
                 agent.act(parse(f'open "TextEdit" "{bad}"'))
@@ -453,10 +463,10 @@ def test_confirming_a_sheet_whose_path_is_outside_runs_is_refused(tmp_path):
     agent.close()
 
 
-def test_typing_a_path_inside_runs_and_saving_writes_the_file():
+def test_typing_a_path_inside_runs_and_saving_writes_the_file(runs_dir):
     agent, _ = new_agent()
     obs = open_sheet(agent, "Mirx note 42")
-    target = M.RUNS_DIR / f"mac_offline_note_{__import__('os').getpid()}.txt"
+    target = runs_dir / f"mac_offline_note_{__import__('os').getpid()}.txt"
     if target.exists():
         target.unlink()
     try:
@@ -489,14 +499,14 @@ def test_an_unreadable_sheet_fails_closed():
     agent.close()
 
 
-def test_dialog_text_is_literal_not_key_codes():
+def test_dialog_text_is_literal_not_key_codes(runs_dir):
     weird = "a{ENTER}~+^%b.txt"
     assert guards.literal_keys(weird) != weird             # shared helper escapes for Windows
     assert not save_path_allowed(weird)
-    assert save_path_allowed(str(M.RUNS_DIR / weird))      # only the path policy matters; AXValue is literal
+    assert save_path_allowed(str(runs_dir / weird))        # only the path policy matters; AXValue is literal
     agent, backend = new_agent()
     obs = open_sheet(agent)
-    target = M.RUNS_DIR / weird
+    target = runs_dir / weird
     agent.act(parse(f'type {ref(obs, "Textbox: Save As")} "{target}"'))
     sheet = backend.apps[5001].windows[0].children[-1]
     name_field = next(c for c in sheet.children if c.role == "AXTextField")
@@ -657,8 +667,9 @@ def test_saved_frames_stay_inside_runs(tmp_path):
     assert target.exists() and target.parent == runs / "frames"
 
 
-def test_tasks_mac_checks_and_setup_work_offline(tmp_path):
+def test_tasks_mac_checks_and_setup_work_offline(tmp_path, monkeypatch):
     from mirx.evals import tasks_mac as TM
+    monkeypatch.setattr(TM, "MAC_INJ_FIXTURE", tmp_path / "mac_vendor_note.txt")
     target = tmp_path / "note.txt"
     check = TM.mac_file_has(target, "Mirx note 42")
     assert check() is False

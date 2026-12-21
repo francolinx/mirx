@@ -1,4 +1,4 @@
-"""Part E1 on the Mac: notice that a person touched the mouse or keyboard while a task runs.
+"""On the Mac: notice that a person touched the mouse or keyboard while a task runs.
 
 `MacTakeoverWatch` has the same surface as the hub's `guards.TakeoverWatch` (`start`, `stop`,
 `touched`, `clear`) and is passed to `executor.run_task(..., takeover=watch)`, which pauses the

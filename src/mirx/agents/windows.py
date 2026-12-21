@@ -38,6 +38,22 @@ _FILE_FIELD_IDS = ("1001", "1148")
 from . import guards as _guards
 from .guards import literal_keys  # noqa: E402  (shared guards; old names kept for tests and callers)
 
+# Allow-list labels for the empty-screen text, derived from the allow-lists above (no hardcoded prose).
+ALLOWED_APPS_TEXT = ", ".join(label for _, label in ALLOWED_APPS.values())
+
+
+def allowed_apps_text(apps) -> str:
+    """Human-readable names of an allow-list of app keys (unknown keys are shown as given)."""
+    keys = set(apps or ())
+    names = [label for key, (_, label) in ALLOWED_APPS.items() if key in keys]
+    names += [label for key, (_, label) in REAL_APPS.items() if key in keys and key not in ALLOWED_APPS]
+    names += sorted(k for k in keys if k not in ALLOWED_APPS and k not in REAL_APPS)
+    return ", ".join(names)
+
+# Pure navigation in a file dialog: never confirms. Kept consistent with chord_allowed.
+_DIALOG_NAV_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
+SAFE_DIALOG_KEYS = {k for k in _DIALOG_NAV_KEYS if _guards.chord_allowed(k, "windows")}
+
 
 def save_path_allowed(text: str, root: pathlib.Path = RUNS_DIR) -> bool:
     """A file dialog may confirm only an absolute path that resolves inside root (runs/)."""
@@ -134,8 +150,8 @@ class WindowsAgent:
         if observe not in ("text", "image"):
             raise ValueError("observe must be 'text' or 'image'")
         self.real = real
-        self.observe_mode = observe            # "image": picture mode / live stream (part D4)
-        self.picture_mode = "one_call"         # D1-D3: picture.PicturePlanner reads the picture
+        self.observe_mode = observe            # "image": picture mode / live stream
+        self.picture_mode = "one_call"         # picture.PicturePlanner reads the picture
         self.router = router
         self.live_enabled = (os.environ.get("MIRX_LIVE", "1") != "0") if live is None else live
         self._live = None
@@ -152,7 +168,7 @@ class WindowsAgent:
         self._procs: list[subprocess.Popen] = []
         self._refs: dict[str, tuple[int, object, str]] = {}
         self._active: int | None = None
-        self.draw_canvas: tuple[int, int, int, int] | None = None   # N12: (left, top, w, h) of the Paint canvas
+        self.draw_canvas: tuple[int, int, int, int] | None = None   # (left, top, w, h) of the Paint canvas
         self._draw_hwnd: int | None = None
         self._draw_swatches: dict[str, tuple[int, int]] = {}        # colour name -> screen point
 
@@ -282,7 +298,7 @@ class WindowsAgent:
 
     # ---------- observe / act ----------
 
-    # ---------- picture mode and live mode (observe="image", part D4) ----------
+    # ---------- picture mode and live mode (observe="image") ----------
 
     def _capture_picture(self) -> bytes | None:
         try:
@@ -422,10 +438,10 @@ class WindowsAgent:
         finally:
             mouse.release(button="left", coords=(x2, y2))
 
-    # ---------- N12: drawing in a Paint window this agent launched ----------
+    # ---------- drawing in a Paint window this agent launched ----------
 
     def adopt_story_window(self, marker: str | Path) -> int | None:
-        """N13: adopt the Paint window that scripts/story_window.ps1 opened for Mirx (recorded by pid in
+        """Adopt the Paint window that scripts/story_window.ps1 opened for Mirx (recorded by pid in
         runs/story/window.json, executable mspaint.exe, title showing the blank canvas file's name).
         Only that window can be adopted; anything else stays foreign."""
         import json
@@ -511,7 +527,7 @@ class WindowsAgent:
         return x, y
 
     def clear_canvas(self) -> None:
-        """N13: clear the Paint canvas (select all, Delete, deselect) — only in an owned Paint window."""
+        """Clear the Paint canvas (select all, Delete, deselect) — only in an owned Paint window."""
         if self.draw_canvas is None:
             raise RuntimeError("refused: no Paint canvas is set up")
         hwnd = self._draw_hwnd or self._active_hwnd()
@@ -673,7 +689,7 @@ class WindowsAgent:
         return int((r.left + r.right) / 2), int((r.top + r.bottom) / 2)
 
     def frame_hash(self) -> str:
-        """G1: hash of the owned window's picture (wait until settled)."""
+        """Hash of the owned window's picture (wait until settled)."""
         import hashlib
         png = self._capture_picture()
         if png:
@@ -689,7 +705,8 @@ class WindowsAgent:
         try:
             hwnd = self._active_hwnd()
         except RuntimeError:
-            return {"app": "Desktop", "elements": {}, "text": "No app open. Allowed apps: Notepad, Calculator, Paint."}
+            return {"app": "Desktop", "elements": {},
+                    "text": f"No app open. Allowed apps: {allowed_apps_text(self.allowed_apps)}."}
         win = self._wrapper(hwnd)
         is_dialog = hwnd not in self.owned
         self._refs, elements, texts = {}, {}, []
@@ -882,8 +899,7 @@ class WindowsAgent:
                     raise RuntimeError(f"refused: file dialogs may only use a full path inside {RUNS_DIR}")
             return
         # fail closed: any key except pure navigation (Enter, Alt+S, Alt+O, ...) may confirm the dialog
-        safe_keys = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
-        confirming = v == "press" and (cmd.target or "").strip().lower() not in safe_keys
+        confirming = v == "press" and (cmd.target or "").strip().lower() not in SAFE_DIALOG_KEYS
         if v in ("click", "send", "delete"):
             _, c, ct = self._ref(cmd.target or "", hwnd)
             name = (c.window_text() or "").strip().lower()

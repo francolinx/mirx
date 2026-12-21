@@ -56,7 +56,7 @@ need a value (the fleet-of-one script generates a random one in memory). To join
 2026-12-18 (after merging hub H08): 204 passed, 18 skipped (Windows and macOS marked tests). Earlier
 the `--ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py` workaround was needed; H08
 made `windows.py` importable off Windows so no ignores are needed now. The suite has grown since:
-on 20 December it is 925 passed, 171 skipped, 1 xfailed on Linux without a display (664 passed, 175
+on 20 December it is 1140 passed, 12 skipped on Linux without a display (664 passed, 175
 skipped, 37 deselected on a fresh Spark clone with the desktop tests left out); 0 failed is the bar.
 
 Real-desktop tests (launch gedit and gnome-calculator windows, close them again):

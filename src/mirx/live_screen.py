@@ -72,6 +72,55 @@ def front_app_windows() -> str:
         return ""
 
 
+def front_app_mac() -> str:
+    """Name of the frontmost application on macOS, '' when unknown."""
+    try:
+        from .agents.mac_ax import front_app_name
+        return front_app_name()
+    except Exception:  # noqa: BLE001 - no PyObjC or unreadable: unknown
+        return ""
+
+
+def _linux_process_name(pid: int) -> str:
+    """Executable basename (or comm) of a Linux process, '' when unreadable."""
+    import os
+    from pathlib import Path
+    try:
+        exe = os.path.basename(os.readlink(f"/proc/{int(pid)}/exe"))
+    except OSError:
+        exe = ""
+    if exe:
+        return exe
+    try:
+        return Path(f"/proc/{int(pid)}/comm").read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def front_app_linux() -> str:
+    """Name of the active X11 window's process on Linux, '' when unknown."""
+    try:
+        from .agents.linux_dota import active_window_pid
+        pid = active_window_pid()
+        if not pid or int(pid) <= 0:
+            return ""
+        return _linux_process_name(int(pid))
+    except Exception:  # noqa: BLE001 - no X11 or no xprop: unknown
+        return ""
+
+
+def front_app() -> str:
+    """Name of the frontmost app on this platform ('' only when it cannot be read)."""
+    import sys
+    if sys.platform == "win32":
+        return front_app_windows()
+    if sys.platform == "darwin":
+        return front_app_mac()
+    if sys.platform.startswith("linux"):
+        return front_app_linux()
+    return ""
+
+
 class LiveScreenSender:
     """Sends changed frames while `watching()` is true. `capture()` returns PNG bytes or None,
     `post(jpeg_bytes, label)` sends one frame, `front_app()` names the front app ('' if unknown)."""
@@ -252,4 +301,4 @@ def capture_for_agent(agent) -> object | None:
                 pass
             return None
         return cap
-    return screen_png
+    return None            # unknown agent class: no live capture (never fall back to the whole screen)

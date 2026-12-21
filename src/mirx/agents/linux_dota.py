@@ -446,7 +446,7 @@ class DotaTarget:
 
     def burst(self, events: list[dict], gap_ms: float = 20.0, restore_pointer: bool = False) -> int:
         """Send a list of events through ONE open X11 handle with ONE active-window check at the
-        start (S-04 rules 3 and 4). Events:
+        start. Events:
           {"key": "q"}                    one key (shift applied when the character needs it)
           {"keys": ["ctrl", "q"]}         keys held together, released in reverse
           {"click": [x, y], "button": 1}  pointer move + button press/release inside the window
@@ -481,9 +481,11 @@ class DotaTarget:
                         continue
                     if "keys" in ev:
                         from .guards import system_chord
+                        if not isinstance(ev["keys"], (list, tuple)) or not ev["keys"]:
+                            raise RuntimeError("refused: keys must be a non-empty list of key names")
                         ks = [str(k) for k in ev["keys"]]
                         combo = "+".join(ks)
-                        if not ks or system_chord(combo, "linux"):
+                        if system_chord(combo, "linux"):
                             raise RuntimeError(f"refused: {combo!r} would act outside the Dota window")
                         codes = []
                         for k in ks:

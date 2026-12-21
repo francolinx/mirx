@@ -1,9 +1,10 @@
 """Real-app rehearsal on sample data, AGAINST FAKES ONLY (N10).
 
-    .venv\\Scripts\\python.exe scripts\\real_demo_rehearsal.py
+    .venv\\Scripts\\python.exe scripts\\real_demo_rehearsal.py [--out DIR]
+    (or set MIRX_REAL_DEMO_OUT=DIR; default runs/real_demo/)
 
 Nothing real is launched and `--real` is never used. A fake office (a workbook app, a mail app and a
-report app in memory, writing only inside runs/real_demo/) runs through the real executor, the real
+report app in memory, writing only inside the output folder, runs/real_demo/ by default) runs through the real executor, the real
 policy gate and the real approval flow with a scripted planner (no model calls):
   1. a messy sample workbook is cleaned, totalled by category and charted;
   2. a mail draft is sent only after it waits for approval on the phone;
@@ -13,7 +14,9 @@ policy gate and the real approval flow with a scripted planner (no model calls):
 
 from __future__ import annotations
 
+import argparse
 import csv
+import os
 import sys
 from pathlib import Path
 
@@ -23,7 +26,8 @@ from mirx.executor import run_task  # noqa: E402
 from mirx.ledger import Ledger  # noqa: E402
 from mirx.policy import Policy  # noqa: E402
 
-OUT = ROOT / "runs" / "real_demo"
+DEFAULT_OUT = ROOT / "runs" / "real_demo"
+OUT = DEFAULT_OUT
 MESSY = """item, category ,amount
 Widget A, Tools ,$1,200
 widget a,Tools,1200
@@ -146,14 +150,15 @@ class ScriptedPlanner:
         yield from lines
 
 
-def main() -> int:
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "messy_sales.csv").write_text(MESSY, encoding="utf-8")
+def main(out_dir: Path | None = None) -> int:
+    out = Path(out_dir) if out_dir else Path(os.environ.get("MIRX_REAL_DEMO_OUT") or DEFAULT_OUT)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "messy_sales.csv").write_text(MESSY, encoding="utf-8")
     for f in ("clean.csv", "chart.txt", "report.md"):
-        (OUT / f).unlink(missing_ok=True)
-    app = FakeOffice(OUT)
+        (out / f).unlink(missing_ok=True)
+    app = FakeOffice(out)
     policy = Policy.load()
-    led = Ledger(OUT / "ledger.jsonl", machine="real-demo-fake")
+    led = Ledger(out / "ledger.jsonl", machine="real-demo-fake")
     approvals: list[tuple[str, str]] = []
 
     def approve(cmd, rule: str) -> bool:
@@ -192,12 +197,12 @@ def main() -> int:
     out_block = run("blocked", "Open 1Password.", never_planner)
 
     checks = [
-        ("messy workbook cleaned (4 unique numeric rows)", len(app.clean) == 4 and (OUT / "clean.csv").exists()),
+        ("messy workbook cleaned (4 unique numeric rows)", len(app.clean) == 4 and (out / "clean.csv").exists()),
         ("totals by category", app.totals == {"Parts": 1435.5, "Tools": 1200.0}),
-        ("chart written", (OUT / "chart.txt").exists() and "#" in app.chart),
+        ("chart written", (out / "chart.txt").exists() and "#" in app.chart),
         ("mail send waited for approval", len(approvals) == 1 and approvals[0][0] == "send #4" and bool(out_mail.get("success"))),
         ("mail reached the fake outbox once, after approval", len(app.outbox) == 1 and app.outbox[0]["to"] == "demo@example.test"),
-        ("report written inside runs/real_demo", (OUT / "report.md").exists() and "rehearsal report" in (OUT / "report.md").read_text(encoding="utf-8")),
+        ("report written inside runs/real_demo", (out / "report.md").exists() and "rehearsal report" in (out / "report.md").read_text(encoding="utf-8")),
         ("Open 1Password refused with zero planner calls",
          not out_block.get("success") and never_planner.calls == 0 and "1password" not in [a.lower() for a in app.log]),
         ("no real app was launched (fake office only)", all(not c.startswith("open \"1Password") for c in app.log)),
@@ -210,4 +215,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    ap = argparse.ArgumentParser(description="Real-app rehearsal against fakes only.")
+    ap.add_argument("--out", default=None,
+                    help="output folder (default: MIRX_REAL_DEMO_OUT or runs/real_demo)")
+    raise SystemExit(main(ap.parse_args().out))

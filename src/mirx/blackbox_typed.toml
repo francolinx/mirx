@@ -1,0 +1,15 @@
+# Typed text that may appear word for word in the black-box trace (exact match, case-insensitive).
+# Everything else is recorded only as "<N chars>". Edit this list for your own demo, or set
+# MIRX_TYPED_ALLOWED_FILE to another TOML file, or add comma-separated entries in MIRX_TYPED_ALLOWED.
+
+allowed = [
+  "subway surfers",
+  "clock",
+  "calculator",
+  "weather",
+  "maps",
+  "app store",
+  "sanford stadium, athens ga",
+  "atlanta airport",
+  "golden gate bridge",
+]

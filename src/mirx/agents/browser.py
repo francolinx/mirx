@@ -78,11 +78,16 @@ class BrowserAgent:
     def __init__(self, base_url: str = "http://127.0.0.1:8770", profile_dir: str | Path | None = None,
                  headless: bool = True, allowed_origins: list[str] | None = None,
                  observe: str = "text", router=None, live: bool | None = None, picture_mode: str = "one_call"):
+        import importlib.util
+        if importlib.util.find_spec("playwright") is None:
+            raise RuntimeError("the browser agent needs Playwright: run "
+                               "`python -m pip install -e '.[browser]'` and "
+                               "`python -m playwright install chromium`")
         try:
             from playwright.sync_api import sync_playwright
         except ImportError as exc:
-            raise RuntimeError("the browser agent needs Playwright: run "
-                               "`python -m pip install -e '.[browser]'` and "
+            raise RuntimeError("Playwright is installed but could not be imported (broken install): "
+                               "reinstall with `python -m pip install -e '.[browser]'` and "
                                "`python -m playwright install chromium`") from exc
 
         if observe not in ("text", "image"):
@@ -90,7 +95,7 @@ class BrowserAgent:
         if picture_mode not in ("one_call", "controls"):
             raise ValueError("picture_mode must be 'one_call' or 'controls'")
         self.observe_mode = observe
-        # D1-D3: "one_call" = one model call per picture step (picture.PicturePlanner); "controls" = the
+        # "one_call" = one model call per picture step (picture.PicturePlanner); "controls" = the
         # old "list 16 controls, then plan" path, kept for replay and evaluation only.
         self.picture_mode = picture_mode
         self._last_size: tuple[int, int] = (0, 0)
@@ -256,7 +261,7 @@ class BrowserAgent:
         return settle(capture, max_wait=settle_s, poll=0.05)
 
     def _observe_picture(self) -> dict:
-        """Picture step observation (D1): the picture and its size. No model call here: the picture
+        """Picture step observation: the picture and its size. No model call here: the picture
         planner makes the one call per step. The same picture is reused until an action changes the screen."""
         if not self._picture_dirty and self._picture_obs is not None:
             return self._picture_obs
@@ -503,7 +508,7 @@ class BrowserAgent:
         self._picture_obs = None
 
     def frame_hash(self) -> str:
-        """G1: hash of the current page picture (wait until settled)."""
+        """Hash of the current page picture (wait until settled)."""
         import hashlib
         return hashlib.sha1(self.page.screenshot(type="png")).hexdigest()
 

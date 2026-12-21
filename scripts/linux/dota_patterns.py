@@ -1,6 +1,6 @@
 """P5 / S-P8 (built on the laptop for the Spark, simulator only): twenty matches, one note - why he dies.
 
-    .venv\\Scripts\\python.exe scripts\\linux\\dota_patterns.py --hero 10 --matches 20 [--no-write]
+    .venv/bin/python scripts/linux/dota_patterns.py --hero 10 --matches 20 [--no-write]
 
 Subject: cached match JSON files under runs/dota/public/ when DOTA_ACCOUNT_ID is in .env (the number
 is never printed; the files must be fetched there first), otherwise the 20 fetched professional
@@ -81,8 +81,8 @@ def main() -> int:
     (OUT / "death_patterns.html").write_text(page, encoding="utf-8")
     print(res["note"])
     lines = [
-        f"Command: `.venv\\Scripts\\python.exe scripts/linux/dota_patterns.py --hero {args.hero} --matches {args.matches}` "
-        f"on the Windows laptop, {date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator "
+        f"Command: `.venv/bin/python scripts/linux/dota_patterns.py --hero {args.hero} --matches {args.matches}`, "
+        f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator "
         f"only**; subject: {subject}. Counts are made in code from public OpenDota match data, each with the matches and "
         f"times behind it; one `auto` call writes the coach's note from the counts and validator.py checks every hero, "
         f"number, match id and minute in it. Public data has no positions second by second and local-lobby games are "

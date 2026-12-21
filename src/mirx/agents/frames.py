@@ -14,7 +14,7 @@ import threading
 import time
 from typing import Callable, Protocol
 
-GRID = 48                      # 16x16 missed a typed line in a large window (measured max cell delta 0.004 at 16x16); 48 catches it
+GRID = 48                      # 48 cells: a 16x16 grid can miss a typed line in a large window; 48 catches it
 DEFAULT_THRESHOLD = 0.02        # mean absolute grey difference (0..1) below which a frame is unchanged
 DEFAULT_CELL_THRESHOLD = 0.02   # a single grid cell changing by this much also counts (a small switch flip)
 SETTLE_S = 0.8                  # wait at most this long for the screen to go quiet after an action

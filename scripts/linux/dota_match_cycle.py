@@ -1,7 +1,7 @@
 """P5 loop (built on the laptop for the Spark, simulator only): one run of the Morphling mid match
 at 10x with real Nexus decisions through the bridge's own HTTP endpoint.
 
-    .venv\\Scripts\\python.exe scripts\\linux\\dota_match_cycle.py [--speed 10] [--no-write]
+    .venv/bin/python scripts/linux/dota_match_cycle.py [--speed 10] [--no-write]
 
 Every 2 game-seconds the script POSTs the team table to the bridge's /intent endpoint (the way the
 bot script will); the bridge answers at once from the last decision and decides in the background
@@ -88,8 +88,8 @@ def main() -> int:
     cost = round(sum(costs), 6) if costs and all(c is not None for c in costs) else None
     changes = sum(1 for a, b in zip(intents_seen, intents_seen[1:]) if a != b)
     lines = [
-        f"Command: `.venv\\Scripts\\python.exe scripts\\linux\\dota_match_cycle.py --speed {args.speed:g}` on the Windows "
-        f"laptop, {date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator only**: the "
+        f"Command: `.venv/bin/python scripts/linux/dota_match_cycle.py --speed {args.speed:g}`, "
+        f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator only**: the "
         f"scripted Morphling mid match (S-P1, 15 minutes) played at {args.speed:g}x through the bridge's own HTTP "
         f"endpoint; a bot request every 2 game-seconds; the bridge answers at once from the last decision and decides "
         f"in the background (kind strategy, at most one decision every {args.interval:g} wall seconds). The watcher "

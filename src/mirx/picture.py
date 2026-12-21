@@ -23,7 +23,7 @@ import base64
 import re
 from typing import Iterator
 
-from .agents.screenshot import agree, half_png, locate, point_px
+from .agents.screenshot import agree, half_png, locate, locate_with_status, point_px
 from .router import DeadlineMissed, Router, default_deadline
 
 _NAMED = re.compile(
@@ -101,10 +101,15 @@ class PicturePlanner:
         verb = _verb_for(target)
         risky = verb in ("delete", "send") or self.always_ask
         try:
-            first = locate(self.router, png, target, task_id=self.task_id, deadline_s=self.deadline_s)
+            first = locate_with_status(self.router, png, target, task_id=self.task_id, deadline_s=self.deadline_s)
+            if first.get("timeout"):
+                return [f'done "cannot: timed out locating {target}"']
             answer = first
             if risky:
-                second = locate(self.router, png, target, task_id=self.task_id, deadline_s=self.deadline_s)
+                second = locate_with_status(self.router, png, target, task_id=self.task_id,
+                                            deadline_s=self.deadline_s)
+                if second.get("timeout"):
+                    return [f'done "cannot: timed out locating {target}"']
                 answer = agree(first, second)
         except DeadlineMissed:
             return [f'done "cannot: timed out locating {target}"']

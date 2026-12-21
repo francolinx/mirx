@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "config"
+CONFIG = ROOT / "src" / "mirx" / "config"
 
 
 def test_config_files_have_no_owner_names_or_machine_paths():

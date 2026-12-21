@@ -59,10 +59,11 @@ def test_join_fleet_check_fails_cleanly_without_url():
     assert out.returncode == 1 and out.stdout.strip().splitlines()[-1].startswith("FAIL:")
 
 
-def test_real_demo_rehearsal_passes_against_fakes_only():
+def test_real_demo_rehearsal_passes_against_fakes_only(tmp_path):
+    demo = tmp_path / "real_demo"
+    env = dict(os.environ, MIRX_REAL_DEMO_OUT=str(demo))
     out = subprocess.run([sys.executable, str(ROOT / "scripts" / "real_demo_rehearsal.py")],
-                         capture_output=True, text=True, timeout=60)
+                         capture_output=True, text=True, env=env, timeout=60)
     assert out.returncode == 0, out.stdout + out.stderr
     assert "REAL-DEMO REHEARSAL PASS (fakes only; no real app was launched)" in out.stdout
-    demo = ROOT / "runs" / "real_demo"
     assert (demo / "clean.csv").exists() and (demo / "chart.txt").exists() and (demo / "report.md").exists()

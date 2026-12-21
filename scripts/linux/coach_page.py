@@ -4,11 +4,22 @@ strategist bridge and a big readable status page to sit beside the game in a rec
 - Game State Integration posts to  http://127.0.0.1:<port>/gsi?token=<GSI_TOKEN>
 - Bot script asks for an intent    http://127.0.0.1:<port>/intent   (header X-Bot-Token: <BOT_TOKEN>)
 - Page (no token, loopback only)   http://127.0.0.1:<port>/
+- Death cards page                 http://127.0.0.1:<port>/deaths
+- Death clip (relative to /deaths) http://127.0.0.1:<port>/death_<n>.webm|mp4
 - Machine-readable status          http://127.0.0.1:<port>/status
 
 The page shows the latest tip, the current team intent, the game clock, how fast each strategy
 decision came back (last, median and per decision), and for each model call the served model,
 tokens and cost. It reads only the local receiver state and the local bridge stats.
+
+Configuration (environment, or .env):
+- GSI_TOKEN / BOT_TOKEN: loopback demo defaults `mirx-gsi` / `mirx-bot` when unset; set your own
+  in .env to match gamestate_integration_mirx.cfg and strategy_bridge.lua.
+- CAPTAIN_LABEL: label shown for the voice-captain override (default "Franco"); the bridge's
+  decider label uses the same variable.
+- MIRX_CAPTAIN_TOKEN: optional token for POST /captain. When set, the request must carry it in the
+  `X-Captain-Token` header or the `?token=` query parameter; when unset the route is open (loopback
+  only, as before).
 
     GSI_TOKEN=... BOT_TOKEN=... .venv/bin/python scripts/linux/coach_page.py --port 8780
 """
@@ -46,6 +57,11 @@ CAPTAIN_RULES = [
 ]
 
 
+def captain_label() -> str:
+    """Label for the captain override, from CAPTAIN_LABEL (default "Franco", same as the bridge)."""
+    return bridge.captain_label_from_env()
+
+
 def parse_captain(text: str) -> str | None:
     """Map a spoken or typed captain phrase to one of the six intents with no model call."""
     norm = re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
@@ -75,7 +91,7 @@ PAGE = """<!doctype html>
  .botline.on { color: #7fe0a8; }
  .botline.off { color: #ff9a8a; }
  .decider { font-size: 34px; font-weight: 800; color: #7fe0a8; margin-top: 4px; }
- .decider.franco { color: #ffb86b; }
+ .decider.captain-override { color: #ffb86b; }
  .captain { display: flex; gap: 8px; margin-top: 8px; }
  .captain input { flex: 1; font-size: 22px; padding: 8px 10px; background: #1b232b; color: #f2f5f7;
                   border: 1px solid #33414d; border-radius: 6px; }
@@ -112,6 +128,7 @@ PAGE = """<!doctype html>
  </div>
 </div>
 <script>
+const CAPTAIN_LABEL = "Franco";
 function fmtClock(s){ if(s===null||s===undefined) return '-'; s=Math.floor(s); const neg=s<0; s=Math.abs(s);
   return (neg?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function fmtSec(s){ return (s===null||s===undefined) ? '-' : Number(s).toFixed(2)+' s'; }
@@ -123,9 +140,9 @@ async function tick(){
     document.getElementById('tip').textContent = s.latest_tip ? s.latest_tip.text : 'waiting for a tip';
     document.getElementById('intent').textContent = s.intent || '-';
     const dec = document.getElementById('decider');
-    if (s.decider === 'Franco') {
-      dec.textContent = 'Franco (override, ' + Math.ceil(s.override_remaining_s || 0) + ' s left)';
-      dec.className = 'decider franco';
+    if (s.decider === CAPTAIN_LABEL) {
+      dec.textContent = CAPTAIN_LABEL + ' (override, ' + Math.ceil(s.override_remaining_s || 0) + ' s left)';
+      dec.className = 'decider captain-override';
     } else {
       dec.textContent = 'Nexus';
       dec.className = 'decider';
@@ -162,7 +179,7 @@ async function sendCaptain(text){
     const r = await fetch('/captain', {method:'POST', headers:{'Content-Type':'application/json'},
                                        body: JSON.stringify({text: text})});
     const j = await r.json();
-    if (j.ok) { msg.textContent = 'Captain call: ' + j.text + ' -> ' + j.intent + ' (Franco decides for ' + j.seconds + ' s)'; }
+    if (j.ok) { msg.textContent = 'Captain call: ' + j.text + ' -> ' + j.intent + ' (' + CAPTAIN_LABEL + ' decides for ' + j.seconds + ' s)'; }
     else { msg.textContent = j.error || 'not understood'; }
   } catch (e) { msg.textContent = 'captain call failed'; }
   tick();
@@ -436,8 +453,18 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
             return JSONResponse({"ok": False, "error": "mode must be off, assist or full"}, status_code=400)
         return {"ok": True, "mode": got}
 
+    def captain_ok(tok: str | None, query_token: str | None) -> None:
+        want = os.environ.get("MIRX_CAPTAIN_TOKEN", "").strip()
+        if not want:
+            return
+        got = tok or query_token or ""
+        if not hmac.compare_digest(got.encode(), want.encode()):
+            raise HTTPException(403, "bad captain token")
+
     @app.post("/captain")
-    def captain(body: dict | None = Body(None)):
+    def captain(body: dict | None = Body(None), x_captain_token: str | None = Header(None),
+                token: str | None = None):
+        captain_ok(x_captain_token, token)
         body = body if isinstance(body, dict) else {}
         text = str(body.get("text") or "").strip()
         intent = parse_captain(text)
@@ -456,30 +483,53 @@ def build_app(gsi_token: str, bot_token: str, service: CoachService, store: gsi.
         return {"ok": True, "intent": intent, "text": text, "seconds": seconds,
                 "decider": res.get("decider"), "override_remaining_s": res.get("override_remaining_s")}
 
+    def deaths_match_dir() -> Path | None:
+        """The folder holding the deaths.html being served: the live match first, else the newest run."""
+        live = getattr(store, "live", None)
+        live_page = live.deaths_html_path() if live is not None else None
+        if live_page is not None:
+            return live_page.parent
+        root = ROOT / "runs" / "dota"
+        pages = sorted(root.glob("*/deaths.html"), key=lambda p: p.stat().st_mtime, reverse=True) if root.exists() else []
+        return pages[0].parent if pages else None
+
     @app.get("/", response_class=HTMLResponse)
     def page():
         hero_names = dict(coach._tables()[1])          # short name -> display name (OpenDota table)
         for npc, disp in list(hero_names.items()):
             hero_names[f"npc_dota_hero_{npc}"] = disp
         block = DEATH_BLOCK.replace("__HERO_NAMES__", json.dumps(hero_names))
-        return PAGE.replace("</body>", block + "</body>") if "</body>" in PAGE else PAGE + block
+        html = PAGE.replace('const CAPTAIN_LABEL = "Franco";',
+                            'const CAPTAIN_LABEL = ' + json.dumps(captain_label()) + ';')
+        return html.replace("</body>", block + "</body>") if "</body>" in html else html + block
 
     @app.get("/deaths", response_class=HTMLResponse)
     def deaths_page():
         """S-P5: the death cards of the newest match that has deaths (written by dota_deaths_demo.py)."""
         from mirx.dota import death_page as _dp
-        live = getattr(store, "live", None)
-        live_page = live.deaths_html_path() if live is not None else None
-        if live_page is not None:
-            return HTMLResponse(live_page.read_text(encoding="utf-8"))      # his own match first
-        root = Path(__file__).resolve().parents[2] / "runs" / "dota"
-        pages = sorted(root.glob("*/deaths.html"), key=lambda p: p.stat().st_mtime, reverse=True) if root.exists() else []
-        if pages:
-            return HTMLResponse(pages[0].read_text(encoding="utf-8"))
+        match_dir = deaths_match_dir()
+        if match_dir is not None:
+            return HTMLResponse((match_dir / "deaths.html").read_text(encoding="utf-8"))
         return HTMLResponse(f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title>"
                             f"<style>{_dp.STYLE}</style></head><body><main><h1>Deaths</h1><p>No death review yet: "
                             f"run scripts/linux/dota_deaths_demo.py on the fixture, or play a match with the coach page.</p>"
                             f"</main></body></html>")
+
+    @app.get("/death_{filename}")
+    def death_clip(filename: str):
+        """S-P5 clip route: death_<n>.webm|mp4 beside deaths.html or in its deaths/ folder."""
+        from fastapi.responses import FileResponse
+        if not re.fullmatch(r"\d+\.(?:webm|mp4)", filename):
+            raise HTTPException(404, "no such clip")
+        match_dir = deaths_match_dir()
+        if match_dir is None:
+            raise HTTPException(404, "no such clip")
+        for folder in (match_dir, match_dir / "deaths"):
+            p = folder / f"death_{filename}"
+            if p.is_file():
+                media = "video/webm" if filename.endswith(".webm") else "video/mp4"
+                return FileResponse(p, media_type=media)
+        raise HTTPException(404, "no such clip")
 
     @app.get("/patterns", response_class=HTMLResponse)
     def patterns_page():
@@ -539,7 +589,7 @@ def serve(port: int = 8780, interval: float = 20.0, every_n_posts: int = 2,
     store.live = live
     intent_file = os.environ.get("MIRX_DOTA_INTENT_FILE") or (ROOT / "runs" / "dota_intent.json")
     strategist = bridge.Strategist(router, led, min_interval_s=strategy_interval, task_id="dota-bridge",
-                                   intent_file=intent_file,
+                                   captain_label=captain_label(), intent_file=intent_file,
                                    override_log=ROOT / "runs" / "dota_overrides.jsonl",
                                    override_seconds=45.0)
     fleet_url = os.environ.get("FLEET_URL", "").strip()

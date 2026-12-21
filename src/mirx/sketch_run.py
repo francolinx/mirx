@@ -14,6 +14,7 @@ from .ledger import read as read_ledger
 
 
 PALETTE_FILE = Path(__file__).resolve().parents[2] / "runs" / "paint_palette.json"
+EARLY_PLAN_JOIN_S = 15.0    # how long to wait for a cancelled parallel plan thread before leaving it
 
 
 def _load_palette() -> dict | None:
@@ -70,13 +71,13 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
     known = _load_palette() if plan_text is None else None
     if known:
         # this machine's toolbar colours are known from an earlier picture: ask for the plan now, while Paint opens
-        early = {}
+        early = {"cancel": threading.Event()}
 
         def ask():
             try:
                 early["plan"] = sketch.plan_sketch(router, what, known, (pw, ph), task_id=task_id, effort=effort,
                                                    on_note=lambda n: say_state("Planning", n, "thinking"),
-                                                   extra=extra)
+                                                   extra=extra, cancel=early["cancel"])
             except Exception as exc:  # noqa: BLE001 - raised again on the main thread
                 early["error"] = exc
 
@@ -197,6 +198,16 @@ def draw_in_paint(router, agent, what: str, out_dir, *, overlay=None, size=(1000
         result["error"] = f"{type(exc).__name__}: {exc}"[:400]
         result["summary"] = "Could not finish: " + result["error"][:120]
     finally:
+        if early is not None and early.get("thread") is not None:
+            # the plan was asked for in parallel: if Paint never opened, cancel and join it so it cannot leak
+            th = early["thread"]
+            if th.is_alive():
+                early["cancel"].set()
+                th.join(timeout=EARLY_PLAN_JOIN_S)
+            if "error" in early and not result.get("error"):
+                exc = early["error"]
+                result["error"] = f"{type(exc).__name__}: {exc}"[:400]
+                result["summary"] = "Could not finish: " + result["error"][:120]
         if recorder is not None:
             recorder.stop()
             result["frames"] = recorder.frames

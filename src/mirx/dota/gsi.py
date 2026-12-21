@@ -5,7 +5,8 @@ clock, hero, level, gold, items, abilities, kills/deaths, alive flag and recent 
 both shapes of game state: one player (`player` + `hero`, when playing) and all ten players
 (`allplayers`, when spectating). Missing fields never raise.
 
-    .venv/bin/python -m mirx.dota.gsi --port 8760      (the coach page serves /gsi on port 8780)
+    .venv/bin/python -m mirx.dota.gsi --port 8780      (the port dota_install.py writes into the GSI
+                                                        config; the coach page serves /gsi on 8780 too)
 """
 
 from __future__ import annotations
@@ -259,7 +260,7 @@ def main() -> None:
     import os
     load_dotenv()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=8760)
+    parser.add_argument("--port", type=int, default=8780)
     args = parser.parse_args()
     token = os.environ.get("GSI_TOKEN", "mirx-gsi")
     print(f"GSI receiver on http://127.0.0.1:{args.port}/gsi?token=<GSI_TOKEN>")

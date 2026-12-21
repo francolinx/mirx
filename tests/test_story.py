@@ -11,7 +11,7 @@ from mirx.story import (CardDeck, CardPlanner, FixedPlanner, SheetError, card_by
                         stamp_line, stroke_title, write_sheet)
 from mirx.server.dispatcher import create_app
 
-ROOT_SHEET = __import__("pathlib").Path(__file__).resolve().parents[1] / "config" / "story_cards.toml"
+ROOT_SHEET = __import__("pathlib").Path(__file__).resolve().parents[1] / "src" / "mirx" / "config" / "story_cards.toml"
 COLOURS = ["Black", "Red", "Blue"]
 
 

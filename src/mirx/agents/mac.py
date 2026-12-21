@@ -55,7 +55,10 @@ ROLE_MAP = {
 DIALOG_ROLES = ("AXSheet", "AXDialog")
 DECISION_BUTTONS = {"save", "cancel", "replace", "open", "don't save", "delete", "ok", "yes", "no",
                     "stop", "continue", "discard"}
-SAFE_DIALOG_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
+# Pure navigation in a dialog: never confirms. Kept consistent with chord_allowed, so a key the
+# mac guard refuses (e.g. shift+tab) is not listed as a safe dialog key.
+_DIALOG_NAV_KEYS = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
+SAFE_DIALOG_KEYS = {k for k in _DIALOG_NAV_KEYS if chord_allowed(k, "mac")}
 
 _PRESS_ROLES = {"AXButton", "AXCheckBox", "AXRadioButton", "AXMenuItem", "AXMenuBarItem",
                 "AXPopUpButton", "AXComboBox", "AXDisclosureTriangle", "AXMenuButton"}
@@ -257,7 +260,7 @@ class MacAgent:
             raise ValueError("picture_mode must be 'controls' or 'one_call'")
         self.backend = backend
         self.observe_mode = observe              # "image": picture mode / live stream (no AX text)
-        self.picture_mode = picture_mode         # "one_call": hub PicturePlanner + locate() (D1-D3)
+        self.picture_mode = picture_mode         # "one_call": hub PicturePlanner + locate()
         self.router = router                     # needed for picture mode and live mode
         self.live_enabled = ((os.environ.get("MIRX_LIVE", "1") != "0") if live_enabled is None
                              else bool(live_enabled))
@@ -559,7 +562,7 @@ class MacAgent:
         return self.backend.capture_window(wid)
 
     def screen_capture_png(self) -> bytes | None:
-        """Part I1: PNG of the owned window this agent launched, for the runner's live screen
+        """PNG of the owned window this agent launched, for the runner's live screen
         sender (safe to call from another thread: only reads the owned window id and captures it)."""
         try:
             return self._live_capture()
@@ -599,7 +602,7 @@ class MacAgent:
                 self._basic_calculator(pid)
 
     def _observe_picture_one_call(self) -> dict:
-        """One-call picture step (D1): the owned window's PNG and its pixel size. No model call
+        """One-call picture step: the owned window's PNG and its pixel size. No model call
         here; the hub's PicturePlanner makes the one call per step (locate() for a named target)."""
         wid = self._picture_window()
         if wid is None:
@@ -701,7 +704,7 @@ class MacAgent:
         return wid, px * scale, py * scale
 
     def _act_picture_one_call(self, cmd: Command) -> None:
-        """One-call picture commands (D1-D3): `click X,Y` (and send/delete) use pixel coordinates in
+        """One-call picture commands: `click X,Y` (and send/delete) use pixel coordinates in
         the last picture, converted to the owned window and clicked with the hardware-level click."""
         v = cmd.verb
         if v == "wait":
@@ -1058,7 +1061,7 @@ class MacAgent:
         backend.activate(pid)
         hw = getattr(backend, "hardware_click", None)
         if hw is not None:
-            # Hardware-level click (part F1): confirms front app and frame, holds, releases.
+            # Hardware-level click: confirms front app and frame, holds, releases.
             hw(pid, wx + px, wy + py, frame=frame, owned=self.is_allowed(window_id))
         else:
             backend.post_click(pid, wx + px, wy + py)

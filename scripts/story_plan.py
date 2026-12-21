@@ -50,7 +50,7 @@ def parse_cards(text: str) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("narration")
-    ap.add_argument("--out", default=str(ROOT / "config" / "story_cards.toml"))
+    ap.add_argument("--out", default=str(ROOT / "src" / "mirx" / "config" / "story_cards.toml"))
     args = ap.parse_args()
     load_dotenv()
     text = Path(args.narration).read_text(encoding="utf-8", errors="replace")[:12000]

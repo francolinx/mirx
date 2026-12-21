@@ -11,7 +11,8 @@
 #  - "glm-5p3-flash" is priced as the listed "GLM 5.3 Flash" (Standard).
 #  - "kimi-k3p1-pro-ultrafast" (seen on a few planner calls) is priced as the listed "Kimi K3.1 Pro".
 #  - "glm-5p3" (seen on a few calls, LOOP37) is the listed "GLM 5.3".
-# Nexus itself is sold as plans ($8/month Pro, $10/seat Team); the page lists no per-token price
+# Nexus itself is sold as plans ($8/month Pro, $10/seat Team, read from the same pricing page on
+# 2026-12-17; docs/HANDOFF.md and README cite no plan price); the page lists no per-token price
 # for "Auto" or the router, so these are the per-token list prices of the models Auto served.
 
 [prices."deepseek-v4p1-flash-1214-ultrafast"]

@@ -1,6 +1,6 @@
 ﻿"""P5 / S-P7 (built on the laptop for the Spark, simulator only): the watcher on the scripted match.
 
-    .venv\\Scripts\\python.exe scripts/linux/dota_watcher_demo.py [--no-write]
+    .venv/bin/python scripts/linux/dota_watcher_demo.py [--no-write]
 
 Feeds the team table of the 15-minute fixture to the detectors in code (alert line in the same
 second), asks Nexus `auto` for one line of why and what to do for each alert (validator-checked; the
@@ -50,7 +50,7 @@ def main() -> int:
     accepted = sum(1 for r in rows if r["accepted"])
     ms = [r["ms"] for r in rows]
     lines = [
-        f"Command: `.venv\\Scripts\\python.exe scripts/linux/dota_watcher_demo.py` on the Windows laptop, "
+        f"Command: `.venv/bin/python scripts/linux/dota_watcher_demo.py`, "
         f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator only**: the team "
         f"table of the scripted Morphling mid match (S-P1) fed one row a second to the watcher detectors in code; the "
         f"alert line is built in code (same second), then one `auto` call adds a line of why and what to do, checked by "

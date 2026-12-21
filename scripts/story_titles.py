@@ -48,7 +48,7 @@ def main() -> int:
         if w["class"] == "MSPaintApp" and (w["title"] or "").lower().startswith(("canvas", "art_")):
             _user32.PostMessageW(w["hwnd"], 0x0010, 0, 0)
     time.sleep(0.5)
-    cards = load_sheet(ROOT / "config" / "story_cards.toml")
+    cards = load_sheet(ROOT / "src" / "mirx" / "config" / "story_cards.toml")
     if args.only:
         cards = [c for c in cards if c["id"] == args.only]
     fig = ROOT / "docs" / "figures" / "story"

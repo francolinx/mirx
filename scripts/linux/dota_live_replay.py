@@ -1,7 +1,7 @@
 """P7 point 8 (built on the laptop for the Spark, simulator only): prove the live path through the
 real routes. Posts the scripted match to /gsi (each sample's player post) and /team (its rows).
 
-    .venv\\Scripts\\python.exe scripts\\linux\\dota_live_replay.py [--no-write]
+    .venv/bin/python scripts/linux/dota_live_replay.py [--no-write]
 
 Runs, live `auto` for the reviews, through the coach page's own FastAPI app in this process:
   1. with the feed, 20x speed, 3 runs: 901 lines, 5 deaths, 4 windows, 4 cards on /status;
@@ -186,7 +186,7 @@ def main() -> int:
     print(f"  case 4 Dire: samples={st['samples']} windows={len(st['deaths'])} "
           f"zones={[d['zone'] for d in reversed(st['deaths'])]}", flush=True)
     lines = [
-        f"Command: `.venv\\Scripts\\python.exe scripts\\linux\\dota_live_replay.py` on the Windows laptop, "
+        f"Command: `.venv/bin/python scripts/linux/dota_live_replay.py`, "
         f"{date.today().isoformat()}, live `auto` for the reviews. **Built on the laptop for the Spark, simulator "
         f"only**: the scripted Morphling mid match (S-P1, in the game's own post shape) posted through the coach "
         f"page's real HTTP routes (/gsi, /team); the live match object (live.py) goes by the game clock and reviews "

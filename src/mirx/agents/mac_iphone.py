@@ -15,9 +15,9 @@ In that mode: picture observation only, every action needs approval on the phone
 and banking, wallet, password and payment apps are refused by label. `close()` never quits iPhone
 Mirroring (this module did not launch it); it only forgets the window.
 
-M-P1 adds moving around: `scroll up/down` (a swipe), `drag <from> <to>` and `press back` (a swipe
+Moving around: `scroll up/down` (a swipe), `drag <from> <to>` and `press back` (a swipe
 from the left edge), all posted as tagged hardware-level events inside the owned window.
-M-P2 adds typing, built and switched OFF: `type` needs `--allow-phone-typing` plus its own typed
+Typing is built and switched OFF: `type` needs `--allow-phone-typing` plus its own typed
 phrase (TYPING_PHRASE); with it on, the text is checked (200 chars, plain characters) and one
 picture call must clearly say the screen is not a password/passcode/card/verification-code field
 before a single key is sent. Every action still asks for approval.
@@ -41,7 +41,7 @@ from .guards import chord_allowed
 IPHONE_BUNDLE_ID = "com.apple.ScreenContinuity"
 PHRASE = "I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE"
 
-# M-P2: typing on the phone is built and switched off. `--allow-phone-typing` needs its own typed
+# Typing on the phone is built and switched off. `--allow-phone-typing` needs its own typed
 # phrase on top of the phone phrase; with it on, every `type` is checked before any key is sent.
 TYPING_PHRASE = "ALLOW PHONE TYPING"
 MAX_TYPING_CHARS = 200
@@ -128,6 +128,7 @@ _APP_NAME = re.compile(r"^[A-Za-z0-9 &.\-]+$")
 MAX_APP_NAME = 30
 PHONE_PRESS = {"home": "cmd+1", "switcher": "cmd+2", "spotlight": "cmd+3"}
 # Session limit: only these apps may be opened on the phone (any other name is refused).
+# Module-level default so a caller or test can see or override the allow-list in one place.
 PHONE_SESSION_APPS = ("Clock", "Calculator", "Weather", "Maps", "App Store", "Subway Surfers")
 
 
@@ -520,7 +521,7 @@ class IPhoneMirrorSession:
             raise RuntimeError("refused: iPhone Mirroring needs --allow-iphone-mirror and the typed confirmation "
                                "phrase at the keyboard")
         self.backend, self.router = backend, router
-        # M-P2: typing is off unless the switch is on AND its own phrase was typed at the keyboard.
+        # Typing is off unless the switch is on AND its own phrase was typed at the keyboard.
         # The hub's runner confirms its phrase at the keyboard before starting and then sets
         # `agent.allow_phone_typing = True`; the executor checks the same attribute.
         self.allow_phone_typing = bool(allow_phone_typing and typing_confirmed)
@@ -731,7 +732,7 @@ class IPhoneMirrorSession:
         hw = getattr(self.backend, "hardware_click", None)
         try:
             if hw is not None:
-                # Part F1: iPhone Mirroring ignores clicks posted to its process; post at the HID tap
+                # iPhone Mirroring ignores clicks posted to its process; post at the HID tap
                 # after confirming the mirrored window is frontmost and the point is inside its frame.
                 hw(pid, w["x"] + x, w["y"] + y, frame=(w["x"], w["y"], w["w"], w["h"]), owned=True)
             else:
@@ -994,8 +995,14 @@ class IPhoneMirrorSession:
                     if not (isinstance(frm, (list, tuple)) and len(frm) == 2
                             and isinstance(to, (list, tuple)) and len(to) == 2):
                         break
-                    self.swipe(float(frm[0]) / 1000.0 * w["w"], float(frm[1]) / 1000.0 * w["h"],
-                               float(to[0]) / 1000.0 * w["w"], float(to[1]) / 1000.0 * w["h"])
+                    try:
+                        fx, fy, tx, ty = float(frm[0]), float(frm[1]), float(to[0]), float(to[1])
+                    except (TypeError, ValueError):
+                        break
+                    if not all(0 <= v <= 1000 for v in (fx, fy, tx, ty)):
+                        break
+                    self.swipe(fx / 1000.0 * w["w"], fy / 1000.0 * w["h"],
+                               tx / 1000.0 * w["w"], ty / 1000.0 * w["h"])
                     time.sleep(0.45)
                 elif action == "scroll":
                     self._scroll(str(act.get("direction", "down")))
@@ -1055,7 +1062,7 @@ class IPhoneMirrorSession:
         raise RuntimeError(f"refused: iPhone Mirroring is picture-only; {v!r} is not available")
 
     def _type_text(self, cmd: Command) -> None:
-        """M-P2: typing with the switch on. Every check happens before a single key is sent: the
+        """Typing with the switch on. Every check happens before a single key is sent: the
         target must be an element of the current picture, the text must pass phone_typing_refusal,
         and one picture call must clearly answer that the screen is not a password, passcode, card
         number or verification-code field. The approval card already shows the exact command text."""

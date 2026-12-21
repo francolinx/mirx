@@ -1,4 +1,4 @@
-"""D4: picture capture of ONE owned Windows window with `mss` (MIT License, mss 10.2.0; recorded in
+"""Picture capture of ONE owned Windows window with `mss` (MIT License, mss 10.2.0; recorded in
 docs/THIRD_PARTY.md). `mss` grabs a rectangle of the screen, so the window's own screen rectangle is
 read first and the window is brought to the front if needed. Only a window this agent launched is
 ever captured: capture() returns None for any other window id or a window whose process is gone.

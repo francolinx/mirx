@@ -64,14 +64,30 @@ class PassPlanner:
     streamed = True
 
     def __init__(self, router, request: str, pass_name: str, instruction: str, earlier: list[str],
-                 parser: DrawParser, colours: list[str], canvas_size: tuple[int, int], task_id: str | None):
+                 parser: DrawParser, colours: list[str], canvas_size: tuple[int, int], task_id: str | None,
+                 stop_check=None):
         self.router, self.request, self.pass_name, self.instruction = router, request, pass_name, instruction
         self.earlier, self.parser, self.colours, self.canvas_size, self.task_id = earlier, parser, colours, canvas_size, task_id
+        self.stop_check = stop_check           # callable -> True when the task was stopped from the cockpit
+        self._last_stop_poll = 0.0
         self.plan: list[str] = []
         self.refused: str | None = None
+        self.stopped = False
         self.lines_yielded = 0
 
     request_words = ""
+
+    def _stopped(self) -> bool:
+        if self.stop_check is None:
+            return False
+        now = time.monotonic()
+        if now - self._last_stop_poll < 0.5:
+            return False
+        self._last_stop_poll = now
+        try:
+            return bool(self.stop_check())
+        except Exception:  # noqa: BLE001 - a failed check never stops a picture
+            return False
 
     def _messages(self) -> list[dict]:
         w, h = self.canvas_size
@@ -83,10 +99,18 @@ class PassPlanner:
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     def __call__(self, intent: str, obs: dict | None = None):
+        if self.refused or self.stopped:
+            yield 'done "cannot: picture stopped"'
+            return
         messages = self._messages()
         try:
             for raw in self.router.stream_lines(messages, task_id=self.task_id, label=f"paint pass {self.pass_name}",
                                                 max_tokens=4000, reasoning_effort="low"):
+                if self._stopped():
+                    self.stopped = True
+                    self.refused = "stopped"
+                    yield 'done "cannot: stopped"'
+                    return
                 try:
                     line = self.parser.parse_line(raw)
                 except DrawRefused as exc:
@@ -108,10 +132,10 @@ class PassPlanner:
 class CorrectivePlanner(PassPlanner):
     """The one corrective pass: told what the look call found wrong."""
 
-    def __init__(self, router, request, feedback, earlier, parser, colours, canvas_size, task_id):
+    def __init__(self, router, request, feedback, earlier, parser, colours, canvas_size, task_id, stop_check=None):
         super().__init__(router, request, "correction",
                          f"One corrective pass. The look call said: {feedback}. Fix that with a few commands, then done.",
-                         earlier, parser, colours, canvas_size, task_id)
+                         earlier, parser, colours, canvas_size, task_id, stop_check=stop_check)
 
 
 def _ask_picture(router, png: bytes, system: str, user: str, label: str, task_id: str | None) -> str:
@@ -227,7 +251,7 @@ def paint_layered(router, agent, policy, led, request: str, words: str, *, task_
                 instruction = ("Pass 5 of 5 - FINISH: this picture has NO words or letters; do not write any text. "
                                "Add a few final small details or highlights, then done.")
             planner = PassPlanner(router, request, name, instruction, earlier, parser, colours,
-                                  agent._last_size or (0, 0), task_id)
+                                  agent._last_size or (0, 0), task_id, stop_check=stop_check)
             planner.request_words = words
             out = run_task(f'draw "{request}"', agent, planner, policy, led, dry_run=False,
                            task_id=task_id, max_steps=max_lines + 40, max_rounds=1, takeover=takeover)
@@ -250,13 +274,16 @@ def paint_layered(router, agent, policy, led, request: str, words: str, *, task_
                         and parser.lines < max_lines:
                     stats["corrective_passes"] += 1
                     cp = CorrectivePlanner(router, request, verdict["fix"], earlier, parser, colours,
-                                           agent._last_size or (0, 0), task_id)
+                                           agent._last_size or (0, 0), task_id, stop_check=stop_check)
                     out2 = run_task(f'draw "{request}"', agent, cp, policy, led, dry_run=False,
                                     task_id=task_id, max_steps=80, max_rounds=1, takeover=takeover)
                     earlier += cp.plan
                     stats["passes"].append({"name": "correction", "lines": len(cp.plan), "blocked": out2.get("blocked")})
                     if out2.get("state") == "paused_by_user":
                         stats["paused"] = True
+                        break
+                    if cp.refused and "stopped" in str(cp.refused):
+                        stats["blocked"] = cp.refused
                         break
     finally:
         t_end = time.time()

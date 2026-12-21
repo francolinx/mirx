@@ -81,6 +81,19 @@ def hardware_drag_refusal(*, owned: bool, pid: int, front_pid: int | None, x1: f
     return hardware_click_refusal(owned=owned, pid=pid, front_pid=front_pid, x=x2, y=y2, frame=frame)
 
 
+def front_app_name() -> str:
+    """Localized name of the frontmost macOS application (NSWorkspace), or '' when unreadable."""
+    try:
+        import AppKit  # type: ignore
+        app = AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
+        if app is None:
+            return ""
+        name = app.localizedName()
+        return str(name) if name else ""
+    except Exception:  # noqa: BLE001 - no AppKit or no front app: unknown
+        return ""
+
+
 def text_key(ch: str) -> tuple[int, int] | None:
     """(keycode, Quartz flags) for one character of an app name typed into Spotlight, or None.
     Only characters the phone open guard allows reach this (letters, digits, space, & . -)."""
@@ -117,7 +130,7 @@ def chord_key(keys: str) -> tuple[int, int] | None:
 
 
 class HumanTakeover(RuntimeError):
-    """M-43: a person moved the pointer or used the keyboard; the agent must back off at once."""
+    """A person moved the pointer or used the keyboard; the agent must back off at once."""
 
 
 class PyObjCBackend:
@@ -128,14 +141,14 @@ class PyObjCBackend:
         import ApplicationServices as AS
         import Quartz as Q
         self.AppKit, self.AS, self.Q = AppKit, AS, Q
-        # M-43/M-44 hands-off guard: the repo's own MacTakeoverWatch (mac_takeover.py) watches for
+        # Hands-off guard: the repo's own MacTakeoverWatch (mac_takeover.py) watches for
         # a person's untagged mouse/keyboard event; it ignores Mirx's own tagged events.
         from .mac_takeover import MacTakeoverWatch
         self.takeover = MacTakeoverWatch().start()
         self._takeover_override = None       # tests: a stand-in with touched() / clear()
         self.human_quiet_s: float = 5.0
 
-    # ---------- M-43/M-44 hands-off guard ----------
+    # ---------- hands-off guard ----------
     def human_detected(self) -> bool:
         """True when the person touched the mouse or keyboard (MacTakeoverWatch.touched())."""
         w = self._takeover_override if self._takeover_override is not None else self.takeover
@@ -148,7 +161,7 @@ class PyObjCBackend:
         return None                          # the watch ignores Mirx's own tagged events
 
     def guard_input(self) -> None:
-        """M-43: raise HumanTakeover (send nothing) when the person has taken the mouse/keyboard."""
+        """Raise HumanTakeover (send nothing) when the person has taken the mouse/keyboard."""
         if self.human_detected():
             raise HumanTakeover("human has the mouse/keyboard")
 
@@ -398,7 +411,7 @@ class PyObjCBackend:
 
     def capture_window_image(self, window_id: int):
         """Raw pixels of one window as a PIL RGBA image (no PNG encode), nominal resolution
-        (1 pixel = 1 point). None on failure. Used by the game loop (M-24 Step 2)."""
+        (1 pixel = 1 point). None on failure. Used by the game loop."""
         try:
             from PIL import Image
             Q = self.Q
@@ -463,7 +476,7 @@ class PyObjCBackend:
 
     def hardware_click(self, pid: int, x: float, y: float, *, frame=None, owned: bool = True,
                        hold_ms: int = DEFAULT_HOLD_MS) -> None:
-        """Part F1: a real hardware-level left click at global screen point (x, y).
+        """A real hardware-level left click at global screen point (x, y).
 
         iPhone Mirroring ignores clicks posted to its process, so this posts at kCGHIDEventTap:
         activate the owned app, confirm it is the front app and the point is inside the owned
@@ -505,7 +518,7 @@ class PyObjCBackend:
     def hardware_drag(self, pid: int, x1: float, y1: float, x2: float, y2: float, *, frame=None,
                       owned: bool = True, hold_ms: int = DEFAULT_HOLD_MS,
                       steps: int = DEFAULT_DRAG_STEPS, step_ms: int = DEFAULT_DRAG_STEP_MS) -> None:
-        """M-P1: a hardware-level drag/swipe from (x1, y1) to (x2, y2) at kCGHIDEventTap.
+        """A hardware-level drag/swipe from (x1, y1) to (x2, y2) at kCGHIDEventTap.
 
         Same refusal table as hardware_click, checked for BOTH endpoints: owned window, the owned
         app is the front app (activate and retry briefly like the click), both points inside the
@@ -572,7 +585,7 @@ class PyObjCBackend:
 
     def release_mouse(self, pid: int, x: float, y: float, *, frame=None, owned: bool = True) -> None:
         """Post a plain left-mouse-up at (x, y) to release a button that a cut-short drag left held
-        (M-13: a held button swallows every later tap). Same refusal table as the click."""
+        (a held button swallows every later tap). Same refusal table as the click."""
         reason = hardware_click_refusal(owned=owned, pid=pid, front_pid=self.front_pid(), x=x, y=y, frame=frame)
         if reason is not None:
             raise RuntimeError(f"refused: {reason}")
@@ -621,7 +634,7 @@ class PyObjCBackend:
 
     def hardware_key(self, pid: int, keycode: int, flags: int = 0, *, owned: bool = True,
                      hold_ms: int = 30) -> None:
-        """Part F2: a hardware-level key press (down, short hold, up) at kCGHIDEventTap, only when
+        """A hardware-level key press (down, short hold, up) at kCGHIDEventTap, only when
         the owned app is the front app. Used by the phone lane (iPhone Mirroring ignores events
         posted to its process). Every event carries MIRX_EVENT_TAG."""
         reason = front_refusal(owned=owned, pid=pid, front_pid=self.front_pid())

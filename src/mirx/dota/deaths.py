@@ -267,7 +267,7 @@ def _facts_for_death(samples: list[dict], win: dict, t: int, hero: str = HERO, s
             continue
         own_id = _own_player_id(s, hero, side)
         for e in s.get("events") or []:
-            if e.get("type") == "purchase":
+            if e.get("type") == "purchase" and e.get("player_id") in (own_id, None):
                 bought.append({"t": tt, "item": e["item"]})
             elif e.get("type") == "ability_used" and e.get("player_id") in (own_id, None):
                 used.append({"t": tt, "ability": e["ability"]})

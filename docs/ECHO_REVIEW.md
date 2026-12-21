@@ -92,7 +92,7 @@ Cross-checks:
 - Every task of both suites was run through the new instant paths in code: of 72 tuning and 14 held-out task
   sentences, none is answered by the wider grammar and none has the shape of a click by label, so the measured
   pass rates cannot move.
-- Whole test suite with the parts on and no `.env` present: 925 passed, 171 skipped, 1 xfailed (Linux, 20 Dec, final audit tree). Three
+- Whole test suite with the parts on and no `.env` present: 1140 passed, 12 skipped (Linux, 20 Dec, final audit tree). Three
   older tests used sentences such as "Click A" and "press one" to exercise the planner; they now pin the
   planner path with `MIRX_INSTANT_PLUS=0`.
 - `scripts/check_voice_early.py`: the same Segmenter the microphone uses, fed a spoken sentence from a file

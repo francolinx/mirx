@@ -1,7 +1,7 @@
 """P5 / S-P6 (built on the laptop for the Spark, simulator only): fetch the Morphling item-coach data
 from the public OpenDota interface ONCE and keep it under src/mirx/dota/data/ with the date fetched.
 
-    .venv\\Scripts\\python.exe scripts\\linux\\dota_fetch_items.py
+    .venv/bin/python scripts/linux/dota_fetch_items.py
 
 Fetches /heroes/10/itemPopularity, /heroes/10/matchups, /benchmarks?hero_id=10 and up to 20 recent
 professional matches with Morphling (/heroes/10/matches, then /matches/<id> for parsed ones). At

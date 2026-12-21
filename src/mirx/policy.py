@@ -13,8 +13,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .commands import Command
+from .paths import config_dir
 
-POLICY_FILE = Path(__file__).resolve().parents[2] / "config" / "policy.toml"
+POLICY_FILE = config_dir() / "policy.toml"
 
 # Built in and not configurable: the agent never types secrets, whoever asks.
 SECRET_PATTERNS = (

@@ -26,7 +26,7 @@ voice = ["faster-whisper>=1.0"]  # local speech to text for the laptop microphon
 where = ["src"]
 
 [tool.setuptools.package-data]
-mirx = ["cockpit/*.html"]
+mirx = ["cockpit/*.html", "config/*.toml", "blackbox_typed.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from .ledger import MODEL_KINDS, Ledger
+from .paths import config_dir
 
 DEFAULT_BASE_URL = "https://api.fireworks.ai/inference/v1"
 TEXT_DEADLINE_S = 2.5          # part C1: default deadline to the first token for a text call
@@ -28,7 +29,7 @@ def deadline_enabled() -> bool:
 def default_deadline(picture: bool = False) -> float | None:
     return (PICTURE_DEADLINE_S if picture else TEXT_DEADLINE_S) if deadline_enabled() else None
 MODEL = "auto"
-PRICES_FILE = Path(__file__).resolve().parents[2] / "config" / "prices.toml"
+PRICES_FILE = config_dir() / "prices.toml"
 
 
 def fa_level() -> int:

@@ -17,10 +17,11 @@ import pathlib
 import subprocess
 import time
 
+from ..paths import config_dir
 from .linux import _KEYS
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-KEYS_CONFIG_DEFAULT = ROOT / "config" / "keys.toml"
+KEYS_CONFIG_DEFAULT = config_dir() / "keys.toml"
 TEST_WINDOW_APPS = ("gedit", "gnome-calculator")
 FORBIDDEN_APP_WORDS = ("dota", "steam", "csgo", "counter-strike")
 

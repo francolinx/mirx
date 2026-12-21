@@ -67,10 +67,10 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     fig = ROOT / "docs" / "figures" / "story"
     fig.mkdir(parents=True, exist_ok=True)
-    cards = load_sheet(ROOT / "config" / "story_cards.toml")
+    cards = load_sheet(ROOT / "src" / "mirx" / "config" / "story_cards.toml")
     if args.only:
         cards = [c for c in cards if c["id"] == args.only]
-    deck = CardDeck(out, sheet_path=ROOT / "config" / "story_cards.toml")
+    deck = CardDeck(out, sheet_path=ROOT / "src" / "mirx" / "config" / "story_cards.toml")
     policy = Policy.load()
     rows = []
     close_own_paint()

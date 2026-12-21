@@ -34,6 +34,8 @@ from .router import Router, fa_level
 ROOT = Path(__file__).resolve().parents[2]
 
 
+IDLE_OBSERVE_S = 1.0       # level 3+: refresh the idle observation about once a second, not every poll
+
 REAL_PHRASE = "I AM AT THE KEYBOARD"
 
 
@@ -601,14 +603,14 @@ class Runner:
                 self.takeover = TakeoverWatch().start()
         if self._screen is None and not self.dry_run:
             # part I1: send changed screen frames while a cockpit is watching this machine
-            from .live_screen import LiveScreenSender, capture_for_agent, front_app_windows
+            from .live_screen import LiveScreenSender, capture_for_agent, front_app
             cap = capture_for_agent(self.agent)
             if cap is not None:
                 forbidden = list(self.policy.forbidden_apps) if self.policy else []
                 self._screen = LiveScreenSender(
                     cap, lambda jpeg, label: self.client.post_frame(self.machine_id, jpeg, label),
                     lambda: self.client.watching(self.machine_id),
-                    front_app=front_app_windows, forbidden=forbidden).start()
+                    front_app=front_app, forbidden=forbidden).start()
         if self.real and self.policy is not None:
             for line in never_do_lines(self.policy):
                 print(line, flush=True)
@@ -662,10 +664,13 @@ class Runner:
                     except Exception:  # noqa: BLE001
                         pass
                 if fa_level() >= 3 and self.agent is not None:
-                    try:
-                        self._early_obs, self._early_obs_at = self.agent.observe(), time.time()
-                    except Exception:  # noqa: BLE001
-                        self._early_obs = None
+                    now = time.time()
+                    if self._early_obs is None or self._early_obs_at is None \
+                            or now - self._early_obs_at >= IDLE_OBSERVE_S:
+                        try:
+                            self._early_obs, self._early_obs_at = self.agent.observe(), time.time()
+                        except Exception:  # noqa: BLE001
+                            self._early_obs = None
                 time.sleep(poll)
         self.close()
 

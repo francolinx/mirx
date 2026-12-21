@@ -3,9 +3,13 @@ refuses to run without its explicit flag, and the join-check wrapper delegates t
 
 from __future__ import annotations
 
+import importlib.util
 import pathlib
+import shutil
 import subprocess
 import sys
+
+import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -17,6 +21,7 @@ def test_first_contact_refuses_without_the_explicit_flag():
     assert "refused" in r.stdout.lower() and "--allow-iphone-mirror" in r.stdout
 
 
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash is not available on Windows")
 def test_join_check_wrapper_delegates_to_hub_join_fleet_check():
     text = (ROOT / "scripts/mac/join_check.sh").read_text(encoding="utf-8")
     assert "scripts/join_fleet_check.py" in text
@@ -55,6 +60,7 @@ def test_probe_scripts_compile_and_document_their_shims():
     assert "_patch_locate_budget" not in probe              # stock locate() is used (budget 900 on main)
 
 
+@pytest.mark.skipif(importlib.util.find_spec("Quartz") is None, reason="needs PyObjC Quartz (mac extra)")
 def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
     """The first-contact script's whole flow on a fake mirrored window: 5 taps, press home,
     3 Weather opens, takeover check, Wallet refused -> all PASS and exit 0."""

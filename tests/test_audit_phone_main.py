@@ -34,3 +34,35 @@ def test_validator_possessive_only_strips_the_suffix():
     # "Lina's" (unknown hero not in facts) is still rejected at sentence start
     ok, bad = validate_text("Lina's gank came late.", {"you"}, set())
     assert not ok and bad
+
+
+def test_stream_deadline_counts_to_first_token_not_executor_time(tmp_path):
+    """A consumer that takes longer than deadline_s per line must not cut the stream."""
+    import time
+    from types import SimpleNamespace
+    from mirx import ledger as ledger_mod
+    from mirx.router import Router
+
+    def chunk(text):
+        return SimpleNamespace(model="m", usage=None,
+                               choices=[SimpleNamespace(delta=SimpleNamespace(content=text))])
+
+    class S:
+        def __iter__(self):
+            yield chunk("click #1\n")
+            yield chunk("type #2 \"hi\"\n")
+            yield chunk("done ok\n")
+
+        def close(self):
+            pass
+
+    class Client:
+        chat = SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: S()))
+
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    r = Router(led, client=Client(), prices={})
+    out = []
+    for line in r.stream_lines([{"role": "user", "content": "x"}], deadline_s=0.05, task_id="t"):
+        out.append(line)
+        time.sleep(0.12)  # slower than the deadline, as a real executor can be
+    assert out == ["click #1", 'type #2 "hi"', "done ok"]

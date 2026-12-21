@@ -26,6 +26,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 DATA = Path(__file__).resolve().parent / "data"
 SAMPLES = ROOT / "samples"
+
+
+def _sample_file(name: str) -> Path | None:
+    """samples/<name> from the repo, else the copies shipped with the package data (pip installs)."""
+    for base in (SAMPLES, DATA / "samples", DATA):
+        p = base / name
+        if p.exists():
+            return p
+    return None
 EXTRA_ITEMS = {"town_portal_scroll": {"id": 999, "dname": "Town Portal Scroll", "cost": 100},
                "tango": {"dname": "Tango", "cost": 90}, "branches": {"dname": "Iron Branch", "cost": 55},
                "bottle": {"dname": "Bottle", "cost": 675}, "power_treads": {"dname": "Power Treads", "cost": 1400},
@@ -60,7 +69,8 @@ def item_table() -> dict[str, dict]:
     """key -> {id, dname, cost} from samples/items.json plus the few not listed there."""
     table: dict[str, dict] = {}
     try:
-        items = json.loads((SAMPLES / "items.json").read_text(encoding="utf-8"))
+        p = _sample_file("items.json")
+        items = json.loads(p.read_text(encoding="utf-8")) if p is not None else {}
         for key, v in items.items():
             if isinstance(v, dict):
                 table[key] = {"id": v.get("id"), "dname": v.get("dname", key), "cost": v.get("cost")}
@@ -106,7 +116,8 @@ def phase_for(clock: float) -> str:
 
 def hero_names() -> dict[int, str]:
     try:
-        heroes = json.loads((SAMPLES / "heroes.json").read_text(encoding="utf-8"))
+        p = _sample_file("heroes.json")
+        heroes = json.loads(p.read_text(encoding="utf-8")) if p is not None else []
         return {int(h["id"]): h.get("localized_name", h.get("name")) for h in heroes}
     except Exception:  # noqa: BLE001
         return {}
@@ -114,7 +125,8 @@ def hero_names() -> dict[int, str]:
 
 def hero_rows() -> dict[int, dict]:
     try:
-        heroes = json.loads((SAMPLES / "heroes.json").read_text(encoding="utf-8"))
+        p = _sample_file("heroes.json")
+        heroes = json.loads(p.read_text(encoding="utf-8")) if p is not None else []
         return {int(h["id"]): h for h in heroes}
     except Exception:  # noqa: BLE001
         return {}
@@ -184,12 +196,19 @@ def sample_summary() -> dict:
             by_opp.setdefault(g["enemy_mid_id"], []).append(g)
     grouped = {k: agg(v) for k, v in by_opp.items() if len(v) >= MIN_OPPONENT_GAMES}
     return {"pooled": agg(games), "by_enemy_mid": grouped, "games": len(games), "mid_only": mid_only,
-            "min_opponent_games": MIN_OPPONENT_GAMES}
+            "min_opponent_games": MIN_OPPONENT_GAMES,
+            "build_orders": {phase: build_order(phase, games) for phase in PHASE_WINDOWS}}
 
 
-def build_order(phase: str, games: list[dict] | None = None) -> list[dict]:
+def build_order(phase: str, games: list[dict] | None = None,
+                summary: dict | None = None) -> list[dict]:
     """P6 point 6: one build order a phase from the sampled games: items ranked by the share of games
-    that bought them in that phase, leaving out anything under 20% of games."""
+    that bought them in that phase, leaving out anything under 20% of games. A precomputed summary
+    (sample_summary) reuses its orders instead of re-reading every match file."""
+    if games is None and isinstance(summary, dict):
+        cached = (summary.get("build_orders") or {}).get(phase)
+        if cached is not None:
+            return [dict(it) for it in cached]
     games = games if games is not None else sampled_games()[0]
     a, b = PHASE_WINDOWS.get(phase, PHASE_WINDOWS["early_0_10"])
     n = len(games)
@@ -217,7 +236,8 @@ def _item_graph() -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     global _PARENTS, _COMPONENTS
     if _PARENTS is None:
         try:
-            items = json.loads((SAMPLES / "items.json").read_text(encoding="utf-8"))
+            p = _sample_file("items.json")
+            items = json.loads(p.read_text(encoding="utf-8")) if p is not None else {}
         except Exception:  # noqa: BLE001
             items = {}
         comps: dict[str, list[str]] = {}
@@ -248,7 +268,8 @@ def hero_id_for(hero_name: str | None) -> int | None:
     want = str(hero_name).lower()
     want = want.replace("npc_dota_hero_", "")
     try:
-        heroes = json.loads((SAMPLES / "heroes.json").read_text(encoding="utf-8"))
+        p = _sample_file("heroes.json")
+        heroes = json.loads(p.read_text(encoding="utf-8")) if p is not None else []
     except Exception:  # noqa: BLE001
         return None
     for h in heroes:
@@ -275,7 +296,7 @@ def live_facts(clock: float, gold: int, owned: list[str], opponent_id: int | Non
     table = item_table()
     phase = phase_for(clock)
     summary = summary if summary is not None else sample_summary()
-    order = build_order(phase)
+    order = build_order(phase, summary=summary)
     owned_keys = [_norm_item(o) for o in owned if o and o not in ("item_none", "empty", "none")]
     owned_keys = sorted(set(owned_keys))
     owned_set = set(owned_keys)
