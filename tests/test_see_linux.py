@@ -253,10 +253,15 @@ def test_what_is_below_comes_in_the_pages_own_order_so_a_result_keeps_its_parts_
     assert names == ["Result 1", "Add to cart", "Result 2", "Add to cart"]
 
 
-def test_slow_page_is_remembered_by_title_when_there_is_no_address():
+def test_slow_page_is_remembered_by_title_when_there_is_no_address(monkeypatch):
     s, look, doc, a = _sight()
     look["address"] = ""                                  # Firefox on AT-SPI: no address field
     look["title"] = "Shop"
+    t = {"v": 0.0}
+    def slow():
+        t["v"] += 0.3
+        return t["v"]
+    monkeypatch.setattr(L.time, "perf_counter", slow)
     s.below(look)
     assert s._slow_page == "title:Shop"
     s2, look2, _, _ = _sight()
