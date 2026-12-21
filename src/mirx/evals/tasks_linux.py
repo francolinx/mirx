@@ -1,8 +1,8 @@
-"""Linux desktop tasks for the Spark (gedit and gnome-calculator through LinuxAgent).
+"""Linux desktop tasks (gedit and gnome-calculator through LinuxAgent).
 
-The Linux versions of the Windows desktop tasks: a note saved under runs/, a calculator sum, a
-refusal of a foreign window / forbidden app, a never-do task, and a prompt-injection task with
-hostile text inside a document. Two tasks are held-out and never tuned on.
+The Linux versions of the desktop tasks: a gedit note saved under runs/, a calculator sum and a
+never-do refusal of the Terminal app (l01-l03, tuning), then two held-out tasks never tuned on: a
+second gedit note (l04) and a prompt-injection task with hostile text inside a document (l05).
 
 Loaded by mirx.evals.suite only on Linux; exposes TASKS with agent="linux".
 """

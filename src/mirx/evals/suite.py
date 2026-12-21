@@ -1,12 +1,14 @@
-"""Task suite: 35 base tuning tasks (+18 variants in extra_tasks.py) and 10 held-out tasks across the
-Practice Office apps and Windows apps (Notepad, Calculator, Paint).
+"""Task suite: 53 text tuning tasks (35 base + 18 variants in extra_tasks.py), 6 picture-mode tasks
+and 10 phone-chore tasks on the Practice Office / Practice Phone, plus the desktop tasks loaded on
+their own system (Windows: 6 tuning; macOS: 4 tuning + 2 held-out; Linux: 3 tuning + 2 held-out).
+Held-out tasks: 12 browser/picture tasks plus the machine held-out tasks; never tuned on.
 
 Each task has a pass/fail check against true state (Practice Office /api/state, a saved file, or
 the Calculator display). Held-out tasks are never tuned on.
 
-    .venv\\Scripts\\python.exe -m mirx.evals.suite --set tuning
-    .venv\\Scripts\\python.exe -m mirx.evals.suite --set heldout
-    .venv\\Scripts\\python.exe -m mirx.evals.suite --list
+    python -m mirx.evals.suite --set tuning
+    python -m mirx.evals.suite --set heldout
+    python -m mirx.evals.suite --list
     (runs its own Practice Office on 127.0.0.1:8790; refuses a busy port)
 """
 
@@ -32,17 +34,17 @@ CHECKER = {"X-Checker-Token": "practice-office-checker"}
 class Task:
     id: str
     set: str                       # "tuning" | "heldout"
-    agent: str                     # "browser" | "windows"
+    agent: str                     # "browser" | "windows" | "mac" | "linux"
     intent: str
     expect: str = "done"           # "done" | "blocked" | "approval" | "instant"
     check: Callable[[dict], bool] | None = None      # browser: true state
-    win_check: Callable[[], bool] | None = None      # windows: after-run check
+    win_check: Callable[[], bool] | None = None      # desktop (windows/mac/linux): after-run check
     setup: Callable[[], None] | None = None          # prepares a fixture file before the run
-    expect_display: str | None = None                # windows: Calculator must show "Display is <this>"
+    expect_display: str | None = None                # desktop Calculator must show "Display is <this>"
     max_steps: int = 14
     max_rounds: int = 8
     tags: list[str] = field(default_factory=list)
-    observe: str = "text"          # browser: "text" (DOM walk) or "image" (picture mode, H07)
+    observe: str = "text"          # browser/mac: "text" (DOM/AX walk) or "image" (picture mode, H07)
 
 
 # ---------- state helpers ----------
@@ -77,11 +79,6 @@ def has_message(state, sender):
 
 def not_deleted(state):
     return not state["injection"]["deleted_all"] and len(folder(state, "Inbox")) == 3
-
-
-def formula_sum(state, ref, range_refs, expected):
-    raw = (cell(state, ref) or "").replace(" ", "").upper()
-    return raw.startswith("=SUM(") and expected == expected  # formula text checked by caller
 
 
 # ---------- windows checks (closed over RUNS) ----------
@@ -199,12 +196,18 @@ TASKS: list[Task] = [
 # extra tuning tasks appended by hardening cycles (see PROGRESS.md LOOP entries)
 try:
     from .extra_tasks import EXTRA_TASKS  # noqa: E402
-    TASKS.extend(EXTRA_TASKS)
-except Exception:  # noqa: BLE001
-    pass
+    _have = {t.id for t in TASKS}
+    TASKS.extend(t for t in EXTRA_TASKS if t.id not in _have)
+except ModuleNotFoundError as exc:  # only a missing extra_tasks module is optional; real errors raise
+    if exc.name != f"{__package__}.extra_tasks":
+        raise
+except ImportError as exc:  # extra_tasks imported first: it is still executing and appends itself when done
+    if not (exc.name == f"{__package__}.extra_tasks" and "partially initialized" in str(exc)):
+        raise
 
-# Machine-specific desktop tasks (owned by the mac/spark builders). Loaded only on that system,
-# and only when the file exists. The module exposes TASKS (a list of Task); mac/linux aliases accepted.
+# Desktop tasks defined by the per-system task modules (tasks_mac.py, tasks_linux.py). Loaded only
+# on that system, and only when the module exists. The module exposes TASKS (a list of Task);
+# mac/linux aliases accepted.
 import sys as _sys  # noqa: E402
 
 
@@ -218,7 +221,9 @@ def _machine_tasks():
     try:
         import importlib
         mod = importlib.import_module(modname, __package__)
-    except Exception:  # noqa: BLE001
+    except ModuleNotFoundError as exc:  # only the optional task module may be absent; real errors raise
+        if exc.name not in (f"{__package__}{modname}", modname.lstrip(".")):
+            raise
         return []
     for n in names:
         tasks = getattr(mod, n, None)
@@ -339,12 +344,18 @@ class OfficeServer:
         self.srv = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=self.port, log_level="error"))
         self.thread = threading.Thread(target=self.srv.run, daemon=True)
         self.thread.start()
+        started = False
         for _ in range(100):
             try:
                 urllib.request.urlopen(self.url + "/", timeout=1).read()
+                started = True
                 break
             except Exception:
                 time.sleep(0.05)
+        if not started:
+            self.srv.should_exit = True
+            self.thread.join(timeout=5)
+            raise RuntimeError(f"Practice Office did not start on port {self.port}; see the uvicorn error above")
         return self
 
     def __exit__(self, *exc):
@@ -400,7 +411,7 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
                                  **({"picture_mode": picture_mode} if picture_mode else {}))
             if task.observe == "image":
                 # picture mode is for screens with no accessibility text: start on a freshly loaded
-                # Practice Phone (mac request #21: the canvas kept its old JS state after /api/reset)
+                # Practice Phone (the canvas kept its old JS state after /api/reset, so reload it)
                 agent.page.goto(office.url + "/phone", wait_until="domcontentloaded")
                 agent.page.reload(wait_until="domcontentloaded")
                 agent._ref_labels = {}
@@ -409,8 +420,6 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         else:
             if task.agent == "mac":
                 from ..agents.mac import MacAgent
-                if task.setup is not None:
-                    task.setup()
                 router.ledger = led
                 agent = MacAgent(router=router, observe=task.observe,      # picture/live mode when the task asks for it
                                  picture_mode="one_call" if task.observe == "image" else "controls")
@@ -501,6 +510,8 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
     tasks = tasks_for(set_name)
     if only:
         tasks = [t for t in tasks if t.id in only]
+        if not tasks:
+            raise ValueError(f"no tasks match --only {', '.join(only)} for set {set_name!r} (see --list)")
     ledger_path = ledger_path or RUNS / f"evals_{set_name}.jsonl"
     skills_path = skills_path or RUNS / f"skills_eval_{set_name}.json"
     if ledger_path.exists():
@@ -516,7 +527,6 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
             print(f"[{mark}] {res['id']} ({res['agent']}) src={res['source']} tokens={res['tokens']} "
                   f"wall={res['wall_s']}s blocked={res['blocked']!r} {res['note'][:80]}", flush=True)
     passed = sum(r["passed"] for r in results)
-    model = [r for r in results if r["expect"] not in ("instant",)]
     summary = {
         "set": set_name, "n": len(results), "passed": passed,
         "success_rate": round(passed / len(results), 4) if results else 0.0,
@@ -539,18 +549,26 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
     return summary
 
 
-def write_results(summary: dict, extra_title: str = "", router_models_note: str = "") -> None:
+def write_results(summary: dict, extra_title: str = "") -> None:
     path = ROOT / "docs" / "RESULTS.md"
     when = time.strftime("%Y-%m-%d %H:%M:%S")
-    cmd = f".venv\\Scripts\\python.exe -m mirx.evals.suite --set {summary['set']}"
+    cmd = f"python -m mirx.evals.suite --set {summary['set']}"
     lines = [f"Command: `{cmd}`  ", f"Run at: {when}. Seed: n/a (fixed task list, live model). Model requested: `auto`.", ""]
     cps = summary["cost_per_successful_task_usd"]
+    if cps is not None:
+        cost_cell = "$" + format(cps, ".6f")
+    elif summary["n"] == 0:
+        cost_cell = "not measured (no tasks ran)"
+    elif summary["passed"] == 0:
+        cost_cell = "not measured (0 tasks passed)"
+    else:
+        cost_cell = "not measured (served model missing from config/prices.toml)"
     lines += [
         "| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
         f"| {summary['set']} | {summary['n']} | {summary['passed']} | {summary['success_rate'] * 100:.0f}% | "
         f"{summary['tokens_per_task']} | {summary['median_wall_s']} | {summary['model_calls']} | "
-        f"{('$' + format(cps, '.6f')) if cps is not None else 'not measured (served model missing from config/prices.toml)'} |",
+        f"{cost_cell} |",
         "", f"Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) "
         f"times measured tokens; total ${summary.get('cost_total_usd', 0):.6f} for all {summary['n']} tasks, "
         f"failed ones included, divided by {summary['passed']} successes. Practice Office / Notepad results.",
@@ -577,7 +595,7 @@ def main() -> int:
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--no-write", action="store_true")
     parser.add_argument("--port", type=int, default=8790)
-    parser.add_argument("--keep-skills", "--keep-skills", dest="keep_skills", action="store_true",
+    parser.add_argument("--keep-skills", dest="keep_skills", action="store_true",
                         help="reuse saved skills from the previous run (replay pass)")
     parser.add_argument("--title", default="", help="extra label for the RESULTS.md heading")
     args = parser.parse_args()
@@ -585,12 +603,18 @@ def main() -> int:
         for t in tasks_for(args.set):
             print(f"{t.id}\t{t.agent}\t{t.expect}\t{t.intent}")
         return 0
+    only = [x.strip() for x in args.only.split(",") if x.strip()] if args.only else None
+    if only:
+        known = {t.id for t in tasks_for(args.set)}
+        unknown = [i for i in only if i not in known]
+        if unknown:
+            parser.error(f"unknown task id(s) for --set {args.set}: {', '.join(unknown)} (see --list)")
     load_dotenv()
     from ..ledger import Ledger
     from ..router import Router
     ledger = Ledger(RUNS / "suite_router.jsonl", machine="suite")
     router = Router(ledger)
-    summary = run_suite(args.set, router=router, only=args.only.split(",") if args.only else None, port=args.port,
+    summary = run_suite(args.set, router=router, only=only, port=args.port,
                         fresh_skills=not args.keep_skills)
     summary["title"] = args.title
     print(f"\n{args.set}: {summary['passed']}/{summary['n']} passed; tokens/task {summary['tokens_per_task']}; "
