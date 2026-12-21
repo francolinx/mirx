@@ -511,7 +511,9 @@ def main() -> int:
         quiet = {"n": 0}
 
         def mic_level(peak: float, noise: float) -> None:
-            bar.log(kind="mic", peak=peak, noise=noise)
+            # peak and noise are loudness only; starts / short say whether sound was taken for speech at all
+            bar.log(kind="mic", peak=peak, noise=noise, floor=listener.seg.floor, starts=listener.seg.starts,
+                    short=listener.seg.short)
             quiet["n"] = quiet["n"] + 1 if peak < 3 else 0
             if quiet["n"] == 6 and not bar.busy.is_set():        # thirty seconds with no sound at all
                 names = input_devices()

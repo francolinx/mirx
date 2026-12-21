@@ -155,3 +155,11 @@ def test_a_quiet_voice_is_heard_and_does_not_raise_the_bar_against_itself(monkey
     assert Segmenter().floor == 200.0
     monkeypatch.setenv("MIRX_MIC_FLOOR", "nonsense")
     assert Segmenter().floor == 80.0
+
+
+def test_the_detector_counts_what_began_and_what_was_too_short_to_be_speech():
+    seg = Segmenter()
+    silence, loud = block(1), block(4000)
+    feed(seg, [silence] * 20 + [loud] * 4 + [silence] * 30)             # a knock: began, too short
+    assert (seg.starts, seg.short) == (1, 1)
+    assert len(feed(seg, [loud] * 30 + [silence] * 30)) == 1 and (seg.starts, seg.short) == (2, 1)

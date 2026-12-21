@@ -353,6 +353,7 @@ class Segmenter:
         self._hot = self._quiet = self._voiced = 0
         self._buf: list[bytes] = []
         self.end_override: int | None = None      # blocks of quiet that end THIS segment (EarlyStt sets it)
+        self.starts = self.short = 0              # stretches of sound that began; those dropped as too short
 
     def reset(self) -> None:
         self.speaking = False
@@ -388,6 +389,7 @@ class Segmenter:
             if self._hot >= self.start_n:
                 self.speaking, self._buf = True, list(self.ring)
                 self._quiet, self._voiced = 0, self._hot
+                self.starts += 1
             return None
         self._buf.append(block)
         # a steady noise is not speech: the floor creeps up under a long "utterance" until it ends
@@ -403,6 +405,7 @@ class Segmenter:
             self.reset()
             if voiced >= self.min_n:
                 return b"".join(buf[:max(1, len(buf) - max(0, quiet - 4))])
+            self.short += 1
         return None
 
 
