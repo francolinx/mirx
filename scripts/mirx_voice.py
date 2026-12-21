@@ -57,6 +57,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import queue
 import re
 import sys
@@ -599,6 +600,7 @@ class VoiceBar:
         finally:
             self.log(kind="result", **row)
             self.results.append(row)
+            self.report()
             self.busy.clear()
             self.last_activity = time.time()
             self.idle_state()
@@ -612,7 +614,30 @@ class VoiceBar:
         while (self.busy.is_set() or self.pieces or self.waiting) and time.time() < end:
             time.sleep(0.2)
 
+    def report(self, final: bool = False) -> dict | None:
+        """The session's report (src/mirx/session_report.py): what was asked, what was done, where it got stuck
+        and why. Rewritten after every request, so a pill that is closed hard still leaves one; when Mirx
+        closes it is finished and, only if MIRX_REPORT_SEND says so, sent to the owner's collector."""
+        try:
+            from mirx import session_report
+            if final:
+                res = session_report.finish(self.out)
+                self.log(kind="report", sent=res["sent"], why=res["why"], **res["report"]["counts"])
+                return res
+            return {"report": session_report.write(self.out)}
+        except Exception as exc:  # noqa: BLE001 - the report must never be the thing that breaks a session
+            self.log(kind="report_error", error=f"{type(exc).__name__}: {exc}"[:200])
+            return None
+
     def close(self, linger: float = 0.0) -> None:
+        if not self.quit.is_set() and self.count:
+            res = self.report(final=True)
+            if res:
+                from mirx import session_report
+                line = session_report.one_line(res["report"])
+                if line:
+                    self.ov.note(line + (" Sent to you." if res.get("sent") else ""), None, 3500)
+                    linger = max(linger, 2.5)
         if linger > 0:
             time.sleep(linger)
         self.quit.set()
@@ -662,7 +687,13 @@ def main() -> int:
     if args.as_real and args.hear_only:            # a look at the decisions only: hear-only never acts
         bar.real = True
     try:
-        if stt_backend() == "local" and not args.say:
+        from mirx import session_report, voice_local
+        ears = (f"{voice_local.local_engine()} (local)" if stt_backend() in ("local", "parakeet", "whisper")
+                else f"{stt_backend()} (hosted)")
+        bar.log(kind="session", mirx=session_report.version(), os=f"{platform.system()} {platform.release()}",
+                ears=ears, hear_only=bool(args.hear_only), typed=bool(args.say), listen=bool(args.listen))
+        threading.Thread(target=session_report.send_pending, args=(ROOT / "runs" / "voice",), daemon=True).start()
+        if stt_backend() in ("local", "parakeet", "whisper") and not args.say:
             bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")
             t0 = time.time()
             try:
@@ -674,7 +705,8 @@ def main() -> int:
                 print("ERROR I can't hear you: the speech model did not load. " + why, flush=True)
                 bar.close(linger=5.0)
                 return 2
-            bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2))
+            bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2), ears=voice_local._local.get("name"),
+                    whisper_took_over=voice_local._parakeet_off.get("why"))
             bar.idle_state()
         if args.say or args.wav:
             bar.ov.set_muted(False)

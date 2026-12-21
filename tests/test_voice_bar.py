@@ -176,3 +176,21 @@ def test_a_plan_that_arrives_with_real_desktop_off_still_meets_the_box(bar, monk
                                                           "steps": [{"do": "keys", "keys": "ctrl+t"}]})
     _say(bar, "new tab")
     assert asked == [1] and ran == [] and bar.real is False
+
+
+def test_every_request_is_in_the_sessions_report_and_closing_finishes_it(bar, monkeypatch):
+    from mirx import session_report, window_cmd
+    monkeypatch.setenv("MIRX_STATE", str(bar.out / "state"))
+    monkeypatch.delenv("MIRX_REPORT_SEND", raising=False)
+    monkeypatch.setattr(window_cmd, "run", lambda op, **kw: {"ok": False, "op": op, "app": "", "why": "no window is open",
+                                                             "said": "There is no window to minimize."})
+    bar.work("Minimize the screen.", time.time(), 400, source="voice")
+    rep = json.loads((bar.out / "report.json").read_text(encoding="utf-8"))          # there after the first request
+    assert rep["counts"]["requests"] == 1 and rep["requests"][0]["outcome"] == "stuck"
+    assert rep["requests"][0]["why"] == "no window is open"
+    sent = []
+    monkeypatch.setattr(session_report, "send", lambda rep, **kw: sent.append(rep) or {"sent": False, "why": "sending is off (MIRX_REPORT_SEND)"})
+    bar.close()
+    assert len(sent) == 1 and (bar.out / "report.md").is_file()
+    assert any(n.startswith("Session: 0 of 1 done, 1 not done") for n in bar.ov.notes)
+    assert [r for r in _log(bar) if r.get("kind") == "report"][0]["sent"] is False

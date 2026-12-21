@@ -21,6 +21,7 @@ asked and nothing is sent anywhere. Windows only for now; `--no-voice` or MIRX_A
     {"title": "Mirx", "hint": "Click a button",
      "env_file": "C:/path/to/another/.env",          optional: where the key is, when not in ./.env
      "start": "voice",                               optional: this button starts by itself when Mirx opens
+     "env": {"MIRX_REPORT_SEND": "off"},             optional: MIRX_ settings for the programs the buttons start
      "buttons": [{"id": "monkey", "text": "Draw a monkey",
                   "run": ["python", "scripts/sketch_paint.py", "a monkey"]}]}
 
@@ -112,10 +113,12 @@ def load_buttons(path: Path | None) -> dict:
             if isinstance(start, dict):                        # one per system, like the buttons
                 start = start.get(SYSTEM)
             start = str(start or "")
+            env = {str(k): str(v) for k, v in (raw.get("env") or {}).items()
+                   if str(k).startswith("MIRX_") and str(k).replace("_", "").isalnum()} if isinstance(raw.get("env"), dict) else {}
             return {"title": str(raw.get("title") or "Mirx"), "hint": str(raw.get("hint") or ""),
                     "env_file": str(raw.get("env_file") or ""), "buttons": good[:6], "file": str(cand),
-                    "start": start if any(b["id"] == start for b in good[:6]) else ""}
-    return {"title": "Mirx", "hint": "", "env_file": "", "buttons": [], "file": "", "start": ""}
+                    "start": start if any(b["id"] == start for b in good[:6]) else "", "env": env}
+    return {"title": "Mirx", "hint": "", "env_file": "", "buttons": [], "file": "", "start": "", "env": {}}
 
 
 def why_it_ended(log_file: Path) -> str:
@@ -132,9 +135,11 @@ def why_it_ended(log_file: Path) -> str:
     return (said[-1] if said else (lines[-1] if lines else ""))[:200]
 
 
-def child_env(env_file: str) -> dict:
-    """This process's environment, plus the KEY=VALUE lines of env_file. Nothing is printed."""
+def child_env(env_file: str, extra: dict | None = None) -> dict:
+    """This process's environment, plus the KEY=VALUE lines of env_file, plus the button file's own "env"
+    settings (names that start with MIRX_ only). Nothing is printed."""
     env = dict(os.environ)
+    env.update(extra or {})
     env["MIRX_OVERLAY_ANY"] = "1"
     env["PYTHONWARNINGS"] = "ignore"
     p = Path(env_file) if env_file else None
@@ -258,7 +263,7 @@ def main() -> int:
                 log.write(f"START {running['id']} {time.strftime('%H:%M:%S')}\n")
                 log.flush()
                 try:
-                    child = subprocess.Popen(command(running["run"]), cwd=str(ROOT), env=child_env(conf["env_file"]),
+                    child = subprocess.Popen(command(running["run"]), cwd=str(ROOT), env=child_env(conf["env_file"], conf.get("env")),
                                              stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                              creationflags=0x08000000 if sys.platform == "win32" else 0)
                 except Exception as exc:  # noqa: BLE001 - say it on the pill, keep the app open

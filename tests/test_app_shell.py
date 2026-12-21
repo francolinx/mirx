@@ -186,3 +186,14 @@ def test_the_pill_names_a_fail_line_when_there_is_no_error_line(tmp_path):
     assert mirx_app.why_it_ended(log) == "pass --allow-iphone-mirror to run this check."
     log.write_text("FAIL: early\nERROR the key is missing\n", encoding="utf-8")
     assert mirx_app.why_it_ended(log) == "the key is missing"             # an ERROR line still comes first
+
+
+def test_the_button_file_can_pass_mirx_settings_and_nothing_else(tmp_path, monkeypatch):
+    f = tmp_path / "mirx_app.json"
+    f.write_text(json.dumps({"buttons": [{"id": "a", "text": "A", "run": ["python", "x.py"]}],
+                             "env": {"MIRX_REPORT_SEND": "full", "PATH": "/evil", "MIRX_REPORT_URL": "https://c.example",
+                                     "FIREWORKS_API_KEY": "no"}}), encoding="utf-8")
+    conf = mirx_app.load_buttons(f)
+    assert conf["env"] == {"MIRX_REPORT_SEND": "full", "MIRX_REPORT_URL": "https://c.example"}
+    env = mirx_app.child_env("", conf["env"])
+    assert env["MIRX_REPORT_SEND"] == "full" and env.get("PATH") != "/evil"
