@@ -176,6 +176,7 @@ def main() -> int:
     ap.add_argument("--name", default="book")
     ap.add_argument("--plan-only", action="store_true", help="story and page plans with previews; no Paint, no mouse")
     ap.add_argument("--from", dest="src", default="", help="a folder of an earlier run: draw its story and plans again")
+    ap.add_argument("--only", default="", help="with --from: draw only these pages again, in that folder (e.g. 6,10)")
     ap.add_argument("--workers", type=int, default=5, help="page plans asked for at the same time")
     ap.add_argument("--no-overlay", action="store_true")
     ap.add_argument("--no-takeover", action="store_true")
@@ -187,12 +188,13 @@ def main() -> int:
     args = ap.parse_args()
     load_dotenv()
     n = max(1, min(12, args.pages))
-    out = ROOT / "runs" / "book" / f"{args.name}-{time.strftime('%H%M%S')}"
+    src = Path(args.src) if args.src else None
+    only = sorted({int(v) for v in re.findall(r"\d+", args.only)}) if (args.only and src is not None) else []
+    out = src if only else ROOT / "runs" / "book" / f"{args.name}-{time.strftime('%H%M%S')}"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     from mirx.sketch_run import _load_palette
     palette = _load_palette() or dict(sketch.DEFAULT_PALETTE)
-    src = Path(args.src) if args.src else None
 
     ov = None
     if not args.plan_only and not args.no_overlay:
@@ -211,7 +213,9 @@ def main() -> int:
         story = plan_story(Router(Ledger(out / "ledger_story.jsonl", machine="laptop-book")), args.title, args.theme, n)
         story_s = round(time.time() - t0, 2)
     n = len(story)
-    (out / "story.json").write_text(json.dumps(story, indent=1), encoding="utf-8")
+    todo = [i for i in range(n) if not only or (i + 1) in only]
+    if not only:
+        (out / "story.json").write_text(json.dumps(story, indent=1), encoding="utf-8")
     print("STORY " + json.dumps({"pages": n, "story_s": story_s, "words": [p["words"] for p in story]}), flush=True)
 
     # 2. every page's picture plan, side by side
@@ -241,12 +245,12 @@ def main() -> int:
         return row
 
     pool = ThreadPoolExecutor(max_workers=max(1, args.workers))
-    futures = [pool.submit(plan_page, i) for i in range(n)]
+    futures = {i: pool.submit(plan_page, i) for i in todo}
 
     rows = []
     files = []
     if args.plan_only:
-        for i, fut in enumerate(futures):
+        for i, fut in futures.items():
             row = fut.result()
             d = out / f"page_{i + 1:02d}"
             if row["ok"]:
@@ -270,7 +274,7 @@ def main() -> int:
         agent = WindowsAgent()
         last_hwnd = None
         try:
-            for i, fut in enumerate(futures):
+            for i, fut in futures.items():
                 state("Thinking", f"Page {i + 1} of {n}: planning the picture", "thinking")
                 row = fut.result()
                 d = out / f"page_{i + 1:02d}"
@@ -321,20 +325,25 @@ def main() -> int:
             close_paint(agent, last_hwnd)
     pool.shutdown(wait=False)
 
+    if only:                                        # a repair: the book is every page now in the folder
+        files = [out / f"page_{i + 1:02d}.png" for i in range(n)]
     made = join_book(out, files)
+    made["pages_saved"] = made.pop("pages", 0)
     total = round(time.time() - t0, 2)
     led = [out / "ledger_story.jsonl"] + [out / f"page_{i + 1:02d}" / "ledger.jsonl" for i in range(n)]
-    summary = {"title": args.title, "pages": n, "pages_ok": sum(1 for r in rows if r.get("ok")), "total_s": total,
+    summary = {"title": args.title, "pages": n, "drawn": len(rows), "pages_ok": sum(1 for r in rows if r.get("ok")),
+               "total_s": total,
                "story_s": story_s, "plan_only": bool(args.plan_only), "out": str(out), **made, **ledger_totals(led)}
-    (out / "book.json").write_text(json.dumps({"summary": summary, "story": story, "pages": rows}, indent=1, default=str),
-                                   encoding="utf-8")
+    (out / ("book_repair.json" if only else "book.json")).write_text(
+        json.dumps({"summary": summary, "story": story, "pages": rows}, indent=1, default=str), encoding="utf-8")
     print("SUMMARY " + json.dumps(summary, default=str), flush=True)
     if ov is not None:
-        ok = summary["pages_ok"] == n
-        ov.state("Done" if ok else "Stopped", f"{summary['pages_ok']} of {n} pages in {total:.0f} s", "done" if ok else "error")
+        ok = summary["pages_ok"] == len(rows)
+        ov.state("Done" if ok else "Stopped", f"{summary['pages_ok']} of {len(rows)} pages in {total:.0f} s",
+                 "done" if ok else "error")
         time.sleep(3.0)
         ov.close()
-    return 0 if summary["pages_ok"] == n else 1
+    return 0 if summary["pages_ok"] == len(rows) else 1
 
 
 if __name__ == "__main__":

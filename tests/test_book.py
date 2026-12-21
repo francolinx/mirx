@@ -81,5 +81,5 @@ def test_join_book_writes_pdf_gif_and_sheet(tmp_path):
         Image.new("RGB", book.CANVAS, (255, 255 - 40 * i, 255)).save(f)
         files.append(f)
     made = book.join_book(tmp_path, files)
-    assert made["pages"] == 3
+    assert made["pages"] == 3                      # join_book itself still reports pages
     assert (tmp_path / "book.pdf").stat().st_size > 1000 and (tmp_path / "book.gif").exists() and (tmp_path / "sheet.jpg").exists()
