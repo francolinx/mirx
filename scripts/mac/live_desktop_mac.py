@@ -26,6 +26,15 @@ from mirx.ledger import Ledger  # noqa: E402
 from mirx.router import Router  # noqa: E402
 
 
+def require_live(live, result: dict) -> bool:
+    """Record whether the live stream started. False (and live_error set) when start_live gave None."""
+    result["live_started"] = live is not None
+    if live is None:
+        result["live_error"] = "live stream did not start"
+        return False
+    return True
+
+
 def ref(obs: dict, needle: str) -> str:
     for r, label in obs["elements"].items():
         if needle in label:
@@ -48,7 +57,9 @@ def main() -> int:
         box = ref(obs, "Textbox:")
         t0 = time.time()
         live = agent.start_live(task_id="live-desktop-mac")
-        result["live_started"] = live is not None
+        if not require_live(live, result):
+            print(json.dumps(result, indent=2))
+            return 1
         end = time.time() + 25
         while time.time() < end and live.frames_sent < 1:
             time.sleep(0.05)

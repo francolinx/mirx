@@ -31,6 +31,8 @@ def parse_screen(text: str) -> dict:
     try:
         m = re.search(r"\{.*\}", text, re.S)
         data = json.loads(m.group(0) if m else text)
+        if not isinstance(data, dict):
+            raise ValueError("reply is not a JSON object")
     except Exception:  # noqa: BLE001 - unreadable or truncated JSON: salvage what is complete
         app_m = re.search(r'"app"\s*:\s*"([^"]*)"', text)
         controls = []

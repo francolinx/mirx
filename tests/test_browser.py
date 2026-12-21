@@ -30,7 +30,7 @@ def office():
     import urllib.request
     for _ in range(100):
         try:
-            urllib.request.urlopen(url + "/health" if False else url + "/mail", timeout=1); break
+            urllib.request.urlopen(url + "/mail", timeout=1); break
         except Exception:
             time.sleep(0.05)
     yield url

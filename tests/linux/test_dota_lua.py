@@ -13,15 +13,25 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-def lua_binary() -> str | None:
+def lua_binary(which=None) -> str | None:
     env = os.environ.get("MIRX_LUA")
     if env and pathlib.Path(env).exists():
         return env
-    for name in ("lua5.4", "lua5.1", "lua"):
-        found = shutil.which(name)
+    # Dota 2's Lua is 5.1 and the harness uses newproxy / module(), so 5.1 comes first.
+    which = which or shutil.which
+    for name in ("lua5.1", "lua5.4", "lua"):
+        found = which(name)
         if found:
             return found
     return None
+
+
+def test_lua_binary_prefers_lua51_when_both_are_installed(monkeypatch):
+    monkeypatch.delenv("MIRX_LUA", raising=False)
+    found = {"lua5.1": "/usr/bin/lua5.1", "lua5.4": "/usr/bin/lua5.4", "lua": "/usr/bin/lua"}
+    assert lua_binary(found.get) == "/usr/bin/lua5.1"
+    assert lua_binary(lambda name: found.get(name) if name != "lua5.1" else None) == "/usr/bin/lua5.4"
+    assert lua_binary(lambda name: None) is None
 
 
 def test_lua_bridge_and_team_desires_harness():

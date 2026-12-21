@@ -5,7 +5,7 @@
 # Steps, each printed as PASS or FAIL:
 #   1. python on PATH is 3.11+; create .venv (if missing)
 #   2. install the package with its extras (dev, llm, server, browser, windows, frames) and the Chromium browser
-#   3. .env present (copied from -EnvFile, or from the parent repo's .env when this is a clone under runs\, or from .env.example)
+#   3. .env present (copied from -EnvFile, or from the parent repo's .env when this is a clone under runs\, or from .env.example); no FLEET_TOKEN -> demo steps skipped
 #   4. the three README commands' test command: .venv\Scripts\python.exe -m pytest -q
 #   5. start the demo on a spare port (scripts\demo.ps1 -NoBrowser -Port <Port>)
 #   6. scripts\demo_check.py --port <Port>
@@ -64,7 +64,8 @@ if (-not (Test-Path $envPath)) {
     Step ".env present" $true "already there"
 }
 $hasToken = (Test-Path $envPath) -and ((Get-Content $envPath -Raw) -match "(?m)^FLEET_TOKEN=\S+")
-Step ".env has FLEET_TOKEN" ([bool]$hasToken)
+if ($hasToken) { Step ".env has FLEET_TOKEN" $true }
+else { Write-Host "SKIP  .env has FLEET_TOKEN (empty .env: demo steps skipped)" }
 
 # 4. offline + marked tests (the README's third command)
 & $py -m pytest -q 2>&1 | Tee-Object -Variable testOut | Select-Object -Last 3 | Out-Host

@@ -95,6 +95,9 @@ class LiveScreenSender:
     def step(self) -> str:
         """One cycle: "idle" (not watched), "blank" (forbidden app in front), "sent", "same", "none"."""
         if not self.watching():
+            if self._state is not None:
+                self.gate.reset()             # a new viewer gets a fresh frame even if the screen is unchanged
+                self._state = None
             return "idle"
         bad = is_forbidden(self.front_app(), self.forbidden)
         if bad:

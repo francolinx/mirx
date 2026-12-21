@@ -100,14 +100,14 @@ def test_vtt_and_title_frame(tmp_path):
     assert Image.open(png).size == (1280, 720)
 
 
-def test_match_record_help_and_encoder_probe(tmp_path):
+def test_match_record_help_and_encoder_probe(tmp_path, monkeypatch):
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "linux" / "match_record.py"), "--help"],
                        capture_output=True, text=True, timeout=30)
     assert r.returncode == 0 and "start" in r.stdout and "stop" in r.stdout
     assert mr._which_encoder() in ("ffmpeg", "gstreamer", None)
+    monkeypatch.setattr(mr, "RUNS", tmp_path)
     match, d = mr._match_dir("unit-match")
-    assert match == "unit-match" and d.name == "unit-match"
-    shutil.rmtree(d, ignore_errors=True)
+    assert match == "unit-match" and d.name == "unit-match" and d.parent == tmp_path
 
 
 @needs_gst

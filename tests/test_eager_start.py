@@ -80,7 +80,8 @@ def test_correction_never_executes_the_partial_in_15_of_15_runs(tmp_path):
         assert "prepared_discarded" in notes and "prepared_used" not in notes
 
 
-def test_prepared_used_only_when_text_fingerprint_and_age_match(tmp_path):
+def test_prepared_used_only_when_text_fingerprint_and_age_match(tmp_path, monkeypatch):
+    monkeypatch.setenv("MIRX_INSTANT_PLUS", "0")        # this test is about the planner path, not the instant click
     for case, kwargs, intent in [
         ("same", {}, "Click A"),
         ("trailing punctuation is normalised away", {}, "Click A."),
@@ -98,7 +99,7 @@ def test_prepared_used_only_when_text_fingerprint_and_age_match(tmp_path):
         if case in ("same", "trailing punctuation is normalised away"):
             assert "prepared_used" in notes, case
             assert agent.acted[0] == "click #1", case
-            assert calls == [] or calls[0] != intent or True    # planner was asked again after the first action
+            assert calls == [intent]              # the prepared first command was used; the planner was asked again after it
         else:
             assert "prepared_discarded" in notes and "prepared_used" not in notes, case
 

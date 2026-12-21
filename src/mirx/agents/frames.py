@@ -149,6 +149,7 @@ class LiveStream:
         self._lock = threading.Lock()
         self.latest: dict | None = None
         self.latest_at = 0.0
+        self.last_png: bytes | None = None      # the frame behind `latest` (for pixel -> point scaling)
         self.frames_captured = 0
         self.frames_sent = 0
         self.tokens = 0
@@ -189,7 +190,6 @@ class LiveStream:
                     from .screenshot import observe_image
                     obs = observe_image(self.router, frame, task_id=self.task_id, label="live frame", stats=stats)
                 except Exception:  # noqa: BLE001
-                    self.errors += 1
                     obs = None
                 if obs is not None and not obs.get("elements"):
                     obs = None                  # unreadable reply (e.g. blank canvas at start): try the next frame
@@ -201,6 +201,7 @@ class LiveStream:
                     with self._lock:
                         self.latest = obs
                         self.latest_at = time.time()
+                        self.last_png = frame
                         self.frames_sent += 1
                         self.tokens += int(stats.get("prompt_tokens") or 0) + int(stats.get("completion_tokens") or 0)
                         self.cost_usd += float(stats.get("cost_usd") or 0.0)

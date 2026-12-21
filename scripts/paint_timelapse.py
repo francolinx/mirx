@@ -26,6 +26,8 @@ def label_text(speed: float, real_time: float, strokes: int, model: str) -> str:
 def build_film(frames: list[Path], out: Path, speed: float, real_time: float, strokes: int,
                model: str, width: int = WIDTH) -> dict:
     """Animated WebP from JPEG frames, the label drawn into every frame. Returns stats."""
+    if not frames:
+        raise ValueError("no frames")
     from PIL import Image, ImageDraw, ImageFont
     text = label_text(speed, real_time, strokes, model)
     def _font(size):

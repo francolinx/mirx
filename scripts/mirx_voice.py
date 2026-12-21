@@ -1,0 +1,462 @@
+"""Mirx on the laptop by voice: the on-screen strip (state, mute / unmute, stop) and the laptop's own microphone.
+
+    .venv\\Scripts\\python.exe scripts\\mirx_voice.py        starts MUTED: click the microphone or press Ctrl+Alt+M
+    ... --listen                       start with the microphone on
+    ... --automute 0                   never mute by itself (default 3: see below)
+    ... --say "draw a monkey"          run one typed command through the same path, then exit
+    ... --wav a.wav [--wav b.wav]      transcribe recordings (said one after the other) and run what they say
+    ... --wav a.wav --hear-only        transcribe and show what it would do, without doing it
+    ... --mic-check                    listen on each recording device for 1.5 s and print loudness; nothing is kept
+    (MIRX_MIC=<number or part of the name> picks a recording device; unset uses the Windows default)
+
+What you can say: "draw <anything>" (sketch mode in Paint); with a picture on the canvas, what to add
+or change ("put a dolphin in the water", "make the boat red"); "stop"; "mute" (unmute is the button or
+the hotkey, since a muted microphone cannot hear "unmute"); "quit" (or right-click the strip); or a
+task for the sandbox apps (Notepad, Calculator, Paint).
+
+How the words become an action: "stop", "mute", "quit" and a plain "draw ..." are matched by a small
+grammar with no model call. Anything else, and anything said while a picture is on the canvas, is
+decided by one short Nexus `auto` call (new picture, change, task, or not a request). Tasks go to the
+normal planner through `auto` and the policy gate. Pieces of one sentence said with pauses are joined:
+nothing is acted on until you have been quiet for about a second. Speech to text is Whisper running
+on this laptop (faster-whisper), transcription only: audio never leaves the machine, and while muted
+the microphone is closed. Touching the mouse or keyboard pauses a picture; stop (button, Ctrl+Alt+S
+or the word) ends the task. Everything is logged under runs/voice/<time>/.
+
+It mutes itself. The words it hears go to Nexus as text to decide what they ask for, so an open
+microphone next to a video, a call or a conversation would send that speech out. After 3 things in a
+row that were not requests (or 40 s of such speech), or 10 minutes with nothing said, the microphone
+is closed and the strip says so; one click or Ctrl+Alt+M opens it again. Speech longer than 25 s with
+no pause is never sent. `--automute 0` (or MIRX_AUTOMUTE=0) keeps the microphone open regardless.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import queue
+import sys
+import threading
+import time
+import wave
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from mirx.env import load_dotenv  # noqa: E402
+from mirx.ledger import Ledger  # noqa: E402
+from mirx.overlay import Overlay  # noqa: E402
+from mirx.router import Router  # noqa: E402
+from mirx.voice_intent import interpret  # noqa: E402
+from mirx.voice_local import (Listener, StrayCounter, command_of, device_levels, input_devices,  # noqa: E402
+                              is_noise, load_local, pick_device, stt_backend, too_long, transcribe)
+
+GRACE_S = 0.9          # quiet time after the last piece of speech before the words are acted on
+
+
+class VoiceBar:
+    def __init__(self, listen: bool, hear_only: bool = False, idle_minutes: float = 10.0, automute: int = 3):
+        self.out = ROOT / "runs" / "voice" / time.strftime("%Y%m%d-%H%M%S")
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.led = Ledger(self.out / "ledger.jsonl", machine="laptop-voice")
+        self.router = Router(self.led)
+        self.hear_only = hear_only
+        self.idle_s = idle_minutes * 60.0
+        self.busy = threading.Event()
+        self.quit = threading.Event()
+        self.agent = None
+        self.takeover = None
+        self.paint_hwnd = None                     # the last picture's Paint window, closed before the next
+        self.picture: dict | None = None           # the picture on the canvas: {"what": ..., "lines": [...]}
+        self.count = 0
+        self.last_activity = time.time()
+        self.results: list[dict] = []
+        self.segments: "queue.Queue" = queue.Queue()
+        self.lock = threading.Lock()
+        self.pieces: list[str] = []                # transcripts of one sentence said with pauses
+        self.pieces_at = 0.0
+        self.pieces_t_end: float | None = None
+        self.pieces_stt = 0
+        self.pieces_seconds = 0.0
+        self.stray = StrayCounter(automute)        # speech that was not for Mirx; closes the microphone
+        self.hearing = False
+        self.transcribing = 0
+        self.waiting: tuple | None = None          # one request said while busy: runs when the task ends
+        self.ov = Overlay(on_event=self.on_event)
+        if self.ov.alive:
+            self.ov.ready.wait(4.0)
+        self.ov.set_muted(not listen)
+        self.idle_state()
+        threading.Thread(target=self._segments_loop, name="mirx-stt", daemon=True).start()
+        threading.Thread(target=self._pieces_loop, name="mirx-words", daemon=True).start()
+
+    # ----- the strip -----
+
+    def idle_state(self) -> None:
+        if self.busy.is_set():
+            return
+        if self.ov.muted:
+            hint = "Ctrl+Alt+M to unmute" if self.ov.hotkeys.get("mute", True) else "click the mic to unmute"
+            self.ov.state("Muted", hint, "muted", detail_ms=3000)      # the hint goes away; the word stays
+        else:
+            self.ov.state("Listening", 'say "draw a monkey" or "stop"', "listening", detail_ms=5000)
+
+    def on_event(self, ev: dict) -> None:
+        if ev.get("event") == "mute":
+            self.last_activity = time.time()
+            self.stray.reset()
+            self.log(kind="mute", on=bool(ev.get("on")))
+            self.idle_state()
+
+    def log(self, **row) -> None:
+        row["ts"] = round(time.time(), 3)
+        with self.lock:
+            with (self.out / "voice.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, default=str) + "\n")
+
+    def mute_myself(self, why: str, said: str) -> None:
+        """Close the microphone without being asked, and say so on the strip."""
+        self.ov.set_muted(True)
+        self.log(kind="mute", on=True, by="auto", why=why)
+        with self.lock:
+            self.pieces, self.pieces_seconds = [], 0.0
+        self.stray.reset()
+        self.idle_state()
+        self.ov.note(said + " Click the microphone or press Ctrl+Alt+M when you want me.", None, 12000)
+
+    def not_request(self, seconds: float, why: str) -> bool:
+        """Speech that was not for Mirx. True when that closed the microphone."""
+        full = self.stray.add(seconds)
+        self.log(kind="not_a_request", why=why, seconds=round(seconds, 1), in_a_row=self.stray.n)
+        if full and not self.ov.muted:
+            self.mute_myself(f"{self.stray.n} in a row not a request ({round(self.stray.s)} s of speech)",
+                             "I muted myself: the last things I heard were not requests for me.")
+            return True
+        return False
+
+    # ----- speech in -----
+
+    def on_hearing(self, speaking: bool) -> None:
+        self.hearing = speaking
+        if speaking and not self.busy.is_set():
+            self.ov.state("Hearing you", " ".join(self.pieces)[-60:], "listening")
+
+    def on_segment(self, pcm: bytes, t_end: float) -> None:
+        """From the microphone thread: hand the segment to the worker so the microphone keeps being read."""
+        self.transcribing += 1
+        self.segments.put((pcm, t_end))
+
+    def _segments_loop(self) -> None:
+        while not self.quit.is_set():
+            try:
+                pcm, t_end = self.segments.get(timeout=0.3)
+            except queue.Empty:
+                continue
+            try:
+                self.process(pcm, t_end)
+            finally:
+                self.transcribing = max(0, self.transcribing - 1)
+
+    def process(self, pcm: bytes, t_end: float) -> None:
+        if self.ov.muted:
+            return
+        try:
+            res = transcribe(pcm)
+        except Exception as exc:  # noqa: BLE001 - say it and keep listening
+            self.log(kind="stt_error", error=f"{type(exc).__name__}: {exc}"[:200])
+            self.ov.note(f"Speech to text failed ({type(exc).__name__}).", None, 3000)
+            self.idle_state()
+            return
+        self.led.record(kind="action", command="speech to text", latency_ms=res["ms"],
+                        note=f"{res['model']}, {res['seconds']} s of speech, transcription only")
+        text = res["text"]
+        if is_noise(text, res["seconds"]):
+            self.log(kind="noise", text=text, seconds=res["seconds"], stt_ms=res["ms"])
+            if not self.pieces:
+                self.idle_state()
+            return
+        self.last_activity = time.time()
+        self.log(kind="piece", text=text, seconds=res["seconds"], stt_ms=res["ms"])
+        kind, _arg = command_of(text)
+        if kind in ("stop", "mute", "quit"):       # these act at once and are never joined to a sentence
+            with self.lock:
+                self.pieces = []
+            self.handle(text, t_end=t_end, stt_ms=res["ms"], source="voice")
+            return
+        with self.lock:
+            self.pieces.append(text)
+            self.pieces_seconds += float(res["seconds"] or 0.0)
+            self.pieces_at, self.pieces_t_end, self.pieces_stt = time.time(), t_end, res["ms"]
+            long_one = too_long(self.pieces, self.pieces_seconds)
+            if long_one:                           # a video, a call, narration: not a request, not sent
+                seconds, self.pieces, self.pieces_seconds = self.pieces_seconds, [], 0.0
+        if long_one:
+            if not self.not_request(seconds, "long speech with no pause") and not self.busy.is_set():
+                self.ov.note("That was a lot of speech with no pause. I take short requests.", None, 3000)
+                self.idle_state()
+            return
+        if not self.busy.is_set():
+            self.ov.state("Hearing you", " ".join(self.pieces)[-60:], "listening")
+
+    def _pieces_loop(self) -> None:
+        """Join the pieces of one sentence: act only after GRACE_S of quiet with nothing being transcribed."""
+        while not self.quit.is_set():
+            time.sleep(0.05)
+            if not self.pieces or self.hearing or self.transcribing:
+                continue
+            if time.time() - self.pieces_at < GRACE_S:
+                continue
+            with self.lock:
+                text, self.pieces = " ".join(self.pieces).strip(), []
+                t_end, stt_ms = self.pieces_t_end, self.pieces_stt
+                seconds, self.pieces_seconds = self.pieces_seconds, 0.0
+            if text:
+                self.handle(text, t_end=t_end, stt_ms=stt_ms, source="voice", seconds=seconds)
+
+    # ----- what the words do -----
+
+    def handle(self, text: str, t_end: float | None = None, stt_ms: int | None = None, source: str = "typed",
+               seconds: float = 0.0) -> None:
+        kind, arg = command_of(text)
+        self.last_activity = time.time()
+        self.log(kind="heard", text=text, command=kind, argument=arg, source=source, stt_ms=stt_ms,
+                 since_speech_ms=int((time.time() - t_end) * 1000) if t_end else None)
+        if kind == "none":
+            return
+        if kind in ("stop", "mute", "quit"):
+            self.stray.reset()
+        if kind == "stop":
+            self.waiting = None
+            if self.busy.is_set():
+                self.ov.stop.set()
+                self.ov.state("Stopping", text, "paused")
+            else:
+                self.ov.note("Nothing is running.", None, 1500)
+            return
+        if kind == "mute":
+            self.ov.set_muted(True)
+            self.log(kind="mute", on=True, by="voice")
+            self.idle_state()
+            return
+        if kind == "quit":
+            self.quit.set()
+            return
+        if self.busy.is_set():
+            self.waiting = (text, t_end, stt_ms, source, seconds)   # the newest request waits for the task to end
+            self.ov.note(f"Next: {text}", None, 3000)
+            return
+        self.busy.set()
+        self.ov.note(f"Heard: {text}", None, 2500)
+        threading.Thread(target=self.work, args=(text, t_end, stt_ms, source, seconds), daemon=True).start()
+
+    def decide(self, text: str, tid: str) -> dict:
+        """What the words ask for. A plain "draw ..." with an empty canvas needs no model; everything else
+        is one short `auto` call, with the grammar as the fallback when the model gives no answer."""
+        kind, arg = command_of(text)
+        if kind == "draw" and self.picture is None:
+            return {"action": "draw", "what": arg, "by": "grammar"}
+        got = interpret(self.router, text, self.picture["what"] if self.picture else None, task_id=tid)
+        if got["action"] != "unknown":
+            got["by"] = "auto"
+            return got
+        if kind == "draw":
+            return {"action": "draw", "what": arg, "by": "grammar (no answer from auto)"}
+        if len(text.split()) >= 3:
+            return {"action": "task", "text": text, "by": "grammar (no answer from auto)"}
+        return {"action": "none", "by": "grammar (no answer from auto)"}
+
+    def _agent(self):
+        from mirx.agents.guards import TakeoverWatch
+        from mirx.agents.windows import WindowsAgent
+        if self.agent is None:
+            self.agent = WindowsAgent()
+        if self.takeover is None:
+            self.takeover = TakeoverWatch().start()
+        return self.agent
+
+    def work(self, text: str, t_end: float | None, stt_ms: int | None, source: str = "typed",
+             seconds: float = 0.0) -> None:
+        self.count += 1
+        tid = f"voice-{self.count}"
+        row = {"task": tid, "text": text, "stt_ms": stt_ms}
+        try:
+            self.ov.stop.clear()
+            self.ov.state("Thinking", text, "thinking")
+            want = self.decide(text, tid)
+            row.update(command=want["action"], decided_by=want.get("by"), argument=want.get("what") or want.get("text"))
+            self.log(kind="decided", task=tid, **{k: v for k, v in want.items()})
+            if self.hear_only:
+                self.ov.note(f"Heard: {text}  ->  {want['action']} {want.get('what') or want.get('text') or ''}".strip(),
+                             None, 4000)
+                row["ok"] = True
+            elif want["action"] == "none":
+                if not (source == "voice" and self.not_request(seconds, "not a request")):
+                    self.ov.note(f"Heard: {text[-80:]}  (not a request)", None, 2500)
+                row["ok"] = True
+            elif want["action"] in ("draw", "change"):
+                self.stray.reset()
+                from mirx.sketch_run import draw_in_paint
+                agent = self._agent()
+                self.takeover.clear()
+                change = want["what"] if (want["action"] == "change" and self.picture) else None
+                what = f"{self.picture['what']}; {change}" if change else want["what"]
+                res = draw_in_paint(self.router, agent, what, self.out / f"draw-{self.count}", overlay=self.ov,
+                                    task_id=tid, takeover=self.takeover, t_request=t_end or time.time(),
+                                    base_lines=self.picture["lines"] if change else None, change=change,
+                                    close_first=self.paint_hwnd)
+                self.paint_hwnd = res.get("hwnd")
+                if res.get("ok") and res.get("plan_lines"):
+                    self.picture = {"what": what, "lines": res["plan_lines"]}
+                elif res.get("hwnd"):
+                    self.picture = None                         # a new, unfinished canvas is on screen
+                row.update(ok=res.get("ok"), total_s=res.get("total_s"), first_stroke_s=res.get("first_stroke_s"),
+                           plan_s=res.get("plan_s"), draw_s=res.get("draw_s"), served=res.get("served"),
+                           error=res.get("error"), final=res.get("final"), what=what)
+                c = res.get("canvas_on_screen")                  # beside the picture, never on it
+                self.ov.note(res.get("summary", ""), (c[0] + c[2] + 16, c[1] + c[3] - 60) if c else None, 7000)
+            else:
+                self.stray.reset()
+                from mirx.executor import run_task
+                from mirx.planner import make_planner
+                from mirx.policy import Policy
+                agent = self._agent()
+                self.takeover.clear()
+                timing: dict = {}
+
+                def on_step(step: dict) -> None:
+                    if step.get("kind") == "action" and step.get("command"):
+                        self.ov.state("Working", str(step["command"])[:70], "working")
+
+                out = run_task(want["text"], agent, make_planner(self.router, task_id=tid, desktop="windows"),
+                               Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=60, max_rounds=20,
+                               timing=timing, t_submit=t_end, takeover=self.takeover, on_step=on_step)
+                first = timing.get("t_first_action")
+                row.update(ok=bool(out.get("success")), state=out.get("state"), blocked=out.get("blocked"),
+                           steps=len(out.get("executed") or []),
+                           first_action_s=round(first - t_end, 2) if first and t_end else None)
+                said = {"done": "Done.", "paused_by_user": "Paused: you took the mouse or keyboard.",
+                        "blocked": f"Could not do that: {out.get('blocked') or 'blocked'}"}.get(out.get("state"), "Done.")
+                self.ov.note(said[:200], None, 5000)
+        except Exception as exc:  # noqa: BLE001 - one line on the strip, then back to listening
+            row.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:300])
+            self.ov.note(f"Could not do that ({type(exc).__name__}).", None, 4000)
+        finally:
+            self.log(kind="result", **row)
+            self.results.append(row)
+            self.busy.clear()
+            self.last_activity = time.time()
+            self.idle_state()
+            nxt, self.waiting = self.waiting, None
+            if nxt is not None and not self.quit.is_set():
+                self.handle(*nxt)
+
+    def wait_idle(self, limit: float = 300.0) -> None:
+        end = time.time() + limit
+        time.sleep(GRACE_S + 0.4)
+        while (self.busy.is_set() or self.pieces or self.waiting) and time.time() < end:
+            time.sleep(0.2)
+
+    def close(self, linger: float = 0.0) -> None:
+        if linger > 0:
+            time.sleep(linger)
+        self.quit.set()
+        if self.takeover is not None:
+            self.takeover.stop()
+        if self.agent is not None:
+            try:
+                from mirx.sketch_win import close_paint
+                close_paint(self.agent, self.paint_hwnd)
+            except Exception:  # noqa: BLE001
+                pass
+        self.ov.close()
+
+
+def read_wav(path: str) -> bytes:
+    with wave.open(path, "rb") as w:
+        if w.getnchannels() != 1 or w.getsampwidth() != 2 or w.getframerate() != 16000:
+            raise SystemExit("the recording must be 16 kHz, mono, 16-bit")
+        return w.readframes(w.getnframes())
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--listen", action="store_true", help="start with the microphone on (default: muted)")
+    ap.add_argument("--say", action="append", default=[], help="a typed command; repeat for several in a row")
+    ap.add_argument("--wav", action="append", default=[], help="a 16 kHz mono 16-bit recording; repeat for pieces")
+    ap.add_argument("--hear-only", action="store_true", help="show what would be done, do nothing")
+    ap.add_argument("--mic-check", action="store_true")
+    ap.add_argument("--keep", type=float, default=6.0, help="seconds the result stays on screen (--say / --wav)")
+    ap.add_argument("--idle-minutes", type=float, default=10.0,
+                    help="mute after this long with the microphone open and nothing said")
+    ap.add_argument("--automute", type=int, default=int(os.environ.get("MIRX_AUTOMUTE", "3") or 3),
+                    help="mute after this many things in a row that were not requests (0: never)")
+    args = ap.parse_args()
+    load_dotenv()
+
+    if args.mic_check:
+        rows = device_levels(1.5)
+        chosen = pick_device()
+        print("MIC " + json.dumps({"devices": rows, "using": "Windows default" if chosen is None else chosen}), flush=True)
+        return 0 if rows else 1
+
+    bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes,
+                   automute=args.automute)
+    try:
+        if stt_backend() == "local" and not args.say:
+            bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")
+            t0 = time.time()
+            load_local()
+            bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2))
+            bar.idle_state()
+        if args.say or args.wav:
+            bar.ov.set_muted(False)
+            for path in args.wav:                       # pieces of speech, one after the other: they are joined
+                bar.process(read_wav(path), time.time())
+                time.sleep(0.25)
+            if args.wav:
+                bar.wait_idle()
+            for text in args.say:                       # typed requests, one after the other
+                bar.handle(text, t_end=time.time(), source="typed")
+                bar.wait_idle()
+            print("RESULT " + json.dumps(bar.results, default=str), flush=True)
+            bar.close(linger=args.keep if bar.results and not args.hear_only else 1.5)
+            return 0 if bar.results and all(r.get("ok", True) for r in bar.results) else 1
+
+        def mic_error(text: str) -> None:
+            bar.log(kind="mic_error", error=text[:200])
+            bar.ov.state("No microphone", text[:60], "error")
+            bar.ov.note("The microphone could not be opened. Check that a recording device is on and that "
+                        "desktop apps may use the microphone.", None, 6000)
+
+        quiet = {"n": 0}
+
+        def mic_level(peak: float, noise: float) -> None:
+            bar.log(kind="mic", peak=peak, noise=noise)
+            quiet["n"] = quiet["n"] + 1 if peak < 3 else 0
+            if quiet["n"] == 6 and not bar.busy.is_set():        # thirty seconds with no sound at all
+                names = input_devices()
+                bar.ov.note("No sound at all from the microphone for 30 s. If you are speaking, check the laptop's "
+                            "mic mute key or which recording device Windows uses"
+                            + (f" ({', '.join(names)})." if names else "."), None, 8000)
+
+        listener = Listener(bar.on_segment, is_muted=lambda: bar.ov.muted, on_hearing=bar.on_hearing,
+                            on_error=mic_error, on_level=mic_level, device=pick_device())
+        listener.start()
+        print("READY " + json.dumps({"muted": bar.ov.muted, "log": str(bar.out)}), flush=True)
+        while not bar.quit.is_set() and not bar.ov.quit.is_set() and bar.ov.alive and listener.is_alive():
+            time.sleep(0.25)
+            if not bar.busy.is_set() and not bar.ov.muted and time.time() - bar.last_activity > bar.idle_s:
+                bar.mute_myself("nothing said", f"Muted: nothing was said for {round(bar.idle_s / 60)} minutes.")
+        listener.stop()
+        bar.wait_idle(2.0)
+        print("RESULT " + json.dumps(bar.results, default=str), flush=True)
+        bar.close()
+        return 0
+    except KeyboardInterrupt:
+        bar.close()
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

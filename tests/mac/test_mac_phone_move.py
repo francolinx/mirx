@@ -169,3 +169,28 @@ def test_drag_requires_a_hardware_drag_on_the_backend():
     with pytest.raises(RuntimeError, match="refused"):
         s.act(parse("scroll down"))
     s.close()
+
+
+class WheelBackend(DragBackend):
+    """A backend with hardware_scroll, as PyObjCBackend has."""
+
+    def __init__(self, front=777):
+        super().__init__(front=front)
+        self.scrolls: list[tuple] = []
+
+    def hardware_scroll(self, pid, x, y, dy, **kw):
+        self.scrolls.append((pid, x, y, dy, kw.get("frame"), kw.get("owned")))
+
+
+def test_scroll_uses_the_scroll_wheel_when_the_backend_has_it():
+    backend = WheelBackend()
+    s, _ = make_session(backend=backend)
+    s.act(parse("scroll down"))
+    s.act(parse("scroll up"))
+    assert backend.drags == []                        # no drag: a drag does not scroll on the phone
+    assert len(backend.scrolls) == 2
+    pid, x, y, dy, frame, owned = backend.scrolls[0]
+    assert pid == 777 and dy < 0 and owned is True and frame == (100.0, 200.0, 200.0, 400.0)
+    assert x == 100.0 + 100.0 and y == 200.0 + 200.0
+    assert backend.scrolls[1][3] > 0                  # scroll up goes the other way
+    s.close()

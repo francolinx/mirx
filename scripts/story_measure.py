@@ -43,6 +43,12 @@ def close_own_paint() -> None:
         time.sleep(0.1)
 
 
+def cost_of(plan_rows: list[dict]) -> float | None:
+    """Sum of list-price costs, or None when any plan row has no price."""
+    costs = [r.get("cost_usd") for r in plan_rows]
+    return round(sum(costs), 6) if costs and all(c is not None for c in costs) else None
+
+
 def place_right_third(hwnd: int) -> None:
     """Fixed size in the right third of the screen so a screen recorder can frame it."""
     sw, sh = ctypes.windll.user32.GetSystemMetrics(0), ctypes.windll.user32.GetSystemMetrics(1)
@@ -103,8 +109,7 @@ def main() -> int:
                 (fig / f"{card['id']}_{run_no}{'_replay' if replay else ''}.png").write_bytes(png)
             plan_rows = [r for r in read_ledger(led_path) if r.get("task_id") == tid and r.get("kind") == "plan"]
             tokens = sum((r.get("prompt_tokens") or 0) + (r.get("completion_tokens") or 0) for r in plan_rows)
-            costs = [r.get("cost_usd") for r in plan_rows]
-            cost = round(sum(costs), 6) if costs and all(c is not None for c in costs) else 0.0
+            cost = cost_of(plan_rows)
             served = (plan_rows[-1].get("served_model") or "") if plan_rows else ""
             strokes = planner.parser.strokes
             finished = bool(result.get("success")) and strokes > 0
@@ -168,7 +173,8 @@ def main() -> int:
     for r in rows:
         lines.append(f"| {r['title']} (`{r['id']}`) | {r['run']}{' replay' if r['replay'] else ''} | "
                      f"{'yes' if r['ok'] else 'no'} | {r['strokes']} | {r['first_s']} | {r['stamp_s']} | "
-                     f"{r['tokens']} | {r['cost']} | {r['served'] or 'none (replay)'} | {r['stamp']} |")
+                     f"{r['tokens']} | {r['cost'] if r['cost'] is not None else 'not measured'} | "
+                     f"{r['served'] or 'none (replay)'} | {r['stamp']} |")
     ok_rows = [r for r in rows if r["ok"]]
     if ok_rows:
         med_first = sorted(r["first_s"] for r in ok_rows if r["first_s"] is not None)

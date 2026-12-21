@@ -150,7 +150,7 @@ def main() -> int:
     if led.path.exists():
         led.path.unlink()
     router = Router(led)
-    results = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": "spark-23a1", "user": os.environ.get("USER", "")}
+    results = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": __import__("socket").gethostname(), "user": os.environ.get("USER", "")}
     results["coach"] = part_coach(router, led)
     results["bridge"] = part_bridge(router, led)
     results["review"] = part_review(router, led)

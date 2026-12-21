@@ -54,7 +54,7 @@ def test_join_fleet_check_prints_pass_against_a_live_dispatcher(tmp_path):
 def test_join_fleet_check_fails_cleanly_without_url():
     env = {k: v for k, v in os.environ.items() if k != "FLEET_URL"}
     env["FLEET_TOKEN"] = TOKEN
-    if "FLEET_URL=" in (ROOT / ".env").read_text(encoding="utf-8"):
+    if (ROOT / ".env").exists() and "FLEET_URL=" in (ROOT / ".env").read_text(encoding="utf-8"):   # a fresh clone has no .env
         import pytest
         pytest.skip("this machine's .env sets FLEET_URL")
     out = subprocess.run([sys.executable, str(ROOT / "scripts" / "join_fleet_check.py")],

@@ -63,16 +63,19 @@ class BlackBox:
         """Queue one line. Kind: command, plan, model, look, gate, act, wait, result, error."""
         try:
             with self._lock:
-                self.seq += 1
+                seq = self.seq + 1
                 now = time.time()
-                row = {"seq": self.seq, "t_ms": int(now * 1000), "ms": int((now - self.t0) * 1000),
+                row = {"seq": seq, "t_ms": int(now * 1000), "ms": int((now - self.t0) * 1000),
                        "run_id": self.run_id, "machine": self.machine, "kind": kind}
                 row.update(fields)
                 row["prev"] = self.prev
                 text = json.dumps(row, default=str)
+                # commit seq/prev/counts only after the line is queued: a full queue drops the
+                # line without breaking the hash chain of the lines that follow
+                self._q.put_nowait(text)
+                self.seq = seq
                 self.prev = _hash(text)
                 self.counts[kind] = self.counts.get(kind, 0) + 1
-            self._q.put_nowait(text)
         except Exception:  # noqa: BLE001 - the box never breaks the hands
             pass
 

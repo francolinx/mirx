@@ -1022,7 +1022,9 @@ class LiveMatch:
         self._reviewed = {}
         self._prev, self._prev_items, self._prev_cd = None, {}, {}
         self._last_clock = None
+        self._last_coach_at = -1e9
         self._last_tip = None
+        self.item_tip = None
         self._team_tables = {}
         self.towers = []
         self.creeps = None
@@ -1169,6 +1171,7 @@ class LiveMatch:
             samples = list(self.samples)
             hero, side = self.hero, self.side
             towers = list(self.towers)
+            match_id, match_dir = self.match_id, self.match_dir
             windows = deaths_mod.compute_deaths(samples, hero, side, towers=towers)
             todo = [w for w in windows if self._reviewed.get(w["window"]["start_s"]) != tuple(w["window"]["deaths"])]
             remaining = []
@@ -1180,7 +1183,6 @@ class LiveMatch:
         for w in todo:
             facts = w["facts"][0] if len(w["facts"]) == 1 else {"deaths": w["facts"]}
             r = self.reviewer(w["window"], facts)
-            self._reviewed[w["window"]["start_s"]] = tuple(w["window"]["deaths"])
             if not r.get("accepted") and self.led is not None:
                 try:  # P6 point 3: the checker's reason goes to the ledger, never to the page
                     self.led.record(task_id="dota-live", kind="gate", command="death review",
@@ -1188,6 +1190,9 @@ class LiveMatch:
                 except Exception:  # noqa: BLE001
                     pass
             with self.lock:
+                if self.match_id != match_id or self.match_dir != match_dir:
+                    return                  # a new match started while the model was answering
+                self._reviewed[w["window"]["start_s"]] = tuple(w["window"]["deaths"])
                 d0 = w["facts"][0]
                 card = {"n": w["n"], "death_t": w["window"]["deaths"][-1], "deaths": w["window"]["deaths"],
                         "window": w["window"], "zone": d0.get("zone"), "facts": w["facts"],

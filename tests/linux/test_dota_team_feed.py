@@ -102,8 +102,7 @@ def test_team_route_checks_token_rows_and_types(tmp_path):
     assert r.status_code == 200
     rows = client.get("/team", headers=hdr).json()["rows"]
     assert rows == [{"player_id": 7, "team": "dire", "hero": "npc_dota_hero_axe", "bot": False,
-                     "visible": True, "last_seen_s": 2.5}] or rows[0].get("hero") == "npc_dota_hero_axe"
-    assert "unknown" not in rows[0]
+                     "visible": True, "last_seen_s": 2.5}]
 
 
 def test_team_table_served_on_the_status_for_the_scoreboard(tmp_path):

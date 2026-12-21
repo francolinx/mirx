@@ -3,7 +3,10 @@ from __future__ import annotations
 import re, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-import imageio_ffmpeg
+try:
+    import imageio_ffmpeg
+except ImportError:  # only the mp4 step needs it; the parsers/helpers stay importable
+    imageio_ffmpeg = None
 ROOT = Path(__file__).resolve().parents[2]
 F = lambda s: ImageFont.load_default(size=s)
 NAMES = {'skeleton_king': 'Wraith King', 'bex_cosmic_horror': 'Bex (Cosmic Horror)', 'bex': 'Bex',
@@ -24,7 +27,11 @@ def wrap(d, text, x, y, font, width, fill):
     return yy
 def parse_timeline(p):
     t = p.read_text().splitlines()
-    m = re.match(r'death (\d+) game (\d+) stat-clock (\d+) s', t[0])
+    # the committed timelines carry a wrapper line first ("death 1 of 10 (file ...)"); the header
+    # with game and stat-clock is on the line after it, so search the first few lines.
+    m = next((mm for mm in (re.match(r'death (\d+) game (\d+) stat-clock (\d+) s', l) for l in t[:3]) if mm), None)
+    if m is None:
+        raise ValueError(f"no timeline header in {p}")
     game, z = m.group(2), int(m.group(3))
     rows = []
     for l in t[1:]:
@@ -43,8 +50,21 @@ def parse_timeline(p):
         if mm: srcs[nm(mm.group(1))] = srcs.get(nm(mm.group(1)), 0) + int(mm.group(2))
     casts = [(float(a), b) for a, b in re.findall(r"\((-?[\d.]+), '([a-z_]+)'\)", next((l for l in t if l.startswith('casts:')), ''))]
     return game, z, clean, srcs, casts
+def shift_rate(rows):
+    """Fastest strength gain per second between consecutive (already cleaned) stat rows."""
+    rate = 0.0
+    for a, b in zip(rows, rows[1:]):
+        dt = b[0] - a[0]
+        if dt > 0 and b[4] > a[4]: rate = max(rate, (b[4] - a[4]) / dt)
+    return rate
+def cards_from_json(data):
+    """Cards list from the planner death_cards.json: either a bare list or {"cards": [...]}."""
+    return data if isinstance(data, list) else (data.get('cards') or [])
 def main():
     tl = sorted((ROOT / 'runs/dota/review/timelines').glob('death_*.txt'))
+    if not tl:
+        print('no timelines in runs/dota/review/timelines; nothing to build')
+        return 1
     cards = ROOT / 'runs/dota/review/cards'; cards.mkdir(parents=True, exist_ok=True)
     for old in cards.glob('card_*.png'): old.unlink()
     files = []; pat = {'lowstr': 0, 'wfcd': 0, 'lowmana': 0, 'multi': 0}; wf_match = 0; sample = []
@@ -54,10 +74,7 @@ def main():
         wf = [c for c in casts if c[1] == 'waveform']
         wf_last = min((abs(c[0]) for c in wf), default=None)
         # S-57: actual shift rate from the rows (fastest strength gain between consecutive clean rows)
-        rate = 0.0
-        for a, b in zip(rows, rows[1:]):
-            dt = b[0] - a[0]
-            if dt > 0 and b[4] > a[4]: rate = max(rate, (b[4] - a[4]) / dt)
+        rate = shift_rate(rows)
         im = Image.new("RGB", (1280, 720), (18, 20, 28)); d = ImageDraw.Draw(im)
         d.rectangle((0, 0, 1280, 110), fill=(40, 60, 110))
         d.text((50, 25), f"Death {idx} of {len(tl)}   {z//60}:{z%60:02d}   game {game}", font=F(42), fill=(255, 255, 255))
@@ -125,7 +142,7 @@ def render_planner_cards():
     if not src.exists():
         print('no planner death_cards.json yet'); return 0
     data = json.loads(src.read_text())
-    cards = data.get('cards') or data if isinstance(data, list) else data.get('cards', [])
+    cards = cards_from_json(data)
     outdir = ROOT / 'runs/dota/review/cards_planner'; outdir.mkdir(parents=True, exist_ok=True)
     for old in outdir.glob('*.png'): old.unlink()
     F = lambda s: ImageFont.load_default(size=s)

@@ -130,7 +130,7 @@ def test_answers_from_memory_are_validator_checked(tmp_path):
     # a model answer with an invented item is rejected by the same validator
     strings, numbers = validator.allowed_from(inv["facts"])
     ok, bad = validator.validate_text("At minute 3 you had Blink Dagger and Refresher Orb.", strings, numbers)
-    assert not ok and "Refresher" in bad or "Refresher" in " ".join(bad)
+    assert not ok and any("Refresher" in b for b in bad)
     assert memory.answer_question("what is the weather", events)["ok"] is False
 
 
