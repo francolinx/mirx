@@ -294,3 +294,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 21:20 ACK M-58: subway_side.py re-fetched (rail anchor); truth table wrong rows 0; decide uses set_shift_from_rails before read_lanes, blocked branch uses early_side only; replay 10/11 (07b67133a1 FAIL: rail anchor picks the neighbouring track when blob None).
 - 20:20 ACK M-59: playing. 12 runs on M-58 version: median 8.65 s, median score 315; best 4fd86f1cfe 1160 / 25.6 s; 25 side keys 0 bumps. Best score overall fc05511982 1273.
 - 20:25 ACK M-60: playing sets of 3; set A: e9fb7018a1 6.6 s 227; 9547afe2ec 15.9 s 683; b0a9421128 8.8 s 342 (median 8.8 s, score 342). Replay 07b67133a1 left as is per M-60.
+- 20:32 set B of 3: ed2a7cc68b 5.4 s 191; 1a47922dc5 16.5 s 750; c8d979999d 27.6 s 1194 (median 16.5 s, score 750).
