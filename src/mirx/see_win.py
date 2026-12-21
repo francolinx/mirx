@@ -535,8 +535,9 @@ def page_position(scroll: dict | None) -> str:
     if not (0 < view < 99.5) or not (0 <= at <= 100):
         return ""
     screens = 100.0 / view
-    now = 1 + at / 100.0 * (screens - 1)
-    return (f"This page is about {max(2, round(screens))} screens long; the screen shows screen {max(1, round(now))}"
+    total = max(2, round(screens))
+    now = 1 if at < 1 else total if at > 99 else max(1, round(1 + at / 100.0 * (screens - 1)))
+    return (f"This page is about {total} screens long; the screen shows screen {now}"
             + (" (the top)." if at < 1 else " (the bottom)." if at > 99 else "."))
 
 

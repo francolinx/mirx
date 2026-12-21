@@ -86,7 +86,7 @@ def test_three_remarks_in_a_row_close_the_microphone_and_the_strip_says_so(bar):
     rows = _log(bar)
     assert [r["in_a_row"] for r in rows if r["kind"] == "not_a_request"] == [1, 2, 3]
     assert any(r["kind"] == "mute" and r.get("by") == "auto" for r in rows)
-    assert bar.ov.states[-1] == "Muted"
+    assert _wait(lambda: bar.ov.states[-1] == "Muted")             # the strip says so a moment after the work has ended
 
 
 def test_unmuting_starts_the_count_again(bar):
