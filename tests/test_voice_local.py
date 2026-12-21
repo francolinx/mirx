@@ -215,6 +215,7 @@ def test_the_linux_reader_hands_over_30_ms_blocks_from_a_recorder_program(monkey
     assert mic.proc.poll() is not None                          # the recorder is ended with the reader
 
 
+@pytest.mark.skipif(_sys.platform == "win32", reason="the reader for Linux; the stand-in recorder is a Python program, which starts too slowly here")
 def test_a_recorder_that_cannot_open_the_device_is_passed_over_for_the_next_one(monkeypatch):
     from mirx import voice_local as V
     monkeypatch.setattr(V, "recorder_commands", lambda source=None: [
