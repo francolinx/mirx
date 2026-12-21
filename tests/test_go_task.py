@@ -221,6 +221,15 @@ def test_a_question_to_the_person_and_its_answer():
     res = G.run("add towels", Shop(), script({"do": "ask", "question": "Which size?"}), **KW)
     assert res["state"] == "no answer" and res["say"] == "Which size?"
 
+    def slow_answer(question):                               # the person takes ten minutes to sign in
+        CLOCK.t += 600.0
+        return "continue"
+    shop = Shop(); shop.at = "product"
+    model = script({"do": "ask", "question": "Sign in yourself, then say continue."}, {"do": "click", "id": 1},
+                   {"do": "done", "say": "Added."})
+    res = G.run("add towels", shop, model, ask=slow_answer, max_seconds=240, **KW)
+    assert res["state"] == "done" and res["waited"] >= 600 and res["seconds"] >= 600    # their time is not the task's
+
 
 def test_the_order_total_is_read_from_the_page_when_it_is_there():
     assert G.order_summary(Shop.PAGES["checkout"](Shop())) == "Order total $21.38"

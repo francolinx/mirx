@@ -454,12 +454,12 @@ class VoiceBar:
 
     def _ask_words(self, question: str) -> str:
         """A question only the person can answer, or a thing only they may do (signing in). Their next words
-        are the answer; three minutes with none is no answer."""
+        are the answer; five minutes with none is no answer."""
         pending = {"kind": "words", "event": threading.Event(), "words": None, "button": None}
         self.pending = pending
         self.ov.state("Waiting for you", question[:78], "paused")
-        self.ov.note(question[:215], None, 180000)
-        self._wait_answer(pending, 180.0)
+        self.ov.note(question[:215], None, 300000)
+        self._wait_answer(pending, 300.0)
         self.pending = None
         words = str(pending["words"] or "")
         self.log(kind="asked", what="question", answered=bool(words))
