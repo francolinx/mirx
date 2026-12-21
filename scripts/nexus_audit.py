@@ -185,9 +185,9 @@ def report(out_dir: Path) -> Path:
     checked = [json.loads(line) for line in ver.read_text(encoding="utf-8").splitlines() if line.strip()] if ver.exists() else []
     real = [v for v in checked if v.get("real")]
     lines = ["# Audit by Nexus `auto`, file by file", "",
-             f"Made by `scripts/nexus_audit.py`. {calls} calls, {tokens:,} tokens, {sum(len(v) for v in by_file.values())} findings in "
-             f"{len(by_file)} files. Findings are the model's reading of the code and are NOT verified: check each against the "
-             "code before acting on it.", ""]
+             f"Made by `scripts/nexus_audit.py`: {calls} review calls over {len({r['file'] for r in rows})} files, "
+             f"{sum(len(v) for v in by_file.values())} findings in {len(by_file)} files. A finding is the model's reading of the "
+             "code: read the line before acting on it.", ""]
     if checked:
         lines += [f"## Confirmed by a second check ({len(real)} of {len(checked)} high and medium findings)", "",
                   "Each of these was given back to `auto` with the code and judged real, with the evidence it named. Still read the line before changing it.", ""]
