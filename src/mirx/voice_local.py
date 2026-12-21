@@ -1,9 +1,11 @@
-"""Voice on this machine's own microphone (Windows): capture, end-of-speech detection, speech to text.
+"""Voice on the laptop's own microphone (Windows): capture, end-of-speech detection, speech to text.
 
 The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments are found by
 loudness against a running noise floor; each finished segment is transcribed ON THIS MACHINE by
 Whisper (faster-whisper, `pip install faster-whisper`; model base.en unless MIRX_STT_MODEL says
-otherwise), so audio never leaves this machine. Fireworks' hosted Whisper is refused for a Nexus-plan
+otherwise), so audio never leaves the laptop. The model is looked for on this machine first (see
+`model_on_disk`), so a Hugging Face cache that points at a drive which is not plugged in cannot stop Mirx
+from hearing. Fireworks' hosted Whisper is refused for a Nexus-plan
 key (403), which is why the local helper is the default. Transcription only: what to DO with the
 words is decided by the small grammar below (stop, mute, quit, draw: no model) or by the planner
 through Nexus `auto`, never here. While muted, the microphone is closed: nothing is read or kept.
@@ -21,6 +23,7 @@ import time
 import wave
 from array import array
 from collections import deque
+from pathlib import Path
 
 RATE = 16000
 BLOCK = 480                       # samples per block: 30 ms
@@ -34,24 +37,50 @@ _NOISE_TEXT = {"", "you", "thank you", "thanks", "thanks for watching", "thank y
                "okay", "ok", "so", "the", "uh", "um", "hmm", "mm", "oh", "i", "yeah"}
 
 _STOP = {"stop", "stop it", "stop stop", "stop drawing", "stop that", "cancel", "cancel that", "abort",
-         "hold on", "wait stop", "stop now", "that's enough", "thats enough", "enough"}
+         "hold on", "wait stop", "stop now", "that's enough", "thats enough", "enough",
+         "wait", "wait wait", "hang on", "pause", "halt", "never mind", "nevermind"}
+_STOP_TAIL = {"it", "now", "that", "please", "drawing", "everything", "there", "stop"}
+_STOP_NOT = {"don't", "dont", "do", "not", "never", "won't", "wont", "can't", "cant", "cannot", "didn't", "didnt",
+             "doesn't", "doesnt", "non", "to", "the", "a", "bus", "full"}
 _MUTE = {"mute", "mute yourself", "mute the mic", "mute the microphone", "mute mic", "stop listening",
          "go on mute", "go mute"}
 _QUIT = {"quit", "quit mirx", "exit", "exit mirx", "close mirx", "goodbye mirx", "shut down mirx"}
+_REAL = re.compile(r"^(?:(?:turn|switch)\s+(on|off)\s+(?:the\s+)?real(?:[ -]?desktop)?(?:\s+mode)?"
+                   r"|(?:turn|switch)\s+(?:the\s+)?real(?:[ -]?desktop)?(?:\s+mode)?\s+(on|off)"
+                   r"|real(?:[ -]?desktop)?\s+mode\s+(on|off)|(enable|disable|leave|stop)\s+real(?:[ -]?desktop)?(?:\s+mode)?)$")
 _DRAW = re.compile(r"^(?:(?:i want you to|i'd like you to|i would like you to|go ahead and|now)\s+)?"
                    r"(?:draw|paint|sketch)(?:\s+(?:me|us))?\s+(.{2,200})$")
-_FILLER = re.compile(r"^(?:please|can you|could you|would you|hey mirx|hey|ok|okay|mirx|so|and)[,\s]+|[\s.!?,]+$")
+# The name as speech models spell it: Mirx, Mercs, Merks, Mirks, Merx, Murks, Mertz, Merts, Mert (Parakeet writes
+# "Mercs" nearly every time). Only as the first word of what was said, where it is an address and not content.
+_NAME = r"m[eiu]r(?:e?t[sz]?|[ck]s?|x|ks|cs|z)"
+_FILLER = re.compile(r"^(?:please|can you|could you|would you|hey " + _NAME + r"|hey|ok|okay|" + _NAME
+                     + r"|so|and)[,\s]+|[\s.!?,]+$")
+
+
+def stop_phrase(norm: str) -> bool:
+    """A short stop said to Mirx by name, however the recogniser spelt the name: "mertz stop", "merks, stop it",
+    "stop, mirx", "ok stop now". At most two words before "stop" and none of them a "don't"; after it only
+    "it", "now", "that" and the like, or one word that starts like the name. "stop the timer" is a task."""
+    words = re.findall(r"[a-z']+", str(norm or "").lower())
+    if not words or len(words) > 4 or "stop" not in words:
+        return False
+    i = words.index("stop")
+    lead, tail = words[:i], words[i + 1:]
+    if len(lead) > 2 or any(w in _STOP_NOT for w in lead):
+        return False
+    return all(w in _STOP_TAIL or w[:1] == "m" for w in tail)
 
 
 def command_of(text: str) -> tuple[str, str]:
-    """(kind, argument) for a transcript: stop, mute, quit, draw <what>, or task <the words as said>."""
+    """(kind, argument) for a transcript: stop, mute, quit, draw <what>, window <minimize | maximize |
+    restore | desktop>, real <on | off>, or task <the words as said>."""
     norm = re.sub(r"\s+", " ", str(text or "").strip().lower())
     prev = None
     while prev != norm:
         prev, norm = norm, _FILLER.sub("", norm).strip()
     if not norm:
         return "none", ""
-    if norm in _STOP:
+    if norm in _STOP or stop_phrase(norm):
         return "stop", ""
     if norm in _MUTE:
         return "mute", ""
@@ -60,6 +89,16 @@ def command_of(text: str) -> tuple[str, str]:
     m = _DRAW.match(norm)
     if m:
         return "draw", m.group(1).strip()
+    m = _REAL.match(norm)
+    if m:                                            # "turn on real mode": the typed box follows; it is never the answer
+        word = next(g for g in m.groups() if g)
+        return "real", "on" if word in ("on", "enable") else "off"
+    if os.environ.get("MIRX_WINDOW_COMMANDS", "1") != "0":
+        from .window_cmd import request as window_request
+        op = window_request(text) or window_request(norm)   # "minimize the screen", "bring it back", "show the desktop";
+                                                     # norm has the name taken off, however it was spelt ("Mercs, ...")
+        if op:
+            return "window", op
     return "task", str(text).strip()
 
 
@@ -119,32 +158,149 @@ def rms(block: bytes) -> float:
     return math.sqrt(sum(x * x for x in a) / len(a)) if a else 0.0
 
 
-_local: dict = {"model": None, "name": None}
+_local: dict = {"model": None, "name": None, "path": None}
 _local_lock = threading.Lock()
 _client = None
 
 
 def stt_backend() -> str:
-    """local (default): Whisper on this machine through faster-whisper; audio never leaves it.
-    fireworks: Fireworks' hosted Whisper, for keys whose plan includes the audio endpoints (a
-    Nexus-plan key is refused there with 403)."""
+    """MIRX_STT. local (default): speech is turned into text on this machine and the audio never leaves it;
+    Parakeet v3 when it is installed here, else Whisper (see `local_engine`). parakeet / whisper: that one
+    and no other. fireworks: Fireworks' hosted Whisper, for keys whose plan includes the audio endpoints
+    (a Nexus-plan key is refused there with 403)."""
     return os.environ.get("MIRX_STT", "local").strip().lower()
 
 
+_parakeet_off: dict = {"why": None}          # set when Parakeet was there but would not run: Whisper takes over
+
+
+def local_engine() -> str:
+    """Which model turns speech into text on this machine: "parakeet" or "whisper".
+
+    Parakeet v3 (src/mirx/stt_parakeet.py) hears ordinary fast speech far better than Whisper base, so it is
+    used whenever its files and the sherpa-onnx package are on this machine. Whisper stays as the ears of a
+    machine that has neither, and takes over when Parakeet fails to load."""
+    want = stt_backend()
+    if want == "whisper":
+        return "whisper"
+    if want == "parakeet":
+        return "parakeet"
+    if _parakeet_off["why"]:
+        return "whisper"
+    from . import stt_parakeet
+    return "parakeet" if stt_parakeet.ready() else "whisper"
+
+
+_NEEDED = ("model.bin", "config.json", "tokenizer.json")     # a speech model folder that can be loaded as it is
+
+
+def own_models_dir() -> Path:
+    """Mirx's own folder for models (MIRX_MODELS, else ~/.cache/mirx/models): used when no other cache can be."""
+    return Path(os.environ.get("MIRX_MODELS") or (Path.home() / ".cache" / "mirx" / "models"))
+
+
+def hub_caches() -> list[Path]:
+    """The folders a speech model may be in on this machine, in the order they are tried: the Hugging Face
+    cache the environment names (HF_HUB_CACHE, HUGGINGFACE_HUB_CACHE, HF_HOME, XDG_CACHE_HOME), the default
+    one in the home folder, then Mirx's own. A cache named in the environment may sit on a drive that is not
+    there (an external disk, unplugged): it is tried and passed over like any other folder that is missing."""
+    env = os.environ
+    named = [env.get("HF_HUB_CACHE"), env.get("HUGGINGFACE_HUB_CACHE"),
+             str(Path(env["HF_HOME"]) / "hub") if env.get("HF_HOME") else None,
+             str(Path(env["XDG_CACHE_HOME"]) / "huggingface" / "hub") if env.get("XDG_CACHE_HOME") else None,
+             str(Path.home() / ".cache" / "huggingface" / "hub"), str(own_models_dir())]
+    out: list[Path] = []
+    for value in named:
+        if value and Path(value) not in out:
+            out.append(Path(value))
+    return out
+
+
+def _repo_of(name: str) -> str:
+    if "/" in name:
+        return name
+    try:
+        from faster_whisper.utils import _MODELS
+        if name in _MODELS:
+            return str(_MODELS[name])
+    except Exception:  # noqa: BLE001 - no table: the usual name
+        pass
+    return f"Systran/faster-whisper-{name}"
+
+
+def _whole(folder: Path) -> bool:
+    try:
+        return folder.is_dir() and all((folder / f).is_file() for f in _NEEDED)
+    except OSError:
+        return False
+
+
+def model_on_disk(name: str) -> str | None:
+    """The folder of this speech model when it is already on this machine, else None. `name` may be a
+    folder itself. The first cache that holds a whole copy wins; nothing is downloaded or written."""
+    if _whole(Path(name).expanduser()):
+        return str(Path(name).expanduser())
+    folder = "models--" + _repo_of(name).replace("/", "--")
+    for cache in hub_caches():
+        try:
+            snaps = cache / folder / "snapshots"
+            found = [(s.stat().st_mtime, str(s)) for s in snaps.iterdir() if _whole(s)] if snaps.is_dir() else []
+        except OSError:
+            continue
+        if found:
+            return max(found)[1]
+    return None
+
+
+def download_root() -> str | None:
+    """Where a speech model that is not on this machine yet is downloaded to: the first cache of
+    `hub_caches` that can be written. None when none can (the library's own default is then tried)."""
+    for cache in hub_caches():
+        try:
+            cache.mkdir(parents=True, exist_ok=True)
+            if os.access(cache, os.W_OK):
+                return str(cache)
+        except OSError:
+            continue
+    return None
+
+
 def load_local(name: str | None = None):
-    """The local Whisper model, loaded once (the first use downloads it to the Hugging Face cache)."""
+    """The local Whisper model, loaded once. A copy that is already on this machine is used as it is (no
+    network, and no matter where the Hugging Face cache is said to be); only when there is none is it
+    downloaded, into a cache folder that exists and can be written."""
+    if name is None and local_engine() == "parakeet":
+        from . import stt_parakeet
+        try:
+            rec = stt_parakeet.load()
+            with _local_lock:
+                _local["model"], _local["name"], _local["path"] = rec, stt_parakeet.NAME, stt_parakeet.loaded_from()
+            return rec
+        except Exception as exc:  # noqa: BLE001 - asked for by name: say so; found by itself: Whisper takes over
+            if stt_backend() == "parakeet":
+                raise RuntimeError(f"Parakeet v3 could not be loaded ({type(exc).__name__}: {str(exc)[:160]})") from exc
+            _parakeet_off["why"] = f"{type(exc).__name__}: {str(exc)[:160]}"
     name = name or os.environ.get("MIRX_STT_MODEL", "base.en")
     with _local_lock:
         if _local["model"] is None or _local["name"] != name:
-            try:
-                from faster_whisper import WhisperModel
-            except ImportError as exc:
-                raise RuntimeError("local speech to text needs the faster-whisper package: "
-                                   "pip install faster-whisper (or pip install -e '.[voice]'), or set "
-                                   "MIRX_STT=fireworks with a key that includes the audio endpoints") from exc
-            _local["model"] = WhisperModel(name, device="cpu", compute_type="int8",
-                                           cpu_threads=max(2, min(8, os.cpu_count() or 4)))
-            _local["name"] = name
+            from faster_whisper import WhisperModel
+            opts = {"device": "cpu", "compute_type": "int8", "cpu_threads": max(2, min(8, os.cpu_count() or 4))}
+            here, model = model_on_disk(name), None
+            if here:
+                try:
+                    model = WhisperModel(here, **opts)
+                except Exception:  # noqa: BLE001 - a broken copy: fetch a fresh one below
+                    model = None
+            if model is None:
+                root = download_root()
+                try:
+                    model = WhisperModel(name, download_root=root, **opts)
+                except Exception as exc:  # noqa: BLE001 - say what was tried, in words a person can act on
+                    tried = ", ".join(str(c) for c in hub_caches())
+                    raise RuntimeError(f"the speech model {name!r} is not on this machine and could not be "
+                                       f"downloaded ({type(exc).__name__}: {str(exc)[:120]}); looked in: {tried}") from exc
+                here = model_on_disk(name) or root
+            _local["model"], _local["name"], _local["path"] = model, name, here
     return _local["model"]
 
 
@@ -158,15 +314,10 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
         global _client
         key = os.environ.get("FIREWORKS_API_KEY")
         if not key:
-            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it); "
-                               "`python scripts/first_run.py --check` checks the key.")
+            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
         model = os.environ.get("MIRX_STT_MODEL", STT_MODEL)
         if _client is None:
-            try:
-                from openai import OpenAI
-            except ImportError as exc:
-                raise RuntimeError("hosted speech to text needs the openai package: "
-                                   "pip install -e '.[llm]'") from exc
+            from openai import OpenAI
             _client = OpenAI(base_url=os.environ.get("MIRX_STT_BASE_URL", STT_BASE).rstrip("/") + "/v1", api_key=key,
                              timeout=20.0, max_retries=1)
         t0 = time.perf_counter()
@@ -175,6 +326,17 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
         text = (getattr(res, "text", None) or (res if isinstance(res, str) else "") or "").strip()
         return {"text": text, "ms": int((time.perf_counter() - t0) * 1000), "model": f"{model} (Fireworks)",
                 "seconds": seconds}
+    if local_engine() == "parakeet":
+        from . import stt_parakeet
+        t0 = time.perf_counter()
+        try:
+            text = hear_fix(stt_parakeet.transcribe(pcm, rate))
+            return {"text": text, "ms": int((time.perf_counter() - t0) * 1000),
+                    "model": f"{stt_parakeet.NAME} (local)", "seconds": seconds}
+        except Exception as exc:  # noqa: BLE001 - asked for by name: fail; found by itself: Whisper from here on
+            if stt_backend() == "parakeet":
+                raise
+            _parakeet_off["why"] = f"{type(exc).__name__}: {str(exc)[:160]}"
     import numpy as np
     model = load_local()
     audio = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype=np.int16).astype(np.float32) / 32768.0
@@ -210,13 +372,31 @@ def input_devices() -> list[str]:
     return names
 
 
+MIC_FLOOR = 80.0     # the quietest sound that can count as speech (16-bit RMS) when the room itself is silent
+
+
+def mic_floor() -> float:
+    """MIRX_MIC_FLOOR overrides it: lower for a very quiet voice, higher for a room full of small noises."""
+    try:
+        return max(10.0, float(os.environ.get("MIRX_MIC_FLOOR", "") or MIC_FLOOR))
+    except ValueError:
+        return MIC_FLOOR
+
+
 class Segmenter:
     """Loudness-based end-of-speech detection over 30 ms blocks. Pure logic: feed(block) returns a
-    finished segment (bytes) or None. The noise floor follows the room while nobody is speaking."""
+    finished segment (bytes) or None. The noise floor follows the room while nobody is speaking.
 
-    def __init__(self, floor: float = 300.0, start_ms: int = 90, end_ms: int = 600, pre_ms: int = 300,
+    Sound counts as speech when it is louder than three times the room's own noise, and louder than
+    `floor`. The floor was 300 at first, which suits a voice close to the microphone; a voice from an
+    arm's length away, or kept low at night, reaches a laptop's microphone at 150 to 450 and was thrown
+    away as background (seen live: a whole request left no trace but its loudness). It is 80 now. The
+    room's noise is followed down at once and up only slowly, so quiet speech is never mistaken for a
+    louder room and does not raise the bar against itself."""
+
+    def __init__(self, floor: float | None = None, start_ms: int = 90, end_ms: int = 600, pre_ms: int = 300,
                  min_ms: int = 300, max_s: float = 20.0):
-        self.floor = float(floor)
+        self.floor = mic_floor() if floor is None else float(floor)
         self.start_n = max(1, round(start_ms / 1000 / BLOCK_S))
         self.end_n = max(1, round(end_ms / 1000 / BLOCK_S))
         self.min_n = max(1, round(min_ms / 1000 / BLOCK_S))
@@ -228,6 +408,7 @@ class Segmenter:
         self._hot = self._quiet = self._voiced = 0
         self._buf: list[bytes] = []
         self.end_override: int | None = None      # blocks of quiet that end THIS segment (EarlyStt sets it)
+        self.starts = self.short = 0              # stretches of sound that began; those dropped as too short
 
     def reset(self) -> None:
         self.speaking = False
@@ -258,10 +439,12 @@ class Segmenter:
                 self._hot += 1
             else:
                 self._hot = 0
-                self.noise = 0.95 * self.noise + 0.05 * level
+                # down at once (a quieter room), up slowly (about 8 s): a few quiet words are not the room
+                self.noise += (0.05 if level < self.noise else 0.004) * (level - self.noise)
             if self._hot >= self.start_n:
                 self.speaking, self._buf = True, list(self.ring)
                 self._quiet, self._voiced = 0, self._hot
+                self.starts += 1
             return None
         self._buf.append(block)
         # a steady noise is not speech: the floor creeps up under a long "utterance" until it ends
@@ -277,6 +460,7 @@ class Segmenter:
             self.reset()
             if voiced >= self.min_n:
                 return b"".join(buf[:max(1, len(buf) - max(0, quiet - 4))])
+            self.short += 1
         return None
 
 
@@ -285,7 +469,7 @@ class Mic:
 
     def __init__(self, blocks: int = 12, device: int | None = None):
         if sys.platform != "win32":
-            raise RuntimeError("the microphone reader is Windows only (winmm)")
+            raise RuntimeError("the laptop microphone reader is Windows only")
         self.device = 0xFFFFFFFF if device is None else int(device)      # none: the Windows default
         import ctypes
         from ctypes import wintypes
@@ -370,6 +554,71 @@ class Mic:
         self.k32.CloseHandle(self.event)
 
 
+class MicPort:
+    """The default recording device on macOS and Linux, through PortAudio (the `sounddevice` package): 16 kHz
+    mono 16-bit in 30 ms blocks, the same as the Windows reader gives. Nothing is kept and nothing leaves the
+    computer here: the blocks go to the segmenter and the local speech model. (Written for the Mac and the
+    Spark; not yet run there.)"""
+
+    def __init__(self, blocks: int = 12, device: int | None = None):
+        try:
+            import sounddevice as sd
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError("the microphone reader needs the sounddevice package here: pip install sounddevice "
+                               f"({type(exc).__name__})") from exc
+        import queue as _queue
+        self.sd, self.device, self.max = sd, device, max(4, int(blocks))
+        self.q: "_queue.Queue[bytes]" = _queue.Queue(maxsize=400)
+        self._empty = _queue.Empty
+        self._full = _queue.Full
+        self.stream = None
+        self.open = False
+
+    def start(self) -> "MicPort":
+        def got(indata, _frames, _time, _status) -> None:
+            try:
+                self.q.put_nowait(bytes(indata))
+            except self._full:
+                pass                                          # nobody is reading: the oldest sound is not kept
+        try:
+            self.stream = self.sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK,
+                                                 device=self.device, callback=got)
+            self.stream.start()
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"the microphone could not be opened ({type(exc).__name__}: {exc}); check that a "
+                               f"recording device is on and that this program may use the microphone") from exc
+        self.open = True
+        return self
+
+    def read(self, timeout: float = 0.2) -> list[bytes]:
+        out: list[bytes] = []
+        try:
+            out.append(self.q.get(timeout=timeout))
+        except self._empty:
+            return out
+        while len(out) < self.max:
+            try:
+                out.append(self.q.get_nowait())
+            except self._empty:
+                break
+        return out
+
+    def close(self) -> None:
+        if not self.open:
+            return
+        self.open = False
+        try:
+            self.stream.stop()
+            self.stream.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def open_mic(device: int | None = None):
+    """The microphone reader for this system (not started yet)."""
+    return Mic(device=device) if sys.platform == "win32" else MicPort(device=device)
+
+
 def pick_device() -> int | None:
     """The recording device to use: MIRX_MIC may hold its number (as listed by --mic-check) or part of
     its name; unset means the Windows default recording device."""
@@ -440,7 +689,7 @@ def end_ms_for(text: str, voiced_ms: float, base_ms: int = 600) -> int:
     words = re.findall(r"[a-z0-9']+", raw.lower())
     if not words:
         return base_ms
-    if command_of(raw)[0] in ("stop", "mute", "quit"):
+    if command_of(raw)[0] in ("stop", "mute", "quit", "window"):
         return FAST_END_MS
     if raw.endswith((",", ";", ":", "...", "-")) or words[-1] in _DANGLING:
         return HOLD_END_MS
@@ -550,7 +799,7 @@ class Listener(threading.Thread):
                     continue
                 if mic is None:
                     try:
-                        mic = Mic(device=self.device).start()
+                        mic = open_mic(self.device).start()
                         self.mic_open, self.error = True, None
                         peak, since = 0.0, time.time()
                     except Exception as exc:  # noqa: BLE001 - no microphone: say so, try again later

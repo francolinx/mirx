@@ -189,6 +189,29 @@ class WindowsAgent:
                 return w["hwnd"]
         return None
 
+    def adopt_front(self, hwnd: int, name: str, pid: int = 0) -> str:
+        """Real desktop in voice mode: take the window that is in front as the one to work in, whatever
+        program it belongs to. Only the caller knows that the person at this computer turned real desktop
+        on (the typed word, real_gate.py); nothing here checks it, so nothing else may call this. The
+        window is "adopted": read and acted on like one of the agent's own, and never closed by it."""
+        key = " ".join(str(name or "window").split()).lower() or "window"
+        self.allowed_apps.add(key)
+        self.owned[int(hwnd)] = key
+        self.adopted.add(int(hwnd))
+        if pid:
+            self.allowed_pids.add(int(pid))
+        self._active = int(hwnd)
+        return key
+
+    def release_adopted(self) -> None:
+        """Give back every window taken with adopt_front (real desktop was turned off, or the task is over)."""
+        for hwnd in list(self.adopted):
+            self.owned.pop(hwnd, None)
+        self.adopted.clear()
+        self._refs.clear()
+        self._active = None
+        self.allowed_apps = {a for a in self.allowed_apps if a in ALLOWED_APPS or (self.real and a in REAL_APPS)}
+
     def open_target(self, app: str, path: str | None = None) -> tuple[str, str | None]:
         """Resolve `open "<App>" [path]`: the app must be allow-listed and a path must be an absolute
         path inside runs/ (the same guard as file dialogs)."""
@@ -717,12 +740,24 @@ class WindowsAgent:
                 break
             except Exception:
                 time.sleep(0.3)
-        for c in controls:
+        foreign = hwnd in self.adopted           # a window of the person's own (real desktop): it can be huge
+        for seen, c in enumerate(controls):
+            if foreign and seen >= 2500:
+                break                            # a web page has thousands of parts: the first ones are enough
             try:
                 ct = c.element_info.control_type
                 role = ROLE.get(ct)
                 if not role:
                     continue
+                if ct == "Edit":
+                    try:                         # a password field is never offered: nothing can be typed into it
+                        if c.element_info.element.CurrentIsPassword:
+                            continue
+                    except Exception:  # noqa: BLE001 - not known: a plain field
+                        pass
+                if foreign and _window_chrome(c, ct):
+                    continue                     # the title bar is not part of a task (seen live: the planner
+                                                 # opened the system menu, and the next click only closed it)
                 if is_dialog:
                     # Dialogs: only the real fields and decision buttons matter (the file picker
                     # also exposes dozens of list properties and toolbar buttons).
@@ -782,6 +817,8 @@ class WindowsAgent:
         if v in ("path", "fill", "size"):
             raise RuntimeError(f"refused: {v!r} works only while drawing in a Paint window")
         if v == "open":
+            if self.adopted and self._active in self.adopted:
+                raise RuntimeError("refused: this task works in the window in front only; it opens no app")
             self.launch(cmd.target or "")
             return
         if v == "wait":
@@ -957,6 +994,28 @@ class WindowsAgent:
         self.owned.clear()
         self.adopted.clear()
         self._refs.clear()
+
+
+_CHROME_NAMES = re.compile(r"^(?:minimi[sz]e|maximi[sz]e|restore|close)(?:\s.*)?$", re.I)
+
+
+def _window_chrome(c, ct: str) -> bool:
+    """The window's own frame: its system menu and the minimize / maximize / close buttons of the title bar."""
+    try:
+        name = (c.window_text() or "").strip()
+        if ct == "MenuItem" and name.lower() == "system":
+            return True
+        if ct == "Button" and _CHROME_NAMES.match(name):
+            aid = ""
+            try:
+                aid = c.automation_id() or ""
+            except Exception:  # noqa: BLE001
+                pass
+            return aid in ("Minimize", "Maximize", "Close", "Restore") or name.lower().split()[0] in ("minimize", "maximize", "restore") \
+                or bool(re.match(r"(?i)^close\s+\S", name)) and aid in ("", "Close")
+    except Exception:  # noqa: BLE001 - cannot tell: keep it
+        return False
+    return False
 
 
 def chord_allowed(keys: str) -> bool:

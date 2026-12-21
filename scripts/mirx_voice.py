@@ -1,7 +1,7 @@
 """Mirx on the laptop by voice: the on-screen strip (state, mute / unmute, stop) and the laptop's own microphone.
 
     .venv\\Scripts\\python.exe scripts\\mirx_voice.py        starts MUTED: click the microphone or press Ctrl+Alt+M
-    ... --listen                       start with the microphone on
+    ... --listen                       start with the microphone on (the app's Voice control button does)
     ... --automute 0                   never mute by itself (default 3: see below)
     ... --say "draw a monkey"          run one typed command through the same path, then exit
     ... --wav a.wav [--wav b.wav]      transcribe recordings (said one after the other) and run what they say
@@ -11,8 +11,36 @@
 
 What you can say: "draw <anything>" (sketch mode in Paint); with a picture on the canvas, what to add
 or change ("put a dolphin in the water", "make the boat red"); "stop"; "mute" (unmute is the button or
-the hotkey, since a muted microphone cannot hear "unmute"); "quit" (or right-click the strip); or a
-task for the sandbox apps (Notepad, Calculator, Paint).
+the hotkey, since a muted microphone cannot hear "unmute"); "quit" (or right-click the strip); a
+task for the sandbox apps (Notepad, Calculator, Paint); or a window command for whatever window is in
+front: "minimize the screen", "maximize this window", "bring it back", "show the desktop". A window
+command changes the window's state and nothing else: Mirx does not click, type, read or close anything
+in a window it did not open (src/mirx/window_cmd.py; MIRX_WINDOW_COMMANDS=0 turns it off).
+
+Real desktop (off until you type a word): say "turn on real mode"; a box comes up; type `real` and press
+Enter, and it is on until Mirx closes or you say "turn off real mode". Then: "open Chrome", "open File
+Explorer", "type hello there", "press enter", "new tab", "scroll down", "switch to Notepad", "close this
+window", or several in one sentence ("open my browser and search for fireworks ai"). One plain command
+is matched with no model call; anything longer is decided by Nexus `auto`, which picks the steps the
+words ask for; src/mirx/desktop_cmd.py and the policy gate decide what may run: no
+passwords, keys or card numbers, nothing typed into a password field, a terminal or the Start menu,
+no Delete key, no Enter in a mail or chat program, no forbidden app.
+
+Anything that needs the screen to be read is a goal (src/mirx/go_task.py): "click Downloads", "go on Amazon,
+find a pack of AA batteries and add it to the cart", "order it". Mirx looks at the window in front (its
+buttons, links and text by name, read in one pass: src/mirx/see_win.py), Nexus `auto` picks ONE step, the
+rules check it, real input carries it out, and it looks again, until the goal is reached. What you say
+while it works ("no, the bigger pack") goes into the same goal. It never types a password or a card
+number: when a site wants you signed in it asks you to do that and waits for "continue". Before a step
+that pays, sends or deletes it stops and asks, each time: click the button under the pill or say the words
+(for a payment, "place the order"; a bare "yes" does not spend money). Anything else is a no.
+MIRX_REAL_DESKTOP=0 removes all of it.
+
+While Mirx works the microphone stays open, and your voice interrupts the way your hand on the mouse
+does. "Stop" (also "Mirx, stop", "wait", "hold on", "cancel") ends the running picture or task at once.
+A new request said while it works takes over: the running task is stopped and the new one starts, as
+soon as it is clear that the words are a request (a plain "draw ...", or the model says so). Words that
+are not a request (talking about what it is doing, say) stop nothing.
 
 How the words become an action: "stop", "mute", "quit" and a plain "draw ..." are matched by a small
 grammar with no model call. Anything else, and anything said while a picture is on the canvas, is
@@ -35,7 +63,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import queue
+import re
 import sys
 import threading
 import time
@@ -48,11 +78,13 @@ from mirx.env import load_dotenv  # noqa: E402
 from mirx.ledger import Ledger  # noqa: E402
 from mirx.overlay import Overlay  # noqa: E402
 from mirx.router import Router  # noqa: E402
-from mirx.voice_intent import interpret  # noqa: E402
+from mirx import real_gate  # noqa: E402
+from mirx.voice_intent import interpret, interpret_real  # noqa: E402
 from mirx.voice_local import (Listener, StrayCounter, command_of, device_levels, input_devices,  # noqa: E402
                               is_noise, load_local, pick_device, stt_backend, too_long, transcribe)
 
 GRACE_S = 0.9          # quiet time after the last piece of speech before the words are acted on
+SYSTEM = sys.platform  # win32, darwin or linux: which parts exist here (tests set it)
 
 
 class VoiceBar:
@@ -83,6 +115,18 @@ class VoiceBar:
         self.hearing = False
         self.transcribing = 0
         self.waiting: tuple | None = None          # one request said while busy: runs when the task ends
+        self.took_over = False                     # the running task was stopped to make way for `waiting`
+        self.drawing: str | None = None            # what is being drawn right now
+        self.go_live = False                       # a goal is being worked on, step by step
+        self.go_notes: list[str] = []              # what the person added while it works
+        self.pending: dict | None = None           # a question to the person that waits for its answer
+        self.sight = None                          # the eyes and hands for goals (src/mirx/see_win.py)
+        self.decided: dict[str, dict] = {}         # what the model already said about words that took over
+        # Real-desktop steps (open any app, type, keys): possible on Windows, and OFF until the person at this
+        # computer types the word in the box (real_gate). MIRX_REAL_DESKTOP=0 takes the possibility away.
+        self.real_ready = os.environ.get("MIRX_REAL_DESKTOP", "1") != "0"
+        self.real = False
+        self.ask_real = real_gate.ask_typed
         self.ov = Overlay(on_event=self.on_event)
         if self.ov.alive:
             self.ov.ready.wait(4.0)
@@ -99,10 +143,20 @@ class VoiceBar:
         if self.ov.muted:
             hint = "Ctrl+Alt+M to unmute" if self.ov.hotkeys.get("mute", True) else "click the mic to unmute"
             self.ov.state("Muted", hint, "muted", detail_ms=3000)      # the hint goes away; the word stays
+        elif self.real:
+            self.ov.state("Listening", "real desktop is on", "listening", detail_ms=0)
+        elif self.real_ready:
+            self.ov.state("Listening", 'say "open the calculator", or "turn on real mode"', "listening", detail_ms=7000)
         else:
-            self.ov.state("Listening", 'say "draw a monkey" or "stop"', "listening", detail_ms=5000)
+            self.ov.state("Listening", 'say "open the calculator" or "stop"', "listening", detail_ms=5000)
 
     def on_event(self, ev: dict) -> None:
+        if ev.get("event") == "chip":              # a button under the pill: the answer to an open question
+            p = self.pending
+            if p is not None and ev.get("id") in ("yes", "no"):
+                p["button"] = ev.get("id")
+                p["event"].set()
+            return
         if ev.get("event") == "mute":
             self.last_activity = time.time()
             self.stray.reset()
@@ -139,6 +193,9 @@ class VoiceBar:
 
     def on_hearing(self, speaking: bool) -> None:
         self.hearing = speaking
+        ring = getattr(self.ov, "mic", None)       # the ring on the microphone button: listening, and hearing you
+        if ring is not None:
+            ring(not self.ov.muted, speaking)
         if speaking and not self.busy.is_set():
             self.ov.state("Hearing you", " ".join(self.pieces)[-60:], "listening")
 
@@ -230,6 +287,8 @@ class VoiceBar:
             self.waiting = None
             if self.busy.is_set():
                 self.ov.stop.set()
+                if self.takeover is not None:
+                    self.takeover.brake()          # a task (not a picture) ends through the same door as a touch
                 self.ov.state("Stopping", text, "paused")
             else:
                 self.ov.note("Nothing is running.", None, 1500)
@@ -242,21 +301,109 @@ class VoiceBar:
         if kind == "quit":
             self.quit.set()
             return
+        if kind == "real" and arg == "off":
+            self.real = False
+            if self.agent is not None:
+                self.agent.release_adopted()       # the windows it was working in are the person's again
+            self.log(kind="real", on=False, by="voice")
+            self.ov.note("Real desktop is off: I work only in windows I open myself.", None, 3500)
+            self.idle_state()
+            return
         if self.busy.is_set():
-            self.waiting = (text, t_end, stt_ms, source, seconds)   # the newest request waits for the task to end
+            p = self.pending
+            if p is not None:                      # a question is open: these words are its answer
+                p["words"] = text
+                p["event"].set()
+                return
+            if self.go_live:                       # said while a goal is worked on: it goes into that goal
+                with self.lock:
+                    self.go_notes.append(text)
+                self.ov.note(f"Added: {text}"[:200], None, 3000)
+                return
+            self.waiting = (text, t_end, stt_ms, source, seconds)   # the newest words are next
             self.ov.note(f"Next: {text}", None, 3000)
+            threading.Thread(target=self.take_over, args=(text,), name="mirx-take-over", daemon=True).start()
             return
         self.busy.set()
         self.ov.note(f"Heard: {text}", None, 2500)
         threading.Thread(target=self.work, args=(text, t_end, stt_ms, source, seconds), daemon=True).start()
 
+    def take_over(self, text: str) -> bool:
+        """Words said while Mirx works take over, the way a hand on the mouse does - but only once it is
+        clear that they are a request: a plain "draw ..." (no model call), or the model says so. Then the
+        running task is stopped and these words run next. Anything else (talking about what it is doing,
+        words nobody could classify) stops nothing and is looked at when the task ends, as before."""
+        kind, _arg = command_of(text)
+        want = None
+        if kind not in ("draw", "window", "real"):
+            try:
+                got = self._interpret(text, self.picture["what"] if self.picture else self.drawing,
+                                      f"voice-{self.count}-next")
+            except Exception:  # noqa: BLE001 - no answer: nothing is interrupted
+                got = {"action": "unknown"}
+            if got.get("action") not in ("draw", "change", "task", "desktop", "go"):
+                self.log(kind="take_over", text=text, took=False, why=str(got.get("action")))
+                return False
+            want = dict(got, by="auto")
+        with self.lock:
+            if not (self.busy.is_set() and self.waiting and self.waiting[0] == text):
+                return False                       # the task ended meanwhile, or newer words replaced these
+            if want is not None:
+                self.decided[text] = want
+            self.took_over = True
+        self.log(kind="take_over", text=text, took=True, by="auto" if want else "grammar")
+        self.ov.stop.set()
+        if self.takeover is not None:
+            self.takeover.brake()
+        self.ov.state("Stopping", f"Next: {text}"[:70], "paused")
+        return True
+
+    def _interpret(self, text: str, picture: str | None, tid: str) -> dict:
+        """One Nexus `auto` call. With real desktop off it is the same decision as ever (a picture, a change
+        to it, a task for Notepad / Calculator / Paint, or nothing); once the person has turned real desktop
+        on, real-desktop steps are among the answers."""
+        if not (self.real_ready and self.real):
+            return interpret(self.router, text, picture, task_id=tid)
+        front = ""
+        try:
+            from mirx import window_cmd
+            api = window_cmd.WinApi()
+            w = window_cmd.pick_front(api.windows(), api.foreground())
+            front = (api.label(w) or "an app window") if w else "the desktop"      # the program's name only
+        except Exception:  # noqa: BLE001 - not known: the decision does not depend on it
+            front = ""
+        return interpret_real(self.router, text, picture, front or None, task_id=tid)
+
+    def _real_on(self) -> bool:
+        """Real-desktop mode for this session: on already, or the person types the word now."""
+        if self.real:
+            return True
+        self.ov.state("Waiting for you", "type the word in the box", "paused")
+        self.ov.note("That works on your real desktop. Type the word in the box to allow it for this session.",
+                     None, 9000)
+        ok = bool(self.ask_real())
+        self.log(kind="real", on=ok, by="typed word" if ok else "no word typed")
+        self.real = ok
+        return ok
+
     def decide(self, text: str, tid: str) -> dict:
         """What the words ask for. A plain "draw ..." with an empty canvas needs no model; everything else
         is one short `auto` call, with the grammar as the fallback when the model gives no answer."""
         kind, arg = command_of(text)
+        if text in self.decided:                   # these words took over a running task: already decided
+            return self.decided.pop(text)
+        if kind == "window" and SYSTEM == "win32":   # minimize, maximize, restore, show the desktop: no model
+            return {"action": "window", "what": arg, "by": "grammar"}
+        if kind == "real":                         # "turn on real mode": the typed box, no model
+            return {"action": "real", "what": arg, "by": "grammar"}
         if kind == "draw" and self.picture is None:
             return {"action": "draw", "what": arg, "by": "grammar"}
-        got = interpret(self.router, text, self.picture["what"] if self.picture else None, task_id=tid)
+        if self.real_ready and self.real and SYSTEM == "win32":   # one plain command ("new tab"): no model call
+            from mirx import desktop_cmd
+            plan = desktop_cmd.quick_plan(text)
+            if plan:
+                return {"action": "desktop", "steps": plan, "by": "grammar"}
+        got = self._interpret(text, self.picture["what"] if self.picture else None, tid)
         if got["action"] != "unknown":
             got["by"] = "auto"
             return got
@@ -265,6 +412,143 @@ class VoiceBar:
         if len(text.split()) >= 3:
             return {"action": "task", "text": text, "by": "grammar (no answer from auto)"}
         return {"action": "none", "by": "grammar (no answer from auto)"}
+
+    def _sight(self):
+        if self.sight is None:
+            from mirx import see
+            self.sight = see.sight()
+        return self.sight
+
+    def _wait_answer(self, pending: dict, seconds: float) -> None:
+        end = time.time() + seconds
+        while time.time() < end and not pending["event"].is_set() and not self.ov.stop.is_set() and not self.quit.is_set():
+            pending["event"].wait(0.2)
+
+    def _ask_yes(self, question: str, kind: str) -> bool:
+        """The person's yes for ONE step that pays, sends or deletes: a click on the button under the pill, or
+        the words (go_task.is_yes: for a payment "yes" alone is not enough). Anything else, a stop, or a
+        minute with no answer is a no. No setting, file or program answers this for the person."""
+        from mirx import go_task
+        label, words = {"pay": ("Yes, place the order", '"place the order"'), "send": ("Yes, send it", '"yes, send it"'),
+                        "delete": ("Yes, delete it", '"yes, delete it"')}.get(kind, ("Yes, do it", '"yes, do it"'))
+        pending = {"kind": kind, "event": threading.Event(), "words": None, "button": None}
+        self.pending = pending
+        self.ov.state("Waiting for you", question[:78], "paused")
+        self.ov.chips([{"id": "yes", "text": label}, {"id": "no", "text": "No"}])
+        self.ov.note(f"{question} Click the button or say {words}. Anything else is no.", None, 60000)
+        self._wait_answer(pending, 60.0)
+        self.pending = None
+        self.ov.chips([])
+        if pending["button"] is not None:
+            yes, by = pending["button"] == "yes", "button"
+        elif pending["words"]:
+            yes, by = go_task.is_yes(pending["words"], kind), "voice"
+        else:
+            yes, by = False, "nobody"
+        self.log(kind="asked", what=kind, yes=bool(yes), by=by)
+        if self.takeover is not None:
+            time.sleep(0.3)                             # the click on the button is not a takeover
+            self.takeover.clear()
+        self.ov.state("Working" if yes else "Stopping", "", "working" if yes else "paused")
+        return bool(yes)
+
+    def _ask_words(self, question: str) -> str:
+        """A question only the person can answer, or a thing only they may do (signing in). Their next words
+        are the answer; three minutes with none is no answer."""
+        pending = {"kind": "words", "event": threading.Event(), "words": None, "button": None}
+        self.pending = pending
+        self.ov.state("Waiting for you", question[:78], "paused")
+        self.ov.note(question[:215], None, 180000)
+        self._wait_answer(pending, 180.0)
+        self.pending = None
+        words = str(pending["words"] or "")
+        self.log(kind="asked", what="question", answered=bool(words))
+        if self.takeover is not None:
+            time.sleep(0.3)                             # what the person typed meanwhile is not a takeover
+            self.takeover.clear()
+        if words:
+            self.ov.state("Working", "", "working")
+        return words
+
+    def _go(self, goal: str, tid: str, t_end: float | None) -> dict:
+        """A goal that needs the screen: looked at and worked on one step at a time (src/mirx/go_task.py) in
+        whatever window is in front. Returns the fields of the result row."""
+        from mirx import go_task
+        from mirx.agents.guards import TakeoverWatch
+        from mirx.policy import Policy
+        if self.takeover is None:
+            self.takeover = TakeoverWatch().start()
+        sight = self._sight()
+        time.sleep(0.25)                                # the key that closed the box is not a takeover
+        self.takeover.clear()
+        self.ov.stop.clear()
+        with self.lock:
+            self.go_notes = []
+        first: dict = {}
+
+        def on_step(step: dict) -> None:
+            if step.get("do") not in ("done", "cannot", "ask"):
+                first.setdefault("t", time.time())
+            self.ov.state("Working", str(step.get("step") or "")[:70], "working")
+
+        def notes() -> list[str]:
+            with self.lock:
+                out, self.go_notes = self.go_notes, []
+            return out
+
+        self.go_live = True
+        self.ov.state("Looking", "at the screen", "thinking")
+        t0 = time.perf_counter()
+        try:
+            res = go_task.run(goal, sight, go_task.model_caller(self.router, task_id=tid),
+                              confirm=self._ask_yes, ask=self._ask_words, notes=notes,
+                              stop=lambda: self.ov.stop.is_set() or self.takeover.touched() or self.quit.is_set(),
+                              on_step=on_step, policy=Policy.load())
+            if res["say"].startswith("Paused: you took"):   # the Mac's own hands-off watch saw it (the body's)
+                res["state"] = "paused_by_user"
+        finally:
+            self.go_live = False
+            self.pending = None
+            self.ov.chips([])
+        ms = int((time.perf_counter() - t0) * 1000)
+        state, say = res["state"], res["say"]
+        if state == "stopped" and not self.ov.stop.is_set() and self.takeover.touched():
+            state, say = "paused_by_user", "Paused: you took the mouse or keyboard."
+        if state == "paused_by_user":
+            try:
+                sight.begin()                           # the body's own watch starts clean for the next request
+            except Exception:  # noqa: BLE001
+                pass
+        ok = state == "done"
+        kinds: dict[str, int] = {}
+        for r in res["steps"]:
+            kinds[r["do"]] = kinds.get(r["do"], 0) + 1
+        did = ", ".join(f"{k} x{n}" if n > 1 else k for k, n in kinds.items())      # kinds of steps: no page text
+        try:                                            # the whole result stays in this session's own folder
+            (self.out / f"go-{self.count}.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+        except OSError:
+            pass
+        self.led.record(kind="action", command=f"go: {did or 'nothing'}", latency_ms=ms,
+                        note=("done" if ok else state) + "; real desktop, step by step")
+        self.log(kind="go", task=tid, state=state, steps=len(res["steps"]), seconds=res["seconds"],
+                 added=len(res.get("added") or []))
+        self.ov.note(say[:220], None, 9000 if ok else 7000)
+        return {"ok": ok, "state": "done" if ok else state, "steps": len(res["steps"]), "did": did, "go_ms": ms,
+                "first_action_s": round(first["t"] - t_end, 2) if first.get("t") and t_end else None}
+
+    @staticmethod
+    def here(want: dict, text: str, system: str | None = None) -> dict:
+        """What this system can do with the decision. Blind desktop steps, window commands and the three sandbox
+        apps are the Windows parts; on a Mac or on Linux the same words are a goal for the eyes and hands
+        (src/mirx/see_mac.py, see_linux.py), and a picture in Paint is something this system cannot do."""
+        if (system or SYSTEM) == "win32":
+            return want
+        if want.get("action") in ("desktop", "task", "window"):
+            return {"action": "go", "text": text, "by": want.get("by")}
+        if want.get("action") in ("draw", "change"):
+            return {"action": "cannot", "why": "Drawing a picture works on the Windows laptop only, for now.",
+                    "by": want.get("by")}
+        return want
 
     def _agent(self):
         from mirx.agents.guards import TakeoverWatch
@@ -282,18 +566,86 @@ class VoiceBar:
         row = {"task": tid, "text": text, "stt_ms": stt_ms}
         try:
             self.ov.stop.clear()
+            self.took_over = False
             self.ov.state("Thinking", text, "thinking")
-            want = self.decide(text, tid)
-            row.update(command=want["action"], decided_by=want.get("by"), argument=want.get("what") or want.get("text"))
-            self.log(kind="decided", task=tid, **{k: v for k, v in want.items()})
+            want = self.here(self.decide(text, tid), text)
+            plan = ""
+            if want["action"] == "desktop":
+                from mirx import desktop_cmd
+                plan = desktop_cmd.describe(want["steps"])
+            row.update(command=want["action"], decided_by=want.get("by"),
+                       argument=want.get("what") or want.get("text") or plan or want.get("why"))
+            self.log(kind="decided", task=tid, **{k: v for k, v in want.items() if k != "steps"},
+                     **({"plan": plan} if plan else {}))
             if self.hear_only:
-                self.ov.note(f"Heard: {text}  ->  {want['action']} {want.get('what') or want.get('text') or ''}".strip(),
-                             None, 4000)
+                self.ov.note(f"Heard: {text}  ->  {want['action']} "
+                             f"{want.get('what') or want.get('text') or plan or want.get('why') or ''}".strip(), None, 4000)
                 row["ok"] = True
+            elif want["action"] == "cannot":
+                self.stray.reset()
+                self.ov.note(("I can't do that yet: " + (want.get("why") or "it needs reading the screen."))[:200],
+                             None, 6000)
+                row.update(ok=False, state="cannot", error=want.get("why"))
+            elif want["action"] == "real":
+                self.stray.reset()
+                ok = self._real_on()
+                self.ov.note("Real desktop is on for this session. Say \"turn off real mode\" to end it." if ok
+                             else "Real desktop stays off.", None, 5000)
+                row.update(ok=ok, state="real on" if ok else "real off")
+            elif want["action"] == "desktop":
+                self.stray.reset()
+                from mirx.agents.guards import TakeoverWatch
+                from mirx.policy import Policy
+                if not self._real_on():
+                    self.ov.note("Real desktop stays off, so I did not do that.", None, 5000)
+                    row.update(ok=False, state="refused: real desktop is off")
+                else:
+                    if self.takeover is None:
+                        self.takeover = TakeoverWatch().start()
+                    time.sleep(0.25)                            # the key that closed the box is not a takeover
+                    self.takeover.clear()
+                    self.ov.stop.clear()
+                    t0 = time.perf_counter()
+                    first: dict = {}
+
+                    def on_step(step: dict) -> None:
+                        first.setdefault("t", time.time())
+                        self.ov.state("Working", desktop_cmd.describe([step])[:70], "working")
+
+                    res = desktop_cmd.run_steps(want["steps"], Policy.load(), on_step=on_step,
+                                                stop=lambda: self.ov.stop.is_set() or self.takeover.touched())
+                    ms = int((time.perf_counter() - t0) * 1000)
+                    did = desktop_cmd.describe(res.get("done") or [])
+                    self.led.record(kind="action", command=f"desktop: {did or 'nothing'}", latency_ms=ms,
+                                    note=("done" if res.get("ok") else f"stopped: {res.get('why')}") + "; real desktop")
+                    row.update(ok=bool(res.get("ok")), steps=len(res.get("done") or []), did=did, desktop_ms=ms,
+                               error=None if res.get("ok") else res.get("why"),
+                               first_action_s=round(first["t"] - t_end, 2) if first.get("t") and t_end else None)
+                    self.ov.note(str(res.get("said") or "")[:200], None, 5000)
+            elif want["action"] == "go":
+                self.stray.reset()
+                if not self._real_on():
+                    self.ov.note("Real desktop stays off, so I did not do that.", None, 5000)
+                    row.update(ok=False, state="refused: real desktop is off")
+                else:
+                    row.update(self._go(want["text"], tid, t_end))
             elif want["action"] == "none":
                 if not (source == "voice" and self.not_request(seconds, "not a request")):
                     self.ov.note(f"Heard: {text[-80:]}  (not a request)", None, 2500)
                 row["ok"] = True
+            elif want["action"] == "window":
+                self.stray.reset()
+                from mirx import window_cmd
+                t0 = time.perf_counter()
+                res = window_cmd.run(want["what"])
+                ms = int((time.perf_counter() - t0) * 1000)
+                self.led.record(kind="action", command=f"window {want['what']}", latency_ms=ms,
+                                note=f"{'done' if res.get('ok') else 'not done'}: {res.get('app') or 'a window'}; "
+                                     f"window state only, nothing inside it")
+                row.update(ok=bool(res.get("ok")), app=res.get("app") or None, window_ms=ms,
+                           error=None if res.get("ok") else res.get("why"),
+                           first_action_s=round(time.time() - t_end, 2) if t_end else None)
+                self.ov.note(str(res.get("said") or "")[:200], None, 4000)
             elif want["action"] in ("draw", "change"):
                 self.stray.reset()
                 from mirx.sketch_run import draw_in_paint
@@ -301,12 +653,15 @@ class VoiceBar:
                 self.takeover.clear()
                 change = want["what"] if (want["action"] == "change" and self.picture) else None
                 what = f"{self.picture['what']}; {change}" if change else want["what"]
+                self.drawing = what
                 res = draw_in_paint(self.router, agent, what, self.out / f"draw-{self.count}", overlay=self.ov,
                                     task_id=tid, takeover=self.takeover, t_request=t_end or time.time(),
                                     base_lines=self.picture["lines"] if change else None, change=change,
                                     close_first=self.paint_hwnd)
                 self.paint_hwnd = res.get("hwnd")
-                if res.get("ok") and res.get("plan_lines"):
+                self.drawing = None
+                if res.get("plan_lines") and (res.get("ok") or self.took_over):
+                    # finished, or stopped for the next words: those may be a change to this very picture
                     self.picture = {"what": what, "lines": res["plan_lines"]}
                 elif res.get("hwnd"):
                     self.picture = None                         # a new, unfinished canvas is on screen
@@ -337,6 +692,11 @@ class VoiceBar:
                            first_action_s=round(first - t_end, 2) if first and t_end else None)
                 said = {"done": "Done.", "paused_by_user": "Paused: you took the mouse or keyboard.",
                         "blocked": f"Could not do that: {out.get('blocked') or 'blocked'}"}.get(out.get("state"), "Done.")
+                if out.get("state") == "paused_by_user" and self.ov.stop.is_set():
+                    said = "Stopped."                           # by the word or the button, not by a touch
+                if out.get("state") == "blocked" and self.real_ready and not self.real:
+                    said = (said[:120] + ' Outside Notepad, Calculator and Paint I need real mode: say "turn on '
+                            'real mode".')
                 self.ov.note(said[:200], None, 5000)
         except Exception as exc:  # noqa: BLE001 - one line on the strip, then back to listening
             row.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:300])
@@ -344,6 +704,7 @@ class VoiceBar:
         finally:
             self.log(kind="result", **row)
             self.results.append(row)
+            self.report()
             self.busy.clear()
             self.last_activity = time.time()
             self.idle_state()
@@ -357,7 +718,30 @@ class VoiceBar:
         while (self.busy.is_set() or self.pieces or self.waiting) and time.time() < end:
             time.sleep(0.2)
 
+    def report(self, final: bool = False) -> dict | None:
+        """The session's report (src/mirx/session_report.py): what was asked, what was done, where it got stuck
+        and why. Rewritten after every request, so a pill that is closed hard still leaves one; when Mirx
+        closes it is finished and, only if MIRX_REPORT_SEND says so, sent to the owner's collector."""
+        try:
+            from mirx import session_report
+            if final:
+                res = session_report.finish(self.out)
+                self.log(kind="report", sent=res["sent"], why=res["why"], **res["report"]["counts"])
+                return res
+            return {"report": session_report.write(self.out)}
+        except Exception as exc:  # noqa: BLE001 - the report must never be the thing that breaks a session
+            self.log(kind="report_error", error=f"{type(exc).__name__}: {exc}"[:200])
+            return None
+
     def close(self, linger: float = 0.0) -> None:
+        if not self.quit.is_set() and self.count:
+            res = self.report(final=True)
+            if res:
+                from mirx import session_report
+                line = session_report.one_line(res["report"])
+                if line:
+                    self.ov.note(line + (" Sent to you." if res.get("sent") else ""), None, 3500)
+                    linger = max(linger, 2.5)
         if linger > 0:
             time.sleep(linger)
         self.quit.set()
@@ -385,6 +769,8 @@ def main() -> int:
     ap.add_argument("--say", action="append", default=[], help="a typed command; repeat for several in a row")
     ap.add_argument("--wav", action="append", default=[], help="a 16 kHz mono 16-bit recording; repeat for pieces")
     ap.add_argument("--hear-only", action="store_true", help="show what would be done, do nothing")
+    ap.add_argument("--as-real", action="store_true",
+                    help="with --hear-only: decide as if real desktop were on (still nothing is done)")
     ap.add_argument("--mic-check", action="store_true")
     ap.add_argument("--keep", type=float, default=6.0, help="seconds the result stays on screen (--say / --wav)")
     ap.add_argument("--idle-minutes", type=float, default=10.0,
@@ -400,14 +786,37 @@ def main() -> int:
         print("MIC " + json.dumps({"devices": rows, "using": "Windows default" if chosen is None else chosen}), flush=True)
         return 0 if rows else 1
 
+    if sys.platform == "win32":                    # the main thread keeps COM alive for the threads that read
+        try:                                       # the screen (src/mirx/see_win.py)
+            from mirx import see_win
+            see_win.com_here()
+        except Exception:  # noqa: BLE001 - without it the first look switches COM on itself
+            pass
     bar = VoiceBar(listen=args.listen, hear_only=args.hear_only, idle_minutes=args.idle_minutes,
                    automute=args.automute)
+    if args.as_real and args.hear_only:            # a look at the decisions only: hear-only never acts
+        bar.real = True
     try:
-        if stt_backend() == "local" and not args.say:
+        from mirx import session_report, voice_local
+        ears = (f"{voice_local.local_engine()} (local)" if stt_backend() in ("local", "parakeet", "whisper")
+                else f"{stt_backend()} (hosted)")
+        bar.log(kind="session", mirx=session_report.version(), os=f"{platform.system()} {platform.release()}",
+                ears=ears, hear_only=bool(args.hear_only), typed=bool(args.say), listen=bool(args.listen))
+        threading.Thread(target=session_report.send_pending, args=(ROOT / "runs" / "voice",), daemon=True).start()
+        if stt_backend() in ("local", "parakeet", "whisper") and not args.say:
             bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")
             t0 = time.time()
-            load_local()
-            bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2))
+            try:
+                load_local()
+            except Exception as exc:  # noqa: BLE001 - without it Mirx cannot hear: say so and end
+                why = f"{type(exc).__name__}: {exc}"[:300]
+                bar.log(kind="stt_model_error", error=why)
+                bar.ov.state("I can't hear you", "the speech model did not load", "error")
+                print("ERROR I can't hear you: the speech model did not load. " + why, flush=True)
+                bar.close(linger=5.0)
+                return 2
+            bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2), ears=voice_local._local.get("name"),
+                    whisper_took_over=voice_local._parakeet_off.get("why"))
             bar.idle_state()
         if args.say or args.wav:
             bar.ov.set_muted(False)
@@ -432,7 +841,9 @@ def main() -> int:
         quiet = {"n": 0}
 
         def mic_level(peak: float, noise: float) -> None:
-            bar.log(kind="mic", peak=peak, noise=noise)
+            # peak and noise are loudness only; starts / short say whether sound was taken for speech at all
+            bar.log(kind="mic", peak=peak, noise=noise, floor=listener.seg.floor, starts=listener.seg.starts,
+                    short=listener.seg.short)
             quiet["n"] = quiet["n"] + 1 if peak < 3 else 0
             if quiet["n"] == 6 and not bar.busy.is_set():        # thirty seconds with no sound at all
                 names = input_devices()
