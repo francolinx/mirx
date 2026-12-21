@@ -185,6 +185,14 @@ def test_it_waits_for_a_page_that_is_still_arriving_before_it_asks_the_model():
     assert "Search Shop" in model.seen[0] and "still loading" not in model.seen[0]
 
 
+def test_a_page_the_browser_is_not_showing_ends_the_task_with_that_reason():
+    class Covered(Shop):
+        def look(self):
+            return {**page("Shop", "shop.example"), "loading": True, "hidden": True, "lines": []}
+    res = G.run("x", Covered(), script(), **KW)
+    assert res["state"] == "cannot" and "covered or the screen is off" in res["say"] and res["steps"] == []
+
+
 def test_a_question_to_the_person_and_its_answer():
     shop = Shop(); shop.at = "product"
     model = script({"do": "ask", "question": "One pack or two?"}, {"do": "click", "id": 1}, {"do": "done", "say": "Added one pack."})

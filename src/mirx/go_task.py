@@ -285,6 +285,13 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     for n in range(1, max_steps + 1):
         if stop():
             return end("stopped", "Stopped.")
+        if look.get("hidden"):                               # nothing to read and nothing a step could change
+            t_wait = clock() + 3.0
+            while look.get("hidden") and clock() < t_wait and not stop():
+                sleep(0.4)
+                look = body.look()
+            if look.get("hidden"):
+                return end("cannot", "The browser is not showing its page: its window is covered or the screen is off.")
         if clock() - t0 > max_seconds:
             return end("time", "I ran out of time on that. " + (f"Done so far: {'; '.join(did[-3:])}." if did else ""))
         for extra in notes() or []:

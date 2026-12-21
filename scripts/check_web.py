@@ -73,8 +73,11 @@ def main() -> int:
     profile = ROOT / "runs" / "web_check" / f"profile-{args.browser}"
     profile.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen([exe, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
-                             "--disable-extensions", "--disable-sync", "--disable-features=PrivacySandboxSettings4",
+                             "--disable-extensions", "--disable-sync",
                              "--new-window", "--hide-crash-restore-bubble", "--start-maximized",
+                             # A check also runs with the lid closed or the screen off. Chrome then counts its
+                             # window as covered and stops listing the page; these two keep the page shown.
+                             "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows",
                              *os.environ.get("MIRX_CHECK_FLAGS", "").split(), args.url])
     out: dict = {"browser": args.browser, "url": args.url, "goal": args.goal}
     try:
@@ -104,7 +107,7 @@ def main() -> int:
             while time.time() - t0 < args.probe:
                 if not woke and time.time() - t0 > 1.2:         # two looks without asking, then the ask
                     woke = True
-                    print("wake:", sight._wake(int(mine["hwnd"])), getattr(sight, "wake_log", None), flush=True)
+                    print("wake:", sight._wake(int(mine["hwnd"])), flush=True)
                 look = sight.look(tries=1)
                 docs, inner = [], []
                 try:
