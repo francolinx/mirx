@@ -59,7 +59,17 @@ def is_track(r, g, b):
         return True                                   # sleeper (dusty pink, darker in shade)
     if 8.0 <= hd <= 34.0 and 0.38 <= s <= 0.80 and 0.38 <= v <= 0.72:
         return True                                   # M-61: the brown floor of the wooden-plank section
+    if _icy(r, g, b):
+        return True                                   # M-63: the bright teal floor (ice) of 1d312a7697
     return False
+
+
+def _icy(r, g, b):
+    """The bright teal floor: hue 194..202, sat 0.75..0.90, value 0.66..0.76 on 1d312a7697. A teal
+    train body has the same hue and saturation but value 0.27..0.47 (b8d2b230ad, e03d6324e1), so the
+    value floor of 0.58 is what keeps trains out."""
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return 190.0 <= h * 360.0 <= 206.0 and 0.60 <= s <= 0.95 and 0.58 <= v <= 0.82
 
 
 def _row_fraction(px, b, y):
@@ -194,7 +204,7 @@ def own_block(im, lane, from_y, W=425.0, tol=6, persist=60):
         for x in range(x0, x1, 2):
             p = px[x, y]
             n += 1
-            if SR.is_ground(*p) or _coinish(*p):
+            if SR.is_ground(*p) or _coinish(*p) or _icy(*p):
                 g += 1
         return bool(n) and g / n < 0.30
 
