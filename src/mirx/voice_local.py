@@ -1,9 +1,9 @@
-"""Voice on the laptop's own microphone (Windows): capture, end-of-speech detection, speech to text.
+"""Voice on this machine's own microphone (Windows): capture, end-of-speech detection, speech to text.
 
 The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments are found by
 loudness against a running noise floor; each finished segment is transcribed ON THIS MACHINE by
 Whisper (faster-whisper, `pip install faster-whisper`; model base.en unless MIRX_STT_MODEL says
-otherwise), so audio never leaves the laptop. The model is looked for on this machine first (see
+otherwise), so audio never leaves this machine. The model is looked for on this machine first (see
 `model_on_disk`), so a Hugging Face cache that points at a drive which is not plugged in cannot stop Mirx
 from hearing. Fireworks' hosted Whisper is refused for a Nexus-plan
 key (403), which is why the local helper is the default. Transcription only: what to DO with the
@@ -283,6 +283,12 @@ def load_local(name: str | None = None):
     name = name or os.environ.get("MIRX_STT_MODEL", "base.en")
     with _local_lock:
         if _local["model"] is None or _local["name"] != name:
+            try:
+                from faster_whisper import WhisperModel
+            except ImportError as exc:
+                raise RuntimeError("local speech to text needs the faster-whisper package: "
+                                   "pip install faster-whisper (or pip install -e '.[voice]'), or set "
+                                   "MIRX_STT=fireworks with a key that includes the audio endpoints") from exc
             from faster_whisper import WhisperModel
             opts = {"device": "cpu", "compute_type": "int8", "cpu_threads": max(2, min(8, os.cpu_count() or 4))}
             here, model = model_on_disk(name), None
@@ -314,10 +320,15 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
         global _client
         key = os.environ.get("FIREWORKS_API_KEY")
         if not key:
-            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
+            raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it); "
+                               "`python scripts/first_run.py --check` checks the key.")
         model = os.environ.get("MIRX_STT_MODEL", STT_MODEL)
         if _client is None:
-            from openai import OpenAI
+            try:
+                from openai import OpenAI
+            except ImportError as exc:
+                raise RuntimeError("hosted speech to text needs the openai package: "
+                                   "pip install -e '.[llm]'") from exc
             _client = OpenAI(base_url=os.environ.get("MIRX_STT_BASE_URL", STT_BASE).rstrip("/") + "/v1", api_key=key,
                              timeout=20.0, max_retries=1)
         t0 = time.perf_counter()
@@ -469,7 +480,7 @@ class Mic:
 
     def __init__(self, blocks: int = 12, device: int | None = None):
         if sys.platform != "win32":
-            raise RuntimeError("the laptop microphone reader is Windows only")
+            raise RuntimeError("the microphone reader is Windows only (winmm)")
         self.device = 0xFFFFFFFF if device is None else int(device)      # none: the Windows default
         import ctypes
         from ctypes import wintypes
