@@ -478,7 +478,7 @@ def describe(look: dict) -> str:
     """The text the model reads for one look."""
     out = [f'Program in front: {look.get("app") or "unknown"}', f'Window title: {clean(look.get("title"), 120)}']
     if look.get("browser"):
-        out.append(f'Address: {look.get("address") or "(not readable)"}')
+        out.append(f'Address: {clean(look.get("address"), 180) or "(not readable)"}')
     if look.get("private"):
         out.append("Fields here that only the person may fill in (not offered to you): "
                    + "; ".join(sorted(set(look["private"]))[:6]))
