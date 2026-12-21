@@ -148,6 +148,9 @@ class VoiceBar:
 
     def on_hearing(self, speaking: bool) -> None:
         self.hearing = speaking
+        ring = getattr(self.ov, "mic", None)       # the ring on the microphone button: listening, and hearing you
+        if ring is not None:
+            ring(not self.ov.muted, speaking)
         if speaking and not self.busy.is_set():
             self.ov.state("Hearing you", " ".join(self.pieces)[-60:], "listening")
 
