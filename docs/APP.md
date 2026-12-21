@@ -47,3 +47,6 @@ the glass. The vector master is `assets/mirx.svg`; `assets/mirx.png` (512 px) an
 256 px) are made from it with `rsvg-convert`. The sizes under 32 px come from a plainer cut with a bolder face,
 `assets/logo/reflection/final/mirx_small.svg`. `assets/logo/reflection/make_logo3.py` draws both (`final()`); the
 cuts that led here are kept beside it, and the first logo, a clean round mirror, is `assets/logo/mirror.svg`.
+
+Every other format (the favicon set for a site, print files, app icons, one-color cuts, the mark with the name beside
+it) is in `assets/brand/`; its README says which file is for what. The pill shows the logo in small while it is at rest.
