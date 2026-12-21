@@ -15,10 +15,19 @@ if pgrep -f "phone_subway_play.py" >/dev/null 2>&1; then
   echo "Subway Surfers is being played right now. Run this again when the set is over."; exit 1
 fi
 git fetch -q origin planner                 # FETCH_HEAD is planner's newest commit, whatever this clone tracks
-git checkout -q FETCH_HEAD -- src/mirx/overlay.py scripts/mirx_app.py scripts/mac/make_app.sh \
-    scripts/mac/install_app.sh scripts/mac/app_dialog.command scripts/mac/app_pill.command \
-    scripts/mac/app_bar.command scripts/mac/mirx_bar.py \
-    src/mirx/mac_bar.py src/mirx/session_report.py config/app_buttons.json config/report_collector.json assets/mirx.png
+files="src/mirx/overlay.py scripts/mirx_app.py scripts/mac/make_app.sh scripts/mac/install_app.sh
+  scripts/mac/app_dialog.command scripts/mac/app_pill.command scripts/mac/app_bar.command scripts/mac/mirx_bar.py
+  src/mirx/mac_bar.py src/mirx/session_report.py config/app_buttons.json config/report_collector.json assets/mirx.png"
+# A copy that is here and differs from the planner's is kept before it is replaced (someone may have been fixing
+# it on this Mac): runs/app/backup/<time>/ holds it.
+stamp="$(date +%Y%m%d-%H%M%S)"; kept=0
+for f in $files; do
+  if [ -f "$f" ] && ! git diff --quiet FETCH_HEAD -- "$f" 2>/dev/null; then
+    mkdir -p "runs/app/backup/$stamp/$(dirname "$f")" && cp -p "$f" "runs/app/backup/$stamp/$f" && kept=$((kept + 1))
+  fi
+done
+git checkout -q FETCH_HEAD -- $files
+if [ "$kept" -gt 0 ]; then echo "$kept file(s) here differed from the planner's and were replaced; the old copies are in runs/app/backup/$stamp."; fi
 pkill -f "$root/scripts/mirx_app.py" >/dev/null 2>&1 || true      # a pill from an earlier try, seen or not
 mkdir -p runs/app && git rev-parse --short=8 FETCH_HEAD > runs/app/installed_from 2>/dev/null || true
 for x in mirx_app.json Mirx.app/; do
