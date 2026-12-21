@@ -659,9 +659,6 @@ def main() -> None:
     uvicorn.run(create_app(), host="127.0.0.1", port=args.port, log_level="warning")
 
 
-if __name__ == "__main__":
-    main()
-
 
 # ---------- Practice Phone (H07): a canvas-drawn phone screen for picture mode ----------
 # The page structure holds a canvas and a script only: no buttons, links, inputs or text nodes, so
@@ -927,3 +924,6 @@ cv.addEventListener("click", (ev) => {
 cv.addEventListener("wheel", (ev) => { ev.preventDefault(); scroll += ev.deltaY > 0 ? 140 : -140; render(); }, {passive: false});
 load();
 </script></body></html>"""
+
+if __name__ == "__main__":
+    main()
