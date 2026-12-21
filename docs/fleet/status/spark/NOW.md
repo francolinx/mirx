@@ -1,4 +1,4 @@
-Time: 23:25
-Doing: AUDIT first terminal until 23:40: round 1 (9 fresh area readers, all areas done, fresh clone OK: 798 passed, 173 skipped, 37 deselected), round 2 (4 fresh subagents: attacked round-4 fixes and re-read agents, evals/server/dota, tests/scripts/docs). Findings appended to OPEN_SOURCE_AUDIT.md: 25 round-1 open items + 28 round-2 verified items. Fixes pushed by first terminal: practice.py /phone 500 (66b3b68), validator removesuffix (2250240), linux_keys revised partial (ac87dc2). S-86 frames DONE earlier.
+Time: 23:10
+Doing: AUDIT first terminal: round 1 (9 areas, fresh clone OK 798 passed/173 skipped/37 deselected), round 2 (4 fresh subagents: attacks + second reads; 28 verified findings appended), fixes pushed (first terminal): practice /phone 500 (66b3b68), validator removesuffix (2250240), linux_keys revised partial (ac87dc2), Linux is_allowed fail-closed + parse_screen coords + wait bound (ca261ec), Dota burst pre-validate/shift + rescue string keys (b2c6a9b), live_screen fail-closed blanking (c38b9c3), stamp pid exact + blackbox list + practice rename 409/Infinity (eb3fe1f), ChangeGate threshold + Linux text 200 chars (ab6d968), sample login scrub (f1b0010), locate first-box/60% budget (dc84c53). S-86 frames DONE earlier. OPEN_SOURCE_AUDIT.md has all findings.
 Stuck: no
-Need: nothing (spark-b shares this checkout; router.py deadline-until-first-token fix is in the audit doc, not applied)
+Need: nothing (spark-b shares this checkout and is running its own rounds; its files were left alone)

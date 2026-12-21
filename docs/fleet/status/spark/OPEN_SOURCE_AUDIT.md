@@ -326,3 +326,18 @@ Fixed after the list above (commits `5448e54`, `5e119bb`, `9a68202` and the firs
 Final state on this machine: `pytest -q tests -m "not windows and not mac and not linux"` -> **1178 passed, 12 skipped,
 37 deselected, 0 failed**. Fresh clone of `origin/machine/spark` verified separately (`scripts/first_run.py --check`
 clean apart from the missing key; see the latest clone result in NOW.md).
+
+Round-2 fixes made by the first terminal (each with a test in `tests/test_audit_phone_main.py` or the area test):
+- `ac87dc2` `linux_keys.feed_partial`: revised partial presses only words past the shared prefix.
+- `ca261ec` `LinuxAgent.is_allowed` fails closed when `/proc/<pid>/exe` is unreadable; `parse_screen` tolerates
+  null/float coordinates; `wait` seconds must be a plain number 0 to 600.
+- `b2c6a9b` `DotaTarget.burst` validates every event before sending (and keeps shift flags for `keys`); `rescue`
+  refuses a string `keys`. (Round 6 by spark-b then chose `system_chord` for in-game chords in `burst`; the
+  pre-validation and the shift fix remain.)
+- `c38b9c3` `live_screen`: with a forbidden list set, an unreadable front app blanks the frame (fail closed).
+- `eb3fe1f` `story.is_stamp_pid` requires the exact `-m mirx.stamp_window` pair; blackbox TOML `allowed` must be a
+  list of strings; Practice Office rename refuses an existing name (409) and `Infinity` ids give 400.
+- `ab6d968` `ChangeGate` honours a `threshold` raised above `cell_threshold`; Linux text dump reads 200 chars.
+- `f1b0010` Mac login scrubbed from `tests/samples/mac/real_textedit_save_sheet.json`, added to the guard list.
+- `dc84c53` `locate`: keeps the first box when the closer look misses; first look gets 60% of the deadline and
+  every retry/crop look gets the time left, so the half-size retry runs after a real timeout.
