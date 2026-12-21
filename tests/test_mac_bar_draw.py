@@ -104,3 +104,39 @@ def test_with_the_phone_in_front_the_click_starts_the_player_and_the_end_is_writ
     assert not target.activateWithOptions_.called and loop.players == 2
     assert loop.status == "Playing, set 2. It keeps going until you click Stop. Last set: set of 3: 478, 1770, 1681; median 1681"
     assert kept and kept[0]["outcome"] == "done" and kept[0]["front_by"] == "it was in front" and kept[0]["button"] == "subway"
+
+
+def test_by_itself_the_bar_asks_macos_for_what_is_missing_and_starts_nothing(monkeypatch, tmp_path):
+    monkeypatch.setenv("MIRX_BAR_STANDALONE", "1")
+    quartz = MagicMock(name="Quartz"); quartz.CGPreflightScreenCaptureAccess.return_value = False
+    monkeypatch.setitem(sys.modules, "Quartz", quartz)
+    mod, appkit, AS, helper, target = load(monkeypatch, tmp_path, lambda: "com.apple.ScreenContinuity")
+    AS.AXIsProcessTrusted.return_value = False
+    started = []
+    monkeypatch.setattr(mod, "Player", lambda: started.append(1) or MagicMock())
+
+    def loop(installInterrupt=None):
+        ctl = appkit.NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_.call_args[0][1]
+        ctl.play_(None)
+        loop.status = ctl.mirx_status.setStringValue_.call_args[0][0]
+        quartz.CGPreflightScreenCaptureAccess.return_value = True; AS.AXIsProcessTrusted.return_value = True
+        ctl.play_(None)                                  # allowed now: the same click starts the set
+        loop.started = len(started)
+
+    helper.runEventLoop.side_effect = loop
+    assert mod.main() == 0
+    assert loop.status.startswith("Mirx needs Screen Recording and Accessibility. macOS is asking")
+    quartz.CGRequestScreenCaptureAccess.assert_called_once(); AS.AXIsProcessTrustedWithOptions.assert_called_once()
+    assert loop.started == 1
+
+
+def test_from_terminal_nothing_is_checked_and_nothing_is_asked(monkeypatch, tmp_path):
+    monkeypatch.delenv("MIRX_BAR_STANDALONE", raising=False)
+    quartz = MagicMock(name="Quartz"); quartz.CGPreflightScreenCaptureAccess.return_value = False
+    monkeypatch.setitem(sys.modules, "Quartz", quartz)
+    mod, appkit, AS, helper, target = load(monkeypatch, tmp_path, lambda: "com.apple.ScreenContinuity")
+    started = []
+    monkeypatch.setattr(mod, "Player", lambda: started.append(1) or MagicMock())
+    helper.runEventLoop.side_effect = lambda installInterrupt=None: appkit.NSTimer.timerWithTimeInterval_target_selector_userInfo_repeats_.call_args[0][1].play_(None)
+    assert mod.main() == 0 and started == [1]
+    quartz.CGRequestScreenCaptureAccess.assert_not_called(); AS.AXIsProcessTrustedWithOptions.assert_not_called()

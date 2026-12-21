@@ -146,6 +146,35 @@ def main() -> int:
                 subprocess.Popen(["/usr/bin/open", "-b", mac_bar.PHONE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     bar = mac_bar.Bar(front=front, bring=bring, start=Player, read_log=read_log, on_event=note_event, loop=True)
+    standalone = os.environ.get("MIRX_BAR_STANDALONE") == "1"       # opened by Mirx.app itself, not through Terminal
+
+    def missing_permissions() -> list:
+        """What macOS has not allowed this app yet, of the two things the player needs. Asked only when Mirx.app
+        runs by itself: from Terminal the player has Terminal's permissions and nothing is checked here."""
+        lacking = []
+        try:
+            import Quartz
+            if not Quartz.CGPreflightScreenCaptureAccess():
+                lacking.append("Screen Recording")
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if AS is not None and not AS.AXIsProcessTrusted():
+                lacking.append("Accessibility")
+        except Exception:  # noqa: BLE001
+            pass
+        return lacking
+
+    def ask_permissions(lacking: list) -> None:
+        """Have macOS put its own questions on the screen. Only the person at the Mac can answer them."""
+        try:
+            import Quartz
+            if "Screen Recording" in lacking:
+                Quartz.CGRequestScreenCaptureAccess()
+            if "Accessibility" in lacking and AS is not None:
+                AS.AXIsProcessTrustedWithOptions({"AXTrustedCheckOptionPrompt": True})
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
 
     def colour(rgb, alpha=1.0):
         return AppKit.NSColor.colorWithCalibratedRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], alpha)
@@ -191,7 +220,14 @@ def main() -> int:
 
     class Controller(AppKit.NSObject):
         def play_(self, sender):
-            guarded(bar.press_stop if bar.state != mac_bar.IDLE else bar.press_play)
+            lacking = missing_permissions() if standalone and bar.state == mac_bar.IDLE else []
+            if lacking:
+                bar.status = (f"Mirx needs {' and '.join(lacking)}. macOS is asking: allow it, then close Mirx "
+                              "with X and open it again.")
+                bar.mood = "ask"
+                ask_permissions(lacking)
+            else:
+                guarded(bar.press_stop if bar.state != mac_bar.IDLE else bar.press_play)
             guarded(self.render)
 
         def quit_(self, sender):

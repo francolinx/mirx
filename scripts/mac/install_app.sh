@@ -57,6 +57,7 @@ mkdir -p runs/app
 # MIRX_APP_MODE can ask for one by name:
 #   bar    the Mirx bar (scripts/mac/mirx_bar.py)      tpill  the Tk pill, from Terminal
 #   dialog the plain box                               pill   the app draws the Tk pill itself (needs its own permissions)
+#   app    the Mirx bar with no Terminal window (macOS asks once for Screen Recording and Accessibility for Mirx)
 want="${MIRX_APP_MODE:-bar}"
 [ -n "$py" ] && printf '%s\n' "$py" > runs/app/pill_python
 if [ "$want" = "pill" ] && [ -n "$py" ]; then
@@ -68,6 +69,9 @@ elif [ "$want" = "tpill" ] && [ -n "$py" ]; then
 elif [ "$want" = "dialog" ]; then
   MIRX_APP_MODE=dialog bash scripts/mac/make_app.sh "$root"
   how="a small box with the buttons, run from Terminal"
+elif [ "$want" = "app" ]; then
+  MIRX_APP_MODE=app bash scripts/mac/make_app.sh "$root"
+  how="the Mirx bar, by itself with no Terminal window (on the first Play macOS asks you for Screen Recording and Accessibility for Mirx)"
 else
   MIRX_APP_MODE=bar bash scripts/mac/make_app.sh "$root"
   how="the Mirx bar at the top of the screen (Play, Stop and X), run from Terminal"
