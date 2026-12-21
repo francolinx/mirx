@@ -7,14 +7,14 @@ cd "$root" || exit 1
 py="${MIRX_PYTHON:-$root/.venv/bin/python}"
 icon="$root/Mirx.app/Contents/Resources/mirx.icns"; [ -f "$icon" ] || icon=""
 mkdir -p runs/app
-# One Mirx box at a time: a box from an earlier start (and its loop) is closed, unless it is in the middle of a set.
-for old in $(pgrep -f "scripts/mac/app_dialog.command" 2>/dev/null); do
-  [ "$old" = "$$" ] && continue
-  if pgrep -f "phone_subway_play.py" >/dev/null 2>&1; then
-    echo "Mirx is already open and a set is running. Use that window."; exit 0
-  fi
-  pkill -P "$old" >/dev/null 2>&1; kill "$old" >/dev/null 2>&1
-done
+# One Mirx box at a time: a box from an earlier start (its loop and the box on the screen) is closed,
+# unless it is in the middle of a set.
+kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done; kill "$1" >/dev/null 2>&1; }
+others="$(pgrep -f "scripts/mac/app_dialog.command" 2>/dev/null | grep -vx "$$")"
+if [ -n "$others" ] && pgrep -f "phone_subway_play.py" >/dev/null 2>&1; then
+  echo "Mirx is already open and a set is running. Use that window."; exit 0
+fi
+for old in $others; do kill_tree "$old"; done
 clean() { printf '%s' "$1" | LC_ALL=C tr -cd '[:alnum:][:space:].,:;()/%_+-' | tr '\n' ' ' | cut -c1-220; }
 ask() {
   "${MIRX_OSASCRIPT:-/usr/bin/osascript}" - "$1" "$icon" <<'OSA'
