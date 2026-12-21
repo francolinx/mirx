@@ -188,9 +188,15 @@ def decide(im, t, state):
         kind = "high" if highs > lows else "low"
         how = f"{highs}H/{lows}L readings"
     else:
-        h = o["bottom"] - o["top"]
-        kind = "high" if h > 0.6 * (o["bottom"] - 300) else "low"
-        how = "height rule"
+        # M-61 fix 5: red height over the rail gauge at the bottom row, above 1.0 = high
+        kind = SS.kind_by_height(o["top"], o["bottom"])
+        how = "kind_by_height"
     action = "down" if kind == "high" else "up"
+    # M-61 fix 6: no opposite vertical key within 0.7 s of a vertical key
+    if state.get("last_vert_dir") in ("up", "down") and state["last_vert_dir"] != action \
+            and (t - float(state.get("last_vert_t", -1e9))) < 0.7:
+        return "none", f"opposite vertical lock 0.7 s ({action} blocked after {state['last_vert_dir']})"
+    state["last_vert_t"] = t
+    state["last_vert_dir"] = action
     bar["acted"] = action
     return action, f"{'chevrons down' if kind == 'high' else 'chevrons up/bar'} ({how}), bottom {bottom} ttc {None if ttc is None else round(ttc, 2)}"
