@@ -316,7 +316,11 @@ def render(run_results: dict[str, dict], middle: dict[str, dict]) -> str:
     latencies = [x["latency_ms"] for x in advice]
     api = [x["api_ms"] for x in advice if isinstance(x.get("api_ms"), (int, float))]
     models = {}
+    request_total = 0
+    multi_request = 0
     for item in advice:
+        request_total += int(item.get("model_requests", 0))
+        multi_request += int(item.get("model_requests", 0) > 1)
         for model in item["served_models"]:
             models[model] = models.get(model, 0) + 1
     clear = [x for x in middle.values() if x.get("lane_clear") is True]
@@ -325,6 +329,7 @@ def render(run_results: dict[str, dict], middle: dict[str, dict]) -> str:
         "# Subway look-ahead adviser", "",
         "| Metric | Result |", "| --- | --- |",
         f"| Adviser calls | {len(advice)} ({sum(len(r['samples']) for r in runs)} train-ahead + {len(middle)} middle) |",
+        f"| Underlying model requests | {request_total}; {multi_request} adviser calls logged an extra internal request |",
         f"| Median end-to-end latency | {percentile(latencies, 0.5) if latencies else 'not measured'} ms |",
         f"| 90th-percentile end-to-end latency | {percentile(latencies, 0.9) if latencies else 'not measured'} ms |",
         f"| Median model API time | {percentile(api, 0.5) if api else 'not measured'} ms |",

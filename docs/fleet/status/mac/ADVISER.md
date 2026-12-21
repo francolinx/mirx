@@ -2,18 +2,19 @@
 
 | Metric | Result |
 | --- | --- |
-| Adviser calls | 519 (519 train-ahead + 0 middle) |
-| Median end-to-end latency | 13664 ms |
-| 90th-percentile end-to-end latency | 55481 ms |
-| Median model API time | 13113 ms |
-| Served models (adviser calls) | deepseek-v4p1-flash-1214-ultrafast: 455, kimi-k3p1-pro: 7, kimi-k3p1-pro-ultrafast: 63 |
-| Right advice at 2.0 s | 85/173 (49.1%); judged 168 |
-| Right advice at 1.5 s | 86/173 (49.7%); judged 167 |
-| Right advice at 1.0 s | 74/173 (42.8%); judged 167 |
-| Middle clear-lane stay | not measured |
+| Adviser calls | 624 (594 train-ahead + 30 middle) |
+| Underlying model requests | 743; 119 adviser calls logged an extra internal request |
+| Median end-to-end latency | 12266 ms |
+| 90th-percentile end-to-end latency | 52183 ms |
+| Median model API time | 11770 ms |
+| Served models (adviser calls) | deepseek-v4p1-flash-1214-ultrafast: 546, kimi-k3p1-pro: 22, kimi-k3p1-pro-ultrafast: 63 |
+| Right advice at 2.0 s | 103/198 (52.0%); judged 193 |
+| Right advice at 1.5 s | 109/198 (55.1%); judged 192 |
+| Right advice at 1.0 s | 86/198 (43.4%); judged 192 |
+| Middle clear-lane stay | 4/6 (66.7%) |
 | Free-run trace disagreements | not measured: 0 comparable trace pairs under the permitted `runs/subway` tree |
 
-Later-frame judge calls: **173**. Last refresh: 2026-12-20T19:43:41-05:00.
+Later-frame judge calls: **198**. Last refresh: 2026-12-20T19:50:29-05:00.
 
 Timing uses exact pixel alignment to the death-frame timestamps. `ab9dee28fb` has an empty death-times sidecar and uses the marked two-second-window estimate. Right advice means the later-frame judge says the recommended lane would have avoided the crash; null/unclear is not counted as right. No free-run trace JSONL/JSON records were found under the permitted source tree, so disagreement and which side is right cannot be measured from traces.
 
@@ -544,8 +545,113 @@ Thresholds are not met: median must be under 900 ms and more than 70% of the 1.5
 | `84b1938d7d` | -2.0 s | -1988 ms | 2 | none | None | False/False | 2 | yes: Right lane was clear; the later crash was against the center-lane train. | deepseek-v4p1-flash-1214-ultrafast | 4516 |
 | `84b1938d7d` | -1.5 s | -1493 ms | 1 | train | 0.3 | True/True | 0 | yes: Left lane was visibly clear beside the center train that caused the crash. | kimi-k3p1-pro | 5296 |
 | `84b1938d7d` | -1.0 s | -990 ms | 1 | train | 0.5 | True/True | 0 | yes: Moving left would leave the center train's path; no left-lane obstacle is visible. | deepseek-v4p1-flash-1214-ultrafast | 3012 |
+| `6a0fcbb455` | -2.0 s | -1990 ms | 1 | train | 1.0 | False/False | 1 | yes: Center lane has a ramp leading onto the train, so staying would not cause the later left-lane crash. | deepseek-v4p1-flash-1214-ultrafast | 15038 |
+| `6a0fcbb455` | -1.5 s | -1517 ms | 0 | train | 0.5 | False/True | 1 | yes: Center lane is clear between the trains; the crash occurs only in the blocked left lane. | deepseek-v4p1-flash-1214-ultrafast | 30572 |
+| `6a0fcbb455` | -1.0 s | -1013 ms | 0 | train | 0.1 | False/True | 1 | yes: An immediate move to the clear center lane would bypass the left train that causes the crash. | deepseek-v4p1-flash-1214-ultrafast | 16395 |
+| `165d45bf0f` | -2.0 s | -2015 ms | 1 | train | 1.0 | True/False | 0 | yes: Left lane is clear with coins; center train causes the later crash. | deepseek-v4p1-flash-1214-ultrafast | 11882 |
+| `165d45bf0f` | -1.5 s | -1490 ms | 1 | train | 0.3 | True/False | 0 | yes: Left lane remains open, and an immediate move clears the nearby center train. | deepseek-v4p1-flash-1214-ultrafast | 4490 |
+| `165d45bf0f` | -1.0 s | -998 ms | 1 | train | 0.2 | True/False | 0 | no: Runner is already at the train and being caught; a lane change is too late. | deepseek-v4p1-flash-1214-ultrafast | 20282 |
+| `3baebacedb` | -2.0 s | -2010 ms | 2 | none | None | False/False | 2 | yes: Staying in the open right lane would avoid the later center-train collision. | deepseek-v4p1-flash-1214-ultrafast | 10495 |
+| `3baebacedb` | -1.5 s | -1501 ms | 1 | train | 0.4 | False/True | 2 | yes: Moving right leaves the blocked center train for the open right lane. | kimi-k3p1-pro | 12911 |
+| `3baebacedb` | -1.0 s | -988 ms | 2 | none | None | True/False | 2 | no: Later frames show the runner crashing while remaining in this lane. | kimi-k3p1-pro | 6536 |
+| `0780bddd59` | -2.0 s | -2005 ms | 2 | high barrier | 0.7 | True/False | 1 | yes: Barrier was in lane 2; lane 1 (middle) open and later frames show crash only at lane-2 barrier | deepseek-v4p1-flash-1214-ultrafast | 14503 |
+| `0780bddd59` | -1.5 s | -1503 ms | 2 | train | 0.3 | True/False | 1 | yes: Runner mid-air at lane-2 barrier with lane 1 clear; later frames show crash at that barrier, which moving left would have missed | deepseek-v4p1-flash-1214-ultrafast | 23291 |
+| `0780bddd59` | -1.0 s | -999 ms | 1 | low barrier | 0.0 | True/False | 0 | no: Runner already tumbling at barrier base; later frames show crash completing into Continue game-over screen | deepseek-v4p1-flash-1214-ultrafast | 8810 |
+| `4d3a81d655` | -2.0 s | -2003 ms | 1 | train | 1.4 | False/False | 0 | no: Left lane is occupied by a train alongside the runner. | deepseek-v4p1-flash-1214-ultrafast | 32091 |
+| `4d3a81d655` | -1.5 s | -1485 ms | 1 | train | 0.8 | True/True | 0 | yes: Left lane is visibly clear with enough time to change lanes. | kimi-k3p1-pro | 5606 |
+| `4d3a81d655` | -1.0 s | -998 ms | 1 | train | 0.1 | True/True | 2 | no: Center train is already at contact distance; immediate right move is too late. | deepseek-v4p1-flash-1214-ultrafast | 3141 |
+| `d5fcba038e` | -2.0 s | -1993 ms | 1 | train | 0.5 | False/True | 2 | yes: Right lane is visibly clear with enough distance to leave the center train's path. | deepseek-v4p1-flash-1214-ultrafast | 4483 |
+| `d5fcba038e` | -1.5 s | -1511 ms | 1 | train | 0.3 | False/True | 2 | yes: Right lane remains clear; an immediate move could clear the nearby center train. | deepseek-v4p1-flash-1214-ultrafast | 40429 |
+| `d5fcba038e` | -1.0 s | -986 ms | 1 | train | 0.3 | False/True | 2 | no: Runner is already at the train with the guard behind; the following frames confirm the crash. | deepseek-v4p1-flash-1214-ultrafast | 17117 |
+| `0c000d4957` | -2.0 s | -2009 ms | 1 | train | 1.8 | False/True | 2 | yes: Right lane is clear with coins; moving there would bypass the center train. | deepseek-v4p1-flash-1214-ultrafast | 3167 |
+| `0c000d4957` | -1.5 s | -1493 ms | 1 | train | 0.8 | False/True | 2 | yes: Right lane remains open beside the approaching center train. | deepseek-v4p1-flash-1214-ultrafast | 2868 |
+| `0c000d4957` | -1.0 s | -1011 ms | 1 | train | 0.2 | False/True | 2 | yes: The right side is still clear; an immediate lane change would avoid the train. | deepseek-v4p1-flash-1214-ultrafast | 4651 |
+| `e966737f4c` | -2.0 s | -1988 ms | 1 | train | 0.8 | True/False | 0 | yes: Center lane train far ahead; left lane clear with coins, ample time to move left before impact | deepseek-v4p1-flash-1214-ultrafast | 6700 |
+| `e966737f4c` | -1.5 s | -1501 ms | 1 | train | 0.3 | True/False | 0 | yes: Left lane still clear; crash occurred ~0.5s later, enough time to shift left out of train's path | deepseek-v4p1-flash-1214-ultrafast | 6014 |
+| `e966737f4c` | -1.0 s | -1014 ms | 1 | train | 0.4 | True/False | 0 | no: Runner already colliding with center-lane train; lateral move too late to avoid crash seen in later frames | deepseek-v4p1-flash-1214-ultrafast | 4141 |
+| `3126884f98` | -2.0 s | -1998 ms | 1 | train | 1.0 | False/False | 1 | no: Staying center leads onto the train and the later barrier crash. | deepseek-v4p1-flash-1214-ultrafast | 14595 |
+| `3126884f98` | -1.5 s | -1484 ms | 2 | none | None | False/False | 2 | yes: Right lane remains clear; crash follows the return to center. | deepseek-v4p1-flash-1214-ultrafast | 13429 |
+| `3126884f98` | -1.0 s | -999 ms | 1 | train | 0.5 | False/False | 2 | yes: Immediate move right reaches the clear lane beside the train. | deepseek-v4p1-flash-1214-ultrafast | 96341 |
+| `793e8f94d4` | -2.0 s | -2010 ms | 1 | train | 0.7 | False/True | 2 | no: Right lane later becomes train-blocked; actual run entered lane 2 and crashed. | deepseek-v4p1-flash-1214-ultrafast | 25726 |
+| `793e8f94d4` | -1.5 s | -1496 ms | 2 | train | 0.3 | True/False | 1 | yes: Left lane was open; actual stayed in blocked lane 2 and later crashed. | deepseek-v4p1-flash-1214-ultrafast | 33628 |
+| `793e8f94d4` | -1.0 s | -985 ms | 2 | train | 1.2 | True/False | 1 | yes: Left lane was still open; staying in lane 2 led to the crash. | kimi-k3p1-pro | 7014 |
+| `df8faf9958` | -2.0 s | -2008 ms | 1 | train | 0.7 | False/False | 1 | no: best_lane 1 equals my_lane; later frames show the run crashed. | deepseek-v4p1-flash-1214-ultrafast | 18961 |
+| `df8faf9958` | -1.5 s | -1508 ms | 1 | low barrier | 0.4 | False/False | 1 | no: best_lane 1 equals my_lane; later frames show the run crashed. | deepseek-v4p1-flash-1214-ultrafast | 42735 |
+| `df8faf9958` | -1.0 s | -972 ms | 1 | train | 0.2 | True/True | 2 | no: best_lane 2 is the right lane, but the right-side train blocks it; moving right would not avoid the crash. | deepseek-v4p1-flash-1214-ultrafast | 30279 |
+| `3a59a233c4` | -2.0 s | -2005 ms | 1 | train | 1.2 | False/True | 2 | yes: Right lane is clear with ample time to leave the center train's path. | deepseek-v4p1-flash-1214-ultrafast, kimi-k3p1-pro | 37862 |
+| `3a59a233c4` | -1.5 s | -1516 ms | 1 | train | 0.6 | False/True | 2 | yes: Right lane remains clear and the train is still far enough away to change lanes. | deepseek-v4p1-flash-1214-ultrafast | 12163 |
+| `3a59a233c4` | -1.0 s | -994 ms | 1 | train | 0.2 | False/True | 2 | no: Train is nearly on top of the runner; only 0.2 seconds remains, too late to clear it. | deepseek-v4p1-flash-1214-ultrafast | 3207 |
+| `a1416f8af0` | -2.0 s | -1985 ms | 1 | train | 1.2 | False/True | 2 | yes: Lane 2 is open (coin trail, no blocker); later frames show the crash was into the teal train in lane 1, so moving right 1.2s early avoids it. | deepseek-v4p1-flash-1214-ultrafast | 11875 |
+| `a1416f8af0` | -1.5 s | -1509 ms | 1 | train | 0.3 | False/True | 2 | yes: Lane 2 remains clear while the teal train fills lane 1; later frames show the runner crashing into that train in lane 1, so an immediate move right avoids it. | deepseek-v4p1-flash-1214-ultrafast | 4761 |
+| `a1416f8af0` | -1.0 s | -986 ms | 1 | train | 0.4 | False/True | 2 | yes: Later frames show the crash at the teal train in lane 1 with lane 2 open beside it (coin visible at right edge), so an immediate move to lane 2 avoids it. | deepseek-v4p1-flash-1214-ultrafast | 5405 |
+| `c04d6dc20b` | -2.0 s | -2012 ms | 1 | train | 1.5 | False/True | 2 | no: best_lane 2 is the lane where later frames show the green train crash, so moving there leads into it. | deepseek-v4p1-flash-1214-ultrafast | 33973 |
+| `c04d6dc20b` | -1.5 s | -1491 ms | 2 | train | 0.6 | True/False | 1 | yes: later frames show the crash against the green train in lane 2; lane 1 to its left is open, so moving left avoids it. | deepseek-v4p1-flash-1214-ultrafast | 50036 |
+| `c04d6dc20b` | -1.0 s | -1018 ms | 2 | train | 0.2 | True/False | 1 | yes: the impact is in lane 2 with the green train; lane 1 is visibly clear at that moment, so an immediate move left avoids it. | deepseek-v4p1-flash-1214-ultrafast | 57088 |
+| `06d9479f2f` | -2.0 s | -1986 ms | 0 | train | 1.0 | False/True | 1 | yes: Lane 1 (middle) was clear with coins; runner stayed in lane 0 and hit the train ~1s later, so moving right avoids it. | deepseek-v4p1-flash-1214-ultrafast | 25719 |
+| `06d9479f2f` | -1.5 s | -1510 ms | 0 | train | 0.5 | False/True | 1 | yes: Lane 1 still clear; runner stayed in lane 0 and crashed ~0.5s later, so moving right avoids it. | deepseek-v4p1-flash-1214-ultrafast | 48712 |
+| `06d9479f2f` | -1.0 s | -986 ms | 1 | train | 0.4 | True/True | 2 | no: Runner is already mid-air at the lane-0 train's front (impact frame); advice misreads my_lane as 1 and lane 2 has the blue train ahead, so too late to avoid. | kimi-k3p1-pro | 7841 |
+| `471d2e2dbc` | -2.0 s | -2006 ms | 1 | train | 1.1 | False/False | 2 | no: Right lane has a striped barrier ahead, so moving there would still crash. | deepseek-v4p1-flash-1214-ultrafast | 13776 |
+| `471d2e2dbc` | -1.5 s | -1499 ms | 1 | train | 0.3 | False/True | 2 | yes: Right lane is visibly clear; the crash occurs on the center train. | deepseek-v4p1-flash-1214-ultrafast | 4725 |
+| `471d2e2dbc` | -1.0 s | -1010 ms | 1 | train | 0.3 | False/True | 2 | yes: Right lane remains clear while staying center causes the train collision. | kimi-k3p1-pro | 4301 |
+| `4c2a58c0b3` | -2.0 s | -2015 ms | 1 | train | 1.2 | True/False | 0 | yes: Left lane was clear while the center train caused the later crash. | deepseek-v4p1-flash-1214-ultrafast | 5562 |
+| `4c2a58c0b3` | -1.5 s | -1509 ms | 1 | train | 0.6 | True/False | 0 | yes: Immediate move left would leave the blocked center lane for a clear lane. | deepseek-v4p1-flash-1214-ultrafast | 2247 |
+| `4c2a58c0b3` | -1.0 s | -989 ms | 0 | train | 0.3 | False/True | 1 | yes: Center lane was clear; the crash occurred from striking the left-lane train. | deepseek-v4p1-flash-1214-ultrafast | 13980 |
+| `0b5ffb27eb` | -2.0 s | -1998 ms | 1 | train | 1.0 | True/True | 2 | yes: Right lane is visibly clear with coins; an immediate move leaves the center train. | deepseek-v4p1-flash-1214-ultrafast | 4992 |
+| `0b5ffb27eb` | -1.5 s | -1511 ms | 1 | train | 0.3 | True/True | 2 | yes: Runner still has clearance behind the train and the right lane is open. | deepseek-v4p1-flash-1214-ultrafast | 17637 |
+| `0b5ffb27eb` | -1.0 s | -988 ms | 1 | train | 0.5 | True/True | 2 | no: Guard is already catching the runner at the train; the collision is underway. | kimi-k3p1-pro | 6569 |
+| `fc7bfaf18f` | -2.0 s | -1988 ms | 1 | train | 1.4 | False/False | 1 | no: Staying in lane 1 leads directly into the train and the recorded crash. | kimi-k3p1-pro | 7646 |
+| `fc7bfaf18f` | -1.5 s | -1502 ms | 1 | train | 1.2 | False/True | 2 | yes: Lane 2 is visibly clear with coins; moving right avoids the lane 1 train. | deepseek-v4p1-flash-1214-ultrafast | 12192 |
+| `fc7bfaf18f` | -1.0 s | -1014 ms | 1 | train | 0.6 | True/True | 2 | yes: Lane 2 remains clear beside the train; an immediate right move avoids the collision. | kimi-k3p1-pro | 5154 |
+| `0c5f9c5fe8` | -2.0 s | -2000 ms | 1 | train | 1.0 | True/False | 0 | yes: Crash was into the center-lane train; left lane 0 was clear ahead, so moving left at -2000 ms would have passed it. | deepseek-v4p1-flash-1214-ultrafast | 9501 |
+| `0c5f9c5fe8` | -1.5 s | -1511 ms | 1 | train | 0.4 | True/True | 2 | yes: Right lane 2 was free (only coins); the crash came from the lane-1 train, so moving right would have avoided it. | deepseek-v4p1-flash-1214-ultrafast | 2711 |
+| `0c5f9c5fe8` | -1.0 s | -988 ms | 1 | train | 0.1 | True/True | 0 | yes: Runner was at the back of the lane-1 train and lane 0 was clear; an immediate move to lane 0 would have passed alongside the train. | deepseek-v4p1-flash-1214-ultrafast | 2875 |
+| `6a8fa776f5` | -2.0 s | -1987 ms | 1 | train | 0.7 | False/True | 2 | yes: Right lane is visibly clear beside the center train; crash occurs only in center. | deepseek-v4p1-flash-1214-ultrafast | 2191 |
+| `6a8fa776f5` | -1.5 s | -1502 ms | 1 | train | 1.0 | False/True | 2 | yes: Right lane remains open with coins and no blocking train. | deepseek-v4p1-flash-1214-ultrafast | 8325 |
+| `6a8fa776f5` | -1.0 s | -1014 ms | 1 | train | 0.3 | True/True | 0 | yes: Left lane is clear beside the center train that causes the crash. | deepseek-v4p1-flash-1214-ultrafast | 2300 |
+| `90bc5df5eb` | -2.0 s | -1991 ms | 1 | train | 1.5 | True/True | 0 | yes: Left lane was clear; an immediate move would bypass the center train that caused the crash. | deepseek-v4p1-flash-1214-ultrafast | 3083 |
+| `90bc5df5eb` | -1.5 s | -1501 ms | 1 | train | 1.0 | True/True | 2 | yes: Right lane was clear with coins visible; moving there would avoid the center-train impact. | deepseek-v4p1-flash-1214-ultrafast | 6839 |
+| `90bc5df5eb` | -1.0 s | -1013 ms | 1 | train | 0.6 | True/True | 0 | yes: Left lane remained clear beside the train; an immediate lane change would avoid the imminent center collision. | kimi-k3p1-pro | 4606 |
+| `62bde81f1d` | -2.0 s | -1984 ms | 1 | train | 0.8 | False/True | 2 | yes: Center lane had train ahead; right lane clear with coins; later frames show crash only in center lane, so moving right would have avoided. | deepseek-v4p1-flash-1214-ultrafast | 5850 |
+| `62bde81f1d` | -1.5 s | -1503 ms | 1 | train | 0.7 | True/True | 2 | yes: Train still blocking center with ~0.7s to impact; right lane clear in later frames; lane change would have avoided. | deepseek-v4p1-flash-1214-ultrafast | 3439 |
+| `62bde81f1d` | -1.0 s | -1013 ms | 1 | train | 0.1 | True/True | 2 | no: Crash already triggered: guard and dog appear in the sample itself, and later frames show the caught/crash animation, so a move at that instant was too late. | deepseek-v4p1-flash-1214-ultrafast | 3031 |
+| `27b90b98da` | -2.0 s | -2009 ms | 1 | train | 1.2 | False/True | 2 | yes: Right lane is visibly clear with about two seconds to change lanes before the center-train collision. | deepseek-v4p1-flash-1214-ultrafast | 11105 |
+| `27b90b98da` | -1.5 s | -1508 ms | 1 | train | 0.1 | False/True | 2 | no: Runner is already stumbling against the center train; the collision has effectively occurred. | deepseek-v4p1-flash-1214-ultrafast | 4876 |
+| `27b90b98da` | -1.0 s | -998 ms | 1 | train | 0.5 | True/True | 2 | no: Guard has already caught the runner beside the center train. | kimi-k3p1-pro | 4900 |
+| `80b88d1799` | -2.0 s | -1994 ms | 1 | train | 1.0 | True/False | 0 | yes: Left lane is open with coins while the train blocks the center lane, so moving left would avoid it. | deepseek-v4p1-flash-1214-ultrafast | 5676 |
+| `80b88d1799` | -1.5 s | -1517 ms | 1 | train | 0.8 | True/False | 0 | yes: Left lane is still clear and the center train is approaching, so an immediate move left would avoid impact. | deepseek-v4p1-flash-1214-ultrafast | 15336 |
+| `80b88d1799` | -1.0 s | -1007 ms | 1 | train | None | True/False | 0 | no: The runner is already at the center train (seconds_to_blocker null) and later frames show the crash screen, so moving then is too late. | deepseek-v4p1-flash-1214-ultrafast | 3030 |
 
 ## Middle-of-longest-runs samples
 
 | Run | Position | Local lane | Local clear | Local free runs L/C/R | Adviser lane | Blocked | Best | Stay | Served | ms |
 | --- | ---: | ---: | --- | --- | ---: | --- | ---: | --- | --- | ---: |
+| `1046e2621a` | 0.40 | 2 | False | None/None/None | 2 | False | 2 | True | deepseek-v4p1-flash-1214-ultrafast | 2619 |
+| `1046e2621a` | 0.45 | 2 | True | None/None/None | 2 | False | 2 | True | deepseek-v4p1-flash-1214-ultrafast | 2928 |
+| `1046e2621a` | 0.50 | 2 | True | None/None/None | 2 | False | 2 | True | kimi-k3p1-pro | 5716 |
+| `1046e2621a` | 0.55 | 2 | True | None/None/None | 2 | False | 2 | True | deepseek-v4p1-flash-1214-ultrafast | 31458 |
+| `1046e2621a` | 0.60 | 2 | False | None/None/None | 2 | False | 2 | True | deepseek-v4p1-flash-1214-ultrafast | 31329 |
+| `528e4c5078` | 0.40 | 1 | False | None/None/None | 1 | True | 0 | False | deepseek-v4p1-flash-1214-ultrafast | 3802 |
+| `528e4c5078` | 0.45 | 1 | False | None/None/None | 1 | True | 1 | True | deepseek-v4p1-flash-1214-ultrafast | 26982 |
+| `528e4c5078` | 0.50 | 1 | False | None/None/None | 1 | True | 0 | False | deepseek-v4p1-flash-1214-ultrafast | 15506 |
+| `528e4c5078` | 0.55 | 0 | True | None/None/None | 0 | True | 1 | False | deepseek-v4p1-flash-1214-ultrafast | 11531 |
+| `528e4c5078` | 0.60 | 0 | False | None/None/None | 0 | False | 0 | True | deepseek-v4p1-flash-1214-ultrafast | 18832 |
+| `69155b2fdc` | 0.40 | 1 | False | None/None/None | 1 | False | 1 | True | deepseek-v4p1-flash-1214-ultrafast | 4044 |
+| `69155b2fdc` | 0.45 | None | None | None/None/None | 1 | True | 2 | False | deepseek-v4p1-flash-1214-ultrafast | 4475 |
+| `69155b2fdc` | 0.50 | 0 | False | None/None/None | 1 | True | 0 | False | deepseek-v4p1-flash-1214-ultrafast | 33557 |
+| `69155b2fdc` | 0.55 | 1 | False | None/None/None | 1 | True | 1 | True | deepseek-v4p1-flash-1214-ultrafast | 12839 |
+| `69155b2fdc` | 0.60 | 2 | False | None/None/None | 1 | True | 2 | False | deepseek-v4p1-flash-1214-ultrafast | 6883 |
+| `865b6c021f` | 0.40 | 0 | False | None/None/None | 0 | True | 1 | False | deepseek-v4p1-flash-1214-ultrafast | 26139 |
+| `865b6c021f` | 0.45 | 0 | False | None/None/None | 0 | True | 1 | False | deepseek-v4p1-flash-1214-ultrafast | 36574 |
+| `865b6c021f` | 0.50 | None | None | None/None/None | 1 | True | 0 | False | deepseek-v4p1-flash-1214-ultrafast | 2449 |
+| `865b6c021f` | 0.55 | 1 | False | None/None/None | 1 | True | 2 | False | deepseek-v4p1-flash-1214-ultrafast | 2404 |
+| `865b6c021f` | 0.60 | 1 | False | None/None/None | 1 | False | 1 | True | deepseek-v4p1-flash-1214-ultrafast | 4161 |
+| `f2c82e367f` | 0.40 | None | None | None/None/None | 2 | False | 2 | True | deepseek-v4p1-flash-1214-ultrafast | 12229 |
+| `f2c82e367f` | 0.45 | 2 | False | None/None/None | 2 | True | 1 | False | deepseek-v4p1-flash-1214-ultrafast | 29401 |
+| `f2c82e367f` | 0.50 | 2 | True | None/None/None | 1 | True | 2 | False | kimi-k3p1-pro | 5293 |
+| `f2c82e367f` | 0.55 | 1 | False | None/None/None | 1 | True | 0 | False | kimi-k3p1-pro | 6123 |
+| `f2c82e367f` | 0.60 | 0 | False | None/None/None | 1 | True | 0 | False | deepseek-v4p1-flash-1214-ultrafast | 9791 |
+| `fc05511982` | 0.40 | None | None | None/None/None | 0 | False | 0 | True | deepseek-v4p1-flash-1214-ultrafast | 17957 |
+| `fc05511982` | 0.45 | None | None | None/None/None | 1 | False | 1 | True | deepseek-v4p1-flash-1214-ultrafast | 4531 |
+| `fc05511982` | 0.50 | 1 | True | None/None/None | 0 | False | 0 | True | deepseek-v4p1-flash-1214-ultrafast | 33342 |
+| `fc05511982` | 0.55 | None | None | None/None/None | 1 | True | 1 | True | deepseek-v4p1-flash-1214-ultrafast | 15567 |
+| `fc05511982` | 0.60 | None | None | None/None/None | 1 | False | 1 | True | deepseek-v4p1-flash-1214-ultrafast | 5739 |

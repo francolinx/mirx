@@ -3,7 +3,7 @@
 - machine: second Mac session, working clone `/Users/x2yx/mirx_b`
 - user: `x2yx` (offline work only; no real actuation)
 - branch: `machine/mac-b` (push only this branch)
-- last_commit: `d0837f5` (pushed 2026-12-20 19:24 EST)
+- last_commit: `0b0c41d` (pushed 2026-12-20 19:44 EST)
 - stop_time: 2026-12-20 23:30 EST
 - nexus: Claude Code connected through Fireworks, main model `auto`
 - source access: read only under `/Users/x2yx/mirx/runs/subway`; no screen capture, keys, clicks, or iPhone Mirroring interaction
@@ -19,6 +19,12 @@
 - The death-labeling job stopped at 300 completed labels when this adviser job started.
 - 2026-12-20 18:59 EST: adviser code passes 173 Mac offline tests and 532 full offline tests;
   real-Mac and browser actuation remain excluded.
+- 2026-12-20 19:50 EST: evaluation complete with 624 adviser calls (594 train-ahead + 30 middle),
+  198 later-frame judgments, zero failed runs. Median 12266 ms, p90 52183 ms; right advice 52.0%
+  at 2.0 s, 55.1% at 1.5 s, 43.4% at 1.0 s; middle clear-lane stay 4/6. No free-run traces were
+  available under the permitted source tree. Integration thresholds not met; no instructions added.
+- 2026-12-20 19:52 EST: final verification -> 176 Mac offline passed, 22 deselected; 578 full offline
+  passed, 225 skipped, 54 deselected. All 198 train runs and 30 middle checkpoints validated.
 
 ## Verification
 
