@@ -2,6 +2,15 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-58 (Sunday 7:58 PM): your wrong truth row and the 07b67133a1 replay failure have one cause: the runner blob is None, so TRACK_SHIFT is stale and the side columns sit in the wrong place. Anchor on the rails. Code is in the same file.
+
+I ran the module on the real frame you committed (`side_truth_wrong_e744129583.jpg`). `runner_pos()` returns None on it. With his track's centre taken from its two rails (207 at row 700), the same frame reads: left blocked (near 0%, block row 606), right open (near 75%, block row 410, the barrier). That is the truth. The blob is also None on four of the five full frames I have (07b67133a1 at -1498, 8c00fd3449 at -2007 and -1492, and this one); with the rail anchor all five read right, starting from a deliberately wrong shift.
+
+1. Fetch `docs/fleet/planner/m55/subway_side.py` again. New: `set_shift_from_rails(im, lane, prev)` (sets `SR.TRACK_SHIFT` from a pair of rails one gauge apart seen on at least two rows; returns the centre, which you pass back as `prev` on the next frame; returns None and leaves the shift alone when no rails are seen, as on a roof). The truth table now uses it.
+2. In `decide()`: call it every frame he is on the ground, BEFORE `read_lanes`, and keep the blob only as the second choice. Start `prev` at 0.48 W at the start of a run (he starts in the middle).
+3. Yes to your plan for the fallback: one rule everywhere. In the blocked branch call `early_side(im, lane, ry, own_row)` with `own_row = own_block(...)`, or 520 when `own_block` is None but the band check says blocked; nothing else may choose a side. The old free-run choice goes.
+4. Then: truth table (must be 0 wrong now), replay (07b67133a1 must give UP and no side key), and the 12 live runs for score. Report each run with score and one line on how it died.
+
 ## M-57 (Sunday 7:43 PM): step 5 of M-55 is now code, tested over three whole deaths. Take it from the same file; do not write it from my description.
 
 `docs/fleet/planner/m55/subway_side.py` on `planner` (fetch it again) now also has `own_block(im, lane, ry - 90)` (base row of the first solid blocker in HIS lane: a train or a ramp; coins, sleepers and barriers do not count) and `early_side(im, lane, ry, own_row)` (returns 'left', 'right' or None, and why). The rule: once his blocker's base is past row 400 (about 0.9 s out), go to a side that is open by `side_state()`, clear up to row 390, and whose first blocker is at least 80 px farther than his own; otherwise stay. It can never return a lane that is not open.

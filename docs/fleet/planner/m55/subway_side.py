@@ -248,6 +248,70 @@ def early_side(im, lane, ry, own_row, W=425.0):
     return cands[0][2], f"blocker at row {own_row}; {cands[0][2]} clear to {far}"
 
 
+# ---------------------------------------------------------------------------------------------
+# M-58: where HIS track is, from its two rails. The runner blob is None on many frames (the row you
+# flagged, e744129583 at -2354 ms, is one), and then TRACK_SHIFT is stale and every side column sits
+# in the wrong place. The rails are in almost every frame he is on the ground.
+
+RAIL_ROWS = (800, 760, 740, 720, 680, 640, 600)
+
+
+def _railish(r, g, b):
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return 205.0 <= h * 360.0 <= 228.0 and 0.40 <= s <= 0.72 and 0.42 <= v <= 0.78
+
+
+def rail_centres(im, y, W=425):
+    """x of every thin steel-blue run on row y (the rails; a train's base can add one)."""
+    px = im.load()
+    runs = []
+    for x in range(EDGE, int(W) - EDGE):
+        if _railish(*px[x, y]):
+            if runs and x - runs[-1][-1] <= 3:
+                runs[-1].append(x)
+            else:
+                runs.append([x])
+    return [(r[0] + r[-1]) / 2.0 for r in runs if 2 <= len(r) <= 30]
+
+
+def own_track_centre(im, prev=None, ref_y=700.0, W=425.0):
+    """Centre x of HIS track at row ref_y, from a pair of rails one gauge apart (0.86 to 1.14: the
+    gap from his rail to the next track's rail is 1.2 gauges and must not pass), seen on at least
+    two rows. Among the pairs, the one nearest to `prev` (last frame's value; 0.48 W at the start,
+    he starts in the middle). None when no such pair is seen (on a roof, in a lane change)."""
+    ref = 0.48 * W if prev is None else float(prev)
+    found = []
+    for y in RAIL_ROWS:
+        if y >= im.size[1]:
+            continue
+        rc = rail_centres(im, y, W)
+        g = gauge(y)
+        for i in range(len(rc)):
+            for j in range(i + 1, len(rc)):
+                if 0.86 * g <= rc[j] - rc[i] <= 1.14 * g:
+                    cx = (rc[i] + rc[j]) / 2.0
+                    # along the line to the vanishing point, to row ref_y
+                    found.append(0.48 * W + (cx - 0.48 * W) * (ref_y - SR.TRACK_Y0) / (y - SR.TRACK_Y0))
+    if not found:
+        return None
+    found.sort(key=lambda c: abs(c - ref))
+    best = found[0]
+    agree = [c for c in found if abs(c - best) <= 12.0]
+    if len(agree) < 2:
+        return None
+    return sum(agree) / len(agree)
+
+
+def set_shift_from_rails(im, lane, prev=None, ref_y=700.0, W=425.0):
+    """Set subway_reader.TRACK_SHIFT so that lane_bounds(lane, y) follows HIS track. Returns the
+    centre found (keep it and pass it back as `prev` on the next frame), or None when no rails
+    were seen: TRACK_SHIFT is then left as it was."""
+    cx = own_track_centre(im, prev, ref_y, W)
+    if cx is not None:
+        SR.TRACK_SHIFT = (cx - (0.48 * W + (lane - 1) * gauge(ref_y))) / (ref_y - SR.TRACK_Y0)
+    return cx
+
+
 TRUTH = [
     # (run id, ms before the end, lane he is in, left lane, right lane); None = not judged
     ("07b67133a1", -1982, 1, "blocked", "blocked"),   # trains fill both side lanes (reader: 73% / 85% ground, open)
@@ -271,9 +335,14 @@ def truth_table(load_frames, runner_pos=None):
         t_ms, im = min(frames, key=lambda f: abs(f[0] - want_ms))
         pos = runner_pos(im)
         rx, ry = (pos[0], pos[1]) if pos is not None and pos[1] > 600 else (None, 730.0)
-        if rx is not None:
+        start = {0: 0.48 * 425.0 - 60.0, 1: 0.48 * 425.0, 2: 0.48 * 425.0 + 60.0}[lane]
+        cx = set_shift_from_rails(im, lane, prev=rx if rx is not None else start)
+        if cx is None and rx is not None:
             SR.TRACK_SHIFT = (rx - (0.48 * 425.0 + (lane - 1) * gauge(ry))) / max(1.0, ry - SR.TRACK_Y0)
-        line = f"{rid} {t_ms:+.0f} ms lane {lane} runner {'?' if rx is None else int(rx)}:"
+        elif cx is None:
+            SR.TRACK_SHIFT = 0.0
+        line = (f"{rid} {t_ms:+.0f} ms lane {lane} rails {'none' if cx is None else int(cx)} "
+                f"runner {'none' if rx is None else int(rx)}:")
         for side, name, want in ((-1, "left", left), (1, "right", right)):
             st = side_state(im, lane, side, ry)
             got = "open" if st["open"] else "blocked"
