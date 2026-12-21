@@ -273,3 +273,28 @@ def test_what_is_chosen_is_said_and_choosing_something_else_is_a_change():
     before = S.fingerprint({"title": "t", "address": "a", **got})
     raw[0]["checked"], raw[1]["checked"] = False, True                  # the other address is picked
     assert S.fingerprint({"title": "t", "address": "a", **S.arrange(raw, FRAME)}) != before
+
+
+def test_chrome_opens_in_the_last_used_profile_at_the_address_instead_of_the_profile_picker(tmp_path):
+    """Franco's order, 21 Dec: Chrome was closed, so it opened on its profile picker, and two steps and 9 s went
+    on picking the profile and loading the page again."""
+    from mirx import see_win as SW
+    data = tmp_path / "Google" / "Chrome" / "User Data"
+    (data / "Profile 3").mkdir(parents=True)
+    (data / "Local State").write_text('{"profile": {"last_used": "Profile 3", "info_cache": {}}}', encoding="utf-8")
+    exe = tmp_path / "Google" / "Chrome" / "Application" / "chrome.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    started = []
+    ok = SW.chrome_at("https://www.amazon.com/s?k=x", popen=lambda args, **kw: started.append(args),
+                      local_app_data=str(tmp_path), is_default=lambda: True)
+    assert ok and started == [[str(exe), "--profile-directory=Profile 3", "https://www.amazon.com/s?k=x"]]
+    started.clear()
+    assert not SW.chrome_at("https://x.example", popen=lambda a, **k: started.append(a), local_app_data=str(tmp_path),
+                            is_default=lambda: False) and started == []          # another default browser: not Chrome
+    (data / "Local State").write_text('{"profile": {"last_used": "../../evil"}}', encoding="utf-8")
+    assert not SW.chrome_at("https://x.example", popen=lambda a, **k: started.append(a), local_app_data=str(tmp_path),
+                            is_default=lambda: True) and started == []          # only a plain profile folder name
+    (data / "Local State").unlink()
+    assert not SW.chrome_at("https://x.example", popen=lambda a, **k: started.append(a), local_app_data=str(tmp_path),
+                            is_default=lambda: True) and started == []
