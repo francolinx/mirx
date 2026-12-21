@@ -78,6 +78,17 @@ def steps_text(did) -> str:
     return _TYPED.sub(lambda m: f"{m.group(1)}{m.group(2)}<{len(m.group(4))} chars>", scrub(did))[:300]
 
 
+# How a goal worked on step by step (src/mirx/go_task.py) can end without being done. The reason is given in
+# these words, never in the page's own: what was on the screen stays on the computer.
+_GO = {"stuck": ("stuck", "act", "no_progress", "it could not get any further on the screen"),
+       "time": ("stuck", "act", "out_of_time", "it ran out of time"),
+       "no answer": ("stuck", "ask", "no_answer", "it asked you something and got no answer"),
+       "declined": ("stopped", "gate", "not_confirmed", "a step that pays, sends or deletes was not answered with yes"),
+       "refused": ("refused", "gate", "rule", "a rule stopped it (a password, a forbidden program or site)"),
+       "cannot": ("cannot", "act", "no_way", "it found no way to do that on the screen"),
+       "stopped": ("stopped", "act", "stopped", "you said stop")}
+
+
 def classify(row: dict) -> dict:
     """One result row of voice.jsonl -> outcome, the stage it stopped at, a reason code and the reason in words."""
     state = str(row.get("state") or "")
@@ -89,6 +100,9 @@ def classify(row: dict) -> dict:
             return {"outcome": "done", "stage": None, "code": None, "why": None}
         return {"outcome": "refused", "stage": "gate", "code": "word_not_typed",
                 "why": "real desktop was not switched on: the word was not typed in the box"}
+    if cmd == "go" and not row.get("ok") and state in _GO:
+        outcome, stage, code, words = _GO[state]
+        return {"outcome": outcome, "stage": stage, "code": code, "why": words}
     if state == "cannot":
         return {"outcome": "cannot", "stage": "decide", "code": "not_possible_yet", "why": err or "it has no way to do that yet"}
     if state.startswith("refused"):

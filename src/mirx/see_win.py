@@ -1,0 +1,886 @@
+"""The window in front, read fast and whole: what can be clicked, what can be typed into, what it says.
+
+Voice mode's goal loop (src/mirx/go_task.py) needs to see a real page of a real program many times a task: a
+shop's search results, a settings window, a form. The system's accessibility list has all of it, by name, with
+no picture and no guessing. Reading it one property at a time takes seconds on a web page, so this module asks
+UI Automation for everything in ONE cached call (name, kind, place on the screen, whether it is off the screen,
+a password field or disabled) and arranges the answer:
+
+- only what is on the screen now, in reading order (top to bottom, left to right);
+- the things a person could use get a number (Link, Button, Textbox, ...); plain text that sits between them
+  (a price, a rating, a heading) is kept as text, without a number, so a price stays beside its product;
+- a field for a password or for payment details is NEVER offered: it is counted and named as the person's own;
+- in a browser, the browser's own toolbar is left out and the address is given as the address.
+
+`arrange()` is the pure part (tested on every system). `Sight` is the Windows part: `look()` and the hands
+(`click`, `type_into`), which use real input at the place the thing is, after checking that it is still there.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+import time
+
+# UI Automation numbers (UIAutomationClient.h)
+P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_PASSWORD, P_OFFSCREEN, P_VALUE = (
+    30001, 30003, 30005, 30008, 30010, 30011, 30012, 30019, 30022, 30045)
+P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one chosen; is this box ticked
+T_BUTTON, T_CHECK, T_COMBO, T_EDIT, T_LINK, T_IMAGE, T_LISTITEM, T_MENUITEM, T_RADIO, T_SLIDER, T_SPINNER = (
+    50000, 50002, 50003, 50004, 50005, 50006, 50007, 50011, 50013, 50015, 50016)
+T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024, 50029, 50030, 50031
+ROLES = {T_BUTTON: "Button", T_SPLIT: "Button", T_EDIT: "Textbox", T_LINK: "Link", T_CHECK: "CheckBox",
+         T_RADIO: "RadioButton", T_COMBO: "ComboBox", T_TAB: "Tab", T_MENUITEM: "MenuItem", T_LISTITEM: "ListItem",
+         T_TREEITEM: "TreeItem", T_DATAITEM: "DataItem", T_SLIDER: "Slider", T_SPINNER: "Spinner"}
+ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that are often only a row around other things
+INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
+ITEM, END = "— item —", "—"                                      # where a row of a list begins, and where the list ends
+BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
+BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
+
+# A field whose label says one of these is the person's own to fill in. It is never offered to the model.
+PRIVATE_FIELD = re.compile(
+    r"(?i)\b(pass ?word|passcode|pass ?phrase|card ?number|credit ?card|debit ?card|cvv|cvc|csc|security ?code|"
+    r"expir\w*|exp\.? ?date|routing|account ?number|iban|ssn|social ?security|one[- ]?time ?(?:code|password)|otp|"
+    r"verification ?code|2fa|pin)\b")
+ADDRESS_BAR = re.compile(r"(?i)^(address and search bar|search or enter (?:web )?address|search with \w+ or enter address"
+                         r"|search or type (?:a )?(?:url|web address))")
+
+
+def state_of(role: str, checked) -> str:
+    """Whether a thing is chosen, in the word its kind uses; "" for a thing that cannot be. Measured on a test
+    shop's checkout: two addresses, one of them selected, and with nothing to say which, the model had to ask."""
+    if checked is None:
+        return ""
+    if role == "RadioButton":
+        return "selected" if checked else "not selected"
+    if role == "CheckBox":
+        return "checked" if checked else "not checked"
+    if role == "Button":
+        return "on" if checked else "off"
+    return "selected" if checked else ""
+
+
+def clean(text, limit: int = 90) -> str:
+    """One line, no control characters, cut to `limit`."""
+    t = " ".join(str(text or "").replace("\u200b", "").split())
+    return t if len(t) <= limit else t[: limit - 1].rstrip() + "…"
+
+
+def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: int = 210, top: int | None = None,
+            first_id: int = 1) -> dict:
+    """Turn what UI Automation returned into what the model is shown.
+
+    raw item: {"type": int, "name": str, "value": str, "rect": (l, t, r, b), "offscreen": bool, "enabled": bool,
+               "password": bool, "focus": bool, "checked": True | False | None (a radio button, a check box, a
+               switch, a tab: is it the chosen one)}, in the order the window itself lists them (the order a page is
+    built in: a search result's title, price and button come one after the other, a side column comes as one
+    block). That order is kept. `frame` is the part of the window that is on the screen; `top` is where the page
+    starts in a browser (everything above it is the browser's own toolbar).
+
+    Returns {"things": [{"id", "role", "name", "value", "rect", "raw", "focus"}], "lines": [str], "private": [str],
+             "address": str}. `lines` is the whole list: things with their number, text without, and a line
+    "— item —" where a row of a list begins (a search result, a message, a file), so what belongs together shows.
+    """
+    fl, ft, fr, fb = frame
+    ft = max(ft, top) if top is not None else ft
+    address, private, seen = "", [], []
+    for i, it in enumerate(raw):
+        l, t, r, b = it.get("rect") or (0, 0, 0, 0)
+        kind = it.get("type")
+        name = clean(it.get("name"))
+        if kind == T_EDIT and ADDRESS_BAR.match(name or ""):
+            address = clean(it.get("value"), 300)
+            continue
+        if it.get("offscreen") or r - l < 3 or b - t < 3:
+            continue
+        cx, cy = (l + r) / 2, (t + b) / 2
+        if not (fl <= cx <= fr and ft <= cy <= fb):
+            continue                                              # off the screen, or in the browser's toolbar
+        if kind == T_EDIT and (it.get("password") or PRIVATE_FIELD.search(name or "")):
+            private.append(name or "a password field")
+            continue
+        role = ROLES.get(kind)
+        if role:
+            if not name and role != "Textbox":
+                continue
+            if it.get("enabled") is False:
+                continue
+            seen.append({"role": role, "name": name, "value": clean(it.get("value"), 60) if kind in (T_EDIT, T_COMBO) else "",
+                         "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
+                         "state": state_of(role, it.get("checked")), "full": clean(it.get("name"), 600)})
+        elif kind == T_TEXT and name:
+            seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
+                         "focus": False, "full": clean(it.get("name"), 600)})
+
+    # A row that holds things of its own (a search result with its links and buttons) is not the thing to click:
+    # what is inside it is. A row with nothing usable inside (a file in a list, an option in a menu) stays.
+    inner = [e for e in seen if e["role"] in INNER]
+
+    def holds_another(e: dict) -> bool:
+        l, t, r, b = e["rect"]
+        area = (r - l) * (b - t)
+        for o in inner:
+            if o is e:
+                continue
+            ol, ot, o_r, ob = o["rect"]
+            inside = l <= (ol + o_r) / 2 <= r and t <= (ot + ob) / 2 <= b
+            smaller = (o_r - ol) * (ob - ot) < area or (o["role"] not in ROWS and (o_r - ol) * (ob - ot) <= area * 1.05)
+            if inside and smaller:                             # a link as large as its row: the link is the thing
+                return True
+        return False
+
+    def say(line: str) -> None:
+        if len(lines) < max_lines:
+            lines.append(line)
+
+    def own_words(i: int, e: dict) -> str:
+        """What a row says that nothing listed inside it says. A row's name is its contents run together; a
+        search result's is said again by its links, its prices and its buttons, but a table cell that holds
+        only a footnote link ("8,980 ft (2,737.1 m) [2]") says its value nowhere else. Returned only when most
+        of the row's words are like that, so a list that already reads well stays as it is."""
+        rest = e.get("full") or ""
+        idx = [k for k, ch in enumerate(rest) if not ch.isspace()]
+        sq = "".join(rest[k] for k in idx)
+        total = sum(ch.isalnum() for ch in sq)
+        if total < 2:
+            return ""
+        l, t, r, b = e["rect"]
+        covered, pos = bytearray(len(sq)), 0
+        for o in seen[i + 1: i + 81]:                             # what is inside the row, in the page's order
+            ol, ot, o_r, ob = o["rect"]
+            if not (l <= (ol + o_r) / 2 <= r and t <= (ot + ob) / 2 <= b):
+                continue
+            n = "".join((o.get("full") or "").split())
+            if not n:
+                continue
+            free, said, k = -1, False, sq.find(n)
+            while k >= 0:
+                taken = sum(covered[k:k + len(n)])
+                if taken == 0 and (free < 0 or (free < pos <= k)):
+                    free = k                                      # the first free place, or better the first after
+                said = said or taken == len(n)                    # the one before it
+                k = sq.find(n, k + 1)
+            if free >= 0 and not (said and free < pos):
+                covered[free:free + len(n)] = b"\x01" * len(n)
+                pos = free + len(n)
+        parts, a, left = [], None, 0
+        for k in range(len(sq) + 1):
+            is_free = k < len(sq) and not covered[k]
+            if is_free and a is None:
+                a = k
+            if not is_free and a is not None:
+                piece = rest[idx[a]: idx[k - 1] + 1].strip(" ,;:|·•-–—")
+                count = sum(ch.isalnum() for ch in piece)
+                if count >= 2:
+                    parts.append(piece)
+                    left += count
+                a = None
+        return clean(" … ".join(parts), 140) if left * 2 >= total else ""
+
+    # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
+    things, lines, last_names = [], [], []
+    row = None                                                    # the rectangle of the row being listed
+    for at, e in enumerate(seen):
+        if e["role"] in ROWS and holds_another(e):
+            row = e["rect"]
+            if not lines or lines[-1] != ITEM:
+                say(ITEM)
+            own = own_words(at, e)                                # a cell's value that only the cell itself says
+            if own and own.lower() not in last_names[-6:]:
+                say(f"  · {own}")
+                last_names.append(own.lower())
+            continue
+        if row is not None:
+            cx, cy = (e["rect"][0] + e["rect"][2]) / 2, (e["rect"][1] + e["rect"][3]) / 2
+            if not (row[0] <= cx <= row[2] and row[1] <= cy <= row[3]):
+                row = None                                        # past the end of that row
+                if lines and lines[-1] not in (ITEM, END):
+                    say(END)
+        key = e["name"].lower()
+        if not e["role"]:
+            if any(key and (key in n or n in key) for n in last_names[-6:]) or len(key) < 2:
+                continue
+            say(f'  · {e["name"]}')
+            last_names.append(key)
+            continue
+        dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
+                    and abs(x["rect"][0] - e["rect"][0]) < 6 and abs(x["rect"][1] - e["rect"][1]) < 6), None)
+        if dup or len(things) >= max_things or len(lines) >= max_lines:
+            continue                                              # a thing whose line is not shown gets no number
+        e["id"] = first_id + len(things)
+        things.append(e)
+        say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
+            + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else ""))
+        last_names.append(key)
+    while lines and lines[-1] in (ITEM, END):
+        lines.pop()
+    for e in things:
+        e.pop("full", None)
+    return {"things": things, "lines": lines, "private": private, "address": address}
+
+
+def fingerprint(look: dict) -> str:
+    """Changes when the page changes: the title, the address and the names on it (not their numbers)."""
+    import hashlib
+    body = "|".join([str(look.get("title")), str(look.get("address"))]
+                    + [f'{t["role"]}:{t["name"]}:{t["value"]}:{t.get("state") or ""}'      # a box that gets ticked
+                       for t in look.get("things") or [] if not t.get("below")])           # is a change too
+    return hashlib.sha1(body.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def describe(look: dict) -> str:
+    """The text the model reads for one look."""
+    out = [f'Program in front: {look.get("app") or "unknown"}', f'Window title: {clean(look.get("title"), 120)}']
+    if look.get("browser"):
+        out.append(f'Address: {look.get("address") or "(not readable)"}')
+    if look.get("private"):
+        out.append("Fields here that only the person may fill in (not offered to you): "
+                   + "; ".join(sorted(set(look["private"]))[:6]))
+    if look.get("hidden"):
+        out.append("The browser is not showing its page (its window is covered, or the screen is off), so it cannot be read.")
+        return "\n".join(out)
+    if look.get("loading"):
+        out.append("The page cannot be read yet: it is still loading.")
+        return "\n".join(out)
+    where = page_position(look.get("scroll"))
+    if where:
+        out.append(where)
+    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text; "
+               f'"{ITEM}" starts one row of a list, such as one search result with its price and its buttons):')
+    out += look.get("lines") or ["(nothing readable)"]
+    return "\n".join(out)
+
+
+def readable(look: dict) -> bool:
+    """False while a browser page is still arriving (no page yet, or a page with nothing on it that is not a
+    blank page by its address)."""
+    if look.get("loading"):
+        return False
+    if not look.get("browser") or look.get("lines"):
+        return True
+    return bool(re.match(r"(?i)^(about:|chrome://newtab|edge://newtab|$)", str(look.get("address") or "")))
+
+
+def page_position(scroll: dict | None) -> str:
+    """"This page is about 6 screens long; the screen shows screen 2." from what the page says about its own
+    scrolling ({"at": percent scrolled, "view": percent of the page that fits on the screen}), or "" when unknown."""
+    try:
+        view, at = float(scroll["view"]), float(scroll["at"])
+    except (TypeError, KeyError, ValueError):
+        return ""
+    if not (0 < view < 99.5) or not (0 <= at <= 100):
+        return ""
+    screens = 100.0 / view
+    now = 1 + at / 100.0 * (screens - 1)
+    return (f"This page is about {max(2, round(screens))} screens long; the screen shows screen {max(1, round(now))}"
+            + (" (the top)." if at < 1 else " (the bottom)." if at > 99 else "."))
+
+
+def notches_for(amount: float, view_height: float, scale: float = 1.0, browser: bool = True) -> int:
+    """How many wheel notches move the page by `amount` screenfuls, a little less than a whole screen each so
+    nothing is skipped. One notch moves a web page 100 points; other windows about three lines."""
+    per_notch = (100.0 if browser else 60.0) * max(0.5, float(scale or 1.0))
+    return max(1, min(40, int(max(0.1, float(amount)) * 0.85 * max(200.0, float(view_height)) / per_notch)))
+
+
+_COM = __import__("threading").local()
+
+
+def com_here() -> bool:
+    """UI Automation is COM, and COM has to be switched on in every thread that uses it. Voice mode runs each
+    request in a thread of its own, so every look begins with this (it costs nothing the second time). Call it
+    once from the program's main thread as well: the thread that lives longest keeps COM alive for the others."""
+    if getattr(_COM, "on", False):
+        return True
+    if sys.platform != "win32":
+        return False
+    try:
+        import comtypes
+        try:
+            comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
+        except OSError:
+            pass                                         # this thread already has COM in another mode: it works
+        _COM.on = True
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+class Sight:
+    """Windows: looks at the window in front through UI Automation and acts in it with real input."""
+
+    def __init__(self, api=None):
+        if sys.platform != "win32":
+            raise RuntimeError("see_win.Sight is the Windows part; this system has its own")
+        from pywinauto.uia_defines import IUIA          # pywinauto sets the process's COM mode (multithreaded)
+        com_here()
+        from . import desktop_cmd
+        self.api = api or desktop_cmd.DeskApi()
+        self.uia = IUIA().iuia
+        self.cache = self.uia.CreateCacheRequest()
+        for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_PASSWORD, P_OFFSCREEN, P_VALUE, P_SELECTED, P_TOGGLE):
+            self.cache.AddProperty(p)
+        self.on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
+        self.is_document = self.uia.CreatePropertyCondition(P_TYPE, T_DOCUMENT)
+        self.last: dict | None = None
+        self._doc = None                                          # the page of the last look (a browser's document)
+        self._slow_page = ""                                      # a page whose whole list took too long to read
+
+    # ---- eyes ----
+    def front(self) -> dict | None:
+        return self.api.front()
+
+    def _raw(self, el) -> dict:
+        def prop(pid, default=None):
+            try:
+                v = el.GetCachedPropertyValue(pid)
+                return default if v is None else v
+            except Exception:  # noqa: BLE001
+                return default
+        try:
+            rc = el.CachedBoundingRectangle
+            rect = (rc.left, rc.top, rc.right, rc.bottom)
+        except Exception:  # noqa: BLE001
+            rect = (0, 0, 0, 0)
+        value = prop(P_VALUE, "")
+        kind = int(prop(P_TYPE, 0) or 0)
+
+        def has(pid):
+            """The property only where the thing really has it (a plain button has no "on" or "off")."""
+            try:
+                v = el.GetCachedPropertyValueEx(pid, True)
+            except Exception:  # noqa: BLE001
+                return None
+            return v if isinstance(v, (bool, int)) else None
+
+        checked = None
+        if kind in (T_RADIO, T_CHECK, T_BUTTON, T_TAB, T_LISTITEM, T_TREEITEM, T_DATAITEM, T_MENUITEM):
+            chosen, ticked = has(P_SELECTED), has(P_TOGGLE)
+            if kind == T_RADIO:
+                checked = bool(chosen) if chosen is not None else (ticked == 1 if ticked is not None else None)
+            elif kind in (T_CHECK, T_BUTTON):
+                checked = (ticked == 1) if ticked is not None else None
+            elif chosen:
+                checked = True
+        return {"type": kind, "name": str(prop(P_NAME, "") or ""),
+                "value": value if isinstance(value, str) else "", "rect": rect, "offscreen": bool(prop(P_OFFSCREEN, False)),
+                "enabled": bool(prop(P_ENABLED, True)), "password": bool(prop(P_PASSWORD, False)),
+                "focus": bool(prop(P_FOCUS, False)), "checked": checked, "el": el}
+
+    def _all(self, root, scope: int = 4) -> list[dict]:
+        arr = root.FindAllBuildCache(scope, self.on_screen, self.cache)
+        return [self._raw(arr.GetElement(i)) for i in range(arr.Length)]
+
+    def look(self, tries: int = 4) -> dict:
+        """One look at the window in front. Never raises: a window that cannot be read gives an empty list."""
+        t0 = time.perf_counter()
+        com_here()
+        w = self.front()
+        if w is None:
+            self.last = {"app": "Desktop", "title": "", "hwnd": 0, "browser": False, "address": "", "things": [],
+                         "lines": [], "private": [], "raw": [], "ms": 0, "frame": (0, 0, 0, 0)}
+            return self.last
+        from .desktop_cmd import exe_base
+        exe = exe_base(w.get("exe") or "") + ".exe"
+        browser = exe in BROWSERS
+        title = ""
+        try:
+            title = self.api.title_of(int(w["hwnd"]))
+        except Exception:  # noqa: BLE001
+            pass
+        look: dict = {}
+        for attempt in range(max(1, tries)):
+            raw, top, frame = [], None, (0, 0, 0, 0)
+            self._doc = None
+            try:
+                root = self.uia.ElementFromHandleBuildCache(int(w["hwnd"]), self.cache)
+                rc = root.CachedBoundingRectangle
+                frame = (rc.left, rc.top, rc.right, rc.bottom)
+                work = self._work_area(int(w["hwnd"]))            # what is under the taskbar or off the monitor
+                if work:                                          # cannot be clicked, so it is not offered
+                    frame = (max(frame[0], work[0]), max(frame[1], work[1]), min(frame[2], work[2]), min(frame[3], work[3]))
+                doc, scroll = None, None
+                if browser:
+                    doc = self._page(root, int(w["hwnd"]))
+                    if doc is None and attempt < tries - 1:       # a browser lists a page's contents only once an
+                        self._wake(int(w["hwnd"]))                # assistive program has asked: ask, and look again
+                        time.sleep(0.4)
+                        continue
+                    raw = self._toolbar(root)                     # the address; the browser's own buttons and tabs
+                    self._doc = doc
+                    if doc is not None:                           # are never listed: the page is what is worked in
+                        top = doc.CachedBoundingRectangle.top
+                        raw = raw + self._all(doc, 4)
+                        scroll = self._scroll_info(doc)
+                else:
+                    raw = self._all(root, 4)
+            except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
+                look = {"error": f"{type(exc).__name__}"}
+                time.sleep(0.25)
+                continue
+            got = arrange(raw, frame, top=top)
+            view = (frame[0], max(frame[1], top) if top is not None else frame[1], frame[2], frame[3])
+            look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
+                    "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
+                    "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
+                    "scale": self._scale(int(w["hwnd"])), **got}
+            if browser and doc is None:                           # a browser stops listing a page it is not
+                pages = self._page_windows(int(w["hwnd"]), visible_only=False)   # showing: covered, or the screen is off
+                look["hidden"] = bool(pages) and not self._page_windows(int(w["hwnd"]))
+            if got["things"] or not browser or attempt >= min(2, tries - 1):
+                break
+            time.sleep(0.35)                                      # the page is there, its list is still being made
+        look.setdefault("things", []); look.setdefault("lines", []); look.setdefault("private", [])
+        look.setdefault("address", ""); look.setdefault("raw", []); look.setdefault("app", "a window")
+        look.setdefault("title", ""); look.setdefault("browser", browser); look.setdefault("hwnd", int(w["hwnd"]))
+        look["ms"] = int((time.perf_counter() - t0) * 1000)
+        self.last = look
+        return look
+
+    def _page(self, root, hwnd: int = 0):
+        """The web page of a browser window: the largest document on the screen. A browser has other documents
+        too (a side panel, a bubble of its own, frames inside the page); the page is the biggest of them. Edge
+        lists its page under the window; Chrome lists it only under the page's own window inside it, so that is
+        asked as well."""
+        best, area = None, 0
+
+        def consider(el) -> None:
+            nonlocal best, area
+            try:
+                if el.GetCachedPropertyValue(P_OFFSCREEN):
+                    return
+                rc = el.CachedBoundingRectangle
+                a = max(0, rc.right - rc.left) * max(0, rc.bottom - rc.top)
+            except Exception:  # noqa: BLE001
+                return
+            if a > area:
+                best, area = el, a
+
+        try:
+            arr = root.FindAllBuildCache(4, self.is_document, self.cache)
+            for i in range(arr.Length):
+                consider(arr.GetElement(i))
+        except Exception:  # noqa: BLE001
+            pass
+        if best is None and hwnd:
+            for child in self._page_windows(hwnd)[:4]:
+                try:
+                    el = self.uia.ElementFromHandleBuildCache(child, self.cache)
+                    if int(el.GetCachedPropertyValue(P_TYPE) or 0) == T_DOCUMENT:
+                        consider(el)
+                    arr = el.FindAllBuildCache(4, self.is_document, self.cache)
+                    for i in range(arr.Length):
+                        consider(arr.GetElement(i))
+                except Exception:  # noqa: BLE001
+                    continue
+        return best
+
+    def _user32(self):
+        if getattr(self, "_u32", None) is None:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.WinDLL("user32", use_last_error=True)       # a handle of its own: its argument types are ours
+            u.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+            u.MonitorFromWindow.restype = ctypes.c_void_p
+            u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            u.GetMonitorInfoW.restype = wintypes.BOOL
+            try:
+                u.GetDpiForWindow.argtypes = [wintypes.HWND]
+                u.GetDpiForWindow.restype = wintypes.UINT
+            except AttributeError:
+                pass
+            self._enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+            u.EnumChildWindows.argtypes = [wintypes.HWND, self._enum_proc, wintypes.LPARAM]
+            u.EnumChildWindows.restype = wintypes.BOOL
+            u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+            u.GetClassNameW.restype = ctypes.c_int
+            u.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                                              wintypes.UINT, wintypes.UINT, ctypes.c_void_p]
+            u.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+            u.IsWindowVisible.argtypes = [wintypes.HWND]
+            u.IsWindowVisible.restype = wintypes.BOOL
+            self._u32 = u
+        return self._u32
+
+    def _page_windows(self, hwnd: int, visible_only: bool = True) -> list[int]:
+        """The windows inside a Chrome-family browser window that hold a web page (one per open page; the one
+        that shows is visible)."""
+        try:
+            import ctypes
+            u = self._user32()
+            found: list[int] = []
+
+            def each(child, _lparam):
+                buf = ctypes.create_unicode_buffer(80)
+                u.GetClassNameW(child, buf, 80)
+                if child and buf.value.startswith("Chrome_RenderWidgetHostHWND") and (
+                        not visible_only or u.IsWindowVisible(child)):
+                    found.append(int(child))
+                return True
+
+            u.EnumChildWindows(hwnd, self._enum_proc(each), 0)
+            return found
+        except Exception:  # noqa: BLE001
+            return []
+
+    def _wake(self, hwnd: int) -> bool:
+        """A nudge for a Chrome-family browser that has not listed its page yet: one WM_GETOBJECT to the page's
+        own window and a read of that window's name, which is how programs that read the screen make themselves
+        known. Measured on Chrome 159 and Edge 159: both list the page for the plain questions `look` asks, so
+        this is only for the moment before that has happened. Nothing on the page is touched."""
+        now = time.time()
+        woke = getattr(self, "_woke", {})
+        if now - woke.get(hwnd, 0.0) < 1.5:
+            return False
+        woke[hwnd] = now
+        self._woke = woke
+        try:
+            import ctypes
+            u = self._user32()
+            found = self._page_windows(hwnd, visible_only=False)
+            for child in found[:4]:
+                res = ctypes.c_size_t(0)
+                u.SendMessageTimeoutW(child, 0x003D, 0, 1, 0x0002, 300, ctypes.byref(res))   # WM_GETOBJECT, id 1
+                try:
+                    _ = self.uia.ElementFromHandle(child).CurrentName
+                except Exception:  # noqa: BLE001
+                    pass
+            return bool(found)
+        except Exception:  # noqa: BLE001
+            return False
+
+    def _work_area(self, hwnd: int) -> tuple | None:
+        """The part of the window's monitor that windows can show on (the taskbar is not in it)."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class MONITORINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                            ("dwFlags", wintypes.DWORD)]
+            u = self._user32()
+            mon = u.MonitorFromWindow(hwnd, 2)                      # MONITOR_DEFAULTTONEAREST
+            mi = MONITORINFO()
+            mi.cbSize = ctypes.sizeof(MONITORINFO)
+            if not mon or not u.GetMonitorInfoW(mon, ctypes.byref(mi)):
+                return None
+            wk = mi.rcWork
+            return (wk.left, wk.top, wk.right, wk.bottom) if wk.right > wk.left and wk.bottom > wk.top else None
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _scale(self, hwnd: int) -> float:
+        try:
+            dpi = int(self._user32().GetDpiForWindow(hwnd))
+            return dpi / 96.0 if dpi >= 96 else 1.0
+        except Exception:  # noqa: BLE001
+            return 1.0
+
+    def _scroll_info(self, doc) -> dict | None:
+        """How far down the page is scrolled and how much of it fits on the screen, when the page says."""
+        try:
+            pat = doc.GetCurrentPattern(10004)                      # UIA_ScrollPatternId
+            if not pat:
+                return None
+            from pywinauto.uia_defines import IUIA
+            sp = pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollPattern)
+            if not sp.CurrentVerticallyScrollable:
+                return None
+            return {"at": float(sp.CurrentVerticalScrollPercent), "view": float(sp.CurrentVerticalViewSize)}
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _toolbar(self, root) -> list[dict]:
+        """The browser's address bar only (its value is the address); the rest of the toolbar is not listed."""
+        try:
+            cond = self.uia.CreatePropertyCondition(P_TYPE, T_EDIT)
+            arr = root.FindAllBuildCache(4, cond, self.cache)
+            out = []
+            for i in range(min(arr.Length, 12)):
+                r = self._raw(arr.GetElement(i))
+                if ADDRESS_BAR.match(clean(r["name"])):
+                    out.append(r)
+                    break
+            return out
+        except Exception:  # noqa: BLE001
+            return []
+
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+        """Add to a look what is just under the screen on a web page (the next screen and a half), so the model
+        can choose a thing there without scrolling first; a click on one scrolls it into view (`click`). Reading
+        a whole page costs several times what the screen costs (measured: 1,587 things in about 450 ms against
+        153 in 64 ms on an Amazon results page 22 screens long), so this is done once per step, for the look the
+        model is shown, and never while waiting for a page to settle. On a page where it took over half a second
+        it is done once and not again: the screen's own list is then all there is, as before."""
+        if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
+            return look
+        look["deep"] = True
+        doc = self._doc
+        sc = look.get("scroll") or {}
+        view_pct, at = float(sc.get("view") or 0), float(sc.get("at") or 0)
+        if doc is None or self.last is not look or view_pct >= 95 or at >= 99.5:
+            return look                                           # no page, or nothing of it lies below
+        page = str(look.get("address") or "").split("#")[0]
+        if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == page):
+            return look                                           # too long a page to read whole at every step
+        t0 = time.perf_counter()
+        vl, vt, vr, vb = look["view"]
+        reach = max(200.0, (vb - vt) * float(screens))
+        try:
+            arr = doc.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.cache)
+            under = []
+            for i in range(arr.Length):
+                el = arr.GetElement(i)
+                try:                                              # by its place, not by what it calls itself: a
+                    rc = el.CachedBoundingRectangle               # button half under the taskbar is "on the screen"
+                    if (rc.top + rc.bottom) / 2 <= vb or rc.top >= vb + reach or rc.right - rc.left < 3 \
+                            or rc.bottom - rc.top < 3:            # to the system, and was not offered above
+                        continue
+                except Exception:  # noqa: BLE001
+                    continue
+                item = self._raw(el)
+                item["offscreen"] = False                         # for the arranging: it is listed, as "below"
+                under.append(item)
+        except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
+            return look
+        got = arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
+                      first_id=len(look["things"]) + 1)
+        base = len(look["raw"])
+        for t in got["things"]:
+            t["raw"] += base
+            t["below"] = True
+        if got["things"]:
+            look["raw"] = look["raw"] + under
+            look["things"] = look["things"] + got["things"]
+            look["lines"] = look["lines"] + [BELOW] + got["lines"]
+            look["private"] = look["private"] + got["private"]
+        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        if look["below_ms"] > 500:                                # measured: 80 to 310 ms on shop pages, 650 ms and
+            self._slow_page = page                                # more on a long article, at every step: once is
+        return look                                               # enough there
+
+    def _into_view(self, thing: dict) -> str:
+        """Bring a thing that is below the screen into view: the page is asked to scroll to it (which puts it in
+        the middle), or the wheel is turned by its distance. '' once it is on the screen and holding still;
+        otherwise why it was not clicked (a thing inside a closed menu has a place on the page and never shows)."""
+        look = self.last or {}
+        try:
+            el = look["raw"][thing["raw"]]["el"]
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        asked = False
+        try:
+            pat = el.GetCurrentPattern(10017)                     # UIA_ScrollItemPatternId
+            if pat:
+                from pywinauto.uia_defines import IUIA
+                pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollItemPattern).ScrollIntoView()
+                asked = True
+        except Exception:  # noqa: BLE001 - this page does not offer it: the wheel then
+            pass
+        if not asked:
+            why = self._moved()
+            if why:
+                return why
+            view = look.get("view") or look.get("frame")
+            l, t, r, b = thing["rect"]
+            distance = (t + b) / 2 - (view[1] + view[3]) / 2
+            height = max(200.0, float(view[3] - view[1]))
+            n = notches_for(abs(distance) / height / 0.85, height, look.get("scale") or 1.0, True)
+            self.api.wheel((-1 if distance > 0 else 1) * n, view)
+        was, t_end = None, time.time() + 1.6
+        while time.time() < t_end:                                # pictures arriving above it move it: wait until
+            time.sleep(0.16)                                      # two looks at its place agree
+            try:
+                rc = el.CurrentBoundingRectangle
+                now = (rc.left, rc.top, rc.right, rc.bottom)
+            except Exception:  # noqa: BLE001
+                return "it is not there any more"
+            if now == was:
+                break
+            was = now
+        try:
+            if el.CurrentIsOffscreen:
+                return "it did not come onto the screen (scroll to it and look again)"
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        return ""
+
+    def begin(self) -> None:
+        """A new task starts: the first address it goes to opens in a tab of its own."""
+        self.own_tab = False
+        self.last_at = None
+
+    # ---- hands ----
+    def _still(self, thing: dict) -> tuple | None:
+        """The thing's place now, or None when it is gone or is something else (the page changed)."""
+        look = self.last or {}
+        try:
+            el = look["raw"][thing["raw"]]["el"]
+            name = clean(el.CurrentName)
+            rc = el.CurrentBoundingRectangle
+        except Exception:  # noqa: BLE001
+            return None
+        if name != thing["name"] or rc.right - rc.left < 3 or rc.bottom - rc.top < 3:
+            return None
+        return (rc.left, rc.top, rc.right, rc.bottom)
+
+    def click_at(self, x: int, y: int) -> None:
+        api = self.api
+        api.u.SetCursorPos(int(x), int(y))
+        time.sleep(0.06)
+        down, up = api.INPUT(), api.INPUT()
+        down.type = up.type = 0                                          # INPUT_MOUSE
+        down.u.mi = api.MI(0, 0, 0, 0x0002, 0, 0)                        # MOUSEEVENTF_LEFTDOWN
+        up.u.mi = api.MI(0, 0, 0, 0x0004, 0, 0)                          # MOUSEEVENTF_LEFTUP
+        api._send([down])
+        time.sleep(0.04)
+        api._send([up])
+
+    def click(self, thing: dict) -> str:
+        """Click the thing where it is now (a thing below the screen is scrolled to first). '' when done, or why
+        not."""
+        if thing.get("below"):
+            why = self._into_view(thing)
+            if why:
+                return why
+        rect = self._still(thing)
+        if rect is None:
+            return "it is not there any more"
+        l, t, r, b = rect
+        fl, ft, fr, fb = (self.last or {}).get("view") or (self.last or {}).get("frame") or (l, t, r, b)
+        x, y = int((l + r) / 2), int((t + b) / 2)
+        if not (fl <= x <= fr and ft <= y <= fb):                 # never a click beside the thing
+            return "it moved off the screen"
+        self.click_at(x, y)
+        self.last_at = (x, y)
+        return ""
+
+    def type_into(self, thing: dict, text: str, enter: bool = False, replace: bool = True) -> str:
+        why = self.click(thing)
+        if why:
+            return why
+        time.sleep(0.18)
+        why = self._focus()                                              # the click gave it the keyboard; make sure
+        if why:
+            return why
+        if self.api.password_field():
+            return "the keyboard is in a password field: nothing is typed there"
+        if replace:
+            self.api.press("ctrl+a")
+            time.sleep(0.05)
+        self.api.type_text(text)
+        if enter:
+            time.sleep(0.12)
+            self.api.press("enter")
+        return ""
+
+    def _moved(self) -> str:
+        """'' when the window that was read is still the one in front; otherwise why nothing is sent. The wheel
+        goes to whatever is under the pointer, so this is asked before it."""
+        want = int((self.last or {}).get("hwnd") or 0)
+        w = self.front()
+        if want and w is not None and int(w.get("hwnd") or 0) != want:
+            return "another window came to the front, so nothing was sent to it"
+        return ""
+
+    def _focus(self, hwnd: int = 0) -> str:
+        """Keys go to the window that has the keyboard, which is not always the one in front (Mirx's own pill
+        holds it when it first appears). This gives the keyboard to the window that was read (or to `hwnd`) and
+        says '' when that window has it; otherwise why nothing is typed."""
+        why = "" if hwnd else self._moved()
+        if why:
+            return why
+        target = int(hwnd or (self.last or {}).get("hwnd") or 0)
+        if not target:
+            w = self.front()
+            target = int(w.get("hwnd") or 0) if w else 0
+        if not target:
+            return "there is no window in front to type into"
+        try:
+            if int(self.api.foreground() or 0) != target:
+                self.api.bring(target)
+                time.sleep(0.18)
+            if int(self.api.foreground() or 0) != target:
+                return "the window in front did not take the keyboard, so nothing was typed"
+        except Exception as exc:  # noqa: BLE001
+            return f"could not give the window the keyboard ({type(exc).__name__})"
+        return ""
+
+    def keys(self, chord: str) -> str:
+        why = self._focus()
+        if why:
+            return why
+        self.api.press(chord)
+        return ""
+
+    def scroll(self, direction: str, amount: float = 1.0) -> str:
+        """Turn the wheel over the page by `amount` screenfuls."""
+        look = self.last or {}
+        view = look.get("view") or look.get("frame")
+        ok = bool(view and view[2] > view[0] and view[3] > view[1])
+        why = self._moved()
+        if why:
+            return why
+        n = notches_for(amount, (view[3] - view[1]) if ok else 800, look.get("scale") or 1.0, bool(look.get("browser")))
+        self.api.wheel((1 if direction == "up" else -1) * n, view if ok else None)
+        return ""
+
+    def back(self) -> str:
+        why = self._focus()
+        if why:
+            return why
+        self.api.press("alt+left")
+        return ""
+
+    def open(self, app: str) -> str:
+        from . import desktop_cmd
+        from .policy import Policy
+        res = desktop_cmd.run_steps([{"do": "open", "app": app}], Policy.load(), api=self.api)
+        return "" if res.get("ok") else str(res.get("why") or res.get("said") or "it did not open")
+
+    def _browser_in_front(self) -> bool:
+        from .desktop_cmd import exe_base
+        w = self.front()
+        return w is not None and exe_base(w.get("exe") or "") + ".exe" in BROWSERS
+
+    def goto(self, url: str) -> str:
+        """Go to an address in the browser: in a new tab the first time in a task (the page the person had open
+        is left as it was), in that same tab afterwards. Opens the computer's own browser when none is in front,
+        and types the address only once a browser IS in front: an address typed into another program would be
+        text sent somewhere it was never meant to go."""
+        if not self._browser_in_front():
+            why = self.open("Browser")
+            if why:
+                return why
+            t_end = time.time() + 7.0
+            while time.time() < t_end and not self._browser_in_front():
+                time.sleep(0.25)
+            if not self._browser_in_front():
+                return "the browser did not come to the front, so nothing was typed"
+            time.sleep(0.5)
+            self.own_tab = False
+            self.last = None
+        blank = re.match(r"(?i)^(about:blank|chrome://newtab/?|edge://newtab/?|)$", str((self.last or {}).get("address") or "x"))
+        if blank and (self.last or {}).get("browser"):
+            self.own_tab = True                                           # an empty tab is in front: it is used
+        w = self.front()
+        why = self._focus(int(w.get("hwnd") or 0) if w else 0)            # the browser has the keyboard, or nothing is typed
+        if why:
+            return why
+        if not getattr(self, "own_tab", False):
+            self.api.press("ctrl+t")
+            self.own_tab = True
+            time.sleep(0.5)
+        else:
+            self.api.press("ctrl+l")
+            time.sleep(0.25)
+        if not self._browser_in_front() or int(self.api.foreground() or 0) != int(w.get("hwnd") or 0):
+            return "the browser is not in front any more, so nothing was typed"
+        address = url if "://" in url else "https://" + url
+        self.api.type_text(address)
+        time.sleep(0.12)
+        self.api._send([self.api._key(0x2E, 0, 0x0001), self.api._key(0x2E, 0, 0x0001 | 0x0002)])   # Delete: drops what the
+        time.sleep(0.05)                                                  # address bar filled in by itself after the text
+        self.api.press("enter")
+        return ""

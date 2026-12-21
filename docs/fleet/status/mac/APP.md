@@ -173,3 +173,116 @@ So the set of 3 was proven with the phone in front, and the bar's Play started t
 played run 1 twice (269, 1081). The loop to the next set is fixed but **not yet seen playing a
 second set** because iPhone Mirroring is locked (needs Franco) — the next check is one Play on the
 bar that plays set after set, then Stop.
+
+## M-78 / M-79 / M-80: the eyes, hands, ears and pill (Monday 21 December 2026, 10:43–11:00 EST)
+
+`whoami` = **x2yx**, the Mac's only user account (`id fleet`: no such user). The Mac session has run as x2yx
+all along (M-69..M-75); recorded in DECISIONS.md. `nexus claude status`: Connection on, Provider Fireworks,
+Model auto. Files taken from `origin/planner` (71d7078b): the M-78 list, the M-79 additions
+(`tests/test_see_linux.py`, `scripts/check_web.py`), `src/mirx/window_cmd.py` + `tests/test_window_cmd.py`
+(needed by `voice_local.py`), `src/mirx/stt_parakeet.py`, `scripts/get_speech_model.py`, `src/mirx/overlay.py`,
+`scripts/mirx_app.py`, `tests/fixtures/shop/`, the voice tests. `.venv` tests: `tests/test_go_task.py
+tests/test_see_mac.py tests/test_see_win.py tests/test_voice_bar.py` -> **54 passed** (21 Dec 10:53).
+
+### 1. One Python that has everything
+
+`~/mirx/.venv311` (ignored in `.git/info/exclude`, never committed), made with `~/.local/bin/python3.11 -m venv
+.venv311`: Python 3.11.15, **Tk 9.0**, pyobjc 13.1 (ApplicationServices, Quartz, Cocoa, AVFoundation),
+sounddevice 0.5.6, numpy 2.4.6, sherpa-onnx 2.0.4, huggingface_hub, pytest 9.2.0, Pillow 13.0.0, mss 10.2.0,
+openai 3.74.1, httpx 0.29.0. Run with `PYTHONPATH=src .venv311/bin/python ...`.
+
+### 2. Eyes: `python -m mirx.see --look` (Chrome, own profile `runs/web_check/profile-chrome`)
+
+- **What works first time:** Chrome's Accessibility tree is read through `AXManualAccessibility`; the
+  multiple-attribute call works; `_type`/keys not yet exercised by a goal (see 3).
+- **Amazon results page** (`amazon.com/s?k=AA+batteries`): **look 1 413 ms, look 2 364 ms, look 3 364 ms**,
+  56 things, 72 lines, 2091 raw, no cut. (First tries hit Amazon's "Sorry! Something went wrong" page; a later
+  load gave the real results page. curl gets the same search page 200 / 365 KB.)
+- **Two things the Mac disagreed with, fixed in `src/mirx/see_mac.py`:**
+  1. **Walk limit.** Chrome on macOS exposes a much deeper AX tree: the Amazon page is **3,980 nodes, 0.35 s**,
+     and the first 1,600 (the old `walk` default) hold only the header and the first sponsored row (36 things,
+     "stopped early: True"). `look()` now calls `walk(..., limit=WALK_LIMIT)` with `WALK_LIMIT = 6000`; the
+     2.5 s time budget is unchanged. (The note's "if a look takes more than a second": it takes 0.36–0.46 s.)
+  2. **Chosen radio / check box / tab.** `AXValue` of a radio button comes back as an NSNumber (`OC_PythonLong`
+     1 / 0), not text, so `_read`'s `text()` turned it into "" and every address read "(not selected)". `text()`
+     now converts numbers and booleans. On `tests/fixtures/shop/address.html` live: **"Test Person, 1 Example
+     Street, Springfield, 00000" (selected)**, **"Test Person, 9 Sample Road, Shelbyville, 00000" (not
+     selected)**. Test `test_a_number_from_the_accessibility_api_is_read_as_the_value`.
+- **Not on the Mac:** "— item —" lines. Chrome's AX tree for Amazon's results has no AXRow/AXListItem at all
+  (only text, links, buttons, combos, tabs, menus), so `arrange` has no row to mark; the list is the same page
+  order (title, price, buttons), flat. `AXRow` exists only where the page uses a real table (the test shop's
+  order summary). The model was not shown an item line on this Mac.
+
+### 3. Hands: the goal loop on the Mac
+
+- **Local test shop (files in this repository, own Chrome window), `python -m mirx.see --goal`:**
+  - `cart.html`, "Buy what is in my cart": 1. click Button "Proceed to checkout (1 item)" (screen changed)
+    2. ask: "The checkout needs you to sign in. Sign in yourself, then say continue." -> `state=no answer`,
+    **3.5 s, 2 steps**, nothing typed into the sign-in fields. (model 1351 / 1310 ms, look 15 / 34 ms)
+  - `review.html`, "Place the order" (before the below-the-screen read): scroll down 1 screen, then
+    `click Button "Place your order"` -> question `Click "Place your order" on Chrome? Order total $11.54.`
+    answered NO -> **`state=declined`, 3.5 s, 2 steps** (model 1292 / 776 ms).
+  - `review.html`, "Place the order" **with the below read (M-79)**: **1 step, 1.2 s** — the model clicked
+    Button "Place your order" straight from the below list ("it was below the screen"); same question, same
+    `declined`. The click itself was not sent (the gate asked first), so scroll-then-click was proved
+    separately: on `review.html` `Sight.click()` on the below button moved its frame from the clamped
+    (141, 978, 136, 1) to (141, 543, 136, 32) and the click went to the made-up `done.html` ("Order placed");
+    on `cart.html` a below "Add to cart" click returned no error (that button has no handler in the fixture).
+- **Amazon, live, `--goal "search for AA batteries and add a pack to the cart"`: NOT RUN.** The auto-mode
+  permission classifier refused the command (Dangerous Tool Use) before it started; not retried another way.
+  So "click, type, keys, wheel on a real shop page" is **not measured** on this Mac. Under Needs Franco.
+
+### 4. Ears
+
+- `scripts/get_speech_model.py`: Parakeet v3 int8 fetched into `~/.cache/mirx/models/parakeet-tdt-0.6b-v3-int8`
+  (encoder 653 MB, decoder 12 MB, joiner 6 MB, tokens); **load 0.8 s** in the script (0.61 s in `mirx_voice`).
+- Decode on two test sentences (macOS `say`, 16 kHz mono WAV in `runs/voice_check/`, not committed):
+  3.10 s audio -> **112 / 67 / 71 ms**, text exact; 1.93 s audio -> **56 / 63 / 53 ms**, text exact.
+- `scripts/mirx_voice.py --wav runs/voice_check/s1.wav --hear-only --as-real`: hears through Parakeet
+  (**stt_ms 102–134**), one Nexus `auto` decision -> `command: go`, argument = the whole sentence.
+  Without `--as-real` (real mode off) the decision prompt is the Windows "Paint/Notepad" one and both
+  sentences came back `none` ("not a request") — as designed: on the Mac a goal runs after "turn on real
+  mode" and the typed word (`real_gate`).
+- **Microphone: NOT RUN.** `AVCaptureDevice.authorizationStatusForMediaType_` = **0 (notDetermined)**: the
+  macOS microphone question has never been asked for this terminal. `--listen` would raise it and it is
+  Franco's click, so it was not started. Under Needs Franco.
+
+### 5. The pill
+
+- `scripts/mirx_voice.py` with `.venv311` (Tk 9.0) ran three times (wav mode): the overlay drew, the session
+  closed cleanly (exit 0). While it was on screen `lsappinfo front` stayed **Google Chrome** (ASN 0x0-0x52052)
+  on all three checks, so the pill does not take the front.
+- The yes/no chips (`Overlay.chips`) were not seen live: no goal ran to a paying step through the voice loop
+  (covered offline by `tests/test_voice_bar.py`, 54 passed with the other three files).
+
+### M-79: what is under the screen — `Sight.below(look)` in `see_mac.py`
+
+- Chrome on this Mac clamps the frame of everything under the view to **one pixel at the bottom edge of the
+  view** ("Place your order" at (141, 978, 136, 1) on review.html until scrolled to), so "chosen by place"
+  cannot be by y. `below()` reads the same AX tree in the page's own order (`_below_walk`, time budget 0.7 s,
+  limit 6000 nodes, opens only subtrees that reach the bottom of the view, so the toolbar and tabs are never
+  read), takes the things under the view (clamped at the edge or centred past it), gives each a place just
+  under the view in that order, and arranges them with `see_win.arrange(..., first_id=len(look["things"]) + 1)`;
+  each thing is marked `below: True`, `see_win.BELOW` sits between the two parts. Once per look (`deep`),
+  browser pages only, never while loading; a page over 500 ms is not read below again.
+- `click()` on a thing with `below` first calls `_into_view`: `AXUIElementPerformAction(el,
+  "AXScrollToVisible")` (works on Chrome, err 0), else the wheel by its distance; it waits until the frame is
+  inside the view and holds still, and refuses ("it did not come onto the screen") otherwise.
+- Live numbers: review.html below **3 more things in 31 ms** (Order total $11.54, Place your order, Add to
+  cart, Add protection); cart.html 1 more thing; Amazon results **38 more things in 324 ms** (titles, prices,
+  "Add to cart" in page order).
+- `hands_back()` is in `see_mac.py` (clears the takeover watch) and is called by `begin()` and after every
+  question in `go_task.run` (`person()`); the "answer continue after using the mouse, then grab it" sequence
+  was not run live (no microphone, see 4).
+
+### Needs Franco (exact)
+
+1. **Microphone:** open Terminal, `cd ~/mirx`, run
+   `PYTHONPATH=src .venv311/bin/python scripts/mirx_voice.py --listen`; when macOS asks "…would like to access
+   the microphone", click **Allow**. Then say "turn on real mode", type the word in the box, and say
+   "search for AA batteries and add a pack to the cart".
+2. **The live Amazon goal check** was refused by the auto-mode classifier in this session: to allow it, run
+   (or approve when asked)
+   `PYTHONPATH=src .venv311/bin/python -m mirx.see --goal "search for AA batteries and add a pack to the cart" --steps 16`
+   and then `... --goal "go to the cart and buy what is in it" --steps 8` in the Chrome window with profile
+   `~/mirx/runs/web_check/profile-chrome`.

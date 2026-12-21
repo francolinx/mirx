@@ -1,0 +1,275 @@
+"""What Mirx is shown of a window: only what is on the screen, in reading order, and never a private field."""
+from mirx import see_win as S
+
+FRAME = (0, 0, 1000, 800)
+
+
+def it(kind, name, rect, **kw):
+    return {"type": kind, "name": name, "value": kw.pop("value", ""), "rect": rect, "offscreen": kw.pop("offscreen", False),
+            "enabled": kw.pop("enabled", True), "password": kw.pop("password", False), "focus": kw.pop("focus", False)}
+
+
+def test_the_pages_own_order_is_kept_with_numbers_for_things_and_text_beside_its_thing():
+    raw = [it(S.T_EDIT, "Search Amazon", (200, 100, 700, 130), value="towels", focus=True), it(S.T_BUTTON, "Go", (705, 100, 740, 130)),
+           it(S.T_LINK, "Filter: 12 rolls", (10, 262, 100, 288)),                # a side column comes as its own block,
+           it(S.T_LINK, "Filter: 24 rolls", (10, 300, 100, 326)),                # not mixed into the results beside it
+           it(S.T_LINK, "Paper towels, 12 rolls", (120, 260, 600, 290)),
+           it(S.T_TEXT, "Paper towels, 12 rolls", (120, 262, 598, 288)),         # the link's own words: not said twice
+           it(S.T_TEXT, "$19.99", (120, 300, 180, 320)), it(S.T_BUTTON, "Add to cart", (120, 330, 240, 360)),
+           it(S.T_LINK, "Below the screen", (120, 900, 300, 930)),
+           it(S.T_BUTTON, "Hidden", (10, 10, 60, 40), offscreen=True), it(S.T_BUTTON, "", (300, 300, 340, 340)),
+           it(S.T_BUTTON, "Greyed out", (400, 400, 500, 430), enabled=False)]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['1 Textbox "Search Amazon" = "towels" (has the keyboard)', '2 Button "Go"',
+                            '3 Link "Filter: 12 rolls"', '4 Link "Filter: 24 rolls"',
+                            '5 Link "Paper towels, 12 rolls"', '  · $19.99', '6 Button "Add to cart"']
+    assert [t["id"] for t in got["things"]] == [1, 2, 3, 4, 5, 6] and got["things"][4]["raw"] == 4
+
+
+def test_a_password_or_payment_field_is_never_offered_and_is_named_as_the_persons():
+    raw = [it(S.T_EDIT, "Email", (100, 100, 400, 130)), it(S.T_EDIT, "Password", (100, 150, 400, 180)),
+           it(S.T_EDIT, "", (100, 200, 400, 230), password=True), it(S.T_EDIT, "Card number", (100, 250, 400, 280)),
+           it(S.T_EDIT, "Security code (CVV)", (100, 300, 200, 330)), it(S.T_EDIT, "Expiration date", (220, 300, 400, 330)),
+           it(S.T_EDIT, "Gift message", (100, 350, 400, 380)), it(S.T_BUTTON, "Sign in", (100, 400, 200, 430))]
+    got = S.arrange(raw, FRAME)
+    assert [t["name"] for t in got["things"]] == ["Email", "Gift message", "Sign in"]
+    assert len(got["private"]) == 5 and "Card number" in got["private"]
+    text = S.describe({**got, "app": "Chrome", "title": "Sign in", "browser": True, "address": "amazon.com/ap/signin"})
+    assert "only the person may fill in" in text and "Card number" in text and "Address: amazon.com/ap/signin" in text
+
+
+def test_in_a_browser_the_toolbar_is_left_out_and_the_address_is_read():
+    raw = [it(S.T_EDIT, "Address and search bar", (200, 50, 900, 80), value="amazon.com/s?k=towels"),
+           it(S.T_BUTTON, "Back", (10, 50, 40, 80)), it(S.T_TAB, "Amazon.com", (10, 5, 200, 35)),
+           it(S.T_LINK, "Cart", (900, 130, 980, 160))]
+    got = S.arrange(raw, FRAME, top=100)
+    assert got["address"] == "amazon.com/s?k=towels" and [t["name"] for t in got["things"]] == ["Cart"]
+
+
+def test_the_list_has_a_limit_and_the_fingerprint_follows_the_page():
+    raw = [it(S.T_LINK, f"Result {i}", (10, 10 + 20 * i, 300, 26 + 20 * i)) for i in range(39)] \
+        + [it(S.T_LINK, f"More {i}", (500, 10 + 20 * i, 800, 26 + 20 * i)) for i in range(39)]
+    got = S.arrange(raw, FRAME, max_things=50)
+    assert len(got["things"]) == 50 and got["things"][0]["name"] == "Result 0" and got["things"][49]["name"] == "More 10"
+    a = S.fingerprint({"title": "t", "address": "a", "things": got["things"]})
+    b = S.fingerprint({"title": "t", "address": "a/2", "things": got["things"]})
+    assert a != b and a == S.fingerprint({"title": "t", "address": "a", "things": list(got["things"])})
+    assert S.clean("a  b\n c" + "x" * 200, 10) == "a b cxxxx…"
+
+
+def test_a_row_that_only_holds_other_things_becomes_a_heading_and_a_plain_row_stays_a_thing():
+    raw = [it(S.T_LISTITEM, "Best SellerAA batteries 48 pack$15.99Add to cart", (100, 200, 900, 420)),   # a search result
+           it(S.T_LINK, "AA batteries 48 pack", (260, 210, 700, 240)), it(S.T_TEXT, "$15.99", (260, 250, 330, 270)),
+           it(S.T_BUTTON, "Add to cart", (260, 380, 380, 410)),
+           it(S.T_LISTITEM, "AAA batteries 20 pack$9.49Add to cart", (100, 430, 900, 490)),                 # the next result
+           it(S.T_LINK, "AAA batteries 20 pack", (260, 435, 700, 455)), it(S.T_TEXT, "$9.49", (260, 458, 330, 472)),
+           it(S.T_BUTTON, "Add to cart", (260, 474, 380, 488)),
+           it(S.T_LINK, "Next page", (400, 495, 500, 499)),
+           it(S.T_LISTITEM, "report.docx", (100, 500, 900, 530)),                                           # a file in a list
+           it(S.T_EDIT, "Name", (140, 502, 400, 528), value="report.docx"),
+           it(S.T_LISTITEM, "Holiday dealsUp to 45% off", (100, 600, 500, 700)),                            # a card that is one link
+           it(S.T_LINK, "Holiday deals Up to 45% off", (100, 600, 500, 700)),
+           it(S.T_LISTITEM, "Option A", (600, 600, 900, 640)), it(S.T_LISTITEM, "Option B", (600, 640, 900, 680))]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == [S.ITEM, '1 Link "AA batteries 48 pack"', "  · $15.99", '2 Button "Add to cart"',
+                            S.ITEM, '3 Link "AAA batteries 20 pack"', "  · $9.49", '4 Button "Add to cart"',
+                            S.END, '5 Link "Next page"', '6 ListItem "report.docx"', '7 Textbox "Name" = "report.docx"',
+                            S.ITEM, '8 Link "Holiday deals Up to 45% off"', S.END, '9 ListItem "Option A"', '10 ListItem "Option B"']
+    text = S.describe({**got, "app": "Chrome", "title": "t", "browser": True, "address": "a"})
+    assert "starts one row of a list" in text and text.count(S.ITEM) == 4
+    assert S.describe({"app": "Chrome", "title": "t", "browser": True, "address": "a", "loading": True, "lines": []}).endswith(
+        "The page cannot be read yet: it is still loading.")
+    assert not S.readable({"browser": True, "loading": True}) and not S.readable({"browser": True, "lines": [], "address": "https://x.example"})
+    assert S.readable({"browser": True, "lines": [], "address": "about:blank"}) and S.readable({"browser": False, "lines": []})
+    assert S.readable({"browser": True, "lines": ["1 Link"], "address": "https://x.example"})
+
+
+def test_where_on_the_page_and_how_far_one_screen_of_scrolling_is():
+    assert S.page_position({"at": 0.0, "view": 16.0}) == "This page is about 6 screens long; the screen shows screen 1 (the top)."
+    assert S.page_position({"at": 50.0, "view": 20.0}) == "This page is about 5 screens long; the screen shows screen 3."
+    assert S.page_position({"at": 100.0, "view": 25.0}).endswith("screen 4 (the bottom).")
+    assert S.page_position(None) == "" and S.page_position({"at": 0, "view": 100}) == ""
+    text = S.describe({"app": "Chrome", "title": "t", "browser": True, "address": "a", "lines": ['1 Link "x"'],
+                       "scroll": {"at": 0.0, "view": 50.0}})
+    assert "about 2 screens long" in text
+    assert S.notches_for(1, 1000, 1.0) == 8 and S.notches_for(1, 1000, 1.5) == 5      # a little less than a screen
+    assert S.notches_for(0.5, 1000, 1.0) == 4 and S.notches_for(5, 4000, 1.0) == 40 and S.notches_for(0.25, 300, 2.0) == 1
+
+
+def test_the_windows_part_has_every_piece_the_look_calls():
+    """A look is only as good as its helpers: each one it calls by name must exist (one was once cut by an edit)."""
+    import inspect
+    import re
+    src = inspect.getsource(S.Sight)
+    called = set(re.findall(r"self\.(_[a-z_0-9]+)\(", src))
+    set_at_run_time = set(re.findall(r"self\.(_[a-z_0-9]+) = ", src))
+    missing = sorted(n for n in called - set_at_run_time if not hasattr(S.Sight, n))
+    assert not missing, missing
+
+
+def test_what_is_below_the_screen_is_numbered_on_from_the_screens_own_list_and_does_not_change_the_fingerprint():
+    on = S.arrange([it(S.T_LINK, "First result", (100, 200, 600, 230)), it(S.T_BUTTON, "Add to cart", (100, 240, 220, 270))], FRAME)
+    under = S.arrange([it(S.T_LINK, "Fourth result", (100, 900, 600, 930)), it(S.T_TEXT, "$7.49", (100, 940, 160, 960)),
+                       it(S.T_BUTTON, "Add to cart", (100, 970, 220, 1000))], (0, 796, 1000, 2000), first_id=len(on["things"]) + 1)
+    assert [t["id"] for t in under["things"]] == [3, 4] and under["lines"] == ['3 Link "Fourth result"', "  · $7.49", '4 Button "Add to cart"']
+    for t in under["things"]:
+        t["below"] = True
+    look = {"title": "t", "address": "a", "things": on["things"] + under["things"]}
+    assert S.fingerprint(look) == S.fingerprint({"title": "t", "address": "a", "things": on["things"]})   # the screen's own
+    assert "scrolls there by itself" in S.BELOW
+
+
+# ---- what is below the screen: read by place, clicked only once it is on the screen --------------------------
+class _Rect:
+    def __init__(self, l, t, r, b):
+        self.left, self.top, self.right, self.bottom = l, t, r, b
+
+
+class _El:
+    """A stand-in for one UI Automation element of a page."""
+    def __init__(self, kind, name, rect, off=False, shows=True):
+        self.kind, self.name, self.rect, self.off, self.shows = kind, name, tuple(rect), off, shows
+
+    CachedBoundingRectangle = property(lambda self: _Rect(*self.rect))
+    CurrentBoundingRectangle = property(lambda self: _Rect(*self.rect))
+    CurrentName = property(lambda self: self.name)
+    CurrentIsOffscreen = property(lambda self: self.off)
+
+    def GetCachedPropertyValue(self, pid):
+        return {S.P_TYPE: self.kind, S.P_NAME: self.name, S.P_OFFSCREEN: self.off, S.P_ENABLED: True,
+                S.P_PASSWORD: False, S.P_FOCUS: False, S.P_VALUE: ""}.get(pid)
+
+    def GetCurrentPattern(self, pid):
+        return None                                               # this page offers no "scroll to me": the wheel
+
+
+class _Page:
+    def __init__(self, els):
+        self.els, self.reads = els, 0
+
+    def FindAllBuildCache(self, scope, cond, cache):
+        self.reads += 1
+        page = self
+
+        class Arr:
+            Length = len(page.els)
+            GetElement = staticmethod(lambda i: page.els[i])
+        return Arr()
+
+
+class _Hands:
+    """The wheel moves the page: 100 points a notch. What is then inside the view is on the screen."""
+    def __init__(self, els, view):
+        self.els, self.view, self.turned = els, view, 0
+
+    def front(self):
+        return {"hwnd": 5}
+
+    def wheel(self, notches, rect=None):
+        self.turned += notches
+        for e in self.els:
+            l, t, r, b = e.rect
+            e.rect = (l, t + notches * 100, r, b + notches * 100)
+            e.off = not (e.shows and self.view[1] <= (e.rect[1] + e.rect[3]) / 2 <= self.view[3])
+
+
+VIEW = (0, 100, 1000, 800)
+
+
+def _sight(els, scroll=None):
+    s = S.Sight.__new__(S.Sight)
+    s.uia = type("U", (), {"CreateTrueCondition": lambda self: None})()
+    s.cache, s._doc, s._slow_page, s.last_at = None, _Page(els), "", None
+    s.api = _Hands(els, VIEW)
+    s.clicked = []
+    s.click_at = lambda x, y: s.clicked.append((x, y))
+    raw = [s._raw(e) for e in els if not e.off]
+    look = {"browser": True, "page": True, "view": VIEW, "frame": (0, 0, 1000, 800), "raw": raw, "scale": 1.0,
+            "hwnd": 5, "address": "https://shop.example/s", "scroll": scroll or {"at": 0.0, "view": 20.0},
+            **S.arrange(raw, (0, 0, 1000, 800), top=100)}
+    s.last = look
+    return s, look
+
+
+def _page_els():
+    return [_El(S.T_LINK, "First result", (100, 200, 600, 230)),
+            _El(S.T_BUTTON, "Add to cart", (100, 240, 220, 270)),
+            _El(S.T_BUTTON, "Half under the taskbar", (100, 790, 300, 830)),          # "on the screen" to the system
+            _El(S.T_LINK, "Fourth result", (100, 900, 600, 930), off=True),
+            _El(S.T_BUTTON, "Add to cart", (100, 970, 220, 1000), off=True),
+            _El(S.T_LINK, "In a closed menu", (100, 1100, 300, 1130), off=True, shows=False),
+            _El(S.T_LINK, "Far down the page", (100, 5000, 600, 5030), off=True)]
+
+
+def test_below_lists_what_is_under_the_screen_by_its_place_and_numbers_on_from_the_screen():
+    s, look = _sight(_page_els())
+    assert [t["name"] for t in look["things"]] == ["First result", "Add to cart"]
+    got = s.below(look)
+    assert got is look and look["deep"] and S.BELOW in look["lines"]
+    under = [t for t in look["things"] if t.get("below")]
+    assert [(t["id"], t["name"]) for t in under] == [(3, "Half under the taskbar"), (4, "Fourth result"),
+                                                     (5, "Add to cart"), (6, "In a closed menu")]
+    assert all(look["raw"][t["raw"]]["el"].name == t["name"] for t in look["things"])     # each number, its own element
+    assert s.below(look) is look and s._doc.reads == 1                                    # once for a look, not twice
+
+
+def test_a_click_on_a_thing_below_the_screen_scrolls_to_it_and_lands_on_it():
+    s, look = _sight(_page_els())
+    s.below(look)
+    cart = next(t for t in look["things"] if t["id"] == 5)
+    assert s.click(cart) == ""
+    (x, y), el = s.clicked[0], look["raw"][cart["raw"]]["el"]
+    assert s.api.turned < 0 and el.rect[0] <= x <= el.rect[2] and el.rect[1] <= y <= el.rect[3]
+    assert VIEW[1] <= y <= VIEW[3]                                                        # inside the view, not beside
+
+
+def test_a_thing_that_never_comes_onto_the_screen_is_not_clicked():
+    s, look = _sight(_page_els())
+    s.below(look)
+    hidden = next(t for t in look["things"] if t["name"] == "In a closed menu")
+    assert "did not come onto the screen" in s.click(hidden) and s.clicked == []
+
+
+def test_a_page_too_long_to_read_every_step_and_the_bottom_of_a_page_are_left_alone():
+    for scroll in ({"at": 0.0, "view": 1.0}, {"at": 100.0, "view": 20.0}, {"at": 0.0, "view": 100.0}):
+        s, look = _sight(_page_els(), scroll=scroll)
+        s.below(look)
+        assert s._doc.reads == 0 and not any(t.get("below") for t in look["things"])
+    s, look = _sight(_page_els())
+    s._slow_page = "https://shop.example/s"                        # this page's whole list took too long once
+    look["address"] = "https://shop.example/s#reviews"             # the same page, further down
+    s.below(look)
+    assert s._doc.reads == 0
+
+
+def test_a_table_cell_that_holds_only_a_footnote_link_still_says_its_value():
+    """Measured on a Wikipedia article: the row "Total length" showed its label and the link "[2]" and never the
+    length itself, and the model needed thirteen steps to find the number elsewhere on the page."""
+    raw = [it(S.T_DATAITEM, "Material", (700, 200, 800, 220)), it(S.T_DATAITEM, "Steel", (800, 200, 950, 220)),
+           it(S.T_DATAITEM, "Total length", (700, 222, 800, 242)),
+           it(S.T_DATAITEM, "8,980 ft (2,737.1 m), about 1.7 mi (2.7 km)[2]", (800, 222, 950, 242)),
+           it(S.T_LINK, "[2]", (930, 224, 946, 236)),
+           it(S.T_DATAITEM, "Width", (700, 244, 800, 264)), it(S.T_DATAITEM, "90 ft (27.4 m)", (800, 244, 950, 264))]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['1 DataItem "Material"', '2 DataItem "Steel"', '3 DataItem "Total length"', S.ITEM,
+                            "  · 8,980 ft (2,737.1 m), about 1.7 mi (2.7 km)", '4 Link "[2]"', S.END,
+                            '5 DataItem "Width"', '6 DataItem "90 ft (27.4 m)"']
+    assert all("full" not in t for t in got["things"])
+
+
+def test_what_is_chosen_is_said_and_choosing_something_else_is_a_change():
+    def radio(name, top, checked):
+        item = it(S.T_RADIO, name, (100, top, 600, top + 24))
+        item["checked"] = checked
+        return item
+    box = it(S.T_CHECK, "Gift receipt", (100, 300, 300, 324)); box["checked"] = False
+    switch = it(S.T_BUTTON, "Dark mode", (100, 340, 300, 364)); switch["checked"] = True
+    plain = it(S.T_BUTTON, "Deliver to this address", (100, 380, 400, 410))
+    raw = [radio("1 Example Street", 200, True), radio("9 Sample Road", 230, False), box, switch, plain]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['1 RadioButton "1 Example Street" (selected)', '2 RadioButton "9 Sample Road" (not selected)',
+                            '3 CheckBox "Gift receipt" (not checked)', '4 Button "Dark mode" (on)',
+                            '5 Button "Deliver to this address"']
+    before = S.fingerprint({"title": "t", "address": "a", **got})
+    raw[0]["checked"], raw[1]["checked"] = False, True                  # the other address is picked
+    assert S.fingerprint({"title": "t", "address": "a", **S.arrange(raw, FRAME)}) != before

@@ -1,11 +1,11 @@
 machine: mac-mini
 role: mac
-user: dexterthetester (sandbox user; the session line says to treat it as fleet)
+user: x2yx (whoami, 2026-12-21; `id fleet` = no such user)
 branch: machine/mac
-last_commit: MLOOP117 (final state 2026-12-19 07:53 EST; merged main 2b53f41; offline 475, marked 155; tuning 4/4, held-out 2/2; requests 1-22 answered, 0 open; stopping at 08:00)
+last_commit: M-78 (2026-12-21 11:00 EST; see APP.md for the M-78/M-79/M-80 results; previous: MLOOP117 2026-12-19)
 stop_time: 2026-12-19 08:00 local (EST) — overnight orders docs/fleet/OVERNIGHT.md + OVERNIGHT_MAC.md
-nexus: Claude Code connected through Fireworks, main model auto
-tests_offline: 475 passed, 129 skipped, 22 deselected (`.venv/bin/python -m pytest -q -m "not mac"`)
+nexus: Claude Code connected through Fireworks, main model auto (nexus claude status, 2026-12-21 10:43)
+tests_offline: 54 passed (`.venv/bin/python -m pytest -q tests/test_go_task.py tests/test_see_mac.py tests/test_see_win.py tests/test_voice_bar.py`, 2026-12-21 10:53)
 tests_marked: `.venv/bin/python -m pytest -q tests/mac/ tests/conformance/` -> 155 passed (real Mac)
 ready_to_merge: yes
 requests_open: 0 (#1-#22 answered on main)
