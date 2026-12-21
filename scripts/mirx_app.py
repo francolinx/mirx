@@ -20,8 +20,15 @@ asked and nothing is sent anywhere. Windows only for now; `--no-voice` or MIRX_A
 
     {"title": "Mirx", "hint": "Click a button",
      "env_file": "C:/path/to/another/.env",          optional: where the key is, when not in ./.env
+     "start": "voice",                               optional: this button starts by itself when Mirx opens
      "buttons": [{"id": "monkey", "text": "Draw a monkey",
                   "run": ["python", "scripts/sketch_paint.py", "a monkey"]}]}
+
+"start" names a button (one id, or one per system like "buttons"). With the Voice control button there,
+opening Mirx is opening voice control: it listens at once and does what is said. Closing voice control
+(its X, or "quit") brings this pill and its buttons back. `--no-start` opens with the buttons only.
+When a button's program ends with an error the pill says why (the program's last ERROR line); the whole
+output is in runs/app/<button id>.log.
 """
 
 from __future__ import annotations
@@ -101,9 +108,26 @@ def load_buttons(path: Path | None) -> dict:
                 buttons = buttons.get(SYSTEM, [])
             good = [b for b in (buttons or []) if isinstance(b, dict) and b.get("id") and b.get("text")
                     and isinstance(b.get("run"), list) and b["run"]]
+            start = raw.get("start")
+            if isinstance(start, dict):                        # one per system, like the buttons
+                start = start.get(SYSTEM)
+            start = str(start or "")
             return {"title": str(raw.get("title") or "Mirx"), "hint": str(raw.get("hint") or ""),
-                    "env_file": str(raw.get("env_file") or ""), "buttons": good[:6], "file": str(cand)}
-    return {"title": "Mirx", "hint": "", "env_file": "", "buttons": [], "file": ""}
+                    "env_file": str(raw.get("env_file") or ""), "buttons": good[:6], "file": str(cand),
+                    "start": start if any(b["id"] == start for b in good[:6]) else ""}
+    return {"title": "Mirx", "hint": "", "env_file": "", "buttons": [], "file": "", "start": ""}
+
+
+def why_it_ended(log_file: Path) -> str:
+    """The reason a button's program gave for failing: its last line that starts with ERROR, without the
+    word; else the last line it wrote (the error of a crash). Empty when the log says nothing."""
+    try:
+        lines = [ln.strip() for ln in log_file.read_text(encoding="utf-8", errors="replace")[-6000:].splitlines()]
+    except OSError:
+        return ""
+    lines = [ln for ln in lines if ln and not ln.startswith(("START ", "END exit"))]
+    said = [ln[6:].strip() for ln in lines if ln.startswith("ERROR ")]
+    return (said[-1] if said else (lines[-1] if lines else ""))[:200]
 
 
 def child_env(env_file: str) -> dict:
@@ -141,6 +165,7 @@ def main() -> int:
     ap.add_argument("--buttons", default="", help="a button file to use instead of mirx_app.json")
     ap.add_argument("--seconds", type=float, default=0.0, help="close by itself after this long (for tests)")
     ap.add_argument("--no-voice", action="store_true", help="do not listen for the buttons' names and for stop")
+    ap.add_argument("--no-start", action="store_true", help="open with the buttons only, whatever \"start\" says")
     args = ap.parse_args()
     held = only_one()
     if held is None and os.environ.get("MIRX_APP_MANY", "0") != "1":
@@ -184,6 +209,9 @@ def main() -> int:
                                on_stop=lambda row: events.put({"event": "stop", "by": "voice"})).start()
         except Exception:  # noqa: BLE001 - listening is an extra: the buttons work without it
             guard = None
+    if conf["start"] and not args.no_start and os.environ.get("MIRX_APP_START", "1") != "0":
+        events.put({"event": "chip", "id": conf["start"]})    # opens by itself, as if clicked
+    deaf_told = False
     child: subprocess.Popen | None = None
     running: dict | None = None
     log = None
@@ -202,6 +230,12 @@ def main() -> int:
             kind = (ev or {}).get("event")
             if kind == "quit":
                 break
+            if (not deaf_told and child is None and guard is not None and guard.ready.is_set()
+                    and guard.why_off.startswith(("speech model", "microphone"))):
+                deaf_told = True                               # it cannot hear: say so once, in words
+                ov.note("I can't hear you: " + ("the speech model did not load." if guard.why_off.startswith("speech")
+                                                else "the microphone could not be opened.")
+                        + " The buttons still work.", None, 9000)
             if kind == "stop" and child is not None and child.poll() is None:
                 child.terminate()
             if kind == "heard" and child is None:
@@ -257,10 +291,16 @@ def main() -> int:
                     log.write(f"END exit {code} {time.strftime('%H:%M:%S')}\n")
                     log.close()
                 name = running["text"] if running else ""
+                log_file = logs / f"{running['id']}.log" if running else None
                 child, log, running, after_hold = None, None, None, ""
                 if guard is not None:
                     guard.pause(False)
-                home("" if code == 0 else ("Stopped" if code == 3 else f"{name} did not finish: see runs/app"))
+                if code in (0, 3):
+                    home("" if code == 0 else "Stopped")
+                else:                                          # an error: say why, in the program's own words
+                    why = why_it_ended(log_file) if log_file else ""
+                    home(f"{name} stopped with an error")
+                    ov.note((why or f"{name} ended with an error.")[:200], None, 12000)
     finally:
         if child is not None and child.poll() is None:
             child.terminate()

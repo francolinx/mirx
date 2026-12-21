@@ -128,3 +128,38 @@ def test_talking_about_the_buttons_presses_nothing():
     assert said("draw", BUTTONS) is None                             # two buttons start like that
     assert said("the monkey looks good", BUTTONS) is None
     assert said("", BUTTONS) is None and said("hello", []) is None
+
+
+def test_a_button_can_start_by_itself_and_a_name_that_is_no_button_is_dropped(tmp_path, monkeypatch):
+    f = tmp_path / "b.json"
+    one = {"id": "voice", "text": "Voice control", "run": ["python", "scripts/mirx_voice.py", "--listen"]}
+    f.write_text(json.dumps({"start": "voice", "buttons": [one]}), encoding="utf-8")
+    assert mirx_app.load_buttons(f)["start"] == "voice"
+    f.write_text(json.dumps({"start": "nothing", "buttons": [one]}), encoding="utf-8")
+    assert mirx_app.load_buttons(f)["start"] == ""
+    f.write_text(json.dumps({"start": {"windows": "voice"}, "buttons": {"windows": [one], "linux": []}}), encoding="utf-8")
+    monkeypatch.setattr(mirx_app, "SYSTEM", "windows")
+    assert mirx_app.load_buttons(f)["start"] == "voice"
+    monkeypatch.setattr(mirx_app, "SYSTEM", "linux")
+    assert mirx_app.load_buttons(f)["start"] == ""
+    assert mirx_app.load_buttons(tmp_path / "nothing.json")["start"] == ""
+
+
+def test_the_pill_says_why_a_program_ended_in_its_own_words(tmp_path):
+    log = tmp_path / "voice.log"
+    log.write_text("START voice 03:27:19\nsome output\nERROR I can't hear you: the speech model did not load. X\n"
+                   "END exit 2 03:27:21\n", encoding="utf-8")
+    assert mirx_app.why_it_ended(log) == "I can't hear you: the speech model did not load. X"
+    log.write_text("START a 03:27:19\nTraceback (most recent call last):\n  File x\n"
+                   "FileNotFoundError: [WinError 3] The system cannot find the path specified: 'D:\\\\'\nEND exit 1 03:27:21\n",
+                   encoding="utf-8")
+    assert mirx_app.why_it_ended(log).startswith("FileNotFoundError: [WinError 3]")
+    log.write_text("START a 03:27:19\nEND exit 1 03:27:21\n", encoding="utf-8")
+    assert mirx_app.why_it_ended(log) == "" and mirx_app.why_it_ended(tmp_path / "none.log") == ""
+
+
+def test_the_tracked_voice_button_listens_when_clicked(monkeypatch):
+    monkeypatch.setattr(mirx_app, "SYSTEM", "windows")
+    conf = mirx_app.load_buttons(mirx_app.ROOT / "config" / "app_buttons.json")
+    voice = next(b for b in conf["buttons"] if b["id"] == "voice")
+    assert voice["run"][:2] == ["python", "scripts/mirx_voice.py"] and "--listen" in voice["run"]

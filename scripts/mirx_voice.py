@@ -1,7 +1,7 @@
 """Mirx on the laptop by voice: the on-screen strip (state, mute / unmute, stop) and the laptop's own microphone.
 
     .venv\\Scripts\\python.exe scripts\\mirx_voice.py        starts MUTED: click the microphone or press Ctrl+Alt+M
-    ... --listen                       start with the microphone on
+    ... --listen                       start with the microphone on (the app's Voice control button does)
     ... --automute 0                   never mute by itself (default 3: see below)
     ... --say "draw a monkey"          run one typed command through the same path, then exit
     ... --wav a.wav [--wav b.wav]      transcribe recordings (said one after the other) and run what they say
@@ -459,7 +459,15 @@ def main() -> int:
         if stt_backend() == "local" and not args.say:
             bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")
             t0 = time.time()
-            load_local()
+            try:
+                load_local()
+            except Exception as exc:  # noqa: BLE001 - without it Mirx cannot hear: say so and end
+                why = f"{type(exc).__name__}: {exc}"[:300]
+                bar.log(kind="stt_model_error", error=why)
+                bar.ov.state("I can't hear you", "the speech model did not load", "error")
+                print("ERROR I can't hear you: the speech model did not load. " + why, flush=True)
+                bar.close(linger=5.0)
+                return 2
             bar.log(kind="stt_model_loaded", seconds=round(time.time() - t0, 2))
             bar.idle_state()
         if args.say or args.wav:

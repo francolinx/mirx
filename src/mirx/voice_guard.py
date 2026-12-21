@@ -162,7 +162,7 @@ class VoiceGuard:
         try:
             load_local()
         except Exception as exc:  # noqa: BLE001 - no model: say so on the pill, never break the work
-            self.why_off = f"speech model: {type(exc).__name__}"
+            self.why_off = f"speech model: {type(exc).__name__}: {exc}"[:200]
             self._muted(True)
         finally:
             self.ready.set()

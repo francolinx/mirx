@@ -3,7 +3,9 @@
 The microphone is read through winmm (ctypes) at 16 kHz mono; speech segments are found by
 loudness against a running noise floor; each finished segment is transcribed ON THIS MACHINE by
 Whisper (faster-whisper, `pip install faster-whisper`; model base.en unless MIRX_STT_MODEL says
-otherwise), so audio never leaves the laptop. Fireworks' hosted Whisper is refused for a Nexus-plan
+otherwise), so audio never leaves the laptop. The model is looked for on this machine first (see
+`model_on_disk`), so a Hugging Face cache that points at a drive which is not plugged in cannot stop Mirx
+from hearing. Fireworks' hosted Whisper is refused for a Nexus-plan
 key (403), which is why the local helper is the default. Transcription only: what to DO with the
 words is decided by the small grammar below (stop, mute, quit, draw: no model) or by the planner
 through Nexus `auto`, never here. While muted, the microphone is closed: nothing is read or kept.
@@ -21,6 +23,7 @@ import time
 import wave
 from array import array
 from collections import deque
+from pathlib import Path
 
 RATE = 16000
 BLOCK = 480                       # samples per block: 30 ms
@@ -137,7 +140,7 @@ def rms(block: bytes) -> float:
     return math.sqrt(sum(x * x for x in a) / len(a)) if a else 0.0
 
 
-_local: dict = {"model": None, "name": None}
+_local: dict = {"model": None, "name": None, "path": None}
 _local_lock = threading.Lock()
 _client = None
 
@@ -149,15 +152,105 @@ def stt_backend() -> str:
     return os.environ.get("MIRX_STT", "local").strip().lower()
 
 
+_NEEDED = ("model.bin", "config.json", "tokenizer.json")     # a speech model folder that can be loaded as it is
+
+
+def own_models_dir() -> Path:
+    """Mirx's own folder for models (MIRX_MODELS, else ~/.cache/mirx/models): used when no other cache can be."""
+    return Path(os.environ.get("MIRX_MODELS") or (Path.home() / ".cache" / "mirx" / "models"))
+
+
+def hub_caches() -> list[Path]:
+    """The folders a speech model may be in on this machine, in the order they are tried: the Hugging Face
+    cache the environment names (HF_HUB_CACHE, HUGGINGFACE_HUB_CACHE, HF_HOME, XDG_CACHE_HOME), the default
+    one in the home folder, then Mirx's own. A cache named in the environment may sit on a drive that is not
+    there (an external disk, unplugged): it is tried and passed over like any other folder that is missing."""
+    env = os.environ
+    named = [env.get("HF_HUB_CACHE"), env.get("HUGGINGFACE_HUB_CACHE"),
+             str(Path(env["HF_HOME"]) / "hub") if env.get("HF_HOME") else None,
+             str(Path(env["XDG_CACHE_HOME"]) / "huggingface" / "hub") if env.get("XDG_CACHE_HOME") else None,
+             str(Path.home() / ".cache" / "huggingface" / "hub"), str(own_models_dir())]
+    out: list[Path] = []
+    for value in named:
+        if value and Path(value) not in out:
+            out.append(Path(value))
+    return out
+
+
+def _repo_of(name: str) -> str:
+    if "/" in name:
+        return name
+    try:
+        from faster_whisper.utils import _MODELS
+        if name in _MODELS:
+            return str(_MODELS[name])
+    except Exception:  # noqa: BLE001 - no table: the usual name
+        pass
+    return f"Systran/faster-whisper-{name}"
+
+
+def _whole(folder: Path) -> bool:
+    try:
+        return folder.is_dir() and all((folder / f).is_file() for f in _NEEDED)
+    except OSError:
+        return False
+
+
+def model_on_disk(name: str) -> str | None:
+    """The folder of this speech model when it is already on this machine, else None. `name` may be a
+    folder itself. The first cache that holds a whole copy wins; nothing is downloaded or written."""
+    if _whole(Path(name).expanduser()):
+        return str(Path(name).expanduser())
+    folder = "models--" + _repo_of(name).replace("/", "--")
+    for cache in hub_caches():
+        try:
+            snaps = cache / folder / "snapshots"
+            found = [(s.stat().st_mtime, str(s)) for s in snaps.iterdir() if _whole(s)] if snaps.is_dir() else []
+        except OSError:
+            continue
+        if found:
+            return max(found)[1]
+    return None
+
+
+def download_root() -> str | None:
+    """Where a speech model that is not on this machine yet is downloaded to: the first cache of
+    `hub_caches` that can be written. None when none can (the library's own default is then tried)."""
+    for cache in hub_caches():
+        try:
+            cache.mkdir(parents=True, exist_ok=True)
+            if os.access(cache, os.W_OK):
+                return str(cache)
+        except OSError:
+            continue
+    return None
+
+
 def load_local(name: str | None = None):
-    """The local Whisper model, loaded once (the first use downloads it to the Hugging Face cache)."""
+    """The local Whisper model, loaded once. A copy that is already on this machine is used as it is (no
+    network, and no matter where the Hugging Face cache is said to be); only when there is none is it
+    downloaded, into a cache folder that exists and can be written."""
     name = name or os.environ.get("MIRX_STT_MODEL", "base.en")
     with _local_lock:
         if _local["model"] is None or _local["name"] != name:
             from faster_whisper import WhisperModel
-            _local["model"] = WhisperModel(name, device="cpu", compute_type="int8",
-                                           cpu_threads=max(2, min(8, os.cpu_count() or 4)))
-            _local["name"] = name
+            opts = {"device": "cpu", "compute_type": "int8", "cpu_threads": max(2, min(8, os.cpu_count() or 4))}
+            here, model = model_on_disk(name), None
+            if here:
+                try:
+                    model = WhisperModel(here, **opts)
+                except Exception:  # noqa: BLE001 - a broken copy: fetch a fresh one below
+                    model = None
+            if model is None:
+                root = download_root()
+                try:
+                    model = WhisperModel(name, download_root=root, **opts)
+                except Exception as exc:  # noqa: BLE001 - say what was tried, in words a person can act on
+                    tried = ", ".join(str(c) for c in hub_caches())
+                    raise RuntimeError(f"the speech model {name!r} is not on this machine and could not be "
+                                       f"downloaded ({type(exc).__name__}: {str(exc)[:120]}); looked in: {tried}") from exc
+                here = model_on_disk(name) or root
+            _local["model"], _local["name"], _local["path"] = model, name, here
     return _local["model"]
 
 
