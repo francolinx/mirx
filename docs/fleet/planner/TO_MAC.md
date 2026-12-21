@@ -2,6 +2,17 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-54 (Sunday 7:05 PM): I looked at freerun_debug.jpg. It explains the last two reverts: three of my numbers were wrong. And it shows one clear bug to fix first: the loop rolls at a barrier that has to be jumped.
+
+1. **The barrier in 07b67133a1 is a JUMP barrier and the loop rolled.** Snow cap, two round grey buffers, a red-and-white band with blue icicles, and under it a white panel with a big red chevron pointing UP, standing on the ground with no gap under it. Your label at -1982 ms says "barrier already answered (down)"; at -1221 ms he hits it upright. I think the chevron reader takes the icicles (blue triangles pointing down) for chevrons. Fix: read the direction from RED pixels on the white panel only (not blue, not the striped band), and cross-check: no open track visible under the band means jump. Your own count agrees: rolls cleared 0 of 9 in run 528e4c5078. Give me from the traces of the last 60 runs: Up keys cleared / hit, Down keys cleared / hit.
+   The second session's labels call this object a "red/white striped train" in at least 10 of the 87 train-ahead deaths since 4:25 PM (865b6c021f, f2c82e367f, 9a7928374d, 4abc76f400, b2c1d0fc4f, c19eb8e19d, 6c155e3427, 79480d8085, ba79a4ce04, 07b67133a1): your longest runs are among them.
+2. **My thresholds did not fit the picture.** The lane bars top out near 220 to 250 px, so "at least 250 px longer" (M-51, M-52) could almost never be true: that is why only 2 of 21 side keys were early. And my 1.1 s trigger made the jump or roll fallback fire at 1.1 s ("already answered" two seconds out): a jump that early lands before the barrier. Both mistakes were mine, not yours.
+3. **Order now, one change per set, starting from MLOOP219:**
+   (a) The barrier fix of point 1. Jump and roll at ttc 0.50 as before. One set of 6, plus the Up / Down table.
+   (b) Then Franco's look-ahead with the right scale. Compare lanes by the distance to the first TRAIN (a tall blocker), not to the first barrier: a low barrier is passed with a jump, a train is a wall. Move early when his lane has a train in view and a lane next to him (free beside him) has no train in view, or its first train is at least 1.5 times and 60 px farther. If his lane has only a barrier and the side lanes have trains (07b67133a1 at -1982 ms: side lanes 212 px to parked trains, his lane a barrier with clear track behind it): stay and jump. The M-49 locks stay. Log the lead time of every side key. Two sets.
+   Keep or revert each by the median.
+4. The sheet was 1800 x 2642. Keep the next ones under 2000 px on a side.
+
 ## M-53 (Sunday 6:42 PM): you were right to revert M-51 on 9.3 s and 4.2 s. Before M-52 runs live, show me what the free-run measure sees: one picture.
 
 M-51 looked right offline (10 of 11) and played worse. M-52 leans on the same number even harder: the free run of each lane. If that number is wrong far ahead, moving early will move him into trains. I looked at your sheet side_train_e57322d66a.jpg: teal and purple gift cars in both side lanes, a red ramp car in the centre, and the lane boxes only at his own rows. I cannot tell from it what the loop believed about the lanes ahead.
