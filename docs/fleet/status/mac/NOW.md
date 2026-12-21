@@ -1,6 +1,6 @@
-Time: 22:33
-Doing: M-65 version, set of 3 for score: 29a67d718e 4.9 s 203 (1 action, cleared 1, hit 0); 797a953b27 18.3 s 824 (8 actions, cleared 6, hit 2, rolls 0/2, 498 frames); c4ca973624 11.8 s 554 (8 actions, cleared 5, hit 3, rolls 0/4) -> median 11.8 s, median score 554, fps 23.0-24.6, unfreezes 0, 0 bumps. Two runs interrupted by the person (not counted). Best score 04c2b21128 1820 (36.8 s); best_run.mp4 44.7 s; TOP RUN ~25,000
-On screen: Subway Surfers (menu)
-Last result: set median 11.8 s / score 554; best 04c2b21128 1820 stands
-Stuck: no; next: next set of 3
+Time: 22:38
+Doing: M-65 version, partial set: 930893d212 26.6 s 1560 (18 actions, cleared 13, hit 5, rolls 0/3, 870 frames); 19f835bea3 10.5 s 485 (5 actions, cleared 5, hit 0, rolls 0/2); 3rd run could not start: TextEdit is the front app (iPhone Mirroring not front) after a game-over screen with "Unlocks at: x4Ly / ADD FRIENDS / Get Rewards / PLAY" (ADD FRIENDS not tapped; PLAY tapped once by hand via the mirror session, that run scored 116). HUD TOP RUN target read: 24,939. fps 21.7-23.1 (machine load 5, mac-b terminal running). Best score 04c2b21128 1820 (36.8 s); best_run.mp4 44.7 s
+On screen: Subway Surfers game-over screen (phone window still open; TextEdit is frontmost on the Mac)
+Last result: 930893d212 1560 / 26.6 s; set incomplete (2 of 3)
+Stuck: no; next: when iPhone Mirroring is front again, finish the set of 3
 Need: nothing

@@ -325,3 +325,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 22:20 set of 3: 0f0619bd08 5.8 s 210; a94c424d7f 27.5 s 133 (best 1330); 046e772dcc 9.5 s 416 (median 9.5 s); 1 interrupted.
 - 22:26 6cd5ade277 10.3 s 373; 2 runs timed out on the menu (High Score 1,820 = game's own high score, matches best 1820; CLAIM not tapped).
 - 22:33 ACK M-66: addressed to the second terminal (mac-b) only; first terminal keeps playing. Set of 3: 29a67d718e 4.9 s 203; 797a953b27 18.3 s 824; c4ca973624 11.8 s 554 (median 11.8 s, score 554); 2 interrupted by the person.
+- 22:38 partial set: 930893d212 26.6 s 1560; 19f835bea3 10.5 s 485; 3rd run blocked: TextEdit frontmost (iPhone Mirroring not front). HUD TOP RUN target 24,939. fps 21.7-23.1 (load 5).
