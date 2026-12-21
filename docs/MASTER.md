@@ -168,6 +168,11 @@ the planner's own checks). What changed since 8:55 AM:
   tree (`git worktree add --detach runs\try\tree origin/planner`, run `runs\try\tree\scripts\check_web.py` with
   the clone's own `.venv`), and the clone is pulled only after a real run passed there. Remove the tree afterwards.
 
+- **9:50 AM:** the Spark session wrote the read below the screen for Linux (`d32f4554`). It is on planner with the
+  walk put in the page's own order and the real scroll call (`scroll_to`); note S-97 asks for the numbers. Not yet
+  measured there. In `/home/claude/mirx_product` and `/home/claude/mirx`, fetch with
+  `git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'`: a plain fetch does not move `origin/planner`.
+
 The check order below (in the 8:55 block) stands.
 
 **STATE 8:55 AM Monday 21 December (older).**
