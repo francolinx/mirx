@@ -1,6 +1,6 @@
-Time: 22:14
-Doing: M-65 version, set of 3 for score: cc73d1c552 21.6 s 1033 (11 actions, cleared 11, hit 0, rolls 0/1, 599 frames); 057213d671 12.4 s 54 (best 538; 11 actions, cleared 7, hit 4, rolls 0/4); b9b1138939 17.1 s 780 (11 actions, cleared 10, hit 1, rolls 0/2, 474 frames) -> median 17.1 s, median score 780, fps 24.6-24.9, unfreezes 0, 0 bumps. Best score 04c2b21128 1820 (36.8 s); best_run.mp4 44.7 s; TOP RUN ~25,000
+Time: 22:18
+Doing: M-65 version, set of 3 for score: 2ea818ce36 12.8 s 534 (4 actions, cleared 4, hit 0, rolls 0/2); ca36a1e41a 4.9 s 156 (1 action, cleared 1, hit 0); ed55dee253 10.7 s 375 (3 actions, cleared 2, hit 1, rolls 0/1) -> median 10.7 s, median score 375, fps 24.5-25.1, unfreezes 0, 0 bumps. Best score 04c2b21128 1820 (36.8 s); best_run.mp4 44.7 s; TOP RUN ~25,000
 On screen: Subway Surfers (menu)
-Last result: set median 17.1 s / score 780; best 04c2b21128 1820 stands
+Last result: set median 10.7 s / score 375; best 04c2b21128 1820 stands
 Stuck: no; next: next set of 3
 Need: nothing
