@@ -133,6 +133,50 @@ def date_value(kind: str, text: str) -> str:
     return ""
 
 
+DATE_PARTS = ("Month", "Day", "Year", "Week", "Hours", "Minutes", "Seconds", "AM/PM")
+
+
+def date_parts(raw: list[dict], name: str) -> list[tuple[str, dict]]:
+    """The little boxes a browser's own date or time field is made of on Windows ("Month Ship by", "Day Ship by", ...),
+    in their order: [("Month", item), ...]; [] for a field that is not one."""
+    out = []
+    for it in raw:
+        if it.get("type") == T_SPINNER:
+            part, _, rest = str(it.get("name") or "").partition(" ")
+            if part in DATE_PARTS and " ".join(rest.split()) == " ".join(str(name or "").split()):
+                out.append((part, it))
+    return out
+
+
+def date_shown(parts: list[tuple[str, dict]]) -> str:
+    """What those little boxes say together: "2026-12-31", "14:30", "2026-12-31 14:30", or "" while one is empty."""
+    v = {}
+    for part, it in parts:
+        t = str(it.get("value") or "").strip()
+        v[part] = t if part == "AM/PM" else (int(float(t)) if re.fullmatch(r"\d+(\.0+)?", t) else 0)
+    date = f"{v['Year']:04d}-{v['Month']:02d}-{v['Day']:02d}" if v.get("Year") and v.get("Month") and v.get("Day") else ""
+    clock = ""
+    if v.get("Hours"):
+        half = str(v.get("AM/PM") or "").upper()
+        clock = f"{v['Hours']:02d}:{v.get('Minutes') or 0:02d}" + (f" {'PM' if half in ('PM', '1') else 'AM'}" if "AM/PM" in v else "")
+    return " ".join(x for x in (date, clock) if x)
+
+
+def date_keys(parts: list[str], value: str) -> list[str]:
+    """What is typed into the little boxes for a value in the browser's form ("2026-12-31", "14:30", "2026-12-31T14:30"):
+    one string of keys for each box, in the boxes' own order."""
+    m = re.match(r"^(?:(\d{4})-(\d{2})(?:-(\d{2}))?)?T?(?:(\d{2}):(\d{2}))?$", value)
+    if not m or not value:
+        return []
+    y, mo, d, h, mi = m.groups()
+    twelve = "AM/PM" in parts
+    hour = int(h) if h else 0
+    say = {"Month": mo, "Day": d, "Year": y, "Hours": f"{(hour % 12 or 12) if twelve else hour:02d}" if h else None, "Minutes": mi,
+           "Seconds": "00", "AM/PM": ("P" if hour >= 12 else "A") if h else None}
+    out = [say.get(p) for p in parts]
+    return [] if any(x is None for x in out) else [str(x) for x in out]
+
+
 def rows_on_lines(lines: list[str], marks: list[int], limit: int = ROW_LINE) -> list[str]:
     """A short row of a list or a table on one line, its parts with | between them ("— 7 Link "#1055" | Dana Webb |
     $235.40"), so what belongs together cannot be mixed up; a long one (a search result with much to say) as a block
@@ -174,6 +218,11 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
     fl, ft, fr, fb = frame
     ft = max(ft, top) if top is not None else ft
     address, private, seen = "", [], []
+    folded: dict[str, str] = {}                                   # a date field's name -> what its little boxes say
+    if any(it.get("type") == T_SPINNER for it in raw):
+        for it in raw:
+            if it.get("type") == T_EDIT and date_parts(raw, it.get("name")):
+                folded[" ".join(str(it["name"]).split())] = date_shown(date_parts(raw, it["name"]))
     box = None                                                    # a dialog that is open over the page: (its place in
     for i, it in enumerate(raw):                                  # the list, its rectangle); the last one is on top
         if it.get("dialog") and not it.get("offscreen"):
@@ -189,6 +238,10 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             continue
         if it.get("offscreen") or r - l < 3 or b - t < 3:
             continue
+        if folded and kind in (T_SPINNER, T_BUTTON):              # the parts of a date field: the field itself is listed
+            m = re.match(r"^(?:Show (?:local )?(?:date and time|date|time|month|week) picker|" + "|".join(DATE_PARTS) + r") (.+)$", name)
+            if m and m[1] in folded:
+                continue
         cx, cy = (l + r) / 2, (t + b) / 2
         if not (fl <= cx <= fr and ft <= cy <= fb):
             continue                                              # off the screen, or in the browser's toolbar
@@ -197,11 +250,12 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             continue
         role = ROLES.get(kind)
         if role:
-            if not name and role != "Textbox":
-                continue
+            if not name and role != "Textbox" and role not in ROWS:
+                continue                                          # a row without a name still holds things together
             if it.get("enabled") is False:
                 continue
-            seen.append({"role": role, "name": name, "value": clean(it.get("value"), 60) if kind in (T_EDIT, T_COMBO) else "",
+            value = folded.get(name) if kind == T_EDIT and name in folded else it.get("value")
+            seen.append({"role": role, "name": name, "value": clean(value, 60) if kind in (T_EDIT, T_COMBO) else "",
                          "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
                          "state": state_of(role, it.get("checked")), "full": clean(it.get("name"), 600),
                          **({"options": it["options"]} if it.get("options") else {})})
@@ -334,6 +388,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             if own and own.lower() not in last_names[-6:]:
                 say(f"  · {own}", rows)
                 last_names.append(own.lower())
+            continue
+        if e["role"] in ROWS and not e["name"]:                   # nothing in it and nothing to call it by
             continue
         of = rows if row is not None else 0
         key = e["name"].lower()
@@ -989,6 +1045,9 @@ class Sight:
             return why
         if self.api.password_field():
             return "the keyboard is in a password field: nothing is typed there"
+        parts = date_parts((self.last or {}).get("raw") or [], thing.get("name"))
+        if parts:
+            return self._type_date([p for p, _ in parts], parts[0][1], text)
         self.api.press("ctrl+a" if replace else "ctrl+end")
         time.sleep(0.05)
         for part in re.split(r"(\n)", text):                              # a new line inside a box is Shift+Enter: plain
@@ -1000,6 +1059,22 @@ class Sight:
         if enter:
             time.sleep(0.12)
             self.api.press("enter")
+        return ""
+
+    def _type_date(self, parts: list[str], first: dict, text: str) -> str:
+        """A browser's own date or time field takes its parts one by one ("12", "31", "2026"), not a date in words."""
+        kind = ("datetime-local" if "Hours" in parts else "date") if "Year" in parts else "time"
+        keys = date_keys(parts, date_value(kind, text))
+        if not keys:
+            return f"that is not a {'time' if kind == 'time' else 'date'} this box can take (write it like {'14:30' if kind == 'time' else '2026-12-31'})"
+        l, t, r, b = first["rect"]
+        self.click_at((l + r) // 2, (t + b) // 2)
+        time.sleep(0.12)
+        for i, k in enumerate(keys):
+            self.api.type_text(k)
+            time.sleep(0.05)
+            if parts[i] == "Year" and i + 1 < len(keys):              # a year does not know when it is complete
+                self.api.press("right")
         return ""
 
     def type_here(self, text: str, enter: bool = False) -> str:

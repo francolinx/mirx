@@ -93,6 +93,8 @@ class ChromeSight:
                  page.call("Page.getFrameTree"), page.call("Page.getLayoutMetrics")]
         snap, frames, metrics = (page.cdp.result(s, 20) for s in slots)
         strings, docs = snap["strings"], snap["documents"]
+        dense = 1.0 if self.fit else float(page.js("window.devicePixelRatio", 5) or 1.0)     # a real window's snapshot counts the
+        #                                                                                      screen's own points, not the page's
         vw = metrics["cssLayoutViewport"]["clientWidth"]
         vh = metrics["cssLayoutViewport"]["clientHeight"]
         place: dict[int, tuple] = {}                           # backend id -> (rect on the screen, seen part)
@@ -109,7 +111,7 @@ class ChromeSight:
             sx, sy = doc.get("scrollOffsetX") or 0, doc.get("scrollOffsetY") or 0
             box, style = {}, {}
             for k, ni in enumerate(lay["nodeIndex"]):
-                x, y, w, h = lay["bounds"][k]
+                x, y, w, h = (v / dense for v in lay["bounds"][k])
                 box[ni] = (x - sx + ox, y - sy + oy, x - sx + ox + w, y - sy + oy + h)
                 style[ni] = [s(v) for v in lay["styles"][k]]
             seen: dict[int, tuple] = {}

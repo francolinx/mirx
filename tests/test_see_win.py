@@ -326,3 +326,23 @@ def test_a_longer_text_after_a_shorter_name_is_kept():
     raw = [it(S.T_TEXT, "Orders", (0, 0, 80, 20)), it(S.T_TEXT, "Seven orders are waiting.", (0, 30, 300, 50)),
            it(S.T_LINK, "AA batteries, 48 pack", (0, 60, 300, 80)), it(S.T_TEXT, "AA batteries, 48 pack", (0, 60, 300, 80)), it(S.T_TEXT, "48 pack", (200, 60, 300, 80))]
     assert S.arrange(raw, FRAME)["lines"] == ["  · Orders", "  · Seven orders are waiting.", '1 Link "AA batteries, 48 pack"']
+
+
+def test_a_date_field_is_one_thing_with_its_value_and_takes_its_parts():
+    """Measured on Chrome 159 for Windows, 21 Dec: a date field comes as an empty text box, three little number boxes and
+    a button; words typed into it do nothing."""
+    parts = [it(S.T_SPINNER, "Month Ship by", (5, 5, 30, 25), value="12"), it(S.T_SPINNER, "Day Ship by", (35, 5, 60, 25), value="31"),
+             it(S.T_SPINNER, "Year Ship by", (65, 5, 110, 25), value="2026"), it(S.T_BUTTON, "Show date picker Ship by", (170, 5, 195, 25))]
+    raw = [it(S.T_EDIT, "Ship by", (0, 0, 200, 30)), *parts, it(S.T_SPINNER, "Quantity", (0, 40, 60, 60)), it(S.T_BUTTON, "Day view", (0, 70, 60, 90)), it(S.T_BUTTON, "Ship by", (0, 100, 60, 120))]
+    assert S.arrange(raw, FRAME)["lines"] == ['1 Textbox "Ship by" = "2026-12-31"', '2 Spinner "Quantity"', '3 Button "Day view"', '4 Button "Ship by"']
+    assert S.date_shown([("Month", {"value": "0"}), ("Day", {"value": "0"}), ("Year", {"value": "0"})]) == ""
+    assert S.date_shown([("Hours", {"value": "2"}), ("Minutes", {"value": "30"}), ("AM/PM", {"value": "PM"})]) == "02:30 PM"
+    assert S.date_keys(["Month", "Day", "Year"], "2026-12-31") == ["12", "31", "2026"]
+    assert S.date_keys(["Month", "Day", "Year", "Hours", "Minutes", "AM/PM"], "2026-12-31T14:30") == ["12", "31", "2026", "02", "30", "P"]
+    assert S.date_keys(["Hours", "Minutes"], "14:05") == ["14", "05"] and S.date_keys(["Month", "Day", "Year"], "") == []
+
+
+def test_a_row_without_a_name_still_keeps_its_things_together():
+    raw = [it(S.T_LISTITEM, "", (0, 100, 900, 130)), it(S.T_LINK, "Paper towels", (5, 102, 100, 128)), it(S.T_TEXT, "$19.99", (110, 102, 160, 128)),
+           it(S.T_LISTITEM, "", (0, 135, 900, 160)), it(S.T_BUTTON, "More", (0, 170, 60, 190))]
+    assert S.arrange(raw, FRAME)["lines"] == ['— 1 Link "Paper towels" | $19.99', '2 Button "More"']

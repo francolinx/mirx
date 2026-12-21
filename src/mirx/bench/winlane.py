@@ -92,6 +92,10 @@ class PageApi:
         self.hands.keys(chord)
 
     def type_text(self, text):
+        if len(text) <= 4 and text.isalnum():                    # short enough to be a part of a date: key by key
+            for ch in text:
+                self.hands.keys(ch)
+            return
         self.hands.page.send("Input.insertText", {"text": text})
 
     def wheel(self, notches, _view=None):
