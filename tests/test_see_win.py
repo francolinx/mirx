@@ -235,3 +235,23 @@ def test_a_page_too_long_to_read_every_step_and_the_bottom_of_a_page_are_left_al
         s, look = _sight(_page_els(), scroll=scroll)
         s.below(look)
         assert s._doc.reads == 0 and not any(t.get("below") for t in look["things"])
+    s, look = _sight(_page_els())
+    s._slow_page = "https://shop.example/s"                        # this page's whole list took too long once
+    look["address"] = "https://shop.example/s#reviews"             # the same page, further down
+    s.below(look)
+    assert s._doc.reads == 0
+
+
+def test_a_table_cell_that_holds_only_a_footnote_link_still_says_its_value():
+    """Measured on a Wikipedia article: the row "Total length" showed its label and the link "[2]" and never the
+    length itself, and the model needed thirteen steps to find the number elsewhere on the page."""
+    raw = [it(S.T_DATAITEM, "Material", (700, 200, 800, 220)), it(S.T_DATAITEM, "Steel", (800, 200, 950, 220)),
+           it(S.T_DATAITEM, "Total length", (700, 222, 800, 242)),
+           it(S.T_DATAITEM, "8,980 ft (2,737.1 m), about 1.7 mi (2.7 km)[2]", (800, 222, 950, 242)),
+           it(S.T_LINK, "[2]", (930, 224, 946, 236)),
+           it(S.T_DATAITEM, "Width", (700, 244, 800, 264)), it(S.T_DATAITEM, "90 ft (27.4 m)", (800, 244, 950, 264))]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['1 DataItem "Material"', '2 DataItem "Steel"', '3 DataItem "Total length"', S.ITEM,
+                            "  · 8,980 ft (2,737.1 m), about 1.7 mi (2.7 km)", '4 Link "[2]"', S.END,
+                            '5 DataItem "Width"', '6 DataItem "90 ft (27.4 m)"']
+    assert all("full" not in t for t in got["things"])

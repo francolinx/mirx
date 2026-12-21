@@ -91,10 +91,11 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
             if it.get("enabled") is False:
                 continue
             seen.append({"role": role, "name": name, "value": clean(it.get("value"), 60) if kind in (T_EDIT, T_COMBO) else "",
-                         "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus"))})
+                         "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
+                         "full": clean(it.get("name"), 600)})
         elif kind == T_TEXT and name:
             seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
-                         "focus": False})
+                         "focus": False, "full": clean(it.get("name"), 600)})
 
     # A row that holds things of its own (a search result with its links and buttons) is not the thing to click:
     # what is inside it is. A row with nothing usable inside (a file in a list, an option in a menu) stays.
@@ -117,14 +118,62 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
         if len(lines) < max_lines:
             lines.append(line)
 
+    def own_words(i: int, e: dict) -> str:
+        """What a row says that nothing listed inside it says. A row's name is its contents run together; a
+        search result's is said again by its links, its prices and its buttons, but a table cell that holds
+        only a footnote link ("8,980 ft (2,737.1 m) [2]") says its value nowhere else. Returned only when most
+        of the row's words are like that, so a list that already reads well stays as it is."""
+        rest = e.get("full") or ""
+        idx = [k for k, ch in enumerate(rest) if not ch.isspace()]
+        sq = "".join(rest[k] for k in idx)
+        total = sum(ch.isalnum() for ch in sq)
+        if total < 2:
+            return ""
+        l, t, r, b = e["rect"]
+        covered, pos = bytearray(len(sq)), 0
+        for o in seen[i + 1: i + 81]:                             # what is inside the row, in the page's order
+            ol, ot, o_r, ob = o["rect"]
+            if not (l <= (ol + o_r) / 2 <= r and t <= (ot + ob) / 2 <= b):
+                continue
+            n = "".join((o.get("full") or "").split())
+            if not n:
+                continue
+            free, said, k = -1, False, sq.find(n)
+            while k >= 0:
+                taken = sum(covered[k:k + len(n)])
+                if taken == 0 and (free < 0 or (free < pos <= k)):
+                    free = k                                      # the first free place, or better the first after
+                said = said or taken == len(n)                    # the one before it
+                k = sq.find(n, k + 1)
+            if free >= 0 and not (said and free < pos):
+                covered[free:free + len(n)] = b"\x01" * len(n)
+                pos = free + len(n)
+        parts, a, left = [], None, 0
+        for k in range(len(sq) + 1):
+            is_free = k < len(sq) and not covered[k]
+            if is_free and a is None:
+                a = k
+            if not is_free and a is not None:
+                piece = rest[idx[a]: idx[k - 1] + 1].strip(" ,;:|·•-–—")
+                count = sum(ch.isalnum() for ch in piece)
+                if count >= 2:
+                    parts.append(piece)
+                    left += count
+                a = None
+        return clean(" … ".join(parts), 140) if left * 2 >= total else ""
+
     # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
     things, lines, last_names = [], [], []
     row = None                                                    # the rectangle of the row being listed
-    for e in seen:
+    for at, e in enumerate(seen):
         if e["role"] in ROWS and holds_another(e):
             row = e["rect"]
             if not lines or lines[-1] != ITEM:
                 say(ITEM)
+            own = own_words(at, e)                                # a cell's value that only the cell itself says
+            if own and own.lower() not in last_names[-6:]:
+                say(f"  · {own}")
+                last_names.append(own.lower())
             continue
         if row is not None:
             cx, cy = (e["rect"][0] + e["rect"][2]) / 2, (e["rect"][1] + e["rect"][3]) / 2
@@ -150,6 +199,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
         last_names.append(key)
     while lines and lines[-1] in (ITEM, END):
         lines.pop()
+    for e in things:
+        e.pop("full", None)
     return {"things": things, "lines": lines, "private": private, "address": address}
 
 
@@ -525,8 +576,8 @@ class Sight:
         can choose a thing there without scrolling first; a click on one scrolls it into view (`click`). Reading
         a whole page costs several times what the screen costs (measured: 1,587 things in about 450 ms against
         153 in 64 ms on an Amazon results page 22 screens long), so this is done once per step, for the look the
-        model is shown, and never while waiting for a page to settle. A page too long to read in a second is
-        left alone: the screen's own list is then all there is, as before."""
+        model is shown, and never while waiting for a page to settle. On a page where it took over half a second
+        it is done once and not again: the screen's own list is then all there is, as before."""
         if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
             return look
         look["deep"] = True
@@ -535,8 +586,9 @@ class Sight:
         view_pct, at = float(sc.get("view") or 0), float(sc.get("at") or 0)
         if doc is None or self.last is not look or view_pct >= 95 or at >= 99.5:
             return look                                           # no page, or nothing of it lies below
-        if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == look.get("address")):
-            return look                                           # sixty screens and more: too long to read each step
+        page = str(look.get("address") or "").split("#")[0]
+        if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == page):
+            return look                                           # too long a page to read whole at every step
         t0 = time.perf_counter()
         vl, vt, vr, vb = look["view"]
         reach = max(200.0, (vb - vt) * float(screens))
@@ -569,9 +621,9 @@ class Sight:
             look["lines"] = look["lines"] + [BELOW] + got["lines"]
             look["private"] = look["private"] + got["private"]
         look["below_ms"] = int((time.perf_counter() - t0) * 1000)
-        if look["below_ms"] > 1000:
-            self._slow_page = str(look.get("address") or "")
-        return look
+        if look["below_ms"] > 500:                                # measured: 80 to 310 ms on shop pages, 650 ms and
+            self._slow_page = page                                # more on a long article, at every step: once is
+        return look                                               # enough there
 
     def _into_view(self, thing: dict) -> str:
         """Bring a thing that is below the screen into view: the page is asked to scroll to it (which puts it in

@@ -228,6 +228,24 @@ def test_what_is_under_the_screen_is_read_once_for_each_step_the_model_is_shown(
     assert shop.deepened == 2 and '9 Link "Footer"' in model.seen[0]          # once per look that was shown, not per poll
 
 
+def test_the_browsers_own_find_bar_is_not_opened_because_it_cannot_be_read():
+    class Keys(Shop):
+        def __init__(self):
+            super().__init__(); self.at, self.pressed = "home", []
+
+        def look(self):
+            got = super().look()
+            got["browser"] = True
+            return got
+
+        def keys(self, chord):
+            self.pressed.append(chord)
+            return ""
+    shop, model = Keys(), script({"do": "keys", "keys": "ctrl+f"}, {"do": "done", "say": "ok"})
+    res = G.run("find the word", shop, model, **KW)
+    assert shop.pressed == [] and "find bar" in res["steps"][0]["result"] and "find bar" in model.seen[1]
+
+
 def test_a_step_on_a_thing_below_the_screen_says_so_in_its_row():
     class Deep(Shop):
         def __init__(self):
