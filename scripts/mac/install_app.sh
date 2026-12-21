@@ -2,7 +2,7 @@
 # Mirx on the Mac in one step: the app with its buttons ("Play Subway Surfers", "Show the best run").
 # Paste this one line into Terminal on the Mac, in the account that has ~/mirx and iPhone Mirroring:
 #
-#   cd ~/mirx && git fetch origin planner && git show origin/planner:scripts/mac/install_app.sh | bash
+#   cd ~/mirx && git fetch origin planner && git show FETCH_HEAD:scripts/mac/install_app.sh | bash
 #
 # It takes five files from the planner branch (the pill, the app shell, the button list, the logo and the
 # app builder), makes ~/mirx/Mirx.app with a shortcut on the Desktop, and opens it. Nothing is installed
@@ -14,8 +14,8 @@ cd "$root"
 if pgrep -f "phone_subway_play.py" >/dev/null 2>&1; then
   echo "Subway Surfers is being played right now. Run this again when the set is over."; exit 1
 fi
-git fetch -q origin planner
-git checkout -q origin/planner -- src/mirx/overlay.py scripts/mirx_app.py scripts/mac/make_app.sh \
+git fetch -q origin planner                 # FETCH_HEAD is planner's newest commit, whatever this clone tracks
+git checkout -q FETCH_HEAD -- src/mirx/overlay.py scripts/mirx_app.py scripts/mac/make_app.sh \
     scripts/mac/install_app.sh config/app_buttons.json assets/mirx.png
 for x in mirx_app.json Mirx.app/; do
   grep -qxF "$x" .git/info/exclude 2>/dev/null || echo "$x" >> .git/info/exclude

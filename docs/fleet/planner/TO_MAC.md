@@ -7,7 +7,7 @@ Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line 
 His words: "the same way you had the buttons on the laptop, you need to pull it up on the Mac. The buttons, so it's
 playing Subway Surfer. So can you push that to the Mac?" M-69 was never read, so one script now does its steps 1 to 4:
 
-    cd ~/mirx && git fetch origin planner && git show origin/planner:scripts/mac/install_app.sh | bash
+    cd ~/mirx && git fetch origin planner && git show FETCH_HEAD:scripts/mac/install_app.sh | bash
 
 Franco was given the same line to paste himself, so first look: `ls -d ~/mirx/Mirx.app`. If it is there, do not run the
 script again; go to the checks.
