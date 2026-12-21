@@ -14,7 +14,7 @@ $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
 $s.TargetPath = $pyw
 $s.Arguments = 'scripts\mirx_app.py'
 $s.WorkingDirectory = $root
-$s.IconLocation = (Join-Path $root 'assets\mirx_app.ico')
+$s.IconLocation = (Join-Path $root 'assets\mirx_mirror.ico')
 $s.Description = 'Mirx'
 $s.Save()
 Write-Host "Made $lnk. Double-click it, or drag it to the taskbar."

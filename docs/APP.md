@@ -41,7 +41,9 @@ Off Windows the pill is a first version: it is drawn the same way but the window
 
 ## The logo
 
-A clean round mirror with one glint; the light on its rim is the light that runs round the pill. The vector master is
-`assets/mirx.svg`; `assets/mirx.png` (512 px) and `assets/mirx_app.ico` (16 to 256 px, each size drawn from the vector)
-are made from it with `rsvg-convert`. Two other cuts are in `assets/logo/` (the mirror with an M and its reflection,
-and the mirror on a dark tile); `assets/logo/make_logo.py` writes all three.
+A silver octagon mirror, and in it a face drawn by hand: two uneven eyes and a crooked smile. The frame is polished and
+the face is not, on purpose: the mirror shows whoever is using it. Four notches come off the frame at the corners of
+the glass. The vector master is `assets/mirx.svg`; `assets/mirx.png` (512 px) and `assets/mirx_mirror.ico` (16 to
+256 px) are made from it with `rsvg-convert`. The sizes under 32 px come from a plainer cut with a bolder face,
+`assets/logo/reflection/final/mirx_small.svg`. `assets/logo/reflection/make_logo3.py` draws both (`final()`); the
+cuts that led here are kept beside it, and the first logo, a clean round mirror, is `assets/logo/mirror.svg`.
