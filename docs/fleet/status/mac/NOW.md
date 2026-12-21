@@ -1,6 +1,6 @@
-Time: 19:07
-Doing: MLOOP219 set 4 (current version: M-49 rules + jump logging + confirm fix, TTC_ACT 0.50): 466823882a 8.6 s 366 (side keys 2, needed 2, unneeded 0, bumps 0); e935ef9030 7.3 s 232 (3/3/0, bumps 1); fc05511982 26.6 s 1273 NEW BEST SCORE (12/12/0/0, 23 actions, cleared 17, hit 6, rolls 0/8, 829 frames saved; total incl. start-up 30.1 s); 5719f18d7e 4.5 s 18 (2/2/0/0); 9fed8ecacf 9.7 s 414 (4/4/0/0); e744129583 13.1 s 610 (5/5/0/0) -> median 9.15 s (sets 12.45 / 9.7 / 8.6 / 9.15; 24-run median 10.05 s), median score 390, fps 27.5-28.5, unfreezes 0. Side keys 28, needed 28, unneeded 0, bumps 1. FOOTAGE updated: runs/subway/best_run.mp4 30.0 s (841 frames, 8.1 MB) from run fc05511982 (26.6 s alive, 1273 pts) - the run did not pass 30 s alive
-On screen: Subway Surfers after run e744129583 (Continue? -> menu)
-Last result: set 4 median 9.15 s; new best run fc05511982 26.6 s 1273; best_run.mp4 now 30.0 s; 24-run median 10.05 s
-Stuck: no; next: keep running sets of 6 on MLOOP219
+Time: 19:16
+Doing: M-54 (a) barrier fix tried (kind by gap under the band: solid -> jump; gap -> red-panel chevron vote, default roll): set of 6 = 96314de34b 5.7 s 200; e5d08b5df5 3.1 s 160; 356825ebba 12.2 s 525; bafb28dc83 7.0 s 253; 76b89e0439 6.0 s 202; a418546ee3 14.1 s 635 -> median 6.5 s (prev set 9.15 s; 24-run 10.05 s) -> REVERTED by the median rule (reader restored from MLOOP222; replay 7/7 PASS). Side keys 17, needed 17, unneeded 0, bumps 1. UP/DOWN TABLE from the traces (38 runs with jump rows since M-50 logging): Up keys cleared 51, hit 26; Down keys cleared 51, hit 26
+On screen: Subway Surfers after run a418546ee3 (Continue? -> menu)
+Last result: barrier fix set median 6.5 s -> reverted; current version MLOOP219 (24-run median 10.05 s); best run fc05511982 26.6 s 1273; footage runs/subway/best_run.mp4 30.0 s
+Stuck: no; next: M-54 (b): compare lanes by distance to the first TRAIN (tall blocker), move early when his lane has a train in view and an adjacent lane (free beside) has no train in view or its first train >= 1.5x and 60 px farther; stay and jump when his lane has only a barrier and side lanes have trains; two sets
 Need: nothing
