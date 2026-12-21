@@ -52,7 +52,7 @@ def load_env(path: str) -> None:
 
 class Bench:
     def __init__(self, out: Path, *, model=None, options: dict | None = None, show: bool = False, headless: bool = True, know=None,
-                 learn: bool = False, eyes: str = "chrome"):
+                 learn: bool = False, eyes: str = "chrome", drawn: bool = False):
         from ..cdp import OwnChrome
         from ..ledger import Ledger
         from ..router import Router
@@ -65,7 +65,10 @@ class Bench:
         self.led = Ledger(self.out / "ledger.jsonl", machine="bench")
         self.router = Router(self.led, warm_before_call=False) if model is None else None
         self.world = World()
-        self.eyes = eyes
+        self.eyes, self.drawn = eyes, drawn
+        if drawn:                                                # sheets that are a picture, as Google's are
+            from .. import see_win
+            see_win.DRAWN.append("sheets.harbor.test/d/")
         more: tuple = ()
         if eyes == "windows":                                    # the product's own Windows eyes, on a desktop nobody sees
             from .winlane import UNSEEN_FLAGS as more
@@ -116,7 +119,7 @@ class Bench:
         steps_file = self.out / "traces" / f"{task.id}@{seed}.jsonl"
         run = Run()
         try:
-            before = self.world.new(sid, seed)
+            before = self.world.new(sid, seed, drawn=self.drawn)
             goal, check = task.make(self.world.state(sid))
             row["goal"] = goal
             ctx = self.chrome.new_context()
@@ -253,6 +256,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="a second look before it says done")
     ap.add_argument("--eyes", default="chrome", choices=["chrome", "windows"], help="windows: read the pages the way the product does on "
                     "Windows (UI Automation), in a window on a desktop nobody sees")
+    ap.add_argument("--drawn", action="store_true", help="the sheets draw their cells on a canvas, as Google's do: nothing lists them")
     args = ap.parse_args()
     if args.eyes == "windows":
         from . import winlane
@@ -267,7 +271,7 @@ def main() -> int:
     stop_file = ROOT / "runs" / "bench" / "STOP"
     from ..know import Know
     know = None if args.know == "off" else Know(learned=args.notes or base / "notes" if args.know != "shipped" else base / "none", write=args.know == "learn")
-    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check}, eyes=args.eyes)
+    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check}, eyes=args.eyes, drawn=args.drawn)
     said: list[str] = []
 
     def stop() -> bool:

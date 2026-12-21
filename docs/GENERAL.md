@@ -56,6 +56,7 @@ Two of the "before" failures on kept-back tasks were faults of a check, not of M
     python -m mirx.bench.run --set held --seeds 101,102 --workers 3 --env-file .env
     python -m mirx.bench.run --set learn --eyes windows --workers 1 --env-file .env     the product's Windows eyes, on a desktop nobody sees
     python -m mirx.bench.sites --eyes windows --env-file .env                           real public sites, signed in nowhere
+    python -m mirx.bench.run --tasks sheet-look,sheet-sum,sheet-table --drawn --env-file .env      the sheets drawn on a canvas, as Google's are
 
 No window opens on the screen and the mouse is not touched. It stops when the battery is low, or when a file named `STOP` is in `runs/bench`.
 
