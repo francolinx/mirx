@@ -137,8 +137,8 @@ class UnseenSight(W.Sight):
         return super().click(thing, count, button)
 
     def click_at(self, x: int, y: int, count: int = 1, button: str = "left") -> None:
-        rc = self._doc.CurrentBoundingRectangle
-        ratio = float(self.hands.page.js("window.devicePixelRatio") or 1.0)
+        rc = self._doc.CurrentBoundingRectangle                                 # the page as Windows counts it: its width there
+        ratio = (rc.right - rc.left) / max(1.0, float(self.hands.page.js("window.innerWidth") or 1.0))       # against its own
         at = {"x": (x - rc.left) / ratio, "y": (y - rc.top) / ratio}
         self.hands.page.send("Input.dispatchMouseEvent", {"type": "mouseMoved", **at})
         for n in range(1, count + 1):
