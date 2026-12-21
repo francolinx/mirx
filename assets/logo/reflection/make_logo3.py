@@ -148,6 +148,9 @@ FACES = {
     "talleyes": (-4, [
         ("blob", -0.26, -0.20, 0.066, 0.140, -6, 51), ("blob", 0.27, -0.25, 0.084, 0.182, 8, 52),
         ("stroke", [(-0.22, 0.31, 0.064), (0.00, 0.41, 0.100), (0.25, 0.37, 0.106), (0.45, 0.20, 0.068)])]),
+    "mix": (-4, [                                               # the round eyes of "lopsided", the smile of "talleyes" (same hand: same seed)
+        ("blob", -0.34, -0.17, 0.078, 0.094, -10, 11), ("blob", 0.30, -0.27, 0.118, 0.136, 12, 12),
+        ("stroke", [(-0.22, 0.31, 0.064), (0.00, 0.41, 0.100), (0.25, 0.37, 0.106), (0.45, 0.20, 0.068)], None, sum(map(ord, "talleyes")) + 2)]),
     "tongue": (5, [
         ("blob", -0.31, -0.24, 0.112, 0.126, -10, 61), ("blob", 0.31, -0.19, 0.078, 0.094, 8, 62),
         ("blobc", 0.205, 0.50, 0.100, 0.135, 4, 63, "#fb7185"),
@@ -181,8 +184,9 @@ def face(name, cx, cy, s, ink=INK):
             pts = [put(x, y) for x, y in closed(it[1])]
             out.append('<path d="M' + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + f' Z" fill="{ink}"/>')
         else:
-            wob = it[2] if len(it) > 2 else (0.012 if len(it[1]) > 3 else 0.005)
-            d = brush([put(x, y) + (w * s * 1.24,) for x, y, w in it[1]], wobble=wob * s, seed=sum(map(ord, name)) + k)
+            wob = it[2] if len(it) > 2 and it[2] is not None else (0.012 if len(it[1]) > 3 else 0.005)
+            seed = it[3] if len(it) > 3 else sum(map(ord, name)) + k
+            d = brush([put(x, y) + (w * s * 1.24,) for x, y, w in it[1]], wobble=wob * s, seed=seed)
             out.append(f'<path d="{d}" fill="{ink}"/>')
     return "\n".join(out)
 
@@ -278,10 +282,14 @@ def draw(m, face_name, rim="url(#rim)", glass="url(#glass)", flat=False, ink=INK
         p.append(f'<path d="{m["inn"]}" fill="none" stroke="#0f172a" stroke-opacity="0.10" stroke-width="40"/>')
         p.append(f'<path d="{m["inn"]}" fill="none" stroke="#0f172a" stroke-opacity="0.16" stroke-width="14"/>')
     if arms:                                                    # the X: four arms come off the frame, the centre stays open
-        for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-            k = 1 / math.sqrt(2)
-            p.append(f'<line x1="{gx + sx * hw * 1.05 * k:.1f}" y1="{gy + sy * hh * 1.05 * k:.1f}" x2="{gx + sx * hw * 0.76 * k:.1f}" '
-                     f'y2="{gy + sy * hh * 0.76 * k:.1f}" stroke="{rim}" stroke-width="52" stroke-linecap="round"/>')
+        inner, aw = (0.76, 52) if arms is True else arms
+        k = 1 / math.sqrt(2)
+        ends = [(gx + sx * hw * 1.05 * k, gy + sy * hh * 1.05 * k, gx + sx * hw * inner * k, gy + sy * hh * inner * k)
+                for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1))]
+        for x1, y1, x2, y2 in ends:
+            p.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#0f172a" stroke-opacity="0.22" stroke-width="{aw + 14}" stroke-linecap="round"/>')
+        for x1, y1, x2, y2 in ends:
+            p.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{rim}" stroke-width="{aw}" stroke-linecap="round"/>')
     p.append(f'<path d="{m["out"]} {m["inn"]}" fill="{rim}" fill-rule="evenodd"/>')
     if not flat:
         for d, n, a, b, w, o, *px in m["lights"]:
