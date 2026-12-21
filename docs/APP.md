@@ -17,7 +17,7 @@ All three run `scripts/mirx_app.py`.
 - **The chip under the pill** says what Mirx is doing right now, and its words change with every step.
 - **The buttons** under the pill start things. A button's program shows its own pill, so the app's pill steps aside the moment that one is on the screen and comes back when the program ends.
 - Clicking the icon a second time does nothing: there is one pill.
-- **You can speak to it.** While the pill is up, say a button's name ("draw a monkey", "Mirx, say hello") and it starts as if you had clicked it. The pill shows what it heard, so you can see that the microphone works. The words are matched with the buttons' names on this computer; no model is asked.
+- **You can speak to it.** With voice control running (see below) it does what you say. Without it, while the pill is up, say a button's name ("draw a monkey", "Mirx, say hello") and it starts as if you had clicked it. The pill shows what it heard, so you can see that the microphone works. The words are matched with the buttons' names on this computer; no model is asked.
 - **Your voice stops it, like your hand on the mouse.** While a drawing runs, the microphone listens for "stop" (also "Mirx, stop", "wait", "hold on", "cancel"). The speech is turned into text on this computer and only compared with those words; nothing is sent anywhere. The microphone button has a thin green ring while Mirx listens and a bright one while it hears you; a click closes the microphone, and red means Mirx is not listening. Windows only for now. `scripts/check_voice_stop.py --mic 12` lets you try it without drawing.
 
 ## Your own buttons
@@ -34,10 +34,44 @@ The buttons come from `mirx_app.json` in the top folder when that file is there 
 - `"pill": "mine"` is for a command that shows no pill itself and runs for a while, such as a game loop: the app's pill stays up and says it is running; the square stops it.
 - `"pill": "hide"` is for a command that should have the screen to itself, such as a video player: the app's pill leaves the screen and comes back when the command ends.
 - `env_file` names another `.env` to take the key from when there is none in the top folder.
-- Each run writes `runs/app/<id>.log`.
+- `"start": "voice"` names a button that starts by itself when Mirx opens (one id, or one per system like `buttons`). `--no-start` opens with the buttons only.
+- Each run writes `runs/app/<id>.log`. When a button's program ends with an error, the pill says why in the program's own words (its last line that starts with `ERROR`); the log has the rest.
 - The drawing buttons pass `--quick-close`: the Paint window a run opened is ended when the run is over, so Paint's "Do you want to save your work?" never comes on screen. The picture itself is saved in the run's folder under `runs/`.
 
 Off Windows the pill is a first version: it is drawn the same way but the window around it is not see-through yet.
+
+## Voice control (Windows)
+
+The **Voice control** button runs `scripts/mirx_voice.py --listen`: the pill says **Listening**, the ring on the
+microphone button is green and brightens while it hears you, and what you say is done. With `"start": "voice"` in the
+button file, opening Mirx is opening voice control; its X (or "quit") brings the buttons back.
+
+| Say | What happens | Who decides |
+| --- | --- | --- |
+| "Open the calculator and add twelve and thirty", "Open Notepad and write hello" | A task in Notepad, Calculator or Paint, in a window Mirx opens itself | Nexus `auto`, then the planner and the policy gate |
+| "Draw a sailboat at sunset", then "make the boat red" | A picture in Paint, then a change to it | a plain "draw ..." needs no model; a change is one `auto` call |
+| "Minimize the screen", "maximize this window", "bring it back", "show the desktop" | The window in front changes state | a small grammar, no model |
+| "Stop", "wait", "Mirx, stop" | The running task ends at once | no model |
+
+**What it will not do.** Tasks run only in Notepad, Calculator and Paint windows that Mirx opened: it does not click,
+type, read or close anything in another window, and a request for that is refused in words on the pill. The window
+commands are the one exception, and a narrow one: they change a window's state through the window manager, as the
+buttons in its title bar would, and touch nothing inside it (`src/mirx/window_cmd.py`; `MIRX_WINDOW_COMMANDS=0` turns
+them off). Mirx does not speak: it writes on the pill.
+
+**The microphone.** Speech is turned into text on this computer by Whisper `base.en` (141 MB on disk, about half a
+second per sentence on the laptop's processor); the audio never leaves the machine, and the words go to Nexus as text
+only to decide what they ask for. The model is looked for on the machine first: the Hugging Face cache the environment
+names, the default one in the home folder, then `~/.cache/mirx/models`. A cache on a drive that is not plugged in is
+passed over (this was the fault on the laptop on 21 December: `HF_HOME` pointed at an external disk).
+
+Sound counts as speech when it is louder than three times the room's own noise and louder than a floor of 80 (16-bit
+RMS). `MIRX_MIC_FLOOR` changes the floor: lower for a very quiet voice, higher for a room full of small noises. Every
+five seconds the run's log (`runs/voice/<time>/voice.jsonl`, lines of kind `mic`) notes the loudest moment, the room's
+noise, how many stretches of sound began and how many were too short to be speech: if Mirx did not react to something
+you said, those numbers say whether it was loud enough to count. A laptop that cancels its own speakers at the
+microphone (the Intel array on the hub laptop does) cannot be tested by playing a recording at it; `--wav file.wav`
+feeds a recording in directly.
 
 ## The logo
 

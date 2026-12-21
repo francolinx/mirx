@@ -82,6 +82,7 @@ You test for real, but only inside a sandbox you create yourself.
 
 - Franco's own browser profiles, mail, messages, calendar, photos, files outside this folder, password managers, system settings, or any signed-in app.
 - Any window you did not launch. Any website on the public internet through the agent's hands. Reading documentation and installing packages with ordinary tools is fine.
+  - One exception in the product, not in your tests (21 December, after Franco asked Mirx by voice to minimize his screen and was refused; he was told the same minute and can switch it off): on a spoken window command, voice mode may minimize, maximize or restore the window in front, or show the desktop, through the window manager (`src/mirx/window_cmd.py`, `MIRX_WINDOW_COMMANDS=0`). Nothing inside such a window is clicked, typed, read or closed, and its title is not logged. When you test it, use a window you opened.
 - Signing in to anything, creating accounts, buying anything, sending anything to a real person.
 - Granting, answering, bypassing or scripting around operating-system permission prompts.
 - `sudo`, firewall changes, system-wide settings.
