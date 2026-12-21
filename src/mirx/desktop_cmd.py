@@ -351,6 +351,25 @@ class DeskApi(window_cmd.WinApi):
             w["exe"] = self.exe_of(w)
         return w
 
+    def keyboard_to_front(self) -> bool:
+        """Mirx's own pill is a small window that can end up holding the keyboard (it does when it first
+        appears). Keys typed then would go nowhere. When that is so, the keyboard is given to the application
+        window that is in front, which is where the person means them to go. True when that was done."""
+        try:
+            fg = self.foreground()
+            w = self.front()
+            if not fg or w is None or int(w.get("hwnd") or 0) == int(fg):
+                return False
+            buf = self.ct.create_unicode_buffer(64)
+            self.u.GetClassNameW(self.wt.HWND(fg), buf, 64)
+            if buf.value != "TkTopLevel":                       # only the pill: the Start menu or a dialog that has
+                return False                                    # the keyboard keeps it, and the rules decide there
+            self.bring(int(w["hwnd"]))
+            time.sleep(0.15)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
     def foreground_exe(self) -> str:
         """The program that has the keyboard right now, even when it is not an application window (the
         Start menu, a dialog): typing goes there."""
@@ -548,6 +567,8 @@ def run_steps(steps: list[dict], policy, api=None, stop=None, on_step=None, memo
             time.sleep(step["seconds"])
             done.append(step)
             continue
+        if do in ("type", "keys") and hasattr(api, "keyboard_to_front"):
+            api.keyboard_to_front()                             # the pill never keeps the keyboard
         front_exe = api.foreground_exe() if do in ("type", "keys", "scroll", "window") else ""
         why = check_step(step, policy, front_exe, api.password_field() if do == "type" else None)
         if why:

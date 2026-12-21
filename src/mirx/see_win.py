@@ -563,6 +563,9 @@ class Sight:
         if why:
             return why
         time.sleep(0.18)
+        why = self._focus()                                              # the click gave it the keyboard; make sure
+        if why:
+            return why
         if self.api.password_field():
             return "the keyboard is in a password field: nothing is typed there"
         if replace:
@@ -575,16 +578,39 @@ class Sight:
         return ""
 
     def _moved(self) -> str:
-        """'' when the window that was read is still the one in front; otherwise why nothing is sent. Keys and the
-        wheel go to whatever is in front, so this is asked before each of them."""
+        """'' when the window that was read is still the one in front; otherwise why nothing is sent. The wheel
+        goes to whatever is under the pointer, so this is asked before it."""
         want = int((self.last or {}).get("hwnd") or 0)
         w = self.front()
         if want and w is not None and int(w.get("hwnd") or 0) != want:
             return "another window came to the front, so nothing was sent to it"
         return ""
 
+    def _focus(self, hwnd: int = 0) -> str:
+        """Keys go to the window that has the keyboard, which is not always the one in front (Mirx's own pill
+        holds it when it first appears). This gives the keyboard to the window that was read (or to `hwnd`) and
+        says '' when that window has it; otherwise why nothing is typed."""
+        why = "" if hwnd else self._moved()
+        if why:
+            return why
+        target = int(hwnd or (self.last or {}).get("hwnd") or 0)
+        if not target:
+            w = self.front()
+            target = int(w.get("hwnd") or 0) if w else 0
+        if not target:
+            return "there is no window in front to type into"
+        try:
+            if int(self.api.foreground() or 0) != target:
+                self.api.bring(target)
+                time.sleep(0.18)
+            if int(self.api.foreground() or 0) != target:
+                return "the window in front did not take the keyboard, so nothing was typed"
+        except Exception as exc:  # noqa: BLE001
+            return f"could not give the window the keyboard ({type(exc).__name__})"
+        return ""
+
     def keys(self, chord: str) -> str:
-        why = self._moved()
+        why = self._focus()
         if why:
             return why
         self.api.press(chord)
@@ -603,7 +629,7 @@ class Sight:
         return ""
 
     def back(self) -> str:
-        why = self._moved()
+        why = self._focus()
         if why:
             return why
         self.api.press("alt+left")
@@ -640,6 +666,10 @@ class Sight:
         blank = re.match(r"(?i)^(about:blank|chrome://newtab/?|edge://newtab/?|)$", str((self.last or {}).get("address") or "x"))
         if blank and (self.last or {}).get("browser"):
             self.own_tab = True                                           # an empty tab is in front: it is used
+        w = self.front()
+        why = self._focus(int(w.get("hwnd") or 0) if w else 0)            # the browser has the keyboard, or nothing is typed
+        if why:
+            return why
         if not getattr(self, "own_tab", False):
             self.api.press("ctrl+t")
             self.own_tab = True
@@ -647,7 +677,7 @@ class Sight:
         else:
             self.api.press("ctrl+l")
             time.sleep(0.25)
-        if not self._browser_in_front():
+        if not self._browser_in_front() or int(self.api.foreground() or 0) != int(w.get("hwnd") or 0):
             return "the browser is not in front any more, so nothing was typed"
         address = url if "://" in url else "https://" + url
         self.api.type_text(address)
