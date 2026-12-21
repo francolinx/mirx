@@ -56,6 +56,8 @@ def bar(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "Router", lambda led: object())
     monkeypatch.setattr(mod, "interpret", fake_interpret)
     b = mod.VoiceBar(listen=True, hear_only=False, automute=3)
+    b.real_default = b.real                              # on from the start (21 Dec); the tests below that are
+    b.real = False                                       # about the sandbox decisions start with it off
     b.asked, b.mod = asked, mod
     yield b
     b.quit.set()
@@ -135,7 +137,7 @@ def _real_bar(bar, monkeypatch, typed: bool, plan=None):
                         {"action": "desktop", "steps": desktop_cmd.clean_steps(steps)})
     monkeypatch.setattr(desktop_cmd, "run_steps", lambda steps, policy, **kw: ran.append(steps) or
                         {"ok": True, "done": steps, "said": "Done: " + desktop_cmd.describe(steps) + "."})
-    bar.real_ready = True
+    bar.real_ready, bar.real_word = True, True           # these tests are about the typed word (MIRX_REAL_WORD=1)
     bar.ask_real = lambda: asked.append(1) or typed
     return ran, asked
 
@@ -348,3 +350,34 @@ def test_a_missing_key_is_said_in_plain_words_and_filed_as_set_up():
     got = session_report.classify({"command": "task", "ok": False,
                                    "error": "RuntimeError: FIREWORKS_API_KEY is not set. Put it in .env"})
     assert (got["stage"], got["code"]) == ("setup", "no_key")
+
+
+def test_real_desktop_is_on_from_the_start_and_turning_it_on_again_needs_no_typed_word(bar, monkeypatch):
+    """Franco, 21 Dec: "I don't need the real mode ... every time I use it, it is the real mode." """
+    assert bar.real_default is True
+    ran, asked = _real_bar(bar, monkeypatch, typed=False)
+    bar.real_word, bar.real = False, True
+    _say(bar, "turn off real mode")
+    assert bar.real is False and bar.real_said_off is True
+    bar.decide = lambda text, tid: {"action": "desktop", "by": "auto", "steps": [{"do": "keys", "keys": "ctrl+t"}]}
+    _say(bar, "new tab")
+    assert ran == [] and asked == []                          # said off: it stays off, and no box comes up
+    del bar.decide                                            # the bar's own decision again
+    _say(bar, "Turn on real mode.")
+    assert bar.real is True and asked == []                   # on again by voice alone
+    _say(bar, "open chrome and type hello")
+    assert len(ran) == 1
+
+
+def test_an_order_in_plain_words_goes_straight_to_the_goal_loop():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mv_goal", ROOT / "scripts" / "mirx_voice.py")
+    mv = importlib.util.module_from_spec(spec); spec.loader.exec_module(mv)
+    for text in ("Go back to Amazon and search for a screen protector for an iPhone 18 Pro, add to cart and check out.",
+                 "Okay, can you go to amazon dot com?", "Order me a pack of AA batteries on Amazon.",
+                 "Um, find a USB C cable on eBay and add it to the cart"):
+        assert mv.is_goal(text), text
+    for text in ("Yeah, this is very frustrating. I asked it to go to Chrome and then go to Amazon.com",
+                 "I was on Amazon yesterday", "Okay, cool. Now let's go ahead and cancel that order we just made.",
+                 "Search for fireworks", "open chrome", ""):
+        assert not mv.is_goal(text), text

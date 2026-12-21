@@ -53,10 +53,11 @@ button file, opening Mirx is opening voice control; its X (or "quit") brings the
 | "Minimize the screen", "maximize this window", "bring it back", "show the desktop" | The window in front changes state | a small grammar, no model |
 | "Stop", "wait", "Mirx, stop" | The running task ends at once | no model |
 
-### Real desktop (off until you type a word)
+### Real desktop (on from the start)
 
-Say **"turn on real mode"**. A box comes up; type `real` and press Enter. Until Mirx closes, or you say "turn off real
-mode", it also works outside its own three apps:
+Mirx works in any window from the moment it starts. Say "turn off real mode" to keep it to its own three apps, and
+"turn on real mode" to bring it back. (`MIRX_REAL_WORD=1` restores the old box where the word `real` had to be typed
+first.) What it can do outside its own apps:
 
 | Say | Steps |
 | --- | --- |
@@ -107,7 +108,7 @@ shows what would be done.
 
 **What goes to Nexus.** For a whole job, or for a thing you name in the window in front, the names and kinds of that
 window's buttons, links, boxes and text go to Nexus `auto` with your words: what is on the screen now, as a list, not
-a picture. That is what you allow when you type the word, and the box says so. Password and card fields are never on
+a picture. That is what you allow by running Mirx with real desktop on (the default). Password and card fields are never on
 the list, and neither is the browser's own toolbar. What was on the screen stays on this computer
 (`runs/voice/<time>/go-N.json`); the session's report carries only the kinds of steps taken and why it ended.
 
