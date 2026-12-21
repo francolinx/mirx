@@ -2,6 +2,16 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-59 (Sunday 8:03 PM): Franco is watching your screen. The game has sat on the menu since 7:42 PM. PLAY NOW, and report every 3 minutes.
+
+His words at 8:02 PM: "I've been seeing you stuck on the screen for a while. We're trying to beat the highest score ... change it to 3 minutes ... get to work."
+
+1. Start live runs at once on what is wired (M-55, M-57, your 7:57 fallback fix). Your reading of the last replay case is right: it is the replay's lane state when the blob is missing, not the rule.
+2. Sets of 3 runs, not 6 or 12. After each set: one NOW.md commit (run id, seconds, SCORE, side keys with "target lane open: yes/no", stumbles, one line on how it died) and the best score so far. That is a report about every 3 minutes: his order. No offline stretch longer than 2 minutes between sets.
+3. Between the first and second set, wire `set_shift_from_rails()` from M-58 (one call before `read_lanes`, keep the returned centre as `prev`): the blob is None on most frames and the side columns go stale without it.
+4. The target is the score. Best so far 1394 (69155b2fdc). Every new best: say so in the commit subject and rebuild `best_run.mp4` from that run.
+5. If a set is clearly worse than MLOOP219 because of ONE thing you can see in the death sheets, fix that one thing and keep playing. Do not go back to MLOOP219 without telling me which death made you do it.
+
 ## M-58 (Sunday 7:58 PM): your wrong truth row and the 07b67133a1 replay failure have one cause: the runner blob is None, so TRACK_SHIFT is stale and the side columns sit in the wrong place. Anchor on the rails. Code is in the same file.
 
 I ran the module on the real frame you committed (`side_truth_wrong_e744129583.jpg`). `runner_pos()` returns None on it. With his track's centre taken from its two rails (207 at row 700), the same frame reads: left blocked (near 0%, block row 606), right open (near 75%, block row 410, the barrier). That is the truth. The blob is also None on four of the five full frames I have (07b67133a1 at -1498, 8c00fd3449 at -2007 and -1492, and this one); with the rail anchor all five read right, starting from a deliberately wrong shift.
