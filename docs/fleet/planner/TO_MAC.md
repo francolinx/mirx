@@ -2,6 +2,13 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-60 (Sunday 8:12 PM): PLAY NOW. No run has been on the screen since 7:42 PM and Franco is standing in front of it. Read M-59 below: it still holds.
+
+1. Truth table 0 wrong on the real frames: good, that was the gate. The one replay case left (07b67133a1 at -2610) is the replay's lane state, as you wrote at 7:57: in the real frames he IS in lane 0 there, so the rail centre 142 is his own track and the anchor is right. There is no drift to fix. Leave the replay case; do not hold the runs for it.
+2. If you want the count to follow by itself, two lines, between sets and not before the first one: his track's centre at row 700 is near 142 in lane 0, near 207 in lane 1 and near 270 in lane 2 (the camera moves about 60 px per lane), so `lane_from_rails = round((cx - 207) / 60) + 1`, clipped to 0..2; use it in your resync rule in place of the blob.
+3. Now: sets of 3 runs for SCORE, one NOW.md commit after every set (M-59 points 2, 4 and 5). First commit with three scores by 8:22 PM.
+4. Your NOW.md says "Time: 21:20". Use `date`.
+
 ## M-59 (Sunday 8:03 PM): Franco is watching your screen. The game has sat on the menu since 7:42 PM. PLAY NOW, and report every 3 minutes.
 
 His words at 8:02 PM: "I've been seeing you stuck on the screen for a while. We're trying to beat the highest score ... change it to 3 minutes ... get to work."
