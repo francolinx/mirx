@@ -142,6 +142,15 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 
 ## 8a. Current check protocol (rewritten 6:52 PM Sunday; the scheduled check points here)
 
+**STATE 12:36 AM Monday 21 December (read this first; where it differs from the items below, this is right).**
+
+- **The form's deadline (11:59 PM Sunday) has passed.** The public repository is `francolinx/mirx` itself: Franco made it public at about 11:41 PM and asked for the update to go there. The judged version is `main` = `7ad9c1a` (a fast-forward to `planner`, pushed 11:44 PM on his word). No more pushes to `main` from the planner unless he says so. `planner` and the machine branches are public as well.
+- **Franco is recording the demo video now**, with the organizers' leave (he said so at 12:07 AM). Laptop: three launchers in `Downloads\Mirx demo` (`1 Hello from Mirx`, `2 Mirx draws a picture`, `3 Mirx draws a monkey`); they call `Downloads\mirx_planner\start_demo.ps1`, which draws from saved plans (`runs\book\hello-plan`, `runs\sketch\demo-monkey\plan.txt`) and logs to `runs\demo_launch_<what>.log`. Not run in Paint by me. Spark: S-89 done at 12:18 AM (the captioned review in Totem, full screen, paused; it plays the `.webm` copy because Totem has no H.264 decoder there). Mac: keeps playing (M-68); best run 2,037 points.
+- **Live Nexus calls have failed with 429 on the laptop since 12:10 AM.** Drawing from a saved plan needs no call (`paint_book.py --from`, `sketch_paint.py --plan-file`). `--plan-only` always calls the model, so it is not a dry test.
+- **Open with Franco (asked 12:22 AM):** put `docs/GALLERY.md` and `docs/gallery/` (on `planner` since `58c5278`) on `main` and show the book sheet in the README; add the Dota visual report, which shows other players' names. Wait for his answer.
+- **Not merged, on purpose:** the audit fixes on `machine/spark` and `machine/mac-b` (162 and 144 files against `main`). A review of both branches ran on the laptop from 11:25 to 11:43 PM; its findings are in `docs\AUDIT_NEXUS.md` inside the worktrees `Downloads\mirx_review_spark` and `Downloads\mirx_review_macb` (not in Git). Read them before any merge.
+- **Checks every 5 minutes** since the deadline; one line to Franco when nothing changed. Next note ids: S-90, M-69.
+
 Deadline 11:59 PM tonight. Franco is awake and at the machines. **Checks every 3 minutes since 8:03 PM (his order at 8:02 PM); reschedule first; keep each check short.**
 
 1. `cd /home/claude/mirx && git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'`; print the real time and the last commits of `machine/spark`, `machine/mac`, `main`, `machine/spark-b`, `machine/mac-b`. Read a NOW.md only when its branch has a new commit.
