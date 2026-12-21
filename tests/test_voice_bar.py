@@ -111,3 +111,15 @@ def test_automute_zero_keeps_the_microphone_open(tmp_path, monkeypatch, bar):
     for i in range(6):
         _say(bar, f"remark number {i}")
     assert bar.ov.muted is False
+
+
+def test_a_window_command_asks_no_model_and_changes_only_the_windows_state(bar, monkeypatch):
+    from mirx import window_cmd
+    done: list[str] = []
+    monkeypatch.setattr(window_cmd, "run", lambda op: done.append(op) or {"ok": True, "op": op, "app": "Chrome",
+                                                                          "said": "Minimized Chrome."})
+    _say(bar, "You minimize the screen.")
+    assert done == ["minimize"] and bar.asked == []              # the grammar decided: nothing went to the model
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is True and row["command"] == "window" and row["decided_by"] == "grammar" and row["app"] == "Chrome"
+    assert "Minimized Chrome." in bar.ov.notes

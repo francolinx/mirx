@@ -138,3 +138,20 @@ def test_long_speech_with_no_pause_is_not_a_request():
     assert not voice_local.too_long(["draw a boat sailing in front of the sunset"], 3.2)
     assert voice_local.too_long(["word " * 12] * 6, 20.0)            # 72 words
     assert voice_local.too_long(["a few words"], 25.5)               # more than 25 s of speech
+
+
+def test_a_quiet_voice_is_heard_and_does_not_raise_the_bar_against_itself(monkeypatch):
+    """Seen on the laptop: a voice that reaches the microphone at 150 to 450 left no words under the old floor of 300."""
+    monkeypatch.delenv("MIRX_MIC_FLOOR", raising=False)
+    silence, soft, murmur = block(1), block(350), block(90)     # RMS about 0.7, 250 and 64
+    seg = Segmenter()
+    assert len(feed(seg, [silence] * 40 + [soft] * 60 + [silence] * 30)) == 1
+    seg = Segmenter()
+    assert feed(seg, [silence] * 40 + [murmur] * 60) == [] and seg.noise * 3.0 < seg.floor   # not taken for "the room"
+    assert len(feed(seg, [soft] * 40 + [silence] * 30)) == 1                       # and the next sentence is still heard
+    assert Segmenter(floor=300).floor == 300.0
+    assert feed(Segmenter(floor=300), [silence] * 40 + [soft] * 60 + [silence] * 30) == []    # the old behaviour
+    monkeypatch.setenv("MIRX_MIC_FLOOR", "200")
+    assert Segmenter().floor == 200.0
+    monkeypatch.setenv("MIRX_MIC_FLOOR", "nonsense")
+    assert Segmenter().floor == 80.0

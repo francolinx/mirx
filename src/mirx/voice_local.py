@@ -65,7 +65,8 @@ def stop_phrase(norm: str) -> bool:
 
 
 def command_of(text: str) -> tuple[str, str]:
-    """(kind, argument) for a transcript: stop, mute, quit, draw <what>, or task <the words as said>."""
+    """(kind, argument) for a transcript: stop, mute, quit, draw <what>, window <minimize | maximize |
+    restore | desktop>, or task <the words as said>."""
     norm = re.sub(r"\s+", " ", str(text or "").strip().lower())
     prev = None
     while prev != norm:
@@ -81,6 +82,11 @@ def command_of(text: str) -> tuple[str, str]:
     m = _DRAW.match(norm)
     if m:
         return "draw", m.group(1).strip()
+    if os.environ.get("MIRX_WINDOW_COMMANDS", "1") != "0":
+        from .window_cmd import request as window_request
+        op = window_request(text)                    # "minimize the screen", "bring it back", "show the desktop"
+        if op:
+            return "window", op
     return "task", str(text).strip()
 
 
@@ -311,13 +317,31 @@ def input_devices() -> list[str]:
     return names
 
 
+MIC_FLOOR = 80.0     # the quietest sound that can count as speech (16-bit RMS) when the room itself is silent
+
+
+def mic_floor() -> float:
+    """MIRX_MIC_FLOOR overrides it: lower for a very quiet voice, higher for a room full of small noises."""
+    try:
+        return max(10.0, float(os.environ.get("MIRX_MIC_FLOOR", "") or MIC_FLOOR))
+    except ValueError:
+        return MIC_FLOOR
+
+
 class Segmenter:
     """Loudness-based end-of-speech detection over 30 ms blocks. Pure logic: feed(block) returns a
-    finished segment (bytes) or None. The noise floor follows the room while nobody is speaking."""
+    finished segment (bytes) or None. The noise floor follows the room while nobody is speaking.
 
-    def __init__(self, floor: float = 300.0, start_ms: int = 90, end_ms: int = 600, pre_ms: int = 300,
+    Sound counts as speech when it is louder than three times the room's own noise, and louder than
+    `floor`. The floor was 300 at first, which suits a voice close to the microphone; a voice from an
+    arm's length away, or kept low at night, reaches a laptop's microphone at 150 to 450 and was thrown
+    away as background (seen live: a whole request left no trace but its loudness). It is 80 now. The
+    room's noise is followed down at once and up only slowly, so quiet speech is never mistaken for a
+    louder room and does not raise the bar against itself."""
+
+    def __init__(self, floor: float | None = None, start_ms: int = 90, end_ms: int = 600, pre_ms: int = 300,
                  min_ms: int = 300, max_s: float = 20.0):
-        self.floor = float(floor)
+        self.floor = mic_floor() if floor is None else float(floor)
         self.start_n = max(1, round(start_ms / 1000 / BLOCK_S))
         self.end_n = max(1, round(end_ms / 1000 / BLOCK_S))
         self.min_n = max(1, round(min_ms / 1000 / BLOCK_S))
@@ -359,7 +383,8 @@ class Segmenter:
                 self._hot += 1
             else:
                 self._hot = 0
-                self.noise = 0.95 * self.noise + 0.05 * level
+                # down at once (a quieter room), up slowly (about 8 s): a few quiet words are not the room
+                self.noise += (0.05 if level < self.noise else 0.004) * (level - self.noise)
             if self._hot >= self.start_n:
                 self.speaking, self._buf = True, list(self.ring)
                 self._quiet, self._voiced = 0, self._hot
@@ -541,7 +566,7 @@ def end_ms_for(text: str, voiced_ms: float, base_ms: int = 600) -> int:
     words = re.findall(r"[a-z0-9']+", raw.lower())
     if not words:
         return base_ms
-    if command_of(raw)[0] in ("stop", "mute", "quit"):
+    if command_of(raw)[0] in ("stop", "mute", "quit", "window"):
         return FAST_END_MS
     if raw.endswith((",", ";", ":", "...", "-")) or words[-1] in _DANGLING:
         return HOLD_END_MS

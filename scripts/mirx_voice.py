@@ -11,8 +11,11 @@
 
 What you can say: "draw <anything>" (sketch mode in Paint); with a picture on the canvas, what to add
 or change ("put a dolphin in the water", "make the boat red"); "stop"; "mute" (unmute is the button or
-the hotkey, since a muted microphone cannot hear "unmute"); "quit" (or right-click the strip); or a
-task for the sandbox apps (Notepad, Calculator, Paint).
+the hotkey, since a muted microphone cannot hear "unmute"); "quit" (or right-click the strip); a
+task for the sandbox apps (Notepad, Calculator, Paint); or a window command for whatever window is in
+front: "minimize the screen", "maximize this window", "bring it back", "show the desktop". A window
+command changes the window's state and nothing else: Mirx does not click, type, read or close anything
+in a window it did not open (src/mirx/window_cmd.py; MIRX_WINDOW_COMMANDS=0 turns it off).
 
 While Mirx works the microphone stays open, and your voice interrupts the way your hand on the mouse
 does. "Stop" (also "Mirx, stop", "wait", "hold on", "cancel") ends the running picture or task at once.
@@ -109,7 +112,7 @@ class VoiceBar:
             hint = "Ctrl+Alt+M to unmute" if self.ov.hotkeys.get("mute", True) else "click the mic to unmute"
             self.ov.state("Muted", hint, "muted", detail_ms=3000)      # the hint goes away; the word stays
         else:
-            self.ov.state("Listening", 'say "draw a monkey" or "stop"', "listening", detail_ms=5000)
+            self.ov.state("Listening", 'say "open the calculator" or "stop"', "listening", detail_ms=5000)
 
     def on_event(self, ev: dict) -> None:
         if ev.get("event") == "mute":
@@ -272,7 +275,7 @@ class VoiceBar:
         words nobody could classify) stops nothing and is looked at when the task ends, as before."""
         kind, _arg = command_of(text)
         want = None
-        if kind != "draw":
+        if kind not in ("draw", "window"):
             try:
                 got = interpret(self.router, text, self.picture["what"] if self.picture else self.drawing,
                                 task_id=f"voice-{self.count}-next")
@@ -301,6 +304,8 @@ class VoiceBar:
         kind, arg = command_of(text)
         if text in self.decided:                   # these words took over a running task: already decided
             return self.decided.pop(text)
+        if kind == "window":                       # minimize, maximize, restore, show the desktop: no model
+            return {"action": "window", "what": arg, "by": "grammar"}
         if kind == "draw" and self.picture is None:
             return {"action": "draw", "what": arg, "by": "grammar"}
         got = interpret(self.router, text, self.picture["what"] if self.picture else None, task_id=tid)
@@ -342,6 +347,19 @@ class VoiceBar:
                 if not (source == "voice" and self.not_request(seconds, "not a request")):
                     self.ov.note(f"Heard: {text[-80:]}  (not a request)", None, 2500)
                 row["ok"] = True
+            elif want["action"] == "window":
+                self.stray.reset()
+                from mirx import window_cmd
+                t0 = time.perf_counter()
+                res = window_cmd.run(want["what"])
+                ms = int((time.perf_counter() - t0) * 1000)
+                self.led.record(kind="action", command=f"window {want['what']}", latency_ms=ms,
+                                note=f"{'done' if res.get('ok') else 'not done'}: {res.get('app') or 'a window'}; "
+                                     f"window state only, nothing inside it")
+                row.update(ok=bool(res.get("ok")), app=res.get("app") or None, window_ms=ms,
+                           error=None if res.get("ok") else res.get("why"),
+                           first_action_s=round(time.time() - t_end, 2) if t_end else None)
+                self.ov.note(str(res.get("said") or "")[:200], None, 4000)
             elif want["action"] in ("draw", "change"):
                 self.stray.reset()
                 from mirx.sketch_run import draw_in_paint
