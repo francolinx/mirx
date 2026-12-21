@@ -476,7 +476,7 @@ class ChromeSight:
         return self._history(-1)
 
     def goto(self, url: str) -> str:
-        address = full_address(url)
+        address = W.full_address(url)
         try:
             r = self.page.send("Page.navigate", {"url": address}, 20)
         except CDPError as exc:

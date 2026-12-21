@@ -619,3 +619,85 @@ def test_an_address_whose_page_has_not_come_is_not_taken_for_there():
     assert "still loading" in describe(b.look())
     look, changed = _settle({"do": "goto", "url": "example.com/next"}, b, fingerprint(was), b.clock, b.sleep, lambda: False, was=was)
     assert changed and look["title"] == "next" and look["things"] and 5.0 <= b.t < 6.5
+
+
+def test_no_module_uses_a_name_it_does_not_have():
+    """21 Dec: a helper moved into see_win was called without its module in the Mac's, Linux's and the benchmark's eyes;
+    no test runs those lines on every system, so the names themselves are checked."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    pytest.importorskip("pyflakes")
+    src = Path(__file__).resolve().parents[1] / "src" / "mirx"
+    out = subprocess.run([sys.executable, "-m", "pyflakes", str(src)], capture_output=True, text=True).stdout
+    bad = [ln for ln in out.splitlines() if "undefined name" in ln]
+    assert not bad, "\n".join(bad)
+
+
+# ---- documents that are drawn ----------------------------------------------------------------------------------------
+
+def test_copied_cells_come_with_their_rows_and_columns():
+    from mirx.clip_win import sheet_text
+    got = sheet_text('Order\tName\tTotal\t\r\n1003\t"Ingrid\nVoss"\t$294.25\t\r\n\t\t\t\r\n1004\tDana\t\t\r\n\t\t\t\r\n')
+    assert got == "row | A | B | C\n1 | Order | Name | Total\n2 | 1003 | Ingrid Voss | $294.25\n4 | 1004 | Dana"
+    assert sheet_text("Just a text.\r\nTwo lines.") == "Just a text.\nTwo lines."
+    assert sheet_text("\t\t\n\t\t") == ""
+    assert sheet_text("a" + "\t" * 27 + "b").splitlines()[0].endswith("| Z | AA | AB")
+
+
+def test_a_text_box_without_a_name_is_called_by_its_id():
+    from mirx.see_win import words_of_id
+    assert words_of_id("t-name-box") == "name box" and words_of_id("t-formula-bar-input") == "formula bar input"
+    assert words_of_id("searchInput") == "search input" and words_of_id("customer_email") == "customer email"
+    for nothing in ("", None, ":r1:", "input-4839", "input", "ui-id-7", "a8f3bc99d0e1"):
+        assert words_of_id(nothing) == "", nothing
+
+
+class CopyApi:
+    """The keyboard and the clipboard of a sheet: ctrl+c after ctrl+a puts the cells on it, unless a box has the keyboard."""
+    def __init__(self, in_box=False):
+        self.pressed, self.n, self.on, self.in_box, self.put_back = [], 5, [(13, b"mine")], in_box, None
+
+    def press(self, chord):
+        self.pressed.append(chord)
+        if chord in ("enter", "escape"):
+            self.in_box = False
+        if chord == "ctrl+c":
+            self.n += 1
+            self.on = "B7" if self.in_box else "Name\tTotal\r\nDana\t12\r\n"
+
+    def foreground(self): return 7
+    def front(self): return {"hwnd": 7, "exe": "chrome.exe"}
+    def save(self): return [(13, b"mine")]
+    def count(self): return self.n
+    def text(self): return self.on
+    def put(self, kept): self.put_back = kept
+
+
+def _sheet(api, things=()):
+    from mirx.see_win import Sight
+    eyes = object.__new__(Sight)
+    eyes.api, eyes.clip, eyes._doc = api, api, None
+    eyes.last = {"hwnd": 7, "exe": "chrome.exe", "browser": True, "address": "docs.google.com/spreadsheets/d/x/edit", "things": list(things)}
+    return eyes
+
+
+def test_a_drawn_sheet_is_read_by_copying_and_the_clipboard_is_put_back():
+    api = CopyApi()
+    assert _sheet(api).read_page() == "row | A | B\n1 | Name | Total\n2 | Dana | 12"
+    assert api.put_back == [(13, b"mine")]
+    assert api.pressed[-1] == "ctrl+home" and api.pressed.index("ctrl+a") < api.pressed.index("ctrl+c")    # nothing stays chosen
+    api = CopyApi(in_box=True)                                                        # the keyboard was in the name box
+    eyes = _sheet(api, [{"role": "Textbox", "name": "name box", "focus": True}])
+    assert "Dana" in eyes.read_page() and api.pressed[0] == "enter"
+    api = CopyApi()
+    api.save = lambda: None                                                           # too much on it to keep: not touched
+    assert _sheet(api)._copied() == "" and api.pressed == []
+
+
+def test_only_documents_that_are_drawn_are_copied():
+    from mirx.see_win import drawn
+    assert drawn({"browser": True, "address": "docs.google.com/document/d/1/edit"})
+    assert drawn({"exe": "excel.exe"})
+    assert not drawn({"browser": True, "address": "docs.google.com/forms/d/1"}) and not drawn({"browser": True, "address": "mail.google.com"})
+    assert not drawn({"exe": "notepad.exe", "address": "docs.google.com/document/d/1"})

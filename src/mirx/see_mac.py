@@ -616,7 +616,7 @@ class Sight:
         time.sleep(0.5)
         if b.front_pid() != pid:
             return "the browser is not in front any more, so nothing was typed"
-        why = self._type(full_address(url))
+        why = self._type(W.full_address(url))
         if why:
             return why
         time.sleep(0.12)

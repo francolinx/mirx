@@ -65,6 +65,18 @@ def state_of(role: str, checked) -> str:
     return "selected" if checked else ""
 
 
+PLAIN_ID = {"input", "text", "field", "textbox", "box", "edit", "id", "ui", "the", "form", "control", "value", "combobox", "element"}
+
+
+def words_of_id(name: str) -> str:
+    """What a text box without a name may be called by: the words in its id. The box of a Google sheet that says which
+    cell is chosen has no name at all, and the id "t-name-box". "" for an id that says nothing (":r1:", "input-4839")."""
+    words = [w.lower() for w in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", str(name or "")) if len(w) > 1]
+    if re.search(r"\d{3,}|[0-9a-f]{8,}", str(name or "")) or not any(len(w) > 2 and w not in PLAIN_ID for w in words):
+        return ""
+    return " ".join(words[:5])
+
+
 def clean(text, limit: int = 90) -> str:
     """One line, no control characters, cut to `limit`."""
     t = " ".join(str(text or "").replace("\u200b", "").split())
@@ -422,6 +434,14 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
     return {"things": things, "lines": lines, "private": private, "address": address}
 
 
+DRAWN = re.compile(r"(?i)^(?:https?://)?(?:docs\.google\.com/(?:spreadsheets|document)/|(?:[\w-]+\.)?excel\.cloud\.microsoft/)")
+
+
+def drawn(look: dict) -> bool:
+    """A document whose cells or text are drawn as a picture, or listed by their place only: no list says what is in it."""
+    return look.get("exe") == "excel.exe" or bool(look.get("browser") and DRAWN.match(str(look.get("address") or "")))
+
+
 def chrome_default() -> bool:
     """True when the person's default browser for web addresses is Chrome (Windows' own setting)."""
     try:
@@ -708,7 +728,13 @@ class Sight:
             more["dialog"] = True
         if P_HEADING in newer and kind == T_TEXT and isinstance(prop(P_HEADING, 0), int) and 80051 <= prop(P_HEADING, 0) <= 80059:
             more["head"] = True
-        return {**more, "type": kind, "name": str(prop(P_NAME, "") or ""),
+        name = str(prop(P_NAME, "") or "")
+        if not name.strip() and kind in (T_EDIT, T_COMBO):
+            try:
+                name = words_of_id(el.GetCurrentPropertyValue(P_AID))
+            except Exception:  # noqa: BLE001
+                pass
+        return {**more, "type": kind, "name": name,
                 "value": value if isinstance(value, str) else "", "rect": rect, "offscreen": bool(prop(P_OFFSCREEN, False)),
                 "enabled": bool(prop(P_ENABLED, True)), "password": bool(prop(P_PASSWORD, False)),
                 "focus": bool(prop(P_FOCUS, False)), "checked": checked, "el": el}
@@ -767,7 +793,9 @@ class Sight:
                         raw = raw + self._all(doc, 4)
                         scroll = self._scroll_info(doc)
                 else:
-                    raw = self._all(root, 4)
+                    raw = self._inside(int(w["hwnd"]))
+                    if raw is None:
+                        raw = self._all(root, 4)
             except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
                 look = {"error": f"{type(exc).__name__}"}
                 time.sleep(0.25)
@@ -792,6 +820,35 @@ class Sight:
         look["ms"] = int((time.perf_counter() - t0) * 1000)
         self.last = look
         return look
+
+    def _inside(self, hwnd: int) -> list[dict] | None:
+        """What a program that is built on a browser shows (Slack, Teams, Discord, many editors): read from the page's own
+        window inside it. Measured on one such editor (21 Dec): 37 ms, where the list of the whole window took 500 to
+        740 and said the same but for the window's own three buttons. None when the program is not of that kind,
+        when a page is only a part of its window (a side pane of Excel's), or when nothing is listed there yet."""
+        out: list[dict] = []
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u, whole, one = self._user32(), wintypes.RECT(), wintypes.RECT()
+            pages = self._page_windows(hwnd)[:6]
+            if not pages or not u.GetWindowRect(wintypes.HWND(hwnd), ctypes.byref(whole)):
+                return None
+            size = max(1, (whole.right - whole.left) * (whole.bottom - whole.top))
+            most = 0
+            for child in pages:
+                if u.GetWindowRect(wintypes.HWND(child), ctypes.byref(one)):
+                    most = max(most, (one.right - one.left) * (one.bottom - one.top))
+            if most < 0.7 * size:
+                return None
+            for child in pages:
+                out += self._all(self.uia.ElementFromHandleBuildCache(child, self.cache), 4)
+        except Exception:  # noqa: BLE001 - the window's whole list then
+            return None
+        if sum(1 for r in out if r["name"] and r["type"] != T_DOCUMENT) >= 5:
+            return out
+        self._wake(hwnd)
+        return None
 
     def _busy(self, root, hwnd: int) -> bool:
         """The browser itself says that a page is on its way: its Reload button has turned into Stop. Measured on Chrome
@@ -1254,6 +1311,10 @@ class Sight:
     def read_page(self, limit: int = 60000) -> str:
         """All the text of the page or the document in front, also what is off the screen."""
         com_here()
+        if drawn(self.last or {}):
+            text = self._copied()
+            if text.strip():
+                return text[:int(limit)]
         spots = [self._doc] if self._doc is not None else []
         if not spots:
             for it in (self.last or {}).get("raw") or []:                 # the largest text area of another program
@@ -1272,6 +1333,41 @@ class Sight:
             except Exception:  # noqa: BLE001 - this one gives no text: the next, then the list
                 continue
         return ""
+
+    def _copied(self, wait: float = 5.0) -> str:
+        """The whole sheet or text in front, by choosing all of it and copying it; "" when that brought nothing. The
+        person's clipboard is put back, and the cursor is left at the start with nothing chosen: with everything
+        still chosen, the next letter typed would take its place."""
+        from .clip_win import Clip, sheet_text
+        why = self._focus()
+        if why:
+            return ""
+        clip = self.clip = getattr(self, "clip", None) or Clip()
+        kept = clip.save()
+        if kept is None:                                          # what is on it cannot be kept: it is left alone
+            return ""
+        text, was = "", clip.count()
+        at = next((t for t in (self.last or {}).get("things") or [] if t.get("focus") and t["role"] in ("Textbox", "ComboBox")), None)
+        try:
+            if at and at["name"].lower() != "document content":   # the keyboard is in a box of the toolbar: back to the
+                self.api.press("enter" if re.match(r"(?i)(name box|formula bar)", at["name"]) else "escape")    # cells
+                time.sleep(0.25)
+            for chord, pause in (("ctrl+home", 0.12), ("ctrl+a", 0.12), ("ctrl+a", 0.2), ("ctrl+c", 0.1)):
+                self.api.press(chord)
+                time.sleep(pause)
+            t_end = time.time() + wait
+            while clip.count() == was and time.time() < t_end:
+                time.sleep(0.05)
+            if clip.count() != was:
+                time.sleep(0.1)                                   # it is put there in several pieces
+                text = clip.text()
+        finally:
+            if (self.last or {}).get("exe") == "excel.exe":
+                self.api.press("escape")                          # Excel goes on showing what is being copied
+            self.api.press("ctrl+home")
+            if clip.count() != was:
+                clip.put(kept)
+        return sheet_text(text)
 
     def _area(self, el) -> int:
         try:
