@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import queue
+import socket
 import subprocess
 import sys
 import time
@@ -33,6 +34,20 @@ sys.path.insert(0, str(ROOT / "src"))
 from mirx.overlay import Overlay  # noqa: E402
 
 SYSTEM = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
+APP_PORT = 47631                # held on this computer only while the app is open: one Mirx pill, not two
+
+
+def only_one(port: int = APP_PORT) -> "socket.socket | None":
+    """Hold a local port for as long as the app runs. None: Mirx is open already (a second click on the icon)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if sys.platform == "win32":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        s.bind(("127.0.0.1", port))
+        return s
+    except OSError:
+        s.close()
+        return None
 
 
 def load_buttons(path: Path | None) -> dict:
@@ -84,6 +99,9 @@ def main() -> int:
     ap.add_argument("--buttons", default="", help="a button file to use instead of mirx_app.json")
     ap.add_argument("--seconds", type=float, default=0.0, help="close by itself after this long (for tests)")
     args = ap.parse_args()
+    held = only_one()
+    if held is None and os.environ.get("MIRX_APP_MANY", "0") != "1":
+        return 0                                               # the pill is on the screen already
     conf = load_buttons(Path(args.buttons) if args.buttons else None)
     by_id = {b["id"]: b for b in conf["buttons"]}
     hint = conf["hint"] or ("Click a button" if by_id else "No buttons yet: see scripts/mirx_app.py")
@@ -144,8 +162,7 @@ def main() -> int:
                 ov.chips([])
                 if own_pill:
                     ov.state(running["text"], "Starting", "working")
-                    time.sleep(0.6)
-                    ov.show(False)                             # the program's own pill takes over
+                    ov.handover(0.9)                           # the program's own pill takes over, with no gap
                 else:
                     ov.state(running["text"], "Opening", "working")
                     hold_until = time.time() + 1.5             # long enough to read

@@ -19,6 +19,7 @@ does nothing.
           {"op": "where"}
           {"op": "chips", "items": [{"id": "hello", "text": "Say hello"}]}   (buttons under the pill; [] removes them)
           {"op": "show", "on": false}                                        (take the pill off the screen, or put it back)
+          {"op": "handover", "ms": 900}                  (leave the screen the moment another Mirx program's pill is on it)
     out:  {"event": "ready", "pid": 1234}   {"event": "hotkeys", "mute": true, "stop": true}
           {"event": "mute", "on": true}   {"event": "stop"}   {"event": "quit"}   {"event": "geometry", ...}
           {"event": "chip", "id": "hello"}                                   (a button under the pill was clicked)
@@ -44,6 +45,7 @@ KEY = "#010203"                 # the colour Windows treats as see-through in th
 MODES = {"working": "#3b82f6", "thinking": "#a855f7", "listening": "#22c55e", "muted": "#ef4444",
          "paused": "#f59e0b", "done": "#22c55e", "idle": "#9ca3af", "error": "#ef4444"}
 MIN_DWELL_MS = 900              # a note stays at least this long before the next one replaces it
+PILL_TITLE = "Mirx pill"        # the pill window's name: how one Mirx program sees another's pill
 
 
 class Overlay:
@@ -150,6 +152,11 @@ class Overlay:
         """Take the pill off the screen (another Mirx program is showing its own), or put it back."""
         self._send({"op": "show", "on": bool(on)})
 
+    def handover(self, seconds: float = 0.9) -> None:
+        """Leave the screen the moment another Mirx program's pill is on it, so the two never overlap and
+        there is no gap between them. Where the system cannot tell, or nothing shows up, after a short wait."""
+        self._send({"op": "handover", "ms": int(max(0.1, seconds) * 1000)})
+
     def where(self, timeout: float = 1.5) -> dict | None:
         """Where the strip and its buttons are on the screen, in screen pixels (for tests and for
         keeping other things out of its way)."""
@@ -224,6 +231,29 @@ def _hotkeys(q: "queue.Queue") -> None:
             q.put({"op": "_hot", "id": int(msg.wParam)})
 
 
+def _other_pill_on_screen() -> bool | None:
+    """Is the pill of another Mirx program on the screen? None where this system cannot tell."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    u.FindWindowExW.restype = wintypes.HWND
+    u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+    u.IsWindowVisible.argtypes = [wintypes.HWND]
+    u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    me, h = os.getpid(), None
+    for _ in range(64):
+        h = u.FindWindowExW(None, h, None, PILL_TITLE)
+        if not h:
+            return False
+        pid = wintypes.DWORD(0)
+        u.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        if pid.value != me and u.IsWindowVisible(h):
+            return True
+    return False
+
+
 def _pill_points(x1: float, y1: float, x2: float, y2: float, step: float) -> list[tuple[float, float]]:
     """Points along a pill's outline, clockwise from the left end of its top edge, about `step` pixels apart."""
     import math
@@ -271,6 +301,7 @@ def serve() -> int:
         except Exception:  # noqa: BLE001
             pass
     root = tk.Tk()
+    root.title(PILL_TITLE)
     scale = max(1.0, root.winfo_fpixels("1i") / 96.0)
     S = lambda v: int(round(v * scale))                # noqa: E731 - logical to screen pixels
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
@@ -309,10 +340,10 @@ def serve() -> int:
     st = {"muted": False, "mode": "idle", "drag": None, "w": PWMIN, "cx": sw // 2, "text": "Mirx", "detail": "",
           "wmode": None, "clear_job": None, "hot": {"mute": False, "stop": False},
           "W": PWMIN + 2 * M, "H": PH, "px0": M, "chips": [], "note_text": "", "note_until": 0.0,
-          "sub": "", "sub_n": 0, "phase": 0, "path": [], "shown": True}
+          "sub": "", "sub_n": 0, "phase": 0, "path": [], "shown": True, "handover": None}
     root.geometry(f"{PWMIN + 2 * M}x{PH}+{sw // 2 - PWMIN // 2 - M}+{py}")
     try:
-        root.attributes("-alpha", float(os.environ.get("MIRX_OVERLAY_ALPHA", "0.90")))   # see-through glass
+        root.attributes("-alpha", float(os.environ.get("MIRX_OVERLAY_ALPHA", "0.85")))   # see-through glass
     except (tk.TclError, ValueError):
         pass
     cv = tk.Canvas(root, width=PWMAX + 2 * M + S(40), height=PH + 2 * (GAP + BH) + S(12), bg=KEY,
@@ -456,6 +487,12 @@ def serve() -> int:
 
     def tick() -> None:
         st["phase"] += 1
+        if st["handover"] and st["shown"]:               # step aside for another program's pill
+            t0, t1 = st["handover"]
+            seen, now = _other_pill_on_screen(), time.time()
+            if seen or now >= t1 or (seen is None and now >= t0 + 0.35):
+                st["handover"], st["shown"] = None, False
+                root.withdraw()
         if st["note_text"] and time.time() >= st["note_until"]:
             st["note_text"] = ""
             draw()                                       # the note is over: back to the state's own detail
@@ -657,7 +694,11 @@ def serve() -> int:
                     st["chips"] = [{"id": str(i.get("id")), "text": str(i.get("text") or "")[:40]}
                                    for i in items if isinstance(i, dict) and i.get("text")][:6]
                     draw()
+                elif op == "handover":
+                    now = time.time()
+                    st["handover"] = (now, now + max(100, int(m.get("ms") or 900)) / 1000.0)
                 elif op == "show":
+                    st["handover"] = None
                     st["shown"] = bool(m.get("on", True))
                     if st["shown"]:
                         root.deiconify()

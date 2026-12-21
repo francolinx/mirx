@@ -15,7 +15,8 @@ All three run `scripts/mirx_app.py`.
 - **The pill** says what Mirx is doing in one word. Its three round buttons are the microphone, stop and close.
 - **While it works or thinks**, two lights run round the pill's edge and the mark at its left end spins. While it waits, the mark pulses.
 - **The chip under the pill** says what Mirx is doing right now, and its words change with every step.
-- **The buttons** under the pill start things. A button's program shows its own pill, so the app's pill steps aside until the program ends.
+- **The buttons** under the pill start things. A button's program shows its own pill, so the app's pill steps aside the moment that one is on the screen and comes back when the program ends.
+- Clicking the icon a second time does nothing: there is one pill.
 
 ## Your own buttons
 

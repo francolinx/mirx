@@ -79,3 +79,26 @@ def test_the_lights_run_on_a_closed_pill_outline():
     assert pts[0] == (10 + 22.0, 2)                                                    # starts where the top edge starts
     steps = [((pts[i][0] - pts[i - 1][0]) ** 2 + (pts[i][1] - pts[i - 1][1]) ** 2) ** 0.5 for i in range(len(pts))]
     assert max(steps) < 8.0                                                            # no jump, also from the last point to the first
+
+
+def test_handover_is_one_message_and_a_second_app_finds_the_port_held(monkeypatch):
+    ov = overlay.Overlay(enabled=False)
+    sent = []
+    monkeypatch.setattr(ov, "_send", sent.append)
+    ov.handover(0.9)
+    assert sent == [{"op": "handover", "ms": 900}]
+    first = mirx_app.only_one(47999)
+    assert first is not None
+    try:
+        assert mirx_app.only_one(47999) is None                                        # the icon clicked twice
+    finally:
+        first.close()
+    again = mirx_app.only_one(47999)
+    assert again is not None                                                           # free again once it closed
+    again.close()
+
+
+def test_off_windows_nobody_can_tell_whether_another_pill_is_up(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert overlay._other_pill_on_screen() is None                                     # so the wait is by the clock
+
