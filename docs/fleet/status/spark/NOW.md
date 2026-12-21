@@ -4,3 +4,4 @@ DONE earlier: S-85 captioned cut and 720p copies in runs/dota/review/ (FINAL_fra
 Stuck: no
 Need: nothing
 - 22:29 Audit: 7 of 9 areas done round 1 (evals, server+cockpit, config, top-level, agents, dota, tests); fixes pushed 62ec321, ffa466f, 653da84. Round 2 verifiers running on those 6 areas. Still running round 1: scripts, docs.
+- Audit: all 9 areas round 1 done, fixes pushed through 861fe85 (docs). Round 2: evals, server done (2e87642); toplevel, agents, dota, config, scripts, tests, docs verifiers + round-3 missing-tests agent running.
