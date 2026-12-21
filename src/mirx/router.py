@@ -167,12 +167,12 @@ class Router:
         if not key:
             raise RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it).")
         extra: dict[str, Any] = {}
-        try:
-            import httpx
-            from openai import DefaultHttpxClient
-            extra["http_client"] = DefaultHttpxClient(limits=httpx.Limits(
-                max_connections=100, max_keepalive_connections=20, keepalive_expiry=KEEP_OPEN_S))
-        except Exception:  # noqa: BLE001 - an older SDK keeps its own pool (5 s); calls work the same
+        try:   # the SDK's own HTTP library (httpx2 in openai 3.x, httpx before), with its limits but a longer stay
+            from openai import DEFAULT_CONNECTION_LIMITS as base, DefaultHttpxClient
+            extra["http_client"] = DefaultHttpxClient(limits=type(base)(
+                max_connections=base.max_connections, max_keepalive_connections=base.max_keepalive_connections,
+                keepalive_expiry=KEEP_OPEN_S))
+        except Exception:  # noqa: BLE001 - an SDK without these keeps its own pool (5 s); calls work the same
             pass
         # a stalled connection must not hang a task for the SDK's 10-minute default
         return OpenAI(base_url=os.environ.get("NEXUS_BASE_URL", DEFAULT_BASE_URL), api_key=key,
