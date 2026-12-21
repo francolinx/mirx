@@ -78,6 +78,7 @@ def main() -> int:
             f"<div class='note'>{patterns.__dict__.get('html', lambda x: x)(res['note']) if False else res['note'].replace('<', '&lt;')}</div>"
             "<h2>Counts (made in code)</h2><pre>" + json.dumps(counts, indent=1)[:6000].replace("<", "&lt;") +
             "</pre></main></body></html>")
+    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "death_patterns.html").write_text(page, encoding="utf-8")
     print(res["note"])
     lines = [

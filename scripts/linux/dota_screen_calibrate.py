@@ -131,6 +131,7 @@ def main() -> int:
     slot = data.setdefault("1600x900", {})
     slot["screen"] = {"affine": aff, "hero_center": list(HERO_CENTER), "pairs": len(pairs),
                       "max_err_px": round(max(errs), 1), "at": time.strftime("%Y-%m-%d %H:%M")}
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1))
     print(f"OK pairs={len(pairs)} scale={s:.2f} affine={[round(x, 4) for x in aff]} "
           f"max_err={max(errs):.1f}px bars={len(bars)}")

@@ -86,6 +86,7 @@ def main() -> int:
     data[f"{W}x{H}"] = {"screen_to_world_offset": Hm, "points": len(pairs),
                          "median_error_units": sorted(errs)[len(errs) // 2], "max_error_units": max(errs),
                          "camera": "dota_camera_lock 1", "at": time.strftime("%Y-%m-%d %H:%M")}
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1))
     print(json.dumps(data[f"{W}x{H}"], indent=1))
     return 0

@@ -67,6 +67,7 @@ def main() -> int:
         print(f"  run {run_no}: accepted {accepted}/{len(wins)}, pattern {'ok' if res['pattern_accepted'] else 'REJECTED'}, "
               f"median {row['median_ms']} ms a review, {tokens} tok, ${cost}", flush=True)
     # the page uses the last run's reviews; all counts of all runs are in the table
+    (match_dir / "deaths").mkdir(parents=True, exist_ok=True)
     (match_dir / "deaths" / "reviews.json").write_text(
         json.dumps({"windows": {str(w["n"]): w for w in last["windows"]}, "pattern": last["pattern"]},
                    indent=1), encoding="utf-8")

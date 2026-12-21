@@ -84,6 +84,7 @@ def main() -> int:
     slot["minimap_points"] = len(pairs)
     slot["minimap_max_error_px"] = round(max(errs), 1)
     slot["minimap_at"] = time.strftime("%Y-%m-%d %H:%M")
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1))
     print(json.dumps(m), "max err px", round(max(errs), 1))
     return 0
