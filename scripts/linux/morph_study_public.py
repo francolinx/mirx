@@ -65,6 +65,7 @@ def main():
             break
         less = pm[-1].get("match_id")
         time.sleep(1.0)
+    REP.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1))
     print("public candidates", len(out), "/5", flush=True)
 

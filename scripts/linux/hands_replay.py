@@ -43,4 +43,4 @@ def main():
                   f"action {a0.get('kind')} {a0.get('wx', a0.get('shift', ''))}", flush=True)
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -18,8 +18,7 @@ def main():
     sql = ("SELECT m.match_id, m.duration, m.leagueid FROM matches m JOIN player_matches pm "
            "ON pm.match_id = m.match_id WHERE pm.hero_id = 10 AND m.duration >= 1500 "
            "ORDER BY m.start_time DESC LIMIT 250")
-    rows = get("https://api.opendota.com/api/explorer?sql=" + urllib.parse.quote(sql)).get("rows", []) if False else \
-        get("https://api.opendota.com/api/explorer?sql=" + urllib.parse.quote(sql)).get("rows", [])
+    rows = get("https://api.opendota.com/api/explorer?sql=" + urllib.parse.quote(sql)).get("rows", [])
     print("morphling matches", len(rows), flush=True)
     out = []
     for r in rows:
@@ -37,8 +36,10 @@ def main():
                 print(json.dumps(out[-1]), flush=True)
                 break
         time.sleep(0.35)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1))
     print("mid candidates", len(out), "/5", flush=True)
+    return 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

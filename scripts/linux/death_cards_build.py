@@ -128,7 +128,7 @@ def main():
     (ROOT / 'docs/fleet/status/spark/death_card_sample.txt').write_text(tl[0].read_text() + "\n--- card text ---\n" + "\n".join(sample) + "\n")
     print(f"cards checked against timelines: {wf_match} of {N} Waveform lines match the cast list; cards {len(files)}")
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
 
 
 def render_planner_cards():

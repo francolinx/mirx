@@ -35,6 +35,7 @@ def main():
                 print(json.dumps(out[-1]), flush=True)
                 break
         time.sleep(0.5)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1))
     print(f"candidates {len(out)}/5", flush=True)
 

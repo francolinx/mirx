@@ -30,6 +30,25 @@ from mirx.router import Router  # noqa: E402
 OUT = ROOT / "runs" / "dota" / "patterns"
 
 
+def load_public_matches(pub: Path, limit: int) -> list[dict]:
+    """Read cached public match JSON files (runs/dota/public/<match id>.json), at most `limit`."""
+    if not pub.exists():
+        return []
+    out = []
+    for p in sorted(pub.glob("*.json")):
+        if not p.stem.isdigit():
+            continue
+        if len(out) >= limit:
+            break
+        try:
+            m = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(m, dict):
+            out.append(m)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--hero", type=int, default=10)
@@ -43,12 +62,7 @@ def main() -> int:
     if account and args.hero == 10:
         # his own matches: public match JSON cached under runs/dota/public/ (the number is never printed)
         subject = "his own recent matches (DOTA_ACCOUNT_ID set; public match data)"
-        ids = []
-        pub = ROOT / "runs" / "dota" / "public"
-        if pub.exists():
-            ids = [int(p.stem) for p in sorted(pub.glob("*.json")) if p.stem.isdigit()][:args.matches]
-        matches = [_load(f"matches/{mid}.json", None) for mid in ids]
-        matches = [m for m in matches if isinstance(m, dict)]
+        matches = load_public_matches(ROOT / "runs" / "dota" / "public", args.matches)
     if not matches:
         manifest = _load("manifest.json", {})
         ids = (manifest.get("match_ids") or [])[:args.matches]
@@ -72,7 +86,7 @@ def main() -> int:
         f"only**; subject: {subject}. Counts are made in code from public OpenDota match data, each with the matches and "
         f"times behind it; one `auto` call writes the coach's note from the counts and validator.py checks every hero, "
         f"number, match id and minute in it. Public data has no positions second by second and local-lobby games are "
-        f"not expected to be in it. Needs Franco: DOTA_ACCOUNT_ID in .env (never printed) and Expose Public Match Data "
+        f"not expected to be in it. Needs DOTA_ACCOUNT_ID in .env (never printed) and Expose Public Match Data "
         f"switched on.", "",
         "| Measure | Count | Games | Evidence (match: minute) |",
         "| --- | --- | --- | --- |"]
