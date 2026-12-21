@@ -64,7 +64,7 @@ def decide(im, t, state):
     runner = state.get("runner")
     # M-58: anchor HIS track on its two rails every frame he is on the ground, BEFORE read_lanes
     # (prev starts at 0.48 W = the centre lane); the runner blob is only the second choice
-    _cx = SS.set_shift_from_rails(im, lane, prev=state.get("rail_cx")) if (runner is None or runner[1] > 600) else None
+    _cx = SS.set_shift_gated(im, lane) if (runner is None or runner[1] > 600) else None
     if _cx is not None:
         state["rail_cx"] = _cx
     elif runner is not None and runner[1] > 600:
