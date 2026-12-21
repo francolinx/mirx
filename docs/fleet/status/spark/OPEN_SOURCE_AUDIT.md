@@ -415,3 +415,10 @@ Fixed (commits `1bb809a`, `56b29e4`, `487ba8a`, `0d1527b`; tests in `tests/test_
 Left (not mine or historical logs): `docs/fleet/` internal logs and status files (planner, mac, hub, my own
 MATCH_WATCH/NOW history) — the public copy should exclude `docs/fleet/`; `scripts/mac/phone_*` coordinates and
 `docs/fleet/status/mac/subway_playbook.json` belong to the Mac; the two timeline headers were already corrected.
+
+### S-88: remaining confirmed lines in `src/mirx/agents/linux*` (2 medium, fixed)
+
+- `src/mirx/agents/linux_dota.py` `focus()`: when `xprop` (x11-utils) is missing it now raises "xprop is missing
+  (install x11-utils)" instead of spinning 12 tries and reporting "not active"; `capture_png()` turns a missing
+  `xwd` (x11-apps) into "xwd is missing (install x11-apps)" instead of a raw FileNotFoundError. Test in
+  `tests/test_audit_phone_main.py`.
