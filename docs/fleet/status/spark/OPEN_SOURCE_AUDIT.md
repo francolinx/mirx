@@ -303,3 +303,26 @@ tests/scripts/docs. Verified findings (offline snippets unless noted), most seri
 Round-2 fix made by the first terminal: `ac87dc2` `src/mirx/agents/linux_keys.py` `feed_partial` presses only the
 words past the longest shared prefix of the previous partial (a revised "up down" → "up up" no longer presses
 "up" twice); test in `tests/test_audit_phone_main.py`.
+
+## Rounds 5-6 (spark-b, shared checkout)
+
+Fixed after the list above (commits `5448e54`, `5e119bb`, `9a68202` and the first-terminal commits interleaved on `machine/spark`):
+- `src/mirx/router.py` `stream_lines`: deadline counts time spent waiting on the model (including opening the stream),
+  not time the executor spends between lines; both deadline tests and `test_overnight_interfaces` pass.
+- `src/mirx/evals/suite.py`: `CHECKER_TOKEN` moved to stdlib-only `src/mirx/server/checker.py` (re-exported by
+  `practice.py`), so `mirx.evals.suite` imports without the optional `[server]` extra; `--skip-foreign-desktop` flag;
+  `write_results` uses `router_models_note`; `cost_table` reads `SKYDIVE_PER_HOUR` and imports relatively.
+- `src/mirx/server/dispatcher.py`: heartbeat/result return `known: true|false`; approvals validate required fields.
+- `src/mirx/dota`: `live.py` X11 guard ("hands need Linux X11"), `item_coach.PHASE_WINDOWS` aligned with `phase_for`,
+  watcher/docstring wording neutral, `scripts/linux/coach_page.py` serves `death_<n>.webm|mp4`, `CAPTAIN_LABEL` and
+  optional `MIRX_CAPTAIN_TOKEN`, `death_cards_build --planner` wired, `gsi` default port 8780.
+- `src/mirx/agents/linux_dota.py` `burst`: system chords refused via `guards.system_chord`, in-game chords allowed.
+- `src/mirx/commands.py`: `wait 0` accepted, seconds bounded 0..600.
+- `tests/conftest.py`: offline allowlist extended to `tests/linux/test_linux_offline.py`, `test_linux_live.py`,
+  `test_linux_dota_target.py` with per-test/module Linux skipifs; tests write to `tmp_path` instead of repo `runs/`.
+- Docs: config paths updated to `src/mirx/config/` across user and historical docs; SETUP_MAC/SETUP_SPARK wording
+  neutralized; `README_PACK.txt` and `MASTER_PROMPT.md` removed; `.env.example` documents the optional `MIRX_*` switches.
+
+Final state on this machine: `pytest -q tests -m "not windows and not mac and not linux"` -> **1178 passed, 12 skipped,
+37 deselected, 0 failed**. Fresh clone of `origin/machine/spark` verified separately (`scripts/first_run.py --check`
+clean apart from the missing key; see the latest clone result in NOW.md).
