@@ -159,10 +159,31 @@ _client = None
 
 
 def stt_backend() -> str:
-    """local (default): Whisper on this machine through faster-whisper; audio never leaves it.
-    fireworks: Fireworks' hosted Whisper, for keys whose plan includes the audio endpoints (a
-    Nexus-plan key is refused there with 403)."""
+    """MIRX_STT. local (default): speech is turned into text on this machine and the audio never leaves it;
+    Parakeet v3 when it is installed here, else Whisper (see `local_engine`). parakeet / whisper: that one
+    and no other. fireworks: Fireworks' hosted Whisper, for keys whose plan includes the audio endpoints
+    (a Nexus-plan key is refused there with 403)."""
     return os.environ.get("MIRX_STT", "local").strip().lower()
+
+
+_parakeet_off: dict = {"why": None}          # set when Parakeet was there but would not run: Whisper takes over
+
+
+def local_engine() -> str:
+    """Which model turns speech into text on this machine: "parakeet" or "whisper".
+
+    Parakeet v3 (src/mirx/stt_parakeet.py) hears ordinary fast speech far better than Whisper base, so it is
+    used whenever its files and the sherpa-onnx package are on this machine. Whisper stays as the ears of a
+    machine that has neither, and takes over when Parakeet fails to load."""
+    want = stt_backend()
+    if want == "whisper":
+        return "whisper"
+    if want == "parakeet":
+        return "parakeet"
+    if _parakeet_off["why"]:
+        return "whisper"
+    from . import stt_parakeet
+    return "parakeet" if stt_parakeet.ready() else "whisper"
 
 
 _NEEDED = ("model.bin", "config.json", "tokenizer.json")     # a speech model folder that can be loaded as it is
@@ -243,6 +264,17 @@ def load_local(name: str | None = None):
     """The local Whisper model, loaded once. A copy that is already on this machine is used as it is (no
     network, and no matter where the Hugging Face cache is said to be); only when there is none is it
     downloaded, into a cache folder that exists and can be written."""
+    if name is None and local_engine() == "parakeet":
+        from . import stt_parakeet
+        try:
+            rec = stt_parakeet.load()
+            with _local_lock:
+                _local["model"], _local["name"], _local["path"] = rec, stt_parakeet.NAME, stt_parakeet.loaded_from()
+            return rec
+        except Exception as exc:  # noqa: BLE001 - asked for by name: say so; found by itself: Whisper takes over
+            if stt_backend() == "parakeet":
+                raise RuntimeError(f"Parakeet v3 could not be loaded ({type(exc).__name__}: {str(exc)[:160]})") from exc
+            _parakeet_off["why"] = f"{type(exc).__name__}: {str(exc)[:160]}"
     name = name or os.environ.get("MIRX_STT_MODEL", "base.en")
     with _local_lock:
         if _local["model"] is None or _local["name"] != name:
@@ -289,6 +321,17 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
         text = (getattr(res, "text", None) or (res if isinstance(res, str) else "") or "").strip()
         return {"text": text, "ms": int((time.perf_counter() - t0) * 1000), "model": f"{model} (Fireworks)",
                 "seconds": seconds}
+    if local_engine() == "parakeet":
+        from . import stt_parakeet
+        t0 = time.perf_counter()
+        try:
+            text = hear_fix(stt_parakeet.transcribe(pcm, rate))
+            return {"text": text, "ms": int((time.perf_counter() - t0) * 1000),
+                    "model": f"{stt_parakeet.NAME} (local)", "seconds": seconds}
+        except Exception as exc:  # noqa: BLE001 - asked for by name: fail; found by itself: Whisper from here on
+            if stt_backend() == "parakeet":
+                raise
+            _parakeet_off["why"] = f"{type(exc).__name__}: {str(exc)[:160]}"
     import numpy as np
     model = load_local()
     audio = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype=np.int16).astype(np.float32) / 32768.0
