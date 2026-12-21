@@ -363,3 +363,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 23:46 set of 3: ee973d524d 24.9 s 1318; fce62a49a6 10.8 s 423; f21d5390b3 12.6 s 461 (median 12.6 s, score 461).
 - 23:47 set of 3: a61f8d6ed0 13.1 s 514; a363a18319 7.2 s 273; 64e35b600a 4.4 s 145 (median 7.2 s, score 273).
 - 23:49 set of 3: 58a840ae4c 6.5 s 24 (HUD read glitch); a4d8d9480a 17.0 s 782; 95999d8d17 10.4 s 389 (median 10.4 s, score 389).
+- 23:51 set of 3: efe9332da4 20.2 s 843; d2a4d8270e 16.7 s 735; 396aad479d 33.8 s 1614 (median 20.2 s, score 843).
