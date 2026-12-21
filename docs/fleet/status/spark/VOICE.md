@@ -47,5 +47,6 @@ physical person's input (needs Franco at the keyboard).
 - Typed commands through the voice script work: `scripts/mirx_voice.py --say "open notepad" --hear-only` ->
   command `go`, decided by `auto`, ok; `--say "turn on real mode"` -> command `real`, decided by `grammar`.
 - Pill (Tk, from S-90-S-93): draws on the Spark's desktop with the second Python (.venv-pill, Tk 9.0) and font
-  helvetica; it is the dark pill with the octagon logo and the two buttons. Not tested with the microphone (see
-  PortAudio above).
+  helvetica; it is the dark pill with the octagon logo and the two buttons. It does not take the keyboard: with
+  the review full screen in Totem the active window stayed Totem (pid 4124404) before, during and after the pill
+  showed. Not tested with the microphone (see PortAudio above).
