@@ -69,3 +69,28 @@ def test_the_listen_loop_stays_up_when_the_pill_did_not_start():
     assert V.keep_listening(FakeBar(ov_quit=True), FakeListener()) is False   # the pill's X was clicked
     assert V.keep_listening(FakeBar(quit=True), FakeListener()) is False      # the word "quit"
     assert V.keep_listening(FakeBar(), FakeListener(alive=False)) is False    # the listener thread is gone
+
+
+def test_the_pill_gives_the_front_back_on_the_mac(monkeypatch):
+    """A Tk window makes its process the front app when it appears and when clicked; the pill gives it back."""
+    pytest.importorskip("AppKit")
+    import os
+    calls = []
+
+    class Prev:
+        def processIdentifier(self): return 4242
+        def activateWithOptions_(self, opts): calls.append(opts)
+
+    class Me:
+        def processIdentifier(self): return os.getpid()
+        def activateWithOptions_(self, opts): calls.append("self")
+
+    monkeypatch.setattr(OV.sys, "platform", "darwin")
+    OV._mac_give_front_back(Prev())
+    assert calls == [2]                                  # NSApplicationActivateIgnoringOtherApps
+    OV._mac_give_front_back(Me())
+    OV._mac_give_front_back(None)
+    assert calls == [2]
+    monkeypatch.setattr(OV.sys, "platform", "win32")
+    OV._mac_give_front_back(Prev())
+    assert calls == [2]                                  # not on Windows

@@ -302,10 +302,37 @@ def _font_family(tkfont) -> str:
     return "Segoe UI" if sys.platform == "win32" else "TkDefaultFont"
 
 
+def _mac_prev_front():
+    """On the Mac: the app in front before the pill appears (M-83). None elsewhere or when it cannot be read."""
+    try:
+        if sys.platform != "darwin":
+            return None
+        from AppKit import NSWorkspace
+        return NSWorkspace.sharedWorkspace().frontmostApplication()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _mac_give_front_back(prev) -> None:
+    """On the Mac a Tk window makes its process the front app when it first appears and when it is clicked.
+    The pill must not be the front app: the goal loop sends input only while the app it read is in front
+    (see_mac._front_still). Give the front back to the app the person was using."""
+    try:
+        if prev is None or sys.platform != "darwin":
+            return
+        if int(prev.processIdentifier()) == os.getpid():
+            return
+        from AppKit import NSApplicationActivateIgnoringOtherApps
+        prev.activateWithOptions_(NSApplicationActivateIgnoringOtherApps)
+    except Exception:  # noqa: BLE001 - a pill that cannot give the front back is still a pill
+        pass
+
+
 def serve() -> int:
     import math
     import tkinter as tk
     import tkinter.font as tkfont
+    prev_front = _mac_prev_front()
     if sys.platform == "win32":
         import ctypes
         try:
@@ -483,7 +510,8 @@ def serve() -> int:
                 cv.create_text(bx0 + wd // 2, y + BH // 2, text=c["text"], fill="#ffffff", font=f_chip, tags=(tag,))
                 cv.tag_bind(tag, "<Enter>", lambda e, t=tag: cv.itemconfigure(t + "bg", fill=HOVER, outline=HOVER))
                 cv.tag_bind(tag, "<Leave>", lambda e, t=tag: cv.itemconfigure(t + "bg", fill=GLASS2, outline=EDGE))
-                cv.tag_bind(tag, "<Button-1>", lambda e, cid=c["id"]: emit({"event": "chip", "id": cid}))
+                cv.tag_bind(tag, "<Button-1>", lambda e, cid=c["id"]: (emit({"event": "chip", "id": cid}),
+                                                                     root.after(40, hand_back)))
                 bx0 += wd + GAP
         animate()
 
@@ -567,8 +595,8 @@ def serve() -> int:
         if tell:
             emit({"event": "mute", "on": bool(on)})
 
-    cv.tag_bind("mic", "<Button-1>", lambda e: set_muted(not st["muted"], True))
-    cv.tag_bind("stop", "<Button-1>", lambda e: emit({"event": "stop"}))
+    cv.tag_bind("mic", "<Button-1>", lambda e: (set_muted(not st["muted"], True), root.after(40, hand_back)))
+    cv.tag_bind("stop", "<Button-1>", lambda e: (emit({"event": "stop"}), root.after(40, hand_back)))
     cv.tag_bind("close", "<Button-1>", lambda e: emit({"event": "quit"}))
 
     def drag_start(e):
@@ -797,6 +825,24 @@ def serve() -> int:
     _win_style(root, click_through=False)
     set_state("Mirx", "", "idle")
     emit({"event": "ready", "pid": os.getpid()})
+    last_other = {"app": prev_front}
+
+    def remember_front() -> None:
+        try:
+            if sys.platform == "darwin":
+                from AppKit import NSWorkspace
+                f = NSWorkspace.sharedWorkspace().frontmostApplication()
+                if f is not None and int(f.processIdentifier()) != os.getpid():
+                    last_other["app"] = f
+        except Exception:  # noqa: BLE001
+            pass
+        root.after(250, remember_front)
+
+    def hand_back() -> None:
+        _mac_give_front_back(last_other["app"])
+
+    root.after(60, hand_back)                            # the pill has just appeared: the person's app stays front
+    root.after(250, remember_front)
     root.after(25, poll)
     root.after(33, tick)
     root.mainloop()

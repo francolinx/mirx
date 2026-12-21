@@ -120,6 +120,9 @@ def classify(row: dict) -> dict:
             return {"outcome": "refused", "stage": "gate", "code": "policy", "why": blocked}
         return {"outcome": "stuck", "stage": "finish", "code": "not_finished", "why": "it stopped before the work was whole"}
     if row.get("ok") is False or (err and not row.get("ok")):
+        if "FIREWORKS_API_KEY" in err:                        # set-up, not a fault of the request
+            return {"outcome": "error", "stage": "setup", "code": "no_key",
+                    "why": "there is no Fireworks key in .env, so nothing could be decided"}
         if re.match(r"^[A-Z][A-Za-z]+(Error|Exception|Timeout)?:", err):
             return {"outcome": "error", "stage": "run", "code": err.split(":", 1)[0], "why": err}
         low = err.lower()
