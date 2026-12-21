@@ -432,10 +432,38 @@ class Sight:
                     log.append(f"UI Automation: {type(exc).__name__}")
             for target in found[:6] + [hwnd]:
                 log.append(self._wake_msaa(target))
-            return bool(found)
+            log.append(self._wake_uia(hwnd))
+            return True
         except Exception as exc:  # noqa: BLE001
             log.append(f"{type(exc).__name__}: {exc}"[:120])
             return False
+
+    def _wake_uia(self, hwnd: int) -> str:
+        """What a screen reader asks through UI Automation and other programs do not: the ARIA role, what labels
+        a thing, its level and place in a set, its text. Chrome turns its page list on for a program that asks."""
+        asked = 0
+        try:
+            root = self.uia.ElementFromHandle(hwnd)
+            nodes = [root]
+            try:
+                kids = root.FindAll(2, self.uia.CreateTrueCondition())      # TreeScope_Children
+                nodes += [kids.GetElement(i) for i in range(min(kids.Length, 4))]
+            except Exception:  # noqa: BLE001
+                pass
+            for el in nodes:
+                for pid in (30101, 30102, 30018, 30154, 30152, 30153, 30157, 30135, 30026, 30025):
+                    try:
+                        el.GetCurrentPropertyValue(pid)
+                        asked += 1
+                    except Exception:  # noqa: BLE001
+                        pass
+                try:
+                    el.GetCurrentPattern(10014)                             # UIA_TextPatternId
+                except Exception:  # noqa: BLE001
+                    pass
+            return f"screen-reader questions asked: {asked} on {len(nodes)} things"
+        except Exception as exc:  # noqa: BLE001
+            return f"UI Automation questions: {type(exc).__name__}"
 
     def _wake_msaa(self, hwnd: int) -> str:
         """The older reading interface: the window's object, its name, and a request for IAccessible2."""

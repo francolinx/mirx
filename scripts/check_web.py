@@ -115,6 +115,21 @@ def main() -> int:
                         docs.append(f"{rc.right - rc.left}x{rc.bottom - rc.top}{' off' if el.GetCachedPropertyValue(see_win.P_OFFSCREEN) else ''}")
                 except Exception as exc:  # noqa: BLE001
                     docs.append(f"ERROR {type(exc).__name__}: {exc}"[:120])
+                kinds: dict = {}
+                try:                                            # every window inside the browser window, by kind
+                    import ctypes as _c
+                    u = sight._user32()
+
+                    def each(child, _l):
+                        buf = _c.create_unicode_buffer(80)
+                        u.GetClassNameW(child, buf, 80)
+                        key = buf.value + ("" if u.IsWindowVisible(child) else " (hidden)")
+                        kinds[key] = kinds.get(key, 0) + 1
+                        return True
+                    u.EnumChildWindows(int(mine["hwnd"]), sight._enum_proc(each), 0)
+                except Exception as exc:  # noqa: BLE001
+                    kinds["ERROR"] = str(exc)[:60]
+                inner.append(f"inside: {kinds}")
                 for child in sight._page_windows(int(mine["hwnd"]), visible_only=False):
                     try:
                         el = sight.uia.ElementFromHandleBuildCache(child, sight.cache)
