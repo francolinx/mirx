@@ -71,3 +71,31 @@ planner files taken again (`go_task.py`, `see*.py`, tests; 44 tests passed).
 - **A fact from a table:** `--goal "Go to Wikipedia, open the article about the Golden Gate Bridge and tell me its
   total length"`: **done, 2 steps, 6.8 s** (laptop: 2 steps, 7.2 s); answer: "8,980 ft (about 1.70 mi / 2.74 km)";
   below reads 335 and 369 ms, looks 108 and 145 ms.
+
+## S-97: planner's three changes to `below`, and what the Spark shows
+
+21 December 2026, 09:50-10:05 EST, Firefox throwaway profile (`runs/web_check/profile-ff5`) and Chrome
+(`profile-chrome4`), planner's `see_linux.py` taken (29 tests passed).
+
+- **`scroll_to` check (asked for Firefox and Chrome):**
+  - Firefox: `el.scroll_to(Atspi.ScrollType.ANYWHERE)` returns **True** but does **not** move a link inside a
+    search result (rect stays at y 1081 below the view bottom 1025, SHOWING stays False; TOP_LEFT and BOTTOM_RIGHT
+    the same). With the call trusted, the first eBay run failed 8 clicks in a row with "it did not come onto the
+    screen (scroll to it and look again)". Changed in `see_linux.py`: `scroll_to` counts only when the thing says
+    SHOWING within 0.45 s; otherwise the wheel by its distance runs (the S-96 path). After that the eBay job
+    completed; 2 of its below clicks still could not be brought into view (steps 7 and 9) and the model recovered.
+  - Chrome: on Linux Chrome's AT-SPI tree lists only what is on screen (224 raw items on the Wikipedia article, all
+    with y inside the view, 0 below; `below` adds 0 things in 39 ms), so the below-click path does not arise there.
+    Chrome also gets the sites' "SORRY" pages from this IP (eBay and Amazon).
+- **Slow-page memory:** Firefox exposes no address field on AT-SPI (`look["address"] == ""`), so the slow-page skip
+  never matched and `below` ran every step (~730 ms each on Wikipedia). Added a fallback key `title:<title>` when
+  the address is empty (test added). `below_ms` on the Spark with the depth-first walk is 621-749 ms on eBay and
+  Wikipedia (was 202-393 ms with the S-96 walk on eBay, 335 ms on Wikipedia).
+- **Numbers with the new file (Firefox):**
+  - eBay job with `below`: **done, 15 steps, 68.8 s** (below 621-735 ms per step; 4 clicks on below things, 2 of
+    them failed to come into view and were retried by the model). Earlier S-96 file: done, 6 steps, 26.2 s.
+  - eBay job without `below`: **stuck at 16 steps, 53.8 s** (did not finish in the limit; it had reached Proceed
+    and wait). Earlier S-96 file: done, 7 steps, 26.4 s. The model's route varies a lot run to run (Nexus auto).
+  - Wikipedia Golden Gate Bridge total length: **done, 15 steps, 47.5 s** with the planner file before the title
+    fallback (below ~730 ms every step); second run with the fallback (page already open): **done, 1 step, 3.8 s**;
+    earlier S-96 file: done, 2 steps, 6.8 s. Answer each time: 8,980 ft (2,737.1 m).
