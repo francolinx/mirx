@@ -525,3 +525,97 @@ def test_the_short_way_some_models_write_a_step_is_understood():
     assert G.parse_step('{"click":{"id":7}}') == {"do": "click", "id": 7} and G.parse_step('{"do":"select","id":2,"option":"Ohio"}')["do"] == "choose"
     for no in ('{"note":"x"}', '{"do":"format"}', '{"password":"x"}', '{"click":"here"}'):
         assert G.parse_step(no) is None, no
+
+
+# ---- a page that is still on its way ------------------------------------------------------------------------------
+
+def test_an_address_in_the_house_is_opened_without_https():
+    from mirx.see_win import full_address
+    assert full_address("amazon.com/cart") == "https://amazon.com/cart"
+    assert full_address("http://amazon.com") == "http://amazon.com"
+    assert full_address("localhost:3000") == "http://localhost:3000"
+    assert full_address("127.0.0.1:8080/x?y=1") == "http://127.0.0.1:8080/x?y=1"
+    assert full_address("192.168.1.1") == "http://192.168.1.1"
+    assert full_address("printer/status") == "http://printer/status"
+    assert full_address("nas.local/files") == "http://nas.local/files"
+    assert full_address("books.harbor.test/bills") == "http://books.harbor.test/bills"
+    assert full_address("printer:443") == "https://printer:443"
+    assert full_address("localhost") == "http://localhost" and full_address("amazon") == "amazon"
+    assert full_address("shop.example.com:8443/a") == "https://shop.example.com:8443/a"
+
+
+def test_the_page_that_can_be_read_is_known_to_be_another_one():
+    from mirx.see_win import another_page
+    assert another_page("mail.example.com/inbox", "https://shop.example.com/cart")
+    assert another_page("example.com/new", "https://www.example.com/old")
+    assert another_page("example.com/new", "chrome://new-tab-page/") and another_page("example.com", "about:blank")
+    assert not another_page("example.com/a", "https://www.example.com/a/?q=1#top")       # the bar shows less of it
+    assert not another_page("example.com", "https://example.com/")
+    assert not another_page("cats and dogs", "https://example.com/")                     # words being typed there
+    assert not another_page("example.com/file.pdf", "chrome-extension://abc/index.html") # the browser's own viewer
+    assert not another_page("chrome://settings", "chrome://settings/")
+    assert not another_page("", "https://example.com/")
+
+
+def test_of_two_pages_in_one_window_the_one_in_front_is_read():
+    from mirx.see_win import page_in_front
+    old = {"area": 900, "own": "https://mail.example.com/", "name": "Inbox"}
+    new = {"area": 900, "own": "https://shop.example.com/cart", "name": "Cart"}
+    frame = {"area": 90, "own": "https://shop.example.com/cart", "name": "Cart"}
+    assert page_in_front([old, new], "shop.example.com/cart", "Cart - Google Chrome") is new
+    assert page_in_front([old, new], "shop.example.com/changed", "Cart - Google Chrome") is new   # by its title
+    assert page_in_front([old, new], "", "") is old                                               # nothing to tell: the first
+    assert page_in_front([old, frame], "shop.example.com/cart", "x") is old                       # a frame is not the page
+    assert page_in_front([], "x", "y") is None
+
+
+class SlowPage:
+    """A browser on a slow line: after the click the old page stays for `slow` seconds, and the browser says it loads."""
+    def __init__(self, slow, says=True):
+        self.t, self.slow, self.says, self.clicked, self.looks = 0.0, slow, says, None, 0
+
+    def clock(self): return self.t
+    def sleep(self, s): self.t += s
+
+    def look(self):
+        self.looks += 1
+        here = self.clicked is not None and self.t - self.clicked >= self.slow
+        name = "next" if here else "first"
+        return {"app": "Chrome", "exe": "chrome.exe", "browser": True, "title": name, "address": f"example.com/{name}",
+                "own": f"https://example.com/{name}", "busy": self.says and self.clicked is not None and not here,
+                "things": [{"id": 1, "role": "Link", "name": name, "value": ""}], "lines": [f'1 Link "{name}"']}
+
+
+def test_a_page_the_browser_is_fetching_is_waited_for():
+    from mirx.go_task import _settle
+    from mirx.see_win import fingerprint
+    for slow, says, comes in ((6.0, True, True), (6.0, False, False), (30.0, True, False)):
+        b = SlowPage(slow, says)
+        was = b.look()
+        b.clicked = b.t
+        look, changed = _settle({"do": "click", "id": 1}, b, fingerprint(was), b.clock, b.sleep, lambda: False, was=was)
+        assert changed is comes and look["title"] == ("next" if comes else "first"), (slow, says)
+        assert b.t < (7.0 if comes else 13.0)
+    b = SlowPage(6.0)                                       # it was loading before the click already: no longer wait
+    b.clicked = 0.0
+    was = b.look()
+    look, changed = _settle({"do": "click", "id": 1}, b, fingerprint(was), b.clock, b.sleep, lambda: False, was=was)
+    assert not changed and b.t < 4.0
+
+
+def test_an_address_whose_page_has_not_come_is_not_taken_for_there():
+    from mirx.go_task import _settle
+    from mirx.see_win import fingerprint, describe
+
+    class Typed(SlowPage):
+        def look(self):                                     # the bar names the new page at once; nothing can be read yet
+            lk = super().look()
+            if lk["busy"]:
+                lk.update(address="example.com/next", title="example.com", things=[], lines=[], loading=True, page=False)
+            return lk
+    b = Typed(5.0)
+    was = b.look()
+    b.clicked = b.t
+    assert "still loading" in describe(b.look())
+    look, changed = _settle({"do": "goto", "url": "example.com/next"}, b, fingerprint(was), b.clock, b.sleep, lambda: False, was=was)
+    assert changed and look["title"] == "next" and look["things"] and 5.0 <= b.t < 6.5

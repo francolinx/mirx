@@ -65,7 +65,7 @@ REAL_SYSTEM = (
     "at the computer. The words come from speech recognition: they may have small errors and may be loosely "
     "phrased. Reply with strict JSON only, exactly one of:\n"
     '{"action":"desktop","steps":[ ... ]}\n'
-    '{"action":"go","text":"<the whole request in plain words, with every detail the person gave>"}\n'
+    '{"action":"go","text":"<the request in the person\'s own words, with misheard words put right>"}\n'
     '{"action":"draw","what":"<the picture to draw in Paint, as a short plain description>"}\n'
     '{"action":"change","what":"<what to add to or change in the picture that is on the canvas>"}\n'
     '{"action":"answer","say":"<the answer, one short sentence>"}\n'
@@ -95,10 +95,12 @@ REAL_SYSTEM = (
     "sending a message, going through a list, moving things from one program into another, deleting something. The "
     "agent then looks at the screen and works step by step, for an hour if need be. It stops and asks the person "
     "before any step that pays, sends, posts or deletes, and it never types a password or a card number, so a request "
-    "to buy, send or delete something is a go, not a cannot. Put every detail the person gave into text (what, which "
-    "one, how many, which site, how fast it is needed) and leave none out. Words that only make sense with what was "
-    "asked just before (\"no, the other one\", \"now the same for Dana\", \"and send it\") are a go: put what they "
-    "mean into text. Examples: \"go on Amazon and order a pack of AA batteries\" is go; \"find me a flight to Boston "
+    "to buy, send or delete something is a go, not a cannot. In text, keep every detail the person gave (what, which "
+    "one, how many, which site, how fast it is needed), put misheard words right, and add nothing of your own: no name "
+    "of a program or a site they did not say, no meaning you suppose (\"the ones that are still open\" stays just that), "
+    "no advice and no steps. The agent sees the screen and finds out there what the words "
+    "mean. Words that only make sense with what was asked just before (\"no, the other one\", \"now the same for "
+    "Dana\", \"and send it\") are a go: put what they stand for into text. Examples: \"go on Amazon and order a pack of AA batteries\" is go; \"find me a flight to Boston "
     "on Friday\" is go; \"open Chrome\" is desktop; \"scroll down\" is desktop.\n"
     "Use answer only for a question you can answer for certain by yourself, with nothing to look up and nothing to do on "
     "the computer: a sum (\"what's 18 percent of 240\"), a unit, a date, a spelling, what a word means. A question about "

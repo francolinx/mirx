@@ -27,6 +27,7 @@ P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_PASSWORD, P_OFFSCR
     30001, 30003, 30005, 30008, 30010, 30011, 30012, 30019, 30022, 30045)
 P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one chosen; is this box ticked
 P_DIALOG, P_HEADING = 30174, 30173                                # a box over the page; a heading (80051 is level 1)
+P_ABOUT = 30159                                                   # a longer description (a browser's Reload button has one)
 T_BUTTON, T_CHECK, T_COMBO, T_EDIT, T_LINK, T_IMAGE, T_LISTITEM, T_MENUITEM, T_RADIO, T_SLIDER, T_SPINNER = (
     50000, 50002, 50003, 50004, 50005, 50006, 50007, 50011, 50013, 50015, 50016)
 T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024, 50029, 50030, 50031
@@ -433,6 +434,67 @@ def chrome_default() -> bool:
     return prog.lower().startswith("chromehtml")
 
 
+HERE = re.compile(r"(?i)^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\]|[a-z0-9-]+|.*\.(test|local|localhost|lan|home|internal))$")
+
+
+def full_address(url: str) -> str:
+    """The address as it is typed: a site on the internet with https, one in the house (this computer, a router, a
+    printer, a server being built: localhost:3000, 192.168.1.1) with http, which is all most of them speak. One bare
+    word is left as it is: the browser looks it up."""
+    url = str(url or "").strip()
+    if "://" in url or (re.fullmatch(r"[\w-]+", url) and url.lower() != "localhost"):
+        return url
+    place = re.split(r"[/?#]", url, maxsplit=1)[0]
+    host = re.sub(r":\d+$", "", place)
+    return ("http://" if HERE.match(host) and not place.endswith(":443") else "https://") + url
+
+
+def plain_address(address: str) -> tuple[str, str] | None:
+    """(the site, the path) of a web address, the same for what the address bar shows (no https, no www) and for what
+    the page says of itself. None for anything else: words being typed there, a page of the browser's own, a file."""
+    from urllib.parse import unquote, urlparse
+    a = str(address or "").strip()
+    if not a or re.search(r"\s", a) or (not re.match(r"(?i)https?://", a) and re.match(r"(?i)[a-z][a-z0-9+.-]*:(?!\d)", a)):
+        return None
+    try:
+        u = urlparse(a if "://" in a else "https://" + a)
+        host, port = (u.hostname or "").lower(), u.port
+    except ValueError:
+        return None
+    host = host[4:] if host.startswith("www.") else host
+    if not host or ("." not in host and host != "localhost"):
+        return None
+    return host + (f":{port}" if port else ""), unquote(u.path).rstrip("/")
+
+
+def another_page(address: str, own: str) -> bool:
+    """The address bar names one page and the page that can be read says it is another. A typed address stands in the bar
+    at once, and until its page has come the one before it is still there to be read (21 Dec: it was read as the new
+    page, and the clicks went nowhere)."""
+    a, b = plain_address(address), plain_address(own)
+    if b is None:                                                 # the empty page a new tab opens with
+        return a is not None and bool(re.match(r"(?i)^(about:blank$|[a-z]+:/*new-?tab)", str(own or "")))
+    return a is not None and a != b
+
+
+def page_in_front(pages: list[dict], address: str, title: str) -> dict | None:
+    """Which of the pages a browser window offers for reading is the one in front: {"area", "own" (its address), "name"}.
+    The largest, unless there are several of about that size (two tabs side by side, or one that is only just
+    leaving): then the one the address bar names, or the one the window is titled after."""
+    if not pages:
+        return None
+    big = [p for p in pages if p["area"] >= 0.3 * max(x["area"] for x in pages)]
+    if len(big) > 1:
+        at = plain_address(address)
+        for p in big:
+            if at is not None and plain_address(p["own"]) == at:
+                return p
+        for p in big:
+            if p["name"] and str(title or "").startswith(p["name"]):
+                return p
+    return max(big, key=lambda p: p["area"])
+
+
 def chrome_at(address: str, *, popen=None, local_app_data: str | None = None, is_default=None) -> bool:
     """Start the person's Chrome straight into the profile they used last, at `address`. With several profiles
     Chrome otherwise opens its profile picker first (21 Dec, Franco's order: two steps and 9 s lost picking the
@@ -598,6 +660,8 @@ class Sight:
                 pass
         self.on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
         self.is_document = self.uia.CreatePropertyCondition(P_TYPE, T_DOCUMENT)
+        self.is_reload = self.uia.CreatePropertyCondition(P_CLASS, "ReloadButton")
+        self._reload: dict = {}                                   # a browser window's Reload button, once found
         self.last: dict | None = None
         self._doc = None                                          # the page of the last look (a browser's document)
         self._slow_page = ""                                      # a page whose whole list took too long to read
@@ -666,14 +730,14 @@ class Sight:
         exe = exe_base(w.get("exe") or "") + ".exe"
         browser = exe in BROWSERS
         title = ""
-        try:
-            title = self.api.title_of(int(w["hwnd"]))
-        except Exception:  # noqa: BLE001
-            pass
         look: dict = {}
         for attempt in range(max(1, tries)):
             raw, top, frame = [], None, (0, 0, 0, 0)
             self._doc = None
+            try:
+                title = self.api.title_of(int(w["hwnd"]))
+            except Exception:  # noqa: BLE001
+                pass
             try:
                 root = self.uia.ElementFromHandleBuildCache(int(w["hwnd"]), self.cache)
                 rc = root.CachedBoundingRectangle
@@ -681,16 +745,24 @@ class Sight:
                 work = self._work_area(int(w["hwnd"]))            # what is under the taskbar or off the monitor
                 if work:                                          # cannot be clicked, so it is not offered
                     frame = (max(frame[0], work[0]), max(frame[1], work[1]), min(frame[2], work[2]), min(frame[3], work[3]))
-                doc, scroll = None, None
+                doc, scroll, busy, own, coming = None, None, False, "", False
                 if browser:
-                    doc = self._page(root, int(w["hwnd"]))
-                    if doc is None and attempt < tries - 1:       # a browser lists a page's contents only once an
-                        self._wake(int(w["hwnd"]))                # assistive program has asked: ask, and look again
-                        time.sleep(0.4)
-                        continue
                     raw = self._toolbar(root)                     # the address; the browser's own buttons and tabs
+                    at = clean(raw[0]["value"], 300) if raw else ""      # are never listed: the page is worked in
+                    busy = self._busy(root, int(w["hwnd"]))
+                    doc, own, name = self._page(root, int(w["hwnd"]), at, title)
+                    if doc is not None and another_page(at, own):       # what can be read is still the page before it
+                        if busy:
+                            doc, coming = None, True
+                        elif attempt < tries - 1 and not (name and title.startswith(name)):
+                            time.sleep(0.3)                       # the new one has come and is not listed yet
+                            continue
+                    elif doc is None and attempt < (1 if busy else tries - 1):   # a browser lists a page's contents only
+                        self._wake(int(w["hwnd"]))                # once an assistive program has asked: ask, and look
+                        time.sleep(0.4)                           # again
+                        continue
                     self._doc = doc
-                    if doc is not None:                           # are never listed: the page is what is worked in
+                    if doc is not None:
                         top = doc.CachedBoundingRectangle.top
                         raw = raw + self._all(doc, 4)
                         scroll = self._scroll_info(doc)
@@ -705,8 +777,10 @@ class Sight:
             look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
-                    "scale": self._scale(int(w["hwnd"])), **got}
-            if browser and doc is None:                           # a browser stops listing a page it is not
+                    "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **got}
+            if coming:
+                break
+            if browser and doc is None and not busy:              # a browser stops listing a page it is not
                 pages = self._page_windows(int(w["hwnd"]), visible_only=False)   # showing: covered, or the screen is off
                 look["hidden"] = bool(pages) and not self._page_windows(int(w["hwnd"]))
             if got["things"] or not browser or attempt >= min(2, tries - 1):
@@ -719,24 +793,38 @@ class Sight:
         self.last = look
         return look
 
-    def _page(self, root, hwnd: int = 0):
-        """The web page of a browser window: the largest document on the screen. A browser has other documents
-        too (a side panel, a bubble of its own, frames inside the page); the page is the biggest of them. Edge
-        lists its page under the window; Chrome lists it only under the page's own window inside it, so that is
-        asked as well."""
-        best, area = None, 0
+    def _busy(self, root, hwnd: int) -> bool:
+        """The browser itself says that a page is on its way: its Reload button has turned into Stop. Measured on Chrome
+        159: from the moment a link is clicked or an address is entered until the page has come (0.3 ms to ask once the
+        button has been found). False in a browser whose button is made another way."""
+        el = self._reload.get(hwnd)
+        try:
+            if el is None:
+                el = root.FindFirst(4, self.is_reload) or False
+                self._reload[hwnd] = el
+            return bool(el) and bool(re.search(r"(?i)\bstop\b", str(el.GetCurrentPropertyValue(P_ABOUT) or "")))
+        except Exception:  # noqa: BLE001 - the window was made anew: look for the button again next time
+            self._reload.pop(hwnd, None)
+            return False
+
+    def _page(self, root, hwnd: int = 0, address: str = "", title: str = "") -> tuple:
+        """The web page of a browser window, the address it gives itself, and its name. A browser has other documents too (a side
+        panel, a bubble of its own, frames inside the page); the page is the biggest of them, and with two of that
+        size it is the one the address bar names (`page_in_front`). Edge lists its page under the window; Chrome
+        lists it only under the page's own window inside it, so that is asked as well."""
+        found: list[dict] = []
 
         def consider(el) -> None:
-            nonlocal best, area
             try:
                 if el.GetCachedPropertyValue(P_OFFSCREEN):
                     return
                 rc = el.CachedBoundingRectangle
-                a = max(0, rc.right - rc.left) * max(0, rc.bottom - rc.top)
+                area = max(0, rc.right - rc.left) * max(0, rc.bottom - rc.top)
+                if area:
+                    found.append({"el": el, "area": area, "own": str(el.GetCachedPropertyValue(P_VALUE) or ""),
+                                  "name": clean(el.GetCachedPropertyValue(P_NAME))})
             except Exception:  # noqa: BLE001
                 return
-            if a > area:
-                best, area = el, a
 
         try:
             arr = root.FindAllBuildCache(4, self.is_document, self.cache)
@@ -744,8 +832,8 @@ class Sight:
                 consider(arr.GetElement(i))
         except Exception:  # noqa: BLE001
             pass
-        if best is None and hwnd:
-            for child in self._page_windows(hwnd)[:4]:
+        if not found and hwnd:
+            for child in self._page_windows(hwnd)[:8]:
                 try:
                     el = self.uia.ElementFromHandleBuildCache(child, self.cache)
                     if int(el.GetCachedPropertyValue(P_TYPE) or 0) == T_DOCUMENT:
@@ -755,7 +843,8 @@ class Sight:
                         consider(arr.GetElement(i))
                 except Exception:  # noqa: BLE001
                     continue
-        return best
+        page = page_in_front(found, address, title)
+        return (page["el"], page["own"], page["name"]) if page else (None, "", "")
 
     def _user32(self):
         if getattr(self, "_u32", None) is None:
@@ -1275,7 +1364,7 @@ class Sight:
         and types the address only once a browser IS in front: an address typed into another program would be
         text sent somewhere it was never meant to go."""
         if not self._browser_in_front():
-            address = url if "://" in url else "https://" + url
+            address = full_address(url)
             if chrome_at(address):                                        # the page opens in the person's own
                 t_end = time.time() + 8.0                                 # profile: nothing to type
                 while time.time() < t_end and not self._browser_in_front():
@@ -1310,7 +1399,7 @@ class Sight:
             time.sleep(0.25)
         if not self._browser_in_front() or int(self.api.foreground() or 0) != int(w.get("hwnd") or 0):
             return "the browser is not in front any more, so nothing was typed"
-        address = url if "://" in url else "https://" + url
+        address = full_address(url)
         self.api.type_text(address)
         time.sleep(0.12)
         self.api._send([self.api._key(0x2E, 0, 0x0001), self.api._key(0x2E, 0, 0x0001 | 0x0002)])   # Delete: drops what the
