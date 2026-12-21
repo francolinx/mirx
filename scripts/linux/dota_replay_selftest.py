@@ -1,8 +1,8 @@
 """S-25: prove a replay parser works on a public replay (no account id needed).
 
 Downloads the replay from the URL in runs/dota/replays/selftest_match.json (never committed),
-decompresses it, parses it with manta, and prints a few counts (events, ticks, a player's last
-hits / denies / ability uses in the first 15 minutes).
+decompresses it, parses it with manta (not on PyPI: install it from its repository first), and prints
+the number of events parsed. Exits 1 when nothing was parsed.
 
     .venv/bin/python scripts/linux/dota_replay_selftest.py
 """
@@ -62,7 +62,11 @@ def main() -> int:
                         break
                     dst.write(chunk)
         print("decompressed", dem.stat().st_size, "bytes", flush=True)
-    import manta
+    try:
+        import manta
+    except ImportError:
+        print("manta is not installed: install it from its repository (see docs/CODE_REVIEW.md) and rerun")
+        return 2
     t0 = time.time()
     with manta.Parser(dem, on_error=lambda e: None) as p:
         n = 0
@@ -75,6 +79,9 @@ def main() -> int:
             if name == "PlayerStats" and ev.time <= 900:
                 pass
     print("parsed", n, "events in", round(time.time() - t0, 1), "s", flush=True)
+    if n == 0:
+        print("no events parsed: the parser or the replay file is wrong", file=sys.stderr)
+        return 1
     return 0
 
 

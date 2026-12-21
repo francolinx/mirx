@@ -12,6 +12,7 @@ it in runs/dota/hands_calibration.json under "1600x900"/"screen".
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -27,8 +28,15 @@ HERO_CENTER = (800.0, 380.0)          # camera locked on the hero, 1600x900 wind
 SCALES = [0.20 + 0.01 * i for i in range(46)]
 
 
+COACH_URL = os.environ.get("MIRX_COACH_URL", "http://127.0.0.1:8780").rstrip("/")
+
+
 def feed():
-    d = json.load(urllib.request.urlopen("http://127.0.0.1:8780/status", timeout=3))
+    try:
+        d = json.load(urllib.request.urlopen(COACH_URL + "/status", timeout=3))
+    except OSError as exc:
+        raise SystemExit(f"cannot reach the coach feed at {COACH_URL}/status ({exc}); start the coach page "
+                         f"(scripts/linux/coach_page.py) or set MIRX_COACH_URL")
     c = d.get("creeps") or {}
     h = c.get("hero") or {}
     if h.get("x") is None:
