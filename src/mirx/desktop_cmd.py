@@ -181,15 +181,18 @@ def match_app(said: str, names: list[str]) -> str | None:
     scored = []
     for key, name in plain.items():
         kt = set(key.split())
-        if wt and wt <= kt:
-            score = 0.9 + 0.09 * len(wt) / max(1, len(kt))            # every spoken word is in the name
-        elif kt and kt <= wt:
-            score = 0.86
+        if wt and wt <= kt and len(wt) * 2 >= len(kt):
+            score = 0.9 + 0.09 * len(wt) / len(kt)                    # the spoken words are most of the name
+        elif kt and kt <= wt and len(kt) * 2 >= len(wt):
+            score = 0.88                                               # the name is most of the spoken words
         else:
-            score = difflib.SequenceMatcher(None, want, key).ratio()
+            # a slip of the ear ("note pad", "calculater"), never another program that only shares some
+            # words or letters: "Chrome" is not "Chrome RDP for Google Cloud Platform", "Photoshop" not "Photos"
+            score = difflib.SequenceMatcher(None, want.replace(" ", ""), key.replace(" ", "")).ratio()
+            score = score if score >= 0.87 else 0.0
         scored.append((score, name))
     scored.sort(reverse=True)
-    if not scored or scored[0][0] < 0.8:
+    if not scored or scored[0][0] < 0.87:
         return None
     if len(scored) > 1 and scored[0][0] - scored[1][0] < 0.02 and scored[0][0] < 0.97:
         return None                                                    # two apps fit equally: do not guess
@@ -381,11 +384,26 @@ class DeskApi(window_cmd.WinApi):
         return out
 
     def bring(self, hwnd: int) -> None:
+        """Bring a window to the front and give it the keyboard. A background program may not simply take
+        the front on Windows; joining the input queue of the window that has it is the way that sends no
+        key (a tapped Alt would open the window's menu and swallow the next letter typed)."""
+        ct, wt = self.ct, self.wt
         if self.state(hwnd).get("iconic"):
             self.show(hwnd, window_cmd.SW_RESTORE)
-            time.sleep(0.15)
-        self.press("alt")                                               # lets a background program take the front
-        self.to_front(hwnd)
+            time.sleep(0.2)
+        u = self.u
+        u.AttachThreadInput.argtypes = [wt.DWORD, wt.DWORD, wt.BOOL]
+        u.BringWindowToTop.argtypes = [wt.HWND]
+        self.k.GetCurrentThreadId.restype = wt.DWORD
+        mine = self.k.GetCurrentThreadId()
+        other = u.GetWindowThreadProcessId(self.foreground(), None) if self.foreground() else 0
+        joined = bool(other and other != mine and u.AttachThreadInput(mine, other, True))
+        try:
+            u.BringWindowToTop(hwnd)
+            self.to_front(hwnd)
+        finally:
+            if joined:
+                u.AttachThreadInput(mine, other, False)
 
 
 def find_window(said: str, wins: list[dict]) -> dict | None:

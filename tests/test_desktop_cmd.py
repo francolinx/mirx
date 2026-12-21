@@ -39,6 +39,11 @@ def test_a_spoken_name_finds_the_installed_app(said, app):
 def test_no_guess_when_nothing_is_close():
     assert dc.match_app("photoshop", NAMES) is None and dc.match_app("", NAMES) is None
     assert dc.match_app("the", NAMES) is None
+    # seen on the laptop, where Chrome is not installed: another program that shares a word is not it
+    there = ["Chrome RDP for Google Cloud Platform", "Photos", "Microsoft Edge", "Calculator", "Microsoft Teams"]
+    assert dc.match_app("chrome", there) is None and dc.match_app("photoshop", there) is None
+    assert dc.match_app("edge", there) == "Microsoft Edge" and dc.match_app("teams", there) == "Microsoft Teams"
+    assert dc.match_app("calculater", there) == "Calculator"
 
 
 def _why(step, exe="C:/Program Files/Google/Chrome/Application/chrome.exe", pw=None):
