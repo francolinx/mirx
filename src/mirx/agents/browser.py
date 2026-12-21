@@ -531,8 +531,7 @@ def _host_system() -> str:
     return "mac" if sys.platform == "darwin" else ("windows" if sys.platform == "win32" else "linux")
 
 
-_MOD_KEY = "Meta" if sys.platform == "darwin" else "Control"
-_KEYS = {"mod": _MOD_KEY, "ctrl": "Control", "control": "Control", "alt": "Alt", "shift": "Shift",
+_KEYS = {"ctrl": "Control", "control": "Control", "alt": "Alt", "shift": "Shift",
          "pagedown": "PageDown", "pageup": "PageUp", "esc": "Escape", "escape": "Escape",
          "enter": "Enter", "return": "Enter", "tab": "Tab", "backspace": "Backspace", "delete": "Delete",
          "space": "Space", "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight",
@@ -540,5 +539,11 @@ _KEYS = {"mod": _MOD_KEY, "ctrl": "Control", "control": "Control", "alt": "Alt",
 
 
 def _chord(keys: str) -> str:
+    """Playwright key chord. Read at call time (not import time) so the host platform decides:
+    `mod` is Meta on macOS and Control elsewhere; cmd/command/meta are always Meta."""
+    table = dict(_KEYS)
+    table["mod"] = "Meta" if sys.platform == "darwin" else "Control"
+    for name in ("cmd", "command", "meta"):
+        table[name] = "Meta"
     parts = [k.strip() for k in keys.split("+") if k.strip()]
-    return "+".join(_KEYS.get(k.lower(), k) for k in parts)
+    return "+".join(table.get(k.lower(), k) for k in parts)

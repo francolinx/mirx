@@ -1,7 +1,9 @@
-"""Task suite: 53 text tuning tasks (35 base + 18 variants in extra_tasks.py), 6 picture-mode tasks
-and 10 phone-chore tasks on the Practice Office / Practice Phone, plus the desktop tasks loaded on
-their own system (Windows: 6 tuning; macOS: 4 tuning + 2 held-out; Linux: 3 tuning + 2 held-out).
-Held-out tasks: 12 browser/picture tasks plus the machine held-out tasks; never tuned on.
+"""Task suite: 53 text tuning tasks = 47 browser on the Practice Office (31 base t01-t31 + 16
+variants t36-t51 in extra_tasks.py) + 6 Windows desktop (t32-t35, t52, t53); 6 picture-mode tuning
+tasks (p1-p6) and 10 phone-chore tuning tasks (c1-c10) on the Practice Phone. Desktop tasks load
+only on their own system: macOS 4 tuning (t54-t57) + 2 held-out (h11-h12); Linux 3 tuning (l01-l03)
++ 2 held-out (l04-l05). Held-out tasks are never tuned on: 10 browser (h01-h10) + 2 picture (p7-p8)
++ the machine held-out tasks.
 
 Each task has a pass/fail check against true state (Practice Office /api/state, a saved file, or
 the Calculator display). Held-out tasks are never tuned on.
@@ -508,7 +510,7 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
               dry_run: bool = False, skills_path: Path | None = None, ledger_path: Path | None = None,
               port: int = 8790, fresh_skills: bool = True) -> dict:
     tasks = tasks_for(set_name)
-    if only:
+    if only is not None:
         tasks = [t for t in tasks if t.id in only]
         if not tasks:
             raise ValueError(f"no tasks match --only {', '.join(only)} for set {set_name!r} (see --list)")
@@ -571,7 +573,9 @@ def write_results(summary: dict, extra_title: str = "") -> None:
         f"{cost_cell} |",
         "", f"Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) "
         f"times measured tokens; total ${summary.get('cost_total_usd', 0):.6f} for all {summary['n']} tasks, "
-        f"failed ones included, divided by {summary['passed']} successes. Practice Office / Notepad results.",
+        + (f"failed ones included, divided by {summary['passed']} successes. " if summary["passed"] else
+           "failed ones included; no task passed, so there is no cost per successful task. ")
+        + "Practice Office / Notepad results.",
         "", f"Served models seen: {', '.join('`' + m + '`' for m in summary['served_models']) or 'none'}. "
         f"Tasks answered by replay: {summary.get('replay_tasks', 0)}; replay fell back to the planner: "
         f"{summary.get('replay_fallbacks', 0)}.", "",
@@ -603,8 +607,11 @@ def main() -> int:
         for t in tasks_for(args.set):
             print(f"{t.id}\t{t.agent}\t{t.expect}\t{t.intent}")
         return 0
-    only = [x.strip() for x in args.only.split(",") if x.strip()] if args.only else None
-    if only:
+    only = None
+    if args.only != "":
+        only = [x.strip() for x in args.only.split(",") if x.strip()]
+        if not only:
+            parser.error(f"--only {args.only!r} names no task ids (expected comma-separated ids; see --list)")
         known = {t.id for t in tasks_for(args.set)}
         unknown = [i for i in only if i not in known]
         if unknown:

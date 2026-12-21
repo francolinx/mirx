@@ -77,6 +77,7 @@ def test_windows_pay_verb_in_picture_mode(monkeypatch):
     fake.mouse = types.SimpleNamespace(click=lambda **kw: clicks.append(kw))
     monkeypatch.setitem(sys.modules, "pywinauto", fake)
     agent = W.WindowsAgent(observe="image")
+    agent.owned = {999: "notepad"}
     agent._last_size = (100, 100)
     agent._picture_rect = (10, 20, 100, 100)
     win = _Win([])
@@ -158,10 +159,20 @@ def test_linux_scroll_is_refused_not_ignored(monkeypatch):
 
 # ---------- browser: mod mapping, missing office error ----------
 
-def test_browser_mod_chord_uses_host_modifier():
+def test_browser_mod_chord_uses_host_modifier(monkeypatch):
     from mirx.agents import browser as B
-    assert B._chord("mod+a") == ("Meta+a" if sys.platform == "darwin" else "Control+a")
-    assert B._host_system() in ("mac", "windows", "linux")
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert B._chord("mod+a") == "Meta+a"
+    assert B._chord("cmd+s") == "Meta+s"
+    assert B._chord("command+s") == "Meta+s"
+    assert B._chord("meta+s") == "Meta+s"
+    assert B._host_system() == "mac"
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert B._chord("mod+a") == "Control+a"
+    assert B._host_system() == "linux"
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert B._chord("mod+a") == "Control+a"
+    assert B._host_system() == "windows"
 
 
 @pytest.mark.browser
@@ -308,6 +319,10 @@ def test_mac_picture_modes_refuse_scroll():
         agent._sleep = lambda _s: None
         with pytest.raises(RuntimeError, match="scroll is not supported by this agent"):
             agent.act(parse("scroll down"))
+    text_agent = M.MacAgent(backend=FakeBackend(), observe="text")
+    text_agent._sleep = lambda _s: None
+    with pytest.raises(RuntimeError, match="scroll is not supported by this agent"):
+        text_agent.act(parse("scroll down"))
 
 
 def test_mac_reset_and_close_have_real_docstrings():
@@ -408,3 +423,68 @@ def test_phone_timer_note_takes_the_duration_from_the_screen():
     assert "5 min" in note and "15 min" not in note
     note2 = s._screen_note({"text": "Timers Recents Hours", "elements": {}})
     assert "15 min" not in note2 and "Pick a duration" in note2
+
+
+# ---------- round 3: dialog guard via hold/drag and picture mode ----------
+
+def test_windows_dialog_guard_treats_hold_and_drag_as_confirming():
+    outside = "C:\\Users\\Public\\Desktop\\x.txt"
+    field = _Ctl("File name:", "1001", outside)
+    agent, _win = _text_agent([field], owned={})
+    dialog = _Win([field])
+    with pytest.raises(RuntimeError, match="outside"):
+        agent._guard_file_dialog(dialog, parse("hold enter 500"), 999)
+    agent._guard_file_dialog(dialog, parse("hold tab 500"), 999)      # navigation key: allowed
+    with pytest.raises(RuntimeError, match="outside"):
+        agent._guard_file_dialog(dialog, parse("drag #1 #1"), 999)
+    no_field = _Win([])
+    with pytest.raises(RuntimeError, match="cannot read this dialog"):
+        agent._guard_file_dialog(no_field, parse("hold enter 500"), 999)
+    with pytest.raises(RuntimeError, match="cannot read this dialog"):
+        agent._guard_file_dialog(no_field, parse("drag 1,1 2,2"), 999)
+
+
+def test_windows_picture_mode_calls_the_dialog_guard():
+    from mirx.agents import windows as W
+    outside = "C:\\Users\\Public\\Desktop\\x.txt"
+    field = _Ctl("File name:", "1001", outside)
+    win = _Win([field])
+    agent = W.WindowsAgent(observe="image")
+    agent.owned = {}
+    agent._active_hwnd = lambda: 999
+    agent._wrapper = lambda h: win
+    agent._last_size = (100, 100)
+    agent._picture_rect = (0, 0, 100, 100)
+    with pytest.raises(RuntimeError, match="outside"):
+        agent.act(parse("click 5,5"))
+    with pytest.raises(RuntimeError, match="outside"):
+        agent.act(parse("drag 1,1 2,2"))
+
+
+def test_mac_goto_folder_requires_an_allowed_chord(monkeypatch):
+    from mirx.agents import mac as M
+    agent, backend = _mac_agent()
+    agent._sheet_el = FakeEl("AXSheet")
+    monkeypatch.setattr(M, "chord_allowed", lambda *a, **k: False)
+    assert agent._sheet_goto_folder(pathlib.Path("/tmp/somewhere")) is False
+    assert not any(e[0] == "key" for e in backend.events)
+    from mirx.agents.guards import chord_allowed
+    assert chord_allowed("cmd+shift+g", "mac") is True
+
+
+def test_mock_desktop_rejects_unknown_windows_and_records_pay():
+    from mirx.agents.mock import MockDesktop
+    desk = MockDesktop()
+    assert desk.is_allowed(MockDesktop.WINDOW_ID) is True
+    assert desk.is_allowed(0) is False and desk.is_allowed(999) is False
+    desk.act(parse('open "Mail"'))
+    desk.act(parse("pay #3"))
+    assert desk.sent == ["Mail"]
+
+
+def test_mac_picture_refusal_message_names_pay():
+    from mirx.agents import mac as M
+    for mode in ("controls", "one_call"):
+        agent = M.MacAgent(backend=FakeBackend(), observe="image", picture_mode=mode)
+        with pytest.raises(RuntimeError, match="pay"):
+            agent.act(parse("hold ctrl 100"))

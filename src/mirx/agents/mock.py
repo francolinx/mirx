@@ -19,8 +19,10 @@ class MockDesktop:
     def launch(self, app: str) -> int:
         raise RuntimeError(f"refused: the mock desktop cannot launch {app!r}")
 
+    WINDOW_ID = 1                 # the one mock window id
+
     def is_allowed(self, window_id: int) -> bool:
-        return True
+        return window_id == self.WINDOW_ID
 
     def reset(self) -> None:
         """The mock has no windows to close."""
@@ -46,7 +48,7 @@ class MockDesktop:
             self.app = cmd.target or self.app
         elif cmd.verb == "type" and self.app == "Notes" and cmd.target == "#1":
             self.note += cmd.text or ""
-        elif cmd.verb == "send":
+        elif cmd.verb in ("send", "pay"):
             self.sent.append(self.app)
         elif cmd.verb == "delete":
             self.deleted = True

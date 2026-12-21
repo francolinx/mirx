@@ -5,8 +5,9 @@ in this order: clear the canvas; the title; the diagram; the stamp. Titles use t
 fallback for this build: titles of at most 12 characters in block capitals, planned as strokes by
 Nexus (Paint's Text tool could not be driven reliably); the stamp is shown in a narrow Mirx window
 directly under Paint. Every stroke is planned by Nexus in one streamed call (N12's planner rules:
-`drag x1,y1 x2,y2` and `path x1,y1 ...` on the 0..1000 canvas grid, `size 1|2|3|4`,
-`click "<colour name>"` and `done`; at most 60 strokes). A kept card can be drawn again with no model call and its stamp then says `replay`.
+`drag x1,y1 x2,y2`, `path x1,y1 ...`, `fill x,y` and `size 1|2|3|4` on the 0..1000 canvas grid,
+`click "<colour name>"` and `done`; at most 60 strokes). A kept card can be drawn again with no
+model call and its stamp then says `replay`.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ CARD_SYSTEM = (
     "Reply with one command per line and nothing else. Allowed commands, and only these:\n"
     "  drag x1,y1 x2,y2      one straight brush stroke\n"
     "  path x1,y1 x2,y2 ...  one continuous stroke through 3 to 12 points: use it for round letters (C, O, S, U)\n"
+    "  fill x,y              pour the current colour into the closed region that contains (x,y) (the bucket)\n"
     "  size 1|2|3|4          brush width (1 thin, 4 thick)\n"
     "  click \"<colour name>\"  pick a colour; one of: {colours}\n"
     "  done                  finish the card\n"
@@ -228,6 +230,17 @@ class CardDeck:
         try:
             self._pidfile.write_text(str(self.stamp_proc.pid), encoding="ascii")
         except Exception:  # noqa: BLE001
+            pass
+        # A stamp window that dies at once (no tkinter, no display, missing module) is reported, not
+        # silently lost: poll once briefly without blocking the card.
+        try:
+            import time
+            time.sleep(0.15)
+            rc = self.stamp_proc.poll()
+            if rc is not None and rc != 0:
+                print(f"mirx: the stamp window exited at once (code {rc}); the card has no stamp on screen",
+                      file=sys.stderr)
+        except Exception:  # noqa: BLE001 - a missing poll() on an injected process is not an error
             pass
 
 

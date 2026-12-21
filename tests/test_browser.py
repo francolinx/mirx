@@ -169,3 +169,9 @@ def test_browser_live_env_switch(office, monkeypatch):
         assert b.live_enabled is True
     finally:
         b.close()
+
+
+def test_press_cmd_s_is_accepted_by_playwright(agent):
+    from mirx.commands import parse
+    agent.act(parse("press cmd+s"))          # Meta+s: Playwright must accept the key name
+    agent.act(parse("press mod+a"))          # Meta+a on macOS, Control+a elsewhere

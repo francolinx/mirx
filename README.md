@@ -12,21 +12,21 @@ From a fresh clone (Python 3.11+ on PATH). Windows (PowerShell):
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows,frames]"
 .venv\Scripts\python.exe -m playwright install chromium
-.venv\Scripts\python.exe scripts\first_run.py --check
+.venv\Scripts\python.exe scripts\first_run.py
 .venv\Scripts\python.exe -m pytest -q
 ```
 
 macOS and Linux (bash) — use the `mac` or `linux` extra instead of `windows`:
 
 ```bash
-python3.12 -m venv .venv
+python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev,llm,server,browser,mac,frames]"
 .venv/bin/python -m playwright install chromium
-.venv/bin/python scripts/first_run.py --check
+.venv/bin/python scripts/first_run.py
 .venv/bin/python -m pytest -q
 ```
 
-The first line makes the environment, the second installs Mirx with its extras, the third downloads the browser the browser tests use (about 140 MB), the fourth makes `.env` from `.env.example` (if missing), fills `FLEET_TOKEN` with a new random value, reports what is installed, and with `--check` makes one small call to Nexus `auto` with the `FIREWORKS_API_KEY` you put in `.env` (or the environment); the last runs the tests. `first_run.py` prints `READY` and exits 0 only when a key is set and everything it needs is installed. Expected on a fresh clone: **642 passed, 209 skipped, 42 deselected, 0 failed** for the offline tests on macOS with desktop tests left out (`-m "not windows and not mac and not linux"`, 20 December); plain `pytest -q` also collects the desktop tests for your system, so the counts move as tests are added.
+The first line makes the environment, the second installs Mirx with its extras, the third downloads the browser the browser tests use (about 140 MB), the fourth makes `.env` from `.env.example` (if missing), fills `FLEET_TOKEN` with a new random value, and reports what is installed; the last runs the tests. Put your Fireworks key after `FIREWORKS_API_KEY=` in `.env`, then run `.venv/bin/python scripts/first_run.py --check` (or `.venv\Scripts\python.exe scripts\first_run.py --check`) to make one small call to Nexus `auto` and confirm the key works. `first_run.py` prints `READY` and exits 0 only when a key is set and everything it needs is installed. Expected on a fresh clone: **779 passed, 214 skipped, 42 deselected, 0 failed** for the offline tests on macOS with desktop tests left out (`-m "not windows and not mac and not linux"`, 20 December); plain `pytest -q` also collects the desktop tests for your system, so the counts move as tests are added.
 
 `powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs the same commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. Without `FLEET_TOKEN` in `.env` it skips the demo steps (pass `-EnvFile path\to\.env` to copy one in). On macOS and Linux see `docs/SETUP_MAC.md` and `docs/SETUP_SPARK.md` for the permissions and system packages each needs.
 
@@ -38,7 +38,7 @@ Measured numbers only; each row names where it came from. Full detail with comma
 
 | What | Tonight | Source |
 | --- | --- | --- |
-| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS (demo PASS with keys); offline suite on macOS with desktop tests left out **642 passed, 209 skipped, 42 deselected, 0 failed** (20 December, fresh clone of `machine/mac-b`) | `RESULTS.md`, Reproduce from zero; `MASTER.md` §2; `docs/fleet/status/mac-b/OPEN_SOURCE_AUDIT.md` |
+| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS (demo PASS with keys); offline suite on macOS with desktop tests left out **779 passed, 214 skipped, 42 deselected, 0 failed** (20 December, fresh clone of `machine/mac-b` 30da491) | `RESULTS.md`, Reproduce from zero; `MASTER.md` §2; `docs/fleet/status/mac-b/OPEN_SOURCE_AUDIT.md` |
 | Task suites (laptop, Practice Office, live `auto`) | tuning **69/69 twice** (latest 69-task runs; 68/69 three times), held-out **12/12 nine times** (11/12 twice) | `RESULTS.md` summary |
 | Time to first action (laptop) | **909 ms** median, live `auto`; instant 171 ms, replay 194 ms; from the end of speech with eager start **337 ms** median (scripted recognizer, not a real microphone) | `RESULTS.md` |
 | Cost | skill replay 3,636 -> 647 tokens/task (-83%); **$0.000125** list price per successful task | `RESULTS.md` (WP11/WP12) |

@@ -149,7 +149,20 @@ def test_a_hero_not_in_the_facts_is_rejected_with_no_fixed_whitelist():
     w = _windows()[0]
     from mirx.dota.death_review import allowed, parse_review, validate_review
     strings, numbers = allowed({"window": w["window"], "facts": w["facts"][0]})
+    # Axe was in the old hard-coded whitelist but is not in this window's facts
     r = parse_review(GOOD)
-    r["what_happened"] = "You were stunned by Jakiro on your side of mid and you died."
+    r["what_happened"] = "You were stunned by Axe on your side of mid and you died."
     ok, bad = validate_review(r, strings, numbers)
-    assert not ok and any("Jakiro" in b for b in bad)
+    assert not ok and any("Axe" in b for b in bad)
+    # a hero that IS in the facts is accepted
+    r_ok = parse_review(GOOD)
+    r_ok["what_happened"] = "You traded with Lina on your side of mid and died."
+    ok2, bad2 = validate_review(r_ok, strings, numbers)
+    assert ok2, bad2
+
+
+def test_extra_names_match_whole_words_not_substrings():
+    from mirx.dota.death_review import _extra_names
+    assert "Lina" not in _extra_names({"note": "salination of the lane"})   # "lina" inside a word
+    assert "Lina" in _extra_names({"note": "lina is mid"})
+    assert "Lina" in _extra_names({"note": "npc_dota_hero_lina"})

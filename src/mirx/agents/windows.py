@@ -779,16 +779,24 @@ class WindowsAgent:
         if self.observe_mode == "image" and v == "type":
             raise RuntimeError(f"refused: picture mode only supports click X,Y (and send/delete/pay); {v!r} is not available")
         if self.observe_mode == "image" and v in ("click", "send", "delete", "pay"):
+            hwnd = self._active_hwnd()
+            win = self._wrapper(hwnd)
+            if hwnd not in self.owned:
+                self._guard_file_dialog(win, cmd, hwnd)
             x, y = self._picture_point(cmd.target or "")
-            self._wrapper(self._active_hwnd()).set_focus()
+            win.set_focus()
             from pywinauto import mouse
             mouse.click(button="left", coords=(x, y))
             time.sleep(0.35)
             return
         if self.observe_mode == "image" and v == "drag":
+            hwnd = self._active_hwnd()
+            win = self._wrapper(hwnd)
+            if hwnd not in self.owned:
+                self._guard_file_dialog(win, cmd, hwnd)
             x1, y1 = self._picture_point(cmd.target or "")
             x2, y2 = self._picture_point(cmd.text or "")
-            self._wrapper(self._active_hwnd()).set_focus()
+            win.set_focus()
             self._mouse_drag(x1, y1, x2, y2)
             time.sleep(0.35)
             return
@@ -890,11 +898,20 @@ class WindowsAgent:
         # fail closed: any key except pure navigation (Enter, Alt+S, Alt+O, ...) may confirm the dialog
         safe_keys = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
         confirming = v == "press" and (cmd.target or "").strip().lower() not in safe_keys
+        if v == "hold":                       # a held non-navigation key can activate a default button
+            confirming = (cmd.target or "").strip().lower() not in safe_keys
+        if v == "drag":
+            confirming = True
         if v in ("click", "send", "delete", "pay"):
-            _, c, ct = self._ref(cmd.target or "", hwnd)
-            name = (c.window_text() or "").strip().lower()
-            # fail closed: any clicked control other than a text field or Cancel/No counts as confirming
-            confirming = ct != "Edit" and name not in ("cancel", "no") and (c.automation_id() or "") != "2"
+            target = (cmd.target or "").strip()
+            if self.observe_mode == "image" or not target.startswith("#"):
+                # picture-mode point: cannot tell Cancel from Save, so the path check decides
+                confirming = True
+            else:
+                _, c, ct = self._ref(target, hwnd)
+                name = (c.window_text() or "").strip().lower()
+                # fail closed: any clicked control other than a text field or Cancel/No counts as confirming
+                confirming = ct != "Edit" and name not in ("cancel", "no") and (c.automation_id() or "") != "2"
         if confirming:
             if field is None:
                 raise RuntimeError("refused: cannot read this dialog (no file-name field)")

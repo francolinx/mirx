@@ -231,8 +231,7 @@ def test_first_contact_live_lines_warn_without_feed_and_pass_with_death():
 
 def test_dire_player_slot_128_maps_to_team_player_id_5(tmp_path):
     from mirx.dota import gsi_sim
-    from mirx.dota.deaths import _own_player_id
-    from mirx.dota.live import player_id_from_slot
+    from mirx.dota.deaths import _own_player_id, player_id_from_slot
     assert [player_id_from_slot(s) for s in (0, 4, 128, 132, 7)] == [0, 4, 5, 9, 7]
     lm = LiveMatch(root=tmp_path)
     rows = [{"player_id": 5, "team": "dire", "hero": "npc_dota_hero_morphling", "alive": True,
@@ -267,12 +266,25 @@ def test_make_dota_sender_refuses_without_the_flag_and_without_a_window(monkeypa
 
 
 def test_rescue_refuses_clearly_when_the_dota_window_is_missing(tmp_path, monkeypatch):
+    import time
     from mirx.dota import gsi_sim
     import mirx.agents.linux_dota as ld
     monkeypatch.setattr(ld, "find_dota_window", lambda: None)
     led = Ledger(tmp_path / "l.jsonl", machine="test")
+    sent = []
     lm = LiveMatch(router=SimpleNamespace(call=lambda *a, **k: None), led=led, root=tmp_path,
-                   hands_sender=lambda ev: len(ev))
+                   hands_sender=lambda ev: sent.append(ev) or len(ev))
+    p = gsi_sim.post(10, 600, 1)
+    p["map"]["matchid"] = "m-rescue"
+    lm.on_post(p)                                        # starts the match and its black box
     lm.hands.stuck = {"kind": "buy", "item": "item_boots", "name": "Boots of Speed"}
-    lm._run_rescue(gsi_sim.post(10, 600, 1))
+    lm._run_rescue(p)
     assert lm.rescue is None and lm.rescues == [] and lm.hands.stuck is None
+    assert lm._rescue_tries == {}                        # a failed build does not burn the two tries
+    assert lm._rescue_after > time.time()                # backoff set
+    assert sent == []                                    # nothing was sent
+    assert lm.box is not None
+    lm.box.close()
+    rows = [json.loads(x) for x in (lm.box.dir / "trace.jsonl").read_text().splitlines()]
+    errs = [r for r in rows if r.get("kind") == "error" and r.get("where") == "rescue.build"]
+    assert errs and "open Dota 2" in errs[0].get("text", "")

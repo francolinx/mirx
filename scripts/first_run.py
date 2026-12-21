@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
                 from mirx.env import load_dotenv
                 from mirx.ledger import Ledger
                 from mirx.router import Router
-                load_dotenv()
+                load_dotenv(ROOT / ".env")
                 router = Router(Ledger(root / "runs" / "first_run_ledger.jsonl", machine="first-run"))
                 r = router.call("decide", [{"role": "user", "content": "Reply with the single word: ok"}],
                                 task_id="first-run", label="first-run", max_tokens=600, reasoning_effort="low")

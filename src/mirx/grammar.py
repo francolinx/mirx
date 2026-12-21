@@ -193,10 +193,15 @@ def instant(utterance: str, last: list[str] | None = None, system: str = "window
     if text in _FIXED:
         out = list(_FIXED[text])
         if out and out[0].startswith("press "):
-            # Fixed key commands obey the same chord rule as spoken ones (e.g. an iPhone allows only
-            # its short list). "close tab" (mod+w) is an explicit in-app tab close, which
-            # chord_allowed permits on Windows, macOS and Linux; the extra "closing or quitting is
-            # never instant" rule in _chord applies only to spoken "press ..." requests.
+            # Fixed key commands obey the same chord rule as spoken ones (`guards.chord_allowed`):
+            # Windows allows every fixed entry; macOS and Linux allow copy/paste/undo/save/select
+            # all/close tab and the single keys (page up/down), and an iPhone allows only its short
+            # list. On macOS and Linux chord_allowed accepts only the explicit in-app chords in
+            # guards._MAC_IN_APP_CHORDS / guards._LINUX_IN_APP_CHORDS, which do not list the new-tab,
+            # next/previous-tab or back/forward chords, so "new tab", "next tab", "previous tab",
+            # "go back" and "go forward" are NOT instant there (the planner handles them). This is
+            # pinned by tests/test_top_level_fixes.py; the "closing or quitting is never instant"
+            # rule in _chord applies only to spoken "press ..." requests.
             from .agents.guards import chord_allowed
             if not chord_allowed(out[0][len("press "):], system):
                 return None

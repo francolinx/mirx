@@ -83,3 +83,12 @@ def test_mic_clock_page_asks_for_the_first_command(tmp_path):
             br.close()
     finally:
         srv.should_exit = True
+
+
+def test_summarize_rejects_bad_row_types():
+    with pytest.raises(ValueError):
+        summarize([{"command": "copy", "said": "copy", "ms_to_first_action": "200", "ok": True}])
+    with pytest.raises(ValueError):
+        summarize([{"command": "copy", "said": "copy", "ms_to_first_action": None, "ok": "yes"}])
+    with pytest.raises(ValueError):
+        summarize([{"command": "copy", "said": "copy", "ms_to_first_action": float("nan"), "ok": True}])

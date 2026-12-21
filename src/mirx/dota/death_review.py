@@ -106,7 +106,9 @@ def _extra_names(payload) -> list[str]:
     items, heroes = _coach._tables()
     text = json.dumps(payload, default=str).lower()
     for key, dname in list(heroes.items()) + list(items.items()):
-        if key and key.lower() in text:
+        # word-boundary match (letters/digits around it): "lina" matches npc_dota_hero_lina and
+        # "lina" but not "salination"
+        if key and re.search(rf"(?<![a-z0-9]){re.escape(key.lower())}(?![a-z0-9])", text):
             names.append(dname)
     # ability names like morphling_waveform -> Waveform
     for m in re.finditer(r"morphling_([a-z_]+)", text):

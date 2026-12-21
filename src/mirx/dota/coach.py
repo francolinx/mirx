@@ -111,7 +111,6 @@ class LiveCoach:
         self.task_id, self.min_interval_s, self.every_n_posts = task_id, min_interval_s, every_n_posts
         self.prev: dict | None = None
         self.posts = 0
-        self.last_tip_at: float | None = None
         self.last_ask_at: float | None = None     # last time the model was asked, accepted or not
         self.stats = CoachStats()
 
@@ -155,5 +154,4 @@ class LiveCoach:
                                note=f"tip rejected: unknown facts {bad[:5]}" if tip else "tip rejected: empty")
             return None
         self.stats.tips += 1
-        self.last_tip_at = time.time()
         return tip

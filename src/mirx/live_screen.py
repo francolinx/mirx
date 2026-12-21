@@ -5,7 +5,8 @@ side 720 pixels, at most 4 a second, only when the picture changed. Frames live 
 dispatcher's memory; nothing is stored. On Windows, when the front window belongs to a forbidden
 app a blank frame with a label is sent instead of the screen (`front_app_windows()` is Windows-only:
 elsewhere no front app is known, so no blank frame is sent; the forbidden-app blanking does not
-apply there).
+apply there). Only an owned window is captured: a MacAgent whose owned-window capture fails, and
+any agent class this module does not know, send no frame rather than the whole display.
 """
 
 from __future__ import annotations
@@ -228,12 +229,11 @@ def capture_for_agent(agent) -> object | None:
         if callable(cap):
             def mac_cap():
                 try:
-                    png = cap()
+                    return cap() or None                 # owned window only; never the whole display
                 except Exception:  # noqa: BLE001
-                    png = None
-                return png if png else screen_png()      # owned window only; the whole display if it cannot
+                    return None
             return mac_cap
-        return screen_png
+        return None
     if cls == "WindowsAgent":
         def cap():
             # only a window this agent launched: never the whole desktop (other people's windows)

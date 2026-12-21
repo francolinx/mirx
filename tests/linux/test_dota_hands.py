@@ -366,8 +366,25 @@ def test_kill_mana_need_matches_waveform_plus_adaptive_doc_costs():
 
 
 def test_every_hands_switch_is_read_by_the_code():
+    import ast
     import inspect
-    src = inspect.getsource(H)
-    for key in H.SWITCHES:
-        assert src.count(key) >= 2, f"switch {key} is defined but never read"
+    tree = ast.parse(inspect.getsource(H))
+    literal = next(n for n in tree.body if isinstance(n, ast.Assign)
+                   and any(isinstance(t, ast.Name) and t.id == "SWITCHES" for t in n.targets))
+    inside = {id(n) for n in ast.walk(literal)}
+    keys = set(H.SWITCHES)
+    read = {n.value for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            and n.value in keys and id(n) not in inside}
+    assert read == keys, f"switches defined but never read: {sorted(keys - read)}"
     assert "c_no_creep_past_river_before_7" not in H.SWITCHES
+
+
+def test_camera_lock_with_console_already_open_does_not_toggle_it_shut():
+    closed = H.camera_lock_events()
+    opened = H.camera_lock_events(console_open=True)
+    assert closed[:3] == [{"key": "escape"}, {"wait_ms": 120}, {"key": "\\"}]
+    assert not any(e.get("key") == "escape" for e in opened)
+    assert opened[0] == {"key": "d"} and opened[-1] == {"key": "\\"}
+    assert "".join(e["key"] for e in opened if e.get("key") and len(e["key"]) == 1 and e["key"] != "\\") \
+        == "dota_camera_lock 1"

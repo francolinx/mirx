@@ -724,7 +724,7 @@ class MacAgent:
             self._last_action_at = time.time()
             self._sleep(0.25)
             return
-        raise RuntimeError(f"refused: picture mode only supports click X,Y (and send/delete); {v!r} is not available")
+        raise RuntimeError(f"refused: picture mode only supports click X,Y (and send/delete/pay); {v!r} is not available")
 
     def _act_picture(self, cmd: Command) -> None:
         v = cmd.verb
@@ -754,7 +754,7 @@ class MacAgent:
             self._last_action_at = time.time()
             self._sleep(0.3)
             return
-        raise RuntimeError(f"refused: picture mode only supports click #N (and type #N \"...\"); {v!r} is not available")
+        raise RuntimeError(f"refused: picture mode only supports click #N (and type #N \"...\", send/delete/pay); {v!r} is not available")
 
     def observe(self) -> dict:
         if self.observe_mode == "image":
@@ -915,8 +915,10 @@ class MacAgent:
         if v == "wait":
             self._sleep(float(cmd.target or 1))
             return
-        if v in ("done", "scroll"):
+        if v == "done":
             return
+        if v == "scroll":
+            raise RuntimeError("refused: scroll is not supported by this agent")
         if v == "goto":
             raise RuntimeError("refused: the macOS agent has no browser; use the browser agent")
         if v == "press" and not chord_allowed(cmd.target or "", "mac"):
@@ -1176,6 +1178,8 @@ class MacAgent:
         Where popup shows the folder's name."""
         backend = self.backend
         from .mac_ax import chord_key
+        if not chord_allowed("cmd+shift+g", "mac"):
+            return False
         kc = chord_key("cmd+shift+g")
         pid = self._win_pids.get(self._dialog_wid) if self._dialog_wid is not None else None
         if pid is None and hasattr(backend, "window_pid"):

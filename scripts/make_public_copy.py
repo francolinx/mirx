@@ -47,9 +47,14 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
     ap.add_argument("--account-id", default=os.environ.get("MIRX_ACCOUNT_ID", ""),
-                    help="digits to remove from every text file (or set MIRX_ACCOUNT_ID; empty = skip)")
+                    help="digits to remove from every text file (or set MIRX_ACCOUNT_ID)")
+    ap.add_argument("--allow-no-account-id", action="store_true",
+                    help="publish without replacing an account id (only if the repo has none)")
     a = ap.parse_args()
     a.account_id = a.account_id.strip()
+    if not a.account_id and not a.allow_no_account_id:
+        print("refused: pass --account-id <digits> or set MIRX_ACCOUNT_ID (or --allow-no-account-id if the repo has no id)",
+              file=sys.stderr); return 2
     root = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
     out = Path(a.out).resolve()
     if out.exists() and any(out.iterdir()):

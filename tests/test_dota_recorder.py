@@ -57,3 +57,11 @@ def test_a_forty_minute_match_stays_under_twenty_megabytes(tmp_path):
     record_samples(samples, out, wall_start=0.0)
     per_line = out.stat().st_size / len(samples)
     assert per_line * 2400 < 20 * 1024 * 1024            # 40 minutes at one line a second
+
+
+def test_recorder_matches_the_team_row_by_mapped_dire_player_id():
+    post = {"hero": {"name": "npc_dota_hero_morphling", "xpos": 1, "ypos": 2},
+            "player": {"player_slot": 128, "team_name": "dire", "gold": 600}}
+    row = {"player_id": 5, "team": "dire", "hero": "npc_dota_hero_other", "x": 111, "y": 222}
+    s = sample_from_state(30, 1000.0, post, [row])
+    assert s["x"] == 111 and s["y"] == 222            # matched the row via player_slot 128 -> id 5

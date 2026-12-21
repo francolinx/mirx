@@ -72,6 +72,32 @@ def test_missing_policy_file_says_what_to_do(tmp_path):
         Policy.load(tmp_path / "nope.toml")
 
 
+@pytest.mark.parametrize("text, needle", [
+    ("[policy]\nforbidden_verbs = 5\n", "list of strings"),
+    ("[policy]\nconfirm_verbs = 1\n", "list of strings"),
+    ('[policy]\nforbidden_verbs = "pay"\n', "list of strings"),          # a string would iterate as chars
+    ('[policy]\nforbidden_apps = ["ok", 3]\n', "list of strings"),
+    ('[policy]\nforbidden_domains = "paypal.com"\n', "list of strings"),
+    ('[policy]\nforbidden_text = ["("]\n', "not a valid regex"),
+    ("# [policy]\nallow_everything = true\n", r"must contain a \[policy\] table"),
+    ("[other]\nx = 1\n", r"must contain a \[policy\] table"),
+    ("[policy]\nforbidden_verbs = [\n", "not valid TOML"),
+    ("[policy]\nallow_everything = true\n", "unknown policy keys"),
+])
+def test_policy_from_text_refuses_bad_types_and_a_missing_table(text, needle):
+    with pytest.raises(ValueError, match=needle):
+        Policy.from_text(text)
+
+
+def test_policy_from_text_accepts_a_full_valid_policy():
+    text = ('[policy]\nforbidden_apps = ["Terminal"]\nforbidden_domains = ["paypal.com"]\n'
+            'forbidden_verbs = ["pay"]\nforbidden_text = [\'(?i)\\bwire transfer\\b\']\n'
+            'confirm_verbs = ["send", "delete"]\n')
+    p = Policy.from_text(text)
+    assert p.forbidden_verbs == ["pay"] and p.confirm_verbs == ["send", "delete"]
+    assert p.check(parse('type #1 "wire transfer"')).decision == "block"
+
+
 # ---------- instant grammar ----------
 
 def test_instant_grammar():

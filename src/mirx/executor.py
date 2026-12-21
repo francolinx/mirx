@@ -118,12 +118,16 @@ def run_task(
     replay_filter: Callable[[list[str]], bool] | None = None,
     takeover=None,
     prepared: dict | None = None,
+    last: list[str] | None = None,
 ) -> dict:
     """Run one task. `dry_run=True` logs what would happen and touches nothing.
 
     `progress_check(intent, executed)`: when a stepwise planner starts redoing work it already did
     (typing the same text again, re-opening the same file), ask (up to four times per task) whether the executed
-    commands already complete the task; if so, finish instead of looping."""
+    commands already complete the task; if so, finish instead of looping.
+
+    `last`: the previous task's executed command lines, used by the instant grammar's "again" / "repeat"
+    (the runner keeps it across tasks; it still passes the policy gate like any command)."""
     task_id = task_id or uuid.uuid4().hex[:10]
     # First-action timestamps (H05): wall-clock times for the ledger, merged as they become known.
     timing = timing if timing is not None else {}
@@ -149,7 +153,7 @@ def run_task(
     source, lines = "planner", None
 
     replay_steps: list[dict] = []
-    quick = grammar.instant(intent, system=_system_of(agent))
+    quick = grammar.instant(intent, last=last, system=_system_of(agent))
     if quick is None and not obs.get("picture"):
         quick = grammar.instant_click(intent, obs.get("elements"))     # one labelled element: no model call
     if quick is not None:

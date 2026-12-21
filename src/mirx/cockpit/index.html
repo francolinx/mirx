@@ -197,7 +197,9 @@ async function api(path, opts = {}) {
     const plain = {401: "Wrong or missing token - open the link with ?token= from .env",
                    403: "Wrong or missing token - open the link with ?token= from .env",
                    404: "Not found - the machine or task may be gone; pick a machine again"}[r.status];
-    throw new Error(plain || ("Server said " + r.status + ": " + (await r.text()).slice(0, 100)));
+    const err = new Error(plain || ("Server said " + r.status + ": " + (await r.text()).slice(0, 100)));
+    err.status = r.status;
+    throw err;
   }
   return r.json();
 }
@@ -415,7 +417,10 @@ function renderDetail(state) {
   const steps = state.ledger.filter(r => r.machine === m.name || r.machine === m.id);
   const last = steps[steps.length - 1];
   const task = state.tasks.find(t => t.machine === m.id);
-  const summary = (state.summary.per_machine || {})[m.name] || (state.summary.per_machine || {})[m.id] || {};
+  const pm = state.summary.per_machine || {};
+  const summary = (m.id === m.name ? [m.name] : [m.name, m.id]).map(k => pm[k]).filter(Boolean)
+    .reduce((acc, p) => ({model_steps: acc.model_steps + (p.model_steps || 0),
+                          free_steps: acc.free_steps + (p.free_steps || 0)}), {model_steps: 0, free_steps: 0});
   box.innerHTML = `
     <div class="detailHead"><strong>${esc(m.name)}</strong><span class="pill ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}">${esc(m.online ? m.status : "away")}</span></div>
     <div class="model">${esc(m.system || "system?")} · ${esc(m.kind)} agent${m.commit ? " · " + esc(m.commit) : ""} · ${summary.model_steps || 0} model steps · ${summary.free_steps || 0} free steps</div>
@@ -477,7 +482,7 @@ async function poll() {
   try { render(await api("/api/state")); }
   catch (e) {
     document.getElementById("dot").className = "dot";
-    const authErr = /token/i.test(String(e && e.message));
+    const authErr = !!e && (e.status === 401 || e.status === 403 || String(e.message).startsWith("Wrong or missing token"));
     document.getElementById("connText").textContent = authErr ? "wrong token - open with ?token=" : (TOKEN ? "offline" : "add ?token=");
   }
 }

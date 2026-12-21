@@ -14,7 +14,6 @@ import platform
 import re
 import subprocess
 import time
-import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -202,11 +201,8 @@ class DispatcherClient:
 
 
 def policy_from_text(text: str) -> Policy:
-    data = tomllib.loads(text).get("policy", {})
-    unknown = set(data) - set(Policy.__dataclass_fields__)
-    if unknown:
-        raise KeyError(f"unknown policy keys: {sorted(unknown)}")
-    return Policy(**data)
+    """Parse the dispatcher's policy TOML with the same rules as `Policy.from_text` (one parser)."""
+    return Policy.from_text(text)
 
 
 def office_port(office_url: str) -> str:
@@ -264,6 +260,7 @@ class Runner:
         self._early_obs: dict | None = None      # observation captured while idle (level 3+)
         self._early_obs_at: float | None = None
         self._prepared: dict | None = None       # B1: read-only work done during speech
+        self._last_commands: list[str] = []      # the previous task's executed lines, for "again" / "repeat"
 
     def register(self) -> None:
         reg = self.client.register(self.name, self.kind,
@@ -551,7 +548,10 @@ class Runner:
                            early_obs=early_obs, t_observed=early_at,
                            progress_check=None if drawing else (lambda i, h: work_done(self.router, i, h, task_id=tid)),   # long multi-app tasks need ~20+ replans
                            replay_filter=replay_allowed_in_real if self.real else None,
-                           takeover=self.takeover, prepared=prepared)
+                           takeover=self.takeover, prepared=prepared,
+                           last=list(self._last_commands) or None)
+            if not drawing and out.get("executed"):
+                self._last_commands = list(out["executed"])
         finally:
             if card_ctx is not None and card_ctx.get("card") is not None and card_ctx.get("planner") is not None:
                 self._stamp_card(card_ctx, tid, out, pending)

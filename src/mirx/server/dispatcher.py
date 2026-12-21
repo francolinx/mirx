@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import functools
 import sqlite3
@@ -200,10 +201,14 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         cost = body.get("cost_usd")
         cost_usd = None
         if cost is not None:
+            if isinstance(cost, bool):
+                raise HTTPException(400, "cost_usd must be a finite number")
             try:
                 cost_usd = float(cost)
             except (TypeError, ValueError):
-                raise HTTPException(400, "cost_usd must be a number")
+                raise HTTPException(400, "cost_usd must be a finite number")
+            if not math.isfinite(cost_usd):
+                raise HTTPException(400, "cost_usd must be a finite number")
         cur = conn.execute("INSERT INTO tips(source,clock,text,served_model,cost_usd,ts) VALUES(?,?,?,?,?,?)",
                            (str(body.get("source") or "coach")[:40], str(body.get("clock") or "")[:20], text[:400],
                             str(body.get("served_model") or "")[:60], cost_usd, now()))
@@ -472,10 +477,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def set_policy(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
         auth(x_fleet_token, request.query_params.get("token"))
         text = str(body.get("policy") or "")
-        if "[policy]" not in text:
-            raise HTTPException(400, "policy must contain a [policy] section")
         try:
-            Policy.from_text(text)          # bad TOML or an unknown key must never be stored
+            Policy.from_text(text)          # bad TOML, no [policy] table, unknown key or bad type is never stored
         except (ValueError, TypeError) as exc:
             raise HTTPException(400, f"policy was not saved: {exc}") from exc
         conn.execute("INSERT INTO kv(k,v) VALUES('policy',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (text,))
@@ -528,8 +531,15 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
             raise HTTPException(400, "rows must be a non-empty list of objects")
         path = runs / "mic_clock.json"
-        summary = write_table(path, rows)
-        return {"ok": True, "path": f"{runs.name}/{path.name}", "summary": summary}
+        try:
+            summary = write_table(path, rows)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        try:
+            rel = path.resolve().relative_to(ROOT.resolve())
+        except ValueError:
+            rel = (Path(runs.name) / path.name) if runs.name not in ("", ".") else Path(path.name)
+        return {"ok": True, "path": str(rel).replace("\\", "/"), "summary": summary}
 
     @app.get("/health")
     @locked

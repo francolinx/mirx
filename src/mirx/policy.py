@@ -45,16 +45,31 @@ class Policy:
 
     @classmethod
     def from_text(cls, text: str) -> "Policy":
-        """Parse policy TOML text (the dispatcher's copy). Raises ValueError on bad TOML or unknown keys."""
+        """Parse policy TOML text (the dispatcher's copy).
+
+        Raises ValueError on bad TOML, a missing [policy] table, an unknown key, a value of the
+        wrong type, or a forbidden_text pattern that does not compile."""
         try:
-            data = tomllib.loads(text).get("policy", {})
+            raw = tomllib.loads(text)
         except tomllib.TOMLDecodeError as exc:
             raise ValueError(f"policy is not valid TOML: {exc}") from exc
+        data = raw.get("policy")
         if not isinstance(data, dict):
-            raise ValueError("policy must be a [policy] table")
+            raise ValueError("policy must contain a [policy] table")
         unknown = set(data) - set(cls.__dataclass_fields__)
         if unknown:
             raise ValueError(f"unknown policy keys: {sorted(unknown)}")
+        for name in ("forbidden_apps", "forbidden_domains", "forbidden_verbs", "forbidden_text", "confirm_verbs"):
+            value = data.get(name)
+            if value is None:
+                continue
+            if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+                raise ValueError(f"policy key {name!r} must be a list of strings")
+        for pattern in data.get("forbidden_text", []):
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                raise ValueError(f"forbidden_text pattern {pattern!r} is not a valid regex: {exc}") from exc
         return cls(**data)
 
     @classmethod

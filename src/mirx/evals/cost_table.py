@@ -15,7 +15,7 @@ Baselines (labelled, never presented as our cost):
      not OpenAI's cost.
   B. Skydive price-equivalent at $8.00 per hour: the figure implied by the user's own usage
      (about 2 hours of Skydive used about 70% of a weekly allowance: 70% of $100 / 4.33 weeks
-     = $16.16 over 2 h = $8.08/h), as recorded in docs/HANDOFF.md section 7. Again the user's
+     = $16.17 over 2 h = $8.08/h), as recorded in docs/HANDOFF.md section 7. Again the user's
      price, not OpenAI's cost.
 Mirx's own dollar cost comes from measured tokens times config/prices.toml (Fireworks' published
 per-model list prices, source URL in that file); a pass with an unpriced served model says "not measured".

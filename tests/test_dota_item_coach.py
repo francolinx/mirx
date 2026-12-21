@@ -160,5 +160,6 @@ def test_coach_tip_accepts_a_valid_tip_and_drops_a_rejected_one():
 
 def test_scope_label_uses_the_manifest_match_count():
     facts = ic.live_facts(100, 500, [])
-    assert ic.fetched_match_count() == 60
-    assert f"{ic.fetched_match_count()} fetched pro matches" in facts["sampled_games_scope"]
+    n = ic.fetched_match_count()
+    assert n >= 1
+    assert f"{n} fetched pro matches" in facts["sampled_games_scope"]

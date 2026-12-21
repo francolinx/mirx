@@ -54,11 +54,12 @@ _MAC_OS_CHORDS = {
     frozenset({"cmd", "shift", "4"}), frozenset({"cmd", "shift", "5"}), frozenset({"cmd", "ctrl", "shift", "3"}),
     frozenset({"cmd", "ctrl", "shift", "4"}),
 }
-# Explicit in-app chords only: save, copy, paste, undo/redo, select all, new document, close window.
+# Explicit in-app chords only: save, copy, paste, undo/redo, select all, new document, close window,
+# find, save as, and the save panel's Go to Folder (cmd+shift+g, used by mac.py's own navigation).
 _MAC_IN_APP_CHORDS = {
     frozenset({"cmd", "s"}), frozenset({"cmd", "c"}), frozenset({"cmd", "v"}), frozenset({"cmd", "z"}),
     frozenset({"cmd", "shift", "z"}), frozenset({"cmd", "a"}), frozenset({"cmd", "n"}), frozenset({"cmd", "w"}),
-    frozenset({"cmd", "f"}), frozenset({"cmd", "shift", "s"}),
+    frozenset({"cmd", "f"}), frozenset({"cmd", "shift", "s"}), frozenset({"cmd", "shift", "g"}),
 }
 
 # Linux: Super in any combination, Alt+Tab, Alt+F2, Alt+F4, Ctrl+Alt+T, Ctrl+Alt+Delete, Ctrl+Alt+arrows.

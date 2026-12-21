@@ -17,6 +17,8 @@ import json
 import time
 from pathlib import Path
 
+from .deaths import player_id_from_slot
+
 HERO = "npc_dota_hero_morphling"
 TELEPORT_SLOTS = ("teleport0", "slot6", "slot7", "slot8", "slot9")
 NEUTRAL_SLOTS = ("neutral0", "slot_neutral", "neutral")
@@ -33,8 +35,9 @@ def sample_from_state(clock: int | float | None, wall: float | None, post: dict 
     hero = post.get("hero") or {}
     player = post.get("player") or {}
     hero_name = hero.get("name") or HERO
+    own_id = player_id_from_slot(player.get("player_slot", 0))
     me = next((r for r in (team_table or []) if r.get("hero") == hero_name
-               or r.get("player_id") == player.get("player_slot", 0)), {})
+               or r.get("player_id") == own_id), {})
     abilities = []
     for slot, a in (post.get("abilities") or {}).items():
         if isinstance(a, dict):

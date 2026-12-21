@@ -139,3 +139,12 @@ def test_deaths_are_written_as_json_files(tmp_path):
     data = json.loads((tmp_path / "3.json").read_text(encoding="utf-8"))
     assert data["match_id"] == "morphling-mid-sim" and data["window"]["deaths"] == [720, 760]
     assert len(data["facts"]) == 2
+
+
+def test_own_player_id_maps_dire_player_slot_when_the_row_has_no_player_id():
+    from mirx.dota.deaths import _own_player_id
+    sample = {"player": {"player": {"player_slot": 128}},
+              "team": [{"hero": "npc_dota_hero_morphling", "team": "dire"}]}
+    assert _own_player_id(sample, "npc_dota_hero_morphling", "dire") == 5
+    sample["player"]["player"]["player_slot"] = 132
+    assert _own_player_id(sample, "npc_dota_hero_morphling", "dire") == 9

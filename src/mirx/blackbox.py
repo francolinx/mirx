@@ -86,7 +86,7 @@ class Blackbox:
         self.started_at = time.time()
         self._seq = 0
         self._prev = ""
-        self._lock = threading.Lock()  # live-mode frames and the planner may log from two threads
+        self._lock = threading.RLock()  # live-mode frames and the planner may log from two threads
         self._counts = {"model_calls": 0, "looks": 0, "acts": 0, "refused": 0}
         self._first_action_ms: float | None = None
         self._slowest = {"kind": None, "ms": 0.0}
@@ -121,33 +121,38 @@ class Blackbox:
                 pass
             self._queue.task_done()
 
+    def _make_line(self, kind: str, fields: dict) -> dict:
+        """Build one line with its seq and hash chain. The caller holds `self._lock`."""
+        self._seq += 1
+        now = time.time()
+        line = {"seq": self._seq, "t_ms": int(now * 1000), "ms": int((now - self.started_at) * 1000),
+                "run_id": self.run_id, "machine": self.machine, "kind": kind}
+        line.update(fields)
+        body = dict(line)
+        body["prev"] = self._prev
+        self._prev = _sha({k: v for k, v in body.items() if k != "prev"})
+        line["prev"] = body["prev"]
+        line["hash"] = self._prev
+        if kind == "model":
+            self._counts["model_calls"] += 1
+        elif kind == "look":
+            self._counts["looks"] += 1
+        elif kind == "act":
+            self._counts["acts"] += 1
+            if self._first_action_ms is None:
+                self._first_action_ms = float(line["ms"])
+        elif kind == "gate" and str(fields.get("verdict", "")).lower() in ("refuse", "block", "deny"):
+            self._counts["refused"] += 1
+        if self._slowest["kind"] is None or float(line["ms"]) > self._slowest["ms"]:
+            self._slowest = {"kind": kind, "ms": float(line["ms"])}
+        return line
+
     def write(self, kind: str, **fields) -> dict:
         """Append one line (queued). Returns the line as recorded (seq, hash chain filled in)."""
         if kind not in KINDS:
             raise ValueError(f"unknown blackbox kind {kind!r}")
         with self._lock:
-            self._seq += 1
-            now = time.time()
-            line = {"seq": self._seq, "t_ms": int(now * 1000), "ms": int((now - self.started_at) * 1000),
-                    "run_id": self.run_id, "machine": self.machine, "kind": kind}
-            line.update(fields)
-            body = dict(line)
-            body["prev"] = self._prev
-            self._prev = _sha({k: v for k, v in body.items() if k != "prev"})
-            line["prev"] = body["prev"]
-            line["hash"] = self._prev
-            if kind == "model":
-                self._counts["model_calls"] += 1
-            elif kind == "look":
-                self._counts["looks"] += 1
-            elif kind == "act":
-                self._counts["acts"] += 1
-                if self._first_action_ms is None:
-                    self._first_action_ms = float(line["ms"])
-            elif kind == "gate" and str(fields.get("verdict", "")).lower() in ("refuse", "block", "deny"):
-                self._counts["refused"] += 1
-            if self._slowest["kind"] is None or float(line["ms"]) > self._slowest["ms"]:
-                self._slowest = {"kind": kind, "ms": float(line["ms"])}
+            line = self._make_line(kind, fields)
             if self._writer is not None and not self._closed:
                 self._queue.put(line)
         return line
@@ -166,14 +171,19 @@ class Blackbox:
 
     def finish(self, ok: bool, reason: str = "") -> dict:
         """Write the result line, summary.json and the index line; stop the writer."""
-        if self._closed:
-            return {}
-        self._ok, self._reason = bool(ok), reason
-        self.write("result", ok=bool(ok), reason=reason,
-                   total_ms=int((time.time() - self.started_at) * 1000),
-                   first_action_ms=self._first_action_ms, slowest=self._slowest, **self._counts)
+        with self._lock:
+            if self._closed:
+                return {}
+            self._closed = True                # no write() queues anything after this point
+            self._ok, self._reason = bool(ok), reason
+            line = self._make_line("result", {
+                "ok": bool(ok), "reason": reason,
+                "total_ms": int((time.time() - self.started_at) * 1000),
+                "first_action_ms": self._first_action_ms, "slowest": dict(self._slowest), **self._counts})
+            if self._writer is not None:
+                self._queue.put(line)          # the result line itself is queued while closed
+            counts, first_action_ms, slowest = dict(self._counts), self._first_action_ms, dict(self._slowest)
         self._queue.join()
-        self._closed = True
         self._queue.put(None)
         if self._writer is not None:
             self._writer.join(timeout=2.0)
@@ -181,8 +191,8 @@ class Blackbox:
                    "target": self.target, "machine": self.machine,
                    "started": self.started_at, "ok": bool(ok), "reason": reason,
                    "total_ms": int((time.time() - self.started_at) * 1000),
-                   "first_action_ms": self._first_action_ms, "slowest": self._slowest,
-                   **self._counts, "dir": str(self.dir)}
+                   "first_action_ms": first_action_ms, "slowest": slowest,
+                   **counts, "dir": str(self.dir)}
         try:
             (self.dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
             index = self.root / "index.jsonl"

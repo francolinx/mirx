@@ -46,7 +46,7 @@ h=$(date +%H); m=$(date +%M); s=$(date +%S)
 today_8=$(( now_s - (10#$h * 3600 + 10#$m * 60 + 10#$s) + 8 * 3600 ))
 if [ "$today_8" -le "$now_s" ]; then today_8=$(( today_8 + 86400 )); fi
 STOP_AT=$today_8
-say "night loop will stop at $(date -r "$STOP_AT" '+%Y-%m-%d %H:%M' 2>/dev/null || echo "$STOP_AT epoch") or when runs/STOP exists"
+say "night loop will stop at $(date -d "@$STOP_AT" '+%Y-%m-%d %H:%M' 2>/dev/null || date -r "$STOP_AT" '+%Y-%m-%d %H:%M' 2>/dev/null || echo "$STOP_AT epoch") or when runs/STOP exists"
 while [ ! -f runs/STOP ] && [ "$(date +%s)" -lt "$STOP_AT" ]; do
   n=$((n + 1))
   start=$(date +%s)

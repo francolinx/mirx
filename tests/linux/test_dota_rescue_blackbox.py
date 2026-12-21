@@ -225,10 +225,11 @@ def test_camera_lock_opens_the_console_then_confirms_then_types(tmp_path):
     live.on_team({"clock": 6, "poster_team": "radiant", "rows": _rows()})
     live.on_post(_post(6))
     end = time.time() + 3
-    while time.time() < end and not any(ev == camera_lock_events() for ev in sent):
+    while time.time() < end and not any(ev == camera_lock_events(console_open=True) for ev in sent):
         time.sleep(0.02)
     assert sent and sent[0] == [{"key": "\\"}, {"wait_ms": 300}]     # console opened first
-    assert any(ev == camera_lock_events() for ev in sent), sent      # then confirmed and typed
+    assert any(ev == camera_lock_events(console_open=True) for ev in sent), sent  # confirmed, typed, no toggle
+    assert not any(e.get("key") == "escape" for ev in sent for e in ev)           # console never closed
     live.stop()
 
 
@@ -247,17 +248,27 @@ def test_camera_lock_types_nothing_when_the_console_never_opens(tmp_path):
     live.on_post(_post(7))                       # not retried: the gate refused once
     time.sleep(0.3)
     assert sent.count([{"key": "\\"}, {"wait_ms": 300}]) == 1
-    assert not any(ev == camera_lock_events() for ev in sent), sent
+    assert not any(ev in (camera_lock_events(), camera_lock_events(console_open=True)) for ev in sent), sent
     assert live._camera_pending is False
     live.stop()
+    if live.box is not None:
+        live.box.close()
+        rows = [json.loads(x) for x in (live.box.dir / "trace.jsonl").read_text().splitlines()]
+        gates = [r for r in rows if r.get("kind") == "gate" and r.get("action") == "camera"]
+        assert len(gates) == 1 and "console not confirmed open" in gates[0].get("rule", "")
 
 
 def test_blackbox_machine_is_env_or_host_not_a_fixed_machine_name(tmp_path, monkeypatch):
+    import platform
     from mirx.dota.blackbox import default_machine
     monkeypatch.delenv("MIRX_MACHINE", raising=False)
+    monkeypatch.setattr(platform, "node", lambda: "test-host-42")
     box = BlackBox(tmp_path / "bb1", "r1")
-    assert box.machine != "spark-dota" and box.machine == default_machine()
+    assert box.machine == "test-host-42" and box.machine == default_machine()
+    box.line("command", text="x")
     box.close()
+    rows = [json.loads(x) for x in (tmp_path / "bb1" / "trace.jsonl").read_text().splitlines()]
+    assert rows and rows[0]["machine"] == "test-host-42"
     monkeypatch.setenv("MIRX_MACHINE", "my-box")
     box2 = BlackBox(tmp_path / "bb2", "r2")
     assert box2.machine == "my-box"

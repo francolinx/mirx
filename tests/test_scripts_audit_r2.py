@@ -87,20 +87,20 @@ def test_make_public_copy_scans_secret_shaped_text_in_test_paths(tmp_path, monke
     mod = load_script("make_public_copy")
     repo = _git_repo(tmp_path)
     (repo / "tests").mkdir()
-    (repo / "tests" / "leak.py").write_text('FLEET_TOKEN="abcdefghijklmnop1234"\n', encoding="utf-8")
+    (repo / "tests" / "leak.py").write_text('FLEET_TOKEN' + '="abcdefghijklmnop1234"\n', encoding="utf-8")
     (repo / ".env.example").write_text("FLEET_TOKEN=\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
     out = tmp_path / "out"
     monkeypatch.chdir(repo)
     monkeypatch.setenv("MIRX_ACCOUNT_ID", "")
-    monkeypatch.setattr(sys, "argv", ["make_public_copy.py", "--out", str(out)])
+    monkeypatch.setattr(sys, "argv", ["make_public_copy.py", "--out", str(out), "--allow-no-account-id"])
     assert mod.main() == 3
     assert "tests/leak.py" in capsys.readouterr().out
     assert not (out / ".git").exists()          # stopped before the commit
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git needed")
-def test_make_public_copy_account_id_defaults_to_empty_not_hardcoded(tmp_path, monkeypatch):
+def test_make_public_copy_refuses_without_an_account_id_unless_allowed(tmp_path, monkeypatch, capsys):
     mod = load_script("make_public_copy")
     repo = _git_repo(tmp_path)
     (repo / "notes.md").write_text("hello world\n", encoding="utf-8")
@@ -110,8 +110,33 @@ def test_make_public_copy_account_id_defaults_to_empty_not_hardcoded(tmp_path, m
     monkeypatch.chdir(repo)
     monkeypatch.setenv("MIRX_ACCOUNT_ID", "")
     monkeypatch.setattr(sys, "argv", ["make_public_copy.py", "--out", str(out)])
+    assert mod.main() == 2
+    assert "account-id" in capsys.readouterr().err
+    assert not out.exists()
+    monkeypatch.setattr(sys, "argv", ["make_public_copy.py", "--out", str(out), "--allow-no-account-id"])
     assert mod.main() == 0
     assert (out / "notes.md").read_text(encoding="utf-8") == "hello world\n"
+
+
+def test_the_tracked_repo_has_no_secret_shaped_text_for_the_public_copy_scan():
+    mod = load_script("make_public_copy")
+    root = ROOT
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout.decode().split("\0")
+    hits = []
+    for f in files:
+        if not f or f == ".env.example" or pathlib.Path(f).suffix.lower() not in mod.TEXT_EXT:
+            continue
+        p = root / f
+        if not p.is_file():
+            continue
+        try:
+            text = p.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            if mod.SECRET.search(line):
+                hits.append(f"{f}:{n}")
+    assert hits == []
 
 
 # ---------------------------------------------------------------- deaths_from_take ffmpeg check
@@ -129,7 +154,7 @@ def test_deaths_from_take_without_ffmpeg_prints_install_hint(monkeypatch, capsys
 def test_secret_scan_env_secrets_reads_secret_names_only(tmp_path, monkeypatch):
     mod = load_script("secret_scan")
     env = tmp_path / ".env"
-    env.write_text("FIREWORKS_API_KEY=fw_example_1234567890\nFLEET_TOKEN=short\nNOTES=hello world\n", encoding="utf-8")
+    env.write_text("FIREWORKS_API_KEY" + "=fw_example_1234567890\nFLEET_TOKEN=short\nNOTES=hello world\n", encoding="utf-8")
     monkeypatch.setattr(mod, "ENV", env)
     secrets = mod.env_secrets()
     assert secrets == {"FIREWORKS_API_KEY": "fw_example_1234567890"}

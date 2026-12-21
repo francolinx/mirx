@@ -744,11 +744,12 @@ def test_launch_works_with_a_synthetic_window_id_when_no_cg_window_matches():
     assert agent.owned == {}
 
 
-def test_scroll_and_wait_do_nothing_and_goto_is_refused():
+def test_scroll_is_refused_and_wait_does_nothing_and_goto_is_refused():
     agent, backend = new_agent()
     agent.act(parse('open "TextEdit"'))
     before = len(backend.events)
-    agent.act(parse("scroll down"))
+    with pytest.raises(RuntimeError, match="scroll is not supported"):
+        agent.act(parse("scroll down"))
     agent.act(parse("wait 0"))
     assert len(backend.events) == before
     with pytest.raises(RuntimeError, match="refused"):

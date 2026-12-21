@@ -9,6 +9,7 @@ with recorded event timelines and no microphone.
 from __future__ import annotations
 
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -32,8 +33,25 @@ def row(command: str, said: str, interim_changes: list[float], final_ts: float,
     }
 
 
+def validate_rows(rows: list[dict]) -> None:
+    """Raise ValueError unless every row has the types the summary relies on."""
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("rows must be a non-empty list of objects")
+    for i, r in enumerate(rows):
+        if not isinstance(r, dict):
+            raise ValueError(f"row {i} must be an object")
+        if not isinstance(r.get("command"), str) or not isinstance(r.get("said"), str):
+            raise ValueError(f"row {i}: command and said must be strings")
+        if not isinstance(r.get("ok"), bool):
+            raise ValueError(f"row {i}: ok must be true or false")
+        ms = r.get("ms_to_first_action")
+        if ms is not None and (isinstance(ms, bool) or not isinstance(ms, (int, float)) or not math.isfinite(ms)):
+            raise ValueError(f"row {i}: ms_to_first_action must be a finite number or null")
+
+
 def summarize(rows: list[dict]) -> dict:
     """Median and p90 of the successful rows' milliseconds to first action."""
+    validate_rows(rows)
     good = sorted(r["ms_to_first_action"] for r in rows if r.get("ok") and r.get("ms_to_first_action") is not None)
     if not good:
         return {"n": len(rows), "measured": 0, "ok": sum(1 for r in rows if r.get("ok")),

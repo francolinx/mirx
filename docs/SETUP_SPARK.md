@@ -16,17 +16,8 @@ Steps that were run and tested on a DGX Spark on 2026-12-18 (EST):
 `gir1.2-atspi-2.0`, `libatspi2.0-0t64`, `libgirepository`/PyGObject (`python3 -c "import gi"` works).
 
 AT-SPI for Python is exposed as `gi.repository.Atspi`, but the `pyatspi` module that the agent and
-the test conftest expect is not installed system-wide. It can be added without `sudo` after the
-virtual environment exists (section 2):
-
-```bash
-apt-get download python3-pyatspi
-dpkg-deb -x python3-pyatspi_*_all.deb /tmp/pyatspi_deb
-site=$(.venv/bin/python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
-cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi "$site/"
-```
-
-(Repeat the copy after a fresh `.venv`, or ask your administrator for `sudo apt install python3-pyatspi`.)
+the test conftest expect is not installed system-wide. It is added without `sudo` in section 2,
+after the virtual environment exists.
 
 Turn on the accessibility tree for the account and log in again if the apps expose nothing:
 
@@ -37,10 +28,20 @@ gsettings set org.gnome.desktop.interface toolkit-accessibility true
 ## 2. Environment
 
 ```bash
-cd <your clone of mirx>
+cd ~/mirx                                         # or wherever your clone is
 python3 -m venv --system-site-packages .venv      # --system-site-packages so gi/PyGObject is visible
 .venv/bin/python -m pip install -e ".[dev,llm,server,browser,linux,frames]"
 .venv/bin/python -m playwright install chromium   # ~128 MiB, installed to ~/.cache/ms-playwright
+```
+
+Then add `pyatspi` to the new virtual environment (no `sudo`; repeat after a fresh `.venv`, or ask
+your administrator for `sudo apt install python3-pyatspi`):
+
+```bash
+apt-get download python3-pyatspi
+dpkg-deb -x python3-pyatspi_*_all.deb /tmp/pyatspi_deb
+site=$(.venv/bin/python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi "$site/"
 ```
 
 `.env` in the repo root needs `FIREWORKS_API_KEY` and `NEXUS_BASE_URL` (both in `.env.example`).

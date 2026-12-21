@@ -224,9 +224,11 @@ def test_locate_retries_an_intermittent_not_found():
 
 @pytest.mark.browser
 def test_browser_one_call_pay_verb_clicks_by_coordinates():
+    import json
     import socket
     import threading
     import time
+    import urllib.request
     import uvicorn
     from mirx.agents.browser import BrowserAgent
     from mirx.commands import parse
@@ -238,14 +240,31 @@ def test_browser_one_call_pay_verb_clicks_by_coordinates():
     s.close()
     srv = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
-    time.sleep(0.6)
+    deadline = time.time() + 10
+    while time.time() < deadline and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started
     url = f"http://127.0.0.1:{port}"
+
+    def phone_state():
+        with urllib.request.urlopen(url + "/api/page/phone", timeout=3) as r:
+            return json.loads(r.read())
+
     agent = BrowserAgent(base_url=url, observe="image", router=None, live=False)
     try:
         agent.page.goto(url + "/phone", wait_until="domcontentloaded")
         obs = agent.observe()
         w, h = obs["size"]
-        agent.act(parse(f"pay {w // 2},{h // 2}"))        # same click path as send/delete
+        assert phone_state()["screen"] == "home"
+        # the Settings app tile on the 360x720 canvas: (60,76)-(160,176) -> centre (110,126)
+        x, y = int(round(w * 110 / 360)), int(round(h * 126 / 720))
+        agent.act(parse(f"pay {x},{y}"))                  # same click path as send/delete
+        deadline = time.time() + 5
+        state = phone_state()
+        while time.time() < deadline and state["screen"] != "settings":
+            time.sleep(0.05)
+            state = phone_state()
+        assert state["screen"] == "settings"              # the pay click really reached the page
     finally:
         agent.close()
         srv.should_exit = True

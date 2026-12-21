@@ -33,7 +33,7 @@ def deaths_mod_fountain(side: str) -> tuple[float, float]:
     return _FOUNTAIN.get(str(side).lower(), _FOUNTAIN["radiant"])
 from .blackbox import BlackBox
 from .rescue import Rescue
-from .deaths import NEAR_AT_DEATH
+from .deaths import NEAR_AT_DEATH, player_id_from_slot
 from .watcher import Watcher, explain_alert
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -46,22 +46,6 @@ TEAM_FIELDS = {
     "kills": int, "deaths": int, "assists": int, "x": int, "y": int, "health": int, "max_health": int,
     "net_worth": int, "visible": bool, "last_seen_s": float, "last_x": int, "last_y": int, "lane": str,
 }
-
-
-def player_id_from_slot(slot) -> int:
-    """Bot/team-table player_id (0-9) from the GSI player_slot (0-4 radiant, 128-132 dire).
-
-    The game's GSI posts use player_slot 128..132 for Dire, while the bot script's team table uses
-    player_id 0..9 (Dire 5..9). Values already in 0..9 (tests, some feeds) pass through."""
-    try:
-        s = int(slot)
-    except (TypeError, ValueError):
-        return 0
-    if 0 <= s <= 9:
-        return s
-    if 128 <= s <= 132:
-        return s - 128 + 5
-    return s % 128 if s >= 128 else 0
 
 
 def clean_team_row(row: dict) -> dict:
@@ -474,20 +458,18 @@ class LiveMatch:
         if self._camera_pending and self.hands_sender is not None and hero_alive:
             try:
                 from .pixels import console_is_open
-                ok_console = True
+                confirmed = self.hands_capture is None     # no capture attached: old behaviour
                 if self.hands_capture is not None:
                     # the camera command is typed into the console: open it first, then confirm
-                    ok_console = console_is_open(self.hands_capture())
-                    if not ok_console:
+                    confirmed = console_is_open(self.hands_capture())
+                    if not confirmed:
                         self.hands_sender([{"key": "\\"}, {"wait_ms": 300}])
-                        ok_console = console_is_open(self.hands_capture())
-                if not ok_console:
+                        confirmed = console_is_open(self.hands_capture())
+                if not confirmed:
                     self._camera_pending = False      # do not type blind; the rescue/watchdog covers the camera
-                    if self.box is not None:
-                        self.box.line("gate", action="camera", verdict="refuse",
-                                      rule="console not confirmed open by local pixel read")
-                    raise RuntimeError("console not confirmed open")
-                n = self.hands_sender(camera_lock_events())
+                    raise RuntimeError("console not confirmed open by local pixel read")
+                # console confirmed open: type the command without the leading Escape/backslash toggle
+                n = self.hands_sender(camera_lock_events(console_open=self.hands_capture is not None))
                 self._camera_pending = False
                 rec = {"kind": "camera", "at": round(time.time(), 3), "sent": bool(n),
                        "ms_to_sent": int((time.time() - arrived_at) * 1000)}
@@ -859,7 +841,6 @@ class LiveMatch:
                               rule=f"two rescues failed for {sig}; giving it up, hands move on")
             self.hands.clear_stuck()
             return
-        self._rescue_tries[sig] = self._rescue_tries.get(sig, 0) + 1
         if self.rescue is None:
             try:
                 from mirx.agents import linux_dota as ld
@@ -875,7 +856,9 @@ class LiveMatch:
                 if self.box is not None:
                     self.box.line("error", where="rescue.build", text=f"{type(exc).__name__}: {exc}")
                 self.hands.clear_stuck()
+                self._rescue_after = time.time() + 20.0       # back off: do not burn the rescue tries
                 return
+        self._rescue_tries[sig] = self._rescue_tries.get(sig, 0) + 1
         if self.box is not None:
             self.box.line("command", text=f"rescue {stuck.get('kind')} {stuck.get('item') or stuck.get('ability')}",
                           source="watchdog", target="dota")

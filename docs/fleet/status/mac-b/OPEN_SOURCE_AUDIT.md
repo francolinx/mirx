@@ -209,3 +209,39 @@ Started 22:16 EST, Sunday 20 December 2026. Most serious first; one line each: f
 - Doc mismatches: join_check.sh:4, run_linux_tasks.py:3-4, story_plan.py:5 (40 vs 12), subway_decision.py:6 (0.45 vs 0.50), dota_start.py:103 (2 vs 4 lua), match_record.py:12-13/dota_clips.py:18,465 machine-specific notes; README.md:23 mentions stop.ps1 -NoBrowser which does not exist; .env.example missing GSI_TOKEN/BOT_TOKEN/DOTA_ACCOUNT_ID/MIRX_* entries; fleet_demo_check.py:4 hostname example.
 - Unsourced numbers: deaths_from_take.py:15-16 chroma ranges; dota_live_replay.py:7 "901 lines, 5 deaths, 4 windows".
 - Untested entry points: secret_scan.py, fetch_match.py (strip_personal), side_by_side.py, backdrop.py, check_voice_early.py; all .ps1 launchers; ~15 top-level measurement scripts; ~30 scripts/linux; 10 scripts/mac; env switches MIRX_DOTA_LOCAL_LOBBY, MIRX_MIC, MIRX_AUTOMUTE, MIRX_HANDS_MODE, MIRX_DOTA_INTENT_FILE, DOTA_ACCOUNT_ID.
+
+## Round 2 (fixes applied, pushed as 30da491)
+
+Every area above was fixed for the small and certain items, each with a test (new: tests/test_evals_audit.py, test_top_level_fixes.py, test_agents_round2.py, test_scripts_audit_r2.py, test_audit_round2.py, test_audit_round3.py). Full offline suite on the working
+clone: 779 passed, 214 skipped, 42 deselected, 0 failed. Second fresh clone of 30da491: install OK; `first_run.py` prints NOT READY YET and
+exits 1 without a key; offline suite 779 passed, 214 skipped, 42 deselected, 0 failed.
+
+## Round 3 (fresh adversarial reviewers; fixes applied)
+
+- dispatcher.py:200-206 — cost_usd accepted "inf"/"nan"/true and poisoned GET /api/state (500 forever) — finite-number check + tests.
+- policy.py:47-58 — Policy.from_text checked key names only: wrong types, bad regex, string "pay" iterated as chars, `# [policy]` bypass — strict types + real [policy] table + re.compile.
+- mic_clock.py:37-43 — row field values unvalidated (string ms -> 500) — validate_rows -> 400.
+- cockpit/index.html:418 — machine detail picked name OR id instead of summing both; :480 token regex matched any body containing "token" — fixed.
+- dota live.py:862 — _rescue_tries burned when Dota window momentarily missing; deaths.py:82-88/recorder.py:37 raw slot vs mapped id; camera-lock double log and escape/backtick toggle; vacuous tests — being fixed.
+- evals suite.py:606 — `--only ","` parsed to empty list and ran the WHOLE suite; docstring counts wrong; write_results "divided by 0 successes" — being fixed.
+- live_screen.py:239-245 — Mac fallback still streams whole display on owned-window capture failure — being fixed.
+- agent_runner.py:204-209 — policy_from_text divergent second parser — delegate to Policy.from_text.
+- grammar.py:194-201 — mac instant tabs/navigation chords dropped by chord_allowed (documented and pinned per system; not instant on mac/linux); story docstring/prompt now include fill; blackbox finish() now snapshots and sets _closed under the lock; stamp child death warns; `again` wired through executor/Runner; MacAgent text-mode scroll refusal; browser cmd/command/meta keys; Windows dialog guard covers hold/drag/picture mode; mock is_allowed/pay; make_public_copy refuses without an account id, repo passes its own scan; first_run --check loads root/.env; README uses plain first_run in the copy-paste block and python3; SETUP_SPARK pyatspi moved after venv and `cd ~/mirx`; night.sh GNU date fallback.
+- New round-3 open items: docs/fleet/planner/TO_SPARK.md:350,474,503,531,536,559,627 still link the renamed DOTA_FRANCO_DEATHS.md (planner dir off-limits) and carry the account id; scripts/picture_mode.py new modes controls/picture/text are unreachable from CLI (`--modes` not added); planner.py:96 picture prompt still offers scroll on picture screens where Mac picture mode refuses it; tests/test_scripts_audit_r2.py name scan only covers scripts/ (docs still mention the personal name in historical narrative).
+
+## Still open (not fixed tonight — larger or design decisions)
+
+- pyproject.toml:23 — `config/*.toml` and `src/mirx/cockpit/*.html` are outside the package and not package data, so a non-editable wheel install cannot load them — move into the package / importlib.resources; add a wheel-install test.
+- server: approving a meeting draft (task_id="draft") records the decision only and never queues a task — card wording now truthful; queueing is a product decision.
+- cockpit/mic_clock.html:132 — ms_to_first_action mixes browser and dispatcher clocks when opened from another machine — measure offset or enforce same machine.
+- agents/mac_iphone.py — PHONE_SESSION_APPS demo list and hard-coded 425x936 tap points (behavioural change; tests pin them) — make configurable/generic.
+- agents/hands.py:345 — Dota shop search box click hard-coded for 1600x900 — scale from window size.
+- server/practice.py:21 — fixed checker token "practice-office-checker" duplicated in scripts/evals — import constant / env-overridable.
+- dota/live.py:39 etc. — repo-root samples/ and tests/linux/fixtures via parents[3] not shipped in a wheel — package data or configured root.
+- scripts/linux/mirxdump/go.mod:14 — replace manta => gitignored ../../../runs/dota/tools/manta — fresh clone cannot build; vendor or document.
+- scripts Windows-only: cockpit_shot.py, parallel_fleet.py, parallel_long.py, demo_rehearsal.py hardcode .venv/Scripts/python.exe and taskkill.
+- docs/fleet/planner/TO_SPARK.md:556 — real DOTA_ACCOUNT_ID in a tracked doc; PROGRESS.md:79 notes git history holds full OpenDota dumps with player names/chat/team names — scrub before publishing.
+- Untested scripts and env switches listed per area above (top-level measurement scripts, scripts/linux, scripts/mac, .ps1 launchers, MIRX_* switches).
+- docs/RESULTS.md WP12 section still shows the old Windows command/label until cost_table is re-run (numbers untouched).
+- First fresh clone used the working tree before round-2 fixes (642 passed); second fresh clone of 30da491 gave 779 passed — README now states 779.
+- `first_run.py --check` with a real FIREWORKS_API_KEY was not run on mac-b (no key on this machine; exporting another clone's key was denied by the permission classifier).

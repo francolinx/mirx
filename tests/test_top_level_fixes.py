@@ -83,12 +83,15 @@ def test_blackbox_verify_cli(tmp_path):
 
 def test_overlay_where_returns_at_once_when_disabled(monkeypatch):
     from mirx.overlay import Overlay
-    monkeypatch.delenv("MIRX_OVERLAY", raising=False)
-    ov = Overlay(enabled=True)                 # off Windows (or off) no process is started
-    t0 = time.monotonic()
-    assert ov.where(timeout=1.5) is None
-    assert time.monotonic() - t0 < 0.3
-    assert ov.proc is None
+    monkeypatch.setenv("MIRX_OVERLAY", "0")    # never spawn a real tkinter window, on any platform
+    ov = Overlay(enabled=True)
+    try:
+        t0 = time.monotonic()
+        assert ov.where(timeout=1.5) is None
+        assert time.monotonic() - t0 < 0.3
+        assert ov.proc is None
+    finally:
+        ov.close()
 
 
 @pytest.mark.parametrize("value", ["0", "off", "false", "no", "OFF"])
@@ -116,14 +119,14 @@ def test_stamp_window_refuses_bad_arguments_with_usage(capsys):
 
 # ---------- story stamp spawn ----------
 
-def test_spawn_stamp_sets_pythonpath_like_overlay(tmp_path, monkeypatch):
+def test_spawn_stamp_sets_pythonpath_like_overlay(tmp_path, monkeypatch, capsys):
     import subprocess as sp
     from mirx import story
     seen = {}
 
     def fake_popen(argv, **kw):
         seen["argv"], seen["env"] = argv, kw.get("env") or {}
-        return SimpleNamespace(pid=4242)
+        return SimpleNamespace(pid=4242, poll=lambda: None)       # still running: no warning
 
     monkeypatch.setattr(sp, "Popen", fake_popen)
     deck = story.CardDeck(tmp_path)
@@ -131,6 +134,130 @@ def test_spawn_stamp_sets_pythonpath_like_overlay(tmp_path, monkeypatch):
     assert seen["argv"][1:3] == ["-m", "mirx.stamp_window"]
     assert str(ROOT / "src") in seen["env"].get("PYTHONPATH", "").split(os.pathsep)
     assert deck.stamp_proc.pid == 4242
+    assert capsys.readouterr().err == ""
+
+
+def test_spawn_stamp_warns_when_the_child_dies_at_once(tmp_path, monkeypatch, capsys):
+    import subprocess as sp
+    from mirx import story
+    monkeypatch.setattr(sp, "Popen", lambda argv, **kw: SimpleNamespace(pid=4243, poll=lambda: 1))
+    story.CardDeck(tmp_path)._spawn_stamp("live, 3 strokes", 10, 20, 200)
+    err = capsys.readouterr().err
+    assert "stamp window exited at once" in err and "code 1" in err
+
+
+def test_policy_from_text_agrees_with_policy_from_text_class():
+    from mirx import agent_runner
+    from mirx.policy import Policy
+    good = '[policy]\nforbidden_apps = ["Bank"]\nconfirm_verbs = ["send", "pay"]\n'
+    assert agent_runner.policy_from_text(good) == Policy.from_text(good)
+    for bad in ("[policy]\nunknown_key = 1\n", "not toml at all = =", "forbidden_apps = ['x']\n",
+                '[policy]\nforbidden_text = ["("]\n'):
+        with pytest.raises(ValueError):
+            Policy.from_text(bad)
+        with pytest.raises(ValueError):
+            agent_runner.policy_from_text(bad)
+
+
+def test_mac_agent_capture_never_falls_back_to_the_whole_display(monkeypatch):
+    import mirx.live_screen as ls
+    monkeypatch.setattr(ls, "screen_png", lambda: (_ for _ in ()).throw(AssertionError("whole display captured")))
+
+    class MacAgent:
+        def screen_capture_png(self):
+            return None
+
+    class BrokenMacAgent:
+        def screen_capture_png(self):
+            raise RuntimeError("capture failed")
+
+    class NoCaptureMacAgent:
+        pass
+
+    for a in (MacAgent(), BrokenMacAgent(), NoCaptureMacAgent()):
+        cap = ls.capture_for_agent(a)
+        if cap is None:
+            continue
+        assert cap() is None
+
+
+def test_blackbox_finish_snapshots_under_the_lock_while_writers_run(tmp_path):
+    from mirx import blackbox as B
+    bb = B.Blackbox("race", root=tmp_path)
+    errors = []
+
+    def writer():
+        try:
+            for _ in range(2000):                           # bounded, so the queue drains after finish()
+                bb.write("act", what="tap", sent=1)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    t = threading.Thread(target=writer)
+    t.start()
+    time.sleep(0.005)
+    summary = bb.finish(True, "done")
+    t.join()
+    assert not errors
+    assert summary["acts"] >= 1
+    assert bb.finish(True, "again") == {}                  # second finish is a no-op
+    ok, msg = B.verify(bb.dir)
+    assert ok, msg
+    lines = [json.loads(l) for l in (bb.dir / "trace.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    result = [l for l in lines if l["kind"] == "result"]
+    assert len(result) == 1 and result[0]["ok"] is True
+    assert summary["acts"] == result[0]["acts"]            # the summary and the result line agree
+    assert [l["seq"] for l in lines] == list(range(1, len(lines) + 1))
+
+
+def test_fixed_grammar_entries_per_system_are_pinned(monkeypatch):
+    from mirx import grammar
+    monkeypatch.setenv("MIRX_INSTANT_PLUS", "1")
+    scroll = {"windows": True, "mac": True, "linux": True, "iphone": True}
+    page = {"windows": True, "mac": True, "linux": True, "iphone": False}
+    in_app = {"windows": True, "mac": True, "linux": True, "iphone": False}
+    # new tab / tab switching / back-forward: not in the mac or linux in-app chord lists
+    app_open = {"windows": True, "mac": False, "linux": False, "iphone": False}
+    expected = {
+        "scroll down": scroll, "scroll up": scroll, "page down": page, "page up": page,
+        "new tab": app_open, "next tab": app_open, "previous tab": app_open,
+        "close tab": in_app, "go back": app_open, "go forward": app_open,
+        "copy": in_app, "paste": in_app, "undo": in_app, "save": in_app, "select all": in_app,
+    }
+    assert set(expected) == set(grammar._FIXED)
+    for text, per in expected.items():
+        for system, instant in per.items():
+            got = grammar.instant(text, system=system)
+            assert (got is not None) == instant, (text, system, got)
+            if instant:
+                assert got == grammar._FIXED[text]
+
+
+def test_executor_again_repeats_the_last_commands_through_the_gate(tmp_path):
+    from mirx.agents.mock import MockDesktop
+    from mirx.executor import run_task
+    from mirx.ledger import Ledger
+    from mirx.policy import Policy
+
+    class NoPlanner:
+        stepwise = True
+
+        def __call__(self, intent, obs):
+            raise AssertionError("planner must not be called for 'again' with a last command list")
+
+    class DonePlanner:
+        stepwise = True
+
+        def __call__(self, intent, obs):
+            yield 'done "nothing to repeat"'
+
+    agent = MockDesktop()
+    led = Ledger(tmp_path / "l.jsonl")
+    out = run_task("again", agent, NoPlanner(), Policy.load(), led, dry_run=False,
+                   last=["scroll down"], max_rounds=1)
+    assert out["source"] == "instant" and out["success"] is True and out["executed"] == ["scroll down"]
+    out2 = run_task("again", agent, DonePlanner(), Policy.load(), led, dry_run=True, last=None, max_rounds=1)
+    assert out2["source"] == "planner"
 
 
 # ---------- decide ----------
@@ -196,18 +323,36 @@ def test_runner_main_without_fleet_token_says_what_to_do(monkeypatch, capsys):
 
 # ---------- prompts / docstrings that changed with the code ----------
 
+def _sketch_ok(kind, n, width=None, colour="Black"):
+    from mirx import sketch
+    pts = " ".join(f"{10 + (i % 30) * 2},{(10 + i // 30) * 2}" for i in range(n))
+    if kind in ("curve", "line"):
+        line = f"{kind} {pts}"                             # thin lines take no colour
+    elif width is not None:
+        line = f"{kind} {pts} w={width} {colour}"
+    else:
+        line = f"{kind} {pts} {colour}"
+    return sketch.SketchParser({"Black": (0, 0, 0)}, (1000, 600)).parse_line(line) is not None
+
+
 def test_sketch_prompt_point_limits_match_the_parser():
     from mirx import sketch
     prompt = sketch.system_prompt((1000, 600), ["Black"])
-    assert "4 to 40 points" in prompt and "3 to 40 points" in prompt
-    assert "2 to 24 points" in prompt and "3 to 24 points" in prompt and "2 to 24 points" in prompt
-    assert "12 points" not in prompt
-    colours = {"Black": (0, 0, 0)}
-    p = sketch.SketchParser(colours, (1000, 600))
-    pts = " ".join(f"{10 + i},10" for i in range(30))
-    assert p.parse_line(f"poly {pts} Black") is not None          # 30 points: inside the prompt's limit
-    p2 = sketch.SketchParser(colours, (1000, 600))
-    assert p2.parse_line("poly " + " ".join(f"{10 + i},10" for i in range(41)) + " Black") is None
+    assert "4 to 40 points" in prompt and "3 to 40 points" in prompt      # blob / poly
+    assert "2 to 24 points" in prompt and "3 to 24 points" in prompt      # tube; curve; line
+    assert prompt.count("2 to 24 points") == 2                            # tube and line
+    assert "width 3 to 400" in prompt and "12 points" not in prompt
+    # each boundary against the real parser, matching the numbers the prompt states
+    assert _sketch_ok("blob", 4) and _sketch_ok("blob", 40) and not _sketch_ok("blob", 3) and not _sketch_ok("blob", 41)
+    assert _sketch_ok("poly", 3) and _sketch_ok("poly", 40) and not _sketch_ok("poly", 2) and not _sketch_ok("poly", 41)
+    assert _sketch_ok("tube", 2, 50) and _sketch_ok("tube", 24, 50) and not _sketch_ok("tube", 1, 50) \
+        and not _sketch_ok("tube", 25, 50)
+    assert _sketch_ok("tube", 4, 3) and _sketch_ok("tube", 4, 400) and not _sketch_ok("tube", 4, 2) \
+        and not _sketch_ok("tube", 4, 401)
+    assert _sketch_ok("curve", 3) and _sketch_ok("curve", 24) and not _sketch_ok("curve", 2) \
+        and not _sketch_ok("curve", 25)
+    assert _sketch_ok("line", 2) and _sketch_ok("line", 24) and not _sketch_ok("line", 1) \
+        and not _sketch_ok("line", 25)
 
 
 def test_voice_pick_device_warns_on_unknown_name(monkeypatch, capsys):

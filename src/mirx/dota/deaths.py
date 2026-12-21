@@ -79,13 +79,31 @@ def _own_row(sample: dict, hero: str = HERO, side: str = "radiant") -> dict:
 _franco = _own_row          # backward-compatible alias for older callers
 
 
+def player_id_from_slot(slot) -> int:
+    """Bot/team-table player_id (0-9) from the GSI player_slot (0-4 radiant, 128-132 dire).
+
+    The game's GSI posts use player_slot 128..132 for Dire, while the bot script's team table uses
+    player_id 0..9 (Dire 5..9). Values already in 0..9 (tests, some feeds) pass through."""
+    try:
+        s = int(slot)
+    except (TypeError, ValueError):
+        return 0
+    if 0 <= s <= 9:
+        return s
+    if 128 <= s <= 132:
+        return s - 128 + 5
+    return s % 128 if s >= 128 else 0
+
+
 def _own_player_id(sample: dict, hero: str = HERO, side: str = "radiant"):
-    """His player slot as the game reports it: his row's player_id, else the post's player_slot."""
+    """His player_id as the game reports it: his row's player_id, else the post's player_slot
+    mapped from the GSI slot space (128-132 for Dire) to the team-table id space (0-9)."""
     row = _own_row(sample, hero, side)
     if row.get("player_id") is not None:
         return row.get("player_id")
     post = sample.get("player") or {}
-    return ((post.get("player") or {}).get("player_slot") if isinstance(post.get("player"), dict) else 0)
+    raw = (post.get("player") or {}).get("player_slot") if isinstance(post.get("player"), dict) else 0
+    return player_id_from_slot(raw)
 
 
 def _hero_short(hero: str) -> str:

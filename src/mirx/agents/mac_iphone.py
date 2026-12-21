@@ -172,7 +172,7 @@ MIN_PHONE_ASPECT = 1.5
 
 def phone_window_candidates(wins: list[dict]) -> list[dict]:
     """The iPhone Mirroring windows ordered so the mirrored phone comes first. The phone is a
-    tall portrait window (measured 425x936 on the reference Mac; docs/fleet/status/mac/REQUESTS.md);
+    tall portrait window (measured 425x936 on the reference Mac; docs/fleet/status/mac/PHONE_WATCH.md);
     helper panels are wide or squat (measured 640x662, 1920x30 and 64x64 during development; not
     recorded in docs/RESULTS.md), so phone-shaped windows (height/width >= 1.5) come first, largest
     area first, then the rest by height/width."""

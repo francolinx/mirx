@@ -1,5 +1,7 @@
 """WP03: dispatcher in-process tests (no network, no real server)."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -76,6 +78,38 @@ def test_policy_distribution_and_validation(client):
     assert reg["policy"] == new
 
 
+@pytest.mark.parametrize("bad, needle", [
+    ("[policy]\nforbidden_verbs = 5\n", "list of strings"),
+    ("[policy]\nconfirm_verbs = 1\n", "list of strings"),
+    ('[policy]\nforbidden_verbs = "pay"\n', "list of strings"),
+    ('[policy]\nforbidden_text = ["("]\n', "not a valid regex"),
+    ('[policy]\nforbidden_apps = ["ok", 3]\n', "list of strings"),
+    ("# [policy]\nallow_everything = true\n", "must contain a [policy] table"),
+    ("[other]\nx = 1\n", "must contain a [policy] table"),
+    ("[policy]\nforbidden_verbs = [\n", "not valid TOML"),
+    ("[policy]\nallow_everything = true\n", "unknown policy keys"),
+])
+def test_bad_policy_is_refused_and_never_stored(client, bad, needle):
+    r = client.post("/api/policy", headers=H, json={"policy": bad})
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"].startswith("policy was not saved:") and needle in r.json()["detail"]
+    stored = client.get("/api/policy", headers=H).json()["policy"]
+    assert stored != bad and "allow_everything" not in stored and "forbidden_verbs = 5" not in stored
+
+
+def test_a_full_valid_policy_is_still_accepted(client):
+    good = ("[policy]\n"
+            'forbidden_apps = ["Terminal"]\n'
+            'forbidden_domains = ["paypal.com"]\n'
+            'forbidden_verbs = ["pay"]\n'
+            "forbidden_text = ['(?i)\\bwire transfer\\b']\n"
+            'confirm_verbs = ["send", "delete"]\n')
+    assert client.post("/api/policy", headers=H, json={"policy": good}).status_code == 200
+    assert client.get("/api/policy", headers=H).json()["policy"] == good
+    reg = client.post("/api/register", headers=H, json={"name": "x", "kind": "mock"}).json()
+    assert reg["policy"] == good
+
+
 def test_unknown_machine_and_empty_intent_are_refused(client):
     assert client.post("/api/tasks", headers=H, json={"machine": "nope", "intent": "x"}).status_code == 404
     reg = client.post("/api/register", headers=H, json={"name": "x", "kind": "mock"}).json()
@@ -132,19 +166,37 @@ def test_create_app_needs_fleet_token(tmp_path, monkeypatch):
         create_app(db_path=tmp_path / "x.sqlite3", token="")
 
 
-def test_tip_cost_must_be_a_number(client):
-    r = client.post("/api/tips", headers=H, json={"text": "x", "cost_usd": "free"})
-    assert r.status_code == 400 and "cost_usd" in r.json()["detail"]
-    assert client.post("/api/tips", headers=H, json={"text": "x", "cost_usd": 0.002}).status_code == 200
+def test_tip_cost_must_be_a_finite_number(client):
+    for bad in ("free", "inf", "nan", "-inf", True, False):
+        r = client.post("/api/tips", headers=H, json={"text": "x", "cost_usd": bad})
+        assert r.status_code == 400 and r.json()["detail"] == "cost_usd must be a finite number", bad
+    for good in (0.002, 1, "0.5"):
+        assert client.post("/api/tips", headers=H, json={"text": "x", "cost_usd": good}).status_code == 200, good
+    assert client.post("/api/tips", headers=H, json={"text": "x", "cost_usd": None}).status_code == 200
 
 
-def test_mic_clock_rows_must_be_objects_and_path_is_relative(tmp_path):
+def test_mic_clock_rows_are_validated_and_path_is_relative(tmp_path, monkeypatch):
     app = create_app(db_path=tmp_path / "m.sqlite3", token=TOKEN, runs_dir=tmp_path / "runs")
     c = TestClient(app)
-    rows = [{"command": "copy", "said": "copy", "ms_to_first_action": 200.0, "ok": True}]
+    good = {"command": "copy", "said": "copy", "ms_to_first_action": 200.0, "ok": True}
     assert c.post("/api/mic_clock", headers=H, json={"rows": ["copy"]}).status_code == 400
-    r = c.post("/api/mic_clock", headers=H, json={"rows": rows})
+    for bad in ({**good, "ms_to_first_action": "200"},
+                {**good, "ms_to_first_action": True},
+                {**good, "ok": "yes"},
+                {**good, "command": 7},
+                {**good, "said": None}):
+        r = c.post("/api/mic_clock", headers=H, json={"rows": [good, bad]})
+        assert r.status_code == 400, bad
+    raw = json.dumps({"rows": [good]}).replace("200.0", "Infinity")   # httpx refuses inf; raw JSON carries it
+    assert c.post("/api/mic_clock", headers={**H, "Content-Type": "application/json"}, content=raw).status_code == 400
+    r = c.post("/api/mic_clock", headers=H, json={"rows": [good, {**good, "ms_to_first_action": None, "ok": False}]})
     assert r.status_code == 200 and r.json()["path"] == "runs/mic_clock.json"
+    # runs_dir "." must not produce an absolute path like /mic_clock.json
+    monkeypatch.chdir(tmp_path)
+    app2 = create_app(db_path=tmp_path / "m2.sqlite3", token=TOKEN, runs_dir=".")
+    c2 = TestClient(app2)
+    r2 = c2.post("/api/mic_clock", headers=H, json={"rows": [good]})
+    assert r2.status_code == 200 and r2.json()["path"] == "mic_clock.json"
 
 
 def test_dispatcher_main_refuses_non_loopback_and_passes_flags(tmp_path, monkeypatch):

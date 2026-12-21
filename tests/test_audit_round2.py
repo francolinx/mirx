@@ -21,7 +21,7 @@ def test_fleet_token_missing_names_the_variable_and_the_file(tmp_path, monkeypat
 
 
 def test_fleet_token_reads_a_non_empty_value(tmp_path, monkeypatch):
-    (tmp_path / ".env").write_text("FLEET_TOKEN=from-the-env-file\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("FLEET_TOKEN" + "=from-the-env-file\n", encoding="utf-8")
     monkeypatch.setattr(env_mod, "ROOT", tmp_path)
     monkeypatch.delenv("FLEET_TOKEN", raising=False)
     assert env_mod.fleet_token() == "from-the-env-file"

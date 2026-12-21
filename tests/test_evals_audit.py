@@ -162,9 +162,46 @@ def test_cli_list_prints_tasks_without_running(monkeypatch, tmp_path, capsys):
     assert "t01\tbrowser\tapproval\t" in out
 
 
+@pytest.mark.parametrize("raw", [",", " ", " , ", " , , "])
+def test_cli_only_with_no_ids_is_an_error_not_the_whole_suite(monkeypatch, tmp_path, raw):
+    called = []
+
+    def stub(*a, **k):
+        called.append("run")
+        return _summary()
+
+    _run_main(monkeypatch, tmp_path, ["--set", "tuning", "--only", raw], stub)
+    monkeypatch.setattr(suite, "write_results", lambda *a, **k: called.append("write"))
+    with pytest.raises(SystemExit) as exc:
+        suite.main()
+    assert exc.value.code != 0
+    assert called == []
+    assert not (tmp_path / "summary_tuning.json").exists()
+
+
 def test_run_suite_rejects_only_with_no_matching_tasks():
     with pytest.raises(ValueError, match="no tasks match --only zzz"):
         suite.run_suite("tuning", only=["zzz"])
+    with pytest.raises(ValueError, match="no tasks match --only"):
+        suite.run_suite("tuning", only=[])
+
+
+def test_task_counts_match_the_docstring():
+    tuning = suite.tasks_for("tuning")
+    held = suite.tasks_for("heldout")
+    browser_tuning = {t.id for t in tuning if t.agent == "browser" and not t.id.startswith(("p", "c"))}
+    assert browser_tuning == {f"t{i:02d}" for i in range(1, 32)} | {f"t{i}" for i in range(36, 52)}
+    assert len(browser_tuning) == 47
+    assert {t.id for t in tuning if t.agent == "windows"} == {"t32", "t33", "t34", "t35", "t52", "t53"}
+    assert {t.id for t in tuning if t.id.startswith("p")} == {f"p{i}" for i in range(1, 7)}
+    assert {t.id for t in tuning if t.id.startswith("c")} == {f"c{i}" for i in range(1, 11)}
+    assert {t.id for t in held if t.agent == "browser"} == {f"h{i:02d}" for i in range(1, 11)} | {"p7", "p8"}
+    if sys.platform == "darwin":
+        assert {t.id for t in tuning if t.agent == "mac"} == {"t54", "t55", "t56", "t57"}
+        assert {t.id for t in held if t.agent == "mac"} == {"h11", "h12"}
+    elif sys.platform.startswith("linux"):
+        assert {t.id for t in tuning if t.agent == "linux"} == {"l01", "l02", "l03"}
+        assert {t.id for t in held if t.agent == "linux"} == {"l04", "l05"}
 
 
 # ---------- suite.py: OfficeServer ----------
@@ -213,6 +250,7 @@ def test_write_results_command_and_not_measured_reasons(monkeypatch, tmp_path):
     assert "Command: `python -m mirx.evals.suite --set tuning`" in text
     assert "Scripts\\python" not in text
     assert "0 tasks passed" in text and "missing from config/prices.toml" not in text
+    assert "divided by 0 successes" not in text and "no task passed" in text
 
     suite.write_results(_summary(n=0, passed=0, success_rate=0.0, cost_per_successful_task_usd=None))
     assert "no tasks ran" in doc.read_text(encoding="utf-8")
