@@ -4,14 +4,17 @@
 #   bash scripts/mac/make_app.sh            (into ~/Applications)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-py="$root/.venv/bin/python"
-[ -x "$py" ] || { echo "There is no .venv in $root yet. Make it first (docs/SETUP_MAC.md)."; exit 1; }
+venv="$root/.venv/bin/python"
+[ -x "$venv" ] || { echo "There is no .venv in $root yet. Make it first (docs/SETUP_MAC.md)."; exit 1; }
+py="${MIRX_APP_PYTHON:-$venv}"      # the pill needs Tk: another Python that has it can be given here
+"$py" -c "import tkinter" 2>/dev/null || { echo "$py has no Tk. Set MIRX_APP_PYTHON to a Python that has it."; exit 1; }
 dest="${1:-$HOME/Applications}"
 app="$dest/Mirx.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cat > "$app/Contents/MacOS/Mirx" <<SH
 #!/bin/bash
 cd "$root"
+export MIRX_PYTHON="$venv"
 exec "$py" "$root/scripts/mirx_app.py" >> "$root/runs/app_launch.log" 2>&1
 SH
 chmod +x "$app/Contents/MacOS/Mirx"

@@ -86,10 +86,11 @@ def child_env(env_file: str) -> dict:
 
 
 def command(run: list) -> list[str]:
-    """The button's command with "python" replaced by this interpreter (python.exe, not pythonw.exe)."""
+    """The button's command with "python" replaced by the project's interpreter: MIRX_PYTHON when the pill
+    itself runs on another Python (one that has Tk), otherwise this one (python.exe, not pythonw.exe)."""
     cmd = [str(c) for c in run]
     if cmd[0] == "python":
-        exe = Path(sys.executable)
+        exe = Path(os.environ.get("MIRX_PYTHON") or sys.executable)
         if exe.name.lower() == "pythonw.exe" and exe.with_name("python.exe").exists():
             exe = exe.with_name("python.exe")
         cmd[0] = str(exe)

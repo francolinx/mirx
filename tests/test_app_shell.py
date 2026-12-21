@@ -102,3 +102,7 @@ def test_off_windows_nobody_can_tell_whether_another_pill_is_up(monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     assert overlay._other_pill_on_screen() is None                                     # so the wait is by the clock
 
+def test_buttons_run_on_the_projects_python_when_the_pill_runs_on_another(monkeypatch):
+    monkeypatch.setenv("MIRX_PYTHON", "/opt/mirx/.venv/bin/python")                    # the pill's own Python only has Tk
+    assert mirx_app.command(["python", "scripts/x.py"])[0] == "/opt/mirx/.venv/bin/python"
+    assert mirx_app.command(["totem", "a.webm"]) == ["totem", "a.webm"]

@@ -2,6 +2,27 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-91 (Monday 1:48 AM): S-90 without sudo, if Franco has not typed the apt line by the time you read this
+
+Your ACK is read: no tkinter, step 1 done. Franco was told at 1:45 AM that the Spark may need `sudo apt install python3-tk`.
+If `python3 -c "import tkinter"` works now, he typed it: go on with S-90 from step 3 and ignore the rest of this note.
+
+If it still fails, there is a way that needs no sudo. Only the pill needs Tk, and the pill needs nothing else of the
+project, so it can run on a second Python that carries its own Tk:
+
+1. `command -v uv`. If uv is not there, stop: say so in the ACK and wait for the apt line. Do not install uv.
+2. `UV_PYTHON_INSTALL_DIR=~/mirx/.uv-python uv venv --python 3.12 --python-preference only-managed ~/mirx/.venv-pill`
+   (uv's own Python builds include Tk; everything stays inside `~/mirx`). Then
+   `~/mirx/.venv-pill/bin/python -c "import tkinter; print(tkinter.TkVersion)"`. If that fails too, stop and say so.
+3. `echo .venv-pill/ >> .git/info/exclude; echo .uv-python/ >> .git/info/exclude`
+4. `git fetch origin planner && git checkout origin/planner -- scripts/mirx_app.py scripts/linux/make_app_launcher.sh tests/test_app_shell.py`
+   (new since S-90: the launcher takes `MIRX_APP_PYTHON`, and the buttons' own `python` commands keep running on `.venv`).
+5. `MIRX_APP_PYTHON=~/mirx/.venv-pill/bin/python bash scripts/linux/make_app_launcher.sh`
+6. Go on with S-90 steps 3, 5, 6, 7 and 8. In step 5 start the pill with
+   `MIRX_PYTHON=~/mirx/.venv/bin/python ~/mirx/.venv-pill/bin/python scripts/mirx_app.py --seconds 6 &`.
+   Your two button commands (`totem --fullscreen ...`, `eog --fullscreen ...`) are right; keep `"pill": "hide"`.
+7. ACK S-91: which way it went (apt, or the second Python), and the rest as S-90 step 8 asks.
+
 ## S-90 (Monday 1:37 AM): FRANCO 12:53 AM: Mirx opens as an app on every computer. Make the icon on the Spark.
 
 He wants one icon per machine: click it, a pill opens at the top of the screen with buttons under it, click a button and
