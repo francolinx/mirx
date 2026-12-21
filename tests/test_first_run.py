@@ -88,7 +88,7 @@ def test_check_loads_the_given_root_env_not_the_repo_env(tmp_path, monkeypatch, 
 
 def test_pyproject_metadata_and_extras_cover_their_imports():
     text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'readme = "README.md"' in text and 'license = {file = "LICENSE"}' in text
+    assert 'readme = "README.md"' in text and 'license = "MIT"' in text and 'license-files = ["LICENSE"]' in text
     for line in ("browser = [", "mac = [", "voice = ["):
         assert line in text
     import tomllib

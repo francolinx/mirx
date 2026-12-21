@@ -7,7 +7,8 @@ name = "mirx"
 version = "0.1.0"
 description = "A phone-orchestrated fleet of computer-use agents, routed through Fireworks Nexus Auto."
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = []
 

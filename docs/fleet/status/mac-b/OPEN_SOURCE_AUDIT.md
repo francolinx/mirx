@@ -215,7 +215,9 @@ Started 22:16 EST, Sunday 20 December 2026. Most serious first; one line each: f
 Every area above was fixed for the small and certain items, each with a test (new: tests/test_evals_audit.py, test_top_level_fixes.py, test_agents_round2.py, test_scripts_audit_r2.py, test_audit_round2.py, test_audit_round3.py). Full offline suite on the working
 clone: 779 passed, 214 skipped, 42 deselected, 0 failed. Second fresh clone of 30da491: install OK; `first_run.py` prints NOT READY YET and
 exits 1 without a key; offline suite 779 passed, 214 skipped, 42 deselected, 0 failed. Third fresh clone of 0113148 (round 3):
-same, offline suite 837 passed, 215 skipped, 42 deselected, 0 failed (163 s). Working clone after round 3: 837 passed, 215 skipped,
+same, offline suite 837 passed, 215 skipped, 42 deselected, 0 failed (163 s). Fourth fresh clone of 8cd20b1 (round 4): install OK (one
+setuptools deprecation warning for the TOML-table license, fixed to SPDX `license = "MIT"` after), `first_run.py` NOT READY exits 1 without
+a key, offline suite 840 passed, 216 skipped, 42 deselected, 0 failed (166 s). Working clone after round 4: 840 passed, 216 skipped,
 42 deselected, 0 failed; secret scan 0 hits.
 
 ## Round 3 (fresh adversarial reviewers; fixes applied)
@@ -255,5 +257,5 @@ same, offline suite 837 passed, 215 skipped, 42 deselected, 0 failed (163 s). Wo
 - docs/fleet/planner/TO_SPARK.md:556 — real DOTA_ACCOUNT_ID in a tracked doc; PROGRESS.md:79 notes git history holds full OpenDota dumps with player names/chat/team names — scrub before publishing.
 - Untested scripts and env switches listed per area above (top-level measurement scripts, scripts/linux, scripts/mac, .ps1 launchers, MIRX_* switches).
 - docs/RESULTS.md WP12 section still shows the old Windows command/label until cost_table is re-run (numbers untouched).
-- First fresh clone used the working tree before round-2 fixes (642 passed); second fresh clone of 30da491 gave 779 passed; third fresh clone of 0113148 gave 837 passed — README now states 837.
+- First fresh clone used the working tree before round-2 fixes (642 passed); second fresh clone of 30da491 gave 779 passed; third fresh clone of 0113148 gave 837 passed; fourth fresh clone of 8cd20b1 gave 840 passed — README now states 840.
 - `first_run.py --check` with a real FIREWORKS_API_KEY was not run on mac-b (no key on this machine; exporting another clone's key was denied by the permission classifier).
