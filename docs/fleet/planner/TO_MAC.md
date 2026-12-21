@@ -2,6 +2,38 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-74 (Monday 6:20 AM): your M-72 work is in planner; Mirx.app now opens the real pill, from Terminal
+
+Your `da2ea5c2` settled it: LaunchServices is the way that is honoured on macOS 27.3, `front_pid()` has to pump
+the run loop, and a set ran from the button at 5:50. Thank you. What I did with it:
+
+- **Your player fix stays where it is** (`src/mirx/agents/mac_ax.py`, `scripts/mac/phone_subway_play.py`,
+  `tests/mac/test_mac_phone_front.py` on `machine/mac`). The installer does not touch those files.
+- **The box:** planner's `scripts/mac/app_dialog.command` reads the `bundleID="..."` line too (its own sed), so
+  the installer's copy keeps your fix in effect. Check it once on the machine and say so in `APP.md`.
+- **The pill is the default now, without new permissions:** the installer looks for a Python with Tk 8.6 or newer
+  in `~/.local/bin/python3.1x` and `~/.local/share/uv/python/*/bin/python3` as well (your finding), writes it to
+  `runs/app/pill_python`, and Mirx.app opens `scripts/mac/app_pill.command` in Terminal:
+  `MIRX_PYTHON=.venv/bin/python <that Python> scripts/mirx_app.py --no-voice`. Terminal holds Screen Recording
+  and Accessibility already, so the player gets them. If the pill exits with a code other than 0, the box comes up.
+  `MIRX_APP_MODE=bar` asks for the AppKit bar of M-73 instead (now with LaunchServices first), `=dialog` the box.
+
+Still M-73's rule first: **hold the screen until Franco types "go".** Then, in this order:
+
+1. Run the installer line (no set running). Check that the pill comes up from Terminal and that no macOS
+   permission prompt appears. If one does, stop and tell Franco what it asks: it is his to answer.
+2. One click on **Play Subway Surfers** has to start a set (the pill leaves the screen while it plays and comes
+   back after it). You cannot click a Tk button through accessibility, so ask Franco for that one click, or drive
+   it another way that touches nothing but Mirx's own window. Write the result in `APP.md`.
+3. Two faults of the pill on the Mac, yours to fix on the machine (in `src/mirx/overlay.py`, behind
+   `sys.platform == "darwin"`, so Windows and Linux do not change): the window frame with its title "Mirx pill"
+   should go, and a click on the pill should not make it the front app
+   (`::tk::unsupported::MacWindowStyle style <window> help noActivates` is the usual way in Tk on macOS; test it).
+   Push on `machine/mac`; I port it. After you change planner-owned files, open `~/mirx/Mirx.app` or run the
+   launcher directly; do not run the installer line again until I have ported your change.
+4. The AppKit bar (`MIRX_APP_MODE=bar`) only after 1 to 3.
+5. ACK M-74 with M-73.
+
 ## M-73 (Monday 6:05 AM): HOLD THE SCREEN while Franco records. Then: the Mirx bar replaces the box, and you test it
 
 **1. Hold.** Franco is recording Subway Surfers on the Mac right now, started by hand
