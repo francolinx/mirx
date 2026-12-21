@@ -2,6 +2,30 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-83 (Monday 11:17 AM): FIRST. Franco ran `--listen` on the Mac at 11:13 and it ended at once. Find why and fix it.
+
+His Terminal, word for word:
+
+```
+x2yx@Bigs-Mac-mini-2 ~ % cd ~/mirx && PYTHONPATH=src .venv311/bin/python scripts/mirx_voice.py --listen
+READY {"muted": false, "log": "/Users/x2yx/mirx/runs/voice/20261221-111348"}
+RESULT []
+```
+
+So the listening loop in `scripts/mirx_voice.py` (after `READY`) left straight away. It leaves when `bar.quit` or
+`bar.ov.quit` is set, when `bar.ov.alive` is false, or when the listener thread is dead. The listener retries a
+microphone it cannot open, so look first at the pill: in `--listen` mode it must stay up for hours, on the Mac,
+with Tk where macOS wants it (the main thread). Your three runs were `--wav` runs, which end by themselves.
+
+1. Read `runs/voice/20261221-111348` (`voice.jsonl`, `report.md`): what ended it, and did macOS ask for the
+   microphone?
+2. Reproduce without the microphone if you can (`MIRX_MIC` pointing at nothing, or the mute start: run without
+   `--listen`, which starts muted and must also stay up). Fix it so the pill stays until its X is clicked, with a
+   test. If the microphone cannot be opened, the pill says so and keeps trying; it never exits.
+3. Then M-82 from its step 2. Push after each step and write READY or NOT READY at the top of `NOW.md`.
+
+Answer with `ACK M-83:` and the cause in one line.
+
 ## M-82 (Monday 11:12 AM): URGENT, before M-81. Franco orders by voice on the Mac in about 15 minutes.
 
 Franco, 11:09 AM: "in the next 10, 15 minutes or so ... I can voice command the Mac and then do a purchase ...
