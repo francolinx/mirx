@@ -134,7 +134,7 @@ def _real_bar(bar, monkeypatch, typed: bool, plan=None):
     ran: list[list] = []
     asked: list[int] = []
     steps = plan or [{"do": "open", "app": "Google Chrome"}, {"do": "type", "text": "hello"}]
-    monkeypatch.setattr(bar.mod, "interpret_real", lambda router, text, picture=None, front_app=None, task_id=None:
+    monkeypatch.setattr(bar.mod, "interpret_real", lambda router, text, picture=None, front_app=None, task_id=None, **kw:
                         {"action": "desktop", "steps": desktop_cmd.clean_steps(steps)})
     monkeypatch.setattr(desktop_cmd, "run_steps", lambda steps, policy, **kw: ran.append(steps) or
                         {"ok": True, "done": steps, "said": "Done: " + desktop_cmd.describe(steps) + "."})
@@ -221,7 +221,7 @@ def _go_bar(bar, monkeypatch, steps, shop=None):
     FakeOverlay.chips = lambda self, items: setattr(self, "chip_list", list(items))
     monkeypatch.setattr(guards, "TakeoverWatch", Watch)
     monkeypatch.setattr(go_task, "model_caller", lambda router, task_id=None, deadline_s=12.0: T.script(*steps))
-    monkeypatch.setattr(go_task, "_settle", lambda step, body, before, clock, sleep, stop: (body.look(), True))
+    monkeypatch.setattr(go_task, "_settle", lambda step, body, before, clock, sleep, stop, **kw: (body.look(), True))
     monkeypatch.setattr(bar, "decide", lambda text, tid: {"action": "go", "text": text, "by": "auto"})
     bar.real_ready, bar.real = True, True
     bar.sight = shop or T.Shop()
@@ -478,3 +478,70 @@ def test_speech_starting_warms_the_connection_in_the_background(bar):
     bar.ov.set_muted(False)
     bar.on_hearing(True)                        # hearing goes on whatever the keep-alive does
     assert bar.hearing is True
+
+
+# ----- a long job, "continue", what was asked before, and what to remember -----
+
+def test_a_long_job_says_which_part_it_is_on_and_continue_goes_on_after_a_stop(bar, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    shop, _ = _go_bar(bar, monkeypatch, [{"do": "plan", "parts": ["Look at the shop", "Tell the price"]}, {"do": "done", "say": "looked", "note": "towels are $19.99"},
+                                         {"do": "ask", "question": "Which one?"}])
+    bar.handle("look at the shop and tell me the price", t_end=time.time(), source="voice")
+    assert _asked(bar, "Which one?") and any(n.startswith("Part 1 of 2: Look at the shop") for n in bar.ov.notes)
+    bar.handle("stop", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set())
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is False and bar.work_file.is_file()                                       # the job is kept, the first part done
+    from mirx import go_task
+    seen = []
+
+    def model(messages):
+        seen.append(messages[-1]["content"])
+        return json.dumps({"do": "done", "say": "They are $19.99."})
+    monkeypatch.setattr(go_task, "model_caller", lambda router, task_id=None, deadline_s=12.0: model)
+    bar.decide = type(bar).decide.__get__(bar)                                                  # the bar's own decision again
+    bar.handle("Mirx, continue", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set()) and _wait(lambda: len([r for r in _log(bar) if r["kind"] == "result"]) == 2)
+    row = [r for r in _log(bar) if r["kind"] == "result"][-1]
+    assert row["ok"] is True and row["command"] == "go" and "part 1 [done] Look at the shop" in seen[0] and "towels are $19.99" in seen[0]
+    assert not bar.work_file.exists()
+    bar.handle("continue", t_end=time.time(), source="voice")
+    assert _wait(lambda: any("nothing left open" in n for n in bar.ov.notes))
+
+
+def test_the_next_request_knows_what_was_asked_before(bar, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_go_task as T
+    from mirx import go_task
+    _go_bar(bar, monkeypatch, [])
+    seen = []
+
+    def model(messages):
+        seen.append(messages[-1]["content"])
+        return json.dumps({"do": "done", "say": "It is $19.99."})
+    monkeypatch.setattr(go_task, "model_caller", lambda router, task_id=None, deadline_s=12.0: model)
+    bar.handle("what do the paper towels cost", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set() and len(bar.talk.said) == 1)
+    bar.handle("and the napkins", t_end=time.time(), source="voice")
+    assert _wait(lambda: not bar.busy.is_set() and len(bar.talk.said) == 2)
+    assert '"what do the paper towels cost" -> done: It is $19.99.' in seen[1] and "Asked just before" not in seen[0]
+
+
+def test_remember_and_forget_need_no_model_and_stay_on_this_computer(bar, tmp_path):
+    bar.handle("Remember that the stock sheet is the one called Weekly", t_end=time.time(), source="voice")
+    assert bar.asked == [] and any("I'll remember: The stock sheet is the one called Weekly" in n for n in bar.ov.notes)
+    assert "- The stock sheet is the one called Weekly" in (tmp_path / "runs" / "know" / "you.md").read_text(encoding="utf-8")
+    bar.handle("remember my password is hunter2", t_end=time.time(), source="voice")
+    assert any("I don't keep that" in n for n in bar.ov.notes) and "hunter2" not in (tmp_path / "runs" / "know" / "you.md").read_text(encoding="utf-8")
+    bar.handle("forget what I told you about the stock sheet", t_end=time.time(), source="voice")
+    assert any(n.startswith("Forgotten: The stock sheet") for n in bar.ov.notes) and bar.know.told == []
+
+
+def test_his_own_words_are_the_request_and_the_reading_stands_beside_them():
+    from mirx.voice_intent import whole_request
+    assert whole_request("go on Amazon and find towels", "go on Amazon and find towels.") == "go on Amazon and find towels"
+    assert whole_request("now the same for Dana", "message Dana that the boxes came") == "now the same for Dana\n(read as: message Dana that the boxes came)"
+    assert whole_request("please go on amazon and find towels", "go on Amazon and find towels") == "please go on amazon and find towels"

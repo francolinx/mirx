@@ -71,17 +71,36 @@ def test_a_row_that_only_holds_other_things_becomes_a_heading_and_a_plain_row_st
            it(S.T_LINK, "Holiday deals Up to 45% off", (100, 600, 500, 700)),
            it(S.T_LISTITEM, "Option A", (600, 600, 900, 640)), it(S.T_LISTITEM, "Option B", (600, 640, 900, 680))]
     got = S.arrange(raw, FRAME)
-    assert got["lines"] == [S.ITEM, '1 Link "AA batteries 48 pack"', "  · $15.99", '2 Button "Add to cart"',
-                            S.ITEM, '3 Link "AAA batteries 20 pack"', "  · $9.49", '4 Button "Add to cart"',
-                            S.END, '5 Link "Next page"', '6 ListItem "report.docx"', '7 Textbox "Name" = "report.docx"',
-                            S.ITEM, '8 Link "Holiday deals Up to 45% off"', S.END, '9 ListItem "Option A"', '10 ListItem "Option B"']
+    assert got["lines"] == ['— 1 Link "AA batteries 48 pack" | $15.99 | 2 Button "Add to cart"',
+                            '— 3 Link "AAA batteries 20 pack" | $9.49 | 4 Button "Add to cart"',
+                            '5 Link "Next page"', '6 ListItem "report.docx"', '7 Textbox "Name" = "report.docx"',
+                            '— 8 Link "Holiday deals Up to 45% off"', '9 ListItem "Option A"', '10 ListItem "Option B"']
     text = S.describe({**got, "app": "Chrome", "title": "t", "browser": True, "address": "a"})
-    assert "starts one row of a list" in text and text.count(S.ITEM) == 4
+    assert "is one row of a list or a table" in text and text.count("\n— ") == 3
     assert S.describe({"app": "Chrome", "title": "t", "browser": True, "address": "a", "loading": True, "lines": []}).endswith(
         "The page cannot be read yet: it is still loading.")
     assert not S.readable({"browser": True, "loading": True}) and not S.readable({"browser": True, "lines": [], "address": "https://x.example"})
     assert S.readable({"browser": True, "lines": [], "address": "about:blank"}) and S.readable({"browser": False, "lines": []})
     assert S.readable({"browser": True, "lines": ["1 Link"], "address": "https://x.example"})
+
+
+def test_a_long_row_is_a_block_and_a_short_one_a_line_with_all_its_cells():
+    """21 Dec: a table of orders took one line per cell, and what belonged to which order had to be worked out."""
+    words = [f"{n} " + "word " * 18 for n in range(5)]
+    long = [it(S.T_LISTITEM, "A" * 80 + "".join(words), (0, 0, 900, 200)), it(S.T_LINK, "A" * 80, (10, 10, 800, 30)),
+            *(it(S.T_TEXT, w, (10, 40 + 30 * n, 800, 60 + 30 * n)) for n, w in enumerate(words))]
+    row = [it(S.T_DATAITEM, "#1055 Dana Webb $235.40", (0, 210, 900, 240)), it(S.T_DATAITEM, "#1055", (0, 210, 100, 240)),
+           it(S.T_LINK, "#1055", (5, 215, 60, 235)), it(S.T_DATAITEM, "Dana Webb", (100, 210, 300, 240)), it(S.T_DATAITEM, "$235.40", (300, 210, 400, 240))]
+    lines = S.arrange(long + [it(S.T_BUTTON, "More", (10, 202, 60, 208))] + row, FRAME)["lines"]
+    assert lines[0] == S.ITEM and lines[1].startswith("1 Link") and lines[7] == S.END and lines[8] == '2 Button "More"'
+    assert lines[9] == '— 3 Link "#1055" | 4 "Dana Webb" | 5 "$235.40"'
+    # a table inside a table cell (the layout of an old page) keeps its own rows
+    whole = " ".join(f"{n + 1}. Story {n}" for n in range(3))
+    old = [it(S.T_DATAITEM, whole, (0, 0, 900, 600)), it(S.T_DATAITEM, whole, (0, 0, 900, 600))]
+    for n in range(3):
+        y = 20 + 40 * n
+        old += [it(S.T_DATAITEM, f"{n + 1}. Story {n}", (10, y, 800, y + 20)), it(S.T_DATAITEM, f"{n + 1}.", (10, y, 40, y + 20)), it(S.T_LINK, f"Story {n}", (50, y, 400, y + 20))]
+    assert S.arrange(old, FRAME)["lines"] == [f'— {2 * n + 1} "{n + 1}." | {2 * n + 2} Link "Story {n}"' for n in range(3)]
 
 
 def test_where_on_the_page_and_how_far_one_screen_of_scrolling_is():
@@ -251,9 +270,9 @@ def test_a_table_cell_that_holds_only_a_footnote_link_still_says_its_value():
            it(S.T_LINK, "[2]", (930, 224, 946, 236)),
            it(S.T_DATAITEM, "Width", (700, 244, 800, 264)), it(S.T_DATAITEM, "90 ft (27.4 m)", (800, 244, 950, 264))]
     got = S.arrange(raw, FRAME)
-    assert got["lines"] == ['1 DataItem "Material"', '2 DataItem "Steel"', '3 DataItem "Total length"', S.ITEM,
-                            "  · 8,980 ft (2,737.1 m), about 1.7 mi (2.7 km)", '4 Link "[2]"', S.END,
-                            '5 DataItem "Width"', '6 DataItem "90 ft (27.4 m)"']
+    assert got["lines"] == ['— 1 "Material" | 2 "Steel"',
+                            '— 3 "Total length" | 8,980 ft (2,737.1 m), about 1.7 mi (2.7 km) | 4 Link "[2]"',
+                            '— 5 "Width" | 6 "90 ft (27.4 m)"']
     assert all("full" not in t for t in got["things"])
 
 
@@ -299,3 +318,31 @@ def test_chrome_opens_in_the_last_used_profile_at_the_address_instead_of_the_pro
     (data / "Local State").unlink()
     assert not SW.chrome_at("https://x.example", popen=lambda a, **k: started.append(a), local_app_data=str(tmp_path),
                             is_default=lambda: True) and started == []
+
+
+def test_a_longer_text_after_a_shorter_name_is_kept():
+    """21 Dec, read on Windows: under the heading "Orders" the line "Seven orders are waiting." was left out, because the
+    word was there already."""
+    raw = [it(S.T_TEXT, "Orders", (0, 0, 80, 20)), it(S.T_TEXT, "Seven orders are waiting.", (0, 30, 300, 50)),
+           it(S.T_LINK, "AA batteries, 48 pack", (0, 60, 300, 80)), it(S.T_TEXT, "AA batteries, 48 pack", (0, 60, 300, 80)), it(S.T_TEXT, "48 pack", (200, 60, 300, 80))]
+    assert S.arrange(raw, FRAME)["lines"] == ["  · Orders", "  · Seven orders are waiting.", '1 Link "AA batteries, 48 pack"']
+
+
+def test_a_date_field_is_one_thing_with_its_value_and_takes_its_parts():
+    """Measured on Chrome 159 for Windows, 21 Dec: a date field comes as an empty text box, three little number boxes and
+    a button; words typed into it do nothing."""
+    parts = [it(S.T_SPINNER, "Month Ship by", (5, 5, 30, 25), value="12"), it(S.T_SPINNER, "Day Ship by", (35, 5, 60, 25), value="31"),
+             it(S.T_SPINNER, "Year Ship by", (65, 5, 110, 25), value="2026"), it(S.T_BUTTON, "Show date picker Ship by", (170, 5, 195, 25))]
+    raw = [it(S.T_EDIT, "Ship by", (0, 0, 200, 30)), *parts, it(S.T_SPINNER, "Quantity", (0, 40, 60, 60)), it(S.T_BUTTON, "Day view", (0, 70, 60, 90)), it(S.T_BUTTON, "Ship by", (0, 100, 60, 120))]
+    assert S.arrange(raw, FRAME)["lines"] == ['1 Textbox "Ship by" = "2026-12-31"', '2 Spinner "Quantity"', '3 Button "Day view"', '4 Button "Ship by"']
+    assert S.date_shown([("Month", {"value": "0"}), ("Day", {"value": "0"}), ("Year", {"value": "0"})]) == ""
+    assert S.date_shown([("Hours", {"value": "2"}), ("Minutes", {"value": "30"}), ("AM/PM", {"value": "PM"})]) == "02:30 PM"
+    assert S.date_keys(["Month", "Day", "Year"], "2026-12-31") == ["12", "31", "2026"]
+    assert S.date_keys(["Month", "Day", "Year", "Hours", "Minutes", "AM/PM"], "2026-12-31T14:30") == ["12", "31", "2026", "02", "30", "P"]
+    assert S.date_keys(["Hours", "Minutes"], "14:05") == ["14", "05"] and S.date_keys(["Month", "Day", "Year"], "") == []
+
+
+def test_a_row_without_a_name_still_keeps_its_things_together():
+    raw = [it(S.T_LISTITEM, "", (0, 100, 900, 130)), it(S.T_LINK, "Paper towels", (5, 102, 100, 128)), it(S.T_TEXT, "$19.99", (110, 102, 160, 128)),
+           it(S.T_LISTITEM, "", (0, 135, 900, 160)), it(S.T_BUTTON, "More", (0, 170, 60, 190))]
+    assert S.arrange(raw, FRAME)["lines"] == ['— 1 Link "Paper towels" | $19.99', '2 Button "More"']

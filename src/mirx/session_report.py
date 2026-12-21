@@ -82,6 +82,7 @@ def steps_text(did) -> str:
 # these words, never in the page's own: what was on the screen stays on the computer.
 _GO = {"stuck": ("stuck", "act", "no_progress", "it could not get any further on the screen"),
        "time": ("stuck", "act", "out_of_time", "it ran out of time"),
+       "partly": ("stuck", "finish", "partly_done", "some parts of the job were done and some were not"),
        "no answer": ("stuck", "ask", "no_answer", "it asked you something and got no answer"),
        "declined": ("stopped", "gate", "not_confirmed", "a step that pays, sends or deletes was not answered with yes"),
        "refused": ("refused", "gate", "rule", "a rule stopped it (a password, a forbidden program or site)"),
