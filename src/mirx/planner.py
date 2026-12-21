@@ -100,6 +100,13 @@ PICTURE = (
 
 
 DESKTOP_APPS = {
+    "windows-real": ('- Real desktop (Windows): you are working in the window that is in front on the person\'s own computer; '
+                     '`App:` names its program. Work only inside this window, with the elements listed: click buttons, links, '
+                     'tabs, list items and menu items with click #N, and enter text with type #N "text". Do not open another '
+                     'app and do not close the window. One or two commands are usually the whole task: do what was asked and '
+                     'finish with done. If the thing asked for is not among the listed elements, finish with '
+                     'done "cannot: <what is missing>"; do not click something else instead. Sending, deleting and paying '
+                     'are refused.'),
     "mac": ('- Desktop apps (macOS): the allowed apps are TextEdit and Calculator; open them with open "TextEdit" / "Calculator". '
             'In TextEdit, first type the text into the document Textbox, then press cmd+s; in the save sheet type the full path inside '
             'runs/ into "Textbox: Save As" and click "Button: Save" (the field then shows only the file name). To open a file that is '

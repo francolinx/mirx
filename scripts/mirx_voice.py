@@ -24,8 +24,11 @@ window", or several in one sentence ("open my browser and search for fireworks a
 is matched with no model call; anything longer is decided by Nexus `auto`, which picks the steps the
 words ask for; src/mirx/desktop_cmd.py and the policy gate decide what may run: no
 passwords, keys or card numbers, nothing typed into a password field, a terminal or the Start menu,
-no Delete key, no Enter in a mail or chat program, no forbidden app. It does not read the screen, so
-"click the blue button" is answered with what it cannot do yet. MIRX_REAL_DESKTOP=0 removes it.
+no Delete key, no Enter in a mail or chat program, no forbidden app. "Click Downloads", "open the View
+menu": for a particular thing inside the window in front, Mirx reads that window (UI Automation, the
+first 120 controls) and the planner clicks or types in it, behind the same gate: a control that says
+send, delete, submit or pay is refused, and a password field is never offered. MIRX_REAL_DESKTOP=0
+removes all of it.
 
 While Mirx works the microphone stays open, and your voice interrupts the way your hand on the mouse
 does. "Stop" (also "Mirx, stop", "wait", "hold on", "cancel") ends the running picture or task at once.
@@ -281,6 +284,8 @@ class VoiceBar:
             return
         if kind == "real" and arg == "off":
             self.real = False
+            if self.agent is not None:
+                self.agent.release_adopted()       # the windows it was working in are the person's again
             self.log(kind="real", on=False, by="voice")
             self.ov.note("Real desktop is off: I work only in windows I open myself.", None, 3500)
             self.idle_state()
@@ -307,7 +312,7 @@ class VoiceBar:
                                       f"voice-{self.count}-next")
             except Exception:  # noqa: BLE001 - no answer: nothing is interrupted
                 got = {"action": "unknown"}
-            if got.get("action") not in ("draw", "change", "task", "desktop"):
+            if got.get("action") not in ("draw", "change", "task", "desktop", "here"):
                 self.log(kind="take_over", text=text, took=False, why=str(got.get("action")))
                 return False
             want = dict(got, by="auto")
@@ -451,6 +456,53 @@ class VoiceBar:
                                error=None if res.get("ok") else res.get("why"),
                                first_action_s=round(first["t"] - t_end, 2) if first.get("t") and t_end else None)
                     self.ov.note(str(res.get("said") or "")[:200], None, 5000)
+            elif want["action"] == "here":
+                self.stray.reset()
+                from mirx import window_cmd
+                from mirx.executor import run_task
+                from mirx.planner import make_planner
+                from mirx.policy import Policy
+                if not self._real_on():
+                    self.ov.note("Real desktop stays off, so I did not do that.", None, 5000)
+                    row.update(ok=False, state="refused: real desktop is off")
+                else:
+                    api = window_cmd.WinApi()
+                    front = window_cmd.pick_front(api.windows(), api.foreground())
+                    if front is None:
+                        self.ov.note("There is no window in front to work in: only the desktop.", None, 5000)
+                        row.update(ok=False, state="no window in front")
+                    else:
+                        agent = self._agent()
+                        name = window_cmd.app_name(api.exe_of(front)) or "this window"
+                        agent.release_adopted()
+                        agent.adopt_front(front["hwnd"], name, front.get("pid") or 0)
+                        time.sleep(0.25)
+                        self.takeover.clear()
+                        timing: dict = {}
+
+                        def on_step(step: dict) -> None:
+                            if step.get("kind") == "action" and step.get("command"):
+                                self.ov.state("Working", str(step["command"])[:70], "working")
+
+                        self.ov.state("Reading", f"the {name} window", "thinking")
+                        try:
+                            out = run_task(want["text"], agent,
+                                           make_planner(self.router, task_id=tid, desktop="windows-real"),
+                                           Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=10,
+                                           max_rounds=5, timing=timing, t_submit=t_end, takeover=self.takeover,
+                                           on_step=on_step)
+                        finally:
+                            agent.release_adopted()
+                        first = timing.get("t_first_action")
+                        row.update(ok=bool(out.get("success")), state=out.get("state"), blocked=out.get("blocked"),
+                                   steps=len(out.get("executed") or []), app=name,
+                                   did="; ".join(str(c) for c in (out.get("executed") or []))[:200],
+                                   first_action_s=round(first - t_end, 2) if first and t_end else None)
+                        said = {"done": "Done.", "paused_by_user": "Paused: you took the mouse or keyboard.",
+                                "blocked": f"Could not do that: {out.get('blocked') or 'blocked'}"}.get(out.get("state"), "Done.")
+                        if out.get("state") == "paused_by_user" and self.ov.stop.is_set():
+                            said = "Stopped."
+                        self.ov.note(said[:200], None, 5000)
             elif want["action"] == "none":
                 if not (source == "voice" and self.not_request(seconds, "not a request")):
                     self.ov.note(f"Heard: {text[-80:]}  (not a request)", None, 2500)

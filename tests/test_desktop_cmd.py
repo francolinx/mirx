@@ -239,3 +239,28 @@ def test_an_app_that_is_open_already_is_brought_forward_not_started_twice():
     api = FakeDesk()
     got = dc.run_steps(dc.clean_steps([{"do": "open", "app": "notepad"}, {"do": "type", "text": "hi"}]), POLICY, api)
     assert got["ok"] and api.calls == [("bring", 200), ("type", "hi")]
+
+
+def test_the_window_in_front_can_be_taken_and_is_given_back():
+    from mirx.agents.windows import WindowsAgent
+    a = WindowsAgent()
+    assert 4242 not in a.owned
+    assert a.adopt_front(4242, "File  Explorer", 77) == "file explorer"
+    assert a.owned[4242] == "file explorer" and 4242 in a.adopted and a._active == 4242 and 77 in a.allowed_pids
+    assert "file explorer" in a.allowed_apps
+    a.owned[1] = "notepad"                                        # a window of its own stays its own
+    a.release_adopted()
+    assert 4242 not in a.owned and not a.adopted and a.owned == {1: "notepad"}
+    assert "file explorer" not in a.allowed_apps and {"notepad", "calculator", "paint"} <= a.allowed_apps
+
+
+def test_the_planner_is_told_what_real_desktop_means():
+    from mirx.planner import system_prompt
+    said = system_prompt({"app": "File Explorer", "elements": {"#1": "ListItem: Downloads"}, "text": "x"}, "windows-real")
+    assert "Real desktop (Windows)" in said and "window that is in front" in said and "the allowed apps are Notepad" not in said
+    assert "the allowed apps are Notepad" in system_prompt({"app": "Notepad", "elements": {}, "text": "x"}, "windows")
+
+
+def test_a_particular_thing_in_the_window_in_front_is_its_own_answer():
+    got = interpret_real(FakeRouter(['{"action":"here","text":"click Downloads"}']), "click on downloads", None, "File Explorer")
+    assert got == {"action": "here", "text": "click Downloads"}
