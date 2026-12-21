@@ -31,6 +31,13 @@ import subway_decision as SD  # noqa: E402  (M-35 decision function, shared with
 BENCH = ROOT / "docs" / "fleet" / "status" / "mac" / "GAME_BENCH.md"
 
 
+class NotTheGame(RuntimeError):
+    """M-75: the phone shows something the player does not know (the camera, the Home Screen, the
+    App Switcher, another app): neither the game, nor a menu/ad screen it knows how to close. The
+    player stops with `FAIL: the phone is not showing the game` instead of swiping at it or trying
+    to leave it."""
+
+
 def load_playbook() -> dict:
     return json.loads(PLAYBOOK.read_text(encoding="utf-8"))
 
@@ -126,6 +133,7 @@ def main() -> int:
     session.last_window = wid
     _orig_click = session.click
     _orig_swipe = session.swipe
+    _orig_act = session.act
 
     def _click_scaled(x, y, *a, **k):
         try:
@@ -138,10 +146,28 @@ def main() -> int:
             return None
 
     def _swipe_scaled(x0, y0, x1, y1, *a, **k):
-        return _orig_swipe(x0 * SX, y0 * SY, x1 * SX, y1 * SY, *a, **k)
+        # M-75: a person on the mouse/keyboard means wait, not a traceback (a click on the bar's Play
+        # button is a person's mouse event a moment before the player acts). True when it was sent.
+        try:
+            _orig_swipe(x0 * SX, y0 * SY, x1 * SX, y1 * SY, *a, **k)
+            return True
+        except AX.HumanTakeover:
+            _human_pause()
+            return False
+
+    def _act_waits(cmd):
+        """session.act with the same hands-off rule. True when the command was sent, False when the
+        person had the mouse/keyboard and it was not sent (the caller stops its sequence)."""
+        try:
+            _orig_act(cmd)
+            return True
+        except AX.HumanTakeover:
+            _human_pause()
+            return False
 
     session.click = _click_scaled
     session.swipe = _swipe_scaled
+    session.act = _act_waits
 
     def cap():
         png = backend.capture_window(wid)
@@ -190,7 +216,10 @@ def main() -> int:
                 return 0.0
             if pb.get("side_double_tap", False):
                 time.sleep(float(pb.get("side_double_tap_ms", 80)) / 1000.0)
-                backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
+                try:
+                    backend.hardware_key(pid, 123, 0, owned=True, hold_ms=side_hold)
+                except AX.HumanTakeover:
+                    _human_pause()
             return (time.perf_counter() - t0) * 1000.0
         if direction == "right" and pb.get("right_via_key", False):
             t0 = time.perf_counter()
@@ -201,7 +230,10 @@ def main() -> int:
                 return 0.0
             if pb.get("side_double_tap", False):
                 time.sleep(float(pb.get("side_double_tap_ms", 80)) / 1000.0)
-                backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
+                try:
+                    backend.hardware_key(pid, 124, 0, owned=True, hold_ms=side_hold)
+                except AX.HumanTakeover:
+                    _human_pause()
             return (time.perf_counter() - t0) * 1000.0
         if direction == "up" and pb.get("up_via_key", False):
             t0 = time.perf_counter()
@@ -583,49 +615,6 @@ def main() -> int:
             return True
         return False
 
-    def kill_and_relaunch(bb: Blackbox) -> None:
-        """Kill the game from the App Switcher and reopen it from the App Store page (OCR taps only)."""
-        from mirx.commands import Command
-        release_mouse(bb)
-        session.act(Command("press", "switcher", None, "press switcher"))
-        time.sleep(1.1)
-        session.swipe(W * 0.85, H * 0.53, W * 0.85, H * 0.15)      # swipe the game card (right) up
-        time.sleep(1.0)
-        release_mouse(bb)
-        time.sleep(0.2)
-        # bring the App Store card (the Subway Surfers page) forward, then tap Open (retry: the
-        # first tap after the App Switcher can be swallowed)
-        for _ in range(4):
-            items = OCR.ocr_items(cap())
-            op = _find(items, r"^Open$")
-            if op is not None:
-                for _attempt in range(3):
-                    release_mouse(bb)
-                    time.sleep(0.15)
-                    op = _find(OCR.ocr_items(cap()), r"^Open$")
-                    if op is None:
-                        break
-                    _tap_item(op, 3.5)
-                    if _find(OCR.ocr_items(cap()), r"^Open$") is None:
-                        break
-                break
-            session.click(W * 0.5, H * 0.43)                       # the remaining card
-            time.sleep(0.9)
-            release_mouse(bb)
-        # wait for the title screen, close any Store modal, tap Tap to Play
-        for _ in range(8):
-            items = OCR.ocr_items(cap())
-            texts = " | ".join(it["text"] for it in items).lower()
-            if re.search(r"(t|r)ap to play", texts):
-                t = _find(items, r"(t|r)ap to play")
-                if t is not None:
-                    _tap_item(t, 1.2)
-                return
-            if "most popular" in texts or "$0.99" in texts:
-                session.click(383.0, 202.0)
-                time.sleep(0.8)
-            time.sleep(0.8)
-
     def handle_non_run(bb: Blackbox) -> bool:
         """No HUD score: an ad, a reward screen or the menu. Close/tap by OCR labels only
         (ad X at (396,110), TAP TO CONTINUE, Tap to Play, PLAY); never tap Install/Open/price."""
@@ -635,24 +624,33 @@ def main() -> int:
         changed = False
         # the game-over Score screen (Score / Coins / PLAY, with ADD FRIENDS and Watch Video beside
         # it): PLAY restarts the run; never treat it as an ad and never tap ADD FRIENDS/Watch Video
+        # the game-over screen's own words (it carries "Get Rewards" / "Watch Video" / "ADD FRIENDS",
+        # which must never be taken for an ad: it is the game, waiting for PLAY)
+        game_over_like = ("watch video" in texts or "get rewards" in texts
+                          or ("score" in texts and "coins" in texts))
         if "score" in texts and "coins" in texts and _find(items, r"^PLAY$") is not None:
             _tap_item(_find(items, r"^PLAY$"), 1.2)
             bb.write("gate", action="handle_non_run", verdict="allow", rule="score screen: PLAY tapped")
             return True
         ad_words = ("play now", "install", "open store", "drag to move", "ad watched", "skip", "1/10", "reward",
                     "add friends", "play with friends", "share to", "claim", "temu", "shop now")
-        if any(k in texts for k in ad_words):
-            if "kingshot" in texts:
-                # the Kingshot ad has an orange X at the top-right; never tap Play Now/Open Store
-                session.click(396.0, 110.0)
-                time.sleep(1.0)
-                changed = True
+        if re.search(r"kingsh", texts):
+            # M-75: the playable Kingshot ad that comes up after PLAY on the game-over screen. Its X
+            # is at the top right (396,110); if the ad has opened the App Store product page for
+            # Kingshot (ratings / age rating / Century Games), the sheet's X is at the top left
+            # (42,143). Never tap Play Now / Get / Install.
+            if any(k in texts for k in ("ratings", "age rating", "century games")):
+                session.click(42.0, 143.0)
             else:
-                # no known X: kill the game from the App Switcher (never tap inside the ad)
-                kill_and_relaunch(bb)
-                changed = True
+                session.click(396.0, 110.0)
+            time.sleep(1.0)
+            changed = True
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
+        elif any(k in texts for k in ad_words) and not game_over_like:
+            # an ad or reward screen with no known X: M-75, stop with a plain reason, never swipe
+            # at it and never leave the game (no App Switcher, no relaunch)
+            raise NotTheGame("the phone is not showing the game")
         if "subway surfers" in texts and _find(items, r"^Open$") is not None:
             # the App Store page for the game: tap Open (with release and retry) to launch it
             for _attempt in range(3):
@@ -682,9 +680,9 @@ def main() -> int:
         if start_from_menu(bb):
             changed = True
         if not changed:
-            # unknown screen with no HUD score: kill the game from the App Switcher and reopen it
-            kill_and_relaunch(bb)
-            changed = True
+            # M-75: a screen the player does not know (the camera, the Home Screen, another app) is
+            # not something to swipe at or to leave the game from. Stop with a plain reason.
+            raise NotTheGame("the phone is not showing the game")
         bb.write("gate", action="handle_non_run", verdict="allow", rule="ad/reward/menu closed by OCR label")
         return changed
 
@@ -763,6 +761,7 @@ def main() -> int:
         last_tap_t = time.time() if tapped0 else 0.0
         score = None
         prev_sc = None
+        unknown_since = None
         while time.time() - t_wait < 55:
             items = OCR.ocr_items(cap())
             texts = " | ".join(it["text"] for it in items).lower()
@@ -783,7 +782,23 @@ def main() -> int:
             if time.time() - last_tap_t < 6.0:
                 time.sleep(0.4)                # transition/loading: do not treat it as an unknown screen
                 continue
-            handle_non_run(bb)
+            try:
+                handle_non_run(bb)
+                unknown_since = None
+            except NotTheGame:
+                # M-75: the phone is not showing the game (the camera, the Home Screen, another
+                # app). A screen with words that are not the game stops after 1.5 s; a blank or
+                # nearly blank screen is a transition or an ad still loading, and gets 10 s.
+                now = time.time()
+                if unknown_since is None:
+                    unknown_since = now
+                blank = len(re.sub(r"[\s|]", "", texts)) < 12
+                if now - unknown_since >= (10.0 if blank else 2.5):
+                    print("FAIL: the phone is not showing the game", flush=True)
+                    bb.finish(False, "the phone is not showing the game")
+                    return 1
+                time.sleep(0.3)
+                continue
             time.sleep(0.4)
         if score is None:
             print("FAIL: the game is not in a run (no HUD score)")

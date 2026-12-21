@@ -10,7 +10,7 @@ mkdir -p runs/app
 # One Mirx box at a time: a box from an earlier start (its loop and the box on the screen) is closed,
 # unless it is in the middle of a set.
 kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done; kill "$1" >/dev/null 2>&1; }
-others="$(pgrep -f "scripts/mac/app_dialog.command" 2>/dev/null | grep -vx "$$")"
+others="$( { pgrep -f '^/bin/bash [^ ]*scripts/mac/app_(pill|bar|dialog)\.command$'; pgrep -f '[Pp]ython[0-9.]* [^ ]*scripts/(mac/mirx_bar|mirx_app)\.py( |$)'; } 2>/dev/null | grep -vx "$$" | sort -u)"
 if [ -n "$others" ] && pgrep -f "phone_subway_play.py" >/dev/null 2>&1; then
   echo "Mirx is already open and a set is running. Use that window."; exit 0
 fi
@@ -45,10 +45,9 @@ phone_running() {
   "${MIRX_PGREP:-/usr/bin/pgrep}" -f "/iPhone Mirroring.app/" >/dev/null 2>&1 && return 0
   lsapp list | grep -q "$PHONE_APP"
 }
-# `lsappinfo info -only bundleid` still prints the whole info block on macOS 27 (the -only filter is
-# ignored), so take just the bundleID="..." line. The old sed turned that block into several lines
-# and phone_is_front was never true (the box always waited its full 16 s before running the player).
-front_app() { lsapp info -only bundleid "$(lsapp front)" | sed -n 's/^ *bundleID="\(.*\)"$/\1/p' | head -1; }
+front_app() {   # some macOS versions print lines of "[ NULL ]" around the one that matters
+  lsapp info -only bundleid "$(lsapp front)" | sed -n -e 's/.*[Bb]undle[A-Za-z]*"*="\([^"]*\)".*/\1/p' | head -1
+}
 phone_is_front() { [ "$(front_app)" = "$PHONE_APP" ]; }
 wait_front() {                                   # $1 = how many looks, 0.2 seconds apart
   local n=0
@@ -63,11 +62,11 @@ phone_forward() {
   if [ -z "$(front_app)" ]; then sleep 1.5; return 0; fi     # cannot tell what is in front: the player checks
   wait_front 20 && return 0                                   # up to 4 seconds
   echo "iPhone Mirroring did not come to the front by itself (in front now: $(front_app))."
-  echo "Click the iPhone Mirroring window once: the set starts as soon as it is in front."
-  wait_front 60 && return 0                                   # up to 12 more seconds for that click
+  echo "Click iPhone Mirroring in the Dock: the set starts as soon as it is in front."
+  wait_front 150 && return 0                                  # up to 30 more seconds for that click
   return 1
 }
-said="Click a button."
+said="Click a button. After Play Subway Surfers, click iPhone Mirroring in the Dock if the game does not start."
 echo "Mirx: the buttons are in a small box titled Mirx. Closing this window ends Mirx."
 while true; do
   choice="$(ask "$said")"
@@ -86,7 +85,7 @@ while true; do
       if [ "$code" -eq 0 ] && [ -z "$why" ]; then
         said="The set is over. $(clean "$(grep -v '^[[:space:]]*$' runs/app/subway.log | tail -1)")"
       else
-        said="Subway Surfers did not run: $(clean "${why:-it stopped with code $code}"). iPhone Mirroring must be open on the game."
+        said="Subway Surfers did not run: $(clean "${why:-it stopped with code $code}"). Click Play Subway Surfers, then click iPhone Mirroring in the Dock."
       fi
       ;;
     "Show the best run")

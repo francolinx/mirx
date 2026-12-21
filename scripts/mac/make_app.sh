@@ -7,7 +7,9 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 venv="$root/.venv/bin/python"
 [ -x "$venv" ] || { echo "There is no .venv in $root yet. Make it first (docs/SETUP_MAC.md)."; exit 1; }
 py="${MIRX_APP_PYTHON:-$venv}"      # the pill needs Tk: another Python that has it can be given here
-mode="${MIRX_APP_MODE:-pill}"        # pill: the pill with its buttons. dialog: the buttons in a plain macOS box
+mode="${MIRX_APP_MODE:-pill}"        # pill: the app draws the pill itself (macOS then asks for its own permissions).
+                                     # tpill: the same pill, run from Terminal. bar: the AppKit bar. dialog: a plain box
+                                     # app: Mirx.app runs the bar itself, no Terminal (needs its own two permissions)
 if [ "$mode" = "pill" ]; then
   "$py" -c "import tkinter" 2>/dev/null || { echo "$py has no Tk. Set MIRX_APP_PYTHON to a Python that has it, or MIRX_APP_MODE=dialog."; exit 1; }
 fi
@@ -21,12 +23,21 @@ cd "$root"
 export MIRX_PYTHON="$venv"
 exec "$py" "$root/scripts/mirx_app.py" >> "$root/runs/app_launch.log" 2>&1
 SH
+elif [ "$mode" = "app" ]; then       # Mirx.app runs the bar by itself: no Terminal window. macOS then asks the person
+cat > "$app/Contents/MacOS/Mirx" <<SH    # once for Screen Recording and Accessibility for Mirx (the bar says so on Play).
+#!/bin/bash
+cd "$root"
+mkdir -p "$root/runs/app"
+export MIRX_BAR_STANDALONE=1
+"$venv" "$root/scripts/mac/mirx_bar.py" >> "$root/runs/app/bar.log" 2>&1
+SH
 else                                 # Terminal runs the buttons, so the game keeps the permissions Terminal has
+first="app_dialog.command"; [ "$mode" = "bar" ] && first="app_bar.command"; [ "$mode" = "tpill" ] && first="app_pill.command"
 cat > "$app/Contents/MacOS/Mirx" <<SH
 #!/bin/bash
 cd "$root"
-chmod +x "$root/scripts/mac/app_dialog.command"
-exec /usr/bin/open -a Terminal "$root/scripts/mac/app_dialog.command"
+chmod +x "$root/scripts/mac/app_dialog.command" "$root/scripts/mac/app_bar.command" "$root/scripts/mac/app_pill.command" 2>/dev/null
+exec /usr/bin/open -a Terminal "$root/scripts/mac/$first"
 SH
 fi
 chmod +x "$app/Contents/MacOS/Mirx"

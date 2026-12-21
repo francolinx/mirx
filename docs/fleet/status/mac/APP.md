@@ -112,3 +112,64 @@ them). Switching the installed app to the pill without those grants would cost t
 capture and keys, and testing it would raise permission prompts that are Franco's to answer. To
 switch: `MIRX_APP_PYTHON=$HOME/.local/bin/python3.11 MIRX_APP_MODE=pill bash scripts/mac/make_app.sh ~/mirx`,
 then grant `Mirx.app` Screen Recording and Accessibility in System Settings, then open it.
+
+## M-75: the crash of 06:31 and 06:32, and the bar's loop (Monday 06:59 EST)
+
+**Not my uncommitted edits.** Since 05:57 my work was committed (`da2ea5c2`); the only unstaged file
+was `GAME_BENCH.md` (rows the player appends). The files in the tree at 06:30-06:31 were the
+planner's, put there by the installer (`runs/app/installed_from` = `f26adb2e`). The crash is in code
+that predates `da2ea5c2`: `guard_input()` was already in `hardware_key`.
+
+**The crash.** `runs/app/subway.log` (06:32) and the blackbox traces `063122_d568ff5273` /
+`063202_c545e8a8bb`: 570-608 ms after the player started it sent `press switcher` (cmd+2) and
+`hardware_key` raised `mirx.agents.mac_ax.HumanTakeover: human has the mouse/keyboard`. Cause:
+
+- Franco's click on the bar's **Play** button is a mouse event a moment before the player acts, so
+  the hands-off watch sees a person on the mouse.
+- The phone was on the Home Screen (not the game), so `handle_non_run` found nothing it knew and
+  called `kill_and_relaunch()` -> `session.act(Command("press", "switcher"))` -> `hardware_key` ->
+  `guard_input()` -> `HumanTakeover`. `_click_scaled` and `drag()` caught `HumanTakeover`; the
+  `session.act`/`session.swipe` calls inside `kill_and_relaunch` did not, so it left `main()` as a
+  traceback and the bar logged `failed: Traceback (most recent call last):`.
+
+**What changed in `scripts/mac/phone_subway_play.py`** (planner-owned file, local fix — take it):
+
+1. `_swipe_scaled` and `_act_waits` catch `AX.HumanTakeover`: print `You have the mouse. Waiting.`,
+   `backend.wait_for_human()`, `Resuming.`, and return False so the sequence stops there (nothing
+   is sent). The two second half-taps of `side_double_tap` are guarded too.
+2. M-75 item 3: `kill_and_relaunch()` (press switcher, swipe the card, App Switcher taps — what
+   lost the phone in the camera at 05:58-06:00) is **removed**. A screen the player does not know
+   (camera, Home Screen, another app, an ad with no known X) raises `NotTheGame` and the player
+   stops with `FAIL: the phone is not showing the game` (exit 1, the bar shows it and the loop ends).
+3. The Kingshot ad that comes up after PLAY is closed with its X at (396,110); if the ad opened the
+   Kingshot App Store sheet (ratings / age rating / Century Games) the sheet's X at (42,143) is
+   tapped. Never Play Now / Get / Install.
+4. The game-over screen carries "Get Rewards" / "Watch Video" / "ADD FRIENDS" (ad words): it is
+   never taken for an ad. If PLAY is not readable yet the player waits and looks again (2.5 s for a
+   screen with words, 10 s for a blank screen — a transition or an ad still loading) instead of
+   stopping.
+5. Tests: `tests/mac/test_mac_phone_not_game.py`, 5 offline tests with a fake backend/session/OCR
+   (Home Screen -> FAIL with no tap; Kingshot ad X; Kingshot sheet X; human takeover on a tap waits;
+   game-over screen never taken for an ad). `tests/mac -m "not mac"`: 172 passed before this last
+   test was added.
+
+**What ran on the real phone after the fix**
+
+- 06:46, player by hand (`--allow-iphone-mirror --runs 3`), phone in front (brought by the player
+  from Chrome): a whole set of 3 completed — runs 916098b99b (1, interrupted by the person's mouse),
+  3a7f655e64 (220, 97.7 s including the wait for the mouse), 1ccb51cea8 (79). No crash.
+- 06:51:42, **Play pressed on the bar** (AXPress on the bar's own button, pid 74311): run
+  ccaa8a5a43 scored 269 (6.6 s, game over screen); run 2 tapped (30,250) to dismiss the "Continue?"
+  prompt, then stopped `FAIL: the phone is not showing the game` — the game-over screen was being
+  read as an ad (point 4 above, fixed after this).
+- 06:54:53, Play on the bar again: run 568721e452 scored 1081 (17.6 s, 8 actions, cleared 8); run 2
+  failed the same way (trace `065514_ec8c151157`), then iPhone Mirroring was no longer running
+  (window list empty at 06:57).
+- 06:59: iPhone Mirroring was opened again (`open -b com.apple.ScreenContinuity`); it shows
+  **"iPhone Mirroring Is Locked — Enter the Mac login for "Big brrr" to continue."** Nothing was
+  typed. `FRANCO:` the phone lane waits for that Mac login in iPhone Mirroring.
+
+So the set of 3 was proven with the phone in front, and the bar's Play started the player and
+played run 1 twice (269, 1081). The loop to the next set is fixed but **not yet seen playing a
+second set** because iPhone Mirroring is locked (needs Franco) — the next check is one Play on the
+bar that plays set after set, then Stop.
