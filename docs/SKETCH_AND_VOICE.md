@@ -1,6 +1,6 @@
 # Sketch mode, the on-screen strip and voice on the laptop
 
-Built on the planner branch on Sunday 20 December 2026 (4:30 to 6:00 AM Eastern) after Franco's 4:23 AM request, and tested on the Windows laptop, from 5:27 AM with his own voice. It is now merged into `main`; "For the hub" at the end records what was merged.
+Built on the planner branch on Sunday 20 December 2026 (4:30 to 6:00 AM Eastern) after Franco's 4:23 AM request, and tested on the Windows laptop, from 5:27 AM with his own voice. It is now merged into `main`; the notes at the end were the merge request (the cockpit `draw` routing is still open, see "Not tested, not done").
 
 ## What it is
 
@@ -88,7 +88,7 @@ What that showed, and what was changed (commits `2722d43`, `2eff00e`, `c68bc8f` 
 ## For the hub (merge notes)
 
 - New files only, plus one line in `pyproject.toml` (`voice = ["faster-whisper>=1.0"]`): `src/mirx/sketch.py`, `sketch_win.py`, `sketch_run.py`, `overlay.py`, `voice_local.py`, `voice_intent.py`, `scripts/sketch_paint.py`, `scripts/mirx_voice.py`, `tests/test_sketch.py`, `tests/test_voice_local.py`, `tests/test_voice_bar.py`, this file.
-- `docs/THIRD_PARTY.md` needs: faster-whisper (MIT), CTranslate2 (MIT), the Whisper `base.en` weights (MIT, OpenAI; downloaded from Hugging Face on first use), numpy (BSD-3-Clause).
+- `docs/THIRD_PARTY.md` lists: faster-whisper (MIT), CTranslate2 (MIT), the Whisper `base.en` weights (MIT, OpenAI; downloaded from Hugging Face on first use), numpy (BSD-3-Clause).
 - README: say that speech to text on the laptop is a local helper used for transcription only and that every decision goes through Nexus `auto`.
 - **Bug in the old painter:** `WindowsAgent.draw_setup` treats every short `ListItem` in the Paint window as a colour, so the model is offered `Oval`, `Rectangle`, `Heart` and the rest of the shape gallery as colour names. `sketch_win._swatch_colours` keeps only items whose middle is one flat colour that differs from the toolbar around it.
 - To route the cockpit's `draw "<what>"` to sketch mode, call `sketch_run.draw_in_paint` from `agent_runner` where `DrawPlanner` is built today.

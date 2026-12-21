@@ -14,7 +14,7 @@ run it unattended.
    ```
    (`.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url <FLEET_URL> --real` on the Mac,
    `.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url <FLEET_URL> --real` on the Spark;
-   `--url` may be omitted only for a runner on the same machine as the dispatcher.)
+   `--url` defaults to `FLEET_URL` from the environment or `.env`, else `http://127.0.0.1:8765`, and `agent_runner` loads `.env` itself, so `--url` can be omitted whenever `FLEET_URL` is set in `.env`.)
 3. `--real` refuses to start unless a person is at the keyboard: it needs an interactive console and you
    must type exactly `I AM AT THE KEYBOARD`. An unattended process (no console, stdin closed) cannot turn
    it on.

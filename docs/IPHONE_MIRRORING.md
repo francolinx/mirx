@@ -58,7 +58,7 @@ pops up.
    sent. Type `yes` at the approval prompt to approve the taps, opens and swipe.
 5. **Start the phone lane (2 min).** In the same user, with the mirrored window visible:
    ```bash
-   .venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL" --allow-iphone-mirror
+   .venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --allow-iphone-mirror
    ```
    Type the phrase exactly when asked: `I AM AT THE KEYBOARD AND THE PHONE SHOWS NOTHING SENSITIVE`.
    A non-interactive run or any other answer is refused and nothing starts.

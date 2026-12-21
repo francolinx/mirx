@@ -13,7 +13,7 @@ What it does tonight, measured (sources in the README table):
 - Subway Surfers on my phone through iPhone Mirroring, by keys: best run 1,820 points and 37 s alive; a usual run lasts 8 to 25 s. Not solved.
 - Built by three coding agents on three machines, coordinated by notes in Git.
 
-Not proven yet: one phone driving the three physical machines at once. *(replace with the result of tonight's test)*
+Not proven yet: one phone driving the three physical machines at once (the three machines have not been joined over Tailscale end to end; see the README Limits).
 
 ## One-line pitch
 

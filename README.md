@@ -18,7 +18,7 @@ copy .env.example .env
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-macOS and Linux (bash; use `linux` instead of `mac` on Linux):
+macOS (bash):
 
 ```bash
 python3 -m venv .venv
@@ -28,7 +28,17 @@ cp .env.example .env
 .venv/bin/python -m pytest -q
 ```
 
-The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy`/`cp .env.example .env` gives the two tests that read `.env` an (empty) file. Expected: **0 failed**; the passed and skipped counts depend on the OS and on which desktop tests run (Linux without a display, 20 Dec: 682 passed, 193 skipped; a fresh clone on the Spark with desktop tests deselected: 664 passed, 175 skipped, 37 deselected). With real keys in `.env` the key-gated tests also run.
+Linux (bash; use `linux` instead of `mac` in the install line, because the `mac` extra installs PyObjC and fails on Linux; see `docs/SETUP_SPARK.md` for the system packages and `--system-site-packages`):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev,llm,server,browser,linux,frames]"
+.venv/bin/python -m playwright install chromium
+cp .env.example .env
+.venv/bin/python -m pytest -q
+```
+
+The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy`/`cp .env.example .env` makes your local config file, which `scripts/first_run.py`, the dispatcher and the demo read (the offline tests run with or without it). Expected: **0 failed**; the passed and skipped counts depend on the OS, the installed extras and which desktop tests run (Linux without a display, 20 Dec: 682 passed, 193 skipped; a fresh clone on the Spark with desktop tests deselected: 664 passed, 175 skipped, 37 deselected).
 
 `python scripts/first_run.py` (or `.venv/bin/python scripts/first_run.py`) is the fresh-clone helper: it makes `.env` from `.env.example` when missing, fills `FLEET_TOKEN` with a random value, lists which extras are not installed yet with the one pip line for them, and says whether `FIREWORKS_API_KEY` is set (never printing it). Add `--check` to make one small call to Nexus `auto` with your key and print the served model.
 
@@ -49,7 +59,7 @@ Measured numbers only; each row names where it came from. Full detail with comma
 | Picture lane and phone chores | one call per picture step: 8/8, 8/8, 7/8 on the synthetic Practice Phone (text mode 0/8); phone chores 28/30 | `RESULTS.md` |
 | The strip, voice, sketch mode (laptop) | 200/200 clicks and hotkeys toggle exactly once; "a monkey" 3/3, median 11.2 s; muted pill 291 px; boat drawn in 9.9 s, "add a dolphin" 19.4 s. **Not tested: a request spoken into the real microphone** | `MASTER.md` §2 and §6; `SKETCH_AND_VOICE.md` |
 | Subway Surfers (Mac driving the mirrored iPhone) | **Survives 11.45 s at the median** on the current version (MLOOP219: 12-run median; best run 24.7 s, footage 30.7 s; 0 unneeded side keys, 0 bumps in its set). Not fixed; most deaths are a train ahead with no side move | `MASTER.md` §9; `machine/mac` NOW.md (18:33) |
-| Dota death review (Spark) | **Finished: 824 s, 9 cards each followed by its verified replay clip, then patterns and closing; 9 of 9 clips verified on proof sheets** (card 2's killer corrected to Sniper). Extra file: 3 non-card deaths, plain title cards | `MASTER.md` §9; `machine/spark` NOW.md |
+| Dota death review (Spark) | **Finished: 816 s (13:36), 9 cards each followed by its verified replay clip, then patterns and closing; 9 of 9 clips verified on proof sheets** (card 2's killer corrected to Sniper). Extra file: 3 non-card deaths, plain title cards | `MASTER.md` §9; `machine/spark` NOW.md |
 | Dota patterns (8 detailed deaths) | Under 400 damage in the last minute on 4 of 8; strength came late on 6 of 8; killers Bex 4 and Sniper 4; max hp read from the HUD (e.g. 240 to 420, 540 to 1200) | `MASTER.md` §9 |
 | Dota coach on the scripted match (laptop, simulator only) | death to card 7.7 s and 10.5 s at real speed; reviews 4/4 accepted; watcher 9/9 explains; item coach 2 item tips in 15 min | `RESULTS.md`, Live match P7 |
 | Hands off when you take the mouse | laptop: in place on both input paths; Mac: in its input function; Spark: postponed | `docs/HUMAN_TAKEOVER.md` |
@@ -72,7 +82,7 @@ The architecture map (one diagram, one table) is [`docs/ARCHITECTURE.md`](docs/A
 - Results are on the Practice Office web apps, the synthetic Practice Phone and self-launched Notepad/Calculator/Paint (or gedit/gnome-calculator), not on a person's real apps. Real microphone, real apps and the three physical machines joined over Tailscale have not been tested end to end.
 - Picture mode is the least stable lane; Paint drawing is one streamed plan, not one decision per stroke.
 - Dota coach and review ran on simulated GSI posts and saved public match data; the Spark's real-match clips are replay recordings, verified on proof sheets for all 9 card deaths.
-- Dollar costs are list-price estimates (`config/prices.toml`). No outside helper or model is installed or used; transcription (`faster-whisper`, local) never decides.
+- Dollar costs are list-price estimates (`config/prices.toml`). No outside helper or model makes a decision; transcription (`faster-whisper`, local, installed only with the optional `voice` extra) never decides.
 - The intro time-lapse film says so on every frame; every other shot is real speed.
 
 ## Credits

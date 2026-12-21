@@ -59,6 +59,13 @@ If any of these is used, it runs as a separate, declared helper. It never makes 
 - Fireworks Nexus Auto pricing source consulted: https://fireworks.ai/pricing (no per-model price table could be extracted; see `DECISIONS.md`).
 - Skydive price caps cited in the cost comparison: https://openai.com/index/meet-skydive/
 
+## Local speech to text and numeric extras
+
+- **faster-whisper** (https://github.com/SYSTRAN/faster-whisper, MIT): local transcription only, optional `voice` extra (`src/mirx/voice_local.py`); it never makes a decision.
+- **CTranslate2** (https://github.com/OpenNMT/CTranslate2, MIT): the inference engine faster-whisper runs on.
+- **Whisper `base.en` weights** (https://huggingface.co/Systran/faster-whisper-base.en, MIT, OpenAI): downloaded from Hugging Face into the local cache on first use; `MIRX_STT_MODEL` selects another model.
+- **numpy** (BSD-3-Clause): array maths, installed by the `frames` and `linux` extras.
+
 ## AI assistance disclosure
 
 This project was built during the buildathon by an AI coding agent (Claude Code, connected to Fireworks Nexus) working unattended from Franco's written handoff, under his operating instructions (`AGENTS.md`). The starter kit in this repository was prepared for the buildathon with AI assistance as well. Franco wrote the requirements and the handoff and will record the demo in his own voice. Product text-to-speech is off; no AI-generated voiceover or demo video was produced.

@@ -128,14 +128,16 @@ FLEET_TOKEN=<the same token the hub uses>
 Then start the runner (it binds nothing; it only connects out):
 
 ```bash
-.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url "$FLEET_URL"
+.venv/bin/python -m mirx.agent_runner --agent linux --name spark
 ```
+
+(`agent_runner` reads `FLEET_URL` and `FLEET_TOKEN` from `.env` itself; do not write `--url "$FLEET_URL"` in the shell, which is not sourced from `.env` and would pass an empty string. `--url` overrides the `.env` value if given.)
 
 and the browser runner (needs a local Practice Office on 127.0.0.1:8770):
 
 ```bash
 .venv/bin/python -m mirx.server.practice --port 8770
-.venv/bin/python -m mirx.agent_runner --agent browser --name spark-browser --url "$FLEET_URL" --office-url http://127.0.0.1:8770
+.venv/bin/python -m mirx.agent_runner --agent browser --name spark-browser --office-url http://127.0.0.1:8770
 ```
 
 Check reachability with `.venv/bin/python scripts/fleet_check.py` (tested against a local dispatcher:

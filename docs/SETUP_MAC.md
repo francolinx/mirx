@@ -166,10 +166,12 @@ Once `.env` has `FLEET_URL` and `FLEET_TOKEN` (the same token as the laptop disp
 still missing/empty on this machine):
 
 ```bash
-.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL"
+.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini
 # iPhone Mirroring mode (picture-only; asks for the typed phrase at the keyboard first):
-.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL" --allow-iphone-mirror
+.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --allow-iphone-mirror
 ```
+
+`agent_runner` reads `FLEET_URL` and `FLEET_TOKEN` from `.env` itself; `--url "$FLEET_URL"` in the shell is not needed (the shell is not sourced from `.env`, so it would pass an empty string). `--url` overrides the `.env` value if given.
 
 The dispatcher binds to `127.0.0.1` only; the Mac reaches it through Tailscale Serve that Franco
 turns on himself (private to his tailnet; never Tailscale Funnel, never a public bind).
