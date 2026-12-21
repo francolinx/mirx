@@ -1,5 +1,46 @@
 # Mirx architecture
 
+## The voice agent, as it stands on Monday 21 December 2026 (branch `planner`)
+
+After the buildathon the rule "no local model may decide" no longer binds, so this part names what each stage is
+today, what was measured, and what is not built. The fleet picture further down is the state that was submitted.
+
+```
+ you speak
+    |
+  EARS      speech to text on the computer; no audio leaves it          src/mirx/voice_local.py, stt_parakeet.py
+    |  words
+  GRAMMAR   stop, mute, quit, window commands, draw, real on/off:       voice_local.command_of, window_cmd.py
+    |       decided with no model call
+  BRAIN     one call to Fireworks Nexus `auto` says what kind of        voice_intent.py, decide.py, router.py
+    |       request it is; then one step at a time
+  GATE      never-do rules, approvals, the typed word for the real      policy.py, real_gate.py, config/policy.toml,
+    |       desktop, and your hand on the mouse stops it                agents/guards.py, agents/mac_takeover.py, here_task.py
+  EYES      the names of the controls in the window in front            agents/windows.py (UIA), mac_ax.py (AX),
+    |       (the system's accessibility list), re-read before a click   agents/linux.py (AT-SPI)
+  HANDS     a click, keys or a swipe, per system                        agents/*.py, scripts/mac/phone_subway_play.py
+    |
+  EVENT LOG every stage writes a line; after a session a report says    session_report.py, docs/EVENT_LOG.md
+            what was asked, what was done, where it got stuck and why;
+            it is sent on only if the owner of that copy switched that on
+```
+
+The app is the same on every system: a small pill or bar whose buttons start these programs, with Stop by a click,
+by voice or by taking the mouse (`scripts/mirx_app.py`, `src/mirx/overlay.py`; on the Mac `scripts/mac/mirx_bar.py`).
+
+| Stage | What it is today | Measured | Not built, or next |
+| --- | --- | --- | --- |
+| Ears | Parakeet TDT 0.6B v3 on the processor (sherpa-onnx), Whisper `base.en` behind it | 192 synthetic readings each: Parakeet 159 word for word, 3.9% of words wrong, about 0.25 s a sentence; Whisper 139, 7.0%, about 1.3 s (`docs/APP.md`) | Not measured on a person's voice at a real microphone. The microphone is open with no wake word. |
+| Grammar | Fixed phrases, with the name Mirx taken as an address however it is spelt | Unit tests only | |
+| Brain | Nexus `auto` for every decision; each call is a ledger row with the model that served it | First action 909 ms median on the laptop (submitted figure) | |
+| Gate | Policy file, approvals, real-desktop switch typed by the person, hands-off | Tests in `tests/test_core.py`, `test_here_task.py`; hands-off on Windows and the Mac | Hands-off on Linux |
+| Eyes | The accessibility list of the window in front; a named control is found by its name | Calculator on Windows, three requests of three (21 Dec, 4:41 AM) | An aim model for things the list does not have. Measured on the Spark, not wired: Deixis-0.8B hit 42 of 90 named targets (median miss 2 px, 274 ms), Deixis-4B 46 of 90 (812 ms), both said "not found" 10 of 10 times for things that were not there. Half is too few to click on its word alone: it is a fallback whose click gets checked. |
+| Hands | Windows UIA and input, macOS accessibility and events, Linux AT-SPI and keys; the phone through iPhone Mirroring, Subway Surfers only | Submitted figures in `docs/RESULTS.md`; on macOS 27 the phone window is brought forward through LaunchServices (0.06 s) | A fast hand for Dota (Dexter-1, Lumine-2): not measured yet |
+| Event log | `voice.jsonl`, `ledger.jsonl`, `report.md` per session; `runs/app/events.jsonl` per button run; a collector that only takes rows | The collector's rules were checked as the public role (insert yes; read, change, delete, oversize, forged time no) | Reading the reports back in one place for many users |
+| App | Pill on Windows; on the Mac the bar, then the pill, then a plain box, all run from Terminal | The bar's behaviour is tested off a Mac; on the Mac the pill was seen drawing and a set ran from the box | The bar has not run on a Mac as of 6:20 AM. A Mirx.app that needs no Terminal (its own Screen Recording and Accessibility). |
+
+## The fleet, as submitted
+
 State on Sunday 20 December 2026, evening, `main` (planner, spark and mac merged). This is the one map of the project as it is tonight. The 18 December gap analysis (parts A1-I2, outside components) is kept in [`ARCHITECTURE_GAPS_18DEC.md`](ARCHITECTURE_GAPS_18DEC.md); the wider system picture is [`ECOSYSTEM.md`](ECOSYSTEM.md), patterns [`PATTERNS.md`](PATTERNS.md), licences [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ```
@@ -36,6 +77,6 @@ State on Sunday 20 December 2026, evening, `main` (planner, spark and mac merged
 | Black box of traces | `src/mirx/blackbox.py`, `scripts/blackbox_view.py`, `docs/fleet/planner/BLACKBOX.md` | `python -m mirx.blackbox verify <run folder>`; `scripts\blackbox_view.py` | hash-chained `trace.jsonl` per run, never committed; `tests/mac/test_mac_blackbox.py` and blackbox tests |
 | Planner notes in Git | `docs/fleet/planner/` (`TO_MAC.md`, `TO_SPARK.md`, `MASTER.md`, `BLACKBOX.md`), `docs/fleet/status/*/NOW.md`, `REQUESTS.md`, `CONTRACT.md` | hub reads, merges and answers; machines read their notes each loop | merged 20 Dec: planner `282c54c`, spark `c39e261`, mac `65a2318`; `pytest -q` 416 passed, 375 skipped |
 
-## What stays out
+## What stays out (the buildathon's list; since 21 December a local model may help the eyes, see above)
 
 Closed Skydive and tools riding it; realtime voice/video services that bypass Nexus; local models that decide (a speech-to-text helper transcribes only); anything not in `docs/THIRD_PARTY.md`; driving a hero in real time by screenshot loop; public matchmaking or public lobbies in Dota (local/private only).
