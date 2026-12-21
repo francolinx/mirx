@@ -61,3 +61,19 @@ def test_hands_calibration_affine_schema_matches_live_reader():
     mod = _load_script("dota_screen_calibrate.py")
     aff = mod.fit_affine([((dx, dy), (800 + 0.5 * dx, 380 - 0.5 * dy)) for dx, dy in ((0, 0), (100, 0), (0, 100), (100, 100))])
     assert abs(aff[0] - 0.5) < 1e-6 and abs(aff[4] + 0.5) < 1e-6 and abs(aff[2] - 800) < 1e-6 and abs(aff[5] - 380) < 1e-6
+
+
+def test_medium_fixes_are_in_place():
+    sl = SL
+    sel = (sl / "dota_replay_selftest.py").read_text(encoding="utf-8")
+    assert '.part"' in sel and "os.replace(part, bz)" in sel and "errs.append" in sel and "zstandard is not installed" in sel
+    pick = (sl / "dota_pick_morphling.py").read_text(encoding="utf-8")
+    assert "(1600, 900)" in pick and "MIRX_COACH_URL" in pick and "is missing" in pick
+    sc = (sl / "dota_screen_calibrate.py").read_text(encoding="utf-8")
+    assert "used.add(i)" in sc and "f\"{w['w']}x{w['h']}\"" in sc and "Pillow is not installed" in sc
+    wd = (sl / "dota_watcher_demo.py").read_text(encoding="utf-8")
+    assert "missing fixture" in wd and "fed once a second" in wd
+    pat = (sl / "dota_patterns.py").read_text(encoding="utf-8")
+    assert "dota_public_placeholder" not in pat and "no match data" in pat
+    dr = (sl / "death_review.py").read_text(encoding="utf-8")
+    assert "river hold point" not in dr and 'DOTA_FRANCO_DEATHS.md' not in dr

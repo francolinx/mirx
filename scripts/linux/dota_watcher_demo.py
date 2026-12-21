@@ -31,7 +31,11 @@ def main() -> int:
     ap.add_argument("--no-write", action="store_true")
     args = ap.parse_args()
     load_dotenv()
-    samples = morphling_mid_samples()
+    try:
+        samples = morphling_mid_samples()
+    except FileNotFoundError as exc:
+        print(f"missing fixture: {exc} (expected tests/linux/fixtures/dota/morphling_mid.json and samples/items.json)")
+        return 1
     led_path = ROOT / "runs" / "dota" / "morphling-mid-sim" / "watcher_ledger.jsonl"
     led_path.parent.mkdir(parents=True, exist_ok=True)
     led_path.unlink(missing_ok=True)
@@ -51,8 +55,8 @@ def main() -> int:
     ms = [r["ms"] for r in rows]
     lines = [
         f"Command: `.venv/bin/python scripts/linux/dota_watcher_demo.py`, "
-        f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator only**: the team "
-        f"table of the scripted Morphling mid match (S-P1) fed one row a second to the watcher detectors in code; the "
+        f"{date.today().isoformat()}, live `auto`. **Simulator only**: the team "
+        f"table of the scripted Morphling mid match (S-P1) fed once a second to the watcher detectors in code; the "
         f"alert line is built in code (same second), then one `auto` call adds a line of why and what to do, checked by "
         f"validator.py (if rejected the alert stands alone). Timers in timers.toml ship OFF (UNVERIFIED).", "",
         "| Clock | Detector | Alert (code, same second) | Explain accepted | Explain delay ms | Tokens | Cost (list) | Served model | Line |",

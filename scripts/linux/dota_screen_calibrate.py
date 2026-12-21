@@ -85,6 +85,12 @@ def main() -> int:
     if w is None:
         print("no Dota window")
         return 1
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print('Pillow is not installed: pip install -e ".[frames]"')
+        return 1
+    cx, cy = w["w"] / 2.0, w["h"] * 380.0 / 900.0
     t = ld.DotaTarget(xid=w["xid"], pid=w["pid"], x=w["x"], y=w["y"], w=w["w"], h=w["h"])
     best = None
     for attempt in range(6):
@@ -104,17 +110,21 @@ def main() -> int:
             continue
         # pair with a scale search: predicted body point = hero centre + s * (dx, -dy)
         for s in SCALES:
-            pairs = []
+            pairs, used = [], set()
             for (dx, dy) in enemies:
-                pu, pv = HERO_CENTER[0] + s * dx, HERO_CENTER[1] - s * dy
-                b = min(bars, key=lambda b: (b["body_x"] - pu) ** 2 + (b["body_y"] - pv) ** 2)
+                pu, pv = cx + s * dx, cy - s * dy
+                cands = [(i, b) for i, b in enumerate(bars) if i not in used]
+                if not cands:
+                    break
+                i, b = min(cands, key=lambda ib: (ib[1]["body_x"] - pu) ** 2 + (ib[1]["body_y"] - pv) ** 2)
                 err = ((b["body_x"] - pu) ** 2 + (b["body_y"] - pv) ** 2) ** 0.5
                 if err <= 90:
+                    used.add(i)                     # one bar pairs with at most one creep
                     pairs.append(((dx, dy), (b["body_x"], b["body_y"])))
             if len(pairs) >= 2:
                 errs = []
                 for (dx, dy), (u, v) in pairs:
-                    pu, pv = HERO_CENTER[0] + s * dx, HERO_CENTER[1] - s * dy
+                    pu, pv = cx + s * dx, cy - s * dy
                     errs.append(((pu - u) ** 2 + (pv - v) ** 2) ** 0.5)
                 score = (len(pairs), -sum(errs) / len(errs))
                 if best is None or score > best[0]:
@@ -130,14 +140,14 @@ def main() -> int:
         try:
             aff = fit_affine(pairs)
         except ValueError:
-            aff = [s, 0.0, HERO_CENTER[0], 0.0, -s, HERO_CENTER[1]]
+            aff = [s, 0.0, cx, 0.0, -s, cy]
     else:
-        aff = [s, 0.0, HERO_CENTER[0], 0.0, -s, HERO_CENTER[1]]
+        aff = [s, 0.0, cx, 0.0, -s, cy]
     errs = [(((aff[0] * dx + aff[1] * dy + aff[2]) - u) ** 2 +
              ((aff[3] * dx + aff[4] * dy + aff[5]) - v) ** 2) ** 0.5 for (dx, dy), (u, v) in pairs]
     data = json.loads(OUT.read_text()) if OUT.exists() else {}
-    slot = data.setdefault("1600x900", {})
-    slot["screen"] = {"affine": aff, "hero_center": list(HERO_CENTER), "pairs": len(pairs),
+    slot = data.setdefault(f"{w['w']}x{w['h']}", {})
+    slot["screen"] = {"affine": aff, "hero_center": [cx, cy], "pairs": len(pairs),
                       "max_err_px": round(max(errs), 1), "at": time.strftime("%Y-%m-%d %H:%M")}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, indent=1))

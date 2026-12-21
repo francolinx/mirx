@@ -64,9 +64,14 @@ def main() -> int:
         subject = "his own recent matches (DOTA_ACCOUNT_ID set; public match data)"
         matches = load_public_matches(ROOT / "runs" / "dota" / "public", args.matches)
     if not matches:
+        subject = "fetched professional matches with Morphling (subject: the Morphling player in each, names removed)"
         manifest = _load("manifest.json", {})
         ids = (manifest.get("match_ids") or [])[:args.matches]
         matches = [m for m in (_load(f"matches/{mid}.json", None) for mid in ids) if isinstance(m, dict)]
+    if not matches:
+        print("no match data: set DOTA_ACCOUNT_ID and fetch public matches into runs/dota/public, "
+              "or install the packaged sample matches (src/mirx/dota/data/matches)")
+        return 1
     counts = patterns.counts_from_matches(matches)
     router = Router(Ledger(OUT / "ledger.jsonl", machine="dota-patterns"))
     res = patterns.write_note(router, counts, OUT / "death_patterns.md", task_id="death-patterns")
@@ -83,8 +88,7 @@ def main() -> int:
     print(res["note"])
     lines = [
         f"Command: `.venv/bin/python scripts/linux/dota_patterns.py --hero {args.hero} --matches {args.matches}`, "
-        f"{date.today().isoformat()}, live `auto`. **Built on the laptop for the Spark, simulator "
-        f"only**; subject: {subject}. Counts are made in code from public OpenDota match data, each with the matches and "
+        f"{date.today().isoformat()}, live `auto`. **Simulator only**; subject: {subject}. Counts are made in code from public OpenDota match data, each with the matches and "
         f"times behind it; one `auto` call writes the coach's note from the counts and validator.py checks every hero, "
         f"number, match id and minute in it. Public data has no positions second by second and local-lobby games are "
         f"not expected to be in it. Needs DOTA_ACCOUNT_ID in .env (never printed) and Expose Public Match Data "

@@ -32,20 +32,32 @@ def main() -> int:
     if not dem.exists():
         if not bz.exists():
             print("downloading", mid, flush=True)
+            import os
             req = urllib.request.Request(info["replay_url"], headers={"User-Agent": "mirx-dota-study/1.0"})
-            with urllib.request.urlopen(req, timeout=120) as r, bz.open("wb") as f:
-                n = 0
-                while True:
-                    chunk = r.read(1 << 20)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    n += len(chunk)
+            part = bz.with_suffix(bz.suffix + ".part")
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r, part.open("wb") as f:
+                    n = 0
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        n += len(chunk)
+                os.replace(part, bz)          # only a complete download is kept
+            except Exception as exc:  # noqa: BLE001
+                part.unlink(missing_ok=True)
+                print(f"download failed ({exc}); Valve replay URLs expire after a few days: put a fresh one in {cfg}")
+                return 1
             print("downloaded", n, "bytes", flush=True)
         print("decompressing", flush=True)
         head = bz.open("rb").read(4)
         if head[:4] == b"\x28\xb5\x2f\xfd":          # Valve serves zstd now (not bz2)
-            import zstandard
+            try:
+                import zstandard
+            except ImportError:
+                print("zstandard is not installed: pip install zstandard, then rerun")
+                return 2
             with bz.open("rb") as fh:
                 dctx = zstandard.ZstdDecompressor()
                 with dctx.stream_reader(fh) as src, dem.open("wb") as dst:
@@ -68,17 +80,17 @@ def main() -> int:
         print("manta is not installed: install it from its repository (see docs/CODE_REVIEW.md) and rerun")
         return 2
     t0 = time.time()
-    with manta.Parser(dem, on_error=lambda e: None) as p:
+    errs = []
+    with manta.Parser(dem, on_error=errs.append) as p:
         n = 0
-        lh = dn = abil = 0
         for ev in p:
             n += 1
             if n % 500000 == 0:
                 print("events", n, "at", round(time.time() - t0, 1), "s", flush=True)
-            name = type(ev).__name__
-            if name == "PlayerStats" and ev.time <= 900:
-                pass
-    print("parsed", n, "events in", round(time.time() - t0, 1), "s", flush=True)
+    print("parsed", n, "events in", round(time.time() - t0, 1), "s,", len(errs), "parse errors", flush=True)
+    if errs:
+        print("first parse error:", errs[0], file=sys.stderr)
+        return 1
     if n == 0:
         print("no events parsed: the parser or the replay file is wrong", file=sys.stderr)
         return 1
