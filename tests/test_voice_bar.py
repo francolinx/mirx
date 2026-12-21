@@ -53,12 +53,13 @@ def bar(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "ROOT", tmp_path)
     monkeypatch.setattr(mod, "SYSTEM", "win32")          # these are the Windows laptop's rules, on any test machine
     monkeypatch.setattr(mod, "Overlay", FakeOverlay)
-    monkeypatch.setattr(mod, "Router", lambda led: object())
+    router_kw: dict = {}
+    monkeypatch.setattr(mod, "Router", lambda led, **kw: router_kw.update(kw) or object())
     monkeypatch.setattr(mod, "interpret", fake_interpret)
     b = mod.VoiceBar(listen=True, hear_only=False, automute=3)
     b.real_default = b.real                              # on from the start (21 Dec); the tests below that are
     b.real = False                                       # about the sandbox decisions start with it off
-    b.asked, b.mod = asked, mod
+    b.asked, b.mod, b.router_kw = asked, mod, router_kw
     yield b
     b.quit.set()
 
@@ -439,3 +440,35 @@ def test_the_model_is_warmed_with_the_goal_rules_at_start(bar, monkeypatch):
     monkeypatch.setenv("MIRX_WARM_UP", "0")
     bar.warm_model(caller=lambda *a, **k: (lambda m: seen.append(m)))
     assert len(seen) == 1
+
+
+def test_the_strip_does_not_wait_for_a_keep_alive_in_front_of_a_call(bar):
+    assert bar.router_kw == {"warm_before_call": False}
+
+
+def test_speech_starting_warms_the_connection_in_the_background(bar):
+    class Warm:
+        n = 0
+
+        def warm_soon(self):
+            self.n += 1
+            return True
+
+    bar.router = Warm()
+    bar.ov.set_muted(False)
+    bar.on_hearing(True)
+    assert bar.router.n == 1
+    bar.on_hearing(False)
+    assert bar.router.n == 1                    # only when speech starts
+    bar.ov.set_muted(True)
+    bar.on_hearing(True)
+    assert bar.router.n == 1                    # a closed microphone sends nothing, so there is nothing to warm for
+
+    class Broken:
+        def warm_soon(self):
+            raise RuntimeError("no network")
+
+    bar.router = Broken()
+    bar.ov.set_muted(False)
+    bar.on_hearing(True)                        # hearing goes on whatever the keep-alive does
+    assert bar.hearing is True

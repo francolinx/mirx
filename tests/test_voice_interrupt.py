@@ -160,7 +160,7 @@ def bar(tmp_path, monkeypatch):
 
     monkeypatch.setattr(mod, "ROOT", tmp_path)
     monkeypatch.setattr(mod, "Overlay", FakeOverlay)
-    monkeypatch.setattr(mod, "Router", lambda led: object())
+    monkeypatch.setattr(mod, "Router", lambda led, **kw: object())
     monkeypatch.setattr(mod, "interpret", fake_interpret)
     b = mod.VoiceBar(listen=True, hear_only=False, automute=0)
     b.real = False                                       # these tests use the sandbox decisions (real is on by default)
