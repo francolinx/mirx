@@ -237,13 +237,20 @@ def _wait(cond, seconds=5.0):
     return cond()
 
 
+def _asked(bar, text, kind=None):
+    """A question is up. The strip sets `pending` first (so no answer is lost), then shows the state, the
+    buttons and the note, in that order: wait for the note, the last of them, before looking at any of them."""
+    return _wait(lambda: bar.pending is not None and (kind is None or bar.pending["kind"] == kind)
+                 and any(text in n for n in list(bar.ov.notes)))
+
+
 def test_a_goal_runs_step_by_step_and_asks_before_the_order_is_placed(bar, monkeypatch):
     import sys
     sys.path.insert(0, str(ROOT / "tests"))
     import test_go_task as T
     shop, _ = _go_bar(bar, monkeypatch, T.BUY)
     bar.handle("buy a twelve pack of paper towels on shop.example", t_end=time.time(), source="voice")
-    assert _wait(lambda: bar.pending is not None)                    # it went all the way to the order button and stopped
+    assert _asked(bar, "Order total $21.38")                         # it went all the way to the order button and stopped
     assert shop.at == "checkout" and "click Place your order" not in shop.log
     assert [c["id"] for c in bar.ov.chip_list] == ["yes", "no"] and "Waiting for you" in bar.ov.states
     assert any("Order total $21.38" in n and "place the order" in n for n in bar.ov.notes)
@@ -295,8 +302,7 @@ def test_words_said_while_it_works_go_into_the_goal_and_a_question_takes_the_nex
              {"do": "wait", "seconds": 0.2}, {"do": "done", "say": "Signed in and ready."}]
     shop, _ = _go_bar(bar, monkeypatch, steps)
     bar.handle("check out on shop.example", t_end=time.time(), source="voice")
-    assert _wait(lambda: bar.pending is not None and bar.pending["kind"] == "words")
-    assert any("Sign in yourself" in n for n in bar.ov.notes)
+    assert _asked(bar, "Sign in yourself", kind="words")
     bar.takeover.t = True                                            # the person types their own password meanwhile
     bar.handle("continue", t_end=time.time(), source="voice")
     assert _wait(lambda: not bar.busy.is_set())
@@ -395,8 +401,8 @@ def test_everything_the_pill_shows_and_every_model_step_is_logged_in_the_session
     bar.handle("buy a twelve pack of paper towels on shop.example", t_end=time.time(), source="voice")
     assert _wait(lambda: bar.pending is not None)
     bar.handle("what are you waiting on?", t_end=time.time(), source="voice")     # not a no: the question again
-    assert _wait(lambda: any(r.get("kind") == "asked_again" for r in _log(bar)))
-    assert bar.pending is not None and any("I'm waiting for your yes to one thing" in n for n in bar.ov.notes)
+    assert _asked(bar, "I'm waiting for your yes to one thing")      # the log row comes just before the note
+    assert any(r.get("kind") == "asked_again" for r in _log(bar))
     bar.handle("no", t_end=time.time(), source="voice")
     assert _wait(lambda: not bar.busy.is_set())
     rows = _log(bar)
