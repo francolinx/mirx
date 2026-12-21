@@ -180,6 +180,24 @@ class WinApi:
     def foreground(self) -> int:
         return int(self.u.GetForegroundWindow() or 0)
 
+    def title_of(self, hwnd: int) -> str:
+        ct = self.ct
+        self.u.GetWindowTextW.argtypes = [self.wt.HWND, self.wt.LPWSTR, ct.c_int]
+        buf = ct.create_unicode_buffer(260)
+        self.u.GetWindowTextW(hwnd, buf, 260)
+        return buf.value
+
+    def label(self, w: dict | None) -> str:
+        """A name to say for the program behind a window. A Store app's window belongs to a shared host, so
+        its own name is the last part of the frame's title ("Calculator", "Settings"): only that part is
+        used, never a document's name in front of it. "" when there is nothing worth saying."""
+        if not w:
+            return ""
+        name = app_name(self.exe_of(w))
+        if not name and str(w.get("cls") or "") == "ApplicationFrameWindow":
+            name = re.split(r"\s[-\u2013\u2014]\s|\u200e", self.title_of(w["hwnd"]))[-1].strip(" -\u200e")[:40]
+        return name
+
     def exe_of(self, w: dict) -> str:
         return self._exe(int(w.get("pid") or 0))
 

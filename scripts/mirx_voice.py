@@ -340,7 +340,7 @@ class VoiceBar:
             from mirx import window_cmd
             api = window_cmd.WinApi()
             w = window_cmd.pick_front(api.windows(), api.foreground())
-            front = window_cmd.app_name(api.exe_of(w)) if w else "the desktop"     # the program's name only
+            front = (api.label(w) or "an app window") if w else "the desktop"      # the program's name only
         except Exception:  # noqa: BLE001 - not known: the decision does not depend on it
             front = ""
         return interpret_real(self.router, text, picture, front or None, task_id=tid)
@@ -473,7 +473,8 @@ class VoiceBar:
                         row.update(ok=False, state="no window in front")
                     else:
                         agent = self._agent()
-                        name = window_cmd.app_name(api.exe_of(front)) or "this window"
+                        name = api.label(front) or "this window"
+                        where = "this window" if name == "this window" else f"the {name} window"
                         agent.release_adopted()
                         agent.adopt_front(front["hwnd"], name, front.get("pid") or 0)
                         time.sleep(0.25)
@@ -484,13 +485,16 @@ class VoiceBar:
                             if step.get("kind") == "action" and step.get("command"):
                                 self.ov.state("Working", str(step["command"])[:70], "working")
 
-                        self.ov.state("Reading", f"the {name} window", "thinking")
+                        from mirx.decide import work_done
+                        self.ov.state("Reading", where, "thinking")
                         try:
                             out = run_task(want["text"], agent,
                                            make_planner(self.router, task_id=tid, desktop="windows-real"),
                                            Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=8,
                                            max_rounds=4, timing=timing, t_submit=t_end, takeover=self.takeover,
-                                           on_step=on_step)
+                                           on_step=on_step,
+                                           # the same click twice: ask whether what was done is the whole task
+                                           progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid))
                         finally:
                             agent.release_adopted()
                         first = timing.get("t_first_action")
@@ -499,7 +503,7 @@ class VoiceBar:
                                    did="; ".join(str(c) for c in (out.get("executed") or []))[:200],
                                    first_action_s=round(first - t_end, 2) if first and t_end else None)
                         said = {"done": "Done.", "paused_by_user": "Paused: you took the mouse or keyboard.",
-                                "blocked": f"I could not finish that in the {name} window"
+                                "blocked": f"I could not finish that in {where}"
                                            + (f": {out.get('blocked')}" if out.get("blocked") else ".")
                                 }.get(out.get("state"), "Done.")
                         if out.get("state") == "paused_by_user" and self.ov.stop.is_set():

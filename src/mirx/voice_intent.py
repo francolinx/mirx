@@ -107,7 +107,7 @@ def interpret_real(router, text: str, picture: str | None = None, front_app: str
     from .desktop_cmd import clean_steps
     messages = [{"role": "system", "content": REAL_SYSTEM},
                 {"role": "user", "content": f"Picture on the canvas now: {picture or 'none'}\n"
-                                            f"Program in front now: {front_app or 'not known'}\nSpoken words: {text}"}]
+                                            f"Window in front now: {front_app or 'an app window'}\nSpoken words: {text}"}]
     failed = 0
     for budget in (600, 1200, 1200):
         try:

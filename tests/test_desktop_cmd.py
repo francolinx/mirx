@@ -191,7 +191,7 @@ def test_the_decision_for_real_desktop_is_checked_for_shape_before_anyone_runs_i
                     '{"do":"type","text":"fireworks ai"},{"do":"keys","keys":"enter"}]}'])
     got = interpret_real(r, "open chrome and search for fireworks ai", None, "Notepad")
     assert got["action"] == "desktop" and [s["do"] for s in got["steps"]] == ["open", "keys", "type", "keys"]
-    assert "Program in front now: Notepad" in r.asked[0]
+    assert "Window in front now: Notepad" in r.asked[0]
     bad_then_good = FakeRouter(['{"action":"desktop","steps":[{"do":"shell","cmd":"del *"}]}', '{"action":"cannot","why":"x"}'])
     assert interpret_real(bad_then_good, "delete everything")["action"] == "cannot"
     assert interpret_real(FakeRouter(['{"action":"task","text":"add 2 and 2"}']), "add two and two")["action"] == "task"
