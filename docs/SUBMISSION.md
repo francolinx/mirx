@@ -1,6 +1,6 @@
 # Submission text (for the entry form)
 
-Project: **Mirx** (working name; called Fleetdive until 18 December 2026) — https://github.com/francolinx/mirx (private until Franco publishes it).
+Project: **Mirx** (working name; called Fleetdive until 18 December 2026). The public repository is a clean one-commit copy of the private working repository; its address goes in the form.
 
 ## Short version for the form (draft of Sunday 6:14 PM; Franco rewrites it in his own words)
 
