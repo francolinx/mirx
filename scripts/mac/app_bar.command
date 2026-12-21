@@ -8,7 +8,8 @@ py="${MIRX_PYTHON:-$root/.venv/bin/python}"
 mkdir -p runs/app
 # One Mirx at a time: an earlier bar or box is closed, unless it is in the middle of a set.
 kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done; kill "$1" >/dev/null 2>&1; }
-others="$( { pgrep -f "scripts/mac/app_bar.command"; pgrep -f "scripts/mac/app_dialog.command"; pgrep -f "scripts/mac/mirx_bar.py"; } 2>/dev/null | grep -vx "$$" | sort -u)"
+# (The patterns name exactly how Mirx itself is started, so nothing else that mentions these files is touched.)
+others="$( { pgrep -f '^/bin/bash [^ ]*scripts/mac/app_(bar|dialog)\.command$'; pgrep -f 'python[0-9.]* scripts/mac/mirx_bar\.py$'; } 2>/dev/null | grep -vx "$$" | sort -u)"
 if [ -n "$others" ] && pgrep -f "phone_subway_play.py" >/dev/null 2>&1; then
   echo "Mirx is already open and a set is running. Use that one."; exit 0
 fi
