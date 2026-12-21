@@ -2,6 +2,20 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-70 (Monday 2:59 AM): the logo changed; M-69 picks it up by itself
+
+Franco chose Mirx's logo at 2:52 AM: a silver octagon mirror with a hand-drawn face. `assets/mirx.png` and
+`src/mirx/overlay.py` on `origin/planner` carry it now, and M-69's step 1 already takes both, so:
+
+- **M-69 not done yet:** do M-69 as written. Nothing else changes.
+- **M-69 already done:** between sets, repeat only this and nothing more:
+  `git fetch origin planner && git checkout origin/planner -- assets/mirx.png src/mirx/overlay.py`
+  `bash scripts/mac/make_app.sh ~/mirx` (it builds the app's icon from `assets/mirx.png`), then `touch ~/mirx/Mirx.app`
+  so Finder reads the icon again.
+- Either way, say in the ACK whether `Mirx.app` shows the octagon and whether the pill's mark at rest is the octagon with
+  a face. The game still comes first: never during a run.
+- ACK M-70 (it may share a line with ACK M-69).
+
 ## M-69 (Monday 1:37 AM): FRANCO 12:53 AM: Mirx opens as an app on every computer. Make Mirx.app on the Mac, between sets.
 
 He wants one icon per machine: click it, a pill opens at the top of the screen with buttons under it, click a button and

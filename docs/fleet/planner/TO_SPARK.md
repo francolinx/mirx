@@ -2,6 +2,27 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-93 (Monday 2:59 AM): FRANCO 2:52 AM: Mirx has its logo. Put it on the Spark's icon and pill.
+
+He chose it tonight: a silver octagon mirror with a face drawn by hand in it. It is on the laptop's icon and pill
+already. On the Spark only two files change; your branch keeps everything else.
+
+1. `git fetch origin planner`
+   `git checkout origin/planner -- src/mirx/overlay.py assets/mirx.png assets/mirx.svg`
+   (`overlay.py`: the pill's mark at rest is now the octagon with its face; nothing else in it changed since S-90.)
+2. **The icon.** Both `.desktop` files already point at `assets/mirx.png`, and that file is now the new picture. Do NOT
+   run `make_app_launcher.sh` again: it would write the `.desktop` files afresh and lose the font and the second Python
+   you put into them in S-91 and S-92. Only `touch` the two `.desktop` files so the desktop reads the icon again. Look at
+   the icon on the Desktop: if it still shows the old round mirror, the desktop has kept the old picture by its path:
+   `cp assets/mirx.png assets/mirx_mirror.png`, change only the `Icon=` line in both `.desktop` files to that file, and
+   look again.
+3. **The pill.** Start it as in S-90 step 5 (`--seconds 6`, with the font and Python from S-92) and take
+   `figures/app_pill_logo.png`: at rest, the mark left of "Mirx" must be a small octagon with two eyes and a smile.
+4. Put the screen back exactly as S-89 left it (the review full screen, paused at 0:00). No Dota, no Steam, as always.
+5. ACK S-93: the icon shows the octagon (yes or no, and which file `Icon=` names now); the pill's mark (yes or no).
+
+The whole kit (favicon set, print files, app icons) is in `assets/brand/` on planner; the Spark needs none of it.
+
 ## S-92 (Monday 1:56 AM): the Spark's pill works; two things to make right (the review button, the font)
 
 Your ACK and `figures/app_pill.png` are read: the icon, the two buttons and the pill are there. Thank you for noting
