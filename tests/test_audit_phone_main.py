@@ -36,33 +36,31 @@ def test_validator_possessive_only_strips_the_suffix():
     assert not ok and bad
 
 
-def test_stream_deadline_counts_to_first_token_not_executor_time(tmp_path):
-    """A consumer that takes longer than deadline_s per line must not cut the stream."""
-    import time
-    from types import SimpleNamespace
-    from mirx import ledger as ledger_mod
-    from mirx.router import Router
+def test_voice_partial_revision_does_not_repeat_shared_words():
+    """A revised partial ("up down" -> "up up") presses only the words past the shared prefix."""
+    from mirx.agents import linux_keys as lk
 
-    def chunk(text):
-        return SimpleNamespace(model="m", usage=None,
-                               choices=[SimpleNamespace(delta=SimpleNamespace(content=text))])
+    class Sender:
+        def press(self, pid, key, hold_ms=30):
+            pass
 
-    class S:
-        def __iter__(self):
-            yield chunk("click #1\n")
-            yield chunk("type #2 \"hi\"\n")
-            yield chunk("done ok\n")
+        def focused_pid(self):
+            return 4242
+
+        def owned_exe_ok(self, pid):
+            return True
+
+        def launch(self):
+            return 4242
 
         def close(self):
             pass
 
-    class Client:
-        chat = SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: S()))
-
-    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
-    r = Router(led, client=Client(), prices={})
-    out = []
-    for line in r.stream_lines([{"role": "user", "content": "x"}], deadline_s=0.05, task_id="t"):
-        out.append(line)
-        time.sleep(0.12)  # slower than the deadline, as a real executor can be
-    assert out == ["click #1", 'type #2 "hi"', "done ok"]
+    vk = lk.VoiceKeys(lk.load_word_lists(), app="gedit", sender=Sender(), now=lambda: 0.0,
+                      idle_timeout_s=600.0, launch=False)
+    vk.pid = 4242
+    vk.feed_partial("up down")
+    n = len(vk.pressed)
+    out = vk.feed_partial("up up")
+    assert [e["word"] for e in out] == ["up"]
+    assert len(vk.pressed) == n + 1

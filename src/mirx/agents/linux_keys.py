@@ -213,12 +213,16 @@ class VoiceKeys:
         tokens = self._tokens(partial)
         if not tokens:
             return []
-        # cumulative partial: process only words past the previously seen prefix; a replacement
-        # transcript that is not a longer prefix starts a fresh utterance.
-        if self._prev_tokens and tokens[:len(self._prev_tokens)] == self._prev_tokens:
-            new_tokens = tokens[len(self._prev_tokens):]
-        else:
-            new_tokens = tokens
+        # cumulative partial: process only words past the prefix shared with the previous partial.
+        # A revised partial ("jump ju" -> "jump jump") shares a prefix, so the shared words are not
+        # pressed again; a wholly new utterance shares none and is pressed from the start.
+        shared = 0
+        if self._prev_tokens:
+            for a, b in zip(self._prev_tokens, tokens):
+                if a != b:
+                    break
+                shared += 1
+        new_tokens = tokens[shared:]
         self._prev_tokens = tokens
         out = []
         for word in new_tokens:
