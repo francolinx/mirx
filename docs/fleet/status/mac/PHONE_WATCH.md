@@ -323,3 +323,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 22:14 set of 3: cc73d1c552 21.6 s 1033; 057213d671 12.4 s 54 (best 538); b9b1138939 17.1 s 780 (median 17.1 s, score 780).
 - 22:18 set of 3: 2ea818ce36 12.8 s 534; ca36a1e41a 4.9 s 156; ed55dee253 10.7 s 375 (median 10.7 s, score 375).
 - 22:20 set of 3: 0f0619bd08 5.8 s 210; a94c424d7f 27.5 s 133 (best 1330); 046e772dcc 9.5 s 416 (median 9.5 s); 1 interrupted.
+- 22:26 6cd5ade277 10.3 s 373; 2 runs timed out on the menu (High Score 1,820 = game's own high score, matches best 1820; CLAIM not tapped).
