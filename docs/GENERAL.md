@@ -42,6 +42,12 @@ Two of the "before" failures on kept-back tasks were faults of a check, not of M
 
 **On the real desktop** the same day, in a window the check opened itself: nine fields of a bill form (two lists the page draws, one list of the browser's own, two dates), a table typed into a sheet, an entry of a menu, a reply opened and two lines written, all with the real mouse and keyboard, all right the first time, 0.3 to 1.3 s a step.
 
+**The whole path, from the words to the mouse,** the same evening: the request typed into the strip, the decision, the loop, the real mouse and keyboard, in a window the check opened itself. "Which bills are waiting in books, just tell me who they are from" was answered in 7 s (3 steps). "Enter the one from Blue Ridge, the way the handbook says" took 56 s: it read the handbook, picked the bill out of six, looked for a duplicate and for the vendor's terms, filled eight fields and confirmed it, all as the handbook asks (26 steps, 17 model calls). The first try of that question had taken two minutes. It showed what the hidden browser could not, all fixed since:
+
+- **A page on its way was taken for the page that was there.** A typed address stands in the bar at once, and the page before it can still be read. Now the page's own address is compared with the bar's, and the browser's Reload button (it turns into Stop) says when a page is being fetched; it is waited for, up to 12 s. A link to a page that takes 3 s: before, "nothing changed" and a second click; now one click.
+- **The words were rewritten.** "Waiting in books" had become "waiting to be paid". A job now runs on the person's own words, and the reading beside them may only put misheard words right.
+- **A typed request failed at once** when the microphone was not open (Windows' own component system was not switched on in that thread). Spoken requests had hidden it.
+
 **On real sites, signed in nowhere,** read with the product's own Windows eyes: AA batteries under 20 dollars into the Amazon cart (7 steps, 46 s: 13 s went by before the first step in a browser just started, and 10 s on an error page of Amazon's); the cheapest kayak on Facebook Marketplace with its price and place (9 steps, 23 s).
 
 ## Run it
