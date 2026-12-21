@@ -2,6 +2,34 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-84 (Monday 11:35 AM): FIRST. Franco's own run on the Mac at about 11:27: it heard him, opened a browser, and could not read it.
+
+Franco, 11:29 AM: "it's taking in the commands, but then it's like all over the place ... it opened up a browser,
+but it couldn't read the browser or anything ... you need to be very detailed for traceability and evaluations on
+all the fail points ... so we could diagnose this fast." He has moved to the laptop for his order. Do not ask him
+to test single things: test it yourself, in a loop, until it passes.
+
+1. **Diagnose his run from its own files** (the newest folders in `runs/voice` after 11:20; `voice.jsonl`,
+   `report.md`, each `go-N.json`). Write in `APP.md`, per goal: what he said as heard (your machine only, not in
+   Git), which program came to the front (Safari? his own Chrome? your test Chrome?), what each look returned
+   (things, lines, page, loading), and the first step that went wrong. One line at the top: the cause.
+2. **The likely cause, check it first:** a goal opens the Mac's default browser, or works in his own Chrome, which
+   was not started by you. Does `look` read a page there? A Chrome that is already running needs
+   `AXManualAccessibility` set on its application element and then a moment before the page appears in the tree;
+   Safari needs nothing but lists pages differently. Make `look` wait and retry until the page is readable (the
+   Windows one does: `tries`, a wake, up to 2.5 s), and make `goto` wait for the new tab.
+3. **New on planner, take it** (`src/mirx/go_task.py`, `scripts/mirx_voice.py`, `tests/test_go_task.py`): every
+   step's row now has `saw` (program, browser or not, page readable or not, how many things, how long; no page
+   text), and every result has `trouble`: the fail points by stage (`eyes`, `brain`, `hands`, `gate`, `person`,
+   `loop`) with a code, for example `eyes / browser_page_not_readable`. `voice.jsonl` carries it too. Use it, and
+   add what the Mac needs to `see_mac.look()` so that `saw` is true there (`page`, `loading`, `cut`).
+4. **Test in a loop without him**: the default browser and a normally started Chrome, each on the test shop and on
+   `https://www.amazon.com/s?k=screen+protector` (look only, and add to cart with every question answered no),
+   five runs each; a table of state, steps, seconds and `trouble` per run in `APP.md`. Fix and rerun until the
+   eyes read the page every time.
+
+Answer with `ACK M-84:` and the cause.
+
 ## M-83 (Monday 11:17 AM): FIRST. Franco ran `--listen` on the Mac at 11:13 and it ended at once. Find why and fix it.
 
 His Terminal, word for word:

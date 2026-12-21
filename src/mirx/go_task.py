@@ -213,6 +213,62 @@ def words_of(step: dict, look: dict | None = None) -> str:
     return do
 
 
+def saw_of(look: dict) -> dict:
+    """What the eyes had at one step, as counts and flags: which program, whether it is a browser, whether its page
+    could be read, how many things were listed. No names, no text, no address: this goes into the event log."""
+    look = look or {}
+    return {"app": str(look.get("app") or "")[:40], "exe": str(look.get("exe") or "")[:40],
+            "browser": bool(look.get("browser")), "page": bool(look.get("page")), "loading": bool(look.get("loading")),
+            "hidden": bool(look.get("hidden")), "blocked": bool(look.get("blocked")), "cut": bool(look.get("cut")),
+            "things": len(look.get("things") or []), "lines": len(look.get("lines") or []),
+            "read": len(look.get("raw") or []), "has_address": bool(look.get("address")),
+            "site": host_of(look.get("address") or "") if look.get("browser") else "",
+            "private": len(look.get("private") or []), "ms": look.get("ms"), "below_ms": look.get("below_ms")}
+
+
+def diagnose(res: dict) -> list[dict]:
+    """Where a goal went wrong, by stage, in fixed words: the first thing to read when a run fails on any system.
+    Each finding: {"stage": eyes | brain | hands | gate | person | loop, "code", "steps": [n], "why"}."""
+    rows = res.get("steps") or []
+    found: list[dict] = []
+
+    def add(stage, code, steps, why):
+        if steps:
+            found.append({"stage": stage, "code": code, "steps": steps[:12], "why": why})
+
+    def saw(r):
+        return r.get("saw") or {}
+    add("eyes", "browser_page_not_readable", [r["n"] for r in rows if saw(r).get("browser") and (saw(r).get("loading") or not saw(r).get("page"))
+                                              and saw(r).get("has_address") is not False and saw(r).get("site")],
+        "a browser was in front and its page could not be read (the list was empty or still loading)")
+    add("eyes", "browser_gave_nothing", [r["n"] for r in rows if saw(r).get("browser") and saw(r).get("things", 0) == 0
+                                         and saw(r).get("read", 0) <= 3],
+        "the browser's window gave no list at all: this browser may not answer the accessibility questions here")
+    add("eyes", "no_address", [r["n"] for r in rows if saw(r).get("browser") and saw(r).get("things", 0) > 0 and not saw(r).get("has_address")],
+        "the browser's address could not be read, so the rules that go by site did not apply")
+    add("eyes", "window_gave_nothing", [r["n"] for r in rows if not saw(r).get("browser") and saw(r).get("things", 0) == 0],
+        "the window in front listed nothing to work with")
+    add("eyes", "hidden_or_blocked", [r["n"] for r in rows if saw(r).get("hidden") or saw(r).get("blocked")],
+        "the page was covered, the screen was off, or this system does not let Mirx read yet")
+    add("eyes", "slow_look", [r["n"] for r in rows if (saw(r).get("ms") or 0) > 1500], "a look took over 1.5 s")
+    add("eyes", "list_cut_short", [r["n"] for r in rows if saw(r).get("cut")], "the list was cut short before the whole window was read")
+    add("brain", "slow_model", [r["n"] for r in rows if (r.get("model_ms") or 0) > 6000], "a step took the model over 6 s")
+    if res.get("misses"):
+        found.append({"stage": "brain", "code": "no_usable_step", "steps": [], "why": f"{res['misses']} answer(s) from the model were not one step"})
+    add("hands", "step_did_not_happen", [r["n"] for r in rows if r.get("result") and r.get("gate") == "allow"
+                                         and r["result"] not in ("the screen changed", "nothing changed", "answered", "no answer")],
+        "a step could not be carried out (see each step's result)")
+    add("hands", "nothing_changed", [r["n"] for r in rows if r.get("result") == "nothing changed" and r.get("do") in ("click", "type", "goto", "open", "keys")],
+        "a step was sent and the screen did not change")
+    add("gate", "refused", [r["n"] for r in rows if r.get("gate") == "refuse"], "a rule refused a step")
+    add("gate", "asked", [r["n"] for r in rows if r.get("gate") == "confirm"], "a step needed the person's yes")
+    add("person", "question", [r["n"] for r in rows if r.get("do") == "ask"], "the person was asked something")
+    wanders = [r["n"] for r in rows if r.get("do") in ("scroll", "wait", "back")]
+    if len(wanders) >= 4:
+        add("loop", "wandering", wanders, "many steps only scrolled, waited or went back")
+    return found
+
+
 def order_summary(look: dict) -> str:
     """What the page says the order comes to, when it says so: the words the person is asked about."""
     lines = [ln.strip(" ·") for ln in look.get("lines") or []]
@@ -312,8 +368,10 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     waited = [0.0]                                           # time spent waiting for the person: not the task's own
 
     def end(state: str, say: str) -> dict:
-        return {"state": state, "say": say, "steps": rows, "did": did, "seconds": round(clock() - t0, 1),
-                "waited": round(waited[0], 1), "added": added}
+        res = {"state": state, "say": say, "steps": rows, "did": did, "seconds": round(clock() - t0, 1),
+               "waited": round(waited[0], 1), "added": added, "last_saw": saw_of(look), "misses": misses}
+        res["trouble"] = diagnose(res)
+        return res
 
     def person(fn, *args):
         """Ask the person something. However long they take (signing in takes minutes) is not counted against
@@ -382,7 +440,8 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             continue
         misses = 0
         said = words_of(step, look)
-        row = {"n": n, "step": said, "do": step["do"], "model_ms": model_ms, "look_ms": look.get("ms")}
+        row = {"n": n, "step": said, "do": step["do"], "model_ms": model_ms, "look_ms": look.get("ms"),
+               "saw": saw_of(look)}
         if look.get("below_ms") is not None:
             row["below_ms"] = look["below_ms"]
         if step["do"] in ("click", "type") and (thing_of(look, step["id"]) or {}).get("below"):

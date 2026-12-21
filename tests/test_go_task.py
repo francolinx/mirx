@@ -318,3 +318,23 @@ def test_the_order_total_is_read_from_the_page_when_it_is_there():
     assert G.host_of("amazon.com/s?k=x") == "amazon.com" and G.host_of("https://www.amazon.com/") == "www.amazon.com"
     for path in ("C:/Users/me/shop/review.html", "file:///C:/Users/me/shop/review.html", "/home/me/shop/review.html"):
         assert G.host_of(path) == ""                            # a file on this computer is on no site
+
+
+def test_a_failed_goal_says_where_it_went_wrong_by_stage_with_no_page_text():
+    """Franco on the Mac, 21 Dec: "it opened up a browser, but it couldn't read the browser". The result of a goal
+    must say that by itself: the eyes had a browser in front and no page."""
+    class Blind(Shop):
+        def look(self):
+            return {"app": "Safari", "exe": "safari", "title": "secret title", "browser": True, "page": False,
+                    "loading": True, "address": "https://www.amazon.com/s?k=private+words", "things": [], "lines": [],
+                    "private": [], "raw": [], "ms": 40}
+    res = G.run("x", Blind(), script({"do": "wait", "seconds": 0.2}, {"do": "wait", "seconds": 0.2},
+                                     {"do": "cannot", "why": "the page cannot be read"}), **KW)
+    codes = {(t["stage"], t["code"]) for t in res["trouble"]}
+    assert ("eyes", "browser_page_not_readable") in codes and ("eyes", "browser_gave_nothing") in codes
+    assert res["steps"][0]["saw"]["site"] == "www.amazon.com" and res["last_saw"]["browser"] is True
+    import json
+    text = json.dumps([res["trouble"], [r["saw"] for r in res["steps"]], res["last_saw"]])
+    assert "secret" not in text and "private+words" not in text
+    assert G.diagnose({"steps": [{"n": 1, "do": "click", "gate": "allow", "result": "it moved off the screen",
+                                  "saw": {"browser": True, "page": True, "things": 9, "has_address": True}}]})[0]["code"] == "step_did_not_happen"

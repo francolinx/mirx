@@ -531,7 +531,8 @@ class VoiceBar:
         self.led.record(kind="action", command=f"go: {did or 'nothing'}", latency_ms=ms,
                         note=("done" if ok else state) + "; real desktop, step by step")
         self.log(kind="go", task=tid, state=state, steps=len(res["steps"]), seconds=res["seconds"],
-                 added=len(res.get("added") or []))
+                 added=len(res.get("added") or []), last_saw=res.get("last_saw"),
+                 trouble=[{k: t[k] for k in ("stage", "code", "steps")} for t in res.get("trouble") or []])
         self.ov.note(say[:220], None, 9000 if ok else 7000)
         return {"ok": ok, "state": "done" if ok else state, "steps": len(res["steps"]), "did": did, "go_ms": ms,
                 "first_action_s": round(first["t"] - t_end, 2) if first.get("t") and t_end else None}
