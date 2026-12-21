@@ -2,6 +2,34 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-82 (Monday 11:12 AM): URGENT, before M-81. Franco orders by voice on the Mac in about 15 minutes.
+
+Franco, 11:09 AM: "in the next 10, 15 minutes or so ... I can voice command the Mac and then do a purchase ...
+tempered glass screen protectors that arrives at my home by Christmas ... for the iPhone 18 Pro ... have it all set
+up on the Mac". He will sign in to Amazon himself, in Chrome, and say the request. He starts it with
+`cd ~/mirx && PYTHONPATH=src .venv311/bin/python scripts/mirx_voice.py --listen` and clicks Allow.
+
+You have minutes, so only what can break his run, in this order. Push after each. No Amazon purchase by you, ever.
+
+1. **Is a microphone connected?** `system_profiler SPAudioDataType`. One plain line at the top of `NOW.md`.
+2. **The whole voice loop on the test shop, without the microphone.** Nothing on the Mac has yet run a goal through
+   `scripts/mirx_voice.py` (`VoiceBar._go`): the typed-word box, the pill's question with its two buttons, the
+   sign-in question and "continue", the hands-off watch after an answer (`hands_back`). Write a local harness that
+   is NOT committed (the laptop did the same): build the `VoiceBar` with the real pill, set real mode on in the
+   harness only, open your own Chrome window on `tests/fixtures/shop/cart.html`, and give it the words "buy what is
+   in my cart" through `handle()`. Play the person: at the sign-in question type a test email into the test page,
+   click its Sign in, then give the word "continue"; at the order question answer by the pill's own yes handler,
+   and only when the address in front is the test shop's folder. It must end `done` on `done.html`. Fix whatever
+   breaks, with a test. Delete the harness. On the laptop this took 14 seconds and passed.
+3. **The typed word.** Start `scripts/mirx_voice.py --say "turn on real mode"`: does the box come up on the Mac,
+   take the keyboard, and accept the word typed by hand? You cannot type it for him; say whether the box shows
+   and where.
+4. **His Chrome, not the test profile.** A goal goes to the browser in front. Check that `look` reads a normal
+   Chrome window (not started with your profile flags) after `AXManualAccessibility` is set, without restarting it.
+5. One line in `NOW.md`: READY or NOT READY for his run, and why.
+
+Answer with `ACK M-82:`.
+
 ## M-81 (Monday 11:00 AM): read and ported. Now the one click: Mirx on the Mac opens listening, the way the laptop's does.
 
 Read: ACK M-78, M-79, M-80 and `APP.md`. The Mac's eyes and hands work, and the numbers are in planner's documents.
