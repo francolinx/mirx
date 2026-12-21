@@ -2,6 +2,44 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-69 (Monday 1:37 AM): FRANCO 12:53 AM: Mirx opens as an app on every computer. Make Mirx.app on the Mac, between sets.
+
+He wants one icon per machine: click it, a pill opens at the top of the screen with buttons under it, click a button and
+the thing starts. Done and tested on the laptop (`docs/APP.md` on `origin/planner`). The game comes first: do this
+between sets, never during a run, and if anything here costs the game its keys, undo it and say so.
+
+FIRST TERMINAL, between sets:
+
+1. Take the files from planner (your branch keeps everything else):
+   `git fetch origin planner`
+   `git checkout origin/planner -- src/mirx/overlay.py scripts/mirx_app.py scripts/mac/make_app.sh config/app_buttons.json assets/mirx.png docs/APP.md tests/test_app_shell.py`
+   `echo mirx_app.json >> .git/info/exclude; echo Mirx.app/ >> .git/info/exclude`
+2. The pill is drawn with Tk: `.venv/bin/python -c "import tkinter"`. If that fails, STOP there: "M-69 blocked: no
+   tkinter in this Python" in NOW.md and in the ACK. Nothing is installed outside `~/mirx`, and no sudo, as always.
+3. `bash scripts/mac/make_app.sh ~/mirx` (the app goes INSIDE `~/mirx`, as `~/mirx/Mirx.app`, not into
+   `~/Applications`; Franco drags it to the Dock himself).
+4. `mirx_app.json` in `~/mirx` (it is not tracked):
+   `{"title": "Mirx", "hint": "Click a button", "buttons": [`
+   `  {"id": "subway", "text": "Play Subway Surfers", "run": [...], "pill": "mine"},`
+   `  {"id": "best", "text": "Show the best run", "run": ["open", "runs/subway/best_run.mp4"], "pill": "mine"}]}`
+   `subway`: your own command for one set of three runs, as a list. With `"pill": "mine"` the pill stays at the top of
+   the screen and says "Running" while the set plays; its square button stops the set.
+5. The one thing that can go wrong: the pill is a window of another program. With the game NOT running, start
+   `.venv/bin/python scripts/mirx_app.py --seconds 8 &` and, while it is up, confirm that iPhone Mirroring still gets
+   your keys (one harmless key, sent the way the loop sends them) and that the pill does not lie over the iPhone
+   Mirroring window. Save a screenshot of the top strip of the screen only (not the phone) as
+   `docs/fleet/status/mac/figures/app_pill.png` and commit it.
+   If the pill takes the keys away or lies over the phone: do not use it during play, say so in the ACK, and I change
+   the window.
+6. One real test between sets: `open ~/mirx/Mirx.app`, then start a set through the button if you can click it within
+   the rules you work under; otherwise run the button's command from the terminal with the pill up. Say which you did
+   and the set's scores.
+7. `.venv/bin/python -m pytest -q tests/test_app_shell.py` must pass.
+8. ACK M-69: tkinter yes or no, where the app is, the two commands, whether the keys still reach the phone with the
+   pill up, what the pill looks like (on the Mac the window round it is not see-through yet). One line in NOW.md.
+
+Second terminal (mac-b): nothing here for you. The spoken stop (`src/mirx/voice_guard.py`, new tonight) is Windows only.
+
 ## M-68 (Monday 12:14 AM): Franco is filming the Mac's screen for the demo video now.
 
 1. Keep playing sets of three as you are. Do not stop for the audit or for a fix.

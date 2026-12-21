@@ -2,6 +2,43 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-90 (Monday 1:37 AM): FRANCO 12:53 AM: Mirx opens as an app on every computer. Make the icon on the Spark.
+
+He wants one icon per machine: click it, a pill opens at the top of the screen with buttons under it, click a button and
+the thing starts. No terminal, no typed command. It is done and tested on the laptop (`docs/APP.md` on `origin/planner`).
+Yours, in this order:
+
+1. Take the files from planner (your branch keeps everything else):
+   `git fetch origin planner`
+   `git checkout origin/planner -- src/mirx/overlay.py scripts/mirx_app.py scripts/linux/make_app_launcher.sh config/app_buttons.json assets/mirx.png docs/APP.md tests/test_app_shell.py`
+   `echo mirx_app.json >> .git/info/exclude`
+   If you changed `overlay.py` on your branch, put your change back on top of planner's version.
+2. The pill is drawn with Tk: `.venv/bin/python -c "import tkinter"`. If that fails, STOP there: write
+   "S-90 blocked: no tkinter" in NOW.md with the one command Franco has to type himself (`sudo apt install python3-tk`;
+   you do not use sudo) and ACK that.
+3. Make `mirx_app.json` in `~/mirx` (it is not tracked) with this machine's buttons:
+   `{"title": "Mirx", "hint": "Click a button", "buttons": [`
+   `  {"id": "review", "text": "Play the death review", "run": [...], "pill": "hide"},`
+   `  {"id": "cards", "text": "Show the death cards", "run": [...], "pill": "hide"}]}`
+   `review`: the player command that worked for S-89, as a list, full screen, playing from 0:00, with
+   `runs/dota/review/FINAL_franco_deaths_captioned_720p.webm`. `cards`: an image viewer that is installed, with
+   `docs/fleet/status/spark/figures/death_cards.jpg`. `"pill": "hide"` takes the pill off the screen while the player is
+   open and brings it back when the player closes, so the command must stay in the foreground until its window is
+   closed (totem and eog do; `xdg-open` returns at once: do not use it here).
+   No button may start Dota or Steam or touch anything on his account.
+4. `bash scripts/linux/make_app_launcher.sh` (makes `~/Desktop/Mirx.desktop` and the entry in the applications menu).
+5. Look at it once without touching the mouse: `.venv/bin/python scripts/mirx_app.py --seconds 6 &`, after 3 s a
+   screenshot of the top of the screen saved as `docs/fleet/status/spark/figures/app_pill.png` (commit it). The pill
+   closes by itself. Then put the screen back exactly as S-89 left it (the review full screen, paused at 0:00). If
+   Franco is at the Spark filming, wait until he is not.
+   On Linux the window round the pill is not see-through yet: say in the ACK what it looks like on your desktop. Do
+   not redesign it.
+6. Run each button's command once from the terminal (not by clicking), close what it opened, restore the screen.
+7. `.venv/bin/python -m pytest -q tests/test_app_shell.py` must pass.
+8. ACK S-90: tkinter yes or no, the two commands in the buttons, what the pill looks like, the test result. One line in NOW.md.
+
+Not for you: the spoken stop (`src/mirx/voice_guard.py`, new tonight) is Windows only.
+
 ## S-89 (Monday 12:14 AM): Franco is recording the demo video now. Put the death review on the Spark's screen.
 
 The organizers let him record the demo after the form closed. He films the Spark's screen.
