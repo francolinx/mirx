@@ -58,6 +58,7 @@ import argparse
 import json
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -487,26 +488,56 @@ class VoiceBar:
 
                         from mirx.decide import work_done
                         self.ov.state("Reading", where, "thinking")
+                        # The planner sees the window again after every click, and a small model sometimes does
+                        # the same click twice instead of saying done (seen live: the navigation pane opened and
+                        # the right item chosen, twice over). The same command a second time is not carried out:
+                        # the task stops there and Nexus is asked whether what was done is the whole task.
+                        did: list[str] = []
+                        last: dict = {"els": {}, "again": False}
+                        many = bool(re.search(r"\b(?:twice|again|times|each|every|all)\b", want["text"].lower()))
+                        see, do = agent.observe, agent.act
+
+                        def observe():
+                            obs = see()
+                            last["els"] = dict(obs.get("elements") or {})
+                            return obs
+
+                        def act(cmd):
+                            label = str(last["els"].get(cmd.target or "", ""))[:60]
+                            line = f"{cmd.raw}  [{label}]" if label else cmd.raw
+                            if not many and cmd.verb in ("click", "type") and line in did:
+                                last["again"] = True
+                                self.takeover.brake()
+                                return
+                            do(cmd)
+                            if cmd.verb not in ("wait", "done"):
+                                did.append(line)
+
+                        agent.observe, agent.act = observe, act
                         try:
                             out = run_task(want["text"], agent,
                                            make_planner(self.router, task_id=tid, desktop="windows-real"),
                                            Policy.load(), self.led, dry_run=False, task_id=tid, max_steps=8,
                                            max_rounds=4, timing=timing, t_submit=t_end, takeover=self.takeover,
-                                           on_step=on_step,
-                                           # the same click twice: ask whether what was done is the whole task
-                                           progress_check=lambda i, h: work_done(self.router, i, h, task_id=tid))
+                                           on_step=on_step)
                         finally:
+                            agent.__dict__.pop("observe", None)
+                            agent.__dict__.pop("act", None)
                             agent.release_adopted()
+                        ok, state = bool(out.get("success")), out.get("state")
+                        if not ok and did and not self.ov.stop.is_set() and (last["again"] or state == "blocked"):
+                            ok = work_done(self.router, want["text"], did, task_id=tid)
+                            state = "done" if ok else "blocked"
+                            self.log(kind="here_judged", task=tid, done=ok, did=did)
                         first = timing.get("t_first_action")
-                        row.update(ok=bool(out.get("success")), state=out.get("state"), blocked=out.get("blocked"),
-                                   steps=len(out.get("executed") or []), app=name,
-                                   did="; ".join(str(c) for c in (out.get("executed") or []))[:200],
+                        row.update(ok=ok, state=state, blocked=None if ok else out.get("blocked"),
+                                   steps=len(did), app=name, did="; ".join(did)[:240],
                                    first_action_s=round(first - t_end, 2) if first and t_end else None)
                         said = {"done": "Done.", "paused_by_user": "Paused: you took the mouse or keyboard.",
                                 "blocked": f"I could not finish that in {where}"
                                            + (f": {out.get('blocked')}" if out.get("blocked") else ".")
-                                }.get(out.get("state"), "Done.")
-                        if out.get("state") == "paused_by_user" and self.ov.stop.is_set():
+                                }.get(state, "Done.")
+                        if state == "paused_by_user" and self.ov.stop.is_set():
                             said = "Stopped."
                         self.ov.note(said[:200], None, 5000)
             elif want["action"] == "none":
