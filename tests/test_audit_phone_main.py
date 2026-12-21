@@ -208,3 +208,26 @@ def test_locate_retries_at_half_size_after_a_real_timeout():
     assert out == {"timeout": True}
     assert R.calls == 2                       # first look, then the half-size retry
     assert R.deadlines == [0.2, 0.2]
+
+
+def test_linux_dota_names_missing_xprop_and_xwd(monkeypatch):
+    import shutil
+    import subprocess as sp
+    from mirx.agents import linux_dota as D
+    t = D.DotaTarget(xid=1, pid=2, x=0, y=0, w=100, h=100)
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    try:
+        t.focus()
+    except RuntimeError as e:
+        assert "x11-utils" in str(e)
+    else:
+        raise AssertionError("expected RuntimeError")
+    def boom(*a, **k):
+        raise FileNotFoundError("xwd")
+    monkeypatch.setattr(D.subprocess, "run", boom)
+    try:
+        t.capture_png()
+    except RuntimeError as e:
+        assert "x11-apps" in str(e)
+    else:
+        raise AssertionError("expected RuntimeError")

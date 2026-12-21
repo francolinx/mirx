@@ -357,6 +357,9 @@ class DotaTarget:
 
     def focus(self, tries: int = 12) -> bool:
         """Raise the attached Dota window via EWMH _NET_ACTIVE_WINDOW and confirm it is active."""
+        import shutil
+        if shutil.which("xprop") is None:
+            raise RuntimeError("xprop is missing (install x11-utils): the active window cannot be checked")
         if self.is_active():
             return True
         for _ in range(tries):
@@ -369,7 +372,10 @@ class DotaTarget:
 
     def capture_png(self) -> bytes:
         from .linux import xwd_to_png
-        r = subprocess.run(["xwd", "-id", self.hex_id, "-silent"], capture_output=True, timeout=5)
+        try:
+            r = subprocess.run(["xwd", "-id", self.hex_id, "-silent"], capture_output=True, timeout=5)
+        except FileNotFoundError:
+            raise RuntimeError("cannot capture the Dota 2 window: xwd is missing (install x11-apps)")
         if r.returncode != 0 or not r.stdout:
             raise RuntimeError("cannot capture the Dota 2 window")
         return xwd_to_png(r.stdout)
