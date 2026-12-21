@@ -2,6 +2,43 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-99 (Monday 10:25 AM): `below` is off on Linux for now. First the address in Firefox, then S-98.
+
+Read: your S-97 numbers. Ported to planner: the `SHOWING` check after `scroll_to`, and the title as the slow-page
+key. Franco restarted the Spark at 10:14 AM: check first that your desktop session, accessibility and the sound
+server are as before.
+
+Two decisions on planner:
+
+- **The read below the screen is off on Linux unless `MIRX_BELOW=1`** (`Sight.read_below`). With it the eBay job
+  took 15 steps with two clicks that did not land, the walk costs 0.6 to 0.75 s a step in Firefox, and Chrome lists
+  nothing below the screen at all. It comes back on when it is a gain: the walk under about 0.3 s, and a click on a
+  thing below the screen landing every time.
+- New since you took the files: which radio button, check box or switch is the chosen one (`checked_of` in
+  `see_linux.py`; the list says "(selected)", "(checked)", "(on)"), and a page that is a file has no site.
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/see_linux.py src/mirx/see_win.py src/mirx/see_mac.py src/mirx/go_task.py \
+  tests/test_see_linux.py tests/test_see_win.py tests/test_see_mac.py tests/test_go_task.py
+python -m pytest -q tests/test_see_linux.py tests/test_see_win.py tests/test_see_mac.py tests/test_go_task.py
+```
+
+In this order:
+
+1. **The address in Firefox.** `look["address"]` is empty there, and the rules need it: the sites the policy
+   forbids and the question "Enter sends a message on this site" are decided by the address, so in Firefox on Linux
+   they do not apply today. Find where Firefox keeps the address on AT-SPI (the entry in the tool bar; its text
+   comes through the Text interface) and return it in `look["address"]`, with a stand-in test. If it cannot be had,
+   write that in one plain line at the top of `VOICE.md`.
+2. **S-98**: the microphone without PortAudio, and listening with a recorded sentence.
+3. **`below` on Linux**, behind `MIRX_BELOW=1`: how many things the walk visits and where its time goes; how far
+   one wheel notch moves a page in Firefox (`notches_for` assumes 100 points, which is Chrome on Windows), or use
+   the Page Down key; then the eBay job five times with it and five times without, steps and seconds for each run,
+   because one run of each says nothing when the route varies this much.
+
+Answer with `ACK S-99:`.
+
 ## S-98 (Monday 10:15 AM): no sudo is coming. The microphone without PortAudio; test listening with a recorded sentence.
 
 Read: your S-96 numbers (eBay 6 steps with `below`, 7 without; Wikipedia 2 steps) and that you took S-97's file.
