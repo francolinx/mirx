@@ -72,6 +72,17 @@ The first line makes the environment, the second installs Mirx with its extras, 
 
 Demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit): `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`, stop with `scripts\stop.ps1` (`-NoBrowser -Port 8870` for a spare port; port 8765 is Franco's own fleet). `FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Servers bind to `127.0.0.1` only; other machines reach the dispatcher through Tailscale Serve.
 
+## Open it like an app, stop it with your voice
+
+*Added on Monday 21 December, after the entry form closed.*
+
+<p align="center"><img src="docs/figures/pill_app.gif" width="760" alt="The Mirx pill on the laptop: three buttons under it, one is clicked, lights run round the pill while Paint is drawn in, the line under it changes with every step, then Done"></p>
+<p align="center"><sub>The laptop, 21 December: one click on the Mirx icon, one click on a button. A real run in real time, cut in three places; the page was drawn from a plan Nexus Auto had made earlier that night.</sub></p>
+
+- **One icon per computer, no terminal.** `scripts\make_app_shortcut.ps1` (Windows), `scripts/linux/make_app_launcher.sh`, `scripts/mac/make_app.sh`. The icon opens a pill at the top of the screen with buttons under it; the buttons are a small JSON file ([docs/APP.md](docs/APP.md)). Tried on the Windows laptop; the Linux and macOS launchers are written and not yet run.
+- **The pill says what Mirx is doing.** Lights run round its edge while it works, and the line under it changes with every step. When a picture comes from a saved plan and no model is called, it says so.
+- **Your voice stops it, the way your hand on the mouse does.** While it draws, the microphone listens for "stop" (also "Mirx, stop", "wait", "hold on"). Speech is turned into text on the laptop itself (Whisper, local) and only compared with those words; nothing is sent anywhere, and talk longer than 2.6 s is not transcribed at all. Measured on the laptop with recordings fed into a running drawing: stopped 0.5 to 0.8 s after the word. Windows only; not yet tried with a live voice.
+
 ## Measured results, Sunday 20 December
 
 Measured numbers only; each row names where it came from. Full detail with commands, dates and machines: [`docs/RESULTS.md`](docs/RESULTS.md), [`docs/MASTER.md`](docs/MASTER.md) section 2, [`docs/SKETCH_AND_VOICE.md`](docs/SKETCH_AND_VOICE.md).
