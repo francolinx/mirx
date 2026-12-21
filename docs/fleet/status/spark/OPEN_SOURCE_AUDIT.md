@@ -341,3 +341,17 @@ Round-2 fixes made by the first terminal (each with a test in `tests/test_audit_
 - `f1b0010` Mac login scrubbed from `tests/samples/mac/real_textedit_save_sheet.json`, added to the guard list.
 - `dc84c53` `locate`: keeps the first box when the closer look misses; first look gets 60% of the deadline and
   every retry/crop look gets the time left, so the half-size retry runs after a real timeout.
+
+Round-3 verification of the first-terminal fixes (fresh subagent, `7137e44`):
+- `dc84c53`'s 60% first-look budget broke two pinned contracts (`tests/test_deadlines.py:122`,
+  `tests/test_overnight_interfaces.py`) and could fail a slow full-size answer; reverted in `7137e44` (deadline_s
+  passed through unchanged, as before). The keep-first-box fix stays.
+- `7137e44` also: `parse_screen` ignores NaN/infinite/absurd coordinates (OverflowError); `live_screen` trims the
+  app name before the empty check; Practice Office `move` refuses an existing destination name (409); the Infinity
+  test now hits `/api/mail/action` (where `num()` runs) and a move-collision case was added.
+- Still open from the verification: `is_stamp_pid` accepts `-m mirx.stamp_window` anywhere in the command line
+  (not only after a python interpreter); `ChangeGate` with an explicit low `cell_threshold` and higher `threshold`
+  now uses the higher one; `locate`'s closer look still gets the full deadline; voice keys shrink/regrow partials
+  can press a word twice; Linux `is_allowed` refuses a running app after its package is upgraded (`(deleted)`).
+- Fresh clone of the pushed tree at `7137e44`: first_run PASS (key TODO), offline suite rerun after the fix
+  **1177 passed, 15 skipped, 37 deselected, 0 failed** (Python 3.12.3, fresh clone of `7137e44`).
