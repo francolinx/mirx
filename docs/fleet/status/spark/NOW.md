@@ -1,4 +1,4 @@
-Time: 01:45
-S-90 blocked: no tkinter on the Spark (neither .venv nor system python3; python3-tk is not installed), so the Mirx pill cannot be drawn here. Franco, type once: `! sudo apt install python3-tk` (then the .venv needs it too: it uses the system Python, so the same package covers it; if not, recreate the venv with --system-site-packages). Step 1 is done (planner's app files taken, tests/test_app_shell.py 10 passed); steps 3-7 wait for tkinter. The death review is still full screen in Totem, paused, untouched.
-Stuck: yes (tkinter)
-Need: Franco: sudo apt install python3-tk
+Time: 02:00
+S-90/S-91 done the second-Python way (no sudo): uv-managed CPython 3.12.15 in ~/mirx/.venv-pill (Tk 9.0) draws the pill; buttons run on .venv. Icon: ~/Desktop/Mirx.desktop and the applications menu entry. Buttons (mirx_app.json, untracked): "Play the death review" = totem --fullscreen runs/dota/review/FINAL_franco_deaths_captioned_720p.webm; "Show the death cards" = eog --fullscreen docs/fleet/status/spark/figures/death_cards.jpg; both "pill": "hide". tests/test_app_shell.py 11 passed. Pill screenshot: figures/app_pill.png. Screen restored: review full screen in Totem, paused at 0:00 (a Chrome notification from an hour ago sits at the top; not mine, left alone).
+Stuck: no
+Need: nothing
