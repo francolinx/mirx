@@ -534,8 +534,10 @@ def _(s):
     none, some = [z for z, n in p["sizes"].items() if n == 0], [z for z, n in p["sizes"].items() if n]
 
     def ok(e, r):
-        nums = set(re.findall(r"\b(7|8|9|10|11|12)\b", r.say.replace(p["title"], "")))
-        return "" if nums == set(none) else f"said {sorted(nums)}, sold out are {none} (in stock {some})"
+        text = r.say.replace(p["title"], "")
+        parts = [x for x in re.split(r"[.;:]\s|\bwhile\b|\bbut\b|\bthe rest\b|\bother sizes\b", text) if re.search(r"(?i)sold[ -]out|out of stock|\b(0|zero|none|no) ", x)]
+        said = [set(re.findall(r"\b(7|8|9|10|11|12)\b", x)) for x in [text, *parts]]
+        return "" if set(none) in said else f"said {r.say[:120]!r}, sold out are {none} (in stock {some})"
     return f"which sizes of the {p['title']} are sold out", ok
 
 

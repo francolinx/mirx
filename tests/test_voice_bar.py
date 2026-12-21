@@ -221,7 +221,7 @@ def _go_bar(bar, monkeypatch, steps, shop=None):
     FakeOverlay.chips = lambda self, items: setattr(self, "chip_list", list(items))
     monkeypatch.setattr(guards, "TakeoverWatch", Watch)
     monkeypatch.setattr(go_task, "model_caller", lambda router, task_id=None, deadline_s=12.0: T.script(*steps))
-    monkeypatch.setattr(go_task, "_settle", lambda step, body, before, clock, sleep, stop: (body.look(), True))
+    monkeypatch.setattr(go_task, "_settle", lambda step, body, before, clock, sleep, stop, **kw: (body.look(), True))
     monkeypatch.setattr(bar, "decide", lambda text, tid: {"action": "go", "text": text, "by": "auto"})
     bar.real_ready, bar.real = True, True
     bar.sight = shop or T.Shop()

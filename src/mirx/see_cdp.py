@@ -185,19 +185,24 @@ class ChromeSight:
                     return name
                 return " ".join(t for t in (text_in(by[c], deep + 1) for c in n.get("childIds") or [] if c in by) if t)
 
-            stack = list(reversed(roots))
+            stack = [(r, False, False) for r in reversed(roots)]
             while stack:
-                n = stack.pop()
+                n, boxed, head = stack.pop()
                 role = (n.get("role") or {}).get("value") or ""
                 if role in ("InlineTextBox", "MenuListPopup"):
                     continue
-                stack.extend(by[c] for c in reversed(n.get("childIds") or []) if c in by)
+                dialog = role in ("dialog", "alertdialog") and not n.get("ignored")
+                stack.extend((by[c], boxed or dialog, head or role == "heading") for c in reversed(n.get("childIds") or []) if c in by)
                 if n.get("ignored"):
                     continue
                 kind = ROLE.get(role)
+                bid = n.get("backendDOMNodeId")
+                if dialog and bid in place and not place[bid][2]:
+                    raw.append({"type": 0, "name": str((n.get("name") or {}).get("value") or ""), "value": "", "dialog": True,
+                                "rect": tuple(int(round(v)) for v in place[bid][0]), "offscreen": False, "enabled": True, "password": False,
+                                "focus": False, "checked": None, "bid": bid, "clip": place[bid][1], "native": "", "in_dialog": True})
                 if not kind:
                     continue
-                bid = n.get("backendDOMNodeId")
                 got = place.get(bid)
                 if got is None or got[2]:
                     continue
@@ -219,7 +224,7 @@ class ChromeSight:
                         "rect": tuple(int(round(v)) for v in b), "offscreen": not shown,
                         "enabled": not props.get("disabled"), "password": kind_of.get(bid) == "password",
                         "focus": bool(props.get("focused")) and role != "RootWebArea", "checked": checked, "bid": bid,
-                        "clip": c, "native": kind_of.get(bid, "")}
+                        "clip": c, "native": kind_of.get(bid, ""), "in_dialog": boxed, "head": head}
                 if bid in choices:
                     item["options"] = choices[bid]
                 raw.append(item)
@@ -358,11 +363,23 @@ class ChromeSight:
         native = str((self.last["raw"][thing["raw"]] or {}).get("native") or "") if thing.get("raw", -1) >= 0 else ""
         if native in ("date", "time", "datetime-local", "month", "week"):
             return self._set_value(thing, native, text)
-        if replace:
-            self.keys("ctrl+a")
+        self.keys("ctrl+a" if replace else "ctrl+end")
         for part in re.split(r"(\n)", text):
             if part == "\n":
                 self.keys("shift+enter")
+            elif part:
+                self.page.send("Input.insertText", {"text": part})
+        if enter:
+            time.sleep(0.05)
+            self.keys("enter")
+        return ""
+
+    def type_here(self, text: str, enter: bool = False) -> str:
+        """Type where the keyboard is: a tab moves right and a new line moves down, as they do in a table."""
+        for part in re.split(r"([\t\n])", text):
+            if part in ("\t", "\n"):
+                self.keys("tab" if part == "\t" else "enter")
+                time.sleep(0.02)
             elif part:
                 self.page.send("Input.insertText", {"text": part})
         if enter:

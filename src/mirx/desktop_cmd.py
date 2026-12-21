@@ -310,7 +310,7 @@ def quick_plan(text: str) -> list[dict] | None:
 
 _VK = {"enter": 0x0D, "tab": 0x09, "escape": 0x1B, "backspace": 0x08, "space": 0x20, "left": 0x25, "up": 0x26,
        "right": 0x27, "down": 0x28, "home": 0x24, "end": 0x23, "pageup": 0x21, "pagedown": 0x22, "f5": 0x74,
-       "f11": 0x7A, "win": 0x5B, "ctrl": 0x11, "alt": 0x12, "shift": 0x10, "plus": 0xBB, "minus": 0xBD}
+       "f11": 0x7A, "f2": 0x71, "win": 0x5B, "ctrl": 0x11, "alt": 0x12, "shift": 0x10, "plus": 0xBB, "minus": 0xBD}
 _EXTENDED = {"left", "up", "right", "down", "home", "end", "pageup", "pagedown", "win"}
 _apps_cache: dict = {"at": 0.0, "apps": {}}
 

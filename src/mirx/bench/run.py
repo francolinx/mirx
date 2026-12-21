@@ -51,12 +51,14 @@ def load_env(path: str) -> None:
 
 
 class Bench:
-    def __init__(self, out: Path, *, model=None, options: dict | None = None, show: bool = False, headless: bool = True):
+    def __init__(self, out: Path, *, model=None, options: dict | None = None, show: bool = False, headless: bool = True, know=None,
+                 learn: bool = False):
         from ..cdp import OwnChrome
         from ..ledger import Ledger
         from ..router import Router
         from .world import World
         self.out, self.show, self.options = Path(out), show, dict(options or {})
+        self.know, self.learn = know, learn
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "traces").mkdir(exist_ok=True)
         self.model = model
@@ -141,7 +143,12 @@ class Bench:
             run.boxes = {str(x["name"]): str(x["value"]) for x in last.get("raw") or [] if x["type"] == 50004}
             run.boxes["_address"] = last.get("address") or ""
             why = check(self.world.state(sid), run)
-            row.update(ok=not why, why=why, state=run.state, say=run.say[:400], asked=[[k, q[:160]] for k, q in run.asked],
+            if self.learn and self.know is not None and res.get("steps"):
+                t1 = time.time()                                # what the person would say about the result
+                said = "right, thanks" if not why else f"that was not right: {why}"
+                row["learned"] = {k: len(v) for k, v in self.know.learn(goal, res, self.caller(tid + "/notes"), feedback=said).items()}
+                row["learn_s"] = round(time.time() - t1, 1)
+            row.update(ok=not why, why=why, parts=[[p["state"], p["do"][:140]] for p in res.get("parts") or []], state=run.state, say=run.say[:400], asked=[[k, q[:160]] for k, q in run.asked],
                        questions=run.questions, steps=len(res.get("steps") or []), trouble=[t["code"] for t in res.get("trouble") or []],
                        did=[f"{r['step']} -> {r.get('result', '')}"[:150] for r in (res.get("steps") or [])][-40:])
         except Exception as exc:  # noqa: BLE001 - a broken run is a failed task with its reason
@@ -161,8 +168,11 @@ class Bench:
         return row
 
     def play(self, goal: str, sight, tid: str, task, **kw) -> dict:
-        from .. import go_task
-        return go_task.run(goal, sight, self.caller(tid), **{**self.options, **kw})
+        """The request, played the way the product plays it (src/mirx/workflow.py)."""
+        from .. import workflow
+        opts = dict(self.options)
+        return workflow.carry_out(goal, sight, self.caller(tid), know=self.know, job_seconds=task.minutes * 60, max_seconds=min(240.0, task.minutes * 60),
+                                  now="Monday, December 21, 2026", **{**opts, **kw})
 
     def run(self, jobs: list, workers: int = 3, stop=None) -> None:
         q: queue.Queue = queue.Queue()
@@ -225,6 +235,10 @@ def main() -> int:
     ap.add_argument("--battery", type=int, default=35, help="stop below this percent when not plugged in")
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--window", action="store_true", help="show the browser (it still takes no mouse)")
+    ap.add_argument("--know", default="shipped", choices=["off", "shipped", "read", "learn"], help="notes: none; the shipped ones; also the "
+                    "learned ones in --notes; also learn from every task")
+    ap.add_argument("--notes", default="", help="the folder of learned notes")
+    ap.add_argument("--check", action="store_true", help="a second look before it says done")
     args = ap.parse_args()
     load_env(args.env_file)
     base = Path(args.out) if args.out else ROOT / "runs" / "bench" / f"{time.strftime('%Y%m%d-%H%M%S')}-{args.label}"
@@ -233,7 +247,9 @@ def main() -> int:
     seeds = {t.id: [int(x) for x in args.seeds.split(",")] if args.seeds else [1 if t.set == "learn" else 101] for t in todo}
     jobs = sorted([(t, s) for t in todo for s in seeds[t.id]], key=lambda j: -j[0].minutes)     # long ones first
     stop_file = ROOT / "runs" / "bench" / "STOP"
-    bench = Bench(base, show=args.show, headless=not args.window)
+    from ..know import Know
+    know = None if args.know == "off" else Know(learned=args.notes or base / "notes" if args.know != "shipped" else base / "none", write=args.know == "learn")
+    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check})
     said: list[str] = []
 
     def stop() -> bool:

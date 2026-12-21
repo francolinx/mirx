@@ -26,6 +26,7 @@ import time
 P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_PASSWORD, P_OFFSCREEN, P_VALUE = (
     30001, 30003, 30005, 30008, 30010, 30011, 30012, 30019, 30022, 30045)
 P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one chosen; is this box ticked
+P_DIALOG, P_HEADING = 30174, 30173                                # a box over the page; a heading (80051 is level 1)
 T_BUTTON, T_CHECK, T_COMBO, T_EDIT, T_LINK, T_IMAGE, T_LISTITEM, T_MENUITEM, T_RADIO, T_SLIDER, T_SPINNER = (
     50000, 50002, 50003, 50004, 50005, 50006, 50007, 50011, 50013, 50015, 50016)
 T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024, 50029, 50030, 50031
@@ -36,6 +37,7 @@ ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that a
 INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
 ITEM, END = "— item —", "—"                                      # where a row of a list begins, and where the list ends
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
+BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
 
 # A field whose label says one of these is the person's own to fill in. It is never offered to the model.
@@ -148,10 +150,16 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
     fl, ft, fr, fb = frame
     ft = max(ft, top) if top is not None else ft
     address, private, seen = "", [], []
+    box = None                                                    # a dialog that is open over the page: (its place in
+    for i, it in enumerate(raw):                                  # the list, its rectangle); the last one is on top
+        if it.get("dialog") and not it.get("offscreen"):
+            l, t, r, b = it.get("rect") or (0, 0, 0, 0)
+            if (r - l) * (b - t) >= 0.01 * max(1, (fr - fl) * (fb - ft)) and fl <= (l + r) / 2 <= fr and ft <= (t + b) / 2 <= fb:
+                box = (i, (l, t, r, b))
     for i, it in enumerate(raw):
         l, t, r, b = it.get("rect") or (0, 0, 0, 0)
         kind = it.get("type")
-        name = clean(it.get("name"))
+        name = clean(it.get("name"), 240 if kind == T_TEXT else 90)
         if kind == T_EDIT and ADDRESS_BAR.match(name or ""):
             address = clean(it.get("value"), 300)
             continue
@@ -175,7 +183,21 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                          **({"options": it["options"]} if it.get("options") else {})})
         elif kind == T_TEXT and name:
             seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
-                         "focus": False, "full": clean(it.get("name"), 600)})
+                         "focus": False, "full": clean(it.get("name"), 600), "head": bool(it.get("head"))})
+
+    inside: list[dict] = []
+    if box is not None:                                           # what is in the box comes first, the page after it
+        marked = any("in_dialog" in it for it in raw)
+
+        def in_box(e: dict) -> bool:
+            if marked:
+                return bool(raw[e["raw"]].get("in_dialog"))
+            x, y = (e["rect"][0] + e["rect"][2]) / 2, (e["rect"][1] + e["rect"][3]) / 2
+            return e["raw"] > box[0] and box[1][0] <= x <= box[1][2] and box[1][1] <= y <= box[1][3]
+        inside = [e for e in seen if in_box(e)]
+        if inside:
+            ids = {id(e) for e in inside}
+            seen = inside + [e for e in seen if id(e) not in ids]
 
     # A row that holds things of its own (a search result with its links and buttons) is not the thing to click:
     # what is inside it is. A row with nothing usable inside (a file in a list, an option in a menu) stays.
@@ -245,7 +267,13 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
     # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
     things, lines, last_names = [], [], []
     row = None                                                    # the rectangle of the row being listed
+    if inside:
+        say(BOX)
     for at, e in enumerate(seen):
+        if inside and at == len(inside):
+            say(BEHIND)
+            row, last_names = None, []
+            max_lines, max_things = min(max_lines, len(lines) + 70), min(max_things, len(things) + 50)
         if e["role"] in ROWS and holds_another(e):
             row = e["rect"]
             if not lines or lines[-1] != ITEM:
@@ -263,9 +291,12 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
                     say(END)
         key = e["name"].lower()
         if not e["role"]:
-            if any(key and (key in n or n in key) for n in last_names[-6:]) or len(key) < 2:
+            if len(key) < 3:                                      # "2" in a quantity column says something, "|" does not
+                if not key.isalnum() or last_names[-1:] == [key]:
+                    continue
+            elif any(key and len(n) > 2 and (key in n or n in key) for n in last_names[-6:]):
                 continue
-            say(f'  · {e["name"]}')
+            say(f'  # {e["name"]}' if e.get("head") else f'  · {e["name"]}')
             last_names.append(key)
             continue
         dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
@@ -278,7 +309,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 130, max_lines: 
             + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
             + (f' (choices: {clean(" | ".join(e["options"]), 200)})' if e.get("options") else ""))
         last_names.append(key)
-    while lines and lines[-1] in (ITEM, END):
+    while lines and lines[-1] in (ITEM, END, BEHIND):
         lines.pop()
     for e in things:
         e.pop("full", None)
@@ -355,7 +386,9 @@ def describe(look: dict) -> str:
     where = page_position(look.get("scroll"))
     if where:
         out.append(where)
-    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text; "
+    if look.get("windows"):
+        out.append("Other programs open now: " + ", ".join(look["windows"][:12]))
+    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text, # a heading; "
                f'"{ITEM}" starts one row of a list, such as one search result with its price and its buttons):')
     out += look.get("lines") or ["(nothing readable)"]
     return "\n".join(out)
@@ -430,6 +463,13 @@ class Sight:
         self.cache = self.uia.CreateCacheRequest()
         for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_PASSWORD, P_OFFSCREEN, P_VALUE, P_SELECTED, P_TOGGLE):
             self.cache.AddProperty(p)
+        self.newer = []
+        for p in (P_DIALOG, P_HEADING):                           # newer Windows only
+            try:
+                self.cache.AddProperty(p)
+                self.newer.append(p)
+            except Exception:  # noqa: BLE001
+                pass
         self.on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
         self.is_document = self.uia.CreatePropertyCondition(P_TYPE, T_DOCUMENT)
         self.last: dict | None = None
@@ -472,7 +512,13 @@ class Sight:
                 checked = (ticked == 1) if ticked is not None else None
             elif chosen:
                 checked = True
-        return {"type": kind, "name": str(prop(P_NAME, "") or ""),
+        more = {}
+        newer = getattr(self, "newer", ())
+        if P_DIALOG in newer and prop(P_DIALOG, False) is True:
+            more["dialog"] = True
+        if P_HEADING in newer and kind == T_TEXT and isinstance(prop(P_HEADING, 0), int) and 80051 <= prop(P_HEADING, 0) <= 80059:
+            more["head"] = True
+        return {**more, "type": kind, "name": str(prop(P_NAME, "") or ""),
                 "value": value if isinstance(value, str) else "", "rect": rect, "offscreen": bool(prop(P_OFFSCREEN, False)),
                 "enabled": bool(prop(P_ENABLED, True)), "password": bool(prop(P_PASSWORD, False)),
                 "focus": bool(prop(P_FOCUS, False)), "checked": checked, "el": el}
@@ -834,21 +880,24 @@ class Sight:
             return None
         return (rc.left, rc.top, rc.right, rc.bottom)
 
-    def click_at(self, x: int, y: int) -> None:
+    def click_at(self, x: int, y: int, count: int = 1, button: str = "left") -> None:
         api = self.api
         api.u.SetCursorPos(int(x), int(y))
         time.sleep(0.06)
-        down, up = api.INPUT(), api.INPUT()
-        down.type = up.type = 0                                          # INPUT_MOUSE
-        down.u.mi = api.MI(0, 0, 0, 0x0002, 0, 0)                        # MOUSEEVENTF_LEFTDOWN
-        up.u.mi = api.MI(0, 0, 0, 0x0004, 0, 0)                          # MOUSEEVENTF_LEFTUP
-        api._send([down])
-        time.sleep(0.04)
-        api._send([up])
+        for n in range(max(1, count)):
+            down, up = api.INPUT(), api.INPUT()
+            down.type = up.type = 0                                      # INPUT_MOUSE
+            down.u.mi = api.MI(0, 0, 0, 0x0008 if button == "right" else 0x0002, 0, 0)   # MOUSEEVENTF_LEFTDOWN / RIGHTDOWN
+            up.u.mi = api.MI(0, 0, 0, 0x0010 if button == "right" else 0x0004, 0, 0)     # MOUSEEVENTF_LEFTUP / RIGHTUP
+            api._send([down])
+            time.sleep(0.04)
+            api._send([up])
+            if n + 1 < count:
+                time.sleep(0.06)
 
-    def click(self, thing: dict) -> str:
-        """Click the thing where it is now (a thing below the screen is scrolled to first). '' when done, or why
-        not."""
+    def click(self, thing: dict, count: int = 1, button: str = "left") -> str:
+        """Click the thing where it is now (a thing below the screen is scrolled to first), once or twice, with the
+        left or the right button. '' when done, or why not."""
         if thing.get("below"):
             why = self._into_view(thing)
             if why:
@@ -861,7 +910,7 @@ class Sight:
         x, y = int((l + r) / 2), int((t + b) / 2)
         if not (fl <= x <= fr and ft <= y <= fb):                 # never a click beside the thing
             return "it moved off the screen"
-        self.click_at(x, y)
+        self.click_at(x, y, **({"count": count} if count != 1 else {}), **({"button": button} if button != "left" else {}))
         self.last_at = (x, y)
         return ""
 
@@ -875,14 +924,98 @@ class Sight:
             return why
         if self.api.password_field():
             return "the keyboard is in a password field: nothing is typed there"
-        if replace:
-            self.api.press("ctrl+a")
-            time.sleep(0.05)
-        self.api.type_text(text)
+        self.api.press("ctrl+a" if replace else "ctrl+end")
+        time.sleep(0.05)
+        for part in re.split(r"(\n)", text):                              # a new line inside a box is Shift+Enter: plain
+            if part == "\n":                                              # Enter would send it in a chat
+                self.api.press("shift+enter")
+                time.sleep(0.03)
+            elif part:
+                self.api.type_text(part)
         if enter:
             time.sleep(0.12)
             self.api.press("enter")
         return ""
+
+    def type_here(self, text: str, enter: bool = False) -> str:
+        """Type where the keyboard is (a cell of a sheet, a drawn document): a tab moves right, a new line moves down."""
+        why = self._focus()
+        if why:
+            return why
+        if self.api.password_field():
+            return "the keyboard is in a password field: nothing is typed there"
+        for part in re.split(r"([\t\n])", text):
+            if part in ("\t", "\n"):
+                self.api.press("tab" if part == "\t" else "enter")
+                time.sleep(0.04)
+            elif part:
+                self.api.type_text(part)
+        if enter:
+            time.sleep(0.12)
+            self.api.press("enter")
+        return ""
+
+    def choose(self, thing: dict, option: str) -> str:
+        """Pick an entry of a drop-down list by its words: open it, type the words (the list goes to that entry), Enter.
+        Then the list is read again: '' only when it shows that entry."""
+        try:
+            el = (self.last or {})["raw"][thing["raw"]]["el"]
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        why = self.click(thing)
+        if why:
+            return why
+        time.sleep(0.2)
+        why = self._focus()
+        if why:
+            return why
+        self.api.type_text(option[:60])
+        time.sleep(0.2)
+        self.api.press("enter")
+        time.sleep(0.2)
+        try:
+            now = str(el.GetCurrentPropertyValue(P_VALUE) or "")
+        except Exception:  # noqa: BLE001 - the page changed on the choice: the next look says how
+            return ""
+        return "" if not now or pick_option(option, [now]) else f"the list shows {clean(now, 60)!r}, not that entry"
+
+    def read_page(self, limit: int = 60000) -> str:
+        """All the text of the page or the document in front, also what is off the screen."""
+        com_here()
+        spots = [self._doc] if self._doc is not None else []
+        if not spots:
+            for it in (self.last or {}).get("raw") or []:                 # the largest text area of another program
+                if it.get("type") in (T_DOCUMENT, T_EDIT) and it.get("el") is not None:
+                    spots.append(it["el"])
+            spots.sort(key=lambda e: -self._area(e))
+        for el in spots[:3]:
+            try:
+                pat = el.GetCurrentPattern(10014)                         # UIA_TextPatternId
+                if pat:
+                    from pywinauto.uia_defines import IUIA
+                    tp = pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationTextPattern)
+                    text = str(tp.DocumentRange.GetText(int(limit)) or "")
+                    if text.strip():
+                        return text.replace("\r\n", "\n").replace("\r", "\n")
+            except Exception:  # noqa: BLE001 - this one gives no text: the next, then the list
+                continue
+        return ""
+
+    def _area(self, el) -> int:
+        try:
+            rc = el.CachedBoundingRectangle
+            return max(0, rc.right - rc.left) * max(0, rc.bottom - rc.top)
+        except Exception:  # noqa: BLE001
+            return 0
+
+    def others(self) -> list[str]:
+        """The names of the other programs with an open window: a job may go back and forth between two."""
+        here, out = int((self.last or {}).get("hwnd") or 0), []
+        for w in self.api.app_windows():
+            name = self.api.label(w)
+            if name and int(w.get("hwnd") or 0) != here and name not in out:
+                out.append(name)
+        return out
 
     def _moved(self) -> str:
         """'' when the window that was read is still the one in front; otherwise why nothing is sent. The wheel
