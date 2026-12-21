@@ -8,3 +8,6 @@ Check sheet: figures/captioned_check.jpg (1800 px wide, 27 rows: middle frame of
 Readings chosen: every text fit at 34 px so no 30 px was used; the 720p copies have no audio track (the clips have none), so AAC 96k adds nothing; the sheet rows are the 180 px band of each frame so the text is readable at 1800 px.
 Stuck: no
 Need: nothing
+
+## 22:19 Open-source audit (until 23:40)
+- Areas done: evals, server+cockpit, config, first_run (fresh clone: 664 passed, 175 skipped, 37 deselected, 0 failed; README's 414/377 is stale). Fixes pushed 62ec321 (S-87). Running: top-level, agents, dota, scripts, tests, docs.
