@@ -1,10 +1,58 @@
 # Mirx
 
+**One phone or one voice command, several computers doing desktop work at once. Every model decision is made by Fireworks Nexus Auto.**
+
+<p align="center">
+  <img src="docs/figures/book_timelapse.gif" width="760" alt="Mirx drawing and hand-lettering a picture book in Paint by itself"><br>
+  <em>The start of a real run on the Windows laptop, sped up 10x: Mirx draws and hand-letters a 10-page picture book in Paint, from plans made by 16 Nexus Auto calls in 32 s.</em>
+</p>
+
+| **909 ms** | **171 ms** | **1,481 / 1,518** | **12 / 12** | **$0.000125** | **3 systems** |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| median time to first action through Nexus Auto | instant commands, no model call | office task runs passed in 22 live passes (97.6%) | held-out tasks, in 20 of 22 passes | list price per successful task | Windows, macOS with a mirrored iPhone, Linux |
+
+## For judges: the 15-second version
+
+| Question | Answer |
+| --- | --- |
+| **Who is it for?** | People who own more than one computer and a phone, and still do repetitive desktop work by hand on each of them. |
+| **What is the problem?** | Chores wait for the one computer you are sitting at, and a desktop agent that drives one machine in one session does not change that. |
+| **What is the approach?** | A small agent on each machine reads the screen as text (or as changed pictures), plans one command at a time and acts behind a policy gate. A phone cockpit or a voice strip sends a task to any machine, or to several at once. |
+| **How is Fireworks Nexus used?** | Every model decision goes through one router with model id `auto`. The served model, tokens, cost and latency of every step go into a ledger and onto the phone. The coding agents that built Mirx ran on Nexus Auto too, and so did a 5,796-call review of this repository ([`docs/AUDIT_NEXUS.md`](docs/AUDIT_NEXUS.md)). |
+| **Why does fast inference matter here?** | An agent feels like a remote hand only when it moves at once: 909 ms at the median to the first action, 171 ms for instant commands, 194 ms for a replayed skill. |
+| **How do I run it?** | Three commands and one key, below. `scripts/first_run.py --check` makes one live Nexus Auto call and prints the model that served it. |
+| **Is it safe to let it act?** | Never-do rules are code, not prompts. Send and Delete wait for approval on the phone. Prompt-injection tasks are in the tuning and held-out sets. |
+| **What is measured?** | Every number in the results table below, with the file it came from. |
+| **What are the limits?** | Listed in [Limits a judge should know about](#limits-a-judge-should-know-about). |
+
+```mermaid
+flowchart LR
+    Phone["Phone cockpit"] --> Disp["Dispatcher on the hub"]
+    Voice["Voice strip on the desktop"] --> A1
+    Disp --> A1["Agent: Windows laptop"]
+    Disp --> A2["Agent: Mac with a mirrored iPhone"]
+    Disp --> A3["Agent: Linux on a DGX Spark"]
+    A1 --> Router["One router, model id auto"]
+    A2 --> Router
+    A3 --> Router
+    Router --> Nexus["Fireworks Nexus Auto"]
+    Router --> Ledger["Ledger: served model, tokens, cost, latency per step"]
+    Nexus --> Gate["Policy gate: never-do rules as code, approval for Send and Delete"]
+    Gate --> Act["Click, type, draw"]
+```
+
+## The approach
+
 Mirx is a phone cockpit that drives several computers at once: a small agent on each machine reads the screen as text — or as changed pictures where a screen has no text — plans one command per line, and acts, behind a deterministic policy gate and phone approvals. Every model decision goes through Fireworks Nexus Auto (model `auto`), and a ledger row records the served model, tokens and list-price cost of each step. It also draws in Paint from a spoken request, reviews a Dota match death by death with facts checked in code, and keeps a hash-chained black box of every run.
 
-> Mirx was called Fleetdive until 18 December 2026; older commit messages and some documents still use that name.
+## How Fireworks Nexus is used
 
-## Three commands
+- **At run time.** Every planning, picture and voice decision is one call to `mirx.router.Router` with model id `auto`. No other model service is called; speech-to-text is local and never decides.
+- **Evidence.** Each step writes the served model, tokens, cached tokens, latency and list-price cost to a ledger, and the phone shows the running total as a cost meter.
+- **What Nexus contributed.** Speed: 909 ms at the median to the first action, and a 10-page picture book planned in 32 s by 16 calls. Cost: $0.000125 list price per successful task, and a replayed skill uses 83% fewer tokens.
+- **While building.** The coding agents (Claude Code) were connected to Nexus Auto. A review of the whole repository ran through the same router: 5,796 calls, and a second pass confirmed 431 of the findings ([`docs/AUDIT_NEXUS.md`](docs/AUDIT_NEXUS.md)).
+
+## Run it: three commands and one key
 
 From a fresh clone (Python 3.11+ on PATH):
 
@@ -16,13 +64,15 @@ copy .env.example .env
 .venv\Scripts\python.exe -m pytest -q
 ```
 
+The one thing to bring is a Fireworks Nexus key. `scripts\first_run.py` makes `.env` and says what is missing; with the key in `.env`, `scripts\first_run.py --check` makes one live Nexus Auto call and prints `PASS Nexus auto answered in ... ms; served by <model>`.
+
 The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy .env.example .env` gives the two tests that read `.env` an (empty) file. Expected on this laptop with `.env` in place: **500 passed, 376 skipped, 0 failed** (the 19 tests marked `windows` drive the real desktop; add `-m "not windows"` to leave them out: 481 passed, 376 skipped). No test needs a real key.
 
 `powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs the same commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. Without `FLEET_TOKEN` in `.env` it skips the demo steps (pass `-EnvFile path\to\.env` to copy one in). On macOS and Linux use `.venv/bin/python` and the extras `mac` or `linux` instead of `windows` (`docs/SETUP_MAC.md`, `docs/SETUP_SPARK.md`).
 
 Demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit): `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`, stop with `scripts\stop.ps1` (`-NoBrowser -Port 8870` for a spare port; port 8765 is Franco's own fleet). `FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Servers bind to `127.0.0.1` only; other machines reach the dispatcher through Tailscale Serve.
 
-## What works tonight (Sunday 20 December)
+## Measured results, Sunday 20 December
 
 Measured numbers only; each row names where it came from. Full detail with commands, dates and machines: [`docs/RESULTS.md`](docs/RESULTS.md), [`docs/MASTER.md`](docs/MASTER.md) section 2, [`docs/SKETCH_AND_VOICE.md`](docs/SKETCH_AND_VOICE.md).
 
@@ -53,7 +103,11 @@ The architecture map (one diagram, one table) is [`docs/ARCHITECTURE.md`](docs/A
 - A person taking the mouse or keyboard pauses the agent at once and it stays passive until they stop.
 - Keys live only in `.env`; the history was scanned for keys before the first push (`scripts/secret_scan.py`). Dota is local/private lobbies and replays only; the agent never launches the game. Phone typing is refused by default.
 
-## Limits (honest)
+## Built during the buildathon
+
+The first commit is dated 17 December 2026, inside the build period (14 to 20 December). Design patterns were studied from open-source projects and no third-party code was copied; the list is in [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md). AI assistance is disclosed in full in [`docs/SUBMISSION.md`](docs/SUBMISSION.md) under "AI disclosure": coding agents on Nexus Auto wrote most of the code, a separate planner chat directed them and wrote part of it, and the words on the Dota death cards came from that planner chat, not from Nexus.
+
+## Limits a judge should know about
 
 - Results are on the Practice Office web apps, the synthetic Practice Phone and self-launched Notepad/Calculator/Paint (or gedit/gnome-calculator), not on a person's real apps. Real microphone, real apps and the three physical machines joined over Tailscale have not been tested end to end.
 - Picture mode is the least stable lane; Paint drawing is one streamed plan, not one decision per stroke.
@@ -62,5 +116,7 @@ The architecture map (one diagram, one table) is [`docs/ARCHITECTURE.md`](docs/A
 - The intro time-lapse film says so on every frame; every other shot is real speed.
 
 ## Credits
+
+> Mirx was called Fleetdive until 18 December 2026; older commit messages and some documents still use that name.
 
 Design patterns were studied from open-source projects (Freefall, DeskDive, Opensky, localdive, NanoSkydive, OpenHyperAI and others); no third-party code was copied (`docs/THIRD_PARTY.md`, `docs/BASE_DECISION.md`). Hero and item names come from the OpenDota API. Built during the buildathon by AI coding agents (Claude Code via Fireworks Nexus Auto) working from Franco's written rules (`AGENTS.md`); Franco wrote the requirements and records the demo in his own voice.
