@@ -163,3 +163,16 @@ def test_the_detector_counts_what_began_and_what_was_too_short_to_be_speech():
     feed(seg, [silence] * 20 + [loud] * 4 + [silence] * 30)             # a knock: began, too short
     assert (seg.starts, seg.short) == (1, 1)
     assert len(feed(seg, [loud] * 30 + [silence] * 30)) == 1 and (seg.starts, seg.short) == (2, 1)
+
+
+def test_the_name_is_an_address_however_the_speech_model_spells_it():
+    """Parakeet writes "Mirx" as "Mercs" nearly every time; a person's dictation gives Mertz, Merts, Mert."""
+    from mirx.voice_local import command_of
+    for said in ("Mercs, minimize the screen.", "Hey Mertz, minimize my screen", "merks minimize the screen", "Mirx, minimize the screen."):
+        assert command_of(said) == ("window", "minimize"), said
+    assert command_of("Mert, draw a cat") == ("draw", "a cat")
+    assert command_of("Mercs, stop.") == ("stop", "") and command_of("Stop, Mercs.") == ("stop", "")
+    # words that only begin like the name are content, and the name inside a sentence is content too
+    for said in ("Mercy is a virtue", "Merge the two files", "Mark the task done", "Mirror my screen",
+                 "Open Notepad and write hello from Mercs."):
+        assert command_of(said) == ("task", said), said

@@ -50,7 +50,11 @@ _REAL = re.compile(r"^(?:(?:turn|switch)\s+(on|off)\s+(?:the\s+)?real(?:[ -]?des
                    r"|real(?:[ -]?desktop)?\s+mode\s+(on|off)|(enable|disable|leave|stop)\s+real(?:[ -]?desktop)?(?:\s+mode)?)$")
 _DRAW = re.compile(r"^(?:(?:i want you to|i'd like you to|i would like you to|go ahead and|now)\s+)?"
                    r"(?:draw|paint|sketch)(?:\s+(?:me|us))?\s+(.{2,200})$")
-_FILLER = re.compile(r"^(?:please|can you|could you|would you|hey mirx|hey|ok|okay|mirx|so|and)[,\s]+|[\s.!?,]+$")
+# The name as speech models spell it: Mirx, Mercs, Merks, Mirks, Merx, Murks, Mertz, Merts, Mert (Parakeet writes
+# "Mercs" nearly every time). Only as the first word of what was said, where it is an address and not content.
+_NAME = r"m[eiu]r(?:e?t[sz]?|[ck]s?|x|ks|cs|z)"
+_FILLER = re.compile(r"^(?:please|can you|could you|would you|hey " + _NAME + r"|hey|ok|okay|" + _NAME
+                     + r"|so|and)[,\s]+|[\s.!?,]+$")
 
 
 def stop_phrase(norm: str) -> bool:
@@ -91,7 +95,8 @@ def command_of(text: str) -> tuple[str, str]:
         return "real", "on" if word in ("on", "enable") else "off"
     if os.environ.get("MIRX_WINDOW_COMMANDS", "1") != "0":
         from .window_cmd import request as window_request
-        op = window_request(text)                    # "minimize the screen", "bring it back", "show the desktop"
+        op = window_request(text) or window_request(norm)   # "minimize the screen", "bring it back", "show the desktop";
+                                                     # norm has the name taken off, however it was spelt ("Mercs, ...")
         if op:
             return "window", op
     return "task", str(text).strip()

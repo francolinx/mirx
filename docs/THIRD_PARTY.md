@@ -35,6 +35,20 @@ The whole list at https://openskydive.ai/ecosystem/ was read: 72 checkouts in a 
 
 - **Echo** (https://github.com/deegolol/echo, MIT; built on Freefall above; read 20 December 2026 at commit `7efeb0e`, nothing run, no code copied): early speech to text in the pause at the end of a request and an end-of-speech wait that follows the words (`voice_local.EarlyStt`, `end_ms_for`; `MIRX_STT_EARLY=0` turns it off); a wider instant grammar (scroll counts, pages, zoom, find, a spoken key or chord) and a named control clicked from the accessibility table with no model call (`grammar._plus`, `grammar.instant_click`; `MIRX_INSTANT_PLUS=0` turns it off). Review and the list of what was not taken: `docs/ECHO_REVIEW.md`. Its model **Echo Vision 1** (https://huggingface.co/deegoo/echo-vision-1) is NOT used: its weights are marked research and non-commercial, and in Mirx every model decision goes through Nexus `auto`.
 
+## Models and libraries Mirx can use at run time (added 21 December 2026, after the buildathon)
+
+None of these is in this repository; each is downloaded by the person who runs Mirx, under its own licence.
+
+| What | Used for | Licence | Where from |
+| --- | --- | --- | --- |
+| Parakeet TDT 0.6B v3 (NVIDIA) | speech to text on the computer (`src/mirx/stt_parakeet.py`) | CC-BY-4.0 | https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 |
+| The int8 ONNX export of it | the files `scripts/get_speech_model.py` downloads | as the model (CC-BY-4.0) | https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8 |
+| sherpa-onnx (k2-fsa) | runs that model on the processor | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
+| faster-whisper with Whisper `base.en` | the older speech-to-text path, still the fallback | MIT (both) | https://github.com/SYSTRAN/faster-whisper |
+
+The idea of using Parakeet v3 for a voice agent on a Windows processor is from **Echo**
+(https://github.com/deegolol/echo, MIT), read on 21 December; no code of Echo is in this repository.
+
 ## Optional outside components (under evaluation; none installed, none in this repository)
 
 If any of these is used, it runs as a separate, declared helper. It never makes a decision; every decision stays with Nexus Auto. The README must name it.

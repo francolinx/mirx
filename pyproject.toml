@@ -19,6 +19,7 @@ mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobj
 linux = ["numpy>=1.26"]  # deaths_from_take.py (PyGObject comes from system packages)
 frames = ["Pillow", "mss", "numpy>=1.26"]
 voice = ["faster-whisper>=1.0"]  # local speech to text for the laptop microphone (transcription only)
+voice-fast = ["sherpa-onnx>=1.12"]  # Parakeet TDT 0.6B v3 on the processor (scripts/get_speech_model.py fetches the model)
 
 [tool.setuptools.packages.find]
 where = ["src"]

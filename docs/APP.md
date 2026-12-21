@@ -100,9 +100,23 @@ commands are the one exception, and a narrow one: they change a window's state t
 buttons in its title bar would, and touch nothing inside it (`src/mirx/window_cmd.py`; `MIRX_WINDOW_COMMANDS=0` turns
 them off). Mirx does not speak: it writes on the pill.
 
-**The microphone.** Speech is turned into text on this computer by Whisper `base.en` (141 MB on disk, about half a
-second per sentence on the laptop's processor); the audio never leaves the machine, and the words go to Nexus as text
-only to decide what they ask for. The model is looked for on the machine first: the Hugging Face cache the environment
+**The microphone.** Speech is turned into text on this computer; the audio never leaves the machine, and the words
+go to Nexus as text only to decide what they ask for. Two speech models can do it, and Mirx takes the first that is
+there:
+
+| Model | Size on disk | A sentence on the laptop's processor | Needs |
+| --- | --- | --- | --- |
+| Parakeet TDT 0.6B v3 (NVIDIA; run by sherpa-onnx) | 640 MB | about 0.25 s | `pip install sherpa-onnx`, then `python scripts/get_speech_model.py` |
+| Whisper `base.en` (faster-whisper) | 141 MB | about 1.3 s | `pip install faster-whisper` |
+
+On 21 December both were given the same 48 sentences spoken by the two Windows voices, clean, quiet, with room noise
+and at 5 dB of noise, at normal and fast speed (192 readings each): Parakeet got 159 sentences word for word and
+3.9% of the words wrong, Whisper 139 and 7.0%; in fast speech under noise 17 of 24 against 8 of 24. These were
+synthetic voices, not a person at a real microphone. `MIRX_STT=whisper` or `=parakeet` picks one by name. Parakeet
+writes "Mirx" as "Mercs" nearly every time and "seven" as "7". The name at the start of what you say is taken as
+an address however it is spelt (Mercs, Merks, Mertz, Mert); "7" goes to the model as heard.
+
+Whisper is looked for on the machine first: the Hugging Face cache the environment
 names, the default one in the home folder, then `~/.cache/mirx/models`. A cache on a drive that is not plugged in is
 passed over (this was the fault on the laptop on 21 December: `HF_HOME` pointed at an external disk).
 
