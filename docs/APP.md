@@ -89,7 +89,8 @@ Amazon's sign-in page, where it stopped and asked, in about 5 seconds. What is j
 and the page scrolls to it by itself (Windows; on Linux that part is switched off for now). Searching YouTube and playing the first video took 16
 seconds. The whole checkout was rehearsed on a made-up test shop: it asked for the sign-in, went on after "continue", kept
 the selected address and card, and stopped at the order button with the total. On the Spark (Linux, Firefox, eBay)
-a pack went into the cart in 26 to 31 seconds when the run went well; the microphone there is not set up yet. The Mac's part is written and has not run there yet.
+a pack went into the cart in 26 to 31 seconds when the run went well; the microphone there is not set up yet. On the Mac mini (Chrome) a pack went into the Amazon cart in 6 seconds
+from the results page; macOS has not been asked for the microphone yet, which is one click by you the first time.
 
 One plain command is matched by a small grammar with no model call. Anything longer goes to Nexus `auto`, which picks
 the steps (`voice_intent.interpret_real`); `src/mirx/desktop_cmd.py` and the policy gate decide what may run:

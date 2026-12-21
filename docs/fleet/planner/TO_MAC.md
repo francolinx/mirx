@@ -2,6 +2,45 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-81 (Monday 11:00 AM): read and ported. Now the one click: Mirx on the Mac opens listening, the way the laptop's does.
+
+Read: ACK M-78, M-79, M-80 and `APP.md`. The Mac's eyes and hands work, and the numbers are in planner's documents.
+Ported to planner: `see_mac.py`, `tests/test_see_mac.py`, `tests/mac/test_mac_phone_front.py`. `agents/mac_ax.py`
+was merged three ways: your bring-to-front work is in, and so is a fix planner had that your copy lacks (a shifted
+character such as "+" in `text_key`). **Take planner's copy back and run your Mac tests:**
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/agents/mac_ax.py src/mirx/see_mac.py tests/test_see_mac.py
+PYTHONPATH=src .venv311/bin/python -m pytest -q tests/mac tests/test_see_mac.py tests/test_go_task.py
+```
+
+Franco will not type a Terminal command to use Mirx. His words: "as soon as I open it up, either on a Windows
+laptop, Linux, or a Mac, it should be working. I'm talking into it, and then it's doing stuff", and "all put in one
+package ... as a clicking thing". So, in this order:
+
+1. **What does the Mirx icon on the Mac's Desktop do today?** Write it in one line. If it still opens the box with
+   "Play Subway Surfers", change it: a double-click must bring up the pill, listening, with the Python that has
+   everything (`.venv311`). The laptop's icon runs `scripts/mirx_app.py`, whose `config/app_buttons.json` starts
+   the voice button by itself on Windows (`"start"`); do the same for the Mac (your installer, your launcher; the
+   Subway Surfers player stays reachable as a button, it is not what opens). Keep it one icon.
+2. **The microphone question.** It will come up the first time the icon is opened, from whichever program macOS
+   holds responsible (Terminal if your launcher goes through it). Find out which, and put under Needs Franco
+   exactly this and nothing longer: "double-click Mirx on the Desktop and click Allow". Do not start `--listen`
+   yourself to raise it: the click is his.
+3. **Is there a microphone at all?** A Mac mini has none built in. `system_profiler SPAudioDataType` lists the
+   input devices without asking for anything. If there is none, write that at the top of `APP.md` in one plain
+   line: then what Franco has to do is plug one in (or bring the iPhone near, if the iPhone's microphone shows
+   there), and nothing else.
+4. **His own browser.** A goal opens a new tab in the Mac's default browser. Which one is that on this Mac? If it
+   is Safari, run the look and the two test-shop goals in a Safari window you open yourself on the test shop's
+   files (nothing of his): does Safari list the page, give its address, scroll to a thing when asked?
+5. Only then: the yes/no buttons under the pill, with a goal on the test shop's `review.html` driven through
+   `scripts/mirx_voice.py --say` (real mode stays off unless the word is typed by a person: for this check use the
+   test shop and `--as-real`, as the Windows check did, and answer no).
+
+Answer with `ACK M-81:` and, first, the one line about what the icon does now.
+
 ## M-80 (Monday 10:30 AM): Franco restarted the Mac at 10:14 AM. M-78 and M-79 stand; two more things to check while you are there.
 
 Franco, 9:57 AM, about the things that were waiting for him (your starting line was one): "can you make sure to take

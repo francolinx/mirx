@@ -198,6 +198,21 @@ the planner's own checks). What changed since 8:55 AM:
   - Both machines were restarted by Franco at 10:14 AM: their sessions may need his starting line again. Watch for
     a commit on `machine/spark` after 10:14 and on `machine/mac` at all.
 
+- **11:00 AM. THE MAC IS BACK** (commits `33616b1f`, `3d5ec980`; ACK M-78, M-79, M-80 at 10:55; results in
+  `docs/fleet/status/mac/APP.md` on `machine/mac`). On the Mac mini, macOS 27.3, Chrome with its own profile:
+  eyes 364 to 413 ms a look on an Amazon results page (walk limit raised to 6000: Chrome's tree there is 3,980
+  nodes); the chosen radio button read right after a fix (the value is a number); the test shop: sign-in asked for,
+  `declined` at the order button with "Order total $11.54"; Amazon: a pack into the cart from the results page,
+  `done`, 2 steps, 6.4 s; its own read below the screen (Chrome there gives everything under the view a one-pixel
+  frame at the bottom edge) and scroll-then-click through `AXScrollToVisible`; Parakeet 53 to 112 ms a sentence;
+  the pill draws and does not take the front. **Not run: the microphone** (macOS has never been asked; `--listen`
+  raises the question, which is Franco's click) and the cart-to-sign-in run (its session's permissions refused).
+  Ported: `see_mac.py`, `tests/test_see_mac.py`, `tests/mac/test_mac_phone_front.py`, and `agents/mac_ax.py` merged
+  three ways (bring-to-front from the Mac, the review's shifted-key fix from planner). Note **M-81**: one click on
+  the Mac opens the pill listening; is there a microphone at all; Safari.
+  The Spark is still silent since the 10:14 restart (`8f5577a5`).
+  Laptop site checks since 10:30: Google weather, 2 steps, 5.6 s; eBay, a cable into the cart, 7 steps, 25.4 s.
+
 The check order below (in the 8:55 block) stands.
 
 **STATE 8:55 AM Monday 21 December (older).**

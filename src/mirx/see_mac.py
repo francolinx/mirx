@@ -41,10 +41,23 @@ NAMED_BY_CONTENT = ("AXLink", "AXButton", "AXHeading", "AXMenuItem", "AXTab")   
 ONLY_VISIBLE = ("AXTable", "AXOutline", "AXList", "AXBrowser")                  # ask these for the rows that show
 ATTRS = ["AXRole", "AXSubrole", "AXTitle", "AXDescription", "AXValue", "AXEnabled", "AXFocused", "AXPosition",
          "AXSize", "AXIdentifier"]
+# The Accessibility tree of a Chrome page on macOS is deeper than UI Automation's on Windows: an Amazon search
+# results page is about 3,980 nodes (0.35 s), and the first 1,600 hold only the header (measured, Mac mini M4,
+# 21 Dec 2026, see docs/fleet/status/mac/APP.md). The time budget still stops a slow window.
+WALK_LIMIT = 6000
 # The loop's names for keys, and the Mac's.
 CHORDS = {"ctrl+a": "cmd+a", "ctrl+c": "cmd+c", "ctrl+v": "cmd+v", "ctrl+z": "cmd+z", "ctrl+f": "cmd+f", "ctrl+t": "cmd+t",
           "ctrl+w": "cmd+w", "ctrl+l": "cmd+l", "alt+left": "cmd+[", "alt+right": "cmd+]", "f5": "cmd+r",
           "home": "cmd+up", "end": "cmd+down", "backspace": "delete", "ctrl+tab": "ctrl+tab"}
+
+
+# Roles that only group other things: never a thing to click, so what is below the screen lists what is inside.
+_CONTAINER_ROLES = {"AXWindow", "AXGroup", "AXScrollArea", "AXWebArea", "AXList", "AXOutline", "AXTable", "AXRow",
+                    "AXColumn", "AXCell", "AXSection", "AXArticle", "AXToolbar", "AXTabGroup", "AXSplitGroup"}
+
+
+def _container(role) -> bool:
+    return str(role or "") in _CONTAINER_ROLES
 
 
 def mac_chord(keys: str) -> str:
@@ -130,6 +143,7 @@ class Sight:
         self.last: dict | None = None
         self.own_tab = False
         self.last_at = None
+        self._slow_page: str | None = None        # a page whose below-read took over half a second: not again
 
     # ---- eyes ----
     def front(self) -> dict | None:
@@ -165,7 +179,15 @@ class Sight:
             vals = [b.attr(el, name) for name in ATTRS]
 
         def text(v) -> str:
-            return str(v) if isinstance(v, str) else ""
+            # AXValue of a radio button, a check box or a tab is a number or a boolean (an NSNumber: OC_PythonLong
+            # 1 / 0 on this Mac, 21 Dec 2026), not a string. Without this the chosen address read "(not selected)".
+            if isinstance(v, str):
+                return v
+            if isinstance(v, bool):
+                return "1" if v else "0"
+            if isinstance(v, (int, float)):
+                return str(int(v)) if float(v).is_integer() else str(v)
+            return ""
 
         role = text(vals[0])
         if not role:
@@ -245,7 +267,7 @@ class Sight:
             x, y, w, h = b.frame(win) or (0, 0, 0, 0)
             frame = (x, y, x + w, y + h)
             title = b.attr(win, "AXTitle")
-            raw, info = walk(win, self._read, frame)
+            raw, info = walk(win, self._read, frame, limit=WALK_LIMIT)
             top = info["top"] if browser else None
             got = W.arrange(raw, frame, top=top)
             view = (frame[0], top if top is not None else frame[1], frame[2], frame[3])
@@ -259,6 +281,136 @@ class Sight:
         look["ms"] = int((time.perf_counter() - t0) * 1000)
         self.last = look
         return look
+
+    # ---- what is just under the screen (M-79) ----
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+        """Add to a look what is just under the screen on a web page (about the next screen and a half), so the
+        model can choose a thing there without scrolling first; a click on one scrolls it into view (`click`).
+        Once per look (`look["deep"]`), only for a browser page, never while it is loading; a page whose
+        below-read took over half a second is not read below again at every step.
+
+        On this Mac Chrome clamps the frame of everything under the view to one pixel at the bottom edge of the
+        view (measured 21 Dec 2026: "Place your order" at (141, 978, 136, 1) until it is scrolled to), so what is
+        below is chosen by its place in the page's own Accessibility order, not by its y: the things that come
+        after the screen, in order, each given a place just under the view so the list keeps its numbering."""
+        if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
+            return look
+        look["deep"] = True
+        page = str(look.get("address") or "").split("#")[0]
+        if self.last is not look or (page and self._slow_page == page):
+            return look
+        t0 = time.perf_counter()
+        vl, vt, vr, vb = look["view"]
+        reach = max(200.0, (vb - vt) * float(screens))
+        try:
+            under = self._below_walk(vb, reach, time.perf_counter() + 0.7)
+        except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
+            return look
+        got = W.arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
+                        first_id=len(look["things"]) + 1)
+        base = len(look["raw"])
+        for t in got["things"]:
+            t["raw"] += base
+            t["below"] = True
+        if got["things"]:
+            look["raw"] = look["raw"] + under
+            look["things"] = look["things"] + got["things"]
+            look["lines"] = look["lines"] + [W.BELOW] + got["lines"]
+            look["private"] = look["private"] + got["private"]
+        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        if look["below_ms"] > 500 and page:
+            self._slow_page = page
+        return look
+
+    def _below_walk(self, vb: float, reach: float, deadline: float, limit: int = 6000) -> list[dict]:
+        """The page's things under the view, in the page's own order. Only subtrees that reach the bottom of the
+        view are opened (a container wholly on the screen holds nothing below it, and the browser's own toolbar
+        and tabs lie above the page). Time-bounded, so a long page never costs more than the budget."""
+        b = self.b
+        pid = b.front_pid()
+        if pid is None:
+            return []
+        app = b.app_element(pid)
+        win = b.attr(app, "AXFocusedWindow") or b.attr(app, "AXMainWindow")
+        if win is None:
+            wins = b.windows(pid)
+            win = wins[0] if wins else None
+        if win is None:
+            return []
+        out: list[dict] = []
+        stack = [win]
+        seen = 0
+        while stack and time.perf_counter() < deadline and seen < limit:
+            el = stack.pop()
+            seen += 1
+            got = self._read(el)
+            if got is None:
+                continue
+            node, children = got
+            x, y, w, h = node.get("frame") or (0, 0, 0, 0)
+            if w <= 0 or h <= 0:
+                continue
+            if y + h < vb - 1:                              # wholly above the bottom of the view: nothing below it
+                continue
+            if node.get("role") in ONLY_VISIBLE:            # a table lists only its rows on the screen: ask for all
+                kids = b.attr(el, "AXChildren")
+                if kids is not None:
+                    children = list(kids)[:400]
+            item = to_raw(node)
+            is_below = (h < 3 and y + h >= vb - 1) or (y + h / 2) > vb   # clamped at the bottom edge, or past it
+            if item is not None and item["type"] != W.T_DOCUMENT and not _container(node.get("role")) and is_below:
+                if item["name"] or item["type"] == W.T_TEXT:
+                    l, t, r, b_ = item["rect"]
+                    sy = vb + 20.0 + 24.0 * len(out)        # a place under the view, in the page's own order
+                    item["rect"] = (l, sy, max(r, l + 8.0), sy + 18.0)
+                    out.append(item)
+            stack.extend(reversed(list(children or [])))
+        return out
+
+    def _into_view(self, thing: dict) -> str:
+        """Bring a thing that is below the screen into view: the page is asked to scroll to it
+        (AXScrollToVisible), or the wheel is turned by its distance. '' once its frame is inside the view and
+        holding still; otherwise why it was not clicked."""
+        look = self.last or {}
+        try:
+            el = look["raw"][thing["raw"]]["el"]
+        except Exception:  # noqa: BLE001
+            return "it is not there any more"
+        why = self._front_still()
+        if why:
+            return why
+        asked = False
+        try:
+            asked = self.b.AS.AXUIElementPerformAction(el, "AXScrollToVisible") == 0
+        except Exception:  # noqa: BLE001 - this element does not offer it: the wheel then
+            asked = False
+        if not asked:
+            l, t, r, b_ = thing.get("rect") or (0, 0, 0, 0)
+            vl, vt, vr, vb = look.get("view") or look.get("frame") or (0, 0, 0, 0)
+            if b_ - t < 3:                                   # clamped at the bottom edge: its real place is unknown
+                amount = 0.5
+            else:
+                distance = (t + b_) / 2 - (vt + vb) / 2
+                amount = min(2.0, max(0.25, abs(distance) / max(200.0, float(vb - vt)) / 0.85))
+            why = self.scroll("down" if amount >= 0 else "up", abs(amount))
+            if why:
+                return why
+        vl, vt, vr, vb = look.get("view") or look.get("frame") or (0, 0, 0, 0)
+        was, t_end = None, time.time() + 1.6
+        while time.time() < t_end:                            # pictures arriving above it move it: wait until
+            time.sleep(0.16)                                  # two looks at its place agree and it is in view
+            fr = self.b.frame(el)
+            if fr is None:
+                return "it is not there any more"
+            x, y, w, h = fr
+            now = (x, y, w, h)
+            inside = w >= 3 and h >= 3 and vt <= y + h / 2 <= vb and vl <= x + w / 2 <= vr
+            if now == was and inside:
+                return ""
+            was = now
+        if not inside:
+            return "it did not come onto the screen (scroll to it and look again)"
+        return ""
 
     def begin(self) -> None:
         self.own_tab = False
@@ -311,6 +463,10 @@ class Sight:
         why = self._front_still()
         if why:
             return why
+        if thing.get("below"):
+            why = self._into_view(thing)
+            if why:
+                return why
         try:
             el = (self.last or {})["raw"][thing["raw"]]["el"]
             got = self._read(el)
