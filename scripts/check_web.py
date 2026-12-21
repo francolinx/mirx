@@ -99,7 +99,11 @@ def main() -> int:
         sight = see_win.Sight(api)
         if args.probe:
             t0 = time.time()
+            woke = False
             while time.time() - t0 < args.probe:
+                if not woke and time.time() - t0 > 1.2:         # two looks without asking, then the ask
+                    woke = True
+                    print("wake:", sight._wake(int(mine["hwnd"])), getattr(sight, "wake_log", None), flush=True)
                 look = sight.look(tries=1)
                 docs = []
                 try:

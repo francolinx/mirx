@@ -367,14 +367,16 @@ class Sight:
 
     def _wake(self, hwnd: int) -> bool:
         """Chrome and the browsers built on it list what is on a page only after a program that reads the screen
-        has shown itself. This is the usual way to do that: one WM_GETOBJECT to the page's own window, then its
-        name is read. Nothing on the page is touched. True when a page window was found and asked."""
+        has shown itself. This shows it, the way such programs do: one WM_GETOBJECT to the page's own window,
+        then that window's name is read through both of the system's reading interfaces, and the newer one
+        (IAccessible2) is asked for. Nothing on the page is touched. True when a page window was found."""
         now = time.time()
         woke = getattr(self, "_woke", {})
         if now - woke.get(hwnd, 0.0) < 1.5:
             return False
         woke[hwnd] = now
         self._woke = woke
+        self.wake_log = log = []
         try:
             import ctypes
             u = self._user32()
@@ -388,16 +390,57 @@ class Sight:
                 return True
 
             u.EnumChildWindows(hwnd, self._enum_proc(each), 0)
+            log.append(f"page windows: {len(found)}")
             for child in found[:6]:
                 res = ctypes.c_size_t(0)
                 u.SendMessageTimeoutW(child, 0x003D, 0, 1, 0x0002, 300, ctypes.byref(res))   # WM_GETOBJECT, id 1
                 try:
                     _ = self.uia.ElementFromHandle(child).CurrentName
-                except Exception:  # noqa: BLE001
-                    pass
+                    log.append("name read (UI Automation)")
+                except Exception as exc:  # noqa: BLE001
+                    log.append(f"UI Automation: {type(exc).__name__}")
+            for target in found[:6] + [hwnd]:
+                log.append(self._wake_msaa(target))
             return bool(found)
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001
+            log.append(f"{type(exc).__name__}: {exc}"[:120])
             return False
+
+    def _wake_msaa(self, hwnd: int) -> str:
+        """The older reading interface: the window's object, its name, and a request for IAccessible2."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+            import comtypes
+            import comtypes.client
+            acc = comtypes.client.GetModule("oleacc.dll")
+            ptr = ctypes.POINTER(acc.IAccessible)()
+            hr = ctypes.oledll.oleacc.AccessibleObjectFromWindow(wintypes.HWND(hwnd), wintypes.DWORD(0xFFFFFFFC),   # OBJID_CLIENT
+                                                                 ctypes.byref(acc.IAccessible._iid_), ctypes.byref(ptr))
+            if not ptr:
+                return f"no object ({hr})"
+            said = "object"
+            try:
+                _ = ptr.accName(0)
+                said += ", name"
+            except Exception:  # noqa: BLE001
+                try:
+                    _ = ptr.accName[0]
+                    said += ", name"
+                except Exception as exc:  # noqa: BLE001
+                    said += f", name failed ({type(exc).__name__})"
+            try:
+                class IAccessible2(comtypes.IUnknown):
+                    _iid_ = comtypes.GUID("{E89F726E-C4F4-4C19-BB19-B647D7FA8478}")
+                    _methods_ = []
+                sp = ptr.QueryInterface(comtypes.IServiceProvider)
+                sp.QueryService(IAccessible2._iid_, IAccessible2)
+                said += ", IAccessible2"
+            except Exception as exc:  # noqa: BLE001
+                said += f", IAccessible2 not given ({type(exc).__name__})"
+            return said
+        except Exception as exc:  # noqa: BLE001
+            return f"{type(exc).__name__}: {exc}"[:100]
 
     def _work_area(self, hwnd: int) -> tuple | None:
         """The part of the window's monitor that windows can show on (the taskbar is not in it)."""
