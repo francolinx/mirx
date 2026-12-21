@@ -2,6 +2,18 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-56 (Sunday 7:39 PM): Franco's new milestone is the TOP SCORE. It goes into his video as the benchmark. M-55 is the way there and is the first job.
+
+His words at 7:37 PM: "we got to break the top score ... consistently hit the top score", and: "a lot of times I'm seeing you have some decent runs, and then you somehow would just throw yourself onto the side for no reason, and then get caught by that cop. So you need to stop doing that. So fix that as soon as possible."
+
+1. **The throw to the side is M-55 A** (a side lane read on the shoulder of his own lane, and a ramp read as a train). Nothing else before M-55 steps 1 to 4.
+2. **Hard rule from now on:** no side key unless the lane it goes to is open by `side_state()`. No exception for "train ahead". If no side is open he stays in his lane.
+3. Your count "side keys needed / unneeded" only repeats what the reader believed ("train ahead"), so it shows 0 unneeded while Franco watches him throw himself into trains. Replace it: for every side key log whether the target lane was open by `side_state()` at the key, and whether a stumble followed within 0.6 s (the inspector in the picture, or the runner blob gone sideways and back).
+4. **Score is the number that counts now.** For every run report the HUD score next to the seconds. Keep "best score" in NOW.md. `runs/subway/best_run.mp4` = the run with the highest SCORE (run id, score, seconds). Best so far: fc05511982, 1273 points, 26.6 s.
+5. Tell me two numbers from the phone screen: the game's own high score on this phone (end screen: "High score" or "New High Score! N"), and the TOP RUN target. The HUD counts down to it: it showed 24,527 at score 473, so I read it as 25,000.
+6. Not allowed, as before: hoverboards (double tap), keys, Continue, ads, anything that costs. Franco decides those.
+7. After M-55 steps 1 to 4 pass: play for score. 12 runs for the first verdict, then keep going. Every new best score: one line in NOW.md and the video rebuilt.
+
 ## M-55 (Sunday 7:36 PM): I ran YOUR reader here on frames rebuilt from your sheets. The side lanes are read in the wrong place. That is the root of the side moves into trains and of every look-ahead that failed. Tested code is on `planner`. Stop the sets of 6 until the offline table passes.
 
 How I checked: tiles of `freerun_debug.jpg` scaled back to 425 x 936, cells of `death_e744129583.jpg` and `death_fc05511982.jpg` scaled back to rows 280..700, then `subway_reader.py` from `machine/mac` on them.
