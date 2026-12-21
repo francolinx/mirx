@@ -66,11 +66,66 @@ def test_preview_page_has_the_picture_above_and_the_words_below():
     assert all(p == (255, 255, 255) for p in img.crop((0, 436, 1000, 444)).getdata())   # a clear gap between them
 
 
-def test_page_prompt_keeps_the_same_truck_on_every_page():
-    a = book.page_prompt(0, 10, {"words": "x", "picture": "The truck by a tree."})
-    b = book.page_prompt(4, 10, {"words": "y", "picture": "The truck on a hill."})
+def test_page_prompt_names_the_page_the_words_and_the_cast_truck():
+    a = book.page_prompt(0, 10, {"words": "Help Is on the Way", "picture": "The truck huge and close, facing right."})
+    b = book.page_prompt(4, 10, {"words": "It races on.", "picture": "The truck small and far, driving left."})
     assert a.startswith("The cover") and b.startswith("Page 5 of 10")
-    assert book.TRUCK in a and book.TRUCK in b and "No letters" in b
+    assert "use truck" in a and "It races on." in b and "driving left" in b and "No letters" in b
+
+
+PAL = dict(sketch.DEFAULT_PALETTE)
+TRUCK_LINES = ["poly 100,150 300,150 300,220 100,220 Red", "poly 300,170 360,170 360,220 300,220 Red",
+               "ellipse 150,230 25,25 Black", "ellipse 320,230 25,25 Black"]
+
+
+def test_a_cast_member_knows_its_box_and_is_placed_scaled_and_flipped():
+    truck = book.make_cast_member(TRUCK_LINES, PAL)
+    assert truck["box"] == [100.0, 150.0, 360.0, 255.0] and len(truck["lines"]) == 4
+    placed = book.use_lines(truck, PAL, 500, 380, 210)                  # twice as tall as drawn (105 px)
+    plan = sketch.parse_plan("\n".join(placed), PAL, book.CANVAS)
+    xs = [x for sh in plan.shapes if sh.kind == "poly" for x, _ in sh.pts]
+    assert min(xs) == 240 and max(xs) == 760                            # 260 wide became 520, centred on x 500
+    cab = [sh for sh in plan.shapes if sh.kind == "poly"][1]
+    assert min(x for x, _ in cab.pts) > 500                             # the cab is at the right end: it faces right
+    wheels = [sh for sh in plan.shapes if sh.kind == "ellipse"]
+    assert all(abs(sh.pts[0][1] + sh.ry - 380) <= 1 for sh in wheels) and wheels[0].rx == 50
+    flipped = sketch.parse_plan("\n".join(book.use_lines(truck, PAL, 500, 380, 210, flip=True)), PAL, book.CANVAS)
+    cab = [sh for sh in flipped.shapes if sh.kind == "poly"][1]
+    assert max(x for x, _ in cab.pts) < 500                             # mirrored: now it faces left
+
+
+def test_a_tilted_cast_member_lifts_its_front_end():
+    truck = book.make_cast_member(TRUCK_LINES, PAL)
+    flat = sketch.parse_plan("\n".join(book.use_lines(truck, PAL, 500, 380, 105)), PAL, book.CANVAS)
+    up = sketch.parse_plan("\n".join(book.use_lines(truck, PAL, 500, 380, 105, tilt=10)), PAL, book.CANVAS)
+    assert up.shapes[3].pts[0][1] < flat.shapes[3].pts[0][1] - 10       # the front wheel is higher
+    assert up.shapes[2].pts[0][1] > flat.shapes[2].pts[0][1] + 5        # the back wheel is lower
+
+
+def test_a_page_gets_the_stage_the_cast_and_stays_inside_the_frame():
+    cast = {"truck": book.make_cast_member(TRUCK_LINES, PAL)}
+    raw = ["note the moon", "ellipse 850,90 40,40 Yellow", "use truck 480,385 h=200 tilt=8",
+           "use reindeer 100,300 h=90", "note snow spray", "blob 300,380 340,350 380,380 340,470 White",
+           "ellipse 30,400 90,90 White", "done", "ellipse 1,1 5,5 Red"]
+    lines, refused = book.expand_page(raw, PAL, cast)
+    assert lines[:4] == book.STAGE and "note the fire truck" in lines
+    assert any("no cast member 'reindeer'" in why for _t, why in refused)
+    plan = sketch.parse_plan("\n".join(lines), PAL, book.CANVAS)
+    assert len(plan.shapes) == 2 + 1 + 4 + 2                            # stage, moon, truck, spray and one more
+    x0, y0, x1, y1 = book.FRAME
+    for sh in plan.shapes:
+        bx0, by0, bx1, by1 = book.shape_box(sh)
+        assert bx0 >= x0 - 1 and bx1 <= x1 + 1 and by0 >= y0 - 1 and by1 <= y1 + 1, (sh.kind, sh.pts)
+
+
+def test_the_cover_has_a_byline_and_the_pages_a_number():
+    cover, info = book.words_strokes("Help Is on the Way", 0, 6)
+    title_only, _ = book.handwriting.layout("Help Is on the Way", (36, 446, 964, 548), seed=1, max_cap=70.0, max_lines=1)
+    assert info["letters"] == 14 and len(cover) > len(title_only)       # the byline was added under the title
+    assert max(p[1] for st in cover for p in st) > 556                  # and it sits at the bottom of the band
+    page, info = book.words_strokes("Help is on the way!", 3, 6)
+    assert info["letters"] == 15
+    assert any(all(px > 900 and py > 556 for px, py in st) for st in page)   # the page number, lower right
 
 
 def test_join_book_writes_pdf_gif_and_sheet(tmp_path):

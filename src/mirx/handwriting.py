@@ -235,12 +235,12 @@ def layout(text: str, box: tuple[float, float, float, float], seed: int = 0, max
                      "bbox": [round(lo_x), round(lo_y), round(hi_x), round(hi_y)]}
 
 
-_BOLD = [(0, 0), (1, 0), (0, 1), (1, 1)]
+_BOLD = [(0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (1, 2)]      # 5 and 6 make a rounder, heavier line
 
 
 def passes(strokes, bold: int = 3):
     """The strokes again with one-pixel offsets: Paint's pencil is one pixel wide."""
-    for dx, dy in _BOLD[:max(1, min(4, int(bold)))]:
+    for dx, dy in _BOLD[:max(1, min(len(_BOLD), int(bold)))]:
         for st in strokes:
             yield [(int(round(px)) + dx, int(round(py)) + dy) for px, py in st]
 
