@@ -414,7 +414,8 @@ function renderDetail(state) {
   const steps = state.ledger.filter(r => r.machine === m.name || r.machine === m.id);
   const last = steps[steps.length - 1];
   const task = state.tasks.find(t => t.machine === m.id);
-  const summary = (state.summary.per_machine || {})[m.name] || {};
+  const perMachine = state.summary.per_machine || {};
+  const summary = perMachine[m.name] || perMachine[m.id] || {};
   box.innerHTML = `
     <div class="detailHead"><strong>${esc(m.name)}</strong><span class="pill ${m.online ? (m.status === "busy" ? "busy" : "on") : ""}">${esc(m.online ? m.status : "away")}</span></div>
     <div class="model">${esc(m.system || "system?")} · ${esc(m.kind)} agent${m.commit ? " · " + esc(m.commit) : ""} · ${summary.model_steps || 0} model steps · ${summary.free_steps || 0} free steps</div>
@@ -486,7 +487,7 @@ async function sendToMachine(mid, intent) {
     poll();
     return true;
   } catch (e) {
-    toast(e instanceof TypeError ? "Cannot reach the fleet - is scripts\\demo.ps1 still running?" : "Not sent: " + e.message);
+    toast(e instanceof TypeError ? "Cannot reach the fleet - is the dispatcher running?" : "Not sent: " + e.message);
     return false;
   }
 }
@@ -512,7 +513,7 @@ async function sendIntent(intent, quiet) {
     poll();
     return true;
   } catch (e) {
-    toast(e instanceof TypeError ? "Cannot reach the fleet - is scripts\\demo.ps1 still running?" : "Not sent: " + e.message);
+    toast(e instanceof TypeError ? "Cannot reach the fleet - is the dispatcher running?" : "Not sent: " + e.message);
     return false;
   }
 }

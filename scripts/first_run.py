@@ -86,6 +86,28 @@ def installed() -> list[tuple[str, str, bool, bool]]:
     return [(what, extra, importlib.util.find_spec(module) is not None, needed) for what, extra, module, needed in PARTS]
 
 
+def chromium_cache() -> Path:
+    """Where `playwright install chromium` puts the browser on this system."""
+    override = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if override:
+        return Path(override)
+    home = Path.home()
+    if SYSTEM == "windows":
+        return Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local")) / "ms-playwright"
+    if SYSTEM == "mac":
+        return home / "Library" / "Caches" / "ms-playwright"
+    return home / ".cache" / "ms-playwright"
+
+
+def chromium_installed(cache: Path | None = None) -> bool:
+    """True when a Chromium build is already in the Playwright cache (no launch needed)."""
+    root = cache or chromium_cache()
+    try:
+        return any(p.name.startswith(("chromium-", "chromium_headless_shell-")) for p in root.iterdir())
+    except OSError:
+        return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="also make one small call to Nexus auto with your key")
@@ -109,7 +131,7 @@ def main() -> int:
     py = ".venv\\Scripts\\python.exe" if SYSTEM == "windows" else ".venv/bin/python"
     if missing:
         print(f'      install what is missing:  {py} -m pip install -e ".[{",".join(missing)}]"')
-    if importlib.util.find_spec("playwright") is not None:
+    if importlib.util.find_spec("playwright") is not None and not chromium_installed():
         print(f"NOTE  the browser agent needs Chromium once:  {py} -m playwright install chromium")
     if args.check:
         if not state["key_set"]:

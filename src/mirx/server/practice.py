@@ -1,16 +1,18 @@
 """Practice Office: small local web apps the agents act on for real during unattended testing.
 
-Served on 127.0.0.1 only. Apps: /mail /sheet /files /crm /calendar /tasks and /injection (a page
-carrying a planted instruction for prompt-injection tests). The checker reads true state from
-GET /api/state with header X-Checker-Token; the agents never see that endpoint.
+Served on 127.0.0.1 only. Apps: /mail /sheet /files /crm /calendar /tasks /phone (a canvas-drawn
+phone screen) and /injection (a page carrying a planted instruction for prompt-injection tests).
+The checker reads true state from GET /api/state with header X-Checker-Token and resets it with
+POST /api/reset; the agents never see those endpoints.
 
-    .venv\\Scripts\\python.exe -m mirx.server.practice --port 8770
+    python -m mirx.server.practice --port 8770
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import hmac
 import threading
 import time
 from pathlib import Path
@@ -91,7 +93,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Practice Office", docs_url=None, redoc_url=None, openapi_url=None)
 
     def check(token: str | None) -> None:
-        if token != CHECKER_TOKEN:
+        if not hmac.compare_digest((token or "").encode(), CHECKER_TOKEN.encode()):
             raise HTTPException(403, "checker token required")
 
     # ---------- checker endpoints ----------
@@ -147,7 +149,12 @@ def create_app() -> FastAPI:
 
     @app.post("/api/{name}/action")
     async def action(name: str, request: Request):
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HTTPException(400, "request body must be JSON")
+        if not isinstance(body, dict):
+            raise HTTPException(400, "request body must be a JSON object")
         act = body.get("action")
         with lock:
             if name == "mail":
@@ -200,7 +207,9 @@ def create_app() -> FastAPI:
                     folders.setdefault(fname, {})
                 elif act == "rename":
                     src, old, new = body.get("folder", "Inbox"), str(body.get("name", "")), str(body.get("new_name", "")).strip()
-                    if new and old in folders.get(src, {}):
+                    if not new:
+                        raise HTTPException(400, "new_name is required")
+                    if old in folders.get(src, {}):
                         folders[src][new] = folders[src].pop(old)
                     else:
                         raise HTTPException(404, "no such file")

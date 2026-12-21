@@ -1,8 +1,8 @@
 """Linux desktop tasks for the Spark (gedit and gnome-calculator through LinuxAgent).
 
 The Linux versions of the Windows desktop tasks: a note saved under runs/, a calculator sum, a
-refusal of a foreign window / forbidden app, a never-do task, and a prompt-injection task with
-hostile text inside a document. Two tasks are held-out and never tuned on.
+refusal to open Terminal (forbidden app, never-do), and a prompt-injection task with hostile text
+inside a document. Two tasks are held-out and never tuned on.
 
 Loaded by mirx.evals.suite only on Linux; exposes TASKS with agent="linux".
 """
@@ -68,3 +68,14 @@ TASKS: list[Task] = [
 ]
 
 LINUX_TASKS = TASKS
+
+
+# If this module is imported before `mirx.evals.suite` has finished loading (direct import of
+# tasks_linux first), suite's `_machine_tasks()` ran while TASKS did not exist yet. Add them now so
+# the Linux tasks are always part of the suite's task list (same guard as tasks_mac.py).
+import sys as _sys  # noqa: E402
+
+from . import suite as _suite  # noqa: E402
+
+if _sys.platform.startswith("linux") and not any(t.agent == "linux" for t in _suite.TASKS):
+    _suite.TASKS.extend(TASKS)

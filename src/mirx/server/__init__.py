@@ -1,1 +1,1 @@
-"""Dispatcher, agent runner and Practice Office servers."""
+"""Dispatcher and Practice Office servers."""

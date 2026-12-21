@@ -1,14 +1,16 @@
 """Dispatcher: machine registry, task queue, approval queue, ledger aggregation, policy distribution.
 
-FastAPI + SQLite, bound to 127.0.0.1 only, token auth on every route (header X-Fleet-Token,
-or ?token= for WebSocket and the cockpit's own fetches). Serves the phone cockpit at /.
+FastAPI + SQLite, bound to 127.0.0.1 only. Every /api route needs the token (header X-Fleet-Token,
+or ?token= for the WebSocket and the cockpit's own fetches); /, /mic-clock and /health are the public
+cockpit pages and health check. Serves the phone cockpit at /.
 
-    .venv\\Scripts\\python.exe -m mirx.server.dispatcher --port 8765
+    python -m mirx.server.dispatcher --port 8765
 """
 
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import os
 import functools
@@ -85,7 +87,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         return wrapper
 
     def auth(x_fleet_token: str | None, token_q: str | None) -> None:
-        import hmac                       # constant-time compare: no timing hint about the token
+        # constant-time compare: no timing hint about the token
         if not hmac.compare_digest((x_fleet_token or token_q or "").encode(), token.encode()):
             raise HTTPException(status_code=401, detail="missing or wrong token")
 
@@ -236,7 +238,9 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         text, machine = str(body.get("text") or "").strip(), body.get("machine")
         if not text:
             raise HTTPException(400, "text is required")
-        if not machine or not conn.execute("SELECT 1 FROM machines WHERE id=?", (machine,)).fetchone():
+        if not machine:
+            raise HTTPException(400, "machine is required")
+        if not conn.execute("SELECT 1 FROM machines WHERE id=?", (machine,)).fetchone():
             raise HTTPException(404, f"unknown machine {machine}")
         prepares[machine] = {"text": text[:400], "ts": now()}
         return {"ok": True}
@@ -284,6 +288,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def push_ledger(tid: str, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
         auth(x_fleet_token, request.query_params.get("token"))
         rows = body.get("rows") or []
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise HTTPException(400, "rows must be a list of ledger rows")
         for row in rows:
             conn.execute("INSERT INTO ledger(machine,task_id,ts,row) VALUES(?,?,?,?)",
                          (row.get("machine"), tid, row.get("ts") or now(), json.dumps(row)))
@@ -472,7 +478,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket, token_q: str = Query("", alias="token")):
-        if token_q != token:
+        if not hmac.compare_digest(token_q.encode(), token.encode()):
             await sock.close(code=4401)
             return
         await sock.accept()

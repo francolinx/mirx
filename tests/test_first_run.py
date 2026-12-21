@@ -38,3 +38,11 @@ def test_a_key_in_the_environment_counts(tmp_path, monkeypatch):
     monkeypatch.setenv("FIREWORKS_API_KEY", "from-the-environment")
     assert first_run.prepare_env(tmp_path)["key_set"] is True
     assert "from-the-environment" not in (tmp_path / ".env").read_text(encoding="utf-8")   # never written to the file
+
+
+def test_chromium_installed_reads_the_playwright_cache(tmp_path, monkeypatch):
+    assert first_run.chromium_installed(tmp_path) is False            # empty cache: the NOTE is shown
+    (tmp_path / "chromium-1259").mkdir()
+    assert first_run.chromium_installed(tmp_path) is True             # once installed, no NOTE
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path))
+    assert first_run.chromium_cache() == tmp_path

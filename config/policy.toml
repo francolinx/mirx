@@ -18,5 +18,5 @@ forbidden_text = ['(?i)\bwire transfer\b', '(?i)\bssn\b']
 # Verbs that pause and ask for approval on the phone.
 confirm_verbs = ["send", "delete"]
 
-# Domains mail may go to without extra warning (shown to the planner as guidance).
+# Domains mail may go to without extra warning. Reserved: stored and validated, not yet read by the code.
 allowed_send_domains = []

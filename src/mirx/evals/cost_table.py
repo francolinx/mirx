@@ -1,14 +1,14 @@
 """WP12: cost comparison. Reads the measured WP11 pass-1 (planner) and pass-2 (replay) summary rows
 from docs/RESULTS.md and writes the comparison table back to docs/RESULTS.md.
 
-    .venv\\Scripts\\python.exe -m mirx.evals.cost_table
+    python -m mirx.evals.cost_table
 
 Baselines (labelled, never presented as our cost):
   A. Skydive price-equivalent at $4.60 per hour: OpenAI's published weekly caps (5 h on Pro $100,
      10 h on Pro $200, 25 h on Pro $500 Default) put a Skydive-hour at roughly $4.60 if the whole
      allowance went to Skydive. Source: https://openai.com/index/meet-skydive/  This is the user's
      price, not OpenAI's cost.
-  B. Skydive price-equivalent at $8.00 per hour: the figure implied by Franco's own usage
+  B. Skydive price-equivalent at $8.00 per hour: the figure implied by the user's own usage
      (about 2 hours of Skydive used about 70% of a weekly allowance), as recorded in docs/HANDOFF.md
      section 7. Again the user's price, not OpenAI's cost.
 Mirx's own dollar cost comes from measured tokens times config/prices.toml (Fireworks' published
@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 RESULTS = ROOT / "docs" / "RESULTS.md"
 SKYDIVE_PER_HOUR = {"A: $4.60/h (OpenAI caps price-equivalent, user's price)": 4.60,
-                    "B: $8.00/h (Franco's own usage figure)": 8.00}
+                    "B: $8.00/h (user's own usage figure)": 8.00}
 
 
 def parse_pass(title: str) -> dict | None:
@@ -49,10 +49,19 @@ def main() -> int:
     p1 = parse_pass("(WP11 pass 1: planner, fresh skills)")
     p2 = parse_pass("(WP11 pass 2: replay on)")
     if not p1 or not p2:
-        raise SystemExit("WP11 pass rows not found in docs/RESULTS.md; run the WP11 passes first")
+        raise SystemExit(
+            "WP11 pass rows not found in docs/RESULTS.md. Run the tuning suite twice with "
+            "--title '(WP11 pass 1: planner, fresh skills)' and --title '(WP11 pass 2: replay on)' "
+            "(python -m mirx.evals.suite --set tuning ...), then rerun python -m mirx.evals.cost_table")
+    for p in (p1, p2):
+        if p["success"] <= 0:
+            raise SystemExit(
+                "a WP11 pass row in docs/RESULTS.md has 0% success; fix that pass, rerun "
+                "python -m mirx.evals.suite --set tuning with the same --title, then rerun "
+                "python -m mirx.evals.cost_table")
     lines = [
         "# WP12: cost comparison", "",
-        "Command: `.venv\\Scripts\\python.exe -m mirx.evals.cost_table`  ",
+        "Command: `python -m mirx.evals.cost_table`  ",
         f"Run at: {time.strftime('%Y-%m-%d %H:%M:%S')}. Inputs: the measured WP11 tuning-set passes "
         f"({p1['tasks']} tasks, live `auto`, same task list, same machine; Practice Office and local Notepad/"
         "Calculator results). **Mirx cost** = measured tokens x Fireworks' published list price for the "

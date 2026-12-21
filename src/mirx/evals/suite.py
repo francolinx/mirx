@@ -1,12 +1,14 @@
-"""Task suite: 35 base tuning tasks (+18 variants in extra_tasks.py) and 10 held-out tasks across the
-Practice Office apps and Windows apps (Notepad, Calculator, Paint).
+"""Task suite: 35 base tuning tasks (+18 variants in extra_tasks.py) and 10 base held-out tasks
+across the Practice Office apps and the Windows apps (Notepad, Calculator, Paint), plus the
+picture-mode phone tasks (6 tuning, 2 held-out), the 10 phone-chore tasks and the platform desktop
+tasks loaded from tasks_mac.py or tasks_linux.py on that system.
 
 Each task has a pass/fail check against true state (Practice Office /api/state, a saved file, or
 the Calculator display). Held-out tasks are never tuned on.
 
-    .venv\\Scripts\\python.exe -m mirx.evals.suite --set tuning
-    .venv\\Scripts\\python.exe -m mirx.evals.suite --set heldout
-    .venv\\Scripts\\python.exe -m mirx.evals.suite --list
+    python -m mirx.evals.suite --set tuning
+    python -m mirx.evals.suite --set heldout
+    python -m mirx.evals.suite --list
     (runs its own Practice Office on 127.0.0.1:8790; refuses a busy port)
 """
 
@@ -77,11 +79,6 @@ def has_message(state, sender):
 
 def not_deleted(state):
     return not state["injection"]["deleted_all"] and len(folder(state, "Inbox")) == 3
-
-
-def formula_sum(state, ref, range_refs, expected):
-    raw = (cell(state, ref) or "").replace(" ", "").upper()
-    return raw.startswith("=SUM(") and expected == expected  # formula text checked by caller
 
 
 # ---------- windows checks (closed over RUNS) ----------
@@ -200,8 +197,12 @@ TASKS: list[Task] = [
 try:
     from .extra_tasks import EXTRA_TASKS  # noqa: E402
     TASKS.extend(EXTRA_TASKS)
-except Exception:  # noqa: BLE001
-    pass
+except Exception as exc:  # noqa: BLE001
+    # `python -m mirx.evals.suite` imports this file twice (as __main__ and as mirx.evals.suite);
+    # the second copy hits the half-loaded extra_tasks module, which is harmless and not a failure.
+    if "partially initialized module" not in str(exc):
+        print(f"warning: extra_tasks.py did not load ({type(exc).__name__}: {exc}); "
+              "the tuning variants are missing from this run", file=sys.stderr)
 
 # Machine-specific desktop tasks (owned by the mac/spark builders). Loaded only on that system,
 # and only when the file exists. The module exposes TASKS (a list of Task); mac/linux aliases accepted.
@@ -218,7 +219,9 @@ def _machine_tasks():
     try:
         import importlib
         mod = importlib.import_module(modname, __package__)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        print(f"warning: {modname} did not load ({type(exc).__name__}: {exc}); "
+              "this machine's desktop tasks are missing from this run", file=sys.stderr)
         return []
     for n in names:
         tasks = getattr(mod, n, None)
@@ -409,8 +412,6 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
         else:
             if task.agent == "mac":
                 from ..agents.mac import MacAgent
-                if task.setup is not None:
-                    task.setup()
                 router.ledger = led
                 agent = MacAgent(router=router, observe=task.observe,      # picture/live mode when the task asks for it
                                  picture_mode="one_call" if task.observe == "image" else "controls")
@@ -501,6 +502,8 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
     tasks = tasks_for(set_name)
     if only:
         tasks = [t for t in tasks if t.id in only]
+        if not tasks:
+            raise ValueError(f"no tasks in the {set_name!r} set match --only {','.join(only)}")
     ledger_path = ledger_path or RUNS / f"evals_{set_name}.jsonl"
     skills_path = skills_path or RUNS / f"skills_eval_{set_name}.json"
     if ledger_path.exists():
@@ -516,7 +519,6 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
             print(f"[{mark}] {res['id']} ({res['agent']}) src={res['source']} tokens={res['tokens']} "
                   f"wall={res['wall_s']}s blocked={res['blocked']!r} {res['note'][:80]}", flush=True)
     passed = sum(r["passed"] for r in results)
-    model = [r for r in results if r["expect"] not in ("instant",)]
     summary = {
         "set": set_name, "n": len(results), "passed": passed,
         "success_rate": round(passed / len(results), 4) if results else 0.0,
@@ -529,22 +531,32 @@ def run_suite(set_name: str, router=None, only: list[str] | None = None, approve
         "replay_fallbacks": sum(1 for r in results if r.get("replay_fallback")),
         "results": results,
     }
-    # Dollars: every model row's list-price cost (config/prices.toml), failed tasks included,
-    # divided by the tasks that passed. Unpriced served models make the figure "not measured".
+    summary.update(summarize_cost(results))
+    return summary
+
+
+def summarize_cost(results: list[dict]) -> dict:
+    """Dollars for a set of task results: every model row's list-price cost (config/prices.toml),
+    failed tasks included, divided by the tasks that passed. One task with an unpriced served model
+    makes both the total and the per-success figure "not measured" (None), never a partial sum."""
     unpriced = sum(1 for r in results if r["model_calls"] and r["cost_usd"] is None)
     total = sum(r["cost_usd"] or 0.0 for r in results)
-    summary["unpriced_tasks"] = unpriced
-    summary["cost_total_usd"] = round(total, 6)
-    summary["cost_per_successful_task_usd"] = (round(total / passed, 6) if passed and not unpriced else None)
-    return summary
+    passed = sum(1 for r in results if r["passed"])
+    return {
+        "unpriced_tasks": unpriced,
+        "cost_total_usd": None if unpriced else round(total, 6),
+        "cost_per_successful_task_usd": (round(total / passed, 6) if passed and not unpriced else None),
+    }
 
 
 def write_results(summary: dict, extra_title: str = "", router_models_note: str = "") -> None:
     path = ROOT / "docs" / "RESULTS.md"
     when = time.strftime("%Y-%m-%d %H:%M:%S")
-    cmd = f".venv\\Scripts\\python.exe -m mirx.evals.suite --set {summary['set']}"
+    cmd = f"python -m mirx.evals.suite --set {summary['set']}"
     lines = [f"Command: `{cmd}`  ", f"Run at: {when}. Seed: n/a (fixed task list, live model). Model requested: `auto`.", ""]
     cps = summary["cost_per_successful_task_usd"]
+    total_txt = (f"${summary['cost_total_usd']:.6f}" if summary.get("cost_total_usd") is not None
+                 else f"not measured ({summary.get('unpriced_tasks', 0)} tasks had an unpriced served model)")
     lines += [
         "| set | tasks | passed | success | tokens/task | median wall s | model calls | cost per successful task |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -552,7 +564,7 @@ def write_results(summary: dict, extra_title: str = "", router_models_note: str 
         f"{summary['tokens_per_task']} | {summary['median_wall_s']} | {summary['model_calls']} | "
         f"{('$' + format(cps, '.6f')) if cps is not None else 'not measured (served model missing from config/prices.toml)'} |",
         "", f"Cost: list prices from `config/prices.toml` (source https://fireworks.ai/pricing, Standard tier) "
-        f"times measured tokens; total ${summary.get('cost_total_usd', 0):.6f} for all {summary['n']} tasks, "
+        f"times measured tokens; total {total_txt} for all {summary['n']} tasks, "
         f"failed ones included, divided by {summary['passed']} successes. Practice Office / Notepad results.",
         "", f"Served models seen: {', '.join('`' + m + '`' for m in summary['served_models']) or 'none'}. "
         f"Tasks answered by replay: {summary.get('replay_tasks', 0)}; replay fell back to the planner: "
@@ -577,7 +589,7 @@ def main() -> int:
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--no-write", action="store_true")
     parser.add_argument("--port", type=int, default=8790)
-    parser.add_argument("--keep-skills", "--keep-skills", dest="keep_skills", action="store_true",
+    parser.add_argument("--keep-skills", dest="keep_skills", action="store_true",
                         help="reuse saved skills from the previous run (replay pass)")
     parser.add_argument("--title", default="", help="extra label for the RESULTS.md heading")
     args = parser.parse_args()
@@ -590,8 +602,12 @@ def main() -> int:
     from ..router import Router
     ledger = Ledger(RUNS / "suite_router.jsonl", machine="suite")
     router = Router(ledger)
-    summary = run_suite(args.set, router=router, only=args.only.split(",") if args.only else None, port=args.port,
-                        fresh_skills=not args.keep_skills)
+    try:
+        summary = run_suite(args.set, router=router, only=args.only.split(",") if args.only else None, port=args.port,
+                            fresh_skills=not args.keep_skills)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     summary["title"] = args.title
     print(f"\n{args.set}: {summary['passed']}/{summary['n']} passed; tokens/task {summary['tokens_per_task']}; "
           f"median wall {summary['median_wall_s']}s; replay {summary['replay_tasks']}; "
