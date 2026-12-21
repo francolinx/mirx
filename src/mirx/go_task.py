@@ -303,10 +303,20 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     did: list[str] = []
     rows: list[dict] = []
     same, last_key, misses, refusals = 0, "", 0, 0
+    waited = [0.0]                                           # time spent waiting for the person: not the task's own
 
     def end(state: str, say: str) -> dict:
         return {"state": state, "say": say, "steps": rows, "did": did, "seconds": round(clock() - t0, 1),
-                "added": added}
+                "waited": round(waited[0], 1), "added": added}
+
+    def person(fn, *args):
+        """Ask the person something. However long they take (signing in takes minutes) is not counted against
+        the time the task itself may run."""
+        t_w = clock()
+        try:
+            return fn(*args)
+        finally:
+            waited[0] += clock() - t_w
 
     from . import see_win
     if hasattr(body, "begin"):
@@ -330,7 +340,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 look = body.look()
             if look.get("hidden"):
                 return end("cannot", "The browser is not showing its page: its window is covered or the screen is off.")
-        if clock() - t0 > max_seconds:
+        if clock() - t0 - waited[0] > max_seconds:
             return end("time", "I ran out of time on that. " + (f"Done so far: {'; '.join(did[-3:])}." if did else ""))
         for extra in notes() or []:
             added.append(str(extra)[:300])
@@ -364,7 +374,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         if step["do"] == "cannot":
             return end("cannot", step["why"] or "I cannot do that.")
         if step["do"] == "ask":
-            reply = ask(step["question"])
+            reply = person(ask, step["question"])
             row["result"] = "answered" if reply else "no answer"
             if not reply:
                 return end("no answer", step["question"])
@@ -381,7 +391,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 return end("refused", why)
             continue
         if decision == "confirm":
-            ok = bool(confirm(why, kind))
+            ok = bool(person(confirm, why, kind))
             row["confirmed"] = ok
             if not ok:
                 row["result"] = "the person said no"
