@@ -126,9 +126,10 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
                   x_fleet_token: str | None = Header(None)):
         auth(x_fleet_token, request.query_params.get("token"))
         status = (body or {}).get("status", "idle")
-        conn.execute("UPDATE machines SET last_seen=?, status=? WHERE id=?", (now(), status, mid))
+        cur = conn.execute("UPDATE machines SET last_seen=?, status=? WHERE id=?", (now(), status, mid))
         conn.commit()
-        return {"ok": True}
+        # unknown id: still 200 and ok (older runners ignore the body), but says it matched nothing
+        return {"ok": True, "known": cur.rowcount > 0}
 
     @app.get("/api/machines")
     @locked
@@ -287,12 +288,14 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def result(tid: str, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
         auth(x_fleet_token, request.query_params.get("token"))
         status = "done" if body.get("success") else "blocked"
-        conn.execute("UPDATE tasks SET status=?, result=?, updated=? WHERE id=?",
-                     (status, json.dumps(body.get("result") or body), now(), tid))
-        conn.execute("UPDATE machines SET status='idle', last_seen=? WHERE id=(SELECT machine FROM tasks WHERE id=?)",
-                     (now(), tid))
+        cur = conn.execute("UPDATE tasks SET status=?, result=?, updated=? WHERE id=?",
+                           (status, json.dumps(body.get("result") or body), now(), tid))
+        if cur.rowcount:
+            conn.execute("UPDATE machines SET status='idle', last_seen=? WHERE id=(SELECT machine FROM tasks WHERE id=?)",
+                         (now(), tid))
         conn.commit()
-        return {"ok": True}
+        # unknown task id: still 200 and ok (backward-compatible), with known=false so a caller can tell
+        return {"ok": True, "known": cur.rowcount > 0}
 
     @app.post("/api/tasks/{tid}/ledger")
     @locked
@@ -369,6 +372,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
             val = body.get(key)
             if val is not None and not isinstance(val, str):
                 raise HTTPException(400, f"{key} must be a string")
+            if not isinstance(val, str) or not val.strip():
+                raise HTTPException(400, f"{key} is required")
         cur = conn.execute("INSERT INTO approvals(task_id,machine,command,rule,status,created) VALUES(?,?,?,?,'pending',?)",
                            (tid, body.get("machine"), body.get("command"), body.get("rule"), now()))
         conn.commit()

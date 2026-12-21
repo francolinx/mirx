@@ -47,7 +47,7 @@ Request: "a cute cartoon monkey sitting, with a banana beside it" (run 3: the sp
 | 4 | 5:11 AM | 18.0 | 7.6 | 3.3 | 10.9 | 31 | 27 | 2 outlines redrawn | 1.0 |
 | 5 (plan asked while Paint opens) | 5:11 AM | 12.3 | 4.5 | 4.0 | 8.3 | 28 | 23 | 0 | 1.0 |
 
-- 5 of 5 pictures finished. Every plan was served by `deepseek-v4p1-flash-1214-ultrafast` (chosen by Nexus `auto`), 3,002 to 5,253 tokens, $0.0028 to $0.0057 a picture at list price (`config/prices.toml`).
+- 5 of 5 pictures finished. Every plan was served by `deepseek-v4p1-flash-1214-ultrafast` (chosen by Nexus `auto`), 3,002 to 5,253 tokens, $0.0028 to $0.0057 a picture at list price (`src/mirx/config/prices.toml`).
 - Run 1 used 4 ms a mouse point; runs 2 to 5 use 2 ms. Opening Paint takes 3.6 to 4.5 s of every run.
 - Speech to text (local Whisper `base.en`, CPU): 423 to 496 ms for three recorded sentences of 1.4 to 3.2 s; all three transcribed correctly except the name ("Merx" for "Mirx").
 - A typed task through the voice path, "open Notepad and type hello from Mirx": done in 3 steps, first action 3.6 s after the request.

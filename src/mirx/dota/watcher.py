@@ -3,10 +3,12 @@
 Detectors in code over the team table (S-P2 shape: one row a player, exact, every second), each
 firing at most once in 30 seconds:
   1. the enemy mid unseen for 8 seconds: "<hero> missing";
-  2. two or more enemies closing on him (distance falling over 3 s, inside 2,500), or side-lane
-     enemies unseen for 15 seconds while he stands on the enemy side of the river: "back";
+  2. two or more enemies closing on the player (distance falling over 3 s, inside 2,500), or
+     side-lane enemies unseen for 15 seconds while the player stands on the enemy side of the
+     river: "back";
   3. an ally within 1,800 units has an enemy under 40% health in reach: "go, <ally> has <enemy> low";
-  4. he is under 35% health with an enemy visible within 1,500 and no ally within 1,500: "back";
+  4. the player is under 35% health with an enemy visible within 1,500 and no ally within 1,500:
+     "back";
   5. on request ("who is ahead"), the scoreboard answer from the team table.
 
 The alert line is built here, so it is on the page within the same second; an `auto` call may add
@@ -109,7 +111,7 @@ class Watcher:
         if me is None:
             return alerts
         if not me.get("alive", True):
-            return alerts                     # P6 point 5: nothing fires while he is dead
+            return alerts                     # P6 point 5: nothing fires while the player is dead
         pos = _xy(me)
         place = place_phrase(zone_name(pos[0], pos[1], side=side)) if pos is not None else "on the map"
         enemies = [r for r in rows if r.get("team") == enemy_side]
@@ -134,7 +136,7 @@ class Watcher:
             if unseen_s >= MISSING_S and self._ready("missing", clock):
                 alerts.append({"t": clock, "code": "missing", "place": place,
                                "text": f"{short(enemy_mid['hero'])} missing, you are {place}"})
-        # 2a. two or more enemies closing on him (distance falling over 3 s, inside 2,500)
+        # 2a. two or more enemies closing on the player (distance falling over 3 s, inside 2,500)
         closing = []
         if pos is not None:
             for r in enemies:
@@ -151,7 +153,7 @@ class Watcher:
         if len(closing) >= 2 and self._ready("back_closing", clock):
             alerts.append({"t": clock, "code": "back_closing", "place": place,
                            "text": f"back, they are closing on you {place}"})
-        # 2b. side-lane enemies unseen for 15 s while he stands on the enemy side of the river
+        # 2b. side-lane enemies unseen for 15 s while the player stands on the enemy side of the river
         if pos is not None and on_enemy_side_of_river(pos[0], pos[1], side=side):
             unseen_side = [r for r in enemies if r.get("lane") not in (None, "mid", "")
                            and not r.get("visible", True) and float(r.get("last_seen_s") or 0.0) >= SIDE_UNSEEN_S]
@@ -174,7 +176,7 @@ class Watcher:
                         if self._ready(key, clock):
                             alerts.append({"t": clock, "code": "go", "place": place,
                                            "text": f"go, {short(a['hero'])} has {short(e['hero'])} low, you are {place}"})
-        # 4. he is under 35% health with an enemy visible within 1,500 and no ally within 1,500
+        # 4. the player is under 35% health with an enemy visible within 1,500 and no ally within 1,500
         if pos is not None and me.get("alive", True) and (me.get("health") or 0) < LOW_OWN_HP * max(1, me.get("max_health") or 1):
             enemy_near = any(e.get("visible", True) and _xy(e) is not None and _dist(_xy(e), pos) <= ALLY_NEAR for e in enemies)
             ally_near = any(a.get("alive", True) and _xy(a) is not None and _dist(_xy(a), pos) <= ALLY_NEAR for a in allies)

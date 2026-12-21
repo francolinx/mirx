@@ -318,7 +318,7 @@ user `darkstar`, X11 desktop session (DISPLAY=:1, ubuntu:GNOME), 2026-12-18 EST.
   error, REQUESTS.md #1) and were not counted in the browser rate.
 - Tokens: 160,185 total over the 47 browser tasks (mean 3,409/task); 53-task mean 3,022.4.
 - Median wall time: 4.09 s per browser task (all 53 tasks: 3.95 s).
-- Cost (list prices from `config/prices.toml`, served model `deepseek-v4p1-flash-1214-ultrafast`):
+- Cost (list prices from `src/mirx/config/prices.toml`, served model `deepseek-v4p1-flash-1214-ultrafast`):
   $0.03017 total for the 53 tasks, $0.000642 per successful task.
 - Served model seen in every live call: `deepseek-v4p1-flash-1214-ultrafast` (requested `auto`).
 - Replay tasks: 0; replay fallbacks: 0.

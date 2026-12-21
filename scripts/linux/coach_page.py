@@ -15,8 +15,8 @@ tokens and cost. It reads only the local receiver state and the local bridge sta
 Configuration (environment, or .env):
 - GSI_TOKEN / BOT_TOKEN: loopback demo defaults `mirx-gsi` / `mirx-bot` when unset; set your own
   in .env to match gamestate_integration_mirx.cfg and strategy_bridge.lua.
-- CAPTAIN_LABEL: label shown for the voice-captain override (default "Franco"); the bridge's
-  decider label uses the same variable.
+- CAPTAIN_LABEL: label shown for the voice-captain override (default matches the bridge's
+  DEFAULT_CAPTAIN_LABEL); the bridge's decider label uses the same variable.
 - MIRX_CAPTAIN_TOKEN: optional token for POST /captain. When set, the request must carry it in the
   `X-Captain-Token` header or the `?token=` query parameter; when unset the route is open (loopback
   only, as before).
@@ -58,7 +58,7 @@ CAPTAIN_RULES = [
 
 
 def captain_label() -> str:
-    """Label for the captain override, from CAPTAIN_LABEL (default "Franco", same as the bridge)."""
+    """Label for the captain override, from CAPTAIN_LABEL (default matches the bridge)."""
     return bridge.captain_label_from_env()
 
 

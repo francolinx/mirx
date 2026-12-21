@@ -85,8 +85,9 @@ def main() -> int:
     for label, (tok_succ, wall_succ, p) in stats.items():
         for bname, rate in SKYDIVE_PER_HOUR.items():
             lines.append(f"| {label} | {bname} | ${wall_succ / 3600 * rate:.4f} |")
-    a_no = stats["without replay (planner only)"][1] / 3600 * 4.60
-    a_re = stats["with replay (skills on)"][1] / 3600 * 4.60
+    a_rate = next(rate for label, rate in SKYDIVE_PER_HOUR.items() if label.startswith("A:"))
+    a_no = stats["without replay (planner only)"][1] / 3600 * a_rate
+    a_re = stats["with replay (skills on)"][1] / 3600 * a_rate
     tok_drop = 1 - stats["with replay (skills on)"][0] / stats["without replay (planner only)"][0]
     lines += ["",
               f"Replay reduced tokens per successful task by {tok_drop * 100:.0f}% "
@@ -99,7 +100,7 @@ def main() -> int:
               "cap price and that their work is as fast as this suite's tasks; it measures wall time only, not "
               "the value of the work.", ""]
     text = "\n".join(lines)
-    from mirx.results_doc import write_section
+    from ..results_doc import write_section
     write_section(RESULTS, "WP12 cost comparison", text)
     print(text)
     return 0

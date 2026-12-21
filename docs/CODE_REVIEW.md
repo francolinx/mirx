@@ -32,7 +32,7 @@ Fixed 33 clear bugs and 12 test defects; each has a regression test. Full suite 
 | `replay.py` | Saved-skill store (JSON) keyed by normalised intent + app. | - |
 | `decide.py` | Bounded JSON decider: `parse_answer`, `ask`, `is_risky`, `task_done`, `work_done`, `is_stale`. | - |
 | `grammar.py` | Instant no-model parser: fixed commands, `click x,y`, `open <app>`, `draw "..."`, story-card commands. | - |
-| `policy.py` | Deterministic allow/confirm/block gate from `config/policy.toml` + built-in secret patterns. | BUG: click-label check ran before the forbidden-app check (fixed) |
+| `policy.py` | Deterministic allow/confirm/block gate from `src/mirx/config/policy.toml` + built-in secret patterns. | BUG: click-label check ran before the forbidden-app check (fixed) |
 | `ledger.py` | Thread-safe JSONL cost/step ledger with field/kind validation and `summarize`. | - |
 | `commands.py` | Command-language dataclass + `shlex` parser for the planner's verbs. | - |
 | `meeting.py` | Transcript window -> Nexus `extract` -> spoken commitments -> draft tasks in approval queue. | `_find_line` fallback `t in q` can match a very short line ("ok") inside a long quote |
@@ -73,7 +73,7 @@ Fixed 33 clear bugs and 12 test defects; each has a regression test. Full suite 
 | `mac_takeover.py` | Quartz listen-only event tap; ignores Mirx-tagged events, sets `touched` otherwise. | - |
 | `linux.py` | Linux AT-SPI agent for owned gedit/gnome-calculator: dialogs, xwd live capture, optional Dota attach. | - (the old `_dota` ordering bug is fixed) |
 | `linux_dota.py` | Dota 2 X11 window target: discovery, XTest keys/clicks/burst, active-window re-checks. | minor: `burst` "keys" events drop shift for shifted single chars; stranger: needs running Dota 2 on X11 + `MIRX_DOTA_LOCAL_LOBBY=1` |
-| `linux_keys.py` | Voice-to-keys: word lists from `config/keys.toml` -> XTest taps on an owned test window. | `X11TestWindowSender.press` does not re-check focus/executable itself (caller does) |
+| `linux_keys.py` | Voice-to-keys: word lists from `src/mirx/config/keys.toml` -> XTest taps on an owned test window. | `X11TestWindowSender.press` does not re-check focus/executable itself (caller does) |
 
 ## src/mirx/cockpit (2 files)
 

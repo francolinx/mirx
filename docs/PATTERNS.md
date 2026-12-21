@@ -41,7 +41,7 @@ The whole ecosystem list was read again on 18 December 2026 (`docs/ECOSYSTEM.md`
 | A journal of actions with undo | Dive Makeup | `executor.py`, `ledger.py` | E3 |
 | Real, hardware-level input for windows that ignore events posted to their process; the release event built after the hold | Cua, Oxidive, Dexter-1, terencela/spacedive, Mars-CRM-Agent/OpenSkydive | `agents/mac_ax.py`, `agents/mac_iphone.py` | F1 |
 | Phone keyboard shortcuts instead of pictures: Home, App Switcher, and Spotlight to open an app by name | Oxidive | `grammar.py`, `agents/mac_iphone.py` | F2 |
-| Voice to keys with no model: each spoken command word presses its key once, from the partial transcript, using a per-app word list | terencela/spacedive (`spacedive/fast/`) | `grammar.py`, `cockpit/`, a new key map in `config/` | F3 |
+| Voice to keys with no model: each spoken command word presses its key once, from the partial transcript, using a per-app word list | terencela/spacedive (`spacedive/fast/`) | `grammar.py`, `cockpit/`, a new key map in `src/mirx/config/` | F3 |
 | Waits checked on the machine: "until this text appears", "until the frame stops changing" | Mars-CRM-Agent/OpenSkydive, Oxidive | `commands.py`, `executor.py`, `agents/frames.py` | G1 |
 | The computer's live screen on the phone: frames only when the screen changed, a tap on the picture is a click | Rikinshah787/open-skydive | `server/dispatcher.py`, `cockpit/` | I1 |
 | Planner in words, a small local model moving the pointer in a closed loop | Dexter-1, Steelman open-skydive, OpenSkydive-9B | A new optional agent wrapper; declared in the README | F6 |
@@ -60,7 +60,7 @@ The whole ecosystem list was read again on 18 December 2026 (`docs/ECOSYSTEM.md`
 2. **A fleet:** one dispatcher, many machines on different operating systems, tasks in parallel (WP03, WP04).
 3. **A phone cockpit** that picks the machine, shows each step with its served model and cost, and holds the approval queue (WP09).
 4. **Skill replay:** a solved task reruns with zero model calls, re-validated against the live screen (`replay.py`, `executor.py`).
-5. **Never-do rules as code,** one policy file enforced on every machine (`policy.py`, `config/policy.toml`).
+5. **Never-do rules as code,** one policy file enforced on every machine (`policy.py`, `src/mirx/config/policy.toml`).
 6. **A cost comparison** against Skydive's published hour caps and against frontier-only routing (WP12).
 7. **Meeting trigger** that turns spoken commitments into drafts for approval (WP17).
 8. **Dota strategist bridge** using Valve's bot interface in a local lobby, with Nexus Auto choosing team intents (WP13 to WP16), plus a live coach and match review that reject any fact not in the game data.

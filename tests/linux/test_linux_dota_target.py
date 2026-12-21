@@ -19,6 +19,9 @@ from mirx.agents import linux as L  # noqa: E402
 from mirx.agents import linux_dota as D  # noqa: E402
 from mirx.commands import parse  # noqa: E402
 
+pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"),
+                                reason="LinuxAgent runs only on Linux")
+
 
 def _agent(**kw):
     return L.LinuxAgent(**kw)

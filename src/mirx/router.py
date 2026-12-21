@@ -307,9 +307,18 @@ class Router:
         self._last_call_at = time.time()
         buf, served, usage, yielded, missed = "", MODEL, (0, 0, 0), 0, False
         first_token_at = None
+        waited = 0.0                 # time spent waiting on the model, not on the executor between lines
         try:
-            for chunk in stream:
-                if deadline_s is not None and time.perf_counter() - t0 > deadline_s:
+            it = iter(stream)
+            while True:
+                w0 = time.perf_counter()
+                try:
+                    chunk = next(it)
+                except StopIteration:
+                    break
+                finally:
+                    waited += time.perf_counter() - w0
+                if deadline_s is not None and waited > deadline_s:
                     missed = True
                     raise DeadlineMissed(f"{label}: no complete answer within {deadline_s} s")
                 if first_token_at is None:

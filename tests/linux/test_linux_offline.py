@@ -176,7 +176,6 @@ class FakeButton:
         raise NotImplementedError
 
 
-@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def dialog_agent(field_value):
     agent = L.LinuxAgent()
     field = FakeField(field_value)
@@ -187,6 +186,7 @@ def dialog_agent(field_value):
     return agent, field, save, cancel
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def test_typing_a_path_outside_runs_into_a_file_dialog_is_refused(tmp_path):
     agent, field, _, _ = dialog_agent("")
     with pytest.raises(RuntimeError, match="refused"):
@@ -198,6 +198,7 @@ def test_typing_a_path_outside_runs_into_a_file_dialog_is_refused(tmp_path):
     assert field._value == ""                              # nothing was typed
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def test_typing_a_path_inside_runs_is_allowed():
     agent, field, _, _ = dialog_agent("")
     target = str(L.RUNS_DIR / "ok.txt")
@@ -205,6 +206,7 @@ def test_typing_a_path_inside_runs_is_allowed():
     assert save_path_allowed(target)
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def test_confirming_a_dialog_whose_path_is_outside_runs_is_refused(tmp_path):
     agent, field, save, _ = dialog_agent(str(tmp_path / "stray.txt"))
     for line in ("click #2", "send #2", "delete #2", "press enter", "press space", "press alt+s"):
@@ -213,12 +215,14 @@ def test_confirming_a_dialog_whose_path_is_outside_runs_is_refused(tmp_path):
     agent._guard_dialog(5, object(), parse("click #3"))    # Cancel is always allowed
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def test_confirming_a_dialog_with_an_untitled_default_name_is_refused():
     agent, field, save, _ = dialog_agent("Untitled Document 1")
     with pytest.raises(RuntimeError, match="outside"):
         agent._guard_dialog(5, object(), parse("click #2"))
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def test_confirming_a_path_inside_runs_is_allowed():
     agent, field, save, _ = dialog_agent(str(L.RUNS_DIR / "ok.txt"))
     agent._guard_dialog(5, object(), parse("click #2"))
@@ -226,6 +230,7 @@ def test_confirming_a_path_inside_runs_is_allowed():
     agent._guard_dialog(5, object(), parse("click #1"))    # clicking the text field is not confirming
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def test_typing_into_anything_but_the_file_field_in_a_dialog_is_refused():
     agent, field, _, _ = dialog_agent(str(L.RUNS_DIR / "ok.txt"))
     with pytest.raises(RuntimeError, match="refused"):
@@ -244,6 +249,7 @@ def test_an_unreadable_dialog_is_refused():
     assert agent._dialog_field_acc(object()) is None
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="LinuxAgent runs only on Linux")
 def test_a_dialog_without_a_readable_name_field_allows_only_cancel_and_navigation():
     agent, field, save, cancel = dialog_agent("")
     agent._dialog_field_acc = lambda dlg: None          # e.g. gedit's Open dialog: only Open/Cancel visible

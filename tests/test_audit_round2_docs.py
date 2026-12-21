@@ -82,9 +82,8 @@ def test_dota_review_length_matches_the_records():
         assert "824 s" not in _read(name), f"{name} still has the unsourced 824 s"
     assert "816 s" in _read("README.md")
     assert "816 s" in _read("docs/ARCHITECTURE.md")
-    # source: MASTER.md and the Spark NOW.md (FINAL_franco_deaths_review.mp4, 816 s = 13:36)
+    # source: MASTER.md (FINAL_franco_deaths_review.mp4, 816 s = 13:36); NOW.md is a rolling log, not pinned
     assert "816 s" in _read("docs/MASTER.md")
-    assert "FINAL_franco_deaths_review.mp4 816 s" in _read("docs/fleet/status/spark/NOW.md")
 
 
 def test_demo_script_dota_patterns_match_death_cards():

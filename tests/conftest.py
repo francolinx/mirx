@@ -18,7 +18,8 @@ import pytest
 SYSTEM_MARKERS = ("windows", "mac", "linux")
 
 # Pure-offline modules inside the machine folders: no real desktop and no platform-only import, so
-# they run on every OS. Modules that build LinuxAgent / need a real desktop stay out of this set.
+# they run on every OS. Modules that build LinuxAgent carry their own Linux skipif so they run their
+# offline checks on Linux and skip elsewhere; modules that need a real desktop stay out of this set.
 OFFLINE_TEST_FILES = {
     "tests/linux/test_dota_bars.py",
     "tests/linux/test_dota_bridge_e2e.py",
@@ -40,6 +41,9 @@ OFFLINE_TEST_FILES = {
     "tests/linux/test_dota_strategist_prompt.py",
     "tests/linux/test_dota_team_feed.py",
     "tests/linux/test_dota_watcher_p6.py",
+    "tests/linux/test_linux_dota_target.py",
+    "tests/linux/test_linux_live.py",
+    "tests/linux/test_linux_offline.py",
     "tests/linux/test_voice_keys.py",
     "tests/mac/test_human_takeover.py",
     "tests/mac/test_mac_blackbox.py",

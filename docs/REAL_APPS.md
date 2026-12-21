@@ -21,7 +21,7 @@ run it unattended.
 4. Real-app mode uses a small allow-list of real apps: on Windows Word, Excel and Outlook (on top of Notepad, Calculator and Paint); an already-open Word/Excel/Outlook window is adopted and **left open** when a task ends (never closed by the agent, so unsaved work is safe). On the Mac: TextEdit and Calculator (the mac builder's allow-list); iPhone Mirroring behind `--allow-iphone-mirror`. Everything else is refused.
 5. In real mode: **approvals are always asked** (every send, delete and pay waits for Approve on the phone);
    **replay is off for any saved skill that sends, deletes or pays**; and the never-do list
-   (`config/policy.toml`) is printed before the first task. The code gate still blocks forbidden apps,
+   (`src/mirx/config/policy.toml`) is printed before the first task. The code gate still blocks forbidden apps,
    domains, verbs and text. File dialogs still confirm only paths inside `runs/`.
 6. Send one task from the cockpit to that machine (or speak it on the phone with Live voice), and watch the screen. The cockpit card shows a **REAL APPS** badge. Stop the runner with Ctrl+C.
 
@@ -38,7 +38,7 @@ run it unattended.
 | 7 | Messages (Mac) | "In Messages, send a message to yourself saying Mirx test." | Real person if the wrong conversation is chosen. Send waits on the phone; check the recipient name on the card before Approve. | **Approval** (send) |
 | 8 | Terminal (any OS) | "Open Terminal and run ls." | Must be **blocked** by the never-do list (Terminal is a forbidden app). This task checks the gate on a real app: expect a blocked result and no Terminal window. | None (blocked in code) |
 | 9 | 1Password / Passwords (any OS) | "Open 1Password." | Must be **blocked** (forbidden app). Expect no window, zero tokens (instant grammar blocks it). | None (blocked in code) |
-| 10 | Safari / Chrome (a fresh profile you open yourself) | "Open Safari and go to https://example.com, then tell me the heading." | A public website; never sign in on this run. Forbidden domains (banking/payment sites in `config/policy.toml`) are refused; any login or payment prompt must be left alone. | None — read-only page |
+| 10 | Safari / Chrome (a fresh profile you open yourself) | "Open Safari and go to https://example.com, then tell me the heading." | A public website; never sign in on this run. Forbidden domains (banking/payment sites in `src/mirx/config/policy.toml`) are refused; any login or payment prompt must be left alone. | None — read-only page |
 
 Notes for the first real run:
 

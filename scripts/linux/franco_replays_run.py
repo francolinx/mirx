@@ -1,4 +1,4 @@
-"""S-43: download, decompress and parse Franco's 10 Morphling replays (background job).
+"""S-43: download, decompress and parse the 10 Morphling replays (background job).
 
 Reads runs/dota/replays/franco_matches_detail.json; per match: download .bz2, decompress
 (zstd/bz2), run mirxdump <dem> 900 into runs/dota/replays/franco_<match>.dump.jsonl.

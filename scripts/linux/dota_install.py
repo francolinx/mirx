@@ -4,7 +4,7 @@
     .venv/bin/python scripts/linux/dota_install.py --apply    # copies example bots, Mirx Lua, GSI config
     .venv/bin/python scripts/linux/dota_install.py --undo     # removes what --apply created
 
-Franco runs --apply and --undo; tests run them against a temporary fake game tree. Mirx never
+The operator runs --apply and --undo; tests run them against a temporary fake game tree. Mirx never
 starts Steam or Dota 2 and never prints a token: tokens come from .env (GSI_TOKEN, BOT_TOKEN, or
 the loopback defaults mirx-gsi / mirx-bot) and are written straight into the files.
 """

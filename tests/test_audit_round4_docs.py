@@ -128,7 +128,7 @@ def test_folder_rule_skips_only_non_offline_modules(monkeypatch):
     offline_mac = _FakeItem("/repo/tests/mac/test_mac_offline.py")
     online_mac = _FakeItem("/repo/tests/mac/test_mac_desktop.py")
     offline_linux = _FakeItem("/repo/tests/linux/test_dota_bars.py")
-    online_linux = _FakeItem("/repo/tests/linux/test_linux_live.py")
+    online_linux = _FakeItem("/repo/tests/linux/test_linux_desktop.py")
     conftest.pytest_collection_modifyitems(None, [offline_mac, online_mac, offline_linux, online_linux])
     assert offline_mac.added == [] and offline_linux.added == []
     assert any(m.name == "skip" for m in online_mac.added)
@@ -140,10 +140,12 @@ def test_offline_test_file_list_is_real_and_excludes_desktop_modules():
     files = conftest.OFFLINE_TEST_FILES
     for rel in files:
         assert (ROOT / rel).is_file(), f"OFFLINE_TEST_FILES names a missing file: {rel}"
-    for rel in ("tests/linux/test_linux_desktop.py", "tests/linux/test_linux_live.py",
-                "tests/linux/test_linux_dota_target.py", "tests/mac/test_mac_desktop.py",
+    for rel in ("tests/linux/test_linux_desktop.py", "tests/mac/test_mac_desktop.py",
                 "tests/mac/test_mac_backend_real.py"):
         assert rel not in files
+    for rel in ("tests/linux/test_linux_offline.py", "tests/linux/test_linux_live.py",
+                "tests/linux/test_linux_dota_target.py"):
+        assert rel in files
 
 
 def test_mac_offline_tests_write_runs_under_tmp_path():

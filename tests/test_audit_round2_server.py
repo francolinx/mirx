@@ -66,8 +66,11 @@ def test_malformed_bodies_get_400_not_500(client):
     ]:
         r = client.post(path, headers=H, json=body)
         assert r.status_code == 400, (path, body, r.status_code)
-    # partial approval fields are still accepted, as before
-    assert client.post("/api/tasks/t1/approvals", headers=H, json={"command": "send"}).status_code == 200
+    # missing required approval fields are now 400, naming the field
+    r = client.post("/api/tasks/t1/approvals", headers=H, json={"command": "send"})
+    assert r.status_code == 400 and "machine" in r.json()["detail"]
+    r = client.post("/api/tasks/t1/approvals", headers=H, json={"machine": mid, "command": "send"})
+    assert r.status_code == 400 and "rule" in r.json()["detail"]
     # a numeric string cost is still accepted
     assert client.post("/api/tips", headers=H, json={"text": "hi", "cost_usd": "0.5"}).status_code == 200
 

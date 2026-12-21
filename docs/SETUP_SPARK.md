@@ -7,7 +7,7 @@ Steps that were actually run and tested on this machine on 2026-12-18 (EST):
 - Session: **X11**, `XDG_SESSION_TYPE=x11`, `DISPLAY=:1`, `XDG_CURRENT_DESKTOP=ubuntu:GNOME`.
   Wayland was not tested; the agent uses AT-SPI actions first and X11 synthetic keys only as a last
   resort (refused under Wayland).
-- User: `darkstar` (Franco explicitly allowed real actuation as `darkstar` in this desktop session;
+- User: `darkstar` (the owner explicitly allowed real actuation as `darkstar` in this desktop session;
   see `docs/fleet/status/spark/DECISIONS.md`). Nothing here needs `sudo`.
 
 ## 1. System packages already present
@@ -24,7 +24,7 @@ dpkg-deb -x python3-pyatspi_*.deb /tmp/pyatspi_deb      # the version in the .de
 cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi .venv/lib/python3.12/site-packages/
 ```
 
-(After a fresh `.venv` repeat the copy, or ask Franco for `sudo apt install python3-pyatspi`.)
+(After a fresh `.venv` repeat the copy, or ask the machine's owner to run `sudo apt install python3-pyatspi`.)
 
 Turn on the accessibility tree for the account and log in again if the apps expose nothing:
 
@@ -56,7 +56,7 @@ need a value (the fleet-of-one script generates a random one in memory). To join
 2026-12-18 (after merging hub H08): 204 passed, 18 skipped (Windows and macOS marked tests). Earlier
 the `--ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py` workaround was needed; H08
 made `windows.py` importable off Windows so no ignores are needed now. The suite has grown since:
-on 20 December it is 1140 passed, 12 skipped on Linux without a display (664 passed, 175
+on 20 December it is 1168 passed, 12 skipped on Linux without a display (664 passed, 175
 skipped, 37 deselected on a fresh Spark clone with the desktop tests left out); 0 failed is the bar.
 
 Real-desktop tests (launch gedit and gnome-calculator windows, close them again):

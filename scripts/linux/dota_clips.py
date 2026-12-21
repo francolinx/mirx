@@ -123,7 +123,7 @@ def clock(sec: float) -> str:
 
 # S-P10 preparation only (NOT built into any input path): Dota 2 replays tick 30 times a second.
 # Driving a downloaded replay to the minute before a death would mean typing `demo_gototick <tick>`
-# in the game's console, i.e. sending keys to Dota while a replay plays. That is Franco's decision.
+# in the game's console, i.e. sending keys to Dota while a replay plays. That is the operator's decision.
 REPLAY_TICKS_PER_SECOND = 30
 
 

@@ -43,7 +43,7 @@ EXTRA_ITEMS = {"town_portal_scroll": {"id": 999, "dname": "Town Portal Scroll", 
 MIN_OPPONENT_GAMES = 3
 TIP_INTERVAL_S = 20.0
 MIN_BUILD_SHARE = 0.20
-PHASE_WINDOWS = {"start": (-10 ** 6, 1), "early_0_10": (1, 600), "mid_10_15": (600, 901)}
+PHASE_WINDOWS = {"start": (-10 ** 6, 0), "early_0_10": (0, 600), "mid_10_15": (600, 901)}
 
 SYSTEM = (
     "You are a Dota 2 item coach for Morphling in the middle lane in the first 15 minutes of a match. "

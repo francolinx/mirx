@@ -9,7 +9,12 @@ the Calculator display). Held-out tasks are never tuned on.
     python -m mirx.evals.suite --set tuning
     python -m mirx.evals.suite --set heldout
     python -m mirx.evals.suite --list
+    python -m mirx.evals.suite --set tuning --skip-foreign-desktop
     (runs its own Practice Office on 127.0.0.1:8790; refuses a busy port)
+
+`--skip-foreign-desktop` leaves out desktop tasks for another OS (currently the Windows-agent tasks
+t32-t35 when not on Windows) so a Linux/mac run does not grade tasks that cannot work there. It is
+off by default, so the published task counts are unchanged.
 """
 
 from __future__ import annotations
@@ -27,7 +32,10 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNS = ROOT / "runs"
-CHECKER = {"X-Checker-Token": "practice-office-checker"}
+# the Practice Office checker token lives in one place (server.practice); never duplicated here
+from ..server.practice import CHECKER_TOKEN  # noqa: E402
+
+CHECKER = {"X-Checker-Token": CHECKER_TOKEN}
 
 
 @dataclass
@@ -498,10 +506,17 @@ def run_task_live(task: Task, router, office: OfficeServer | None, ledger_path: 
     }
 
 
+def _foreign_desktop(task: Task) -> bool:
+    """True for a desktop task that belongs to another OS (the Windows tasks off Windows)."""
+    return task.agent == "windows" and not sys.platform.startswith("win")
+
+
 def run_suite(set_name: str, router=None, only: list[str] | None = None, approve_all: bool = True,
               dry_run: bool = False, skills_path: Path | None = None, ledger_path: Path | None = None,
-              port: int = 8790, fresh_skills: bool = True) -> dict:
+              port: int = 8790, fresh_skills: bool = True, skip_foreign_desktop: bool = False) -> dict:
     tasks = tasks_for(set_name)
+    if skip_foreign_desktop:
+        tasks = [t for t in tasks if not _foreign_desktop(t)]
     if only:
         tasks = [t for t in tasks if t.id in only]
         if not tasks:
@@ -552,6 +567,12 @@ def summarize_cost(results: list[dict]) -> dict:
 
 
 def write_results(summary: dict, extra_title: str = "", router_models_note: str = "") -> None:
+    """Write the suite summary section to docs/RESULTS.md.
+
+    extra_title: optional label appended to the section heading.
+    router_models_note: optional free-text note about the router or served models; kept in the
+    signature for existing callers and recorded as its own line when non-empty.
+    """
     path = ROOT / "docs" / "RESULTS.md"
     when = time.strftime("%Y-%m-%d %H:%M:%S")
     cmd = f"python -m mirx.evals.suite --set {summary['set']}"
@@ -570,7 +591,12 @@ def write_results(summary: dict, extra_title: str = "", router_models_note: str 
         f"failed ones included, divided by {summary['passed']} successes. Practice Office / Notepad results.",
         "", f"Served models seen: {', '.join('`' + m + '`' for m in summary['served_models']) or 'none'}. "
         f"Tasks answered by replay: {summary.get('replay_tasks', 0)}; replay fell back to the planner: "
-        f"{summary.get('replay_fallbacks', 0)}.", "",
+        f"{summary.get('replay_fallbacks', 0)}.",
+    ]
+    if router_models_note and router_models_note.strip():
+        lines.append(f"Router models note: {router_models_note.strip()}")
+    lines += [
+        "",
         "| task | result | agent | source | model calls | tokens | wall s | served model | blocked / note |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
@@ -594,6 +620,9 @@ def main() -> int:
     parser.add_argument("--keep-skills", dest="keep_skills", action="store_true",
                         help="reuse saved skills from the previous run (replay pass)")
     parser.add_argument("--title", default="", help="extra label for the RESULTS.md heading")
+    parser.add_argument("--skip-foreign-desktop", action="store_true",
+                        help="skip desktop tasks for another OS (e.g. the Windows-agent tasks off Windows); "
+                             "off by default so the published task counts stay the same")
     args = parser.parse_args()
     if args.list:
         for t in tasks_for(args.set):
@@ -606,7 +635,8 @@ def main() -> int:
     router = Router(ledger)
     try:
         summary = run_suite(args.set, router=router, only=args.only.split(",") if args.only else None, port=args.port,
-                            fresh_skills=not args.keep_skills)
+                            fresh_skills=not args.keep_skills,
+                            skip_foreign_desktop=args.skip_foreign_desktop)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

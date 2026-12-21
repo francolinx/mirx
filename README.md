@@ -38,7 +38,7 @@ cp .env.example .env
 .venv/bin/python -m pytest -q
 ```
 
-The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy`/`cp .env.example .env` makes your local config file, which `scripts/first_run.py`, the dispatcher and the demo read (the offline tests run with or without it). Expected: **0 failed**; the passed and skipped counts depend on the OS, the installed extras and which desktop tests run (Linux without a display, 20 Dec final audit tree: 1140 passed, 12 skipped, 37 deselected; a fresh clone on the Spark before the audit tests with desktop tests deselected: 664 passed, 175 skipped, 37 deselected).
+The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy`/`cp .env.example .env` makes your local config file, which `scripts/first_run.py`, the dispatcher and the demo read (the offline tests run with or without it). Expected: **0 failed**; the passed and skipped counts depend on the OS, the installed extras and which desktop tests run (Linux without a display, 20 Dec final audit tree: 1168 passed, 12 skipped, 37 deselected; a fresh clone on the Spark before the audit tests with desktop tests deselected: 664 passed, 175 skipped, 37 deselected).
 
 `python scripts/first_run.py` (or `.venv/bin/python scripts/first_run.py`) is the fresh-clone helper: it makes `.env` from `.env.example` when missing, fills `FLEET_TOKEN` with a random value, lists which extras are not installed yet with the one pip line for them, and says whether `FIREWORKS_API_KEY` is set (never printing it). Add `--check` to make one small call to Nexus `auto` with your key and print the served model.
 
@@ -52,7 +52,7 @@ Measured numbers only; each row names where it came from. Full detail with comma
 
 | What | Tonight | Source |
 | --- | --- | --- |
-| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS, 0 failed (demo PASS with keys); offline suite 0 failed (Linux, 20 Dec: **1140 passed, 12 skipped**; Spark fresh clone: 664 passed, 175 skipped, 37 deselected) | `RESULTS.md`, Reproduce from zero (20 Dec, earlier commit: 414 passed, 377 skipped); 20 Dec audit run |
+| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS, 0 failed (demo PASS with keys); offline suite 0 failed (Linux, 20 Dec: **1168 passed, 12 skipped**; Spark fresh clone: 664 passed, 175 skipped, 37 deselected) | `RESULTS.md`, Reproduce from zero (20 Dec, earlier commit: 414 passed, 377 skipped); 20 Dec audit run |
 | Task suites (laptop, Practice Office, live `auto`) | tuning **69/69 twice** (latest 69-task runs; 68/69 three times), held-out **12/12 nine times** (11/12 twice) | `RESULTS.md` summary |
 | Time to first action (laptop) | **909 ms** median, live `auto`; instant 171 ms, replay 194 ms; from the end of speech with eager start **337 ms** median (scripted recognizer, not a real microphone) | `RESULTS.md` |
 | Cost | skill replay 3,636 -> 647 tokens/task (-83%); **$0.000125** list price per successful task | `RESULTS.md` (WP11/WP12) |

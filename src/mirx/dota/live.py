@@ -7,7 +7,7 @@ For each new second of the game clock while a match is on it builds one sample i
 background worker computes the window and facts (deaths.py), asks `auto` for the review
 (death_review.py), writes deaths/<n>.json and reviews.json and renders deaths.html. The watcher runs
 on every recorded second; the item coach runs at most once in 20 s. No model call ever runs on a
-request thread. With no bot feed the team table is his own row from the post alone and the facts say
+request thread. With no bot feed the team table is the player's own row from the post alone and the facts say
 enemy positions are not available.
 """
 
@@ -27,14 +27,24 @@ from .item_coach import coach_tip, hero_id_for, live_facts, sample_summary
 from .hands import (FOUNTAIN as _FOUNTAIN, Hands, MODE_OFF, MODES, ability_levels, buy_events,
                     camera_lock_events, canonical_ability, item_names, load_bindings)
 from .screen_map import world_to_minimap
-
-
-def deaths_mod_fountain(side: str) -> tuple[float, float]:
-    return _FOUNTAIN.get(str(side).lower(), _FOUNTAIN["radiant"])
 from .blackbox import BlackBox
 from .rescue import Rescue
 from .deaths import NEAR_AT_DEATH
 from .watcher import Watcher, explain_alert
+
+
+def deaths_mod_fountain(side: str) -> tuple[float, float]:
+    return _FOUNTAIN.get(str(side).lower(), _FOUNTAIN["radiant"])
+
+
+def _linux_dota():
+    """Import the X11-only Dota target lazily with a clear message on machines without Linux X11."""
+    try:
+        from mirx.agents import linux_dota as ld
+    except Exception as exc:  # noqa: BLE001 - X11-only dependency or import failure
+        raise RuntimeError("hands need Linux X11: the Dota target is only available on a Linux X11 "
+                           "desktop session") from exc
+    return ld
 
 ROOT = Path(__file__).resolve().parents[3]
 LIVE_STATES = ("DOTA_GAMERULES_STATE_PRE_GAME", "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS")
@@ -144,7 +154,7 @@ def make_dota_sender(gap_ms: float = 20.0):
         t = state["target"]
         if t is None or _t.time() - state["tried"] > 5.0:
             state["tried"] = _t.time()
-            from mirx.agents import linux_dota as ld
+            ld = _linux_dota()
             w = ld.find_dota_window()
             if w is None:
                 raise RuntimeError("Dota 2 window not found: start Dota 2 on an X11 desktop session "
@@ -842,7 +852,7 @@ class LiveMatch:
         self._rescue_tries[sig] = self._rescue_tries.get(sig, 0) + 1
         if self.rescue is None:
             try:
-                from mirx.agents import linux_dota as ld
+                ld = _linux_dota()
                 win = ld.find_dota_window()
                 w, h = (int(win["w"]), int(win["h"])) if win else (1600, 900)
                 self.rescue = Rescue(self.router, self.hands_sender, lambda: ld.DotaTarget(

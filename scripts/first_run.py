@@ -15,6 +15,11 @@ What it does, in order:
      that served it. This is the only step that uses the network.
 
 Nothing here needs a model, and nothing is sent anywhere without --check.
+
+Exit status: without --check the script only reports, so it exits 0 when the only missing things are
+the Fireworks key or extras (the READY / NOT READY YET line and the TODO lines are the signal) and 1
+only when Python is too old. With --check it exits 1 if the key or the llm extra is missing or the
+Nexus call fails.
 """
 from __future__ import annotations
 

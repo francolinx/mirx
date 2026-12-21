@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import struct
+import sys
 import threading
 import time
 from types import SimpleNamespace
@@ -12,6 +13,9 @@ import pytest
 
 from mirx.agents import linux as linux_mod
 from mirx.agents.linux import LinuxAgent, active_xid_for_pid, xwd_to_png
+
+pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"),
+                                reason="LinuxAgent runs only on Linux")
 
 
 def make_xwd(width: int = 2, height: int = 2, pixels: bytes | None = None) -> bytes:

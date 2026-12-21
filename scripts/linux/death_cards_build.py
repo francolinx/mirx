@@ -143,11 +143,11 @@ def render_planner_cards():
     """S-59: render docs/fleet/planner/death_cards.json word for word at 1920x1080."""
     import json, subprocess
     from PIL import Image, ImageDraw, ImageFont
-    if imageio_ffmpeg is None:
-        raise ImportError('imageio_ffmpeg is needed for the mp4 step')
     src = ROOT / 'docs/fleet/planner/death_cards.json'
     if not src.exists():
         print('no planner death_cards.json yet'); return 0
+    if imageio_ffmpeg is None:
+        raise ImportError('imageio_ffmpeg is needed for the mp4 step')
     data = json.loads(src.read_text())
     cards = cards_from_json(data)
     outdir = ROOT / 'runs/dota/review/cards_planner'; outdir.mkdir(parents=True, exist_ok=True)

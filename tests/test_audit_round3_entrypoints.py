@@ -681,8 +681,9 @@ def test_dispatcher_machine_heartbeat_frames_and_delete(client):
     assert client.post(f"/api/machines/{mid}/heartbeat", headers=H, json={"status": "busy"}).status_code == 200
     m = client.get("/api/machines", headers=H).json()[0]
     assert m["id"] == mid and m["online"] is True and m["state"] == "busy"
-    # unknown machine id heartbeat is still a no-op ok (documented round-1 behavior)
-    assert client.post("/api/machines/nope/heartbeat", headers=H, json={}).json() == {"ok": True}
+    # unknown machine id heartbeat is still 200 ok (backward-compatible) but reports known=false
+    assert client.post("/api/machines/nope/heartbeat", headers=H, json={}).json() == {"ok": True, "known": False}
+    assert client.post(f"/api/machines/{mid}/heartbeat", headers=H, json={}).json() == {"ok": True, "known": True}
 
     assert client.post(f"/api/machines/{mid}/frame", headers=H, content=b"").status_code == 400
     assert client.post(f"/api/machines/{mid}/frame", headers=H, content=b"x" * 1_500_001).status_code == 400

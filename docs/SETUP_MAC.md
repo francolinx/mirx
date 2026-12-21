@@ -41,7 +41,7 @@ on `127.0.0.1`.
 - `FLEET_TOKEN` — **empty on this machine**; the same string as the dispatcher. For local runs,
   `scripts/mac/fleet_of_one.py` makes its own temporary token.
 - `FLEET_URL` — **not set on this machine**; the dispatcher's private Tailscale Serve address
-  (`https://<laptop>.<tailnet>.ts.net`), set by Franco.
+  (`https://<laptop>.<tailnet>.ts.net`), set by the machine's owner.
 
 ## 4. Permissions (read without prompting)
 
@@ -56,7 +56,7 @@ permission reads, which `.env` names are present/empty/missing, and the Nexus Co
 (never a key or token).
 
 - **Screen Recording**: `True` on this machine. Needed to capture a window's picture (M09, live mode).
-- **Accessibility**: granted by Franco on 2026-12-18 (`AXIsProcessTrusted()` prints `True`). On
+- **Accessibility**: granted manually on 2026-12-18 (`AXIsProcessTrusted()` prints `True`). On
   macOS 27.3 the grant is found under **System & App Protection Override** (the newer name for the
   Accessibility list). The click path used:
   1. System Settings → Privacy & Security → Accessibility (System & App Protection Override).
@@ -65,7 +65,7 @@ permission reads, which `.env` names are present/empty/missing, and the Nexus Co
   4. Start a new terminal and run `.venv/bin/python scripts/mac/mac_preflight.py`; Accessibility must say `PASS` and the script exit 0.
 
   Do not script or bypass these prompts.
-- **TextEdit plain text**: set by Franco (Format → Make Plain Text and Settings → New Document →
+- **TextEdit plain text**: set manually (Format → Make Plain Text and Settings → New Document →
   Plain text, auto-correct and text replacement off), so a saved note holds exactly the typed line
   (the conformance save test checks this).
 
@@ -139,7 +139,7 @@ stream alongside the text observation, and `--observe image` uses the picture/li
 .venv/bin/python scripts/mac/takeover_pause_probe.py
 # Mac one-call picture lane end to end (PicturePlanner + locate + hardware click on Calculator)
 .venv/bin/python scripts/mac/picture_lane_probe.py --rounds 3
-# Saturday kit for the phone (Franco, phone connected): first contact + join check
+# Saturday kit for the phone (operator present, phone connected): first contact + join check
 .venv/bin/python scripts/mac/iphone_first_contact.py --allow-iphone-mirror
 bash scripts/mac/join_check.sh
 ```
@@ -158,9 +158,9 @@ bash scripts/mac/join_check.sh
   and the time. Wired in the runner by the hub request in `REQUESTS.md`; proven with
   `executor.run_task(..., takeover=watch)` in `tests/mac/test_mac_takeover.py` and on the real Mac in
   `tests/mac/test_mac_backend_real.py`.
-- `docs/IPHONE_MIRRORING.md` is the ten-minute checklist for Franco.
+- `docs/IPHONE_MIRRORING.md` is the ten-minute checklist for the operator.
 
-## 9. Joining the real fleet (needs Franco)
+## 9. Joining the real fleet (needs the operator)
 
 Once `.env` has `FLEET_URL` and `FLEET_TOKEN` (the same token as the laptop dispatcher; both are
 still missing/empty on this machine):
@@ -173,16 +173,16 @@ still missing/empty on this machine):
 
 `agent_runner` reads `FLEET_URL` and `FLEET_TOKEN` from `.env` itself; `--url "$FLEET_URL"` in the shell is not needed (the shell is not sourced from `.env`, so it would pass an empty string). `--url` overrides the `.env` value if given.
 
-The dispatcher binds to `127.0.0.1` only; the Mac reaches it through Tailscale Serve that Franco
-turns on himself (private to his tailnet; never Tailscale Funnel, never a public bind).
+The dispatcher binds to `127.0.0.1` only; the Mac reaches it through Tailscale Serve that the
+operator turns on (private to their tailnet; never Tailscale Funnel, never a public bind).
 
 ## 10. Not yet tested on this machine
 
-- iPhone Mirroring on a real mirrored phone — prepared and not run (needs Franco at the keyboard
-  and his phone, and a Mac user signed in to the same Apple Account); see
+- iPhone Mirroring on a real mirrored phone — prepared and not run (needs the operator at the keyboard
+  with a phone, and a Mac user signed in to the same Apple Account); see
   `docs/IPHONE_MIRRORING.md`. The runner flag exits 2 without a TTY before anything starts (verified).
 - Picture-mode planning on a Mac desktop window (`--observe image`): live capture and change gate
   work (probe in RESULTS.md), and the one-call picture lane (`picture_mode="one_call"`,
   `PicturePlanner` + `locate()`) is measured on our own grid window and the Practice Phone in
   RESULTS.md; not yet run through a full desktop task.
-- Real-app mode (`--real`) — only with Franco at the keyboard.
+- Real-app mode (`--real`) — only with the operator at the keyboard.
