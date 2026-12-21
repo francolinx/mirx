@@ -328,3 +328,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 22:38 partial set: 930893d212 26.6 s 1560; 19f835bea3 10.5 s 485; 3rd run blocked: TextEdit frontmost (iPhone Mirroring not front). HUD TOP RUN target 24,939. fps 21.7-23.1 (load 5).
 - 22:38 set of 3: 930893d212 26.6 s 1560; 19f835bea3 10.5 s 485; 9a4bc96c86 28.2 s 1449 (median 26.6 s, score 1449).
 - 22:42 set of 3: 49ae2a572e 22.4 s 1162; 250615e01d 8.8 s 371; 006ac17eb3 5.2 s 187 (median 8.8 s, score 371).
+- 22:43 set of 3: cb35ce45b0 31.6 s 2037 NEW BEST SCORE; b1adddbfc9 5.8 s 197; 2d22b205e7 19.7 s 835 (median 19.7 s, score 835); best_run.mp4 rebuilt 36.4 s.
