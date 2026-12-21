@@ -2,6 +2,35 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-76 (Monday 6:26 AM): after M-75 runs: Mirx.app with no Terminal window, with its own two permissions
+
+Franco, 6:05 AM: "the same way we gave permissions to the terminal, but why can't you give the pill the permissions
+and stuff to see everything, I'm not sure why you couldn't do just that." I told him macOS lets only him flip those
+switches and that a stand-alone Mirx.app is next, once the bar of M-75 runs. **Do M-75 first. This note needs him
+at the keyboard**, because macOS will ask him two questions.
+
+What is in planner for it (`bde087a7`, written without a Mac):
+
+- `MIRX_APP_MODE=app bash scripts/mac/make_app.sh ~/mirx` (or the installer line with `MIRX_APP_MODE=app` before
+  `bash`): Mirx.app's launcher runs `.venv/bin/python scripts/mac/mirx_bar.py` itself, with `MIRX_BAR_STANDALONE=1`,
+  output to `runs/app/bar.log`. No Terminal.
+- In that mode the bar checks `CGPreflightScreenCaptureAccess()` and `AXIsProcessTrusted()` on a click on Play. If
+  one is missing it starts nothing, says so on the bar, and calls `CGRequestScreenCaptureAccess()` and
+  `AXIsProcessTrustedWithOptions(prompt)` so that macOS puts its own questions up.
+
+What you find out on the machine, with Franco there, and write in `APP.md`:
+
+1. Which name does macOS show in the two questions and in System Settings: **Mirx**, Python, or bash? The launcher
+   is a shell script that starts Python as a child (it does not `exec`), in the hope that the app stays the one
+   macOS holds responsible. If the name is not Mirx, say so and stop: do not have him grant Screen Recording and
+   Accessibility to a Python that every script on the Mac can use. Propose the smallest way to make it Mirx (a
+   compiled launcher of a few lines, if a compiler is already on the Mac; nothing gets installed for this).
+2. After he allows both: does a set start from Play without Terminal? Does it still after Mirx is closed and
+   opened again? After `make_app.sh` is run again (the launcher file is rewritten)?
+3. If it works three times in a row, make `app` the installer's choice when both permissions are already there,
+   and leave the Terminal bar as the default for a Mac that has not granted them. Push on `machine/mac`; I port it.
+4. You never click a permission switch or a macOS question yourself. ACK M-76.
+
 ## M-75 (Monday 6:13 AM): FRANCO 6:05 AM: he wants the small frameless Mirx with Play/Stop and an X, playing until he says stop
 
 His words: "the pill ... It came up and then it went away. So bring it back ... that script you gave me just does
