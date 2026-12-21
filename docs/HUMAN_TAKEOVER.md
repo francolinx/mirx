@@ -12,5 +12,5 @@ How every loop that sends input must behave:
 
 Status by machine (11:01 AM Sunday):
 - **Laptop (Windows): in place on both input paths.** `guards.TakeoverWatch` reads only the "injected" flag of low-level mouse and keyboard events (never which key). Drawing (sketch_win.py) stops mid-stroke and waits until the person has been still for 5 s, with no time-out; a task run by the executor ends in the state "paused_by_user" and the strip says "Paused: you took the mouse or keyboard."
-- **Mac: detector exists (`src/mirx/agents/mac_takeover.py`), not yet wired into the Subway loop's input.** Asked in M-43 / M-44.
+- **Mac: in its input function.** The agent raises `HumanTakeover` from its input path when the detector (`src/mirx/agents/mac_takeover.py`) sees a person's event, and the runner starts `MacTakeoverWatch` (`src/mirx/agent_runner.py`, mac branch). Tested against a fake backend (`tests/mac/test_mac_takeover.py`) and on the real Mac (`tests/mac/test_mac_backend_real.py`).
 - **Spark (Linux): not built.** `TakeoverWatch` is a no-op off Windows. Asked in S-67 (queued by the Spark); until then S-68 has it check the pointer position before every click.

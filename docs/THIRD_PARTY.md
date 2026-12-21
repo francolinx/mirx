@@ -55,7 +55,7 @@ If any of these is used, it runs as a separate, declared helper. It never makes 
 
 ## Data
 
-- Public match data, hero names and item names: **OpenDota API** (https://docs.opendota.com/), saved under `samples/` on 17 December 2026. Match 9149377385. `samples/match_9149377385.json` is the public OpenDota match JSON and still holds the 10 players' `personaname` and `account_id` fields from that public match; it is not displayed in the demo or the review output. Before the repository is made public, consider stripping those fields (recorded under Needs Franco in `PROGRESS.md`).
+- Public match data, hero names and item names: **OpenDota API** (https://docs.opendota.com/), saved under `samples/` on 17 December 2026. Match 9149377385. `samples/match_9149377385.json` is the public OpenDota match JSON with the 10 players' `personaname` and `account_id` fields stripped (see the OpenDota note below); the other public samples under `samples/` (`heroes.json`, `items.json`) hold no player data.
 - Fireworks Nexus Auto pricing source consulted: https://fireworks.ai/pricing (no per-model price table could be extracted; see `DECISIONS.md`).
 - Skydive price caps cited in the cost comparison: https://openai.com/index/meet-skydive/
 

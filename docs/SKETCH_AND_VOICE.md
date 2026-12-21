@@ -1,6 +1,6 @@
 # Sketch mode, the on-screen strip and voice on the laptop
 
-Built on the planner branch on Sunday 20 December 2026 (4:30 to 6:00 AM Eastern) after Franco's 4:23 AM request, and tested on the Windows laptop, from 5:27 AM with his own voice. Nothing here is on `main` yet; see "For the hub" at the end.
+Built on the planner branch on Sunday 20 December 2026 (4:30 to 6:00 AM Eastern) after Franco's 4:23 AM request, and tested on the Windows laptop, from 5:27 AM with his own voice. It is now merged into `main`; "For the hub" at the end records what was merged.
 
 ## What it is
 

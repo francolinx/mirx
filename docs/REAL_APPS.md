@@ -13,7 +13,8 @@ run it unattended.
    .venv\Scripts\python.exe -m mirx.agent_runner --agent windows --name laptop-win --url http://127.0.0.1:8765 --real
    ```
    (`.venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url <FLEET_URL> --real` on the Mac,
-   `--agent linux --name spark` on the Spark.)
+   `.venv/bin/python -m mirx.agent_runner --agent linux --name spark --url <FLEET_URL> --real` on the Spark;
+   `--url` may be omitted only for a runner on the same machine as the dispatcher.)
 3. `--real` refuses to start unless a person is at the keyboard: it needs an interactive console and you
    must type exactly `I AM AT THE KEYBOARD`. An unattended process (no console, stdin closed) cannot turn
    it on.

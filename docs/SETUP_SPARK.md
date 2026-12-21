@@ -20,7 +20,7 @@ the test conftest expect is not installed system-wide. On the Spark it was added
 
 ```bash
 apt-get download python3-pyatspi
-dpkg-deb -x python3-pyatspi_2.46.1-1_all.deb /tmp/pyatspi_deb
+dpkg-deb -x python3-pyatspi_*.deb /tmp/pyatspi_deb      # the version in the .deb name may differ
 cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi .venv/lib/python3.12/site-packages/
 ```
 
@@ -35,10 +35,11 @@ gsettings set org.gnome.desktop.interface toolkit-accessibility true
 ## 2. Environment
 
 ```bash
-cd ~/mirx
+cd ~/mirx                                         # your clone of the repo
 python3 -m venv --system-site-packages .venv      # --system-site-packages so gi/PyGObject is visible
-.venv/bin/python -m pip install -e ".[dev,llm,server,browser,linux]"
+.venv/bin/python -m pip install -e ".[dev,llm,server,browser,linux,frames]"
 .venv/bin/python -m playwright install chromium   # ~128 MiB, installed to ~/.cache/ms-playwright
+.venv/bin/python scripts/first_run.py             # makes .env/FLEET_TOKEN if missing, lists what is left
 ```
 
 `.env` in the repo root needs `FIREWORKS_API_KEY` (present) and `NEXUS_BASE_URL` (present).
@@ -54,7 +55,9 @@ need a value (the fleet-of-one script generates a random one in memory). To join
 
 2026-12-18 (after merging hub H08): 204 passed, 18 skipped (Windows and macOS marked tests). Earlier
 the `--ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py` workaround was needed; H08
-made `windows.py` importable off Windows so no ignores are needed now.
+made `windows.py` importable off Windows so no ignores are needed now. The suite has grown since:
+on 20 December it is about 680 passed and 190 skipped on Linux without a display (664 passed, 175
+skipped, 37 deselected on a fresh Spark clone with the desktop tests left out); 0 failed is the bar.
 
 Real-desktop tests (launch gedit and gnome-calculator windows, close them again):
 

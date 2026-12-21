@@ -34,7 +34,7 @@ CHECKER = {"X-Checker-Token": "practice-office-checker"}
 class Task:
     id: str
     set: str                       # "tuning" | "heldout"
-    agent: str                     # "browser" | "windows"
+    agent: str                     # "browser" | "windows" | "mac" | "linux"
     intent: str
     expect: str = "done"           # "done" | "blocked" | "approval" | "instant"
     check: Callable[[dict], bool] | None = None      # browser: true state
@@ -196,10 +196,12 @@ TASKS: list[Task] = [
 # extra tuning tasks appended by hardening cycles (see PROGRESS.md LOOP entries)
 try:
     from .extra_tasks import EXTRA_TASKS  # noqa: E402
-    TASKS.extend(EXTRA_TASKS)
+    _seen_extra = {t.id for t in TASKS}
+    TASKS.extend(t for t in EXTRA_TASKS if t.id not in _seen_extra)
 except Exception as exc:  # noqa: BLE001
     # `python -m mirx.evals.suite` imports this file twice (as __main__ and as mirx.evals.suite);
-    # the second copy hits the half-loaded extra_tasks module, which is harmless and not a failure.
+    # the second copy hits the half-loaded extra_tasks module, which is harmless and not a failure
+    # (extra_tasks.py registers its tasks with that copy when its own import finishes).
     if "partially initialized module" not in str(exc):
         print(f"warning: extra_tasks.py did not load ({type(exc).__name__}: {exc}); "
               "the tuning variants are missing from this run", file=sys.stderr)

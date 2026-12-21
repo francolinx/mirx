@@ -6,7 +6,9 @@ Mirx is a phone cockpit that drives several computers at once: a small agent on 
 
 ## Three commands
 
-From a fresh clone (Python 3.11+ on PATH):
+From a fresh clone (Python 3.11+ on PATH).
+
+Windows (PowerShell):
 
 ```powershell
 python -m venv .venv
@@ -16,11 +18,23 @@ copy .env.example .env
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy .env.example .env` gives the two tests that read `.env` an (empty) file. Expected: **414 passed, 377 skipped, 0 failed**; with real keys in `.env`, 416 passed, 375 skipped.
+macOS and Linux (bash; use `linux` instead of `mac` on Linux):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev,llm,server,browser,mac,frames]"
+.venv/bin/python -m playwright install chromium
+cp .env.example .env
+.venv/bin/python -m pytest -q
+```
+
+The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy`/`cp .env.example .env` gives the two tests that read `.env` an (empty) file. Expected: **0 failed**; the passed and skipped counts depend on the OS and on which desktop tests run (Linux without a display, 20 Dec: 682 passed, 193 skipped; a fresh clone on the Spark with desktop tests deselected: 664 passed, 175 skipped, 37 deselected). With real keys in `.env` the key-gated tests also run.
+
+`python scripts/first_run.py` (or `.venv/bin/python scripts/first_run.py`) is the fresh-clone helper: it makes `.env` from `.env.example` when missing, fills `FLEET_TOKEN` with a random value, lists which extras are not installed yet with the one pip line for them, and says whether `FIREWORKS_API_KEY` is set (never printing it). Add `--check` to make one small call to Nexus `auto` with your key and print the served model.
 
 `powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs the same commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. Without `FLEET_TOKEN` in `.env` it skips the demo steps (pass `-EnvFile path\to\.env` to copy one in). On macOS and Linux use `.venv/bin/python` and the extras `mac` or `linux` instead of `windows` (`docs/SETUP_MAC.md`, `docs/SETUP_SPARK.md`).
 
-Demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit): `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`, stop with `scripts\stop.ps1` (`-NoBrowser -Port 8870` for a spare port; port 8765 is Franco's own fleet). `FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Servers bind to `127.0.0.1` only; other machines reach the dispatcher through Tailscale Serve.
+Demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit): `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`, stop with `scripts\stop.ps1` (`-NoBrowser -Port 8870` for a spare port; port 8765 is Franco's own fleet). On macOS and Linux the local fleet of one is `scripts/mac/fleet_of_one.py` or `scripts/linux/fleet_of_one.py` (dispatcher + Practice Office + browser runner + that OS's runner). `FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Servers bind to `127.0.0.1` only; other machines reach the dispatcher through Tailscale Serve.
 
 ## What works tonight (Sunday 20 December)
 
@@ -28,7 +42,7 @@ Measured numbers only; each row names where it came from. Full detail with comma
 
 | What | Tonight | Source |
 | --- | --- | --- |
-| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS (414 passed, 377 skipped; demo PASS with keys, 416 passed, 375 skipped); offline suite **416 passed, 375 skipped** | `RESULTS.md`, Reproduce from zero; `MASTER.md` §2 |
+| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS, 0 failed (demo PASS with keys); offline suite 0 failed (Linux, 20 Dec: **682 passed, 193 skipped**; Spark fresh clone: 664 passed, 175 skipped, 37 deselected) | `RESULTS.md`, Reproduce from zero (20 Dec, earlier commit: 414 passed, 377 skipped); 20 Dec audit run |
 | Task suites (laptop, Practice Office, live `auto`) | tuning **69/69 twice** (latest 69-task runs; 68/69 three times), held-out **12/12 nine times** (11/12 twice) | `RESULTS.md` summary |
 | Time to first action (laptop) | **909 ms** median, live `auto`; instant 171 ms, replay 194 ms; from the end of speech with eager start **337 ms** median (scripted recognizer, not a real microphone) | `RESULTS.md` |
 | Cost | skill replay 3,636 -> 647 tokens/task (-83%); **$0.000125** list price per successful task | `RESULTS.md` (WP11/WP12) |
