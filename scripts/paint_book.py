@@ -45,6 +45,8 @@ THEME = ("A big red fire truck comes to save Christmas. Something has gone wrong
 TRUCK = ("a big Red fire truck seen from the side, facing right: a long Red box body, a Red cab at the front with a "
          "Light turquoise window, a White ladder with rungs lying along the top, two big Black wheels with "
          "Gray-25% hubs, a small Turquoise light on the cab roof and a Yellow stripe along the body")
+SETTING = ("It is a snowy Christmas Eve at night. Unless this page is indoors, the sky is one big Indigo shape with a "
+           "few small White snowflakes and the ground is White snow")
 CANVAS = (1000, 600)
 PICTURE = (1000, 432)                      # the model plans the picture for this part of the canvas
 WORDS_BOX = (36, 446, 964, 588)            # the words are written here
@@ -103,7 +105,7 @@ def plan_story(router, title: str, theme: str, n: int) -> list[dict]:
 def page_prompt(i: int, n: int, page: dict) -> str:
     kind = "The cover" if i == 0 else f"Page {i + 1} of {n}"
     return (f"{kind} of a children's picture book, bright and simple: a whole scene that fills the width of the "
-            f"canvas, with the ground along the bottom and the sky or a wall behind. {page['picture']} "
+            f"canvas, with the ground along the bottom and the sky or a wall behind. {page['picture']} {SETTING}. "
             f"The fire truck always looks the same: {TRUCK}. Draw it large. No letters or words in the picture.")
 
 
@@ -178,7 +180,7 @@ def main() -> int:
     ap.add_argument("--no-overlay", action="store_true")
     ap.add_argument("--no-takeover", action="store_true")
     ap.add_argument("--effort", default="low")
-    ap.add_argument("--bold", type=int, default=3, help="pencil passes per letter stroke (1 to 4)")
+    ap.add_argument("--bold", type=int, default=4, help="pencil passes per letter stroke (1 to 4)")
     ap.add_argument("--keep", type=float, default=1.5, help="seconds a finished page stays on screen")
     ap.add_argument("--point-ms", type=float, default=1.0)
     ap.add_argument("--frames", action="store_true", help="record every Paint window at 5 frames a second")
