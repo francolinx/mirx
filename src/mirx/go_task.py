@@ -855,7 +855,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             got = ask_page(ask_model, look, text, step["find"])
             keep(f"From {look.get('address') or look.get('title') or 'the page'}, {step['find']}: {got}")
             row["result"] = "read"
-            history.append(f"{told}: read, the answer is in your notes")
+            history.append(f"{told}: read, the answer is in your notes" + (" (the cursor is at the very start now)" if see_win.drawn(look) else ""))
             continue
         name = (thing_of(look, step.get("id")) or {}).get("name", "") if step["do"] == "click" else ""
         if decision == "confirm" and kind == "pay" and name and name in paid:

@@ -63,6 +63,7 @@ No window opens on the screen and the mouse is not touched. It stops when the ba
 
 - The company is made up. Its apps are ordinary web apps with ordinary names on their buttons; real ones are messier.
 - The kept-back tasks have now been scored once with this version. From here on a rise there means something only while nobody reads their traces.
-- Programs that are not web pages (Excel, Slack, File Explorer) go through the same loop and the same list, and have not been measured.
+- Programs that are not web pages (Excel, File Explorer) go through the same loop and the same list, and have not been measured. Programs built on a browser (Slack, Teams, Discord) list what they show; reading one of that kind took 37 ms.
+- Google Sheets and Google Docs draw their cells and text, so no list has them. Mirx reads them by copying (all of a public sheet in 1.0 s, rows and columns numbered, and the clipboard put back as it was). Writing into one has only been done in the made-up company's sheet.
 - A window with no list at all (a game, a drawing) still needs the pointing model.
 - What the notes learned from past jobs bring has not been measured yet.
