@@ -45,6 +45,8 @@ KEY = "#010203"                 # the colour Windows treats as see-through in th
 MODES = {"working": "#3b82f6", "thinking": "#a855f7", "listening": "#22c55e", "muted": "#ef4444",
          "paused": "#f59e0b", "done": "#22c55e", "idle": "#9ca3af", "error": "#ef4444"}
 MIN_DWELL_MS = 900              # a note stays at least this long before the next one replaces it
+OFF_SCREEN = -32000             # where the pill waits while it is hidden: never unmapped, so coming back has no
+#                                 window animation (Windows draws the see-through colour as black during one)
 PILL_TITLE = "Mirx pill"        # the pill window's name: how one Mirx program sees another's pill
 
 
@@ -242,6 +244,7 @@ def _other_pill_on_screen() -> bool | None:
     u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
     u.IsWindowVisible.argtypes = [wintypes.HWND]
     u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     me, h = os.getpid(), None
     for _ in range(64):
         h = u.FindWindowExW(None, h, None, PILL_TITLE)
@@ -250,7 +253,9 @@ def _other_pill_on_screen() -> bool | None:
         pid = wintypes.DWORD(0)
         u.GetWindowThreadProcessId(h, ctypes.byref(pid))
         if pid.value != me and u.IsWindowVisible(h):
-            return True
+            rect = wintypes.RECT()
+            if u.GetWindowRect(h, ctypes.byref(rect)) and rect.right > 0:      # a parked pill is far off the screen
+                return True
     return False
 
 
@@ -366,6 +371,19 @@ def serve() -> int:
             shown = shown[:-2]
         return shown if shown == text else ((shown[:-1] + "…") if shown else "")
 
+    def on_screen_x(W: int) -> int:
+        return min(max(0, st["cx"] - W // 2), max(0, sw - W))
+
+    def set_shown(on: bool) -> None:
+        """Hidden means parked far off the screen, drawn and ready; shown means back in its place."""
+        st["shown"] = bool(on)
+        if on:
+            draw()
+            root.geometry(f"+{on_screen_x(st['W'])}+{root.winfo_y()}")
+            root.lift()
+        else:
+            root.geometry(f"+{OFF_SCREEN}+{root.winfo_y()}")
+
     def draw() -> None:
         """Lay everything out again: the pill only as wide as its word, the chip and the buttons centred under it."""
         text, mode = st["text"], st["mode"]
@@ -387,7 +405,7 @@ def serve() -> int:
         st["w"], st["px0"] = pw, (W - pw) // 2
         if (W, H) != (st["W"], st["H"]):
             st["W"], st["H"] = W, H
-            root.geometry(f"{W}x{H}+{min(max(0, st['cx'] - W // 2), max(0, sw - W))}+{root.winfo_y()}")
+            root.geometry(f"{W}x{H}+{on_screen_x(W) if st['shown'] else OFF_SCREEN}+{root.winfo_y()}")
         x0, x1 = st["px0"], st["px0"] + pw
         cv.delete("all")
         _pill(cv, x0 + 2, 2, x1 - 2, PH - 2, fill=GLASS, outline=EDGE, tags=("body",))
@@ -493,8 +511,8 @@ def serve() -> int:
             if seen and t1 > now + 0.10:
                 st["handover"] = (t0, now + 0.10)        # the other pill is up: stay until it has painted
             elif now >= t1 or (seen is None and now >= t0 + 0.35):
-                st["handover"], st["shown"] = None, False
-                root.withdraw()
+                st["handover"] = None
+                set_shown(False)
         if st["note_text"] and time.time() >= st["note_until"]:
             st["note_text"] = ""
             draw()                                       # the note is over: back to the state's own detail
@@ -701,13 +719,7 @@ def serve() -> int:
                     st["handover"] = (now, now + max(100, int(m.get("ms") or 900)) / 1000.0)
                 elif op == "show":
                     st["handover"] = None
-                    st["shown"] = bool(m.get("on", True))
-                    if st["shown"]:
-                        root.deiconify()
-                        root.lift()
-                        draw()
-                    else:
-                        root.withdraw()
+                    set_shown(bool(m.get("on", True)))
                 elif op == "avoid":
                     ax, ay, aw, ah = (int(m.get(k) or 0) for k in ("x", "y", "w", "h"))
                     wx, wy = root.winfo_x(), root.winfo_y()
