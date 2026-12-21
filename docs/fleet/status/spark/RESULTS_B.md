@@ -18,3 +18,5 @@ then `--no-write` keeps hub-owned docs/RESULTS.md untouched). One line per pass 
 | 20:34 | heldout | 12/12 | 7105.8 | 4.72 | deepseek-v4p1-flash-1214-ultrafast |
 | 20:39 | tuning | 62/63 | 7064.8 | 4.83 | deepseek-v4p1-flash-1214-ultrafast, glm-5p3 |
 | 20:40 | heldout | 12/12 | 8675.3 | 4.25 | deepseek-v4p1-flash-1214-ultrafast |
+| 20:46 | tuning | 62/63 | 7006.8 | 4.39 | auto, deepseek-v4p1-flash-1214-ultrafast |
+| 20:47 | heldout | 12/12 | 8187.5 | 4.21 | deepseek-v4p1-flash-1214-ultrafast |
