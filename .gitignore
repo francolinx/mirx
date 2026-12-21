@@ -27,3 +27,6 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
+
+# your own buttons for the Mirx app on this machine (scripts/mirx_app.py)
+mirx_app.json

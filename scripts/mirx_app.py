@@ -1,0 +1,170 @@
+"""Mirx as an app: one click, and the pill opens with buttons under it. No terminal.
+
+    pythonw scripts/mirx_app.py                 Windows; the shortcut from scripts\\make_app_shortcut.ps1 runs this
+    python  scripts/mirx_app.py --buttons FILE  another set of buttons
+
+The buttons come from a JSON file: `mirx_app.json` in the repository's top folder when it is there (your
+own buttons for this machine; not tracked by Git), otherwise `config/app_buttons.json`. A button has an
+id, the words on it and the command it runs (a list; a first word "python" means this interpreter).
+A Mirx program shows its own pill, so this one steps aside while the program runs and comes back when it
+ends; set "pill": "mine" on a button whose command shows nothing itself (a video player, say).
+The square stops the running program, the X closes Mirx.
+
+    {"title": "Mirx", "hint": "Click a button",
+     "env_file": "C:/path/to/another/.env",          optional: where the key is, when not in ./.env
+     "buttons": [{"id": "monkey", "text": "Draw a monkey",
+                  "run": ["python", "scripts/sketch_paint.py", "a monkey"]}]}
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import queue
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from mirx.overlay import Overlay  # noqa: E402
+
+SYSTEM = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
+
+
+def load_buttons(path: Path | None) -> dict:
+    """The button file as a dict with title, hint, env_file and this system's buttons."""
+    for cand in ([path] if path else [ROOT / "mirx_app.json", ROOT / "config" / "app_buttons.json"]):
+        if cand and cand.is_file():
+            raw = json.loads(cand.read_text(encoding="utf-8-sig"))
+            buttons = raw.get("buttons")
+            if isinstance(buttons, dict):                      # one list per system
+                buttons = buttons.get(SYSTEM, [])
+            good = [b for b in (buttons or []) if isinstance(b, dict) and b.get("id") and b.get("text")
+                    and isinstance(b.get("run"), list) and b["run"]]
+            return {"title": str(raw.get("title") or "Mirx"), "hint": str(raw.get("hint") or ""),
+                    "env_file": str(raw.get("env_file") or ""), "buttons": good[:6], "file": str(cand)}
+    return {"title": "Mirx", "hint": "", "env_file": "", "buttons": [], "file": ""}
+
+
+def child_env(env_file: str) -> dict:
+    """This process's environment, plus the KEY=VALUE lines of env_file. Nothing is printed."""
+    env = dict(os.environ)
+    env["MIRX_OVERLAY_ANY"] = "1"
+    env["PYTHONWARNINGS"] = "ignore"
+    p = Path(env_file) if env_file else None
+    if p and p.is_file():
+        for line in p.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            if k.replace("_", "").isalnum() and not k[0].isdigit():
+                env[k] = v.strip().strip('"').strip("'")
+    return env
+
+
+def command(run: list) -> list[str]:
+    """The button's command with "python" replaced by this interpreter (python.exe, not pythonw.exe)."""
+    cmd = [str(c) for c in run]
+    if cmd[0] == "python":
+        exe = Path(sys.executable)
+        if exe.name.lower() == "pythonw.exe" and exe.with_name("python.exe").exists():
+            exe = exe.with_name("python.exe")
+        cmd[0] = str(exe)
+    return cmd
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--buttons", default="", help="a button file to use instead of mirx_app.json")
+    ap.add_argument("--seconds", type=float, default=0.0, help="close by itself after this long (for tests)")
+    args = ap.parse_args()
+    conf = load_buttons(Path(args.buttons) if args.buttons else None)
+    by_id = {b["id"]: b for b in conf["buttons"]}
+    hint = conf["hint"] or ("Click a button" if by_id else "No buttons yet: see scripts/mirx_app.py")
+    logs = ROOT / "runs" / "app"
+    logs.mkdir(parents=True, exist_ok=True)
+
+    events: "queue.Queue" = queue.Queue()
+    os.environ["MIRX_OVERLAY_ANY"] = "1"                       # the app shows its pill on every system
+    ov = Overlay(enabled=True, on_event=events.put)
+    if not ov.alive:
+        print("The pill could not start on this system (no display, or Tk is missing).", file=sys.stderr)
+        return 1
+    ov.ready.wait(5.0)
+    chips = [{"id": b["id"], "text": b["text"]} for b in conf["buttons"]]
+
+    def home(note: str = "") -> None:
+        ov.show(True)
+        ov.state(conf["title"], note or hint, "idle")
+        ov.chips(chips)
+
+    home()
+    child: subprocess.Popen | None = None
+    running: dict | None = None
+    log = None
+    hold_until = 0.0
+    t_end = time.time() + args.seconds if args.seconds > 0 else None
+    try:
+        while ov.alive:
+            if t_end is not None and time.time() > t_end:
+                break
+            try:
+                ev = events.get(timeout=0.2)
+            except queue.Empty:
+                ev = None
+            kind = (ev or {}).get("event")
+            if kind == "quit":
+                break
+            if kind == "stop" and child is not None and child.poll() is None:
+                child.terminate()
+            if kind == "chip" and child is None and ev.get("id") in by_id:
+                running = by_id[ev["id"]]
+                own_pill = str(running.get("pill") or ("own" if running["run"][0] == "python" else "mine")) == "own"
+                log = open(logs / f"{running['id']}.log", "w", encoding="utf-8", errors="replace")
+                log.write(f"START {running['id']} {time.strftime('%H:%M:%S')}\n")
+                log.flush()
+                try:
+                    child = subprocess.Popen(command(running["run"]), cwd=str(ROOT), env=child_env(conf["env_file"]),
+                                             stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                             creationflags=0x08000000 if sys.platform == "win32" else 0)
+                except Exception as exc:  # noqa: BLE001 - say it on the pill, keep the app open
+                    log.write(f"COULD NOT START: {type(exc).__name__}: {exc}\n")
+                    log.close()
+                    child, log = None, None
+                    ov.chips(chips)
+                    ov.state(conf["title"], f"{running['text']}: could not start", "error")
+                    running = None
+                    continue
+                ov.chips([])
+                if own_pill:
+                    ov.state(running["text"], "Starting", "working")
+                    time.sleep(0.6)
+                    ov.show(False)                             # the program's own pill takes over
+                else:
+                    ov.state(running["text"], "Opening", "working")
+                    hold_until = time.time() + 1.5             # long enough to read
+            if child is not None and child.poll() is not None and time.time() >= hold_until:
+                code = child.returncode
+                if log is not None:
+                    log.write(f"END exit {code} {time.strftime('%H:%M:%S')}\n")
+                    log.close()
+                name = running["text"] if running else ""
+                child, log, running = None, None, None
+                home("" if code == 0 else f"{name} did not finish: see runs/app")
+    finally:
+        if child is not None and child.poll() is None:
+            child.terminate()
+        if log is not None:
+            log.close()
+        ov.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

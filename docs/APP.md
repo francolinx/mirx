@@ -1,0 +1,35 @@
+# Mirx as an app
+
+One icon opens Mirx: a glass pill at the top of the screen with buttons under it. No terminal.
+
+| System | Make the icon once | Then |
+| --- | --- | --- |
+| Windows | `powershell -ExecutionPolicy Bypass -File scripts\make_app_shortcut.ps1` | Double-click **Mirx** on the Desktop, or drag it to the taskbar |
+| Linux | `bash scripts/linux/make_app_launcher.sh` | Click **Mirx** on the desktop or in the applications menu |
+| macOS | `bash scripts/mac/make_app.sh` | Open **Mirx** from `~/Applications`, or keep it in the Dock |
+
+All three run `scripts/mirx_app.py`.
+
+## What you see
+
+- **The pill** says what Mirx is doing in one word. Its three round buttons are the microphone, stop and close.
+- **While it works or thinks**, two lights run round the pill's edge and the mark at its left end spins. While it waits, the mark pulses.
+- **The chip under the pill** says what Mirx is doing right now, and its words change with every step.
+- **The buttons** under the pill start things. A button's program shows its own pill, so the app's pill steps aside until the program ends.
+
+## Your own buttons
+
+The buttons come from `mirx_app.json` in the top folder when that file is there (it is not tracked by Git), otherwise from `config/app_buttons.json`.
+
+```json
+{"title": "Mirx", "hint": "Click a button",
+ "buttons": [{"id": "monkey", "text": "Draw a monkey", "run": ["python", "scripts/sketch_paint.py", "a monkey"]},
+             {"id": "review", "text": "Play the review", "run": ["xdg-open", "runs/dota/review/review.webm"], "pill": "mine"}]}
+```
+
+- `run` is the command, as a list. A first word `python` means the interpreter Mirx runs on.
+- `"pill": "mine"` is for a command that shows nothing itself, such as a video player: the app's pill stays up and says so.
+- `env_file` names another `.env` to take the key from when there is none in the top folder.
+- Each run writes `runs/app/<id>.log`.
+
+Off Windows the pill is a first version: it is drawn the same way but the window around it is not see-through yet.

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Makes Mirx.app on the Mac: an app you can click in Applications or keep in the Dock.
+# It opens the pill with its buttons (scripts/mirx_app.py); no Terminal window.
+#   bash scripts/mac/make_app.sh            (into ~/Applications)
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+py="$root/.venv/bin/python"
+[ -x "$py" ] || { echo "There is no .venv in $root yet. Make it first (docs/SETUP_MAC.md)."; exit 1; }
+dest="${1:-$HOME/Applications}"
+app="$dest/Mirx.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cat > "$app/Contents/MacOS/Mirx" <<SH
+#!/bin/bash
+cd "$root"
+exec "$py" "$root/scripts/mirx_app.py" >> "$root/runs/app_launch.log" 2>&1
+SH
+chmod +x "$app/Contents/MacOS/Mirx"
+mkdir -p "$root/runs"
+cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Mirx</string>
+  <key>CFBundleIdentifier</key><string>dev.mirx.app</string>
+  <key>CFBundleExecutable</key><string>Mirx</string>
+  <key>CFBundleIconFile</key><string>mirx</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>0.1.0</string>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+if command -v sips >/dev/null && command -v iconutil >/dev/null; then      # the icon, from assets/mirx.png
+  set +e
+  tmp="$(mktemp -d)/mirx.iconset"; mkdir -p "$tmp"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s "$root/assets/mirx.png" --out "$tmp/icon_${s}x${s}.png" >/dev/null 2>&1
+  done
+  iconutil -c icns "$tmp" -o "$app/Contents/Resources/mirx.icns" >/dev/null 2>&1
+  set -e
+fi
+echo "Made $app. Open it from Finder, or drag it to the Dock."

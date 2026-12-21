@@ -17,8 +17,16 @@ does nothing.
                                                               tx, ty: the thing the note is about)
           {"op": "hide"}   {"op": "mute", "on": true}   {"op": "avoid", "x": .., "y": .., "w": .., "h": ..}   {"op": "quit"}
           {"op": "where"}
+          {"op": "chips", "items": [{"id": "hello", "text": "Say hello"}]}   (buttons under the pill; [] removes them)
+          {"op": "show", "on": false}                                        (take the pill off the screen, or put it back)
     out:  {"event": "ready", "pid": 1234}   {"event": "hotkeys", "mute": true, "stop": true}
           {"event": "mute", "on": true}   {"event": "stop"}   {"event": "quit"}   {"event": "geometry", ...}
+          {"event": "chip", "id": "hello"}                                   (a button under the pill was clicked)
+
+What you see: a dark glass pill with the state in a word, and under it a smaller chip with what Mirx is
+doing right now; the chip's words change with every step (a note's words go there too). While Mirx works
+or thinks, two lights run round the pill's edge and the mark at its left end spins; while it waits the
+mark pulses.
 """
 
 from __future__ import annotations
@@ -53,8 +61,10 @@ class Overlay:
         self.on_event = on_event
         self.proc = None
         self._lock = threading.Lock()
-        if not enabled or sys.platform != "win32" or os.environ.get("MIRX_OVERLAY", "1") == "0":
+        if not enabled or os.environ.get("MIRX_OVERLAY", "1") == "0":
             return
+        if sys.platform != "win32" and os.environ.get("MIRX_OVERLAY_ANY", "0") != "1":
+            return                                 # off Windows the pill is opt-in (MIRX_OVERLAY_ANY=1)
         src = str(Path(__file__).resolve().parents[1])
         env = dict(os.environ)
         env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
@@ -62,7 +72,7 @@ class Overlay:
             self.proc = subprocess.Popen([sys.executable, "-m", "mirx.overlay", "--serve"],
                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                          stderr=subprocess.DEVNULL, text=True, encoding="utf-8", env=env,
-                                         creationflags=0x08000000)       # no console window
+                                         creationflags=0x08000000 if sys.platform == "win32" else 0)   # no console window
         except Exception:  # noqa: BLE001 - no overlay is never an error for the task
             self.proc = None
             return
@@ -130,6 +140,15 @@ class Overlay:
 
     def hide(self) -> None:
         self._send({"op": "hide"})
+
+    def chips(self, items: list[dict]) -> None:
+        """Buttons under the pill: [{"id": "hello", "text": "Say hello"}]. A click comes back as the event
+        {"event": "chip", "id": "hello"}. An empty list takes them away."""
+        self._send({"op": "chips", "items": [{"id": str(i.get("id")), "text": str(i.get("text"))[:40]} for i in items][:6]})
+
+    def show(self, on: bool = True) -> None:
+        """Take the pill off the screen (another Mirx program is showing its own), or put it back."""
+        self._send({"op": "show", "on": bool(on)})
 
     def where(self, timeout: float = 1.5) -> dict | None:
         """Where the strip and its buttons are on the screen, in screen pixels (for tests and for
@@ -205,7 +224,44 @@ def _hotkeys(q: "queue.Queue") -> None:
             q.put({"op": "_hot", "id": int(msg.wParam)})
 
 
+def _pill_points(x1: float, y1: float, x2: float, y2: float, step: float) -> list[tuple[float, float]]:
+    """Points along a pill's outline, clockwise from the left end of its top edge, about `step` pixels apart."""
+    import math
+    r = (y2 - y1) / 2.0
+    cy = (y1 + y2) / 2.0
+    straight = max(0.0, (x2 - x1) - 2 * r)
+    n = max(1, int(straight / step))
+    k = max(6, int(math.pi * r / step))
+    pts = [(x1 + r + straight * i / n, y1) for i in range(n)]                                  # top, left to right
+    pts += [(x2 - r + r * math.cos(-math.pi / 2 + math.pi * i / k),
+             cy + r * math.sin(-math.pi / 2 + math.pi * i / k)) for i in range(k)]             # right end
+    pts += [(x2 - r - straight * i / n, y2) for i in range(n)]                                  # bottom, right to left
+    pts += [(x1 + r + r * math.cos(math.pi / 2 + math.pi * i / k),
+             cy + r * math.sin(math.pi / 2 + math.pi * i / k)) for i in range(k)]              # left end
+    return pts
+
+
+def _pill(cv, x1, y1, x2, y2, **kw):
+    """A pill (both ends half circles) as one polygon: the same outline the running lights follow."""
+    flat = [c for pt in _pill_points(x1, y1, x2, y2, 2.0) for c in pt]
+    return cv.create_polygon(flat, **kw)
+
+
+def _font_family(tkfont) -> str:
+    """The interface font of this system, or MIRX_OVERLAY_FONT."""
+    want = os.environ.get("MIRX_OVERLAY_FONT", "")
+    have = set(tkfont.families())
+    order = [want] if want else []
+    order += {"win32": ["Segoe UI Variable Text", "Segoe UI"], "darwin": ["SF Pro Text", "Helvetica Neue"]}.get(
+        sys.platform, ["Inter", "Cantarell", "Ubuntu", "DejaVu Sans"])
+    for name in order:
+        if name and name in have:
+            return name
+    return "Segoe UI" if sys.platform == "win32" else "TkDefaultFont"
+
+
 def serve() -> int:
+    import math
     import tkinter as tk
     import tkinter.font as tkfont
     if sys.platform == "win32":
@@ -225,9 +281,11 @@ def serve() -> int:
         root.attributes("-transparentcolor", KEY)
     except tk.TclError:
         pass
-    f_state = tkfont.Font(family="Segoe UI", size=-S(15), weight="bold")
-    f_detail = tkfont.Font(family="Segoe UI", size=-S(12))
-    f_note = tkfont.Font(family="Segoe UI", size=-S(15), weight="bold")
+    family = _font_family(tkfont)
+    f_state = tkfont.Font(family=family, size=-S(16), weight="bold")
+    f_detail = tkfont.Font(family=family, size=-S(13))
+    f_chip = tkfont.Font(family=family, size=-S(13), weight="bold")
+    f_note = tkfont.Font(family=family, size=-S(15), weight="bold")
 
     def emit(obj: dict) -> None:
         try:
@@ -236,69 +294,174 @@ def serve() -> int:
         except Exception:  # noqa: BLE001
             pass
 
-    # ----- the pill -----
-    GLASS, EDGE, BTN, ACCENT = "#17181c", "#6b7280", "#34363d", "#60a5fa"
-    PWMAX, PWMIN, PH = S(430), S(150), S(40)
-    br, BSTEP, BAREA = S(12), S(31), S(104)            # button radius, spacing, room for the three
+    # ----- the pill, the chip under it and the buttons -----
+    GLASS, GLASS2, EDGE, BTN, ACCENT = "#1b1c21", "#26272e", "#4b4e5a", "#33353d", "#60a5fa"
+    HOVER = "#2563eb"
+    LIGHTS = {"working": ("#1d4ed8", "#3b82f6", "#dbeafe"),          # tail, body and head of the running light
+              "thinking": ("#6d28d9", "#8b5cf6", "#ede9fe")}
+    PWMAX, PWMIN, PH = S(560), S(190), S(46)
+    br, BSTEP, BAREA = S(13), S(34), S(116)            # button radius, spacing, room for the three
+    GAP, CHH, BH, M = S(8), S(30), S(34), S(4)         # gap between rows, chip height, button height, margin
     my = PH // 2
     py = S(8)
     if os.environ.get("MIRX_OVERLAY_POS", "top").lower() == "bottom":      # e.g. when another strip owns the top
-        py = sh - S(48) - PH - S(10)
+        py = sh - S(48) - PH - 2 * (GAP + BH) - S(10)
     st = {"muted": False, "mode": "idle", "drag": None, "w": PWMIN, "cx": sw // 2, "text": "Mirx", "detail": "",
-          "wmode": None, "clear_job": None, "hot": {"mute": False, "stop": False}}
-    root.geometry(f"{PWMIN}x{PH}+{sw // 2 - PWMIN // 2}+{py}")
+          "wmode": None, "clear_job": None, "hot": {"mute": False, "stop": False},
+          "W": PWMIN + 2 * M, "H": PH, "px0": M, "chips": [], "note_text": "", "note_until": 0.0,
+          "sub": "", "sub_n": 0, "phase": 0, "path": [], "shown": True}
+    root.geometry(f"{PWMIN + 2 * M}x{PH}+{sw // 2 - PWMIN // 2 - M}+{py}")
     try:
-        root.attributes("-alpha", float(os.environ.get("MIRX_OVERLAY_ALPHA", "0.86")))   # see-through glass
+        root.attributes("-alpha", float(os.environ.get("MIRX_OVERLAY_ALPHA", "0.90")))   # see-through glass
     except (tk.TclError, ValueError):
         pass
-    cv = tk.Canvas(root, width=PWMAX, height=PH, bg=KEY, highlightthickness=0, bd=0)
+    cv = tk.Canvas(root, width=PWMAX + 2 * M + S(40), height=PH + 2 * (GAP + BH) + S(12), bg=KEY,
+                   highlightthickness=0, bd=0)
     cv.pack()
 
     def bx(name: str) -> int:
-        return st["w"] - S(22) - BSTEP * {"close": 0, "stop": 1, "mic": 2}[name]
+        return st["px0"] + st["w"] - S(24) - BSTEP * {"close": 0, "stop": 1, "mic": 2}[name]
+
+    def sub_text() -> str:
+        """What the chip under the pill says: the newest note while it is up, otherwise the state's detail.
+        When Mirx is idle the detail is a quiet hint inside the pill instead."""
+        if st["note_text"] and time.time() < st["note_until"]:
+            return st["note_text"]
+        return "" if st["mode"] == "idle" else st["detail"]
+
+    def fit(text: str, font, room: int) -> str:
+        shown = text
+        while shown and font.measure(shown) > room:
+            shown = shown[:-2]
+        return shown if shown == text else ((shown[:-1] + "…") if shown else "")
 
     def draw() -> None:
-        """Lay the pill out again: only as wide as its words, buttons at the right end."""
-        text, detail, mode = st["text"], st["detail"], st["mode"]
+        """Lay everything out again: the pill only as wide as its word, the chip and the buttons centred under it."""
+        text, mode = st["text"], st["mode"]
         ws = f_state.measure(text)
-        need = S(34) + ws + ((S(10) + f_detail.measure(detail)) if detail else 0) + S(10) + BAREA
-        w = min(PWMAX, max(PWMIN, need))
-        if st["wmode"] == (mode, text) and w < st["w"]:
-            w = st["w"]                                  # same state: never shrink under changing words
+        hint = " ".join(st["detail"].split()) if mode == "idle" else ""
+        wh = (S(12) + f_detail.measure(hint)) if hint else 0
+        pw = min(PWMAX, max(PWMIN, S(46) + ws + wh + S(14) + BAREA))
+        if st["wmode"] == (mode, text) and pw < st["w"]:
+            pw = st["w"]                                 # same state: never shrink under changing words
         st["wmode"] = (mode, text)
-        if w != st["w"]:
-            st["w"] = w
-            root.geometry(f"{w}x{PH}+{min(max(0, st['cx'] - w // 2), sw - w)}+{root.winfo_y()}")
+        sub = fit(" ".join(sub_text().split()), f_detail, PWMAX - S(48))
+        if sub != st["sub"]:
+            st["sub"], st["sub_n"] = sub, 0              # new words appear letter by letter
+        dw = (f_detail.measure(sub) + S(48)) if sub else 0
+        widths = [f_chip.measure(c["text"]) + S(32) for c in st["chips"]]
+        cw = (sum(widths) + GAP * (len(widths) - 1)) if widths else 0
+        W = max(pw, dw, cw) + 2 * M
+        H = PH + ((GAP + CHH) if sub else 0) + ((GAP + BH) if widths else 0) + (M if (sub or widths) else 0)
+        st["w"], st["px0"] = pw, (W - pw) // 2
+        if (W, H) != (st["W"], st["H"]):
+            st["W"], st["H"] = W, H
+            root.geometry(f"{W}x{H}+{min(max(0, st['cx'] - W // 2), max(0, sw - W))}+{root.winfo_y()}")
+        x0, x1 = st["px0"], st["px0"] + pw
         cv.delete("all")
-        _round_rect(cv, 1, 1, w - 1, PH - 1, PH // 2, fill=GLASS, outline=EDGE, tags=("body",))
-        cv.create_line(PH // 2, 2, w - PH // 2, 2, fill="#9ca3af", tags=("body",))       # the light top edge
-        colour = MODES["muted"] if st["muted"] and mode in ("listening", "idle", "muted") else MODES.get(mode, MODES["idle"])
-        cv.create_oval(S(14), my - S(5), S(24), my + S(5), fill=colour, outline="", tags=("body",))
-        cv.create_text(S(34), my, anchor="w", text=text, fill="#ffffff", font=f_state, tags=("body",))
-        room = max(0, (w - BAREA - S(10)) - (S(34) + ws + S(10)))
-        shown = detail
-        while shown and f_detail.measure(shown) > room:
-            shown = shown[:-2]
-        if shown != detail:
-            shown = shown[:-1] + "…" if shown else ""
-        cv.create_text(S(34) + ws + S(10), my + S(1), anchor="w", text=shown, fill="#c4c4cc", font=f_detail,
-                       tags=("body",))
+        _pill(cv, x0 + 2, 2, x1 - 2, PH - 2, fill=GLASS, outline=EDGE, tags=("body",))
+        cv.create_line(x0 + PH // 2, 3, x1 - PH // 2, 3, fill="#6b7280", tags=("body",))         # the light top edge
+        st["path"] = _pill_points(x0 + 2, 2, x1 - 2, PH - 2, max(2.0, S(3)))
+        for tag, col, wd in (("l1a", 0, 2), ("l1b", 1, 3), ("l1c", 2, 3), ("l2a", 0, 2), ("l2b", 1, 3), ("l2c", 2, 3)):
+            cv.create_line(0, 0, 0, 0, fill=LIGHTS["working"][col], width=max(2, S(wd)), capstyle="round",
+                           joinstyle="round", smooth=False, state="hidden", tags=(tag, "body"))
+        ox = x0 + S(25)
+        R = S(9)
+        cv.create_oval(ox - R, my - R, ox + R, my + R, outline="#3a3d48", width=max(2, S(2)), state="hidden",
+                       tags=("orb_ring", "body"))
+        cv.create_arc(ox - R, my - R, ox + R, my + R, start=0, extent=110, style="arc", outline=ACCENT,
+                      width=max(2, S(3)), state="hidden", tags=("orb_arc", "body"))
+        cv.create_oval(ox - S(5), my - S(5), ox + S(5), my + S(5), fill=MODES["idle"], outline="", tags=("orb_dot", "body"))
+        cv.create_line(ox - S(4), my, ox - S(1), my + S(3), ox + S(4), my - S(3), fill="#ffffff", width=max(2, S(2)),
+                       capstyle="round", joinstyle="round", state="hidden", tags=("orb_ok", "body"))
+        cv.create_text(x0 + S(46), my, anchor="w", text=fit(text, f_state, pw - S(46) - S(10) - BAREA), fill="#ffffff",
+                       font=f_state, tags=("body",))
+        if hint:
+            cv.create_text(x0 + S(46) + ws + S(12), my + S(1), anchor="w", fill="#9ca3af", font=f_detail, tags=("body",),
+                           text=fit(hint, f_detail, max(0, pw - S(46) - ws - S(12) - S(10) - BAREA)))
         lw = max(1, S(2))
         mx = bx("mic")
         cv.create_oval(mx - br, my - br, mx + br, my + br, fill="#dc2626" if st["muted"] else BTN, outline="", tags=("mic",))
-        cv.create_oval(mx - S(3), my - S(7), mx + S(3), my + S(2), fill="#ffffff", outline="", tags=("mic",))
-        cv.create_arc(mx - S(6), my - S(5), mx + S(6), my + S(5), start=180, extent=180, style="arc",
+        _round_rect(cv, mx - S(3), my - S(8), mx + S(3), my + S(2), S(3), fill="#ffffff", outline="", tags=("mic",))
+        cv.create_arc(mx - S(6), my - S(6), mx + S(6), my + S(5), start=180, extent=180, style="arc",
                       outline="#ffffff", width=lw, tags=("mic",))
         cv.create_line(mx, my + S(5), mx, my + S(8), fill="#ffffff", width=lw, tags=("mic",))
         if st["muted"]:
             cv.create_line(mx - S(7), my - S(7), mx + S(7), my + S(7), fill="#ffffff", width=max(2, S(2)), tags=("mic",))
         qx = bx("stop")
         cv.create_oval(qx - br, my - br, qx + br, my + br, fill=BTN, outline="", tags=("stop",))
-        cv.create_rectangle(qx - S(4), my - S(4), qx + S(4), my + S(4), fill="#ffffff", outline="", tags=("stop",))
+        _round_rect(cv, qx - S(4), my - S(4), qx + S(4), my + S(4), S(2), fill="#ffffff", outline="", tags=("stop",))
         cx = bx("close")
         cv.create_oval(cx - br, my - br, cx + br, my + br, fill=BTN, outline="", tags=("close",))
-        cv.create_line(cx - S(4), my - S(4), cx + S(4), my + S(4), fill="#ffffff", width=lw, tags=("close",))
-        cv.create_line(cx - S(4), my + S(4), cx + S(4), my - S(4), fill="#ffffff", width=lw, tags=("close",))
+        cv.create_line(cx - S(4), my - S(4), cx + S(4), my + S(4), fill="#ffffff", width=lw, capstyle="round", tags=("close",))
+        cv.create_line(cx - S(4), my + S(4), cx + S(4), my - S(4), fill="#ffffff", width=lw, capstyle="round", tags=("close",))
+        y = PH + GAP
+        if sub:                                          # the chip: what Mirx is doing right now
+            sx0 = (W - dw) // 2
+            _pill(cv, sx0 + 1, y, sx0 + dw - 1, y + CHH, fill=GLASS2, outline=EDGE, tags=("sub",))
+            cv.create_text(sx0 + S(16), y + CHH // 2, anchor="w", text="", fill="#e5e7eb", font=f_detail,
+                           tags=("subtext", "sub"))
+            y += CHH + GAP
+        if widths:                                       # the buttons
+            bx0 = (W - cw) // 2
+            for i, (c, wd) in enumerate(zip(st["chips"], widths)):
+                tag = f"chip{i}"
+                _pill(cv, bx0 + 1, y, bx0 + wd - 1, y + BH, fill=GLASS2, outline=EDGE, tags=(tag, tag + "bg"))
+                cv.create_text(bx0 + wd // 2, y + BH // 2, text=c["text"], fill="#ffffff", font=f_chip, tags=(tag,))
+                cv.tag_bind(tag, "<Enter>", lambda e, t=tag: cv.itemconfigure(t + "bg", fill=HOVER, outline=HOVER))
+                cv.tag_bind(tag, "<Leave>", lambda e, t=tag: cv.itemconfigure(t + "bg", fill=GLASS2, outline=EDGE))
+                cv.tag_bind(tag, "<Button-1>", lambda e, cid=c["id"]: emit({"event": "chip", "id": cid}))
+                bx0 += wd + GAP
+        animate()
+
+    def animate() -> None:
+        """One frame: the lights round the edge, the mark at the left end, the chip's words."""
+        ph, mode = st["phase"], st["mode"]
+        pts = st["path"]
+        n = len(pts)
+        lit = mode in LIGHTS and n > 8
+        for group, offset in (("l1", 0), ("l2", n // 2)):
+            for part, frac in (("a", 1.0), ("b", 0.55), ("c", 0.18)):
+                tag = group + part
+                if not lit:
+                    cv.itemconfigure(tag, state="hidden")
+                    continue
+                head = (ph * 2 + offset) % n
+                length = max(3, int(n * 0.17 * frac))
+                flat: list[float] = []
+                for j in range(length, -1, -1):
+                    x, y = pts[(head - j) % n]
+                    flat += [x, y]
+                cv.coords(tag, *flat)
+                cv.itemconfigure(tag, state="normal", fill=LIGHTS[mode]["abc".index(part)])
+        colour = MODES["muted"] if st["muted"] and mode in ("listening", "idle", "muted") else MODES.get(mode, MODES["idle"])
+        spin = mode in LIGHTS
+        cv.itemconfigure("orb_ring", state="normal" if spin else "hidden")
+        cv.itemconfigure("orb_arc", state="normal" if spin else "hidden")
+        cv.itemconfigure("orb_ok", state="normal" if mode == "done" else "hidden")
+        if spin:
+            cv.itemconfigure("orb_arc", start=(-ph * 14) % 360, outline=LIGHTS[mode][1])
+            cv.itemconfigure("orb_dot", state="hidden")
+        else:
+            ox = st["px0"] + S(25)
+            beat = 0.5 + 0.5 * math.sin(ph / 5.0)
+            rad = S(8) if mode == "done" else (S(4) + S(3) * beat if mode in ("paused", "listening") and not st["muted"] else S(5))
+            cv.coords("orb_dot", ox - rad, my - rad, ox + rad, my + rad)
+            cv.itemconfigure("orb_dot", state="normal", fill=colour)
+        if st["sub"]:
+            if st["sub_n"] < len(st["sub"]):
+                st["sub_n"] = min(len(st["sub"]), st["sub_n"] + max(2, len(st["sub"]) // 9))
+            dots = "." * ((ph // 9) % 4) if spin and st["sub_n"] >= len(st["sub"]) else ""
+            cv.itemconfigure("subtext", text=st["sub"][:st["sub_n"]] + dots)
+
+    def tick() -> None:
+        st["phase"] += 1
+        if st["note_text"] and time.time() >= st["note_until"]:
+            st["note_text"] = ""
+            draw()                                       # the note is over: back to the state's own detail
+        elif st["shown"]:
+            animate()
+        root.after(33, tick)
 
     def clear_detail() -> None:
         st["clear_job"] = None
@@ -332,7 +495,7 @@ def serve() -> int:
         if st["drag"]:
             nx = e.x_root - st["drag"][0]
             root.geometry(f"+{nx}+{e.y_root - st['drag'][1]}")
-            st["cx"] = nx + st["w"] // 2
+            st["cx"] = nx + st["W"] // 2
 
     cv.tag_bind("body", "<Button-1>", drag_start)
     cv.tag_bind("body", "<B1-Motion>", drag_move)
@@ -373,6 +536,8 @@ def serve() -> int:
     def show_note(text: str, x, y, ms: int, tx=None, ty=None) -> None:
         pad, wrap, tail = S(12), S(250), S(10)
         aimed = tx is not None and ty is not None
+        st["note_text"], st["note_until"] = text, time.time() + max(600, int(ms)) / 1000.0
+        draw()                                          # the chip under the pill says it too
         bcv.delete("all")
         tid = bcv.create_text(0, 0, anchor="nw", text=text, fill="#ffffff", font=f_note, width=wrap)
         x1, y1, x2, y2 = bcv.bbox(tid)
@@ -384,8 +549,8 @@ def serve() -> int:
                     gx = int(tx) - RR - S(8) - bw - tail
                 gy = int(ty) - bh // 2
             else:
-                gx = root.winfo_x() + (st["w"] - bw) // 2
-                gy = root.winfo_y() + PH + S(10) if root.winfo_y() < sh // 2 else root.winfo_y() - bh - S(10)
+                gx = root.winfo_x() + (st["W"] - bw) // 2
+                gy = root.winfo_y() + st["H"] + S(10) if root.winfo_y() < sh // 2 else root.winfo_y() - bh - S(10)
         else:
             gx, gy = int(x), int(y) - bh // 2
         side = None
@@ -482,20 +647,39 @@ def serve() -> int:
                     if note["hide_job"] is not None:
                         root.after_cancel(note["hide_job"])
                     hide_note()
+                    if st["note_text"]:
+                        st["note_text"] = ""
+                        draw()
                 elif op == "mute":
                     set_muted(bool(m.get("on")), False)
+                elif op == "chips":
+                    items = m.get("items") if isinstance(m.get("items"), list) else []
+                    st["chips"] = [{"id": str(i.get("id")), "text": str(i.get("text") or "")[:40]}
+                                   for i in items if isinstance(i, dict) and i.get("text")][:6]
+                    draw()
+                elif op == "show":
+                    st["shown"] = bool(m.get("on", True))
+                    if st["shown"]:
+                        root.deiconify()
+                        root.lift()
+                        draw()
+                    else:
+                        root.withdraw()
                 elif op == "avoid":
                     ax, ay, aw, ah = (int(m.get(k) or 0) for k in ("x", "y", "w", "h"))
                     wx, wy = root.winfo_x(), root.winfo_y()
-                    if wx < ax + aw and wx + st["w"] > ax and wy < ay + ah and wy + PH > ay:
-                        below, above = ay + ah + S(10), ay - PH - S(10)
-                        ny = below if below + PH <= sh - S(48) else (above if above >= 0 else sh - S(48) - PH - S(10))
+                    full = PH + 2 * GAP + CHH                    # room for the chip under the pill as well
+                    if wx < ax + aw and wx + st["W"] > ax and wy < ay + ah and wy + full > ay:
+                        below, above = ay + ah + S(10), ay - full - S(10)
+                        ny = below if below + full <= sh - S(48) else (above if above >= 0 else sh - S(48) - full - S(10))
                         root.geometry(f"+{wx}+{ny}")
                 elif op == "where":
                     rx, ry = root.winfo_rootx(), root.winfo_rooty()
-                    emit({"event": "geometry", "pill": [rx, ry, st["w"], PH], "mic": [rx + bx("mic"), ry + my, br],
+                    emit({"event": "geometry", "pill": [rx + st["px0"], ry, st["w"], PH],
+                          "mic": [rx + bx("mic"), ry + my, br],
                           "stop": [rx + bx("stop"), ry + my, br], "close": [rx + bx("close"), ry + my, br],
                           "muted": st["muted"], "hotkeys": st["hot"], "pid": os.getpid(),
+                          "window": [rx, ry, st["W"], st["H"]], "chip": st["sub"], "buttons": [c["id"] for c in st["chips"]],
                           "note": None if bub.state() == "withdrawn" else
                           [bub.winfo_rootx(), bub.winfo_rooty(), bub.winfo_width(), bub.winfo_height()],
                           "ring": None if ring.state() == "withdrawn" else
@@ -520,6 +704,7 @@ def serve() -> int:
     set_state("Mirx", "", "idle")
     emit({"event": "ready", "pid": os.getpid()})
     root.after(25, poll)
+    root.after(33, tick)
     root.mainloop()
     return 0
 
