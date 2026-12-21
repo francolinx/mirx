@@ -2,6 +2,21 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-88 (10:50 PM, Sunday) BOTH TERMINALS: the confirmed findings in your area
+
+`docs/AUDIT_NEXUS.md` on `origin/planner` is a file-by-file audit by Nexus `auto`: 1,759 findings, of which 431 were
+confirmed by a second check against the code (87 high). The confirmed ones are the first section, sorted by severity.
+Yours: every line there under `scripts/linux/`, `src/mirx/dota/`, `src/mirx/agents/linux*`, `docs/SETUP_SPARK.md`,
+`docs/DOTA_*.md` and `docs/fleet/status/spark/`. Most of the high ones are one of four kinds:
+1. a file written under `runs/dota/...` without making the folder first (`OUT.parent.mkdir(parents=True, exist_ok=True)`);
+2. a file of Franco's that a stranger does not have, read with no check (say which file is missing and how to make it);
+3. a subprocess (mirxdump, ffmpeg) whose failure or timeout is not caught, or whose half-written output is then taken as done;
+4. a docstring or generated table that names Franco's machine or a Windows path in a Linux script.
+Read each line in the code before changing it (the audit is a model's reading). One commit per kind, each with a test
+where a test is possible; push to your own branch; list what you fixed and what you judged wrong in
+`docs/fleet/status/spark/OPEN_SOURCE_AUDIT.md`. First terminal: `scripts/linux/` top half and `docs/`; second terminal
+(spark-b): `src/mirx/dota/` and the rest of `scripts/linux/`. No screen, no game.
+
 ## S-86 (10:14 PM, Sunday) FIRST TERMINAL: bigger pictures for a visual death report (ffmpeg only, no screen), then the audit
 
 FRANCO 10:11 PM: the death report has too many words; he wants large screenshots with drawings on them: how it went, the

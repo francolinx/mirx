@@ -15,10 +15,18 @@ $runs = Join-Path $root "runs"
 New-Item -ItemType Directory -Force -Path $runs | Out-Null
 
 $token = ""
-foreach ($line in Get-Content (Join-Path $root ".env")) {
-    if ($line -match '^\s*FLEET_TOKEN\s*=\s*(.+?)\s*$') { $token = $Matches[1].Trim('"').Trim("'") }
+$key = ""
+$envFile = Join-Path $root ".env"
+if (-not (Test-Path $envFile)) {
+    Write-Host "There is no .env yet. Run:  .venv\Scripts\python.exe scripts\first_run.py   (it makes .env and the fleet token), then put your Fireworks key in .env."
+    exit 1
 }
-if (-not $token) { Write-Host "FLEET_TOKEN is missing from .env (see .env.example)."; exit 1 }
+foreach ($line in Get-Content $envFile) {
+    if ($line -match '^\s*FLEET_TOKEN\s*=\s*(.+?)\s*$') { $token = $Matches[1].Trim('"').Trim("'") }
+    if ($line -match '^\s*FIREWORKS_API_KEY\s*=\s*(.+?)\s*$') { $key = $Matches[1].Trim('"').Trim("'") }
+}
+if (-not $token) { Write-Host "FLEET_TOKEN is missing from .env. Run:  .venv\Scripts\python.exe scripts\first_run.py   (it writes one)."; exit 1 }
+if (-not $key -and -not $env:FIREWORKS_API_KEY) { Write-Host "FIREWORKS_API_KEY is empty in .env: the demo would start and every task would fail. Put your Fireworks key in .env first."; exit 1 }
 
 $dport = $Port
 $oport = $Port + 5

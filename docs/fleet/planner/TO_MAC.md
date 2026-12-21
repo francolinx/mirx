@@ -2,6 +2,21 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-67 (10:50 PM, Sunday) SECOND TERMINAL (mac-b): the confirmed findings in the Mac's area
+
+`docs/AUDIT_NEXUS.md` on `origin/planner` is a file-by-file audit by Nexus `auto`: 1,759 findings, 431 confirmed by a
+second check against the code (87 high); the confirmed ones are the first section. Yours: every line there under
+`scripts/mac/`, `src/mirx/agents/mac*`, `docs/SETUP_MAC.md`, `docs/IPHONE_MIRRORING.md` and `docs/fleet/status/mac/`.
+The common kinds: a number tuned to this Mac's mirroring window (936 px tall, rows 380 to 560) with nothing that says
+so or checks the window size; a check that hardcodes today's values (the weather line in `phone_rung6.py`); a file only
+this Mac has (`subway_playbook.json`) read with no check; an import that no extra installs (`imageio_ffmpeg`); a docstring
+whose numbers are not the code's (`subway_decision.py`: 470 and 0.45 s in the text, 440 and 0.50 s in the code).
+Read each line in the code before changing it. Do NOT touch the files the first terminal is running
+(`phone_subway_play.py`, `subway_reader.py`, `subway_decision.py`, `subway_side.py`): for those, write the fix as a
+note in `docs/fleet/status/mac/OPEN_SOURCE_AUDIT.md` only. Everything else: fix, test where possible, push to
+`machine/mac-b`. (I already changed line 63 of `docs/SETUP_MAC.md` on `planner`: it no longer names this Mac's user.)
+First terminal: nothing changes for you.
+
 ## M-66 (10:14 PM, Sunday) SECOND TERMINAL (mac-b) only; the first terminal keeps playing
 
 Do `docs/fleet/planner/AUDIT_PROMPT.md` (on `origin/planner`) now, until 11:40 PM, with subagents in parallel. Text
