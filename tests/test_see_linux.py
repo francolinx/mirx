@@ -125,8 +125,9 @@ class _El:
     def get_process_id(self):
         return 5
 
-    def queryComponent(self):
-        return _Comp(self)
+    def scroll_to(self, where):                                   # the call as GObject introspection has it
+        _Comp(self).scrollTo(where)
+        return True
 
     def queryText(self):
         raise RuntimeError("no text")
@@ -232,3 +233,21 @@ def test_not_for_a_non_browser_or_a_slow_page():
     s2._slow_page = "https://shop.example/s"
     s2.below(look2)
     assert not any(t.get("below") for t in look2["things"])
+
+
+def test_what_is_below_comes_in_the_pages_own_order_so_a_result_keeps_its_parts_together():
+    """Two results below the screen, each a row with a title and a button inside it. Read a level at a time the
+    rows would come first and their parts after, and no part would sit under its own row."""
+    from mirx import see_win as W
+    s, look, doc, a = _sight()
+    rows = []
+    for k, top in enumerate((900.0, 1100.0)):
+        row = _El("list item", "", (100, top, 900, top + 150), showing=False)
+        title = _El("section", "", (120, top + 10, 600, top + 40), showing=False)       # the title sits one level deeper
+        title.kids = [_El("link", f"Result {k + 1}", (120, top + 10, 600, top + 40), showing=False)]
+        row.kids = [title, _El("push button", "Add to cart", (120, top + 100, 240, top + 130), showing=False)]
+        rows.append(row)
+    doc.kids = doc.kids[:2] + rows
+    s.below(look)
+    names = [t["name"] for t in look["things"] if t.get("below")]
+    assert names == ["Result 1", "Add to cart", "Result 2", "Add to cart"]

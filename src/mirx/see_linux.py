@@ -276,15 +276,15 @@ class Sight:
 
     def _below_walk(self, win, vb: float, reach: float, deadline: float) -> list[dict]:
         """Walk the page under the view: nodes whose centre lies below the bottom of the view (`vb`) and
-        whose top is within `reach`, whether or not the system calls them showing. Time-bounded."""
+        whose top is within `reach`, whether or not the system calls them showing. Time-bounded, and in the
+        page's own order (a thing, then what is inside it, then the next thing): that order is what keeps a
+        search result's title, price and button together in the list."""
         A = self.A
         out: list[dict] = []
-        queue = [win]
-        head = 0
+        stack = [win]
         seen = 0
-        while head < len(queue) and time.perf_counter() < deadline and seen < 8000:
-            acc = queue[head]
-            head += 1
+        while stack and time.perf_counter() < deadline and seen < 8000:
+            acc = stack.pop()
             seen += 1
             try:
                 st = acc.get_state_set()
@@ -308,16 +308,18 @@ class Sight:
                         out.append(item)
                 except Exception:  # noqa: BLE001
                     pass
-            if h <= 0 or w <= 0 or (y + h >= vb and y <= vb + reach):
+            if h <= 0 or w <= 0 or (y + h >= vb and y <= vb + reach):   # only what reaches into that band is opened
                 try:
                     n = min(int(acc.get_child_count()), 400)
                 except Exception:  # noqa: BLE001
                     continue
+                kids = []
                 for i in range(n):
                     try:
-                        queue.append(acc.get_child_at_index(i))     # breadth first: the page's own order
+                        kids.append(acc.get_child_at_index(i))
                     except Exception:  # noqa: BLE001
                         continue
+                stack.extend(reversed(kids))                      # the first child is looked at next
         return out
 
     def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
@@ -328,8 +330,8 @@ class Sight:
         if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
             return look
         look["deep"] = True
-        page = str(look.get("address") or "")
-        if page and self._slow_page == page:
+        page = str(look.get("address") or "").split("#")[0]
+        if self.last is not look or (page and self._slow_page == page):
             return look
         t0 = time.perf_counter()
         app, win = self._active()
@@ -364,19 +366,17 @@ class Sight:
 
     def _into_view(self, thing: dict) -> str:
         """Bring a thing that is below the screen into view: the page is asked to scroll to it
-        (Component.scrollTo), or the wheel is turned by its distance. '' once its state says it is showing
+        (AT-SPI Component, scroll_to), or the wheel is turned by its distance. '' once its state says it is showing
         and its place holds still; otherwise why it was not clicked."""
         look = self.last or {}
         try:
             el = look["raw"][thing["raw"]]["el"]
         except Exception:  # noqa: BLE001
             return "it is not there any more"
-        asked = False
-        try:
-            el.queryComponent().scrollTo(self.A.ScrollType.ANYWHERE)
-            asked = True
+        try:                                                      # the Component call sits on the thing itself
+            asked = bool(el.scroll_to(self.A.ScrollType.ANYWHERE))    # here (GObject introspection)
         except Exception:  # noqa: BLE001 - this page does not offer it: the wheel then
-            pass
+            asked = False
         if not asked:
             why = self._front_still()
             if why:
