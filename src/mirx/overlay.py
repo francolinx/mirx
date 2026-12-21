@@ -290,13 +290,14 @@ def _pill(cv, x1, y1, x2, y2, **kw):
 def _font_family(tkfont) -> str:
     """The interface font of this system, or MIRX_OVERLAY_FONT."""
     want = os.environ.get("MIRX_OVERLAY_FONT", "")
-    have = set(tkfont.families())
+    have = {f.lower(): f for f in tkfont.families()}          # a Tk without modern fonts lists them in lower case
     order = [want] if want else []
     order += {"win32": ["Segoe UI Variable Text", "Segoe UI"], "darwin": ["SF Pro Text", "Helvetica Neue"]}.get(
-        sys.platform, ["Inter", "Cantarell", "Ubuntu", "DejaVu Sans"])
+        sys.platform, ["Inter", "Cantarell", "Ubuntu", "Noto Sans", "DejaVu Sans", "Liberation Sans", "FreeSans",
+                       "Helvetica", "Lucida"])
     for name in order:
-        if name and name in have:
-            return name
+        if name and name.lower() in have:
+            return have[name.lower()]
     return "Segoe UI" if sys.platform == "win32" else "TkDefaultFont"
 
 
@@ -427,6 +428,18 @@ def serve() -> int:
         cv.create_arc(ox - R, my - R, ox + R, my + R, start=0, extent=110, style="arc", outline=ACCENT,
                       width=max(2, S(3)), state="hidden", tags=("orb_arc", "body"))
         cv.create_oval(ox - S(5), my - S(5), ox + S(5), my + S(5), fill=MODES["idle"], outline="", tags=("orb_dot", "body"))
+        # at rest the mark is the logo in small: a silver octagon mirror, and in it two uneven eyes and a crooked smile
+        k = R * 0.4142
+        cv.create_polygon(ox - k, my - R, ox + k, my - R, ox + R, my - k, ox + R, my + k, ox + k, my + R, ox - k, my + R,
+                          ox - R, my + k, ox - R, my - k, fill="#bccbf1", outline="#e3e8f0", width=max(2, S(2)),
+                          state="hidden", tags=("orb_logo", "body"))
+        cv.create_line(ox - S(3), my - S(3), ox - S(3), my - S(1), fill="#121a36", width=max(2, S(2)),
+                       capstyle="round", state="hidden", tags=("orb_logo", "body"))
+        cv.create_line(ox + S(3), my - S(4), ox + S(3), my - S(1), fill="#121a36", width=max(2, S(2)),
+                       capstyle="round", state="hidden", tags=("orb_logo", "body"))
+        cv.create_line(ox - S(4), my + S(3), ox - S(1), my + S(5), ox + S(2), my + S(4), ox + S(4), my + S(2),
+                       fill="#121a36", width=max(2, S(2)), capstyle="round", joinstyle="round", smooth=True,
+                       state="hidden", tags=("orb_logo", "body"))
         cv.create_line(ox - S(4), my, ox - S(1), my + S(3), ox + S(4), my - S(3), fill="#ffffff", width=max(2, S(2)),
                        capstyle="round", joinstyle="round", state="hidden", tags=("orb_ok", "body"))
         cv.create_text(x0 + S(46), my, anchor="w", text=fit(text, f_state, pw - S(46) - S(10) - BAREA), fill="#ffffff",
@@ -440,7 +453,7 @@ def serve() -> int:
         if st["mic_live"] and not st["muted"]:           # listening: a dim green ring; hearing speech: a bright one
             g = S(2)
             cv.create_oval(mx - br - g, my - br - g, mx + br + g, my + br + g, tags=("mic",),
-                           outline="#4ade80" if st["mic_hot"] else "#15803d", width=max(1, S(2) if st["mic_hot"] else S(1)))
+                           outline="#4ade80" if st["mic_hot"] else "#16a34a", width=max(1, S(2) if st["mic_hot"] else S(1)))
         _round_rect(cv, mx - S(3), my - S(8), mx + S(3), my + S(2), S(3), fill="#ffffff", outline="", tags=("mic",))
         cv.create_arc(mx - S(6), my - S(6), mx + S(6), my + S(5), start=180, extent=180, style="arc",
                       outline="#ffffff", width=lw, tags=("mic",))
@@ -495,6 +508,8 @@ def serve() -> int:
                 cv.itemconfigure(tag, state="normal", fill=LIGHTS[mode]["abc".index(part)])
         colour = MODES["muted"] if st["muted"] and mode in ("listening", "idle", "muted") else MODES.get(mode, MODES["idle"])
         spin = mode in LIGHTS
+        logo = mode == "idle" and not st["muted"]
+        cv.itemconfigure("orb_logo", state="normal" if logo else "hidden")
         cv.itemconfigure("orb_ring", state="normal" if spin else "hidden")
         cv.itemconfigure("orb_arc", state="normal" if spin else "hidden")
         cv.itemconfigure("orb_ok", state="normal" if mode == "done" else "hidden")
@@ -506,7 +521,7 @@ def serve() -> int:
             beat = 0.5 + 0.5 * math.sin(ph / 5.0)
             rad = S(8) if mode == "done" else (S(4) + S(3) * beat if mode in ("paused", "listening") and not st["muted"] else S(5))
             cv.coords("orb_dot", ox - rad, my - rad, ox + rad, my + rad)
-            cv.itemconfigure("orb_dot", state="normal", fill=colour)
+            cv.itemconfigure("orb_dot", state="hidden" if logo else "normal", fill=colour)
         if st["sub"]:
             if st["sub_n"] < len(st["sub"]):
                 st["sub_n"] = min(len(st["sub"]), st["sub_n"] + max(2, len(st["sub"]) // 9))
