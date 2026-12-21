@@ -32,8 +32,9 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNS = ROOT / "runs"
-# the Practice Office checker token lives in one place (server.practice); never duplicated here
-from ..server.practice import CHECKER_TOKEN  # noqa: E402
+# the Practice Office checker token lives in one place (server.checker, re-exported by
+# server.practice); that module has no third-party imports so the suite works without [server]
+from ..server.checker import CHECKER_TOKEN  # noqa: E402
 
 CHECKER = {"X-Checker-Token": CHECKER_TOKEN}
 

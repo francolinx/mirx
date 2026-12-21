@@ -191,6 +191,52 @@ def test_late_answer_is_thrown_away_by_the_router(tmp_path):
     assert rows[0]["note"] == "deadline_missed"
     assert rows[1]["ttft_ms"] is not None and rows[1]["ttft_ms"] >= 0
 
+def test_slow_stream_open_counts_against_the_deadline(tmp_path):
+    """Waiting on the model to open the stream is model wait, so it counts toward deadline_s."""
+    class SlowOpen:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+        def _create(self, **kw):
+            time.sleep(0.1)
+            def gen():
+                yield SimpleNamespace(model="m", usage=None,
+                                      choices=[SimpleNamespace(delta=SimpleNamespace(content='click #1\n'))])
+            return gen()
+
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    router = Router(led, client=SlowOpen(), prices={})
+    with pytest.raises(DeadlineMissed):
+        list(router.stream_lines([], task_id="t", deadline_s=0.02))
+    rows = ledger_mod.read(led.path)
+    assert len(rows) == 1 and rows[0]["note"] == "deadline_missed"
+
+
+def test_executor_time_between_lines_does_not_count_against_the_deadline(tmp_path):
+    """The deadline counts model waits only: slow work between two lines must not cancel the stream."""
+    class Stream:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+        def _create(self, **kw):
+            def gen():
+                yield SimpleNamespace(model="m", usage=None,
+                                      choices=[SimpleNamespace(delta=SimpleNamespace(content="click #1\n"))])
+                time.sleep(0.005)
+                yield SimpleNamespace(model="m", usage=None,
+                                      choices=[SimpleNamespace(delta=SimpleNamespace(content='done "ok"\n'))])
+            return gen()
+
+    led = ledger_mod.Ledger(tmp_path / "l.jsonl")
+    router = Router(led, client=Stream(), prices={})
+    it = router.stream_lines([], task_id="t", deadline_s=0.05)
+    assert next(it) == "click #1"
+    time.sleep(0.12)                             # the executor acts on line 1 before asking for line 2
+    assert list(it) == ['done "ok"']
+    rows = ledger_mod.read(led.path)
+    assert len(rows) == 1 and rows[0]["note"] is None
+
+
 def test_empty_reply_then_missed_retry_ends_cleanly():
     # first reply is empty (no lines), the empty-reply retry misses its deadline: clean "cannot", no exception
     router = PlannerRouter([[], "miss"])

@@ -307,7 +307,9 @@ class Router:
         self._last_call_at = time.time()
         buf, served, usage, yielded, missed = "", MODEL, (0, 0, 0), 0, False
         first_token_at = None
-        waited = 0.0                 # time spent waiting on the model, not on the executor between lines
+        # time spent waiting on the model (opening the stream and between chunks), not on the executor
+        # between lines; warm() and create() are model waits, so they count from t0
+        waited = time.perf_counter() - t0
         try:
             it = iter(stream)
             while True:

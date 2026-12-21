@@ -66,6 +66,19 @@ def test_suite_checker_token_comes_from_practice_server():
     assert "practice-office-checker" not in inspect.getsource(suite)
 
 
+def test_suite_imports_without_the_optional_server_extra():
+    """fastapi lives in the optional [server] extra; the suite must import without it."""
+    import os
+    import subprocess
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    code = ("import sys; sys.modules['fastapi'] = None; import mirx.evals.suite as s; "
+            "assert s.CHECKER == {'X-Checker-Token': 'practice-office-checker'}; "
+            "print(len(s.tasks_for('tuning')))")
+    proc = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env,
+                          capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, proc.stderr
+
+
 # ---------- evals: cost_table uses the constant and a relative import ----------
 
 def test_cost_table_reads_the_skydive_rate_from_the_constant(tmp_path, monkeypatch):
