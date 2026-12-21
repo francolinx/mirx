@@ -1,15 +1,10 @@
-Time: 18:45
-DONE. Final video: runs/dota/review/FINAL_franco_deaths_review.mp4 (= franco_deaths_review.mp4), 816 s (13:36), 1920x1080: 9 cards word for word, each followed by its proven clip, then patterns and closing. Extra: franco_deaths_extra.mp4, 231 s (3 non-card deaths, plain title cards).
-1. 9146476397 3:12: card Sniper; clip "Masacree killed Y2X2" (Sniper icon) - matches.
-2. 9146476397 8:24: card Wraith King; clip "Masacree killed Y2X2" (Sniper icon, same player and hero as cards 1 and 3) - DOES NOT MATCH.
-3. 9146476397 9:43: card Sniper; clip "Masacree killed Y2X2" (Sniper icon) - matches.
-4. 9147008536 2:13: card Bex; clip "Manigo killed Y2X2" (Bex icon) - matches.
-5. 9147008536 9:47: card Bex; clip "Manigo killed Y2X2" (Bex icon) - matches.
-6. 9147121412 1:35: card Bex; clip "BlyatDimir killed Y2X2" (Bex icon) - matches.
-7. 9147121412 8:41: card Bex; clip "BlyatDimir killed Y2X2" (Bex icon) - matches.
-8. 9156174496 9:40: card Sniper; clip "Valhier killed Y2X2" (Sniper icon) - matches.
-9. 9156417103 14:37: card names no killer (text says the replay data has no killer rows); clip "TheBigZilla killed Y2X2" - as the card says, no name to compare.
-No card text changed.
-Screen: Dota parked on the match dashboard of 9156417103; no more clicks or recordings from me.
+Time: 21:18
+DONE (S-85). Four files in runs/dota/review/:
+- FINAL_franco_deaths_review.mp4: 816 s (13:36), 1920x1080, 389,067,392 bytes (371 MB) - unchanged first cut.
+- FINAL_franco_deaths_review_720p.mp4: 816 s, 1280x720, x264 CRF 27, AAC 96k, 71,086,924 bytes (68 MB).
+- FINAL_franco_deaths_captioned.mp4: 699 s (11:39), 1920x1080, 313,993,291 bytes (299 MB). Each card: 3 s title card (title only, large, centred, white on black), then the clip at 1600x900 top-centre (x 160, y 0) with the 180 px band under it: card title small top-left all clip, and "What happened: ", "The moment it was lost: ", "What would have kept you alive: " + the JSON text in the first, second and last third of the clip, white 34 px, 2 or 3 lines, centred; then patterns and closing as in the first cut.
+- FINAL_franco_deaths_captioned_720p.mp4: 699 s, 1280x720, x264 CRF 27, AAC 96k, 55,650,909 bytes (53 MB).
+Check sheet: figures/captioned_check.jpg (1800 px wide, 27 rows: middle frame of each third of each clip, the band crop). Read all 27: every caption fits (all at 34 px, none needed 30), no word cut, none over the picture, right text under the right clip. One frame with picture + band also checked.
+Readings chosen: every text fit at 34 px so no 30 px was used; the 720p copies have no audio track (the clips have none), so AAC 96k adds nothing; the sheet rows are the 180 px band of each frame so the text is readable at 1800 px.
 Stuck: no
-Need: nothing (planner fixes card 2 if he agrees)
+Need: nothing

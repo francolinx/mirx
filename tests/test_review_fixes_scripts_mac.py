@@ -35,6 +35,12 @@ def test_decide_keeps_bar_readings_and_shift_when_the_state_dict_persists(monkey
     import subway_reader as SR
 
     monkeypatch.setattr(SR, "TRACK_SHIFT", 0.0)
+    # no picture in this test: the rail anchor, the early look-ahead and the covered-band check are
+    # picture code and are covered by the Mac's own frame tests; keep decide() on the runner shift
+    monkeypatch.setattr(SD.SS, "set_shift_gated", lambda im, lane: None)
+    monkeypatch.setattr(SD.SS, "own_block", lambda im, lane, row, W=425.0: None)
+    monkeypatch.setattr(SD.SS, "barrier_kind", lambda im, lane, top, bottom, W=425.0: ("high", 1.2, None))
+    monkeypatch.setattr(SR, "ground_fraction", lambda im, lane, y0, y1, W=425.0: 1.0)
     bottom = {"v": 350}
     monkeypatch.setattr(SD.SR, "read_lanes", lambda im, W=425.0, runner=None: {
         0: [], 2: [],
@@ -68,7 +74,9 @@ def test_play_loop_builds_dec_state_once_before_the_loop():
     assert 'dec_state = {"lane": lane' not in src
     assert 'dec_state["lane"] = lane' in src
     assert 'dec_state["runner"] = pos' in src
-    assert "dec_state.update(side_state)" in src
+    # the side-key lock bookkeeping lives in one side_state dict per run, built before the loop too
+    assert src.count("side_state: dict = {") == 1
+    assert src.index("side_state: dict = {") < loop_at
 
 
 # 2. subway_best_video.py: events put on the frame clock

@@ -26,6 +26,7 @@ PLAYBOOK = ROOT / "docs" / "fleet" / "status" / "mac" / "subway_playbook.json"
 _HUMAN = {"interrupted": False}     # M-43: set when the person took the mouse/keyboard
 sys.path.insert(0, str(ROOT / "scripts" / "mac"))
 import subway_reader as SR  # noqa: E402  (M-33 reader rules, offline tested)
+import subway_side as SS  # noqa: E402
 import subway_decision as SD  # noqa: E402  (M-35 decision function, shared with the replay test)
 BENCH = ROOT / "docs" / "fleet" / "status" / "mac" / "GAME_BENCH.md"
 
@@ -827,7 +828,7 @@ def main() -> int:
         last_down_t = -10.0
         lane_count = 1                                  # M-32 D1: lane by counting confirmed side moves
         dec_hist: dict = {}                             # M-35 decide() history (per run)
-        dec_state: dict = {"lane": 1, "run_start_t": 0.0, "runner": None, "hist": dec_hist}
+        dec_state: dict = {"run_start_t": 0.0, "hist": dec_hist}   # M-61: ONE state dict per run
         side_state: dict = {}                           # M-49: last_side_t / last_side_dir / stumble_until
         side_keys = 0
         side_needed = 0
@@ -1089,17 +1090,12 @@ def main() -> int:
                 # M-35: the whole decision lives in subway_decision.decide(), shared with the replay test
                 lane = lane_count
                 lanes = SR.read_lanes(im, W, runner=pos)
-                # one persistent state per run: decide() keeps its per-barrier readings, the
-                # acted flag and the smoothed camera shift across frames (like the replay test)
+                # M-61: the one state dict of the run; per frame only lane and runner change
                 dec_state["lane"] = lane
                 dec_state["runner"] = pos
-                dec_state["hist"] = dec_hist
-                # M-38 follow-up: resync the counted lane from the runner blob when he is clearly
-                # in another lane than counted (a move that landed without a confirmation)
+                # M-61 fix 2: the lane re-check by the nearest of the three track centres
                 if pos is not None and pos[1] > 600 and pending_swipe is None and (t_frame - t_start) > 1.0:
-                    tw_r = SR.TRACK_SLOPE * (pos[1] - SR.TRACK_Y0)
-                    cx_r = 0.48 * W + float(dec_state.get("shift") or 0.0) * (pos[1] - SR.TRACK_Y0)
-                    est = max(0, min(2, int(round((pos[0] - cx_r) / (tw_r / 3.0))) + 1))
+                    est = SS.lane_from_blob(pos[0], pos[1])
                     # M-49 rule 2: trust x only when it disagrees with the count for more than 0.5 s
                     if est != lane_count:
                         if disagree_since is None:
@@ -1111,11 +1107,7 @@ def main() -> int:
                             disagree_since = None
                     else:
                         disagree_since = None
-                dec_state.update(side_state)
                 action, why_dec = SD.decide(im, t_frame - t_start, dec_state)
-                for _k in ("last_side_t", "last_side_dir", "stumble_until"):
-                    if _k in dec_state:
-                        side_state[_k] = dec_state[_k]
                 if why_dec.startswith("boxed in") and (not hasattr(SD.decide, "_last_box") or t_frame - SD.decide._last_box > 0.5):
                     SD.decide._last_box = t_frame
                     try:
@@ -1131,7 +1123,7 @@ def main() -> int:
                 if action in ("left", "right"):
                     sl = lane - 1 if action == "left" else lane + 1
                     side_keys += 1
-                    if why_dec.startswith("train ahead"):
+                    if why_dec.startswith(("train ahead", "blocked fallback", "early side", "early train", "early lane")):
                         side_needed += 1
                     drag(action)
                     frame_label = f"SEND {action}: {why_dec[:20]}"

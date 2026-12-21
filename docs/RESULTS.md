@@ -2029,3 +2029,55 @@ Clone `https://github.com/francolinx/mirx.git` (`main`) into an empty folder `C:
 | `pytest -q` | PASS | **414 passed, 377 skipped, 0 failed** (224 s) |
 | `install_check.ps1` | PASS | `INSTALL CHECK PASS`; pytest 414 passed, 377 skipped; `.env has FLEET_TOKEN` SKIP; demo steps SKIP |
 | `install_check.ps1 -EnvFile <hub .env>` | PASS | `.env` copied, pytest **416 passed, 375 skipped**, `demo.ps1 -NoBrowser -Port 8870` PASS, `demo_check.py` PASS (3 machines: laptop-a, laptop-b, laptop-win; 3 tasks done), `stop.ps1` PASS, `INSTALL CHECK PASS` |
+
+
+# Live loop, Sunday 20 December evening (hub, tuning and held-out through auto)
+
+One line per pass: time (EST), set, passed of total, tokens per task, median seconds, served models. Tuning passes skip the six Windows-desktop tasks (t32, t33, t34, t35, t52, t53) while `scripts\paint_story.py` is painting in Paint; held-out has none. Command: `.venv\Scripts\python.exe -m mirx.evals.suite --set <set> --no-write` (tuning adds `--only <63 ids>`).
+
+| Time (EST) | Set | Passed | Tokens/task | Median s | Served models |
+| --- | --- | --- | --- | --- | --- |
+| 18:55 | tuning | 69/69 (full 69-task set) | 6842.6 | 4.75 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 19:01 | heldout | 12/12 (full set) | 9104.2 | 5.25 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 19:03 | tuning | 68/69 (full 69-task set) | 7632.6 | 5.05 | deepseek-v4p1-flash-1214-ultrafast x66, glm-5p3 x1 |
+| 19:10 | heldout | 12/12 (full set) | 8504.5 | 4.96 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 19:11 | tuning | 68/69 (full 69-task set) | 7258.7 | 5.3 | deepseek-v4p1-flash-1214-ultrafast x66 |
+| 19:18 | heldout | 12/12 (full set) | 7566.4 | 5.04 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 19:19 | tuning | 68/69 (full 69-task set) | 7175 | 4.7 | deepseek-v4p1-flash-1214-ultrafast x66, glm-5p3 x1 |
+| 19:26 | heldout | 12/12 (full set) | 8765.1 | 4.79 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 19:27 | tuning | 68/69 (full 69-task set) | 7901.1 | 4.86 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 19:34 | heldout | 12/12 (full set) | 8265.1 | 4.88 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 19:35 | tuning | 65/69 (full 69-task set) | 7631.6 | 4.85 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 19:42 | heldout | 12/12 (full set) | 8239.2 | 4.96 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 19:43 | tuning | 67/69 (full 69-task set) | 8159.1 | 5.23 | deepseek-v4p1-flash-1214-ultrafast x67, auto x1 |
+| 19:51 | heldout | 12/12 (full set) | 9467.2 | 5.06 | deepseek-v4p1-flash-1214-ultrafast x12 |
+| 19:52 | tuning | 67/69 (full 69-task set) | 7912.4 | 5.0 | deepseek-v4p1-flash-1214-ultrafast x66 |
+| 19:59 | heldout | 12/12 (full set) | 8840.2 | 5.79 | deepseek-v4p1-flash-1214-ultrafast x10 |
+| 20:00 | tuning | 67/69 (full 69-task set) | 8642.1 | 5.49 | deepseek-v4p1-flash-1214-ultrafast x66 |
+| 20:09 | heldout | 12/12 (full set) | 8164.9 | 4.82 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 20:10 | tuning | 66/69 (full 69-task set) | 7693.8 | 4.9 | deepseek-v4p1-flash-1214-ultrafast x66, kimi-k3p1-pro-ultrafast x1 |
+| 20:17 | heldout | 12/12 (full set) | 9853.2 | 5.8 | deepseek-v4p1-flash-1214-ultrafast x12 |
+| 20:19 | tuning | 68/69 (full 69-task set) | 7642.4 | 4.61 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 20:25 | heldout | 12/12 (full set) | 7272.4 | 5.39 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 20:26 | tuning | 67/69 (full 69-task set) | 7622.4 | 4.77 | deepseek-v4p1-flash-1214-ultrafast x67 |
+| 20:33 | heldout | 12/12 (full set) | 8821.5 | 5.17 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 20:35 | tuning | 67/69 (full 69-task set) | 8274.4 | 5.24 | deepseek-v4p1-flash-1214-ultrafast x65, auto x1 |
+| 20:42 | heldout | 12/12 (full set) | 9192.7 | 5.51 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 20:43 | tuning | 68/69 (full 69-task set) | 7357.1 | 5.06 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 20:50 | heldout | 12/12 (full set) | 8055.1 | 5.46 | deepseek-v4p1-flash-1214-ultrafast x12 |
+| 20:51 | tuning | 68/69 (full 69-task set) | 7661.6 | 5.22 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 20:58 | heldout | 12/12 (full set) | 7836.8 | 5.05 | deepseek-v4p1-flash-1214-ultrafast x12 |
+| 20:59 | tuning | 68/69 (full 69-task set) | 7456.3 | 5.33 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 21:06 | heldout | 11/12 (full set) | 8602.4 | 5.71 | deepseek-v4p1-flash-1214-ultrafast x10 |
+| 21:08 | tuning | 67/69 (full 69-task set) | 7742.7 | 4.93 | deepseek-v4p1-flash-1214-ultrafast x65, auto x1 |
+| 21:15 | heldout | 12/12 (full set) | 9993.8 | 6.24 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 21:16 | tuning | 66/69 (full 69-task set) | 8890.4 | 5.15 | deepseek-v4p1-flash-1214-ultrafast x67 |
+| 21:25 | heldout | 12/12 (full set) | 8461.6 | 5.16 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 21:26 | tuning | 67/69 (full 69-task set) | 7847.2 | 5.31 | deepseek-v4p1-flash-1214-ultrafast x66 |
+| 21:33 | heldout | 12/12 (full set) | 9293.5 | 5.71 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 21:34 | tuning | 66/69 (full 69-task set) | 7355.7 | 4.75 | deepseek-v4p1-flash-1214-ultrafast x66 |
+| 21:41 | heldout | 12/12 (full set) | 8133.3 | 5.12 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 21:42 | tuning | 68/69 (full 69-task set) | 7637.8 | 5.08 | deepseek-v4p1-flash-1214-ultrafast x67 |
+| 21:49 | heldout | 11/12 (full set) | 7332.2 | 4.78 | deepseek-v4p1-flash-1214-ultrafast x11 |
+| 21:50 | tuning | 68/69 (full 69-task set) | 7355.0 | 4.94 | deepseek-v4p1-flash-1214-ultrafast x65 |
+| 21:57 | heldout | 12/12 (full set) | 9210.8 | 5.28 | deepseek-v4p1-flash-1214-ultrafast x11 |
