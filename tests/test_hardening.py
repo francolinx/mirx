@@ -281,7 +281,8 @@ def test_alternating_buttons_are_not_mistaken_for_navigation(tmp_path):
     assert out["success"] and len(agent.log) == 6
 
 
-def test_stepwise_repeat_gets_a_hint_then_stops_at_five(tmp_path):
+def test_stepwise_repeat_gets_a_hint_then_stops_at_five(tmp_path, monkeypatch):
+    monkeypatch.setenv("MIRX_INSTANT_PLUS", "0")        # this test is about the planner path, not the instant click
     agent, hists = TwoLinks(), []
 
     def planner(intent, obs):
@@ -478,7 +479,8 @@ def test_goto_and_link_back_and_forth_is_caught(tmp_path):
     assert out["blocked"] == "going back and forth between two screens" and len(agent.log) == 6
 
 
-def test_five_identical_clicks_ask_the_progress_check_first(tmp_path):
+def test_five_identical_clicks_ask_the_progress_check_first(tmp_path, monkeypatch):
+    monkeypatch.setenv("MIRX_INSTANT_PLUS", "0")        # this test is about the planner path, not the instant click
     agent = TwoLinks()
     planner = lambda intent, obs: ["click #3"]
     planner.stepwise = True

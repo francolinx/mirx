@@ -54,10 +54,10 @@ independent answer. Not for Origins or any paid use unless it is retrained witho
 | Line commands run as they stream | `commands.py`, `planner.py`, `executor.py` | have |
 | Accessibility table, `#N`, stale check | `agents/windows.py`, `mac.py`, `linux.py`; "block: stale element" | have |
 | Second look at a crop; 0 to 1000 grid | `agents/screenshot.locate` (D1 to D3) | have |
-| Instant grammar | `grammar.py`, 15 phrases + open | **widened tonight** (switch) |
-| Named control clicked with no model | none: every click went through the planner | **added tonight** (switch) |
+| Instant grammar | `grammar.py`, 15 phrases + open | **widened tonight** |
+| Named control clicked with no model | none: every click went through the planner | **added tonight** |
 | Replay | `replay.py`: same sentence, same app, re-checked against the screen | have; parameters are next |
-| Early transcription, wait that follows the words | fixed 600 ms, then Whisper | **added tonight** (switch) |
+| Early transcription, wait that follows the words | fixed 600 ms, then Whisper | **added tonight** |
 | Early start from half a sentence | `agents/linux_keys.py` for game keys only | next |
 | Lookahead | `prepared` step in the executor | have |
 | Takeover | `guards.TakeoverWatch` (Windows hooks), `mac_takeover.py`; postponed on the Spark at Franco's word | have |
@@ -69,23 +69,38 @@ independent answer. Not for Origins or any paid use unless it is retrained witho
 | Per-app tips | none | next; changes the prompt, so the suites must be re-run |
 | Black box, fleet over three machines, phone lane, Dota review | Mirx only | Echo has none of these |
 
-## Brought in tonight (branch `planner`, tests in `tests/test_instant_plus.py`, `tests/test_voice_early.py`)
+## Brought in tonight (in the build, tests in `tests/test_instant_plus.py`, `tests/test_voice_early.py`)
 
-All three are OFF unless their switch is set, because the pass rates in the README were measured without them.
+All three are part of the build (Franco, 9:51 PM: "architect it into the submission build"). Each has an off
+switch. Cross-checks are listed under them.
 
-1. `MIRX_INSTANT_PLUS=1`: "scroll down three times", "go down two pages", "zoom in", "find", "press control s",
+1. Wider instant grammar: "scroll down three times", "go down two pages", "zoom in", "find", "press control s",
    "press enter" run with no model call. A chord is accepted only when every word is a key and
-   `guards.chord_allowed` passes; closing and quitting chords never are.
-2. `MIRX_INSTANT_PLUS=1`: "click Save", "press the equals button", "tap seven" click the control when exactly
-   one clickable element on the screen has that label. Two matches or none: the planner decides as before.
-   The command still passes the gate, so "click Delete" still asks.
-3. `MIRX_STT_EARLY=1`: Whisper starts 250 ms into the pause. If only quiet follows, that transcript is used
+   `guards.chord_allowed` passes for the agent's own system; closing and quitting chords never are.
+   Off: `MIRX_INSTANT_PLUS=0`.
+2. Click by label: "click Save", "press the equals button", "tap seven" click the control when exactly one
+   clickable element on the screen has that label. Two matches or none: the planner decides as before.
+   The command still passes the gate, so "click Delete" still asks. Off: `MIRX_INSTANT_PLUS=0`.
+3. Early transcription: Whisper starts 250 ms into the pause. If only quiet follows, that transcript is used
    and nothing is transcribed twice. A request of four words or more that does not end on a dangling word
-   closes after 360 ms of quiet in place of 600; one that ends on "and", "the", "to" is given 850 ms.
+   closes after 360 ms of quiet in place of 600; one that ends on "and", "the", "to" is given 850 ms. On for
+   speech to text on this machine; with the hosted backend only when `MIRX_STT_EARLY=1`. Off: `MIRX_STT_EARLY=0`.
+   If the early path ever raises, the listener turns it off and goes on listening.
+
+Cross-checks:
+
+- Every task of both suites was run through the new instant paths in code: of 72 tuning and 14 held-out task
+  sentences, none is answered by the wider grammar and none has the shape of a click by label, so the measured
+  pass rates cannot move.
+- Whole test suite with the parts on and no `.env` present: 658 passed, 214 skipped (Linux container). Three
+  older tests used sentences such as "Click A" and "press one" to exercise the planner; they now pin the
+  planner path with `MIRX_INSTANT_PLUS=0`.
+- `scripts/check_voice_early.py`: the same Segmenter the microphone uses, fed a spoken sentence from a file
+  at real speed, with this machine's own Whisper, with and without early transcription.
 
 ## Next, in this order (after the entry is in)
 
-1. Run both suites with the two switches on; if the pass rates hold, make them the default.
+1. Run both suites once more on each machine with the parts on (the task sentences do not reach them, so this is a formality).
 2. Parameters in `replay.py`: "save it as report" learned once answers "save it as notes" with no model call.
 3. Early start for harmless steps from half a sentence (open, scroll), behind the same gate.
 4. Esc twice as a hard stop beside the voice "stop".

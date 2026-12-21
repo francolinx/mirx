@@ -1,4 +1,4 @@
-"""The wider instant set and the click by its label (MIRX_INSTANT_PLUS=1; off by default).
+"""The wider instant set and the click by its label (part of the build; MIRX_INSTANT_PLUS=0 turns it off).
 
 Design after Echo / Freefall (docs/THIRD_PARTY.md): more spoken commands answered with no model call,
 and a named control found in the accessibility table instead of asking a model where it is."""
@@ -21,8 +21,10 @@ def plus(monkeypatch):
     monkeypatch.setenv("MIRX_INSTANT_PLUS", "1")
 
 
-def test_off_by_default_nothing_changes(monkeypatch):
+def test_on_by_default_and_zero_turns_it_off(monkeypatch):
     monkeypatch.delenv("MIRX_INSTANT_PLUS", raising=False)
+    assert grammar.instant("zoom in") == ["press mod+="] and grammar.instant_click("click save", NOTES) == ["click #2"]
+    monkeypatch.setenv("MIRX_INSTANT_PLUS", "0")
     assert grammar.instant("zoom in") is None and grammar.instant("scroll down three times") is None
     assert grammar.instant_click("click save", NOTES) is None
     assert grammar.instant("scroll down") == ["scroll down"]            # the old set is as it was
@@ -88,3 +90,12 @@ def test_executor_clicks_a_named_control_with_no_model_call_and_the_gate_still_a
     desk2.app = "Notes"
     out = run_task("click delete note", desk2, _no_planner, Policy.load(), Ledger(tmp_path / "l2.jsonl"), dry_run=False)
     assert not out["success"] and desk2.log == []                       # a delete control: asks, and nobody said yes
+
+
+def test_the_chord_rules_of_the_agents_own_system_apply(plus, tmp_path):
+    from mirx.executor import _system_of
+
+    class LinuxAgent:
+        __module__ = "mirx.agents.linux"
+
+    assert _system_of(LinuxAgent()) == "linux" and _system_of(MockDesktop()) == "windows"

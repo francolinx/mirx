@@ -67,7 +67,7 @@ def normalise(utterance: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
-# ---- the wider set (off unless MIRX_INSTANT_PLUS=1): design after Echo / Freefall's instant grammar and
+# ---- the wider set (MIRX_INSTANT_PLUS=0 turns it off): design after Echo / Freefall's instant grammar and
 # its accessibility-first click (docs/THIRD_PARTY.md); written here from scratch, no code copied.
 _PLUS_FIXED = {
     "zoom in": ["press mod+="],
@@ -98,8 +98,9 @@ _NUM_WORDS = {"0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5
 
 
 def plus_enabled() -> bool:
+    """The wider instant set is part of the build; MIRX_INSTANT_PLUS=0 turns it off."""
     import os
-    return os.environ.get("MIRX_INSTANT_PLUS", "").strip().lower() in ("1", "on", "true", "yes")
+    return os.environ.get("MIRX_INSTANT_PLUS", "1").strip().lower() not in ("0", "off", "false", "no")
 
 
 def _count(word: str, top: int = 10) -> int | None:

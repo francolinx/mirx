@@ -1,4 +1,4 @@
-"""Early transcription and the end-of-speech wait that follows the words (MIRX_STT_EARLY=1; off by default).
+"""Early transcription and the end-of-speech wait that follows the words (part of the build; MIRX_STT_EARLY=0 turns it off).
 Design after Echo / Freefall (docs/THIRD_PARTY.md)."""
 from array import array
 
@@ -32,11 +32,19 @@ def fake(text, calls):
     return fn
 
 
-def test_off_by_default(monkeypatch):
+def test_on_for_local_speech_to_text_and_zero_turns_it_off(monkeypatch):
     monkeypatch.delenv("MIRX_STT_EARLY", raising=False)
+    monkeypatch.delenv("MIRX_STT", raising=False)
+    assert vl.early_enabled()                                     # Whisper on this machine: on
+    monkeypatch.setenv("MIRX_STT", "fireworks")
+    assert not vl.early_enabled()                                 # a hosted model: not unless asked for
+    monkeypatch.setenv("MIRX_STT_EARLY", "1")
+    assert vl.early_enabled()
+    monkeypatch.setenv("MIRX_STT_EARLY", "0")
+    monkeypatch.delenv("MIRX_STT", raising=False)
     assert not vl.early_enabled()
     seg = vl.Segmenter()
-    assert seg.end_override is None and seg.end_n == 20          # 600 ms as before
+    assert seg.end_override is None and seg.end_n == 20          # 600 ms unless the words say otherwise
 
 
 def test_wait_follows_the_words():
