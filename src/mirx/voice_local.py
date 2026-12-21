@@ -948,7 +948,20 @@ class Listener(threading.Thread):
                             self._tell(self.on_error, self.error)
                         time.sleep(1.5)
                         continue
-                for block in mic.read(0.2):
+                try:
+                    blocks = list(mic.read(0.2))
+                except Exception as exc:  # noqa: BLE001 - a read that fails (device gone, permission) never ends listening
+                    try:
+                        mic.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    mic, self.mic_open = None, False
+                    if self.error != str(exc):
+                        self.error = str(exc)
+                        self._tell(self.on_error, self.error)
+                    time.sleep(1.5)
+                    continue
+                for block in blocks:
                     self.blocks += 1
                     done = self.seg.feed(block)
                     if self.early is not None:
