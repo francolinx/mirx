@@ -132,6 +132,8 @@ class VoiceBar:
         self.real_said_off = False
         self.ask_real = real_gate.ask_typed
         self.ov = Overlay(on_event=self.on_event)
+        self._log_the_pill()                       # everything the pill shows goes into voice.jsonl too
+        self.go_status = ""                        # the step a goal is on, for "what are you doing?"
         if self.ov.alive:
             self.ov.ready.wait(4.0)
         self.ov.set_muted(not listen)
@@ -166,6 +168,26 @@ class VoiceBar:
             self.stray.reset()
             self.log(kind="mute", on=bool(ev.get("on")))
             self.idle_state()
+
+    def _log_the_pill(self) -> None:
+        """Every note and state the pill shows is also a line in this session's voice.jsonl (Franco, 21 Dec:
+        "I need everything, all the input and the output ... logged"). It stays on this computer."""
+        note, state = self.ov.note, self.ov.state
+
+        def logged_note(text, *a, **k):
+            try:
+                self.log(kind="pill", what="note", text=str(text)[:600])
+            except Exception:  # noqa: BLE001 - the pill is shown whatever the log does
+                pass
+            return note(text, *a, **k)
+
+        def logged_state(title, detail="", *a, **k):
+            try:
+                self.log(kind="pill", what="state", title=str(title)[:80], text=str(detail)[:300])
+            except Exception:  # noqa: BLE001
+                pass
+            return state(title, detail, *a, **k)
+        self.ov.note, self.ov.state = logged_note, logged_state
 
     def log(self, **row) -> None:
         row["ts"] = round(time.time(), 3)
@@ -322,7 +344,11 @@ class VoiceBar:
             if self.go_live:                       # said while a goal is worked on: it goes into that goal
                 with self.lock:
                     self.go_notes.append(text)
-                self.ov.note(f"Added: {text}"[:200], None, 3000)
+                if PUZZLED.search(text):           # "what are you doing?": the answer at once, no model
+                    self.ov.note(f"I'm on: {self.go_status or 'looking at the screen'}. Say what to change, or stop."[:220],
+                                 None, 6000)
+                else:
+                    self.ov.note(f"Added: {text}"[:200], None, 3000)
                 return
             self.waiting = (text, t_end, stt_ms, source, seconds)   # the newest words are next
             self.ov.note(f"Next: {text}", None, 3000)
@@ -451,7 +477,21 @@ class VoiceBar:
         self.ov.state("Waiting for you", question[:78], "paused")
         self.ov.chips([{"id": "yes", "text": label}, {"id": "no", "text": "No"}])
         self.ov.note(f"{question} Click the button or say {words}. Anything else is no.", None, 60000)
-        self._wait_answer(pending, 60.0)
+        t_end, explained = time.time() + 60.0, 0
+        while True:
+            self._wait_answer(pending, max(0.0, t_end - time.time()))
+            heard = str(pending["words"] or "")
+            if (pending["button"] is None and heard and explained < 2 and PUZZLED.search(heard)
+                    and not go_task.NO.search(heard) and not go_task.is_yes(heard, kind)):
+                explained += 1                      # "what are you waiting on?" is not a no: say it again, plainly
+                self.log(kind="asked_again", what=kind, question=question[:300], heard=heard[:300])
+                self.ov.note(f"I'm waiting for your yes to one thing: {question} Click the button or say {words}. "
+                             f"Say no to stop.", None, 60000)
+                pending["words"] = None
+                pending["event"].clear()
+                t_end = max(t_end, time.time() + 30.0)
+                continue
+            break
         self.pending = None
         self.ov.chips([])
         if pending["button"] is not None:
@@ -460,7 +500,8 @@ class VoiceBar:
             yes, by = go_task.is_yes(pending["words"], kind), "voice"
         else:
             yes, by = False, "nobody"
-        self.log(kind="asked", what=kind, yes=bool(yes), by=by)
+        self.log(kind="asked", what=kind, yes=bool(yes), by=by, question=question[:300],
+                 heard=str(pending["words"] or "")[:300])
         if self.takeover is not None:
             time.sleep(0.3)                             # the click on the button is not a takeover
             self.takeover.clear()
@@ -477,7 +518,7 @@ class VoiceBar:
         self._wait_answer(pending, 300.0)
         self.pending = None
         words = str(pending["words"] or "")
-        self.log(kind="asked", what="question", answered=bool(words))
+        self.log(kind="asked", what="question", answered=bool(words), question=question[:300], heard=words[:300])
         if self.takeover is not None:
             time.sleep(0.3)                             # what the person typed meanwhile is not a takeover
             self.takeover.clear()
@@ -504,7 +545,23 @@ class VoiceBar:
         def on_step(step: dict) -> None:
             if step.get("do") not in ("done", "cannot", "ask"):
                 first.setdefault("t", time.time())
+            self.go_status = str(step.get("step") or "")[:120]
             self.ov.state("Working", str(step.get("step") or "")[:70], "working")
+
+        trace_file = self.out / f"go-{self.count}-trace.jsonl"
+
+        def trace(n: int, shown: str, answer: str) -> None:
+            """What the model was shown at each step and what it answered, whole: this session's own folder only."""
+            try:
+                with trace_file.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"n": n, "ts": round(time.time(), 3), "shown": shown, "answer": answer},
+                                        default=str) + "\n")
+            except OSError:
+                pass
+
+        def on_slow(text: str) -> None:
+            self.log(kind="check_in", task=tid, text=text)
+            self.ov.note(text[:220], None, 15000)
 
         def notes() -> list[str]:
             with self.lock:
@@ -518,7 +575,7 @@ class VoiceBar:
             res = go_task.run(goal, sight, go_task.model_caller(self.router, task_id=tid),
                               confirm=self._ask_yes, ask=self._ask_words, notes=notes,
                               stop=lambda: self.ov.stop.is_set() or self.takeover.touched() or self.quit.is_set(),
-                              on_step=on_step, policy=Policy.load())
+                              on_step=on_step, policy=Policy.load(), trace=trace, on_slow=on_slow)
             if res["say"].startswith("Paused: you took"):   # the Mac's own hands-off watch saw it (the body's)
                 res["state"] = "paused_by_user"
         finally:
@@ -794,6 +851,11 @@ GOAL_START = re.compile(
 GOAL_PLACE = re.compile(r"(?i)\b(amazon|ebay|walmart|target|best ?buy|youtube|wikipedia|etsy|costco|facebook|"
                         r"marketplace|craigslist|offerup|zillow|reddit|google maps|"
                         r"[a-z0-9-]+(?:\.| dot )(?:com|org|net|io|co)|cart|check ?out)\b")
+
+
+PUZZLED = re.compile(r"(?i)(\?\s*$|\bwhat (?:are|is) (?:you|it) (?:doing|waiting|waiting on|waiting for)\b|"
+                     r"\bwhat(?:'s| is) (?:going on|happening|wrong|the hold ?up)\b|\bwhy (?:are|is|did) (?:you|it)\b|"
+                     r"\bare you (?:stuck|there|working)\b|\bhello\b|\bwhat now\b)")
 
 
 def is_goal(text: str) -> bool:
