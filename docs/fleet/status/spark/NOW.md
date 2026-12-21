@@ -1,4 +1,4 @@
-Time: 06:25
-S-94 done: A eyes (Deixis-0.8B/4B, llama.cpp CUDA, aim_server.sh on 127.0.0.1:8459, aim_client.py + tests, AIM_BENCH.md); B motors (MOTOR.md: Dexter-1 0.8B 119 ms/step 2.6 GB; Lumine-2 9B 666 ms/step 16.5 GB with bf16 KV). THIRD_PARTY rows added. Dota/Steam untouched; screen untouched.
+Time: 09:35
+S-95 done except two things that need Franco: (1) `sudo apt install libportaudio2` for the microphone (sounddevice); (2) permission system denied the "buy what is in it" goal command (not retried) - run it yourself if wanted: `PYTHONPATH=src .venv/bin/python -m mirx.see --goal "go to the cart and buy what is in it" --steps 8`. Eyes 55-260 ms; hands goal 1 done on eBay in 30.9 s/10 steps (Amazon blocks browsers from this IP with its Sorry page); hands-off touched() added; Parakeet v3 loads 1.0 s. VOICE.md has all numbers.
 Stuck: no
-Need: nothing
+Need: Franco: sudo apt install libportaudio2; and the buy-goal command was denied by the permission system

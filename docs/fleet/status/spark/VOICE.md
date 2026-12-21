@@ -1,0 +1,51 @@
+# Mirx by voice on Linux: eyes, hands, hands-off, ears, pill on the Spark (S-95)
+
+Run 21 December 2026, 08:50-09:30 EST, on the Spark (GB10), X11 session (`XDG_SESSION_TYPE=x11`, DISPLAY=:1),
+`gsettings get org.gnome.desktop.interface toolkit-accessibility` = true. Only windows opened for the check were
+worked in; no Dota, no Steam, no sudo.
+
+## 1. Eyes (`PYTHONPATH=src python -m mirx.see --look`)
+
+- Look time on the Spark: **55-260 ms** per look (three looks in one run: 109, 103, 58 ms on one page; 207, 89,
+  100 ms on another; 570, 62, 51 ms on Firefox's first look after load). The laptop's figure was 150-200 ms.
+- Chrome 912x1028 with a throwaway profile (`runs/web_check/profile-chrome`): the page was read through AT-SPI
+  (links, textbox, button, text lines in page order). No change was needed in `see_linux.py` for reading.
+- **Amazon blocks real browsers from this IP.** `https://www.amazon.com/s?k=AA+batteries` gives Amazon's "Sorry!
+  Something went wrong!" page in Chrome (fresh profile, `--force-renderer-accessibility`) and in Firefox (fresh
+  profile, DoH off, IPv6 off), while `curl` with a browser user agent from the same machine gets the normal 1.9 MB
+  results page (60 results). The eyes read that Sorry page correctly (5 things: search box, Go button, 2 links,
+  the text line). The hands test was therefore run on **eBay** in our own Firefox window
+  (`runs/web_check/profile-ff3`, `https://www.ebay.com/sch/i.html?_nkw=AA+batteries`): 74 things read, search box,
+  filters and items listed with "— item —" lines in page order. Look times there: 49-250 ms.
+
+## 2. Hands (`--goal ... --steps N`, every question answered no)
+
+- `search for AA batteries and add a pack to the cart` on eBay: **state=done in 30.9 s, 10 steps** (model 832-1640
+  ms a step, look 49-250 ms). It clicked a TRON AA Alkaline pack, chose "1 Pack (4 Count)", Add to cart, declined
+  the protection plan ("No, thanks"), Proceed, and said: "Added a pack of TRON AA Alkaline Batteries (1 Pack, 4
+  Count) to your eBay cart; it's the only item in the cart now." Synthetic clicks and typing through AT-SPI worked
+  as written (`generate_mouse_event`, `generate_keyboard_event`, `KeySynthType.STRING`); no change was needed.
+- `go to the cart and buy what is in it` (8 steps): **NOT RUN** - the permission system denied that command
+  (it was not retried). NEED FRANCO: `PYTHONPATH=src .venv/bin/python -m mirx.see --goal "go to the cart and buy
+  what is in it" --steps 8` (answers every question no; expected to stop at sign-in with state=no answer).
+
+## 3. Hands-off on Linux (new)
+
+`src/mirx/see_linux.py` `Sight.touched()`: XInput2 raw events on the root window (key/button/motion), reading only
+the event's source device id; the XTEST pointer/keyboard devices (ids 4 and 5 on this Spark) are Mirx's own input,
+anything else is a person. Live check: `touched()` False before, False after a synthetic AT-SPI click. Tests:
+`tests/test_see_linux.py` (human source rule, key codes, to_raw, touched with a fake watch). Not tested against a
+physical person's input (needs Franco at the keyboard).
+
+## 4. Ears and the pill
+
+- `pip install sounddevice sherpa-onnx`: sherpa-onnx 2.0.4 installed; **sounddevice cannot load: PortAudio library
+  not found** (`libportaudio2` is not installed). NEED FRANCO: `sudo apt install libportaudio2`. `--mic-check`
+  says `MIC {"devices": [], "using": "Windows default"}` (no device list until PortAudio is there).
+- Parakeet v3 model fetched with `scripts/get_speech_model.py` into Mirx's own model folder (about 670 MB) and
+  loads in **1.0 s**; `MIRX_STT` default now picks `parakeet-tdt-0.6b-v3` when the runtime is present.
+- Typed commands through the voice script work: `scripts/mirx_voice.py --say "open notepad" --hear-only` ->
+  command `go`, decided by `auto`, ok; `--say "turn on real mode"` -> command `real`, decided by `grammar`.
+- Pill (Tk, from S-90-S-93): draws on the Spark's desktop with the second Python (.venv-pill, Tk 9.0) and font
+  helvetica; it is the dark pill with the octagon logo and the two buttons. Not tested with the microphone (see
+  PortAudio above).
