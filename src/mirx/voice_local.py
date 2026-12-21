@@ -38,7 +38,7 @@ _NOISE_TEXT = {"", "you", "thank you", "thanks", "thanks for watching", "thank y
 
 _STOP = {"stop", "stop it", "stop stop", "stop drawing", "stop that", "cancel", "cancel that", "abort",
          "hold on", "wait stop", "stop now", "that's enough", "thats enough", "enough",
-         "wait", "wait wait", "hang on", "pause", "halt", "never mind", "nevermind"}
+         "wait", "wait wait", "hang on", "pause", "halt", "never mind", "nevermind", "forget it", "forget about it"}
 _STOP_TAIL = {"it", "now", "that", "please", "drawing", "everything", "there", "stop"}
 _STOP_NOT = {"don't", "dont", "do", "not", "never", "won't", "wont", "can't", "cant", "cannot", "didn't", "didnt",
              "doesn't", "doesnt", "non", "to", "the", "a", "bus", "full"}
@@ -57,6 +57,9 @@ _FILLER = re.compile(r"^(?:please|can you|could you|would you|hey " + _NAME + r"
                      + r"|so|and)[,\s]+|[\s.!?,]+$")
 
 
+_FILLER_SAID = re.compile(_FILLER.pattern, re.I)
+
+
 def stop_phrase(norm: str) -> bool:
     """A short stop said to Mirx by name, however the recogniser spelt the name: "mertz stop", "merks, stop it",
     "stop, mirx", "ok stop now". At most two words before "stop" and none of them a "don't"; after it only
@@ -73,11 +76,12 @@ def stop_phrase(norm: str) -> bool:
 
 def command_of(text: str) -> tuple[str, str]:
     """(kind, argument) for a transcript: stop, mute, quit, draw <what>, window <minimize | maximize |
-    restore | desktop>, real <on | off>, or task <the words as said>."""
+    restore | desktop>, real <on | off>, continue, remember <a fact>, forget <what>, or task <the words as said>."""
     norm = re.sub(r"\s+", " ", str(text or "").strip().lower())
-    prev = None
+    said, prev = re.sub(r"\s+", " ", str(text or "").strip()), None      # the same words as they were said, capitals and all
     while prev != norm:
         prev, norm = norm, _FILLER.sub("", norm).strip()
+        said = _FILLER_SAID.sub("", said).strip()
     if not norm:
         return "none", ""
     if norm in _STOP or stop_phrase(norm):
@@ -86,6 +90,13 @@ def command_of(text: str) -> tuple[str, str]:
         return "mute", ""
     if norm in _QUIT:
         return "quit", ""
+    from . import talk
+    if talk.is_continue(norm):
+        return "continue", ""
+    if talk.fact_in(said):
+        return "remember", talk.fact_in(said)
+    if talk.forget_in(said):
+        return "forget", talk.forget_in(said)
     m = _DRAW.match(norm)
     if m:
         return "draw", m.group(1).strip()

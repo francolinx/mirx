@@ -37,6 +37,12 @@ that pays, sends or deletes it stops and asks, each time: click the button under
 (for a payment, "place the order"; a bare "yes" does not spend money). Anything else is a no.
 MIRX_REAL_DESKTOP=0 removes all of it.
 
+A long job ("go through all the orders we still have to ship and put them in a sheet") is cut into parts that are done
+one after the other (src/mirx/workflow.py); the strip says which part it is on. When it was stopped, or you took the
+mouse, "continue" goes on with it, also after a restart. "Remember that <a fact>" keeps a line in runs/know/you.md on
+this computer that Mirx reads before every job, "forget what I told you about <it>" drops it. After a job Mirx writes
+down, in the same folder, how the sites and programs it worked in work (src/mirx/know.py; MIRX_LEARN=0 turns it off).
+
 While Mirx works the microphone stays open, and your voice interrupts the way your hand on the mouse
 does. "Stop" (also "Mirx, stop", "wait", "hold on", "cancel") ends the running picture or task at once.
 A new request said while it works takes over: the running task is stopped and the new one starts, as
@@ -80,7 +86,8 @@ from mirx.ledger import Ledger  # noqa: E402
 from mirx.overlay import Overlay  # noqa: E402
 from mirx.router import Router  # noqa: E402
 from mirx import real_gate  # noqa: E402
-from mirx.voice_intent import interpret, interpret_real  # noqa: E402
+from mirx.talk import Talk  # noqa: E402
+from mirx.voice_intent import interpret, interpret_real, whole_request  # noqa: E402
 from mirx.voice_local import (Listener, StrayCounter, command_of, device_levels, input_devices,  # noqa: E402
                               is_noise, load_local, pick_device, stt_backend, too_long, transcribe)
 
@@ -134,6 +141,9 @@ class VoiceBar:
         self.ov = Overlay(on_event=self.on_event)
         self._log_the_pill()                       # everything the pill shows goes into voice.jsonl too
         self.go_status = ""                        # the step a goal is on, for "what are you doing?"
+        self.talk = Talk()                         # what was asked just before, for "the same" and "no, the other one"
+        self._notes = None                         # what is known about places and what he said to remember (know.py)
+        self.work_file = ROOT / "runs" / "work" / "last.json"      # a job left open: "continue" goes on with it
         if self.ov.alive:
             self.ov.ready.wait(4.0)
         self.ov.set_muted(not listen)
@@ -350,6 +360,11 @@ class VoiceBar:
         if kind == "quit":
             self.quit.set()
             return
+        if kind in ("remember", "forget") and self.remember(kind, arg) and not self.go_live:
+            return                                 # said while it works, it goes into that work as well
+        last = self.talk.about_the_last(text)
+        if last and not self.busy.is_set():        # "no, that's the wrong one": the notes learn from it, and the
+            self.learn(last["text"], last["res"], feedback=text)       # words are still looked at as a request
         if kind == "real" and arg == "off":
             self.real, self.real_said_off = False, True
             if self.agent is not None:
@@ -388,6 +403,8 @@ class VoiceBar:
         words nobody could classify) stops nothing and is looked at when the task ends, as before."""
         kind, _arg = command_of(text)
         want = None
+        if kind in ("continue", "remember", "forget"):
+            return False
         if kind not in ("draw", "window", "real"):
             try:
                 got = self._interpret(text, self.picture["what"] if self.picture else self.drawing,
@@ -425,7 +442,7 @@ class VoiceBar:
             front = (api.label(w) or "an app window") if w else "the desktop"      # the program's name only
         except Exception:  # noqa: BLE001 - not known: the decision does not depend on it
             front = ""
-        return interpret_real(self.router, text, picture, front or None, task_id=tid)
+        return interpret_real(self.router, text, picture, front or None, task_id=tid, before=self.talk.before(2))
 
     def _real_on(self, asked: bool = False) -> bool:
         """Real-desktop mode for this session: on already; or turned on now by "turn on real mode" (asked);
@@ -458,6 +475,8 @@ class VoiceBar:
             return {"action": "window", "what": arg, "by": "grammar"}
         if kind == "real":                         # "turn on real mode": the typed box, no model
             return {"action": "real", "what": arg, "by": "grammar"}
+        if kind == "continue" and self.real_ready:   # go on with the job left open last
+            return {"action": "go", "text": text.strip(), "resume": True, "by": "grammar"}
         if kind == "draw" and self.picture is None:
             return {"action": "draw", "what": arg, "by": "grammar"}
         if self.real_ready and self.real and SYSTEM == "win32":   # one plain command ("new tab"): no model call
@@ -470,12 +489,51 @@ class VoiceBar:
         got = self._interpret(text, self.picture["what"] if self.picture else None, tid)
         if got["action"] != "unknown":
             got["by"] = "auto"
+            if got["action"] == "go":              # his own words are the request; how they were read stands beside them
+                got["text"] = whole_request(text, got["text"])
             return got
         if kind == "draw":
             return {"action": "draw", "what": arg, "by": "grammar (no answer from auto)"}
         if len(text.split()) >= 3:
-            return {"action": "task", "text": text, "by": "grammar (no answer from auto)"}
+            return {"action": "go" if self.real_ready and self.real else "task", "text": text, "by": "grammar (no answer from auto)"}
         return {"action": "none", "by": "grammar (no answer from auto)"}
+
+    @property
+    def know(self):
+        if self._notes is None:
+            from mirx.know import Know
+            self._notes = Know(learned=ROOT / "runs" / "know")
+        return self._notes
+
+    def remember(self, kind: str, words: str) -> bool:
+        """"Remember that ..." and "forget what I told you about ...": kept or dropped on this computer, no model call.
+        False when there was nothing to forget: the words are then a request like any other."""
+        if kind == "remember":
+            kept = self.know.remember(words)
+            self.ov.note(f"I'll remember: {kept}"[:220] if kept else "I don't keep that: it looks like a password, a card number or a way around "
+                         "your yes.", None, 4500)
+        else:
+            gone = self.know.unremember(words)
+            if not gone:
+                return False
+            self.ov.note(f"Forgotten: {'; '.join(gone)}"[:220], None, 4500)
+        self.log(kind=kind, done=True)
+        return True
+
+    def learn(self, text: str, res: dict, feedback: str = "") -> None:
+        """After a job, beside the next one: what it showed about the places it worked in goes into the notes on this
+        computer (src/mirx/know.py). His own words about the result count most."""
+        if os.environ.get("MIRX_LEARN", "1") == "0" or len([r for r in res.get("steps") or [] if r.get("do") not in ("done", "cannot", "ask")]) < 3:
+            return
+
+        def go() -> None:
+            try:
+                from mirx import go_task
+                changed = self.know.learn(text, res, go_task.model_caller(self.router, task_id="notes"), feedback=feedback)
+                self.log(kind="learned", places=len(changed), notes=sum(len(v) for v in changed.values()), from_his_words=bool(feedback))
+            except Exception as exc:  # noqa: BLE001 - notes are a help, never a reason to fail
+                self.log(kind="learned", error=type(exc).__name__)
+        threading.Thread(target=go, name="mirx-notes", daemon=True).start()
 
     def _sight(self):
         if self.sight is None:
@@ -549,10 +607,16 @@ class VoiceBar:
             self.ov.state("Working", "", "working")
         return words
 
-    def _go(self, goal: str, tid: str, t_end: float | None) -> dict:
-        """A goal that needs the screen: looked at and worked on one step at a time (src/mirx/go_task.py) in
-        whatever window is in front. Returns the fields of the result row."""
-        from mirx import go_task
+    def _go(self, goal: str, tid: str, t_end: float | None, resume: bool = False) -> dict:
+        """A goal that needs the screen: looked at and worked on step by step (src/mirx/go_task.py) in whatever window
+        is in front, a long one part by part (src/mirx/workflow.py). `resume`: go on with the job left open last.
+        Returns the fields of the result row."""
+        from mirx import go_task, workflow
+        work = workflow.load(self.work_file) if resume else None
+        if resume and work is None:
+            self.ov.note("There is nothing left open to go on with.", None, 4000)
+            return {"ok": True, "state": "nothing to continue"}
+        goal = work["goal"] if work else goal
         from mirx.agents.guards import TakeoverWatch
         from mirx.policy import Policy
         if self.takeover is None:
@@ -586,6 +650,10 @@ class VoiceBar:
             self.log(kind="check_in", task=tid, text=text)
             self.ov.note(text[:220], None, 15000)
 
+        def on_part(i: int, n: int, words: str) -> None:
+            self.log(kind="part", task=tid, part=i, of=n)
+            self.ov.note(f"Part {i} of {n}: {words}"[:220], None, 9000)
+
         def notes() -> list[str]:
             with self.lock:
                 out, self.go_notes = self.go_notes, []
@@ -595,10 +663,11 @@ class VoiceBar:
         self.ov.state("Looking", "at the screen", "thinking")
         t0 = time.perf_counter()
         try:
-            res = go_task.run(goal, sight, go_task.model_caller(self.router, task_id=tid),
-                              confirm=self._ask_yes, ask=self._ask_words, notes=notes,
-                              stop=lambda: self.ov.stop.is_set() or self.takeover.touched() or self.quit.is_set(),
-                              on_step=on_step, policy=Policy.load(), trace=trace, on_slow=on_slow)
+            res = workflow.carry_out(goal, sight, go_task.model_caller(self.router, task_id=tid), work=work, state_file=self.work_file,
+                                     on_part=on_part, confirm=self._ask_yes, ask=self._ask_words, notes=notes,
+                                     stop=lambda: self.ov.stop.is_set() or self.takeover.touched() or self.quit.is_set(),
+                                     on_step=on_step, policy=Policy.load(), trace=trace, on_slow=on_slow, know=self.know,
+                                     now=time.strftime("%A, %B %d, %Y, %I:%M %p"), before=self.talk.before())
             if res["say"].startswith("Paused: you took"):   # the Mac's own hands-off watch saw it (the body's)
                 res["state"] = "paused_by_user"
         finally:
@@ -615,6 +684,11 @@ class VoiceBar:
             except Exception:  # noqa: BLE001
                 pass
         ok = state == "done"
+        self.talk.add(goal, state, say, {"steps": res["steps"], "state": state, "say": say})
+        if state not in ("stopped", "paused_by_user"):
+            self.learn(goal, res)
+        if not ok and workflow.load(self.work_file) is not None and "continue" not in say.lower() and state in ("stopped", "paused_by_user", "time", "partly", "stuck"):
+            say = f"{say[:170]} Say continue to go on with it."
         kinds: dict[str, int] = {}
         for r in res["steps"]:
             kinds[r["do"]] = kinds.get(r["do"], 0) + 1
@@ -724,7 +798,7 @@ class VoiceBar:
                     self.ov.note("Real desktop stays off, so I did not do that.", None, 5000)
                     row.update(ok=False, state="refused: real desktop is off")
                 else:
-                    row.update(self._go(want["text"], tid, t_end))
+                    row.update(self._go(want["text"], tid, t_end, resume=bool(want.get("resume"))))
             elif want["action"] == "none":
                 if not (source == "voice" and self.not_request(seconds, "not a request")):
                     self.ov.note(f"Heard: {text[-80:]}  (not a request)", None, 2500)

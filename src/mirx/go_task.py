@@ -850,7 +850,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                                 f"it a second time. Look at the page before you ask again.")
         if decision == "confirm":
             ok = bool(person(confirm, why, kind))
-            row["confirmed"] = ok
+            row["confirmed"], row["act"] = ok, kind
             if not ok:
                 row["result"] = "the person said no"
                 return end("declined", f"I did not do it: {why} was not answered with yes."

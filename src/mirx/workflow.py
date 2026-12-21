@@ -89,7 +89,8 @@ def carry_out(goal: str, body, ask_model, *, work: dict | None = None, state_fil
     if work is None:
         first = go_task.run(goal, body, ask_model, clock=clock, max_seconds=max_seconds, plans=True, **kw)
         if first["state"] != "plan":
-            if first["state"] in LEFT_OPEN:                      # one run, stopped before its end: "continue" goes on with it
+            paid = any(r.get("act") == "pay" and r.get("confirmed") for r in first.get("steps") or [])
+            if first["state"] in LEFT_OPEN and not paid:         # one run, stopped before its end: "continue" goes on with it
                 did = "; ".join(first.get("did") or [])[-600:]
                 save({"goal": goal, "at": 0, "parts": [{"do": goal, "state": "to do", "say": "", "deep": 1}],
                       "notes": [*(first.get("notes") or []), *([f"Done before it was stopped (look at the screen, it may have changed): {did}"] if did else [])]},
@@ -132,6 +133,8 @@ def carry_out(goal: str, body, ask_model, *, work: dict | None = None, state_fil
         if stop():
             return merged(results, "stopped", "Stopped. Say continue to go on.", work, clock() - t0)
     bad = [p for p in work["parts"] if p["state"] != "done"]
+    if state_file is not None and not bad:
+        forget(state_file)
     told = "\n".join(f"part {i + 1} [{p['state']}] {p['do']} -> {p['say']}" for i, p in enumerate(work["parts"]))
     say = ""
     try:
