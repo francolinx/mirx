@@ -70,6 +70,7 @@ def main() -> int:
     profile.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen([exe, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
                              "--disable-features=msEdgeWelcomePage,PrivacySandboxSettings4", "--new-window",
+                             "--hide-crash-restore-bubble", "--disable-session-crashed-bubble",
                              "--window-position=40,40", "--window-size=1500,1000", args.url])
     out: dict = {"browser": args.browser, "url": args.url, "goal": args.goal}
     try:
@@ -99,6 +100,9 @@ def main() -> int:
             out["look"] = {"ms": look["ms"], "things": len(look["things"]), "lines": look["lines"]}
         else:
             from mirx import go_task
+            first = sight.look()
+            print(f"first look: {first['ms']} ms, {len(first['things'])} things, title {first['title'][:60]!r}, "
+                  f"address {first['address'][:60]!r}", flush=True)
             res = go_task.run_checked(args.goal, sight, max_steps=args.steps, own_hwnd=int(mine["hwnd"]))
             out["result"] = {k: v for k, v in res.items() if k != "looks"}
             print(json.dumps(out["result"], indent=1)[:6000])
@@ -106,6 +110,15 @@ def main() -> int:
         if args.out:
             Path(args.out).write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
         if not args.keep:
+            try:                                                # ask the window to close first: no "restore pages" next time
+                from mirx import desktop_cmd
+                api2 = desktop_cmd.DeskApi()
+                for w in api2.app_windows():
+                    if str(profile) in _cmdline(int(w.get("pid") or 0)):
+                        api2.close_window(w["hwnd"])
+                time.sleep(1.5)
+            except Exception:  # noqa: BLE001
+                pass
             _close_profile(profile)
     return 0
 

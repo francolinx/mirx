@@ -206,11 +206,13 @@ class Sight:
                 rc = root.CachedBoundingRectangle
                 frame = (rc.left, rc.top, rc.right, rc.bottom)
                 if browser:
-                    doc = root.FindFirstBuildCache(4, self.is_document, self.cache)
+                    doc = self._page(root)
                     raw = self._toolbar(root)
-                    if doc:                                       # the page itself; the browser's toolbar is left out
+                    if doc is not None:                           # the page itself; the browser's toolbar is left out
                         top = doc.CachedBoundingRectangle.top
                         raw = raw + self._all(doc, 4)
+                    else:                                         # no page found: the whole window, toolbar and all
+                        raw = self._all(root, 4)
                 else:
                     raw = self._all(root, 4)
             except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
@@ -229,6 +231,27 @@ class Sight:
         look["ms"] = int((time.perf_counter() - t0) * 1000)
         self.last = look
         return look
+
+    def _page(self, root):
+        """The web page of a browser window: the largest document on the screen. A browser has other documents
+        too (a side panel, a bubble of its own, frames inside the page); the page is the biggest of them."""
+        try:
+            arr = root.FindAllBuildCache(4, self.is_document, self.cache)
+        except Exception:  # noqa: BLE001
+            return None
+        best, area = None, 0
+        for i in range(arr.Length):
+            el = arr.GetElement(i)
+            try:
+                if el.GetCachedPropertyValue(P_OFFSCREEN):
+                    continue
+                rc = el.CachedBoundingRectangle
+                a = max(0, rc.right - rc.left) * max(0, rc.bottom - rc.top)
+            except Exception:  # noqa: BLE001
+                continue
+            if a > area:
+                best, area = el, a
+        return best
 
     def _toolbar(self, root) -> list[dict]:
         """The browser's address bar only (its value is the address); the rest of the toolbar is not listed."""
