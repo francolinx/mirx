@@ -60,7 +60,7 @@ permission reads, which `.env` names are present/empty/missing, and the Nexus Co
   macOS 27.3 the grant is found under **System & App Protection Override** (the newer name for the
   Accessibility list). The click path used:
   1. System Settings → Privacy & Security → Accessibility (System & App Protection Override).
-  2. Click **+**, press Cmd+Shift+G, paste the path to your clone's `.venv/bin/python` (on this Mac that was `/Users/dexterthetester/mirx/.venv/bin/python`), click Open.
+  2. Click **+**, press Cmd+Shift+G, paste the path to your clone's `.venv/bin/python`, click Open.
   3. Switch its toggle ON (and add **Terminal** if it is not listed).
   4. Start a new terminal and run `.venv/bin/python scripts/mac/mac_preflight.py`; Accessibility must say `PASS` and the script exit 0.
 
