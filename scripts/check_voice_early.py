@@ -1,4 +1,4 @@
-"""Cross-check of early transcription with the real speech-to-text of this machine, without a microphone.
+r"""Cross-check of early transcription with the real speech-to-text of this machine, without a microphone.
 
 A spoken sentence from a WAV file (16 kHz, mono, 16 bit) is fed to the same Segmenter the microphone
 listener uses, 30 ms a block at real speed, once with early transcription and once without. Printed for
