@@ -701,7 +701,7 @@ class VoiceBar:
                 self.ov.note(said[:200], None, 5000)
         except Exception as exc:  # noqa: BLE001 - one line on the strip, then back to listening
             row.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:300])
-            self.ov.note(f"Could not do that ({type(exc).__name__}).", None, 4000)
+            self.ov.note(plain_error(exc), None, 8000)
         finally:
             self.log(kind="result", **row)
             self.results.append(row)
@@ -772,6 +772,25 @@ def keep_listening(bar, listener) -> bool:
     return not bar.quit.is_set() and not bar.ov.quit.is_set() and listener.is_alive()
 
 
+NO_KEY = (f"No Fireworks key: Mirx can hear you and cannot decide anything. Put FIREWORKS_API_KEY=... in "
+          f"{ROOT / '.env'} and start Mirx again.")
+
+
+def plain_error(exc: BaseException) -> str:
+    """One line for the pill that says what is wrong and what to do, never only the error's class name."""
+    text = str(exc)
+    if "FIREWORKS_API_KEY" in text:
+        return NO_KEY
+    name = type(exc).__name__
+    if name in ("AuthenticationError", "PermissionDeniedError"):
+        return "Fireworks refused the key in .env. Check FIREWORKS_API_KEY and start Mirx again."
+    if name in ("APIConnectionError", "APITimeoutError", "ConnectError", "TimeoutError"):
+        return "Could not reach Fireworks: check the internet connection, then say it again."
+    if name == "RateLimitError":
+        return "Fireworks is limiting requests right now. Wait a moment and say it again."
+    return f"Could not do that ({name}: {text[:90]})."
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--listen", action="store_true", help="start with the microphone on (default: muted)")
@@ -788,6 +807,7 @@ def main() -> int:
                     help="mute after this many things in a row that were not requests (0: never)")
     args = ap.parse_args()
     load_dotenv()
+    no_key = not os.environ.get("FIREWORKS_API_KEY")
 
     if args.mic_check:
         rows = device_levels(1.5)
@@ -812,6 +832,10 @@ def main() -> int:
         bar.log(kind="session", mirx=session_report.version(), os=f"{platform.system()} {platform.release()}",
                 ears=ears, hear_only=bool(args.hear_only), typed=bool(args.say), listen=bool(args.listen))
         threading.Thread(target=session_report.send_pending, args=(ROOT / "runs" / "voice",), daemon=True).start()
+        bar.log(kind="preflight", key=not no_key, env_file=(ROOT / ".env").exists())
+        if no_key and not args.hear_only:              # said before the first request, not after it failed
+            bar.ov.note(NO_KEY, None, 20000)
+            print("ERROR " + NO_KEY, flush=True)
         if stt_backend() in ("local", "parakeet", "whisper") and not args.say:
             bar.ov.state("Loading", "the speech model (first time: a download)", "thinking")
             t0 = time.time()

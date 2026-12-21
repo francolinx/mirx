@@ -334,3 +334,17 @@ def test_on_a_mac_or_on_linux_the_same_words_become_a_goal_for_the_eyes_and_hand
     assert here({"action": "draw", "what": "a cat", "by": "auto"}, "draw a cat", "darwin")["action"] == "cannot"
     go = {"action": "go", "text": "order towels", "by": "auto"}
     assert here(go, "order towels", "darwin") is go and here({"action": "none"}, "hm", "linux") == {"action": "none"}
+
+
+def test_a_missing_key_is_said_in_plain_words_and_filed_as_set_up():
+    """Franco on the laptop, 21 Dec: six requests in a row ended "Could not do that (RuntimeError)"."""
+    import importlib.util
+    from mirx import session_report
+    spec = importlib.util.spec_from_file_location("mv_plain", ROOT / "scripts" / "mirx_voice.py")
+    mv = importlib.util.module_from_spec(spec); spec.loader.exec_module(mv)
+    said = mv.plain_error(RuntimeError("FIREWORKS_API_KEY is not set. Put it in .env (never commit it)."))
+    assert "No Fireworks key" in said and ".env" in said and "RuntimeError" not in said
+    assert "RuntimeError" not in mv.plain_error(type("APIConnectionError", (Exception,), {})("x"))
+    got = session_report.classify({"command": "task", "ok": False,
+                                   "error": "RuntimeError: FIREWORKS_API_KEY is not set. Put it in .env"})
+    assert (got["stage"], got["code"]) == ("setup", "no_key")
