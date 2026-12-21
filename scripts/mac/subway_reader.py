@@ -13,6 +13,8 @@ Rules (from the planner's measurements on the death sheets):
 
 from __future__ import annotations
 
+import colorsys
+
 VY, VB = 300.0, 820.0
 LANE_BOTTOM = {0: 0.353, 1: 0.5, 2: 0.647}
 HALF_BOTTOM = 0.075
@@ -20,6 +22,14 @@ HALF_BOTTOM = 0.075
 
 def is_crimson(r, g, b):
     return r > 150 and g < 60 and (b - g) >= 18
+
+
+def is_pale(r, g, b):
+    # M-62: 'white' of a red-and-white barrier also in the shade (periwinkle panel R 184 G 173 B 200)
+    if r > 185 and g > 185 and b > 185:
+        return True
+    h, sat, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return v >= 0.72 and (sat <= 0.20 or (205.0 <= h * 360.0 <= 245.0 and sat <= 0.38))
 
 
 def is_white(r, g, b):
@@ -114,7 +124,7 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
             n += 1
             if is_crimson(r, g, b):
                 rc += 1
-            if is_white(r, g, b):
+            if is_pale(r, g, b):
                 wh += 1
             if is_dark(r, g, b):
                 dark += 1
@@ -139,7 +149,8 @@ def lane_obstacle(im, lane, W=425.0, runner=None):
             bt += t
             bw += w
             bg += g
-        if bt and bw / bt >= 0.12 and bg / bt < 0.5:
+        if bt and bw / bt >= 0.12 and bg / bt < 0.5 and \
+                (bottom - top) >= 0.22 * (TRACK_SLOPE * (bottom - TRACK_Y0) / 3.0):
             kind, how = _barrier_kind(px, lane, top, bottom, W)
             return {"kind": kind, "top": top, "bottom": bottom, "y": bottom, "lane": lane, "why": how}
     # M-36 rule 4: blocked = a lane box under 25% ground that is not a crimson-and-white barrier;

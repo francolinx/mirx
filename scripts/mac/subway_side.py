@@ -59,7 +59,17 @@ def is_track(r, g, b):
         return True                                   # sleeper (dusty pink, darker in shade)
     if 8.0 <= hd <= 34.0 and 0.38 <= s <= 0.80 and 0.38 <= v <= 0.72:
         return True                                   # M-61: the brown floor of the wooden-plank section
+    if _icy(r, g, b):
+        return True                                   # M-63: the bright teal floor (ice) of 1d312a7697
     return False
+
+
+def _icy(r, g, b):
+    """The bright teal floor: hue 194..202, sat 0.75..0.90, value 0.66..0.76 on 1d312a7697. A teal
+    train body has the same hue and saturation but value 0.27..0.47 (b8d2b230ad, e03d6324e1), so the
+    value floor of 0.58 is what keeps trains out."""
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return 190.0 <= h * 360.0 <= 206.0 and 0.60 <= s <= 0.95 and 0.58 <= v <= 0.82
 
 
 def _row_fraction(px, b, y):
@@ -169,7 +179,9 @@ def barrier_kind(im, lane, top, bottom, W=425.0):
 # instead of the fatal LEFT (lane 1), and no side key at all at the ramps of fc05511982 and
 # d342e36367, where the loop's side keys ended both runs.
 
-ROW_EARLY = 400      # act once the base of the blocker in his lane is past this row (about 0.9 s out)
+ROW_EARLY = 360      # M-65 (Franco 8:57 PM: "move as soon as possible, not wait"): act once the base of the
+                     # blocker in his lane is past this row (about 1.4 s out; it was 400 = 0.9 s). Below row
+                     # 405 a side lane only qualifies when it is clear to the top of the scan.
 SIDE_CLEAR_TO = 390  # the side lane must be clear up to this row (about 1 s of track) ...
 SIDE_GAIN = 80       # ... and its first blocker at least this many px farther than his own
 
@@ -194,7 +206,7 @@ def own_block(im, lane, from_y, W=425.0, tol=6, persist=60):
         for x in range(x0, x1, 2):
             p = px[x, y]
             n += 1
-            if SR.is_ground(*p) or _coinish(*p):
+            if SR.is_ground(*p) or _coinish(*p) or _icy(*p):
                 g += 1
         return bool(n) and g / n < 0.30
 
@@ -219,6 +231,36 @@ def own_block(im, lane, from_y, W=425.0, tol=6, persist=60):
     return None
 
 
+RAMP_LATEST = 520    # the base of a ramp in the side lane must still be above this row (about 0.3 s
+                     # ahead): later than that he would run into the ramp's side
+RAMP_HEAD = 0        # (was 30 with ROW_EARLY 400) a ramp may be taken this many rows before ROW_EARLY
+                     # (own blocker past row 400 AND ramp base above row 520 lasted 0.1 to 0.2 s)
+
+
+def _ramp_blue(r, g, b):
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return 208.0 <= h * 360.0 <= 226.0 and s >= 0.55 and 0.36 <= v <= 0.60
+
+
+def ramp_at(im, lane, side, block_row, W=425.0):
+    """True when the first blocker of the side lane is the blue slatted front of a RAMP (he can run
+    up it). Measured on f63b26ae1e and 7d8ba5518e (the same start scene: lane 2, train ahead, ramp
+    in lane 1, no key, dead): the 40 px above the ramp's base are hue 213..222, sat 0.59..0.82,
+    value 0.40..0.55 on 85 to 100% of the column. A teal train is hue 191..200 and darker; a rail is
+    hue 217 but sat 0.53 and value 0.64, and thin."""
+    px = im.load()
+    n = k = 0
+    for y in range(int(block_row) - 4, max(SR.SCAN_Y0, int(block_row) - 44), -4):
+        b = side_bounds(lane, side, y, W)
+        if b is None:
+            continue
+        for x in range(b[0], b[1], 2):
+            n += 1
+            if _ramp_blue(*px[x, y]):
+                k += 1
+    return n >= 12 and k / n >= 0.70
+
+
 def early_side(im, lane, ry, own_row, W=425.0):
     """('left' | 'right' | None, why). Call it every frame he is on the ground, after the first 2 s,
     when lane_obstacle() does not say the nearest thing in his lane is a barrier. own_row is
@@ -226,8 +268,10 @@ def early_side(im, lane, ry, own_row, W=425.0):
     what it returns. It never returns a side whose lane is not open by side_state()."""
     if own_row is None:
         return None, "own lane clear"
-    if own_row < ROW_EARLY:
+    if own_row < ROW_EARLY - RAMP_HEAD:
         return None, f"blocker still far (row {own_row})"
+    ramp_only = own_row < ROW_EARLY      # M-64: in these 30 rows only a ramp is worth a key
+    clear_seen = False
     cands = []
     notes = []
     for side, name in ((-1, "left"), (1, "right")):
@@ -240,14 +284,25 @@ def early_side(im, lane, ry, own_row, W=425.0):
             notes.append(name + " blocked")
             continue
         if br is not None and br > min(own_row - SIDE_GAIN, SIDE_CLEAR_TO):
+            # M-64: a ramp is not a blocker. With a train in his own lane, a lane whose first
+            # "blocker" is a ramp front that is still ahead of him is a way out (ranked after any
+            # lane that is really clear).
+            if br <= RAMP_LATEST and ramp_at(im, lane, side, br, W):
+                cands.append((10000 + br, 0 if lane + side == 1 else 1, name, f"ramp at row {br}"))
+                continue
             notes.append(f"{name} open but its blocker at row {br} is too near")
             continue
-        cands.append((SR.SCAN_Y0 if br is None else br, 0 if lane + side == 1 else 1, name))
+        if ramp_only:
+            clear_seen = True            # a really clear lane beats a ramp: wait for ROW_EARLY
+            continue
+        cands.append((SR.SCAN_Y0 if br is None else br, 0 if lane + side == 1 else 1, name,
+                      "clear to the top" if br is None else f"clear to row {br}"))
+    if ramp_only and (clear_seen or not cands):
+        return None, f"blocker still far (row {own_row})"
     if not cands:
         return None, "stay: " + ", ".join(notes)
     cands.sort()
-    far = "the top" if cands[0][0] == SR.SCAN_Y0 else f"row {cands[0][0]}"
-    return cands[0][2], f"blocker at row {own_row}; {cands[0][2]} clear to {far}"
+    return cands[0][2], f"blocker at row {own_row}; {cands[0][2]} {cands[0][3]}"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -355,6 +410,22 @@ def kind_by_height(top, bottom):
     barrier 1.11..1.15 (5c9eaa9702, four frames). The old rule h > 0.6 * (bottom - 300) called every
     one of those tall readings low (62 < 98 ... 88 < 149)."""
     return "high" if (bottom - top) / gauge(bottom) > 1.0 else "low"
+
+
+def is_pale(r, g, b):
+    """M-62: the 'white' of a red-and-white barrier, also in the shade. COPY THIS INTO subway_reader.py
+    and use it in lane_obstacle() where the row loop counts white (`if is_white(r, g, b): wh += 1`).
+    The up-arrow panel is periwinkle in the shade (d8671de282: R 184 G 173 B 200, hue 231, sat 0.30,
+    value 0.86): is_white() is true on 2 to 4% of it, the 12% rule fails, lane_obstacle() returns
+    None and no jump is sent until the barrier fills the bottom of the picture. Pale = white, or
+    light with almost no colour, or light blue up to hue 245 (the lavender bed is hue 251..261 and
+    stays out). Tested on 281 frames of 11 death sheets: d8671de282 reads a barrier from -2264 ms
+    (8 frames earlier; stripe vote 'low' on 7 of them), 48 barrier readings and 62 train readings
+    unchanged, no train became a barrier."""
+    if r > 185 and g > 185 and b > 185:
+        return True
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    return v >= 0.72 and (s <= 0.20 or (205.0 <= h * 360.0 <= 245.0 and s <= 0.38))
 
 
 TRUTH = [

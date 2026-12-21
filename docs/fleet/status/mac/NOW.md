@@ -1,6 +1,7 @@
-Time: 20:58
-Doing: M-61 fixes 1-6 live, sets of 3 for score. Set: 446f811b6a 20.9 s 1003 (14 actions, cleared 13, hit 1, rolls 0/4, 684 frames); 5e90fae5ec 8.9 s 348 (5 actions, cleared 4, hit 1, rolls 0/2); c378f2a0e2 15.6 s 639 (7 actions, cleared 7, hit 0, 447 frames) -> median 15.6 s, median score 639, fps 28.0-28.3, unfreezes 0, 0 bumps. One run interrupted by the person (7b192592a7, not counted). Best score 1d312a7697 1407 (27.2 s); best_run.mp4 32.7 s; TOP RUN ~25,000
+Time: 21:12
+Doing: ACK M-62, M-63, M-64, M-65. Module re-fetched (planks, teal floor, ramp_at, RAMP_HEAD, ROW_EARLY 360, is_pale); truth table wrong rows 0. M-65: look-ahead (own_block + early_side) moved BEFORE the "clear" return (every ground frame, runner None allowed), gate own >= ROW_EARLY - RAMP_HEAD; M-62 fix 7: is_pale copied into subway_reader and used in lane_obstacle's row loop; M-63 point 2: thin red strip (height < 0.22 gauge) is not a barrier; M-61 1/5/6 already in. Replay 10/11: e744129583 PASS (RIGHT), fc05511982 PASS (no side at ramps), d342e36367 no side at ramps, 8c00fd3449 LEFT -3973 (planner -3978), 07b67133a1 FAIL as before (left per M-60). M-63 point 5: 1a00f55fd4 last frame - he is ROLLING at contact (tucked, feet up, under the striped bar between the posts), not standing.
+SET: 1cb533332e 7.9 s 354 (3 actions, cleared 3, hit 0); 04c2b21128 36.8 s alive (44.7 s total) 1820 NEW BEST SCORE (18 actions, cleared 17, hit 1, rolls 0/3, 1105 frames); 454bf2cfff 25.5 s 1304 (19 actions, cleared 17, hit 2, rolls 0/5, 734 frames) -> median 25.5 s, median score 1304, fps 24.7-24.9, unfreezes 0, 0 bumps. FOOTAGE rebuilt: runs/subway/best_run.mp4 = 44.7 s (1251 frames, 11.0 MB, h264 426x992 28 fps) from run 04c2b21128 (score 1820, 36.8 s). TOP RUN ~25,000
 On screen: Subway Surfers (menu)
-Last result: set median 15.6 s / score 639; best 446f811b6a 1003 / 20.9 s
-Stuck: no; next: next set of 3
+Last result: median 25.5 s, median score 1304; NEW BEST SCORE 1820 (04c2b21128, 36.8 s); best_run.mp4 44.7 s
+Stuck: no; next: next set of 3; log per side key ms before end
 Need: nothing

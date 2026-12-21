@@ -90,6 +90,23 @@ def decide(im, t, state):
     # a train whose box is still partly open track: the band y 440..520 of his lane is covered
     if not obs and SR.ground_fraction(im, lane, 380, 520, W) < 0.35:
         obs = [{"kind": "blocked", "top": 440, "bottom": 520, "y": 440, "lane": lane, "why": "train (near band)"}]
+    # M-65: look far ahead on every ground frame, also while the reader still says "clear"
+    early_consulted = False
+    _kind = obs[0]["kind"] if obs else None
+    if elapsed >= 2.0 and _kind not in ("low", "high") and (runner is None or runner[1] > 600):
+        _ry = float(runner[1]) if runner is not None else 730.0
+        _own = SS.own_block(im, lane, _ry - 90.0, W)
+        if _own is not None and _own >= SS.ROW_EARLY - SS.RAMP_HEAD:
+            early_consulted = True
+            _side, _why = SS.early_side(im, lane, _ry, _own, W)
+            if _side is not None:
+                if t < float(state.get("stumble_until", -1e9)):
+                    return "none", f"stumble calm: no side ({_side} blocked 2 s)"
+                if t - float(state.get("last_side_t", -1e9)) < 0.7:
+                    return "none", f"side lock 0.7 s ({_side} blocked)"
+                state["last_side_t"] = t
+                state["last_side_dir"] = _side
+                return _side, f"early side (own blocker row {_own}): {_why}"
     if not obs:
         # a one-frame flicker to 'clear' must not lose a barrier that is already due
         lo = bar.get("last_obs")
@@ -103,24 +120,6 @@ def decide(im, t, state):
     bar["last_obs"] = o
     bottom = o["bottom"]
     ttc = time_to_contact(hist.get(lane, []), t, bottom)
-    # M-55 step 5 (C): his own lane's first blocker by walking up his column from ry-90; when it is
-    # not a barrier and its base is past row 400, move to an open side whose block_row is at least
-    # 60 px farther (or None); if no side is open, stay and look again next frame
-    early_consulted = False
-    if elapsed >= 2.0 and o["kind"] != "low" and o["kind"] != "high" and runner is not None:
-        _ry = float(runner[1]) if runner[1] > 600 else 730.0
-        _own = SS.own_block(im, lane, _ry - 90.0, W)
-        if _own is not None and _own >= SS.ROW_EARLY:
-            early_consulted = True
-            _side, _why = SS.early_side(im, lane, _ry, _own, W)
-            if _side is not None:
-                if t < float(state.get("stumble_until", -1e9)):
-                    return "none", f"stumble calm: no side ({_side} blocked 2 s)"
-                if t - float(state.get("last_side_t", -1e9)) < 0.7:
-                    return "none", f"side lock 0.7 s ({_side} blocked)"
-                state["last_side_t"] = t
-                state["last_side_dir"] = _side
-                return _side, f"early side (own blocker row {_own}): {_why}"
     if o["kind"] == "blocked":
         if elapsed < 2.0:
             return "none", "first 2.0 s"
