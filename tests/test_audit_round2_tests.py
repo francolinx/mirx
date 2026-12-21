@@ -32,7 +32,7 @@ def _run(args: list[str], timeout: int = 60, **kw):
 # ---------- round-1 fixes: guards against regressions ----------
 
 def test_no_personal_identifiers_left_in_test_samples():
-    banned = ("darkstar", "franco", "gmaps", "lymescope")
+    banned = ("darkstar", "franco", "gmaps", "lymescope", "dexterthetester")
     hits = []
     for path in sorted((ROOT / "tests" / "samples").rglob("*")):
         if not path.is_file() or path.suffix not in (".json", ".md", ".txt"):
