@@ -173,6 +173,12 @@ the planner's own checks). What changed since 8:55 AM:
   measured there. In `/home/claude/mirx_product` and `/home/claude/mirx`, fetch with
   `git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'`: a plain fetch does not move `origin/planner`.
 
+- **9:58 AM:** the Spark measured its read below the screen (before the order fix of S-97): eBay 6 steps and 26.2 s
+  with it, 7 steps and 26.4 s without; the Wikipedia fact in 2 steps and 6.8 s; the watch with `begin()` does not
+  end a task at step 1. It took S-97's file at 9:49; its numbers with that file are still to come. On the laptop,
+  YouTube (the check's Chrome, `MIRX_CHECK_FLAGS=--mute-audio`): "search for lo-fi beats and play the first video"
+  done in 5 steps and 16 s. Site checks still to do: a Google search, eBay on the laptop.
+
 The check order below (in the 8:55 block) stands.
 
 **STATE 8:55 AM Monday 21 December (older).**
