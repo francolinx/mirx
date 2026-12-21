@@ -145,6 +145,9 @@ def load_local(name: str | None = None):
 
 def transcribe(pcm: bytes, rate: int = RATE) -> dict:
     """Speech to text for one segment: transcription only. Returns text, milliseconds and the model."""
+    early = _claim_early(pcm)
+    if early is not None:
+        return early
     seconds = round(len(pcm) / 2 / rate, 2)
     if stt_backend() == "fireworks":
         global _client
@@ -214,12 +217,27 @@ class Segmenter:
         self.level = 0.0
         self._hot = self._quiet = self._voiced = 0
         self._buf: list[bytes] = []
+        self.end_override: int | None = None      # blocks of quiet that end THIS segment (EarlyStt sets it)
 
     def reset(self) -> None:
         self.speaking = False
         self._hot = self._quiet = self._voiced = 0
         self._buf = []
+        self.end_override = None
         self.ring.clear()
+
+    @property
+    def quiet_blocks(self) -> int:
+        return self._quiet
+
+    @property
+    def voiced_blocks(self) -> int:
+        return self._voiced
+
+    def snapshot(self) -> bytes:
+        """What has been said so far in the segment in progress, without its trailing quiet."""
+        buf = self._buf
+        return b"".join(buf[:max(1, len(buf) - max(0, self._quiet - 4))])
 
     def feed(self, block: bytes) -> bytes | None:
         level = self.level = rms(block)
@@ -244,7 +262,7 @@ class Segmenter:
             self._voiced += 1
         else:
             self._quiet += 1
-        if self._quiet >= self.end_n or len(self._buf) >= self.max_n:
+        if self._quiet >= (self.end_override or self.end_n) or len(self._buf) >= self.max_n:
             voiced, buf, quiet = self._voiced, self._buf, self._quiet
             self.reset()
             if voiced >= self.min_n:
@@ -380,6 +398,104 @@ def device_levels(seconds: float = 1.5) -> list[dict]:
     return out
 
 
+# ---------- early transcription and a wait that follows the words (MIRX_STT_EARLY=0 turns it off) ----------
+# Design after Echo / Freefall's early transcription and adaptive end of turn (docs/THIRD_PARTY.md);
+# written here from scratch, no code copied. Speech to text starts once the speaker has been quiet for
+# EARLY_MS, while the segmenter is still waiting to be sure the sentence is over. If only quiet follows,
+# that transcript is the answer and the wait costs nothing extra; if the speaker goes on, it is thrown
+# away. The early words also set how long to wait: a finished request closes sooner, a sentence that
+# stops on "and" or "the" is given longer.
+EARLY_MS, FAST_END_MS, HOLD_END_MS = 250, 360, 850
+_DANGLING = {"and", "then", "to", "the", "a", "an", "in", "on", "with", "for", "of", "my", "your", "this", "that",
+             "or", "but", "into", "at", "from", "so", "also", "open", "click", "type", "press", "draw", "write",
+             "make", "put", "add"}
+_early_offer: dict = {"key": None, "job": None}
+
+
+def early_enabled() -> bool:
+    """Early transcription is part of the build for speech to text on this machine; MIRX_STT_EARLY=0 turns
+    it off. With the hosted backend it stays off unless MIRX_STT_EARLY=1 (a dropped early run would be a
+    second paid call)."""
+    value = os.environ.get("MIRX_STT_EARLY", "").strip().lower()
+    if value in ("0", "off", "false", "no"):
+        return False
+    if value in ("1", "on", "true", "yes"):
+        return True
+    return stt_backend() == "local"
+
+
+def end_ms_for(text: str, voiced_ms: float, base_ms: int = 600) -> int:
+    """How long the quiet must last before these words count as a whole request."""
+    raw = str(text or "").strip()
+    words = re.findall(r"[a-z0-9']+", raw.lower())
+    if not words:
+        return base_ms
+    if command_of(raw)[0] in ("stop", "mute", "quit"):
+        return FAST_END_MS
+    if raw.endswith((",", ";", ":", "...", "-")) or words[-1] in _DANGLING:
+        return HOLD_END_MS
+    if len(words) >= 4 and voiced_ms >= 900:
+        return FAST_END_MS
+    return base_ms                    # two or three words ("open Notepad"): leave room for "and type ..."
+
+
+def _claim_early(pcm: bytes) -> dict | None:
+    """The early transcript for exactly this finished segment, when one was started and still stands."""
+    if _early_offer["key"] is None or _early_offer["key"] != (len(pcm), hash(pcm)):
+        return None
+    job, _early_offer["key"], _early_offer["job"] = _early_offer["job"], None, None
+    job["done"].wait(15.0)
+    res = job.get("result")
+    return {**res, "early": True} if res and res.get("text") is not None and not job.get("error") else None
+
+
+class EarlyStt:
+    """Drives early transcription for one Segmenter. Call after_feed(result of seg.feed) for every block."""
+
+    def __init__(self, seg: "Segmenter", fn=None, early_ms: int = EARLY_MS, threaded: bool = True):
+        self.seg, self.fn, self.threaded = seg, fn, threaded
+        self.early_n = max(1, round(early_ms / 1000 / BLOCK_S))
+        self.job: dict | None = None
+        self.started = self.used = self.dropped = 0
+
+    def _run(self, job: dict) -> None:
+        try:
+            job["result"] = (self.fn or transcribe)(job["pcm"])
+        except Exception as exc:  # noqa: BLE001 - a failed early run only means the normal one happens
+            job["error"] = str(exc)
+        finally:
+            job["done"].set()
+
+    def after_feed(self, done: bytes | None) -> None:
+        seg, job = self.seg, self.job
+        if done is not None:                                  # the segment closed
+            if job is not None:
+                _early_offer["key"], _early_offer["job"] = (len(done), hash(done)), job
+                self.used += 1
+            self.job = None
+            return
+        if not seg.speaking:
+            self.job = None
+            return
+        if job is not None and seg.quiet_blocks == 0:         # the speaker went on: the early words are stale
+            self.job, seg.end_override = None, None
+            self.dropped += 1
+            return
+        if job is None and seg.quiet_blocks == self.early_n and seg.voiced_blocks >= seg.min_n:
+            job = self.job = {"pcm": seg.snapshot(), "done": threading.Event(), "voiced_ms": seg.voiced_blocks * BLOCK_S * 1000}
+            self.started += 1
+            if self.threaded:
+                threading.Thread(target=self._run, args=(job,), name="mirx-stt-early", daemon=True).start()
+            else:
+                self._run(job)
+        if job is not None and not job.get("applied") and job["done"].is_set():
+            job["applied"] = True
+            text = (job.get("result") or {}).get("text") or ""
+            if text and not job.get("error"):
+                wait_ms = end_ms_for(text, job["voiced_ms"], round(seg.end_n * BLOCK_S * 1000))
+                seg.end_override = max(self.early_n + 1, round(wait_ms / 1000 / BLOCK_S))
+
+
 class Listener(threading.Thread):
     """Reads the microphone and calls `on_segment(pcm, t_end)` for each finished stretch of speech.
     While `is_muted()` is true the microphone is CLOSED (Windows shows no microphone in use) and
@@ -391,6 +507,8 @@ class Listener(threading.Thread):
         self.on_segment, self.is_muted, self.on_hearing = on_segment, is_muted or (lambda: False), on_hearing
         self.on_error, self.on_level, self.device = on_error, on_level, device
         self.seg = Segmenter(**segmenter)
+        self.early = EarlyStt(self.seg) if early_enabled() else None
+        self.early_error: str | None = None
         self.error: str | None = None
         self.level = 0.0
         self.blocks = 0
@@ -435,6 +553,12 @@ class Listener(threading.Thread):
                 for block in mic.read(0.2):
                     self.blocks += 1
                     done = self.seg.feed(block)
+                    if self.early is not None:
+                        try:
+                            self.early.after_feed(done)
+                        except Exception as exc:  # noqa: BLE001 - the early path may fail; listening may not
+                            self.early, self.seg.end_override = None, None
+                            self.early_error = str(exc)
                     self.level = self.seg.level
                     peak = max(peak, self.level)
                     if time.time() - since >= 5.0:          # every 5 s: how loud the loudest moment was

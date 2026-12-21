@@ -33,6 +33,15 @@ def _deny(_cmd: Command, _rule: str) -> bool:
     return False
 
 
+def _system_of(agent) -> str:
+    """windows, mac or linux, from the agent's own module (the chord rules differ by system)."""
+    name = (getattr(agent, "system", "") or type(agent).__module__.rsplit(".", 1)[-1]).lower()
+    for system in ("linux", "mac", "iphone", "windows"):
+        if system in name:
+            return "mac" if system == "iphone" else system
+    return "windows"
+
+
 def normalise_text(text: str) -> str:
     """B1: one normal form for comparing the prepared partial with the final sentence (same rule as the cockpit)."""
     t = re.sub(r"\s+", " ", str(text or "")).strip().lower()
@@ -140,7 +149,9 @@ def run_task(
     source, lines = "planner", None
 
     replay_steps: list[dict] = []
-    quick = grammar.instant(intent)
+    quick = grammar.instant(intent, system=_system_of(agent))
+    if quick is None and not obs.get("picture"):
+        quick = grammar.instant_click(intent, obs.get("elements"))     # one labelled element: no model call
     if quick is not None:
         source, lines = "instant", quick
     elif store is not None and getattr(agent, "replay", True):

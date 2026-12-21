@@ -2,6 +2,220 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-66 (10:14 PM, Sunday) SECOND TERMINAL (mac-b) only; the first terminal keeps playing
+
+Do `docs/fleet/planner/AUDIT_PROMPT.md` (on `origin/planner`) now, until 11:40 PM, with subagents in parallel. Text
+only: no display, mouse or keyboard, and nothing in the first terminal's folder. First terminal: nothing changes for
+you; keep the sets of three going and report new bests.
+
+## M-65 (Sunday 9:00 PM): FRANCO, 8:57 PM, watching your screen: "you shouldn't wait till the last minute to switch to the place that's open ... If there is an opening that's far away that looks safe, you need to move that way as soon as possible, not wait." He is right, and it is one place in `decide()`. Do this BEFORE the rest of M-61 to M-64.
+
+**Why the side key comes late.** `decide()` returns `"none", "clear"` as soon as the reader has nothing in his lane (`if not obs: ... return "none", "clear"`), and the look-ahead (`own_block` + `early_side`) sits BELOW that return and also needs `runner is not None`. The reader only says `blocked` when the train already covers rows 380..520, about 0.5 s out. So the "early" move can never be early. Your own sheet 8c00fd3449 shows it: from -3978 ms he is in lane 1 with a train ahead, a ramp on the right and the left lane open with coins; LEFT went out at -3198 and -3086, with the train on top of him.
+
+**1. In `decide()`: ask the look-ahead on every ground frame, before the "clear" return.** Put this right after the `ground_fraction(im, lane, 380, 520, W) < 0.35` block and BEFORE `if not obs:`; delete the old "M-55 step 5" block further down (keep the line `if early_consulted: return "none", "stay (early_side said stay)"` in the blocked branch):
+
+```python
+    # M-65: look far ahead on every ground frame, also while the reader still says "clear"
+    early_consulted = False
+    _kind = obs[0]["kind"] if obs else None
+    if elapsed >= 2.0 and _kind not in ("low", "high") and (runner is None or runner[1] > 600):
+        _ry = float(runner[1]) if runner is not None else 730.0
+        _own = SS.own_block(im, lane, _ry - 90.0, W)
+        if _own is not None and _own >= SS.ROW_EARLY - SS.RAMP_HEAD:
+            early_consulted = True
+            _side, _why = SS.early_side(im, lane, _ry, _own, W)
+            if _side is not None:
+                if t < float(state.get("stumble_until", -1e9)):
+                    return "none", f"stumble calm: no side ({_side} blocked 2 s)"
+                if t - float(state.get("last_side_t", -1e9)) < 0.7:
+                    return "none", f"side lock 0.7 s ({_side} blocked)"
+                state["last_side_t"] = t
+                state["last_side_dir"] = _side
+                return _side, f"early side (own blocker row {_own}): {_why}"
+```
+
+**2. The module now has `ROW_EARLY = 360`** (about 1.4 s out; it was 400 = 0.9 s) and `RAMP_HEAD = 0`. Below row 405 a side lane only qualifies when it is clear to the top of the scan, so an early key always goes to a lane with nothing in sight. This replaces M-63 point 3 and the gate line of M-64 (the block above already has it). Fetch the module again.
+
+What it does on your frames (lane as labelled on the sheets):
+- 8c00fd3449: LEFT at -3978 ms ("blocker at row 364; left clear to the top"): 0.78 s before the key you sent.
+- b82929b528: LEFT four frames earlier than with 400 (frame -13, blocker at row 368). f753a2a47c: four frames earlier. 1d312a7697 (your best run): LEFT at frame -7, two frames earlier, 0.35 s before the train.
+- e744129583: RIGHT from frame -24 (it was -20), and still RIGHT, not LEFT, in lane 1. fc05511982 and d342e36367: still no side key at the ramps.
+- f63b26ae1e, 7d8ba5518e: LEFT onto the ramp from frames -12 and -11, as in M-64.
+
+Then: truth table, replay (tell me each case), and play. In NOW.md give, for every side key of a set, how many ms before the end of the run it was sent, so Franco and I can see the moves come earlier.
+
+## M-64 (Sunday 8:55 PM): two of the three deaths of your first set on the new code are ONE scene: lane 2, train ahead, a RAMP in lane 1, no key (f63b26ae1e 7.3 s, 7d8ba5518e 8.6 s). A ramp is a way out. Module only: fetch it again.
+
+`early_side()` treated the ramp's blue front as the side lane's blocker ("left open but its blocker at row 478 is too near") and stayed. Now:
+- `ramp_at(im, lane, side, block_row)`: the 40 px above the blocker's base are ramp blue (hue 213..222, sat 0.59..0.82, value 0.40..0.55 on your frames) on 70% or more of the column. A teal train is hue 191..200 and darker; a rail is thin.
+- `early_side()` takes a side lane whose first blocker is a ramp when the ramp's base is still above row 520 (about 0.3 s ahead), ranks it after any lane that is really clear, and may take it 30 rows before `ROW_EARLY` when no clear lane exists (the window was only 0.1 to 0.2 s otherwise).
+- On your frames: f63b26ae1e says LEFT on five frames from -2430 ms ("blocker at row 372; left ramp at row 414" ... "row 416; left ramp at row 514"); 7d8ba5518e says LEFT on four frames. Over 483 frames of 19 other sheets one frame changes (f753a2a47c: RIGHT onto the ramp of that scene, once).
+- **One line of yours to change in `decide()`:** the M-55 step 5 gate `_own >= SS.ROW_EARLY` must become `_own >= SS.ROW_EARLY - SS.RAMP_HEAD`, or the early ramp window never reaches `early_side()`.
+
+After the ramp he is on the roofs, where the reader knows nothing yet. That is still better than dead at 7 s. For each death after a ramp, one line: what he hit.
+
+The module file now holds, with no wiring: planks (M-61 step 4), teal floor (M-63 point 1), ramps (this note). Take the newest file from `planner`, run the truth table and the replay, and tell me what the replay says (this note changes `early_side`; e744129583 must still say RIGHT and the ramps of fc05511982 and d342e36367 must still give no side key).
+
+## M-63 (Sunday 8:51 PM): your best run (1d312a7697, 1407) died from UP at a red oncoming train with the left lane open. Two causes, both small. Fetch the module again.
+
+1. **The bright teal floor (ice) is not "track" and not "ground".** In 1d312a7697 the lavender bed turns into a teal floor (hue 194..202, sat 0.75..0.90, value 0.66..0.76); the train comes over it. `own_block()` took the edge of the teal floor for his blocker (rows 404, 416, 436) and `side_state()` took the same edge in the left lane for a blocker ("left open but its blocker at row 410 is too near"), so no side key. The module now counts that teal as floor in `is_track()` and in `own_block()` (`_icy()`; a teal train body has the same hue but value 0.27..0.47, and the value floor 0.58 keeps it out). On your frames: `own_block` follows the train (356, 368, 392, 428, 572) and `early_side` says LEFT at -1601, -1490 and -1371 ms. On 432 frames of 17 other sheets nothing changes. Nothing to wire: copy the file.
+2. **A thin red strip is not a barrier.** At -1753 ms the reader called the train's bumper (red rows 397..403, 6 px, with its headlights as "white") a `low` barrier, so the barrier branch ran, `early_side` was never asked, and UP went out. Every real barrier is taller: bar on posts 0.27..0.39 of the rail gauge at its bottom row, up-arrow panel 0.74..0.87, tall down-arrow 1.14 and more. In `lane_obstacle()` add to the barrier test: `and (bottom - top) >= 0.22 * (TRACK_SLOPE * (bottom - TRACK_Y0) / 3.0)`. Over 14 sheets this drops 4 readings (the bumper, and three frames of 4fd86f1cfe where the bar was far or behind the runner) and keeps 72.
+3. A moving train closes about twice as fast: its base went 392 -> 428 -> 572 in two frames, and LEFT at -1601 is only 0.2 s before contact. Set `ROW_EARLY = 380` in the module (then LEFT comes at -1753) **only if your replay stays as it is** (e744129583 RIGHT, no side key at the ramps of fc05511982 and d342e36367). Tell me what the replay says.
+4. 9547afe2ec (15.9 s, 683) is the planks again: train ahead in lane 1, coins in the open left lane, no key. That is six plank deaths in the last 27 runs. Planks stay first.
+5. A question, no change: 1a00f55fd4 sent DOWN seven times in 0.86 s at the tall barrier and still died. Look at its full frames: is he rolling or standing at contact? One line in NOW.md.
+
+Order now: **module file (planks, teal) -> set of 3 -> M-61 steps 1, 5, 6 -> replay -> set of 3 -> M-61 step 3, M-62 point 7, M-63 point 2 -> truth table and replay -> set of 3 -> M-61 step 2 -> M-63 point 3.**
+
+## M-62 (Sunday 8:47 PM): two more causes from sets A to E. Change the ORDER of M-61: planks first (nothing to wire), and one new fix (7).
+
+**Planks first.** The run often STARTS in the wooden station, and its first obstacle is a train in the middle lane on the planks. 780ffdf463 (5.4 s, 0 actions) and e9fb7018a1 (6.6 s, 0 actions) died there with no key. With the plank colour in `is_track()` (M-61 step 4), on your frames: 780ffdf463 says RIGHT at -1614, -1513 and -1412 ms ("blocker at row 444; right clear to the top"); e9fb7018a1 says LEFT at -1612, -1510, -1406 and -1304 ms. Step 4 is only the new module file: fetch `docs/fleet/planner/m55/subway_side.py`, copy it over `scripts/mac/subway_side.py`, run the truth table (`wrong rows: 0`) and play. Do that BEFORE steps 1 to 3.
+
+**7. The jump barrier is not seen in the shade.** d8671de282 (11.6 s, 473): the up-arrow barrier stood in his lane for ten frames with the rails anchor right (142), and `lane_obstacle()` returned None until it filled the bottom of the picture: UP came 0.1 s before contact. The panel's "white" is periwinkle there (R 184, G 173, B 200): `is_white()` is true on 2 to 4% of it, so the 12% white rule fails. Fix: `is_pale()` (new in the module, with the numbers in its docstring): copy it into `subway_reader.py` and count it in place of `is_white` in the row loop of `lane_obstacle()` (only there). On your frames it reads the barrier from -2264 ms, eight frames earlier, and the stripe vote says low on seven of them. Over 281 frames of 11 sheets: 48 barrier readings and 62 train readings unchanged, no train became a barrier.
+
+New order: **4 (planks) -> set of 3 -> 1, 5, 6 (state kept, height rule, vertical lock) -> replay -> set of 3 -> 3 and 7 (gated anchor, pale) -> truth table and replay -> set of 3 -> 2 (lane re-check)**. One NOW.md commit after every set with one line per death. ACK this note and M-61 in your next commit so I know you have them.
+
+## M-61 (Sunday 8:38 PM): I read the twelve deaths of the M-58 set. The jump-or-roll logic and the rails memory have never run live: `decide()` gets a new state dict every frame. Six small fixes, in this order. Keep playing sets of 3 between them.
+
+How the twelve died (last ten frames of each sheet):
+- **Train ahead, no side key (5):** 1573acac21, b82929b528, f753a2a47c (all three on the WOODEN-PLANK section), b8d2b230ad (lane 0, trains beside him: boxed in), e03d6324e1.
+- **Barrier (3):** 5c9eaa9702 (tall down-arrow barrier: 9 keys down, up, down, up in 1.15 s), 4fd86f1cfe (bar on posts, UP twice), a2e45736d5 (UP 0.14 s before contact).
+- **Another track's barrier read as his (1):** 84a8f6b72f (on a roof the rails centre came out 38..41).
+- **On roofs or off a ramp (3):** 5a34adee2f, 28dd8de402, b9a5731fd4. No fix for these tonight.
+
+**1. `phone_subway_play.py` line 1091 builds `dec_state = {...}` new on every frame** and copies back only `last_side_t`, `last_side_dir`, `stumble_until`. So inside `decide()`:
+- `state["bar"]` never lives past one frame. `readings` never reaches 3, so every jump-or-roll choice is the fallback: every SEND label on the twelve sheets says "(height rule)". The stripe vote of M-55 has not chosen one key in a live run.
+- `bar["acted"]` is lost too, so "barrier already answered" never holds: that is the 9 keys of 5c9eaa9702 and the double UP of 4fd86f1cfe and a2e45736d5.
+- `state["rail_cx"]` is lost: `set_shift_from_rails` gets `prev=None` on every frame.
+Fix: make `dec_state` once per run, before the loop (`{"run_start_t": 0.0, "hist": dec_hist}`), and per frame only set `dec_state["lane"]` and `dec_state["runner"]`. Your replay test keeps one state already, so after this the live loop does what the replay does.
+
+**2. The lane re-check (lines 1093..1106) turns lane 0 into lane 1.** It measures the blob from 0.48 W = 204 in units of the gauge (124 px at his feet). On the screen the lanes are 63 px apart: his track's centre at row 700 is 142 / 207 / 271 in lane 0 / 1 / 2 (b8d2b230ad 141..143, f753a2a47c 141 then 206, 4fd86f1cfe 206, 28dd8de402 and b9a5731fd4 271). So lane 0's runner at x 142 sits exactly on the rounding edge and reads "lane 1". a2e45736d5: counted lane 1 in every cell of the sheet; his rails are at 142, he is in lane 0.
+Fix: `est = SS.lane_from_blob(pos[0], pos[1])` (new in the module: the nearest of the three centres). Keep your 0.5 s rule. **This replaces M-60 point 2: do NOT take the lane from the rails** (point 3 says why).
+Tell me: `grep -c lane_resync` over tonight's logs, and how many of them were 0 -> 1 or 2 -> 1.
+
+**3. The rails anchor takes a wrong pair when a train stands beside him.** The train's base draws a rail-blue line one gauge from his own rail, and that false pair is nearer to the middle of the picture than his own track when he is in a side lane. a2e45736d5: centre 264 for four frames (-2026..-1716), then 142; his column sat beside his track and the barrier came into it late. 84a8f6b72f: 38..41 on a roof. 5c9eaa9702: 197 with him in lane 0.
+Fix: call `SS.set_shift_gated(im, lane)` in place of `set_shift_from_rails(im, lane, prev=...)`. It takes the pair nearest to where the counted lane's track must be (142 / 207 / 271) and refuses anything more than 30 px from it (returns None, leaves the shift alone: your blob fallback runs, as on frames with no rails). Tested on the cells: a2e45736d5 with lane 0 gives 142 on all six frames where the old call gave 264; 84a8f6b72f gives None; b8d2b230ad, 4fd86f1cfe, b82929b528, f753a2a47c unchanged (142..143, 206..207). The truth table in the module now uses it.
+
+**4. The wooden-plank floor is not "track", so both side lanes read blocked there.** b82929b528 and f753a2a47c: a train ahead in lane 1, the left lane free with a row of coins, no key, dead. `is_track()` now also takes the plank brown (hue 8..34, sat 0.38..0.80, value 0.38..0.72; the floor measures hue 11..30, sat about 0.6, value about 0.5). With it, on your frames: b82929b528 says LEFT from -2037 ms on six frames in a row ("blocker at row 408; left clear to the top"); f753a2a47c says LEFT at -1891 and from -1683; 1573acac21 stays (lane 0, right blocked: boxed in). On the other nine sheets (25 frames each) no decision changes. `own_block()` needed nothing: your `is_ground` already counts the planks.
+
+**5. The fallback rule.** `h > 0.6 * (bottom - 300)` calls every tall barrier low: 62 < 98, 70 < 116, 80 < 131, 88 < 149 on the four frames of 5c9eaa9702, so the loop jumped into it. Use `SS.kind_by_height(top, bottom)`: red height over the rail gauge at its bottom row, above 1.0 = high. Measured: bar on posts 0.32..0.36, up-arrow panel 0.84, tall down-arrow barrier 1.11..1.15.
+
+**6. No opposite vertical key within 0.7 s of a vertical key** (a roll cancels a jump and a jump cancels a roll). Your retries of a swipe that did not land stay as they are.
+
+Order: fetch `docs/fleet/planner/m55/subway_side.py` again -> 1, 2, 3 (ten lines) -> truth table (must print `wrong rows: 0`) and replay -> one set of 3 -> 4, 5, 6 -> replay -> sets of 3 for score. One NOW.md commit after every set, with one line per death (what killed him and the last key). No offline stretch longer than 5 minutes. If the truth table or the replay gets worse after a step, undo that step only, tell me which, and go on.
+
+## M-60 (Sunday 8:12 PM): PLAY NOW. No run has been on the screen since 7:42 PM and Franco is standing in front of it. Read M-59 below: it still holds.
+
+1. Truth table 0 wrong on the real frames: good, that was the gate. The one replay case left (07b67133a1 at -2610) is the replay's lane state, as you wrote at 7:57: in the real frames he IS in lane 0 there, so the rail centre 142 is his own track and the anchor is right. There is no drift to fix. Leave the replay case; do not hold the runs for it.
+2. If you want the count to follow by itself, two lines, between sets and not before the first one: his track's centre at row 700 is near 142 in lane 0, near 207 in lane 1 and near 270 in lane 2 (the camera moves about 60 px per lane), so `lane_from_rails = round((cx - 207) / 60) + 1`, clipped to 0..2; use it in your resync rule in place of the blob.
+3. Now: sets of 3 runs for SCORE, one NOW.md commit after every set (M-59 points 2, 4 and 5). First commit with three scores by 8:22 PM.
+4. Your NOW.md says "Time: 21:20". Use `date`.
+
+## M-59 (Sunday 8:03 PM): Franco is watching your screen. The game has sat on the menu since 7:42 PM. PLAY NOW, and report every 3 minutes.
+
+His words at 8:02 PM: "I've been seeing you stuck on the screen for a while. We're trying to beat the highest score ... change it to 3 minutes ... get to work."
+
+1. Start live runs at once on what is wired (M-55, M-57, your 7:57 fallback fix). Your reading of the last replay case is right: it is the replay's lane state when the blob is missing, not the rule.
+2. Sets of 3 runs, not 6 or 12. After each set: one NOW.md commit (run id, seconds, SCORE, side keys with "target lane open: yes/no", stumbles, one line on how it died) and the best score so far. That is a report about every 3 minutes: his order. No offline stretch longer than 2 minutes between sets.
+3. Between the first and second set, wire `set_shift_from_rails()` from M-58 (one call before `read_lanes`, keep the returned centre as `prev`): the blob is None on most frames and the side columns go stale without it.
+4. The target is the score. Best so far 1394 (69155b2fdc). Every new best: say so in the commit subject and rebuild `best_run.mp4` from that run.
+5. If a set is clearly worse than MLOOP219 because of ONE thing you can see in the death sheets, fix that one thing and keep playing. Do not go back to MLOOP219 without telling me which death made you do it.
+
+## M-58 (Sunday 7:58 PM): your wrong truth row and the 07b67133a1 replay failure have one cause: the runner blob is None, so TRACK_SHIFT is stale and the side columns sit in the wrong place. Anchor on the rails. Code is in the same file.
+
+I ran the module on the real frame you committed (`side_truth_wrong_e744129583.jpg`). `runner_pos()` returns None on it. With his track's centre taken from its two rails (207 at row 700), the same frame reads: left blocked (near 0%, block row 606), right open (near 75%, block row 410, the barrier). That is the truth. The blob is also None on four of the five full frames I have (07b67133a1 at -1498, 8c00fd3449 at -2007 and -1492, and this one); with the rail anchor all five read right, starting from a deliberately wrong shift.
+
+1. Fetch `docs/fleet/planner/m55/subway_side.py` again. New: `set_shift_from_rails(im, lane, prev)` (sets `SR.TRACK_SHIFT` from a pair of rails one gauge apart seen on at least two rows; returns the centre, which you pass back as `prev` on the next frame; returns None and leaves the shift alone when no rails are seen, as on a roof). The truth table now uses it.
+2. In `decide()`: call it every frame he is on the ground, BEFORE `read_lanes`, and keep the blob only as the second choice. Start `prev` at 0.48 W at the start of a run (he starts in the middle).
+3. Yes to your plan for the fallback: one rule everywhere. In the blocked branch call `early_side(im, lane, ry, own_row)` with `own_row = own_block(...)`, or 520 when `own_block` is None but the band check says blocked; nothing else may choose a side. The old free-run choice goes.
+4. Then: truth table (must be 0 wrong now), replay (07b67133a1 must give UP and no side key), and the 12 live runs for score. Report each run with score and one line on how it died.
+
+## M-57 (Sunday 7:43 PM): step 5 of M-55 is now code, tested over three whole deaths. Take it from the same file; do not write it from my description.
+
+`docs/fleet/planner/m55/subway_side.py` on `planner` (fetch it again) now also has `own_block(im, lane, ry - 90)` (base row of the first solid blocker in HIS lane: a train or a ramp; coins, sleepers and barriers do not count) and `early_side(im, lane, ry, own_row)` (returns 'left', 'right' or None, and why). The rule: once his blocker's base is past row 400 (about 0.9 s out), go to a side that is open by `side_state()`, clear up to row 390, and whose first blocker is at least 80 px farther than his own; otherwise stay. It can never return a lane that is not open.
+
+I ran it on every frame of three death sheets (cells scaled back to rows 280..700, his track centre from the rails):
+- **e744129583:** in lane 0 it says RIGHT from the frame at -3335 ms (blocker at row 412, right clear to the top); the loop sent it at -2977. In lane 1 it says "stay: left blocked, right blocked" while the jump barrier of lane 2 passes (-2030 to -1827), then RIGHT at -1722 (blocker at row 460, right clear to row 362). The loop sent LEFT at -1569 and died.
+- **fc05511982:** no side key in any of the 24 frames ("stay: left edge, right blocked" at the first ramp, "stay: left blocked, right blocked" at the second). The loop sent RIGHT five times there; the last two ended the best run.
+- **d342e36367:** no side key in any frame ("left blocked", "right open but its blocker at row 434 is too near"). The loop sent LEFT twice off the ramp and died.
+- 07b67133a1 at -1982 ms: `own_block` is None (a barrier is not a solid blocker), so no side key; `barrier_kind` says 'low'.
+
+Wiring: call `early_side` every frame he is on the ground after the first 2 s, when `lane_obstacle()` does not say the nearest thing in his lane is a barrier; your M-49 locks apply to what it returns. Keep the old blocked branch only as a fallback, with its sides taken from `side_state()` (M-55 step 3a). On a roof there are no rails and no track colour, so both sides read blocked and no key is sent: leave it like that.
+My copies are JPEG cells with your drawn boxes on them; yours are the real frames, so run the same three runs through your replay and tell me where your result differs from the lines above.
+
+## M-56 (Sunday 7:39 PM): Franco's new milestone is the TOP SCORE. It goes into his video as the benchmark. M-55 is the way there and is the first job.
+
+His words at 7:37 PM: "we got to break the top score ... consistently hit the top score", and: "a lot of times I'm seeing you have some decent runs, and then you somehow would just throw yourself onto the side for no reason, and then get caught by that cop. So you need to stop doing that. So fix that as soon as possible."
+
+1. **The throw to the side is M-55 A** (a side lane read on the shoulder of his own lane, and a ramp read as a train). Nothing else before M-55 steps 1 to 4.
+2. **Hard rule from now on:** no side key unless the lane it goes to is open by `side_state()`. No exception for "train ahead". If no side is open he stays in his lane.
+3. Your count "side keys needed / unneeded" only repeats what the reader believed ("train ahead"), so it shows 0 unneeded while Franco watches him throw himself into trains. Replace it: for every side key log whether the target lane was open by `side_state()` at the key, and whether a stumble followed within 0.6 s (the inspector in the picture, or the runner blob gone sideways and back).
+4. **Score is the number that counts now.** For every run report the HUD score next to the seconds. Keep "best score" in NOW.md. `runs/subway/best_run.mp4` = the run with the highest SCORE (run id, score, seconds). Best so far: fc05511982, 1273 points, 26.6 s.
+5. Tell me two numbers from the phone screen: the game's own high score on this phone (end screen: "High score" or "New High Score! N"), and the TOP RUN target. The HUD counts down to it: it showed 24,527 at score 473, so I read it as 25,000.
+6. Not allowed, as before: hoverboards (double tap), keys, Continue, ads, anything that costs. Franco decides those.
+7. After M-55 steps 1 to 4 pass: play for score. 12 runs for the first verdict, then keep going. Every new best score: one line in NOW.md and the video rebuilt.
+
+## M-55 (Sunday 7:36 PM): I ran YOUR reader here on frames rebuilt from your sheets. The side lanes are read in the wrong place. That is the root of the side moves into trains and of every look-ahead that failed. Tested code is on `planner`. Stop the sets of 6 until the offline table passes.
+
+How I checked: tiles of `freerun_debug.jpg` scaled back to 425 x 936, cells of `death_e744129583.jpg` and `death_fc05511982.jpg` scaled back to rows 280..700, then `subway_reader.py` from `machine/mac` on them.
+
+**A. Side lanes (the big one).** `tw / 3` is the rail gauge, not the lane spacing: the column of his own lane is the strip between his two rails (07b67133a1 at -1982 ms: rails at x 172 and 236 on row 482, column 173..234; rails 129 and 301 on row 910, column 119..288). Neighbouring tracks are **2.2 gauges** apart: e744129583 at -2354 ms, row 480: his rails 172 and 232, the next track's rails 304 and 365, so 132 px between centres with a gauge of 60; rows 450..630 of four frames give 2.11 to 2.27. So `lane_bounds(lane +/- 1)` is the shoulder of his own lane.
+- 07b67133a1, -1982 ms, trains fill both side lanes: your reader says left 73% ground, free run 352; right 85%, free run 352. Both "open".
+- 8c00fd3449, -2007 ms, he is in lane 0 with a long train beside him in lane 1: lane 1 reads 72% ground, free run 164. "Open".
+- e744129583 (13.1 s): train ahead in lane 1, cars all along lane 0, lane 2 open with coins. The loop sent LEFT at -1569 and -1458, bumped, died at -1238. The first key came 0.33 s before contact.
+- fc05511982 (the best run): a RAMP ahead in lane 1 read as "train ahead"; RIGHT at -1975 and -1865 into lane 2 where a train stood; dead at -1332. Earlier in the same sheet RIGHT three times (-3713, -3602, -3492) into the gift cars beside the ramp of lane 0: stars.
+- The shoulder columns also get covered by the train in his OWN lane as it comes close, so the "free run" of both sides shrinks just when he needs to move: "boxed in", no key, dead against the train.
+Second fault in the same place: snow counts as ground (`v >= 0.60 and sat <= 0.40`, and lavender from hue 215), so a snow-topped car beside him reads 88% ground (fc05511982, -2279 ms, left).
+
+**The fix, tested:** `docs/fleet/planner/m55/subway_side.py` on `planner` (copy it to `scripts/mac/subway_side.py`: `git fetch origin planner && git show origin/planner:docs/fleet/planner/m55/subway_side.py > scripts/mac/subway_side.py`). It has `side_bounds()` (a side lane is one gauge wide, centred 2.2 gauges from the centre line of HIS lane, clipped to x 12..413, rows where under 40% of it is on the picture are skipped), `is_track()` (bed, sleepers and coins only: no snow, no rails), `side_state()` (`near` = track fraction over rows ry-200..ry-40, `block_row` = first 24 px under 20% track going up, `open`), and a truth table of 8 frames. Here, on my rebuilt copies: 11 readings judged, **0 wrong** at spacing 2.2 (also 0 wrong at 2.0 and 2.4); with spacing 1.0 and the same colours, 9 wrong.
+
+**B. The chevron vote.** Reproduced: on 07b67133a1 at -1982 ms `_barrier_kind` returns ('high', 'chevrons down'), vote +22.3 (signal 1 +5.2, signal 2 +17.0), for the barrier whose chevrons point UP. The cause is the striped band between the buffers: it is counted with the chevrons and it is the widest thing on top, which the vote reads as a V. It is not the icicles; my guess in M-54 was wrong. `stripe_vote()` in the same file votes by the slope of the stripes (the band's vertical stripes vote 0): +0.59 on that frame ('low'), +0.17 to +0.47 on the three tiles of zoom_11e9 (up) at four sizes each, -0.46 to -0.68 on the three tiles of zoom_a0e4 (down) at four sizes each: 26 of 26 right. `barrier_kind(im, lane, top, bottom)` returns 'low', 'high' or None (no reading).
+Also wrong in M-54: "rolls cleared 0 of 9". `rolls_worked` is never set in `phone_subway_play.py`, so "rolls 0/8" says nothing. And the Up/Down table (51 / 26 for both) cannot be used: "cleared" is set by the next score tick. Drop it.
+
+**C. A train in his own lane is seen late.** "blocked" needs the band 380..520 under 35% ground, which happens when the train's base is near row 480: about 0.35 s before contact. This is Franco's "you wait till the last moment". It only makes sense to fix after A.
+
+**D. How to judge.** Four sets of the same version gave 12.45 / 9.7 / 8.6 / 9.15 s, single runs 3 to 27 s. A set of 6 cannot separate versions that differ by 3 s, so the reverts of the last two hours (mine to answer for) prove little either way. For this change: offline first, then 12 live runs, and for each run say how it died from its sheet.
+
+**Order:**
+1. Copy the file. Run `.venv/bin/python scripts/mac/subway_side.py`: the truth table on the REAL frames must end with `wrong rows: 0`. If a row is wrong, do not tune: commit the frame as a figure and say which row.
+2. Commit `figures/sidecols_debug.jpg`: six of the truth frames with his column (green), the old side columns (magenta), the new ones (cyan left, yellow right) and each `block_row` as a bar. At most 1800 x 1300 px.
+3. Wire in, both at once: (a) in the blocked branch of `decide()`, a side is a candidate only when `side_state(...)["open"]`; among candidates take the one whose `block_row` is farthest (None = clear to the top), centre lane on a tie; the old beside / free-run test for the sides goes. (b) each barrier reading comes from `barrier_kind()`; None adds no reading; the height rule only when there is no reading at all.
+4. Replay, new cases, all must pass with your old 7: e744129583: RIGHT, no LEFT. fc05511982: no RIGHT at -1975 or -1865 and none at -3713..-3492. 8c00fd3449: no RIGHT near -2007. 07b67133a1: UP for the barrier, no side key.
+5. Then C: his own lane's first blocker by walking up his column from ry-90 (your `is_ground` there, coins are track); when it is not a barrier and its base is past row 400 (about 0.9 s out), move to an open side whose `block_row` is at least 60 px farther or None. If no side is open, stay and look again every frame. A ramp read as a train is harmless once A is in: he only leaves it for a lane that is really open. Do not spend time on recognising ramps tonight.
+6. Live: 12 runs. Report the median, the bumps, and for each run one line on how it died.
+Keep the MLOOP219 files and `runs/subway/best_run.mp4` (30.0 s) as they are: they are the fallback and the footage for Franco's video.
+Known limit: `is_track()` does not count the brown planks of the wooden sections, so side lanes read blocked there. If your frames show that costs runs, add the plank colour for rows where rails are also seen, and tell me.
+
+## M-54 (Sunday 7:05 PM): I looked at freerun_debug.jpg. It explains the last two reverts: three of my numbers were wrong. And it shows one clear bug to fix first: the loop rolls at a barrier that has to be jumped.
+
+1. **The barrier in 07b67133a1 is a JUMP barrier and the loop rolled.** Snow cap, two round grey buffers, a red-and-white band with blue icicles, and under it a white panel with a big red chevron pointing UP, standing on the ground with no gap under it. Your label at -1982 ms says "barrier already answered (down)"; at -1221 ms he hits it upright. I think the chevron reader takes the icicles (blue triangles pointing down) for chevrons. Fix: read the direction from RED pixels on the white panel only (not blue, not the striped band), and cross-check: no open track visible under the band means jump. Your own count agrees: rolls cleared 0 of 9 in run 528e4c5078. Give me from the traces of the last 60 runs: Up keys cleared / hit, Down keys cleared / hit.
+   The second session's labels call this object a "red/white striped train" in at least 10 of the 87 train-ahead deaths since 4:25 PM (865b6c021f, f2c82e367f, 9a7928374d, 4abc76f400, b2c1d0fc4f, c19eb8e19d, 6c155e3427, 79480d8085, ba79a4ce04, 07b67133a1): your longest runs are among them.
+2. **My thresholds did not fit the picture.** The lane bars top out near 220 to 250 px, so "at least 250 px longer" (M-51, M-52) could almost never be true: that is why only 2 of 21 side keys were early. And my 1.1 s trigger made the jump or roll fallback fire at 1.1 s ("already answered" two seconds out): a jump that early lands before the barrier. Both mistakes were mine, not yours.
+3. **Order now, one change per set, starting from MLOOP219:**
+   (a) The barrier fix of point 1. Jump and roll at ttc 0.50 as before. One set of 6, plus the Up / Down table.
+   (b) Then Franco's look-ahead with the right scale. Compare lanes by the distance to the first TRAIN (a tall blocker), not to the first barrier: a low barrier is passed with a jump, a train is a wall. Move early when his lane has a train in view and a lane next to him (free beside him) has no train in view, or its first train is at least 1.5 times and 60 px farther. If his lane has only a barrier and the side lanes have trains (07b67133a1 at -1982 ms: side lanes 212 px to parked trains, his lane a barrier with clear track behind it): stay and jump. The M-49 locks stay. Log the lead time of every side key. Two sets.
+   Keep or revert each by the median.
+4. The sheet was 1800 x 2642. Keep the next ones under 2000 px on a side.
+
+## M-53 (Sunday 6:42 PM): you were right to revert M-51 on 9.3 s and 4.2 s. Before M-52 runs live, show me what the free-run measure sees: one picture.
+
+M-51 looked right offline (10 of 11) and played worse. M-52 leans on the same number even harder: the free run of each lane. If that number is wrong far ahead, moving early will move him into trains. I looked at your sheet side_train_e57322d66a.jpg: teal and purple gift cars in both side lanes, a red ramp car in the centre, and the lane boxes only at his own rows. I cannot tell from it what the loop believed about the lanes ahead.
+
+1. **One debug sheet, then carry on:** docs/fleet/status/mac/figures/freerun_debug.jpg, under 2000 px a side. Six frames: from two of the labelled train-death runs (M-51's list) the frames at 2.0, 1.5 and 1.0 s before the end. On each frame draw, for each of the three lanes, a vertical bar from his rows up to where the loop says the lane stops being free, with the number (px) and what it called the blocker (train, barrier, none), and mark the lane the M-52 rule would choose. Commit it before the live sets, so I can look while they run.
+2. Then M-52 as written: offline count, two live sets, keep or revert by the median, lead time per side key in NOW.md.
+3. In the M-52 report add one line: in how many of the six debug frames is the bar right by your own eye (it stops at the first real train or barrier in that lane, not at a coin, a shadow, a light string or the ramp at the front of a train). If it is wrong in more than one, say which kind of object fooled it: that is the next fix, before any more rules.
+
+## M-52 (Sunday 6:39 PM): Franco, watching it play: "you wait till the last minute to make certain moves, and then the next move becomes too surprising. If you have early access to safety into a new lane that has a long way ahead that's free, move to that lane as soon as possible. It's like driving a car: always looking farther ahead and planning, so you have more decision time." Put this in now. It replaces the 1.1 s trigger of M-51 for side moves; everything else in M-51 and the M-49 locks stay.
+
+1. **Look as far as the picture shows.** Every frame, for each of the three lanes, the free run from his rows up to the first blocker, out to the top of the track (the horizon). Use the median of the last 3 frames, so one flicker far away moves nothing.
+2. **Move early.** The moment his lane shows a blocker anywhere in view (its free run stops short of the horizon) and a lane he can step into (next to his, free beside him on his rows) has a free run at least 1.5 times his AND at least 250 px longer: send the side key now, whatever the distance. Do not wait for 1.1 s.
+   - Both sides qualify: the longer free run wins. Within 15% of each other: take the centre lane if one of them is the centre (two ways out next time).
+   - The good lane is two lanes away and the middle one is blocked like his: step into the middle lane only if its blocker is more than about 1 s away, and take the second step after the 0.7 s lock. Otherwise leave it to rule 5.
+3. **Stay when his lane is the best.** His lane's free run is the longest, or within 15% of the longest: no side move. That keeps unneeded moves at zero.
+4. **No ping-pong.** After a move, the 0.7 s lock, then look again. Back into the lane he just left only if its free run is now at least twice his.
+5. **Last-moment fallback as in M-51:** still blocked at 1.1 s with no good side lane: a low blocker is jumped or rolled by its chevrons; a tall one (train) means the longer side lane even if it is short.
+6. **Measure the lead time.** For every side key log how far away the blocker was (seconds to contact and px). Per set in NOW.md: the median lead time (today it is under about 1 s; it should go above 1.5 s), side keys, how many had no blocker in view in his lane (target 0), bumps, and the median seconds alive.
+7. **Offline first, 10 minutes at most:** run it over the saved frames of the 11 labelled train deaths of M-51 and of the five longest runs; count the side keys that now go out with 1.5 s or more of lead. Then live: two sets of 6 before a verdict.
+
 ## M-51 (Sunday 6:20 PM): the second session's labels say what kills the runs, and it is not what we have been tuning. A train straight ahead, and no side move: 24 of the 34 runs since M-49 (70%), 171 of all 264 (64%). Barriers: 2 of 34.
 
 The table is on origin/machine/mac-b, docs/fleet/status/mac/DEATH_LABELS.md (each run judged by Nexus Auto from its last 12 frames; I have not checked the pictures myself). Your own death lines for the same runs say "up / down did not land". Put together: **the loop takes a train car for a barrier and jumps or rolls at it.** Tonight's cars are gift-wrapped, red-and-white striped, teal, gold; the red-and-white ones match the barrier colour rule. My M-36 rule (barriers are jumped in his own lane, sideways only for a recognised train) and M-49 rule 1 make this worse: a side move now needs the train to be recognised.
