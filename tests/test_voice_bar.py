@@ -51,6 +51,7 @@ def bar(tmp_path, monkeypatch):
         return {"action": "task", "text": text} if text.startswith("open") else {"action": "none"}
 
     monkeypatch.setattr(mod, "ROOT", tmp_path)
+    monkeypatch.setattr(mod, "SYSTEM", "win32")          # these are the Windows laptop's rules, on any test machine
     monkeypatch.setattr(mod, "Overlay", FakeOverlay)
     monkeypatch.setattr(mod, "Router", lambda led: object())
     monkeypatch.setattr(mod, "interpret", fake_interpret)
@@ -321,3 +322,15 @@ def test_without_the_typed_word_a_goal_does_not_start(bar, monkeypatch):
     assert asked == [1] and bar.real is False
     row = [r for r in _log(bar) if r["kind"] == "result"][-1]
     assert row["ok"] is False and row["state"] == "refused: real desktop is off"
+
+
+def test_on_a_mac_or_on_linux_the_same_words_become_a_goal_for_the_eyes_and_hands(bar):
+    here = bar.mod.VoiceBar.here
+    steps = {"action": "desktop", "steps": [{"do": "open", "app": "Safari"}], "by": "auto"}
+    assert here(steps, "open safari", "win32") is steps
+    assert here(steps, "open safari", "darwin") == {"action": "go", "text": "open safari", "by": "auto"}
+    assert here({"action": "task", "text": "x", "by": "auto"}, "save a note", "linux")["action"] == "go"
+    assert here({"action": "window", "what": "minimize", "by": "grammar"}, "minimize this", "darwin")["action"] == "go"
+    assert here({"action": "draw", "what": "a cat", "by": "auto"}, "draw a cat", "darwin")["action"] == "cannot"
+    go = {"action": "go", "text": "order towels", "by": "auto"}
+    assert here(go, "order towels", "darwin") is go and here({"action": "none"}, "hm", "linux") == {"action": "none"}

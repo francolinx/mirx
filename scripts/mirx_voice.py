@@ -84,6 +84,7 @@ from mirx.voice_local import (Listener, StrayCounter, command_of, device_levels,
                               is_noise, load_local, pick_device, stt_backend, too_long, transcribe)
 
 GRACE_S = 0.9          # quiet time after the last piece of speech before the words are acted on
+SYSTEM = sys.platform  # win32, darwin or linux: which parts exist here (tests set it)
 
 
 class VoiceBar:
@@ -123,7 +124,7 @@ class VoiceBar:
         self.decided: dict[str, dict] = {}         # what the model already said about words that took over
         # Real-desktop steps (open any app, type, keys): possible on Windows, and OFF until the person at this
         # computer types the word in the box (real_gate). MIRX_REAL_DESKTOP=0 takes the possibility away.
-        self.real_ready = sys.platform == "win32" and os.environ.get("MIRX_REAL_DESKTOP", "1") != "0"
+        self.real_ready = os.environ.get("MIRX_REAL_DESKTOP", "1") != "0"
         self.real = False
         self.ask_real = real_gate.ask_typed
         self.ov = Overlay(on_event=self.on_event)
@@ -391,13 +392,13 @@ class VoiceBar:
         kind, arg = command_of(text)
         if text in self.decided:                   # these words took over a running task: already decided
             return self.decided.pop(text)
-        if kind == "window":                       # minimize, maximize, restore, show the desktop: no model
+        if kind == "window" and SYSTEM == "win32":   # minimize, maximize, restore, show the desktop: no model
             return {"action": "window", "what": arg, "by": "grammar"}
         if kind == "real":                         # "turn on real mode": the typed box, no model
             return {"action": "real", "what": arg, "by": "grammar"}
         if kind == "draw" and self.picture is None:
             return {"action": "draw", "what": arg, "by": "grammar"}
-        if self.real_ready and self.real:          # one plain command ("new tab", "open Brave"): no model call
+        if self.real_ready and self.real and SYSTEM == "win32":   # one plain command ("new tab"): no model call
             from mirx import desktop_cmd
             plan = desktop_cmd.quick_plan(text)
             if plan:
@@ -503,6 +504,8 @@ class VoiceBar:
                               confirm=self._ask_yes, ask=self._ask_words, notes=notes,
                               stop=lambda: self.ov.stop.is_set() or self.takeover.touched() or self.quit.is_set(),
                               on_step=on_step, policy=Policy.load())
+            if res["say"].startswith("Paused: you took"):   # the Mac's own hands-off watch saw it (the body's)
+                res["state"] = "paused_by_user"
         finally:
             self.go_live = False
             self.pending = None
@@ -511,6 +514,11 @@ class VoiceBar:
         state, say = res["state"], res["say"]
         if state == "stopped" and not self.ov.stop.is_set() and self.takeover.touched():
             state, say = "paused_by_user", "Paused: you took the mouse or keyboard."
+        if state == "paused_by_user":
+            try:
+                sight.begin()                           # the body's own watch starts clean for the next request
+            except Exception:  # noqa: BLE001
+                pass
         ok = state == "done"
         kinds: dict[str, int] = {}
         for r in res["steps"]:
@@ -527,6 +535,20 @@ class VoiceBar:
         self.ov.note(say[:220], None, 9000 if ok else 7000)
         return {"ok": ok, "state": "done" if ok else state, "steps": len(res["steps"]), "did": did, "go_ms": ms,
                 "first_action_s": round(first["t"] - t_end, 2) if first.get("t") and t_end else None}
+
+    @staticmethod
+    def here(want: dict, text: str, system: str | None = None) -> dict:
+        """What this system can do with the decision. Blind desktop steps, window commands and the three sandbox
+        apps are the Windows parts; on a Mac or on Linux the same words are a goal for the eyes and hands
+        (src/mirx/see_mac.py, see_linux.py), and a picture in Paint is something this system cannot do."""
+        if (system or SYSTEM) == "win32":
+            return want
+        if want.get("action") in ("desktop", "task", "window"):
+            return {"action": "go", "text": text, "by": want.get("by")}
+        if want.get("action") in ("draw", "change"):
+            return {"action": "cannot", "why": "Drawing a picture works on the Windows laptop only, for now.",
+                    "by": want.get("by")}
+        return want
 
     def _agent(self):
         from mirx.agents.guards import TakeoverWatch
@@ -546,7 +568,7 @@ class VoiceBar:
             self.ov.stop.clear()
             self.took_over = False
             self.ov.state("Thinking", text, "thinking")
-            want = self.decide(text, tid)
+            want = self.here(self.decide(text, tid), text)
             plan = ""
             if want["action"] == "desktop":
                 from mirx import desktop_cmd

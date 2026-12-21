@@ -113,6 +113,16 @@ def test_what_is_never_typed_and_where_it_never_goes():
     assert G.gate({"do": "click", "id": 1}, page("Cards", "", ("Button", "Show"), app="Wallet"), policy)[0] == "refuse"
     assert G.gate({"do": "type", "id": 1, "text": "dir"}, page("cmd", "", ("Textbox", "Prompt"), app="Terminal", exe="WindowsTerminal.exe"), policy)[0] == "refuse"
     assert G.gate({"do": "click", "id": 9}, home, policy)[0] == "refuse"                       # not on the screen
+    phone = page("iPhone Mirroring", "", ("Button", "Messages"), app="iPhone Mirroring", exe="iphone mirroring")
+    phone["browser"] = False
+    assert G.gate({"do": "click", "id": 1}, phone)[0] == "refuse"                              # the phone is never a goal's window
+    assert G.gate({"do": "open", "app": "Keychain Access"}, home)[0] == "refuse"
+    term = page("zsh", "", ("Textbox", "shell"), app="Terminal", exe="terminal")
+    term["browser"] = False
+    assert G.gate({"do": "type", "id": 1, "text": "ls"}, term)[0] == "refuse"                  # the Mac's and Linux's terminals too
+    msgs = page("Messages", "", ("Textbox", "iMessage"), app="Messages", exe="messages")
+    msgs["browser"] = False
+    assert G.gate({"do": "type", "id": 1, "text": "on my way", "enter": True}, msgs)[::2] == ("confirm", "send")
 
 
 def test_sending_and_deleting_wait_for_a_yes_and_browsing_does_not():

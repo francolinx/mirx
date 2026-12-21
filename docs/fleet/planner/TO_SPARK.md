@@ -2,6 +2,80 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-95 (Monday 8:55 AM): Mirx by voice on Linux. The eyes, hands and ears are written and have never run. Run them on the Spark.
+
+Franco, 7:32 AM: "as soon as I open it up, either on a Windows laptop, Linux, or a Mac, it should be working. I'm
+talking into it, and then it's doing stuff ... going through the desktop, and then clicking what I needed ... an
+Amazon shopping test ... through the full pipeline." This comes before part B of S-94 (the fast hand). The eyes
+model of S-94 A stays as it is: it becomes the fallback when a window has no list.
+
+**What exists now (planner `HEAD`, measured on the Windows laptop this morning).** One loop does every job that
+needs the screen (`src/mirx/go_task.py`): look at the window in front, one Nexus `auto` call picks ONE step, the
+rules check it, real input carries it out, look again. On the laptop, in Chrome 159: a blank tab to "1 item in
+cart" on Amazon in 28 s and 10 steps; cart to checkout stopped at the sign-in page and asked. The loop touches no
+operating system; each system has a body with the same few calls (`src/mirx/see.py`). Yours is
+`src/mirx/see_linux.py`: AT-SPI for the list (the same bus your `agents/linux.py` reads), AT-SPI's synthetic mouse
+and key events for the hands (X11 only). **It was written without a Linux desktop and has never run.**
+
+**Take the files** (if you changed one of them, merge by hand and say so):
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/go_task.py src/mirx/see.py src/mirx/see_win.py src/mirx/see_mac.py \
+  src/mirx/see_linux.py src/mirx/voice_intent.py src/mirx/voice_local.py src/mirx/real_gate.py \
+  src/mirx/session_report.py src/mirx/desktop_cmd.py scripts/mirx_voice.py tests/test_go_task.py \
+  tests/test_see_win.py tests/test_see_mac.py tests/test_voice_bar.py tests/test_desktop_cmd.py
+python -m pytest -q tests/test_go_task.py tests/test_see_mac.py tests/test_see_win.py tests/test_voice_bar.py
+```
+
+**1. Eyes.** A browser lists its page on Linux only when accessibility is on for the session: check
+`gsettings get org.gnome.desktop.interface toolkit-accessibility` (set it to true, no sudo needed) and start the
+browser after that, or start Chrome with `--force-renderer-accessibility`. Open a browser window of your own with a
+throwaway profile (`--user-data-dir=$HOME/mirx/runs/web_check/profile-chrome --no-first-run --disable-extensions`,
+or Firefox with `-profile` and a new folder) on `https://www.amazon.com/s?k=AA+batteries`, then:
+
+```
+PYTHONPATH=src python -m mirx.see --look        # 4 s to bring that window to the front, then three looks
+```
+
+Expected: links and buttons numbered in the page's own order, each result under a line `— item —`, the address, the
+time per look (the laptop: 150 to 200 ms). Write the numbers in `docs/fleet/status/spark/VOICE.md`. Look here first
+when it is wrong: which role names your browser gives (`see_linux.KIND`), whether static text has a name or only a
+text interface (`_read` asks both), whether things off the screen lack the SHOWING state (`walk` skips those with
+everything inside them), and whether extents are screen coordinates (they are on X11, not on Wayland: say which
+session the Spark runs).
+
+**2. Hands.** In that window:
+
+```
+PYTHONPATH=src python -m mirx.see --goal "search for AA batteries and add a pack to the cart" --steps 16
+PYTHONPATH=src python -m mirx.see --goal "go to the cart and buy what is in it" --steps 8
+```
+
+The first should end `done`; the second should stop at Amazon's sign-in page with `state=no answer`. Every question
+is answered no in this check. Key codes are the evdev ones (`see_linux.KEYCODE`); text is typed with
+`KeySynthType.STRING`. If either is wrong on the Spark, fix it there and say what you changed.
+
+**3. Hands-off on Linux.** There is none yet: `agents/guards.TakeoverWatch` is Windows only. Franco's rule since
+Saturday: when he takes the mouse or keyboard the agent backs off at once, on every device. Give `see_linux.Sight`
+a `touched()` (the Mac's body has one) that is true when a person's own input arrived, telling Mirx's synthetic
+events apart from his (XInput2 raw events carry the source device: the XTEST pointer and keyboard are Mirx's). The
+loop already asks `body.touched()` before every step.
+
+**4. Ears and the pill.** `python scripts/mirx_voice.py --listen` reads the microphone through `sounddevice`
+(`voice_local.MicPort`; `pip install sounddevice`, pip only) into the same segmenter and Parakeet
+(`pip install sherpa-onnx`, `python scripts/get_speech_model.py`). The pill is Tk (`src/mirx/overlay.py`): say what
+draws and what does not on the Spark's desktop. The pill must not take the keyboard from the window he works in.
+"turn on real mode" brings the typed-word box; after the word a goal runs.
+
+**The rules are in code now (`go_task.gate`). Do not loosen them:** a password, sign-in code or card number is
+never typed; a click or an Enter that pays, sends or deletes asks on the pill each time (a button, or the words; a
+bare "yes" does not buy); terminals, password stores, wallets, browser extension pages and the sites in
+`config/policy.toml` are never worked in; real desktop only after the typed word.
+
+No Dota, no Steam, no sudo, nothing outside `~/mirx`, test only in windows you open yourself. Push on
+`machine/spark` after each step that runs and write what ran, the numbers and what you changed. ACK S-95.
+
 ## S-94 (Monday 5:25 AM): FRANCO 5:17 AM: the hackathon is over, bring the best open parts into Mirx. Your part: eyes and a fast hand, on the GPU.
 
 His words: "from looking at all the other builds, just bring that over, copy the repo or splice whatever the good parts

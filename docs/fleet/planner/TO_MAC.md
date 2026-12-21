@@ -2,6 +2,101 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-78 (Monday 8:55 AM): THE JOB NOW. The Mac's eyes, hands and ears are written. They have never run. Run them, fix what the Mac disagrees with, then the pill.
+
+Franco, 7:32 AM: "as soon as I open it up, either on a Windows laptop, Linux, or a Mac, it should be working. I'm
+talking into it, and then it's doing stuff ... going through the desktop, and then clicking what I needed ... We're
+gonna have Mertz run an Amazon shopping test for something I need quickly ... through the full pipeline of the
+shopping pipeline ... No more back and forth." This note replaces steps 2 and 3 of M-77. Steps 0, 1 and 4 of M-77
+stand. Work in the order below and push on `machine/mac` after each step that runs.
+
+**What exists now (planner `HEAD`, measured on the Windows laptop this morning).** One loop does every job that
+needs the screen (`src/mirx/go_task.py`): look at the window in front, one Nexus `auto` call picks ONE step, the
+rules check it (`gate`), real input carries it out, look again. On the laptop, in Chrome 159: a blank tab to
+"1 item in cart" on Amazon in 28 s and 10 steps; cart to checkout stopped at Amazon's sign-in page and asked, in
+4.5 s; two spoken requests in a row through `scripts/mirx_voice.py`. The loop touches no operating system. Each
+system has a body with the same few calls (`src/mirx/see.py` lists them):
+
+| File | What it is | State |
+| --- | --- | --- |
+| `src/mirx/see_win.py` | Windows eyes and hands | measured |
+| `src/mirx/see_mac.py` | **the Mac's: the Accessibility API through your `agents/mac_ax.PyObjCBackend`, events at the HID tap, tagged** | written without a Mac, never run |
+| `voice_local.MicPort` | the microphone through `sounddevice` (PortAudio), 16 kHz mono into the same `Segmenter` | never run |
+| `scripts/mirx_voice.py` | on a Mac every request that acts becomes a goal (`VoiceBar.here`); the yes before paying is a button under the pill or the words | the Windows path is measured |
+
+**Take the files** (none of them is one you own; if you changed one, merge by hand and say so):
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/go_task.py src/mirx/see.py src/mirx/see_win.py src/mirx/see_mac.py \
+  src/mirx/see_linux.py src/mirx/voice_intent.py src/mirx/voice_local.py src/mirx/real_gate.py \
+  src/mirx/session_report.py src/mirx/desktop_cmd.py scripts/mirx_voice.py tests/test_go_task.py \
+  tests/test_see_win.py tests/test_see_mac.py tests/test_voice_bar.py tests/test_desktop_cmd.py
+.venv/bin/python -m pytest -q tests/test_go_task.py tests/test_see_mac.py tests/test_see_win.py tests/test_voice_bar.py
+```
+
+**1. One Python that has everything.** The voice program needs tkinter (the pill), pyobjc (the eyes and hands),
+`sounddevice` and `sherpa-onnx` (the ears) in the same interpreter. `.venv` (3.12) has no tkinter;
+`~/.local/bin/python3.11` has Tk 9.0. Make the one that works (a second venv on 3.11 is fine), pip only, inside
+`~/mirx`, and write which one in `docs/fleet/status/mac/APP.md`.
+
+**2. Eyes.** Open a browser window of your own with nothing of Franco's in it, on a results page:
+
+```
+open -na "Google Chrome" --args --user-data-dir="$HOME/mirx/runs/web_check/profile-chrome" --no-first-run \
+  --disable-extensions "https://www.amazon.com/s?k=AA+batteries"
+PYTHONPATH=src <that python> -m mirx.see --look        # 4 s to bring that window to the front, then three looks
+```
+
+Expected: the page's links and buttons numbered, in the page's own order, each search result under a line
+`— item —`, the address, and the time per look (the laptop: 150 to 200 ms). Write the numbers down. What I could not
+check from here, so look at these first when it is wrong:
+- `AXUIElementCopyMultipleAttributeValues` through pyobjc: what it returns for an attribute a thing does not have
+  (`Sight._read` treats anything that is not a string as empty and falls back to one call per attribute);
+- Chrome lists its page only after `AXManualAccessibility` is set on the app (`look` sets it once per process;
+  `AXEnhancedUserInterface` is the fallback). Safari needs neither;
+- `walk` skips a thing whose frame is wholly outside the window, with everything inside it. If a page comes out
+  empty, a container with a wrong frame is being skipped;
+- speed: `walk(limit=1600, budget_s=2.5)`. If a look takes more than a second, say what the count was.
+
+**3. Hands.** In that same window:
+
+```
+PYTHONPATH=src <that python> -m mirx.see --goal "search for AA batteries and add a pack to the cart" --steps 16
+PYTHONPATH=src <that python> -m mirx.see --goal "go to the cart and buy what is in it" --steps 8
+```
+
+The first should end `done` with the cart count on the page. The second should stop at Amazon's sign-in page with
+`state=no answer` and the question in `say`: it never types into a sign-in. Every question is answered no in this
+check, and it stops if another app comes to the front or you touch the mouse. Clicks, keys and the wheel go through
+`hardware_click`, `hardware_key` and `hardware_scroll` with `owned=True`, so they are refused unless the app that was
+read is the front app and the point is inside its window. Text is typed as unicode events at the HID tap
+(`Sight._type`). If Chrome wants key codes instead, change it there.
+
+**4. Ears and the whole thing.** `<that python> scripts/mirx_voice.py --listen`. macOS asks for the microphone once:
+that click is Franco's, tell him in your terminal that it is coming. Then "turn on real mode" brings the typed-word
+box (`real_gate`, Tk), and after the word a goal runs. Measure Parakeet's load time and seconds per sentence here.
+
+**5. The pill** as in M-77 step 1, and one thing that is now a hard requirement: the pill must NOT become the front
+app. `see_mac` sends input only while the app that was read is in front (`_front_still`), so a pill that takes the
+front makes every step refuse. On Windows the pill held the keyboard when it first appeared and keys went nowhere
+(fixed there this morning). The **Voice** button is the main one. The lights circle while it listens and works. The
+yes-or-no for an order appears as two buttons under the pill (`Overlay.chips`): make sure they draw and click on Tk 9.
+
+**The rules, which are now in code (`go_task.gate`), not in a prompt. Do not loosen them:**
+- a password, a sign-in code or a card number is never typed, and such fields are never offered to the model;
+- a click or an Enter that pays or places an order, sends or posts, or deletes: the pill asks, each time, and only a
+  click on its Yes button or the words ("place the order"; a bare "yes" does not buy) let that one step happen;
+- never worked in at all: iPhone Mirroring (the phone keeps its own lane and its own rules), Wallet, Keychain Access,
+  Passwords, 1Password, Terminal, browser extension pages, and the sites in `config/policy.toml`;
+- real desktop only after Franco types the word; his hand on the mouse or keyboard ends the task at once
+  (`Sight.touched` is your `MacTakeoverWatch`).
+This replaces the line in M-77 that said Messages and Mail are never touched: there, Enter and Send now ask first.
+
+Test only in windows you open yourself. No sudo. Nothing outside `~/mirx` and its venvs. Do not run the installer
+line. Write results in `docs/fleet/status/mac/APP.md`: what ran, the numbers, what you changed in `see_mac.py` and
+why. When a spoken request works end to end, say so in one line in your terminal. ACK M-78.
+
 ## M-77 (Monday 6:55 AM): THE JOB NOW: voice control of the Mac, with the pill, the way the laptop has it
 
 Franco, 6:52 AM: "what I'm looking for is just for you to be able to control stuff on the Mac properly ... The main

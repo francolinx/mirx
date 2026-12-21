@@ -554,6 +554,71 @@ class Mic:
         self.k32.CloseHandle(self.event)
 
 
+class MicPort:
+    """The default recording device on macOS and Linux, through PortAudio (the `sounddevice` package): 16 kHz
+    mono 16-bit in 30 ms blocks, the same as the Windows reader gives. Nothing is kept and nothing leaves the
+    computer here: the blocks go to the segmenter and the local speech model. (Written for the Mac and the
+    Spark; not yet run there.)"""
+
+    def __init__(self, blocks: int = 12, device: int | None = None):
+        try:
+            import sounddevice as sd
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError("the microphone reader needs the sounddevice package here: pip install sounddevice "
+                               f"({type(exc).__name__})") from exc
+        import queue as _queue
+        self.sd, self.device, self.max = sd, device, max(4, int(blocks))
+        self.q: "_queue.Queue[bytes]" = _queue.Queue(maxsize=400)
+        self._empty = _queue.Empty
+        self._full = _queue.Full
+        self.stream = None
+        self.open = False
+
+    def start(self) -> "MicPort":
+        def got(indata, _frames, _time, _status) -> None:
+            try:
+                self.q.put_nowait(bytes(indata))
+            except self._full:
+                pass                                          # nobody is reading: the oldest sound is not kept
+        try:
+            self.stream = self.sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK,
+                                                 device=self.device, callback=got)
+            self.stream.start()
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"the microphone could not be opened ({type(exc).__name__}: {exc}); check that a "
+                               f"recording device is on and that this program may use the microphone") from exc
+        self.open = True
+        return self
+
+    def read(self, timeout: float = 0.2) -> list[bytes]:
+        out: list[bytes] = []
+        try:
+            out.append(self.q.get(timeout=timeout))
+        except self._empty:
+            return out
+        while len(out) < self.max:
+            try:
+                out.append(self.q.get_nowait())
+            except self._empty:
+                break
+        return out
+
+    def close(self) -> None:
+        if not self.open:
+            return
+        self.open = False
+        try:
+            self.stream.stop()
+            self.stream.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def open_mic(device: int | None = None):
+    """The microphone reader for this system (not started yet)."""
+    return Mic(device=device) if sys.platform == "win32" else MicPort(device=device)
+
+
 def pick_device() -> int | None:
     """The recording device to use: MIRX_MIC may hold its number (as listed by --mic-check) or part of
     its name; unset means the Windows default recording device."""
@@ -734,7 +799,7 @@ class Listener(threading.Thread):
                     continue
                 if mic is None:
                     try:
-                        mic = Mic(device=self.device).start()
+                        mic = open_mic(self.device).start()
                         self.mic_open, self.error = True, None
                         peak, since = 0.0, time.time()
                     except Exception as exc:  # noqa: BLE001 - no microphone: say so, try again later

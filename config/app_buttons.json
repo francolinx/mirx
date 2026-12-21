@@ -1,17 +1,85 @@
 {
   "title": "Mirx",
-  "hint": "Click a button",
+  "hint": "Say what you want, or click a button",
   "buttons": {
     "windows": [
-      {"id": "monkey", "text": "Draw a monkey", "run": ["python", "scripts/sketch_paint.py", "a monkey", "--quick-close"]},
-      {"id": "book", "text": "Draw a picture book", "run": ["python", "scripts/paint_book.py", "--pages", "3", "--quick-close"]},
-      {"id": "voice", "text": "Voice control", "run": ["python", "scripts/mirx_voice.py", "--listen"]}
+      {
+        "id": "voice",
+        "text": "Voice control",
+        "run": [
+          "python",
+          "scripts/mirx_voice.py",
+          "--listen"
+        ]
+      },
+      {
+        "id": "monkey",
+        "text": "Draw a monkey",
+        "run": [
+          "python",
+          "scripts/sketch_paint.py",
+          "a monkey",
+          "--quick-close"
+        ]
+      },
+      {
+        "id": "book",
+        "text": "Draw a picture book",
+        "run": [
+          "python",
+          "scripts/paint_book.py",
+          "--pages",
+          "3",
+          "--quick-close"
+        ]
+      }
     ],
-    "linux": [],
+    "linux": [
+      {
+        "id": "voice",
+        "text": "Voice control",
+        "run": [
+          "python",
+          "scripts/mirx_voice.py",
+          "--listen"
+        ]
+      }
+    ],
     "mac": [
-      {"id": "subway", "text": "Play Subway Surfers", "pill": "mine", "loop": true,
-       "run": ["python", "scripts/mac/phone_subway_play.py", "--allow-iphone-mirror", "--runs", "3"]},
-      {"id": "best", "text": "Show the best run", "pill": "mine", "run": ["open", "runs/subway/best_run.mp4"]}
+      {
+        "id": "voice",
+        "text": "Voice control",
+        "run": [
+          "python",
+          "scripts/mirx_voice.py",
+          "--listen"
+        ]
+      },
+      {
+        "id": "subway",
+        "text": "Play Subway Surfers",
+        "pill": "mine",
+        "loop": true,
+        "run": [
+          "python",
+          "scripts/mac/phone_subway_play.py",
+          "--allow-iphone-mirror",
+          "--runs",
+          "3"
+        ]
+      },
+      {
+        "id": "best",
+        "text": "Show the best run",
+        "pill": "mine",
+        "run": [
+          "open",
+          "runs/subway/best_run.mp4"
+        ]
+      }
     ]
+  },
+  "start": {
+    "windows": "voice"
   }
 }

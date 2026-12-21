@@ -78,6 +78,17 @@ OUT = re.compile(
 BARE_YES = re.compile(r"(?i)^\s*(confirm|approve|authorize|authorise|sign|submit|continue to pay|agree and continue)\s*$")
 MONEY = re.compile(r"(?i)\b(order total|total due|amount due|payment method|pay with|you pay|you send|transaction|gas fee|"
                    r"network fee|wallet|billing address)\b")
+# Programs on macOS and Linux (by name, lower case) where typed text runs as a command or is a secret, and where
+# Enter sends something to another person. The Windows names are in desktop_cmd.
+NO_TYPE_MORE = {"terminal", "iterm2", "iterm", "kitty", "alacritty", "warp", "ghostty", "wezterm", "hyper",
+                "gnome-terminal", "gnome-terminal-server", "konsole", "xterm", "tilix", "ptyxis", "console",
+                "keychain access", "passwords", "1password", "bitwarden", "keepassxc", "seahorse", "script editor"}
+SEND_MORE = {"messages", "mail", "slack", "discord", "whatsapp", "telegram", "signal", "microsoft teams", "teams",
+             "messenger", "zoom", "zoom.us", "thunderbird", "evolution", "geary", "element"}
+# Windows a goal never works in, whatever the policy file says: the person's phone on their Mac's screen (its own
+# lane has its own, narrower rules), and the places where money and passwords are kept.
+NEVER_APPS = {"iphone mirroring", "wallet", "keychain access", "passwords", "1password", "bitwarden", "keepassxc",
+              "windows security", "credential manager"}
 EXTENSION_PAGE = re.compile(r"(?i)^\s*(chrome-|moz-|ms-browser-)?extension://")
 LEAVE_KEYS = {"escape", "ctrl+w", "ctrl+tab", "ctrl+t", "ctrl+l", "alt+left"}   # the ways out of a page
 # Sites where Enter in a text box sends a message or a post to other people.
@@ -219,13 +230,15 @@ def gate(step: dict, look: dict, policy=None) -> tuple[str, str, str]:
     def banned_host(h: str) -> bool:
         return any(h == d or h.endswith("." + d) for d in forbidden_domains)
 
-    if do in ("click", "type", "keys", "scroll") and app.lower() in forbidden_apps:
-        return "refuse", f"I leave {app} alone: the policy forbids it.", ""
+    if do in ("click", "type", "keys", "scroll") and (app.lower() in forbidden_apps or app.lower() in NEVER_APPS):
+        return "refuse", f"I leave {app} alone: the rules forbid it.", ""
     try:
         from .desktop_cmd import NO_TYPE_APPS, SEND_APPS, exe_base
         base = exe_base(look.get("exe") or "")
     except Exception:  # noqa: BLE001
         NO_TYPE_APPS, SEND_APPS, base = set(), set(), ""
+    NO_TYPE_APPS, SEND_APPS = set(NO_TYPE_APPS) | NO_TYPE_MORE, set(SEND_APPS) | SEND_MORE
+    base = base or str(look.get("exe") or "").strip().lower()
     if do in ("type", "keys") and base in NO_TYPE_APPS:
         return "refuse", f"I do not type into {app or base}: text there runs as a command or is a secret.", ""
     if look.get("browser") and EXTENSION_PAGE.match(str(look.get("address") or "")) and (
@@ -238,8 +251,8 @@ def gate(step: dict, look: dict, policy=None) -> tuple[str, str, str]:
         return "refuse", f"I do nothing on {host}: the policy forbids that site.", ""
     if do == "goto" and banned_host(host_of(step["url"])):
         return "refuse", f"I do not go to {host_of(step['url'])}: the policy forbids that site.", ""
-    if do == "open" and step["app"].lower() in forbidden_apps:
-        return "refuse", f"I do not open {step['app']}: the policy forbids it.", ""
+    if do == "open" and (step["app"].lower() in forbidden_apps or step["app"].lower() in NEVER_APPS):
+        return "refuse", f"I do not open {step['app']}: the rules forbid it.", ""
     if do == "type":
         for pat in SECRET_TEXT + tuple(getattr(policy, "forbidden_text", [])):
             if re.search(pat, step["text"]):
@@ -306,6 +319,10 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     for n in range(1, max_steps + 1):
         if stop():
             return end("stopped", "Stopped.")
+        if look.get("blocked"):                              # this system will not let Mirx read or act yet
+            return end("cannot", str(look["blocked"])[:240])
+        if getattr(body, "touched", None) is not None and body.touched():
+            return end("stopped", "Paused: you took the mouse or keyboard.")
         if look.get("hidden"):                               # nothing to read and nothing a step could change
             t_wait = clock() + 3.0
             while look.get("hidden") and clock() < t_wait and not stop():
@@ -480,7 +497,7 @@ def run_checked(goal: str, body, *, max_steps: int = 25, own_hwnd: int = 0, out_
     asked: list[str] = []
 
     def stop() -> bool:
-        if watch.touched():
+        if watch.touched() or (getattr(body, "touched", None) is not None and body.touched()):
             return True
         front = body.front() if hasattr(body, "front") else None
         return bool(own_hwnd and front and int(front.get("hwnd") or 0) != int(own_hwnd))
