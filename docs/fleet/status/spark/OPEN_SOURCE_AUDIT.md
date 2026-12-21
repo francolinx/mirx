@@ -391,3 +391,27 @@ Not mine / left for the owner of the file (listed, not edited):
 - Medium findings in my half not reached before 23:40 (about 80 lines: docstrings naming the laptop/Spark, hardcoded
   8780 in calibrators other than screen, `dota_fetch_items` / `dota_install` wording) — the same four kinds; a
   follow-up pass should sweep them.
+
+### S-88 follow-up: medium findings in my half (second pass)
+
+Fixed (commits `1bb809a`, `56b29e4`, `487ba8a`, `0d1527b`; tests in `tests/test_audit_spark_first_scripts.py`):
+- scripts/linux top half: `death_cards_build.py` handles a missing personal review table and rewords the Waveform
+  count; `death_review.py` writes only the neutral sample and its generated text drops the range claim;
+  `dota_deaths_demo.py` refuses `--runs < 1`, clears stale numeric death files, names the Playwright install,
+  neutral RESULTS wording; `dota_fetch_items.py` does not cache error payloads and the docstring says "each";
+  `dota_install.py` comment says four Lua files; `dota_minimap_calibrate.py` takes `MIRX_COACH_URL` and
+  `wait_still` returns None on timeout; `dota_patterns.py` drops the unused placeholder, resets the subject on the
+  professional fallback, exits 1 with a message when no match data; `dota_pick_morphling.py` checks the 1600x900
+  window, missing templates, send errors, `MIRX_COACH_URL` and documents the battle banner check;
+  `dota_replay_selftest.py` downloads to `.part` then renames, catches expired URLs, hints zstandard, counts parse
+  errors, removes dead counters; `dota_screen_calibrate.py` checks Pillow, pairs one bar per creep, keys the slot by
+  the real window size and scales the hero centre; `dota_watcher_demo.py` names the missing fixture and rewords the
+  team-table sentence.
+- docs: truncated `attrib` lists in `DOTA_MORPH_ABILITIES.md` marked (patch/fetch note added), habits block in
+  `DOTA_MORPH_NOTES.md` relabelled denies (with mirxdump pointer), "Origins" and "Franco" wording neutralised
+  (`ECHO_REVIEW.md`, `SOURCES.md`), draft notes removed from `SUBMISSION.md`, `RUBRIC.md` no longer cites a private
+  screenshot or an undefined "Savings page", hp ratio labelled whole-dump in the sample and its generator.
+
+Left (not mine or historical logs): `docs/fleet/` internal logs and status files (planner, mac, hub, my own
+MATCH_WATCH/NOW history) — the public copy should exclude `docs/fleet/`; `scripts/mac/phone_*` coordinates and
+`docs/fleet/status/mac/subway_playbook.json` belong to the Mac; the two timeline headers were already corrected.

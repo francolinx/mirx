@@ -1,4 +1,4 @@
-Time: 23:40
-Doing: S-88 first terminal: read docs/AUDIT_NEXUS.md confirmed findings in docs/ (45) and the top half of scripts/linux/ (113). Fixed with tests: kind 1 mkdir before writing (ccf0196: 3 calibrators, dota_patterns, dota_deaths_demo), kind 2 missing-dump message (c29b292 death_review), kind 3 selftest manta hint/exit 1 + screen calibrate MIRX_COACH_URL friendly error (e4eaba0), kind 4 live_replay doc + hands_calibrate affine schema live.py reads (9b03ebb), docs sample claim removed (568c0c4). Judged already fixed/wrong: 7 lines. Left for file owners: docs/fleet/planner/*, mac playbook, internal fleet docs (make_public_copy should exclude docs/fleet/). Medium findings (~80) listed as follow-up. Earlier: S-86 frames DONE; audit rounds 1-3 in OPEN_SOURCE_AUDIT.md; fresh clone 7137e44: 1177 passed, 15 skipped, 37 deselected, 0 failed.
+Time: 00:05
+Doing: S-88 first terminal. Read docs/AUDIT_NEXUS.md confirmed findings for docs/ (45) and scripts/linux/ top half (113). Fixed: 31 high + medium pass (kinds 1-4 commits ccf0196, c29b292, e4eaba0, 9b03ebb, 568c0c4; medium 1bb809a, 56b29e4, 487ba8a, 0d1527b) with tests in tests/test_audit_spark_first_scripts.py. 7 high lines judged already fixed/wrong; fleet/planner/mac/internal logs left for their owners (public copy should exclude docs/fleet/). Lists in OPEN_SOURCE_AUDIT.md. No screen, no game.
 Stuck: no
-Need: nothing (display untouched; spark-b shares the checkout)
+Need: nothing
