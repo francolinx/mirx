@@ -54,7 +54,9 @@ def typed_allowed() -> set[str]:
     if path is not None:
         try:
             data = tomllib.loads(path.read_text(encoding="utf-8"))
-            allowed |= {str(x).strip().lower() for x in (data.get("allowed") or []) if str(x).strip()}
+            raw_allowed = data.get("allowed")
+            if isinstance(raw_allowed, list):   # a bare string would be iterated letter by letter
+                allowed |= {x.strip().lower() for x in raw_allowed if isinstance(x, str) and x.strip()}
         except Exception:  # noqa: BLE001 - unreadable config: only the generic names stay allowed
             pass
     extra = os.environ.get("MIRX_TYPED_ALLOWED", "")

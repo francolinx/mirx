@@ -186,7 +186,12 @@ def is_stamp_pid(pid: int) -> bool:
             return False
     except (TypeError, ValueError):
         return False
-    return "stamp_window" in process_command_line(pid)
+    cmd = process_command_line(pid)
+    if not cmd:
+        return False
+    # the exact module invocation, not any process whose text merely mentions the name
+    parts = cmd.split()
+    return any(parts[i] == "-m" and parts[i + 1] == "mirx.stamp_window" for i in range(len(parts) - 1))
 
 
 class CardDeck:

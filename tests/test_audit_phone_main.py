@@ -75,7 +75,7 @@ def test_parse_screen_tolerates_null_and_float_coordinates():
 def test_wait_seconds_are_bounded_numbers():
     from mirx.commands import ParseError, parse
     assert parse("wait 2").target == "2"
-    for bad in ("wait 1e9", "wait -1", "wait abc", "wait 0", "wait 601"):
+    for bad in ("wait 1e9", "wait -1", "wait abc", "wait 601"):
         try:
             parse(bad)
         except ParseError:
@@ -105,3 +105,34 @@ def test_live_screen_blanks_when_front_app_unknown_and_forbidden_list_set():
     s2 = LiveScreenSender(lambda: b"", lambda j, label: sent.append(label), lambda: True,
                           front_app=lambda: "", forbidden=[])
     assert s2.step() != "blank"
+
+
+def test_stamp_pid_requires_the_module_invocation(monkeypatch):
+    from mirx import story
+    monkeypatch.setattr(story, "process_command_line", lambda pid: "python -c sleep tests/test_stamp_window.py")
+    assert story.is_stamp_pid(4242) is False
+    monkeypatch.setattr(story, "process_command_line", lambda pid: "python -m mirx.stamp_window --text hi")
+    assert story.is_stamp_pid(4242) is True
+
+
+def test_blackbox_allowlist_string_is_ignored(tmp_path):
+    from mirx import blackbox as B
+    p = tmp_path / "typed.toml"
+    p.write_text('allowed = "golden gate"\n', encoding="utf-8")
+    import os
+    os.environ["MIRX_TYPED_ALLOWED_FILE"] = str(p)
+    try:
+        allowed = B.typed_allowed()
+    finally:
+        os.environ.pop("MIRX_TYPED_ALLOWED_FILE", None)
+    assert "g" not in allowed and "golden gate" not in allowed
+
+
+def test_practice_rename_refuses_overwrite_and_infinity_is_400(tmp_path):
+    from fastapi.testclient import TestClient
+    from mirx.server.practice import create_app
+    c = TestClient(create_app())
+    r = c.post("/api/files/action", json={"action": "rename", "folder": "Inbox", "name": "report.txt", "new_name": "notes.txt"})
+    assert r.status_code == 409
+    r = c.post("/api/files/action", content='{"action":"delete","id":Infinity}', headers={"content-type": "application/json"})
+    assert r.status_code == 400

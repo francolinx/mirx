@@ -146,7 +146,7 @@ def create_app() -> FastAPI:
     def num(x) -> int:
         try:
             return int(x)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             raise HTTPException(400, "id must be a number")
 
     @app.post("/api/{name}/action")
@@ -216,6 +216,8 @@ def create_app() -> FastAPI:
                     if not new:
                         raise HTTPException(400, "new_name is required")
                     if old in folders.get(src, {}):
+                        if new != old and new in folders[src]:
+                            raise HTTPException(409, "a file with that name already exists")
                         folders[src][new] = folders[src].pop(old)
                     else:
                         raise HTTPException(404, "no such file")
