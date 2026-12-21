@@ -738,3 +738,6 @@ Subway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).
 | 730 | 00:14 | 598 | 0 | 15.0 | 6 | 6 | 6 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | 53e4267f6e |
 | 731 | 00:14 | 730 | 0 | 19.6 | 7 | 7 | 7 | 0 | 0/2 | drag 130pt/10x8ms/hold0ms | bb997726ff |
 | 732 | 00:15 | 152 | 0 | 4.9 | 1 | 3 | 1 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | a515717473 |
+| 733 | 00:17 | 319 | 0 | 9.7 | 4 | 6 | 4 | 0 | 0/2 | drag 130pt/10x8ms/hold0ms | f1767cdd6b |
+| 734 | 00:17 | 187 | 0 | 6.1 | 1 | 1 | 1 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | ca3ef3cdb3 |
+| 735 | 00:17 | 427 | 0 | 11.3 | 4 | 4 | 4 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | 2859e6cb60 |

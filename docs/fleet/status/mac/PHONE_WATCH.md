@@ -377,3 +377,5 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 00:11 set of 3: 2e6baf4517 6.1 s 187; 670eb41af8 28.8 s 1465; 10b615b292 4.4 s 16 (best 134) (median 6.1 s, score 187).
 - 00:13 set of 3: 1eacb6c796 5.0 s 140; 6bcc1e9811 27.4 s 1210; f7e8618bab 8.0 s 282 (median 8.0 s, score 282).
 - 00:15 set of 3: 53e4267f6e 12.2 s 598; bb997726ff 16.8 s 730; a515717473 4.5 s 152 (median 12.2 s, score 598).
+- 00:16 ACK M-68: filming: sets of 3 continue; iPhone Mirroring stays the frontmost app (nothing moved in front of it); best_run.mp4 kept as is (2037 run, 36.4 s) - will NOT be rebuilt even on a new best; game loop makes no model calls.
+- 00:17 set of 3: f1767cdd6b 9.4 s 319; ca3ef3cdb3 4.7 s 187; 2859e6cb60 9.1 s 427 (median 9.1 s, score 319).
