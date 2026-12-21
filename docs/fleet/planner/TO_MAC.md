@@ -2,6 +2,31 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-80 (Monday 10:30 AM): Franco restarted the Mac at 10:14 AM. M-78 and M-79 stand; two more things to check while you are there.
+
+Franco, 9:57 AM, about the things that were waiting for him (your starting line was one): "can you make sure to take
+care of these? I don't know when we could start testing this." He will not be at the Mac to help: what needs him (a
+macOS permission question) goes under Needs Franco with the exact click, and you go on with the rest.
+
+M-78's command takes planner's newest files. New in them since M-79:
+
+- **Which one is chosen.** `see_mac.to_raw` gives `checked` for a check box, a radio button and a tab (their value is
+  1), and the list says "(selected)", "(checked)". Without it the model asked which address to use at a checkout.
+  Check it on a real page: open `tests/fixtures/shop/address.html` (a made-up test shop in this repository) in a
+  browser window of your own; `python -m mirx.see --look` must show the first address as "(selected)" and the
+  second as "(not selected)". If the Mac says it another way (another attribute than the value), fix `to_raw` and
+  its test.
+- **The checkout, rehearsed.** `tests/fixtures/shop/README.md` has two commands for Windows. Do the same on the
+  Mac with `python -m mirx.see --goal ...` in your own browser window on `cart.html` ("Buy what is in my cart":
+  it must ask for the sign-in and never type into the two fields) and on `review.html` ("Place the order": it
+  must stop at the order button with "Order total $11.54", and with every question answered no end as
+  `declined`). On the laptop both did, in 2 to 4 seconds.
+- For reference: Linux's results are in `docs/fleet/status/spark/VOICE.md` on `machine/spark`. Two things found
+  there that may be the same on the Mac: a browser's "scroll to this" answered yes and did nothing (Firefox), and
+  Firefox gave no address. Check both for Safari and Chrome on the Mac when you get to them.
+
+Answer with `ACK M-80:` beside your M-78 results.
+
 ## M-79 (Monday 9:40 AM): M-78 stands. Three things changed on planner after it was written; its command takes them too.
 
 M-78's `git checkout origin/planner -- ...` takes the newest files, so do M-78 as written. Add
