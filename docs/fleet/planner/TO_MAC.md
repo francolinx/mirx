@@ -2,7 +2,7 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
-## M-76 (Monday 6:26 AM): after M-75 runs: Mirx.app with no Terminal window, with its own two permissions
+## M-76 (Monday 6:24 AM): after M-75 runs: Mirx.app with no Terminal window, with its own two permissions
 
 Franco, 6:05 AM: "the same way we gave permissions to the terminal, but why can't you give the pill the permissions
 and stuff to see everything, I'm not sure why you couldn't do just that." I told him macOS lets only him flip those

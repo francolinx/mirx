@@ -142,7 +142,35 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 
 ## 8a. Current check protocol (rewritten 6:52 PM Sunday; the scheduled check points here)
 
-**STATE 1:46 AM Monday 21 December (newest; read this first).**
+**STATE 6:25 AM Monday 21 December (newest; read this first; the 1:46 AM block below is older).**
+
+The buildathon is over (form deadline passed; `main` stays at the judged commit). This is product work now.
+
+- **The Mac is where Franco is working.** He wants a small Mirx with no window frame, one Play/Stop button and an X,
+  that plays Subway Surfers set after set until he says stop (6:05 AM). Planner has it as the bar
+  (`scripts/mac/mirx_bar.py`, `src/mirx/mac_bar.py`), which the installer line opens; behind it the Tk pill and the
+  box. **The bar has not been seen on a Mac yet.** The Mac's own coding session is running again since 5:45 AM
+  and has the machine; its notes are M-72 to M-76 in `docs/fleet/planner/TO_MAC.md`, its findings in
+  `docs/fleet/status/mac/APP.md` on `machine/mac` (macOS 27.3; LaunchServices brings the phone window forward,
+  `activateWithOptions_` does not; its player fix lives on `machine/mac`).
+- **At every check, in this order:**
+  1. New rows in the collector (`public.mirx_reports` of the Supabase project in `config/report_collector.json`,
+     read with the Supabase connector; one row per finished set or failed click on the Mac, one per voice session
+     on the laptop). A failed row is the first thing to act on.
+  2. `machine/mac`: an ACK of M-72 to M-76, and any change to a planner-owned file (`scripts/mac/*`,
+     `src/mirx/mac_bar.py`, `src/mirx/overlay.py`, `scripts/mirx_app.py`). Port it to planner at once: the installer
+     line takes planner's copies and would overwrite the Mac's fix.
+  3. The laptop: a new folder in `Downloads\mirx_planner\runs\voice` is Franco's own voice session. Read its
+     `report.md` first (what was asked, what was done, where it got stuck, the hearing verdict), then fix.
+  4. `machine/spark`: S-94 (eyes measured: `docs/fleet/status/spark/AIM_BENCH.md`; the fast hand not started).
+- **Event log** (Franco, 5:17 AM): built. `src/mirx/session_report.py`, `docs/EVENT_LOG.md`. Sending is off unless a
+  copy's owner switches it on; Franco's laptop sends at `basic`, his Mac at `full` if he used the 6:13 AM line.
+- **Ears:** Parakeet TDT 0.6B v3 is what the laptop's voice mode loads now (`docs/APP.md` has the comparison).
+  Not yet heard with his own voice.
+- **Architecture:** `docs/ARCHITECTURE.md`, first part.
+- Whole suite on `c9b57a0c`: 866 passed, 214 skipped.
+
+**STATE 1:46 AM Monday 21 December.**
 
 - **FRANCO 12:53 AM: a clean animated pill, and Mirx opens as an app with buttons on every computer. FRANCO 1:22 AM: his voice should interrupt it the way his hand on the mouse does.** Both are on `planner` (head `92e042d` and later) and on the laptop clone `Downloads\mirx_planner`.
 - **Laptop app: DONE and run there.** Icon `Downloads\Mirx demo\Mirx.lnk` (made by `scripts\make_app_shortcut.ps1`) runs `scripts/mirx_app.py`; buttons from the untracked `Downloads\mirx_planner\mirx_app.json` (Say hello, Draw a picture, Draw a monkey: all from saved plans with `--keep 8 --quick-close`, key from the hub `.env` via `env_file`). Runs by me: monkey 12 s (1:05 AM), hello 49 s (1:13 AM), picture 36 s (1:21 AM). The three old `.cmd` launchers are in `Downloads\Mirx demo\old launchers`. `docs/APP.md` describes it.
