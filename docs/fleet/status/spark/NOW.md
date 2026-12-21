@@ -6,4 +6,5 @@ DONE (S-85). Four files in runs/dota/review/:
 - FINAL_franco_deaths_captioned_720p.mp4: 699 s, 1280x720, x264 CRF 27, AAC 96k, 55,650,909 bytes (53 MB).
 Check sheet: figures/captioned_check.jpg (1800 px wide, 27 rows: middle frame of each third of each clip, the band crop). Read all 27: every caption fits (all at 34 px, none needed 30), no word cut, none over the picture, right text under the right clip. One frame with picture + band also checked.
 Readings chosen: every text fit at 34 px so no 30 px was used; the 720p copies have no audio track (the clips have none), so AAC 96k adds nothing; the sheet rows are the 180 px band of each frame so the text is readable at 1800 px.
+Stuck: no
 Need: nothing
