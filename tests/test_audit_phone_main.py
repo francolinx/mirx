@@ -148,3 +148,53 @@ def test_change_gate_raised_threshold_is_honoured(monkeypatch):
     assert g.changed(b"b") is False          # uniform +0.0235 is under 0.5: not sent
     g2 = frames.ChangeGate(size=4)            # defaults still catch a small change
     assert g2.changed(b"a") and g2.changed(b"b")
+
+
+def test_locate_keeps_first_box_when_closer_look_misses():
+    import io
+    from PIL import Image
+    from mirx.agents.screenshot import locate
+    from mirx.router import DeadlineMissed
+
+    buf = io.BytesIO()
+    Image.new("RGB", (400, 800), "white").save(buf, format="PNG")
+    png = buf.getvalue()
+
+    class R:
+        calls = 0
+
+        def stream_json(self, messages, parse, **kw):
+            R.calls += 1
+            if R.calls == 1:
+                return parse('{"box": [500, 500, 510, 510]}')
+            raise DeadlineMissed("late")
+
+    out = locate(R(), png, "Settings")
+    assert out == {"box": [500, 500, 510, 510]}
+
+
+def test_locate_retries_at_half_size_after_a_real_timeout():
+    import io
+    import time
+    from PIL import Image
+    from mirx.agents.screenshot import locate_with_status
+    from mirx.router import DeadlineMissed
+
+    buf = io.BytesIO()
+    Image.new("RGB", (400, 800), "white").save(buf, format="PNG")
+    png = buf.getvalue()
+
+    class R:
+        calls = 0
+        deadlines = []
+
+        def stream_json(self, messages, parse, **kw):
+            R.calls += 1
+            R.deadlines.append(kw.get("deadline_s"))
+            time.sleep(0.07)
+            raise DeadlineMissed("late")
+
+    out = locate_with_status(R(), png, "Settings", deadline_s=0.2)
+    assert out == {"timeout": True}
+    assert R.calls == 2                       # first look (60% budget) then the half-size retry
+    assert R.deadlines[0] <= 0.13 and R.deadlines[1] <= 0.2

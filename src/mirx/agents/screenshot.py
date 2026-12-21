@@ -192,7 +192,7 @@ def _ask(router: Router, png: bytes, target: str, task_id: str | None, deadline_
     def time_left():
         return None if t_end is None else t_end - time.monotonic()
 
-    def ask(img: bytes) -> dict:
+    def ask(img: bytes, cap: float | None = None) -> dict:
         b64 = base64.b64encode(img).decode()
         messages = [{"role": "system", "content": LOCATE_SYSTEM},
                     {"role": "user", "content": [
@@ -201,12 +201,16 @@ def _ask(router: Router, png: bytes, target: str, task_id: str | None, deadline_
         left = time_left()
         if left is not None and left <= 0:
             raise DeadlineMissed("locate: deadline passed")
+        budget = left if left is not None else None
+        if cap is not None:
+            budget = cap if budget is None else min(budget, cap)
         out = router.stream_json(messages, _candidate, task_id=task_id, label="locate",
-                                 deadline_s=deadline_s, max_tokens=900, reasoning_effort="low")
+                                 deadline_s=budget, max_tokens=900, reasoning_effort="low")
         return out if out is not None else {"not_found": True}
 
     try:
-        out = ask(png)
+        # the first look gets 60% of the budget so the half-size retry still has time to run
+        out = ask(png, cap=(deadline_s * 0.6 if deadline_s is not None else None))
     except DeadlineMissed:
         half = half_png(png)
         if half is None:
@@ -282,6 +286,8 @@ def _locate_answer(router: Router, png: bytes, target: str, *, task_id: str | No
                                            deadline_s=deadline_s, _depth=1)
                 except DeadlineMissed:
                     again = {"not_found": True}
+                if again.get("not_found"):
+                    return out            # the closer look failed: keep the first box
                 return _map_back(again, (x0, y0, x1 - x0, y1 - y0), (W, H))
         except Exception:  # noqa: BLE001 - no crop possible: keep the first answer
             pass
