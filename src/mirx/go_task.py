@@ -236,6 +236,12 @@ def _steps_in(text: str) -> tuple[list[dict], str]:
     return steps[:12], " ".join(note)
 
 
+SHORT = {"click": "id", "goto": "url", "open": "app", "read": "find", "keys": "keys", "press": "keys", "scroll": "dir", "plan": "parts", "ask": "question",
+         "done": "say", "cannot": "why", "type": "text", "choose": "option", "wait": "seconds"}
+ALSO = {"press": "keys", "key": "keys", "navigate": "goto", "go": "goto", "select": "choose", "pick": "choose", "finish": "done", "answer": "done",
+        "double_click": "click", "launch": "open"}
+
+
 def parse_step(text) -> dict | None:
     """One step, checked for shape (from the model's answer, or already an object); None when there is none."""
     d = text
@@ -249,7 +255,15 @@ def parse_step(text) -> dict | None:
             return None
     if not isinstance(d, dict):
         return None
+    if not d.get("do"):                                      # the short way some models write it: {"goto": "example.com"}
+        short = next((k for k in d if k in SHORT), None)
+        if short is None:
+            return None
+        d = {**d, "do": short, **({SHORT[short]: d[short]} if SHORT[short] not in d and not isinstance(d[short], dict) else d[short] if isinstance(d[short], dict) else {})}
     do = str(d.get("do") or "").strip().lower()
+    do = ALSO.get(do, do)
+    if do == "keys" and not d.get("keys"):
+        d = {**d, "keys": d.get("key")}
     try:
         if do == "click":
             step = {"do": "click", "id": int(d["id"])}

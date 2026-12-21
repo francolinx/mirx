@@ -478,7 +478,7 @@ def describe(look: dict) -> str:
     """The text the model reads for one look."""
     out = [f'Program in front: {look.get("app") or "unknown"}', f'Window title: {clean(look.get("title"), 120)}']
     if look.get("browser"):
-        out.append(f'Address: {look.get("address") or "(not readable)"}')
+        out.append(f'Address: {clean(look.get("address"), 180) or "(not readable)"}')
     if look.get("private"):
         out.append("Fields here that only the person may fill in (not offered to you): "
                    + "; ".join(sorted(set(look["private"]))[:6]))
@@ -535,8 +535,9 @@ def page_position(scroll: dict | None) -> str:
     if not (0 < view < 99.5) or not (0 <= at <= 100):
         return ""
     screens = 100.0 / view
-    now = 1 + at / 100.0 * (screens - 1)
-    return (f"This page is about {max(2, round(screens))} screens long; the screen shows screen {max(1, round(now))}"
+    total = max(2, round(screens))
+    now = 1 if at < 1 else total if at > 99 else max(1, round(1 + at / 100.0 * (screens - 1)))
+    return (f"This page is about {total} screens long; the screen shows screen {now}"
             + (" (the top)." if at < 1 else " (the bottom)." if at > 99 else "."))
 
 

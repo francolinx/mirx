@@ -514,3 +514,14 @@ def test_what_the_person_says_to_remember_is_kept_here_shown_and_can_be_dropped(
     assert text.startswith("The person told you to remember:\n- Dana does the returns\n- The stock sheet")   # what fits the request first
     assert again.unremember("the stock sheet") == ["The stock sheet is the one called Weekly"] and again.unremember("the") == []
     assert Know(learned=tmp_path, shipped=tmp_path / "none").told == ["Dana does the returns"]
+
+
+def test_the_short_way_some_models_write_a_step_is_understood():
+    """21 Dec, on the real Amazon: {"goto": "https://..."} was "not a JSON step" and cost a turn."""
+    assert G.parse_step('{"goto":"https://www.amazon.com/s?k=AA+batteries"}') == {"do": "goto", "url": "https://www.amazon.com/s?k=AA+batteries"}
+    assert G.parse_step('{"click":4}') == {"do": "click", "id": 4} and G.parse_step('{"done":"It is $4."}') == {"do": "done", "say": "It is $4."}
+    assert G.parse_step('{"plan":["a","b"]}') == {"do": "plan", "parts": ["a", "b"]} and G.parse_step('{"do":"press","key":"enter"}') == {"do": "keys", "keys": "enter"}
+    assert G.parse_step('{"type":"Dana","id":3,"enter":true}') == {"do": "type", "id": 3, "text": "Dana", "enter": True}
+    assert G.parse_step('{"click":{"id":7}}') == {"do": "click", "id": 7} and G.parse_step('{"do":"select","id":2,"option":"Ohio"}')["do"] == "choose"
+    for no in ('{"note":"x"}', '{"do":"format"}', '{"password":"x"}', '{"click":"here"}'):
+        assert G.parse_step(no) is None, no
