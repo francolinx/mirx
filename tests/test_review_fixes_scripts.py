@@ -43,13 +43,13 @@ def test_parallel_long_desk_intent_builds():
 
 def test_make_public_copy_find_text_containing(tmp_path):
     mod = load_script("make_public_copy")
-    (tmp_path / "a.txt").write_text("hello 181617941 world", encoding="utf-8")
+    (tmp_path / "a.txt").write_text("hello <account id removed> world", encoding="utf-8")
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub" / "b.md").write_text("nothing here", encoding="utf-8")
-    (tmp_path / "sub" / "c.bin").write_bytes(b"\xff\xfe181617941")
+    (tmp_path / "sub" / "c.bin").write_bytes(b"\xff\xfe<account id removed>")
     (tmp_path / ".git").mkdir()
-    (tmp_path / ".git" / "d.txt").write_text("181617941", encoding="utf-8")
-    hits = mod.find_text_containing(tmp_path, "181617941")
+    (tmp_path / ".git" / "d.txt").write_text("<account id removed>", encoding="utf-8")
+    hits = mod.find_text_containing(tmp_path, "<account id removed>")
     assert hits == ["a.txt", "sub/c.bin"]
     assert mod.find_text_containing(tmp_path, "absent-value") == []
 

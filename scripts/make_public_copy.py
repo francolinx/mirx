@@ -22,7 +22,7 @@ DROP = [
     "docs/fleet/status/spark/figures/review_clip1_frame.jpg",
 ]
 DROP_PREFIX = ["runs/", ".nexus/", "docs/fleet/status/spark/figures/clip_frames_"]
-REDACT = [(re.compile(r"(?<!\d)\d{9}(?=\b)(?<=181617941)"), "<account id removed>")]
+REDACT = [(re.compile(r"(?<!\d)\d{9}(?=\b)(?<=<account id removed>)"), "<account id removed>")]
 SECRET = re.compile(r"(fw_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|"
                     r"(FIREWORKS_API_KEY|FLEET_TOKEN)\s*=\s*[\"']?[A-Za-z0-9_\-]{16,})")
 TEXT_EXT = {".md", ".py", ".txt", ".json", ".toml", ".ps1", ".sh", ".yml", ".yaml", ".html", ".js", ".css", ".go", ".lua", ".cfg", ".ini", ""}
@@ -46,7 +46,7 @@ def find_text_containing(root: Path, needle: str) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--account-id", default="181617941", help="digits to remove from every text file")
+    ap.add_argument("--account-id", default="<account id removed>", help="digits to remove from every text file")
     a = ap.parse_args()
     root = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
     out = Path(a.out).resolve()

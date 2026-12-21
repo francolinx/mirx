@@ -568,7 +568,7 @@ What I read in `docs/DOTA_FRANCO_DEATHS.md` (match 9146476397, three deaths to S
 
 ## S-43 (Sunday 5:31 AM): Franco gave his account id in the chat at 5:29 AM and said "Write it to .env and continue S-38". This note carries it to you. Do it now.
 
-`DOTA_ACCOUNT_ID=181617941`
+`DOTA_ACCOUNT_ID=<account id removed>`
 
 1. Put that line in `.env` (replace an existing `DOTA_ACCOUNT_ID=` line if there is one). Do not copy the number into any other file, log line, commit message or status file; say only "DOTA_ACCOUNT_ID set" in NOW.md.
 2. S-38 from step 1, first priority, ahead of S-41/S-42: his last 10 Morphling games (hero id 10) from OpenDota (`/api/players/<id>/matches?hero_id=10&limit=10`), newest first. Then per game: replay available or not (replays expire after about a week), download, parse his deaths with ticks, write `docs/DOTA_FRANCO_DEATHS.md` death by death (as-is, at least three checked to-be options, what happened after). `death_review.py` already does most of it.
