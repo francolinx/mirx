@@ -1,6 +1,6 @@
-Time: 19:16
-Doing: M-54 (a) barrier fix tried (kind by gap under the band: solid -> jump; gap -> red-panel chevron vote, default roll): set of 6 = 96314de34b 5.7 s 200; e5d08b5df5 3.1 s 160; 356825ebba 12.2 s 525; bafb28dc83 7.0 s 253; 76b89e0439 6.0 s 202; a418546ee3 14.1 s 635 -> median 6.5 s (prev set 9.15 s; 24-run 10.05 s) -> REVERTED by the median rule (reader restored from MLOOP222; replay 7/7 PASS). Side keys 17, needed 17, unneeded 0, bumps 1. UP/DOWN TABLE from the traces (38 runs with jump rows since M-50 logging): Up keys cleared 51, hit 26; Down keys cleared 51, hit 26
-On screen: Subway Surfers after run a418546ee3 (Continue? -> menu)
-Last result: barrier fix set median 6.5 s -> reverted; current version MLOOP219 (24-run median 10.05 s); best run fc05511982 26.6 s 1273; footage runs/subway/best_run.mp4 30.0 s
-Stuck: no; next: M-54 (b): compare lanes by distance to the first TRAIN (tall blocker), move early when his lane has a train in view and an adjacent lane (free beside) has no train in view or its first train >= 1.5x and 60 px farther; stay and jump when his lane has only a barrier and side lanes have trains; two sets
+Time: 19:25
+Doing: M-54 (b) in: look ahead for the first TRAIN in each lane (walk up from his rows, skip low barriers, a blocker taller than 1.3x his height at that distance is a train); move early when his lane has a train in view and a lane beside him (free beside on his rows) has no train in view or its first train >= 1.5x and 60 px farther; a barrier in his lane with trains in the side lanes -> stay. M-49 locks kept. Replay 7/7 PASS. SET 1: 1dbedd78b4 15.1 s 723 (520 frames); c760a23b60 5.7 s 212; 7b22e13bce 4.7 s 144; b70cfa9b1d 8.7 s 378; d342e36367 10.0 s 40; 84aacfd5c6 3.1 s 116 -> median 7.2 s (prev MLOOP219 set 4 9.15 s; 24-run 10.05 s), fps 27.2-28.3, unfreezes 0. Side keys 18, needed 18, unneeded 0, bumps 0; lead: 2 early train (d342e36367 my train 222 px -> left no train in view; 84aacfd5c6 my train 0 px -> right train 86 px), 16 "train ahead" (the blocked branch, ttc None)
+On screen: Subway Surfers after run 84aacfd5c6 (Continue? -> menu)
+Last result: M-54 (b) set 1 median 7.2 s; two sets wanted before a verdict
+Stuck: no; next: M-54 (b) set 2, then keep or revert by the median
 Need: nothing

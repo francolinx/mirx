@@ -283,3 +283,5 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 19:01 M-52 set 2: 6.7, 13.8, 14.8, 3.7, 6.8, 9.6 s -> median 8.2 s; two sets 6.8/8.2 -> 12-run median 6.9 s vs MLOOP219 11.45 s -> M-52 REVERTED. Set 2 lead: 21 keys, 2 early (ttc 0.98, 2.34 s), 19 fallback.
 - 19:07 MLOOP219 set 4: 8.6, 7.3, 26.6, 4.5, 9.7, 13.1 s -> median 9.15 s (24-run median 10.05 s); 28 side keys 0 unneeded 1 bump. Best run fc05511982 26.6 s 1273; best_run.mp4 30.0 s.
 - M-54 (a) barrier fix (gap under band -> jump; gap -> red-panel vote, default roll): set of 6 median 6.5 s (5.7, 3.1, 12.2, 7.0, 6.0, 14.1) -> reverted by the median rule. Up/Down table (38 runs since M-50 logging): Up cleared 51 / hit 26; Down cleared 51 / hit 26.
+- ACK M-54: (a) barrier fix tried and reverted (median 6.5 s); Up 51/26, Down 51/26; (b) early move by distance to the first train in view (1.5x and +60 px), replay 7/7.
+- 19:25 M-54 (b) early move by first train distance: replay 7/7. Set 1 median 7.2 s (15.1, 5.7, 4.7, 8.7, 10.0, 3.1); 18 side keys, 2 early train, 16 blocked-branch; 0 unneeded, 0 bumps.

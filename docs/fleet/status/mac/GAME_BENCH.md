@@ -455,3 +455,9 @@ Subway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).
 | 447 | 19:15 | 253 | 0 | 8.0 | 3 | 3 | 3 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | bafb28dc83 |
 | 448 | 19:15 | 202 | 0 | 6.7 | 3 | 2 | 2 | 1 | 0/0 | drag 130pt/10x8ms/hold0ms | 76b89e0439 |
 | 449 | 19:16 | 635 | 0 | 15.7 | 13 | 15 | 9 | 4 | 0/3 | drag 130pt/10x8ms/hold0ms | a418546ee3 |
+| 450 | 19:22 | 723 | 0 | 19.0 | 11 | 15 | 6 | 5 | 0/4 | drag 130pt/10x8ms/hold0ms | 1dbedd78b4 |
+| 451 | 19:22 | 212 | 0 | 5.7 | 3 | 3 | 3 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | c760a23b60 |
+| 452 | 19:23 | 144 | 0 | 4.8 | 2 | 2 | 2 | 0 | 0/2 | drag 130pt/10x8ms/hold0ms | 7b22e13bce |
+| 453 | 19:23 | 378 | 0 | 10.7 | 4 | 4 | 4 | 0 | 0/0 | drag 130pt/10x8ms/hold0ms | b70cfa9b1d |
+| 454 | 19:24 | 40 | 0 | 11.6 | 4 | 4 | 3 | 1 | 0/0 | drag 130pt/10x8ms/hold0ms | d342e36367 |
+| 455 | 19:24 | 116 | 0 | 4.7 | 3 | 2 | 0 | 3 | 0/0 | drag 130pt/10x8ms/hold0ms | 84aacfd5c6 |
