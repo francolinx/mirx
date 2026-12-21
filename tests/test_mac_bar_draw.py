@@ -70,7 +70,8 @@ def test_the_bar_is_built_and_a_click_on_play_tries_every_way_then_asks(monkeypa
     appkit.NSPanel.alloc.return_value.initWithContentRect_styleMask_backing_defer_.return_value.orderFrontRegardless.assert_called_once()
     assert target.activateWithOptions_.called and target.activateFromApplication_options_.called        # activate, handoff
     AS.AXUIElementSetAttributeValue.assert_called_once(); AS.AXUIElementPerformAction.assert_called_once()   # accessibility
-    assert mod.subprocess.Popen.call_args[0][0] == ["/usr/bin/open", "-b", "com.apple.ScreenContinuity"]  # open
+    ws = appkit.NSWorkspace.sharedWorkspace.return_value
+    assert ws.openApplicationAtURL_configuration_completionHandler_.call_args[0][0] is target.bundleURL.return_value   # open
     assert started == []                                                    # the phone never came forward: no player
     assert seen["status"] == "Click iPhone Mirroring in the Dock. The set starts when it is in front."
     assert seen["button"] == "Stop" and "no best-run video" in seen["best"]

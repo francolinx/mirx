@@ -49,11 +49,19 @@ def test_with_the_phone_in_front_the_set_starts_at_once_and_nothing_is_brought_f
 def test_the_ways_are_tried_one_after_the_other_and_the_one_that_worked_is_named():
     mac = Mac(honoured={"accessibility"}); bar = mac.bar()
     bar.press_play()
-    assert bar.state == B.FRONTING and mac.brought == ["activate"] and mac.procs == []
+    assert bar.state == B.FRONTING and mac.brought == ["open"] and mac.procs == []
     mac.run(bar, 3.0)
-    assert mac.brought == ["activate", "handoff", "accessibility"] and bar.state == B.RUNNING and len(mac.procs) == 1
+    assert mac.brought == ["open", "handoff", "accessibility"] and bar.state == B.RUNNING and len(mac.procs) == 1
     mac.procs[0].code = 0; mac.run(bar, 0.5)
-    assert mac.events[0]["front_by"] == "accessibility" and mac.events[0]["tried"] == ["activate", "handoff", "accessibility"]
+    assert mac.events[0]["front_by"] == "accessibility" and mac.events[0]["tried"] == ["open", "handoff", "accessibility"]
+
+
+def test_the_way_macos_27_honours_is_tried_first_and_the_set_starts_within_a_second():
+    mac = Mac(honoured={"open"}); bar = mac.bar()
+    bar.press_play(); mac.run(bar, 0.5)
+    assert mac.brought == ["open"] and bar.state == B.RUNNING
+    mac.procs[0].code = 0; mac.run(bar, 0.5)
+    assert mac.events[0]["front_by"] == "open"
 
 
 def test_when_macos_honours_none_of_them_the_bar_asks_for_one_click_and_starts_on_it():

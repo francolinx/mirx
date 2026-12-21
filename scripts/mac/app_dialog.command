@@ -10,7 +10,7 @@ mkdir -p runs/app
 # One Mirx box at a time: a box from an earlier start (its loop and the box on the screen) is closed,
 # unless it is in the middle of a set.
 kill_tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done; kill "$1" >/dev/null 2>&1; }
-others="$( { pgrep -f '^/bin/bash [^ ]*scripts/mac/app_(bar|dialog)\.command$'; pgrep -f '[Pp]ython[0-9.]* scripts/mac/mirx_bar\.py$'; } 2>/dev/null | grep -vx "$$" | sort -u)"
+others="$( { pgrep -f '^/bin/bash [^ ]*scripts/mac/app_(pill|bar|dialog)\.command$'; pgrep -f '[Pp]ython[0-9.]* [^ ]*scripts/(mac/mirx_bar|mirx_app)\.py( |$)'; } 2>/dev/null | grep -vx "$$" | sort -u)"
 if [ -n "$others" ] && pgrep -f "phone_subway_play.py" >/dev/null 2>&1; then
   echo "Mirx is already open and a set is running. Use that window."; exit 0
 fi

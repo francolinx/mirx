@@ -132,8 +132,12 @@ def main() -> int:
             err, wins = AS.AXUIElementCopyAttributeValue(el, "AXWindows", None)
             if not err and wins:
                 AS.AXUIElementPerformAction(wins[0], "AXRaise")
-        elif way == "open":
-            subprocess.Popen(["/usr/bin/open", "-b", mac_bar.PHONE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif way == "open":                      # LaunchServices: what the Mac's own player uses, measured to work
+            try:
+                conf = AppKit.NSWorkspaceOpenConfiguration.configuration()
+                ws.openApplicationAtURL_configuration_completionHandler_(target.bundleURL(), conf, None)
+            except Exception:  # noqa: BLE001
+                subprocess.Popen(["/usr/bin/open", "-b", mac_bar.PHONE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     bar = mac_bar.Bar(front=front, bring=bring, start=Player, read_log=read_log, on_event=note_event)
 

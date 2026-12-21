@@ -15,7 +15,9 @@ import re
 import time
 
 PHONE = "com.apple.ScreenContinuity"            # iPhone Mirroring
-WAYS = ("activate", "handoff", "accessibility", "open")
+# "open" asks LaunchServices, which macOS 27 honours from a background process (the Mac session measured 0.06 s);
+# NSRunningApplication.activate, the first thing one would try, is ignored there.
+WAYS = ("open", "handoff", "accessibility", "activate")
 STEP_S = 0.8                                    # how long each way gets before the next is tried
 ASK_S = 60.0                                    # how long the bar waits for the click in the Dock
 
