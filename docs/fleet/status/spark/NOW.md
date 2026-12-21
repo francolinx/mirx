@@ -1,7 +1,4 @@
-Time: 23:18
-Doing: AUDIT first terminal done (until 23:40, staying idle). Round 1: 9 fresh area readers (every file). Round 2: 4 fresh subagents (attacked round-4 fixes; re-read agents, evals/server/dota, tests/scripts/docs). Round 3: fresh verifier of my fixes; caught a regression in my locate budget change, reverted. All findings in OPEN_SOURCE_AUDIT.md (round-1 open items, round-2 28 items, round-3 notes).
-Fixes pushed by first terminal (all with tests): practice /phone 500 66b3b68; validator removesuffix 2250240; VoiceKeys revised partial ac87dc2; Linux is_allowed fail-closed + parse_screen coords + wait bound ca261ec; Dota burst pre-validate/shift + rescue string keys b2c6a9b; live_screen fail-closed c38b9c3; stamp pid exact + blackbox list + practice rename 409/Infinity eb3fe1f; ChangeGate threshold + Linux text 200 ab6d968; sample login scrub f1b0010; locate keep-first-box dc84c53; corrections 7137e44 (locate deadline contract restored, move 409, NaN/inf coords, trimmed app name).
-Fresh clone of pushed tree 7137e44: first_run PASS (key TODO), offline suite 1177 passed, 15 skipped, 37 deselected, 0 failed.
-S-86 frames DONE earlier (figures/visual/: 36 frames + 18 minimaps + index.json).
+Time: 23:40
+Doing: S-88 first terminal: read docs/AUDIT_NEXUS.md confirmed findings in docs/ (45) and the top half of scripts/linux/ (113). Fixed with tests: kind 1 mkdir before writing (ccf0196: 3 calibrators, dota_patterns, dota_deaths_demo), kind 2 missing-dump message (c29b292 death_review), kind 3 selftest manta hint/exit 1 + screen calibrate MIRX_COACH_URL friendly error (e4eaba0), kind 4 live_replay doc + hands_calibrate affine schema live.py reads (9b03ebb), docs sample claim removed (568c0c4). Judged already fixed/wrong: 7 lines. Left for file owners: docs/fleet/planner/*, mac playbook, internal fleet docs (make_public_copy should exclude docs/fleet/). Medium findings (~80) listed as follow-up. Earlier: S-86 frames DONE; audit rounds 1-3 in OPEN_SOURCE_AUDIT.md; fresh clone 7137e44: 1177 passed, 15 skipped, 37 deselected, 0 failed.
 Stuck: no
-Need: nothing (display untouched)
+Need: nothing (display untouched; spark-b shares the checkout)

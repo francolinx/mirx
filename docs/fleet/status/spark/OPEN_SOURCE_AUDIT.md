@@ -355,3 +355,39 @@ Round-3 verification of the first-terminal fixes (fresh subagent, `7137e44`):
   can press a word twice; Linux `is_allowed` refuses a running app after its package is upgraded (`(deleted)`).
 - Fresh clone of the pushed tree at `7137e44`: first_run PASS (key TODO), offline suite rerun after the fix
   **1177 passed, 15 skipped, 37 deselected, 0 failed** (Python 3.12.3, fresh clone of `7137e44`).
+
+## S-88 (first terminal): docs/AUDIT_NEXUS.md confirmed findings in `docs/` and the top half of `scripts/linux/`
+
+Scope read: the 431 confirmed findings; 45 under `docs/` and 113 under `scripts/linux/` (first half of the file
+list: `death_cards_build.py` … `dota_watcher_demo.py`). Each line was read in the code before acting.
+
+Fixed (one commit per kind, with tests in `tests/test_audit_spark_first_scripts.py` unless noted):
+- kind 1, output folder before writing (`ccf0196`): `dota_hands_calibrate.py`, `dota_minimap_calibrate.py`,
+  `dota_screen_calibrate.py` (`OUT.parent.mkdir`), `dota_patterns.py` (`OUT.mkdir`), `dota_deaths_demo.py`
+  (`(match_dir / "deaths").mkdir`).
+- kind 2, missing file named with the fix (`c29b292`): `death_review.py` prints "no replay dump at …; parse the
+  replay first" and returns 1 instead of a FileNotFoundError.
+- kind 3, import/subprocess failures (`e4eaba0`): `dota_replay_selftest.py` catches a missing `manta` with an
+  install hint, returns 1 when zero events were parsed; `dota_screen_calibrate.py` takes `MIRX_COACH_URL` and a
+  refused feed prints the URL and the env var instead of a traceback.
+- kind 4, machine/Windows wording and schema (`9b03ebb`): `dota_live_replay.py` docstring and RESULTS row use
+  `.venv/bin/python`; `dota_hands_calibrate.py` now also writes `"screen": {"affine": ...}` (the schema
+  `live.py _screen_map` reads) next to the homography.
+- docs (`568c0c4`): `docs/DOTA_DEATH_REVIEW_SAMPLE.md` option 3 no longer claims the dump shows range and no longer
+  uses the undefined "river hold point".
+
+Judged already fixed or wrong on reading the current tree (no change):
+- `death_review.py:22` argv check (already prints usage, returns 2); `dota_first_contact.py:47` "Spark builder"
+  wording (now "project chat or issue tracker"); `dota_replay_selftest.py:23` missing-file hint (already present);
+  `dota_patterns.py:3` Windows path (already `.venv/bin/python`) and line 5 own-matches claim (docstring now says
+  the files must be fetched first); `docs/SETUP_MAC.md:63,96` and `docs/SUBMISSION.md:16` (already replaced);
+  `docs/fleet/status/spark/NOW.md` card-2 contradiction (card 2 was corrected in S-84 and the video rebuilt).
+
+Not mine / left for the owner of the file (listed, not edited):
+- `docs/fleet/planner/*` (`TO_SPARK.md` account id, `AUDIT_PROMPT.md`, `tools/dota_visual_report.py` with personal
+  match ids and Inter font paths), `docs/fleet/status/mac/subway_playbook.json`, `docs/fleet/MAC_PLAN.md`,
+  `docs/fleet/OVERNIGHT_HUB.md`, `docs/fleet/WITH_FRANCO.md`, `docs/fleet/DESKTOP_CHECK.md` — internal fleet docs;
+  `scripts/make_public_copy.py` should exclude `docs/fleet/` and drop the personal tools before publishing.
+- Medium findings in my half not reached before 23:40 (about 80 lines: docstrings naming the laptop/Spark, hardcoded
+  8780 in calibrators other than screen, `dota_fetch_items` / `dota_install` wording) — the same four kinds; a
+  follow-up pass should sweep them.
