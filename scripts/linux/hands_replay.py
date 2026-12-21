@@ -14,6 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from mirx.dota.hands import Hands, MODE_FULL, DEFAULT_SKILL_ORDER, default_build_parts, load_bindings  # noqa: E402
 
 def main():
+    if len(sys.argv) < 2:
+        print("usage: hands_replay.py runs/dota/<match>/samples.jsonl")
+        return 2
     path = Path(sys.argv[1])
     h = Hands(mode=MODE_FULL, bindings=load_bindings(Path(__file__).resolve().parents[2] / "runs/dota/controls.json"),
               skill_order=DEFAULT_SKILL_ORDER, build_parts=default_build_parts())

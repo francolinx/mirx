@@ -4,7 +4,7 @@ phone connected and the Mac user signed in to the same Apple Account as the phon
 It prints one PASS or FAIL line for each check:
   1. the iPhone Mirroring window exists and has the right bundle id (com.apple.ScreenContinuity)
   2. its frame and scale can be read
-  3. one approved tap on a harmless target changes the picture within 1.5 s
+  3. five approved taps on a harmless target change the picture within 1.5 s
   4. press home (Command-1) returns to the Home Screen
   5. open "<app>" (default Weather, or --app <name>) opens it three times of three
   5a. one approved swipe (scroll down) moves the list on that app's screen

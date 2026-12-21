@@ -4,9 +4,11 @@ Rules (from the planner's measurements on the death sheets):
 1. Barrier pixel: R > 150 and G < 60 and B - G >= 18 (crimson). Scarlet (B - G < 10) is the
    inspector or a hat: never an obstacle.
 2. A barrier counts only when its box is also at least 12% white (all channels > 185).
-3. A train is a lane box that is at least 45% dark (max channel < 105). A train is never jumped.
-4. Jump or roll by height: count the rows of his lane's column that hold crimson. More than 90
-   rows (the panel) -> DOWN (high). Fewer (a single bar) -> UP (low).
+3. A train (blocked) is a lane box under 25% ground colour, or under 35% ground in the band
+   y 380..520 (dark pixels, max channel < 105, are train colours). A train is never jumped.
+4. Jump or roll by the panel's chevrons: crimson lower in the middle third than at the sides
+   -> DOWN (high); higher in the middle -> UP (low). Fallback height rule: a panel taller than
+   60% of (bottom - 300) is high (DOWN), otherwise low (UP).
 5. Nothing is sent in the first 2.0 s of a run (the inspector and the dog are in the picture).
 6. The runner is never gold (R > 200, G > 140, B < 80): a blob that is mostly gold is a coin.
 """

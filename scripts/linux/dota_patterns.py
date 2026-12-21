@@ -2,9 +2,9 @@
 
     .venv\\Scripts\\python.exe scripts\\linux\\dota_patterns.py --hero 10 --matches 20 [--no-write]
 
-Subject: his recent matches from /players/<account>/matches?hero_id=10&limit=20 when DOTA_ACCOUNT_ID
-is in .env (the number is never printed), otherwise the 20 fetched professional matches with
-Morphling (S-P6) with the Morphling player in each as the subject and the names removed. Counts are
+Subject: cached match JSON files under runs/dota/public/ when DOTA_ACCOUNT_ID is in .env (the number
+is never printed; the files must be fetched there first), otherwise the 20 fetched professional
+matches with Morphling (S-P6) with the Morphling player in each as the subject and the names removed. Counts are
 made in code; one `auto` call writes the coach's note from the counts (validator-checked). Output:
 runs/dota/patterns/death_patterns.md and the /patterns page.
 """
@@ -41,8 +41,7 @@ def main() -> int:
     subject = "fetched professional matches with Morphling (subject: the Morphling player in each, names removed)"
     matches = []
     if account and args.hero == 10:
-        # his own matches: fetched by dota_fetch_items.py when DOTA_ACCOUNT_ID is set (cached under runs/dota/public)
-        cache = ROOT / "runs" / "dota_public_placeholder"
+        # his own matches: public match JSON cached under runs/dota/public/ (the number is never printed)
         subject = "his own recent matches (DOTA_ACCOUNT_ID set; public match data)"
         ids = []
         pub = ROOT / "runs" / "dota" / "public"

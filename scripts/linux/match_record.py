@@ -230,17 +230,13 @@ def cmd_start(args) -> int:
     enc = _which_encoder()
     if enc is None:
         print("Nothing here can record the desktop: ffmpeg is not installed and GStreamer has no "
-              "ximagesrc/vp8enc/webmmux. Ask Franco to run: sudo apt install ffmpeg")
+              "ximagesrc/vp8enc/webmmux. Install ffmpeg (for example: sudo apt install ffmpeg)")
         return 2
     log = (d / "record.log").open("a", encoding="utf-8")
     cmd = [sys.executable, str(Path(__file__).resolve()), "_run", "--dir", str(d), "--match", match,
            "--display", args.display or os.environ.get("DISPLAY") or ":0", "--fps", str(args.fps)]
-    if enc == "ffmpeg":
-        proc = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
-                                start_new_session=True)
-    else:
-        proc = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
-                                start_new_session=True)
+    proc = subprocess.Popen(cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
+                            start_new_session=True)
     deadline = time.time() + 8.0
     info = None
     while time.time() < deadline:

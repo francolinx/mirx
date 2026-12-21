@@ -26,6 +26,17 @@ SENTENCES = {
 }
 
 
+def weather_answer(text: str) -> bool:
+    """True when a weather answer names a high temperature and a chance of rain, for any city or day
+    (the forecast of the machine's own city changes every day, so no fixed number is required)."""
+    low = (text or "").lower()
+    if not low:
+        return False
+    has_temp = bool(re.search(r"\bhigh\b[^.\n]{0,24}\d{1,3}|\b\d{1,3}\s*°\s*f\b|\b\d{1,3}\s*°", low))
+    has_chance = bool(re.search(r"\b\d{1,3}\s*%|\bchance of (rain|precipitation)", low))
+    return has_temp and has_chance
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-iphone-mirror", action="store_true")
@@ -146,7 +157,7 @@ def main() -> int:
             ok = "11.61" in low or "11.61" in text
             return ok, ("answer 11.61" if ok else f"answer not in summary ({summary[:80]!r})")
         if chore == "weather":
-            ok = ("56" in low and "0%" in low) or ("sunday" in text and "0%" in text and "56" in text)
+            ok = weather_answer(summary) or weather_answer(text)
             return ok, (summary[:120] if ok else f"weather line not read ({summary[:80]!r})")
         return False, "unknown chore"
 

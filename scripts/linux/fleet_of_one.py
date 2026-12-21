@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from mirx.env import fleet_token, load_dotenv  # noqa: E402
 
-PY = str(ROOT / ".venv" / "bin" / "python")
+PY = sys.executable                 # the Python running this script (normally .venv)
 RUNS = ROOT / "runs" / "fleet_of_one"
 URL = "http://127.0.0.1:18765"
 OFFICE = "http://127.0.0.1:18770"

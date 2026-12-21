@@ -1,13 +1,13 @@
 """M-35 decision function: decide(im, t, state) -> (action, why).
 
-The live loop and the replay test both call this. Rules (M-35 section 3):
+The live loop and the replay test both call this. Rules (M-35, with M-36..M-49 changes):
 - Nothing is sent in the first 2.0 s of a run.
-- Act when the obstacle's bottom edge in his lane reaches y 470, or sooner if the time to
-  contact is <= 0.45 s.
-- Sideways first: for ANY obstacle ahead, if a side lane is free beside him (>= 45% ground)
-  and free ahead for the longer stretch, go there (left/right). On a tie prefer the centre lane.
-- Jump or roll only when neither side lane is free: 'low' -> up, 'high' -> down.
-- Never sideways into a lane that is not free beside him.
+- A barrier (low/high): act when its bottom edge in his lane reaches y 440, or sooner (once the
+  bottom is at y 372 or below) if the time to contact is <= 0.50 s. 'low' -> up, 'high' -> down.
+- A train ('blocked'): go sideways only when it is within 1.2 s, into a side lane that is free
+  beside him (>= 30% ground at his own rows) and has the longer free run (>= 80 px). On a tie
+  prefer the centre lane.
+- After a side key: no other side key for 0.7 s, and no side key for 2 s after a stumble.
 
 state keys: lane (counted lane), run_start_t, runner=(x, y, h) or None, hist={lane: [(t, bottom)]}.
 """

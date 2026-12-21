@@ -47,8 +47,10 @@ def run_mode(mode: str, tasks, office: OfficeServer) -> list[dict]:
     router = Router(Ledger(ledger_path, machine=f"picture-{mode}"))
     out = []
     for task in tasks:
+        # "before" (this script) and "text" (picture_mode_mac.py / linux/picture_spark.py) are the
+        # old controls path; "after" and "picture" are one call per picture step.
         res = run_task_live(task, router, office, ledger_path, skills_path, approve_all=True, dry_run=False,
-                            picture_mode="controls" if mode == "before" else "one_call")
+                            picture_mode="controls" if mode in ("before", "text") else "one_call")
         out.append(res)
         print(f"[{mode:7}] {'PASS' if res['passed'] else 'FAIL'} {task.id} tokens={res['tokens']} "
               f"wall={res['wall_s']}s calls={res['model_calls']} {res['note'][:60]}", flush=True)

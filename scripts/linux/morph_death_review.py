@@ -9,6 +9,9 @@ import json, sys
 from pathlib import Path
 
 def main():
+    if len(sys.argv) < 2:
+        print("usage: morph_death_review.py <replay dump .jsonl>")
+        return 2
     dump = Path(sys.argv[1])
     mid = dump.name.split('.')[0]
     rows = []

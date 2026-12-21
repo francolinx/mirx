@@ -15,7 +15,12 @@ $runs = Join-Path $root "runs"
 New-Item -ItemType Directory -Force -Path $runs | Out-Null
 
 $token = ""
-foreach ($line in Get-Content (Join-Path $root ".env")) {
+$envFile = Join-Path $root ".env"
+if (-not (Test-Path $envFile)) {
+    Write-Host "No .env file yet. Copy .env.example to .env and set FLEET_TOKEN, or run: .venv\Scripts\python.exe scripts\first_run.py"
+    exit 1
+}
+foreach ($line in Get-Content $envFile) {
     if ($line -match '^\s*FLEET_TOKEN\s*=\s*(.+?)\s*$') { $token = $Matches[1].Trim('"').Trim("'") }
 }
 if (-not $token) { Write-Host "FLEET_TOKEN is missing from .env (see .env.example)."; exit 1 }

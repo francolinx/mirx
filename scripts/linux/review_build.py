@@ -4,8 +4,8 @@
 For each card in docs/fleet/planner/death_cards.json (word for word): the card for
 seconds_per_card, then its clip if docs/fleet/status/spark/death_times.json has one,
 scaled to fit 1920x1080 without stretching. Then the patterns card and the closing card.
-The single permitted text change (S-68): when the client clock of a death differs from
-the card's "Minute m:ss" by more than 20 s, the title carries the client clock.
+Titles are rendered verbatim (S-84: each title already carries the client clock); the older
+S-68 `title_with_clock` helper is kept here but is not applied.
 
     .venv/bin/python scripts/linux/review_build.py
 

@@ -19,6 +19,10 @@ def _name(x):
     return NAMES.get(x, x)
 
 def main():
+    if len(sys.argv) < 2:
+        print("usage: death_review.py <match id> [append|replace]  "
+              "(reads runs/dota/replays/<match id>.dump.jsonl)")
+        return 2
     mid = sys.argv[1]
     rows = []
     cand = [ROOT / "runs" / "dota" / "replays" / f"{mid}.dump.jsonl",

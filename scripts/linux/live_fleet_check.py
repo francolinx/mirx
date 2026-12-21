@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from mirx.agent_runner import DispatcherClient, Runner  # noqa: E402
 from mirx.env import load_dotenv  # noqa: E402
 
-PY = str(ROOT / ".venv" / "bin" / "python")
+PY = sys.executable                 # the Python running this script (normally .venv)
 RUNS = ROOT / "runs" / "live_fleet"
 URL = "http://127.0.0.1:18766"
 

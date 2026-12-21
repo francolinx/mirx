@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from mirx.env import fleet_token, load_dotenv  # noqa: E402
 
-PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
+PY = sys.executable                 # the Python running this script (normally .venv)
 DPORT, OPORT = 8781, 8782
 
 

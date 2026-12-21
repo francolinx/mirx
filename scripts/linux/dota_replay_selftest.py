@@ -15,12 +15,17 @@ import time
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2] if (Path(__file__).resolve().parents[2] / "scripts").exists() else Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "runs" / "dota" / "replays"
 
 
 def main() -> int:
-    info = json.loads((OUT / "selftest_match.json").read_text())
+    cfg = OUT / "selftest_match.json"
+    if not cfg.exists():
+        print(f"missing {cfg}: write it first with {{\"match_id\": <id>, \"replay_url\": <url>}} "
+              "(see scripts/linux/morph_study_public.py for a public match with a replay URL)")
+        return 2
+    info = json.loads(cfg.read_text())
     mid = info["match_id"]
     bz = OUT / f"selftest_{mid}.dem.bz2"
     dem = OUT / f"selftest_{mid}.dem"

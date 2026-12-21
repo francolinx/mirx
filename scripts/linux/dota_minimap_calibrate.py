@@ -54,8 +54,12 @@ def wait_still(timeout=35.0):
 def main() -> int:
     pts = []
     for a in sys.argv[1:]:
-        x, y = a.split(",")
-        pts.append((int(x), int(y)))
+        try:
+            x, y = a.split(",")
+            pts.append((int(x), int(y)))
+        except ValueError:
+            print(f"usage: dota_minimap_calibrate.py [x,y ...]  (bad point {a!r}; example: 60,760 140,840)")
+            return 2
     if len(pts) < 2:
         pts = [(60, 760), (140, 840)]
     send = make_dota_sender(gap_ms=0)

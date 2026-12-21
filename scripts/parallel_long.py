@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from mirx.env import fleet_token, load_dotenv  # noqa: E402
 from parallel_fleet import Api, wait_http  # noqa: E402
 
-PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
+PY = sys.executable                 # the Python running this script (normally .venv)
 DPORT, OPORT = 8791, 8792
 RUNS = ROOT / "runs"
 

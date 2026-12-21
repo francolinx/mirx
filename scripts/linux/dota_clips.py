@@ -591,7 +591,8 @@ def build_clips(match_dir: Path, video: str | None = None, started_at: str | Non
             reviews = {}
     use_ffmpeg = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
     if not use_ffmpeg and not _gst_available():
-        raise SystemExit("neither ffmpeg nor GStreamer video elements are installed; ask Franco for: sudo apt install ffmpeg")
+        raise SystemExit("neither ffmpeg nor GStreamer video elements are installed; "
+                         "install ffmpeg (for example: sudo apt install ffmpeg)")
     ext = ".mp4" if use_ffmpeg else ".webm"
     total_dur = video_duration(src)
     manifest: dict = {"match": match_dir.name, "source": str(src), "started_at_unix": t0,
