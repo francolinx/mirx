@@ -69,6 +69,15 @@ def scrub(text) -> str:
     return _HOME.sub(lambda m: m.group(1) + "~", _SECRET.sub("<hidden>", str(text if text is not None else "")))
 
 
+_TYPED = re.compile(r"(?i)\b(type|typed|fill|enter|write)\b([^;\"']*)([\"'])(.*?)\3")
+
+
+def steps_text(did) -> str:
+    """The steps a request took, for the report: what was clicked by its name, and for anything typed only
+    how long it was. Text that was typed is never in a report, at any level."""
+    return _TYPED.sub(lambda m: f"{m.group(1)}{m.group(2)}<{len(m.group(4))} chars>", scrub(did))[:300]
+
+
 def classify(row: dict) -> dict:
     """One result row of voice.jsonl -> outcome, the stage it stopped at, a reason code and the reason in words."""
     state = str(row.get("state") or "")
@@ -203,7 +212,7 @@ def build(folder: Path | str) -> dict:
             "decided_by": r.get("decided_by"),
             **c,
             "why": scrub(c["why"])[:300] if c["why"] else None,
-            "did": scrub(r.get("did"))[:300] if r.get("did") else None,
+            "did": steps_text(r.get("did")) if r.get("did") else None,
             "app": r.get("app"),
             "steps": r.get("steps"),
             "stt_ms": r.get("stt_ms"),
