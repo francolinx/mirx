@@ -283,7 +283,12 @@ def load_local(name: str | None = None):
     name = name or os.environ.get("MIRX_STT_MODEL", "base.en")
     with _local_lock:
         if _local["model"] is None or _local["name"] != name:
-            from faster_whisper import WhisperModel
+            try:
+                from faster_whisper import WhisperModel
+            except ImportError as exc:
+                raise RuntimeError("local speech to text needs the faster-whisper package: "
+                                   "pip install faster-whisper (or pip install -e '.[voice]'), or set "
+                                   "MIRX_STT=fireworks with a key that includes the audio endpoints") from exc
             opts = {"device": "cpu", "compute_type": "int8", "cpu_threads": max(2, min(8, os.cpu_count() or 4))}
             here, model = model_on_disk(name), None
             if here:
@@ -357,40 +362,142 @@ def sources_from(text: str) -> list[str]:
     return [n for n in names if not n.endswith(".monitor")] + [n for n in names if n.endswith(".monitor")]
 
 
+def sources_from_pw(dump_text: str) -> list[str]:
+    """Recording devices out of `pw-dump` (JSON, one object per PipeWire object): every node whose media.class
+    is Audio/Source, named as its description (or its node.name when it has none), microphones before the
+    "monitor" of each loudspeaker. Used where `pactl` is not installed, as on the Spark (S-98)."""
+    import json
+    try:
+        objs = json.loads(str(dump_text or "") or "[]")
+    except ValueError:
+        return []
+    names: list[str] = []
+    for o in objs if isinstance(objs, list) else []:
+        try:
+            info = o.get("info") or {}
+            props = info.get("props") or {}
+            cls = props.get("media.class")
+            node = str(props.get("node.name") or "")
+            if cls == "Audio/Sink" and node:
+                mon = node + ".monitor"                       # what the computer plays, as pactl names it
+                if mon not in names:
+                    names.append((mon, True))
+                continue
+            if cls != "Audio/Source":
+                continue
+            shown = str(props.get("node.description") or node)
+            if shown and shown not in names:
+                names.append((shown, node.endswith(".monitor")))
+        except Exception:  # noqa: BLE001 - one odd object does not stop the list
+            continue
+    return [n for n, mon in names if not mon] + [n for n, mon in names if mon]
+
+
+def _arecord_input_device(arecord: str) -> str | None:
+    """Which ALSA device name `arecord` uses for the sound server here: `pipewire` or `pulse` when it lists one,
+    otherwise its default. The Spark has PipeWire and no PulseAudio: `-D pulse` fails there (S-98)."""
+    import subprocess
+    try:
+        got = subprocess.run([arecord, "-L"], capture_output=True, text=True, timeout=3).stdout or ""
+    except Exception:  # noqa: BLE001
+        return None
+    words = {line.strip() for line in got.splitlines() if line and not line.startswith((" ", "\t"))}
+    for dev in ("pipewire", "pulse"):
+        if dev in words:
+            return dev
+    return None
+
+
+MON_PW_NAME = "mirx-rec"
+
+
+def monitor_port(listing: str, sink: str) -> str | None:
+    """The first output port of a sink's monitor in `pw-link -o` ("<sink>:monitor_FL"), or None."""
+    want = str(sink or "") + ":monitor_"
+    for line in str(listing or "").splitlines():
+        port = line.strip()
+        if port.startswith(want):
+            return port
+    return None
+
+
+def link_monitor(sink: str, node: str = MON_PW_NAME, tries: int = 12) -> bool:
+    """Link a sink's monitor port into a `pw-record` started with autoconnect off (its node name is `node`):
+    the only way found on the Spark (PipeWire without pactl, S-98) to record a null sink's monitor."""
+    import shutil
+    import subprocess
+    pw_link = shutil.which("pw-link")
+    if not pw_link:
+        return False
+    for _ in range(max(1, tries)):
+        try:
+            out = subprocess.run([pw_link, "-o"], capture_output=True, text=True, timeout=3).stdout
+            port = monitor_port(out, sink)
+            if port:
+                done = subprocess.run([pw_link, port, f"{node}:input_MONO"], capture_output=True, timeout=3)
+                if done.returncode == 0:
+                    return True
+        except Exception:  # noqa: BLE001 - try again while the stream comes up
+            pass
+        time.sleep(0.15)
+    return False
+
+
 def recorder_commands(source: str | None = None) -> list[list[str]]:
     """The programs a Linux desktop already has that can hand over the microphone as plain sound, in the order
     they are tried: PulseAudio's or PipeWire's `parec`, ALSA's `arecord`, PipeWire's `pw-record`. Each writes
     16 kHz mono 16-bit samples to its output and nothing else. No package has to be installed for this, and
-    nothing needs the administrator."""
+    nothing needs the administrator. Where a source is named, `pw-record` goes first: it takes the source by
+    name (`--target`), while `arecord` can only be pointed at one through the sound server."""
     import shutil
     out: list[list[str]] = []
     parec, arecord, pw = shutil.which("parec"), shutil.which("arecord"), shutil.which("pw-record")
     if parec:
         out.append([parec, "--format=s16le", f"--rate={RATE}", "--channels=1", "--raw", "--latency-msec=30"]
                    + ([f"--device={source}"] if source else []))
-    if arecord:
-        out.append([arecord, "-q", "-t", "raw", "-f", "S16_LE", "-r", str(RATE), "-c", "1"]
-                   + (["-D", "pulse"] if source else []))        # the chosen source goes in PULSE_SOURCE
+    monitor = bool(source and source.endswith(".monitor"))
+    pw_cmd = None
     if pw:
-        out.append([pw, "--raw", "--format", "s16", "--rate", str(RATE), "--channels", "1"]
-                   + (["--target", source] if source else []) + ["-"])
+        pw_cmd = [pw, "--format", "s16", "--rate", str(RATE), "--channels", "1"]
+        if monitor:                                           # a sink's monitor is a port, not a node: linked by name
+            pw_cmd += ["--properties", f"node.autoconnect=false node.name={MON_PW_NAME}"]
+        elif source:
+            pw_cmd += ["--target", source]
+        pw_cmd += ["-"]
+    if source and pw_cmd:
+        out.append(pw_cmd)
+    if arecord:
+        dev = _arecord_input_device(arecord)
+        out.append([arecord, "-q", "-t", "raw", "-f", "S16_LE", "-r", str(RATE), "-c", "1"]
+                   + (["-D", dev] if dev else []))             # the chosen source goes in PULSE_SOURCE
+    if pw_cmd and not source:
+        out.append(pw_cmd)
     return out
 
 
 def input_devices() -> list[str]:
     """Names of the recording devices this computer offers (the first is not necessarily the default). On
-    Linux they are the sound server's sources; on a Mac the default device is used and none are listed."""
+    Linux they are the sound server's sources: from `pactl` when it is installed, else from `pw-dump` (the
+    Spark has PipeWire without the PulseAudio tools, S-98); on a Mac the default device is used and none are
+    listed."""
     if sys.platform.startswith("linux"):
         import shutil
         import subprocess
         pactl = shutil.which("pactl")
-        if not pactl:
-            return []
-        try:
-            got = subprocess.run([pactl, "list", "short", "sources"], capture_output=True, text=True, timeout=4)
-            return sources_from(got.stdout)
-        except Exception:  # noqa: BLE001
-            return []
+        if pactl:
+            try:
+                got = subprocess.run([pactl, "list", "short", "sources"], capture_output=True, text=True, timeout=4)
+                return sources_from(got.stdout)
+            except Exception:  # noqa: BLE001
+                return []
+        pw_dump = shutil.which("pw-dump")
+        if pw_dump:
+            try:
+                got = subprocess.run([pw_dump], capture_output=True, text=True, timeout=4)
+                return sources_from_pw(got.stdout)
+            except Exception:  # noqa: BLE001
+                return []
+        return []
     if sys.platform != "win32":
         return []
     import ctypes
@@ -674,14 +781,19 @@ class MicPipe:
 
     def _pump(self, proc) -> None:
         want = BLOCK * 2
+        buf = bytearray()
         while self.open and proc.poll() is None:
-            data = proc.stdout.read(want)
-            if not data or len(data) < want:                   # the recorder ended
+            data = proc.stdout.read(want - len(buf))
+            if not data:                                       # the recorder ended
                 break
-            try:
-                self.q.put_nowait(data)
-            except self._full:
-                pass                                           # nobody is reading: the oldest sound is not kept
+            buf += data                                        # a pipe hands over what is ready, often less than asked
+            while len(buf) >= want:
+                block = bytes(buf[:want])
+                del buf[:want]
+                try:
+                    self.q.put_nowait(block)
+                except self._full:
+                    pass                                       # nobody is reading: the oldest sound is not kept
 
     def start(self) -> "MicPipe":
         import subprocess
@@ -705,6 +817,11 @@ class MicPipe:
             if proc.poll() is not None:
                 why = f"{os.path.basename(cmd[0])} ended at once (code {proc.returncode})"
                 continue
+            if os.path.basename(cmd[0]) == "pw-record" and self.source and self.source.endswith(".monitor"):
+                if not link_monitor(self.source[:-len(".monitor")]):
+                    proc.kill()
+                    why = "pw-record started but the monitor of the loudspeaker was not linked"
+                    continue
             self.proc, self.program, self.open = proc, os.path.basename(cmd[0]), True
             threading.Thread(target=self._pump, args=(proc,), daemon=True).start()
             return self

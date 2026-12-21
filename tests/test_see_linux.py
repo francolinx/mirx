@@ -292,3 +292,51 @@ def test_the_read_below_the_screen_is_off_on_linux_unless_asked_for(monkeypatch)
     assert not look.get("deep") and not any(t.get("below") for t in look["things"])
     monkeypatch.setenv("MIRX_BELOW", "1")
     assert L.Sight(atspi=_A()).read_below is True
+
+
+# ---------- the address in Firefox (S-99) ----------
+
+class _Bar(_El):
+    def __init__(self, role, name, parent=None):
+        super().__init__(role, name, (0, 0, 100, 20))
+        self.parent = parent
+
+    def get_parent(self):
+        return self.parent
+
+
+def test_firefox_address_is_read_from_the_navigation_toolbar_combo_box():
+    """Firefox on Linux lists the address bar as an editable combo box inside the "Navigation" tool bar. Its
+    label follows the placeholder ("Search with Google or enter address"); when the label is in another
+    language or names another search engine, the tool bar says where it is."""
+    bar = _Bar("tool bar", "Navigation")
+    nav = _Bar("combo box", "Search with Google or enter address", parent=bar)
+    raw = [L.to_raw({"role": "combo box", "name": "Search with Google or enter address",
+                     "value": "http://127.0.0.1:8765/index.html", "editable": True, "frame": (10, 10, 400, 30),
+                     "el": nav})]
+    assert L.address_from(raw) == "http://127.0.0.1:8765/index.html"
+    other = _Bar("combo box", "Suchbegriff eingeben oder Adresse", parent=bar)
+    raw = [L.to_raw({"role": "combo box", "name": "Suchbegriff eingeben oder Adresse",
+                     "value": "https://example.org/x", "editable": True, "frame": (10, 10, 400, 30), "el": other})]
+    assert L.address_from(raw) == "https://example.org/x"
+
+
+def test_the_address_comes_from_the_address_bar_not_a_page_box():
+    bar = _Bar("tool bar", "Navigation")
+    page = _Bar("document web", "Page", parent=_Bar("frame", "Window"))
+    raw = [L.to_raw({"role": "combo box", "name": "Language", "value": "English", "editable": True,
+                     "frame": (10, 300, 200, 330), "el": _Bar("combo box", "Language", parent=page)}),
+           L.to_raw({"role": "combo box", "name": "Search with Google or enter address", "value": "https://shop.example/",
+                     "editable": True, "frame": (10, 10, 400, 30), "el": _Bar("combo box", "Search with Google or enter address", parent=bar)})]
+    assert L.address_from(raw) == "https://shop.example/"
+    raw = [raw[0]]
+    assert L.address_from(raw) == ""
+
+
+def test_chrome_entry_address_still_wins_in_arrange():
+    from mirx import see_win as W
+    raw = [L.to_raw({"role": "entry", "name": "Address and search bar", "value": "https://example.org/a",
+                     "editable": True, "frame": (10, 10, 400, 30)})]
+    got = W.arrange(raw, (0, 0, 800, 600), top=100)
+    assert got["address"] == "https://example.org/a"
+    assert L.address_from(raw) == "https://example.org/a"
