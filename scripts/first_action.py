@@ -259,7 +259,7 @@ def run_fast_modes(runs: int, disp_url: str, office_url: str, port: int) -> dict
 
 def table(results: list[dict], runs: int, tasks_note: str) -> str:
     lines = [f"Command: `.venv\\Scripts\\python.exe scripts\\first_action.py --runs {runs}` on the Windows laptop "
-             f"(Franco's laptop, 127.0.0.1), {date.today().isoformat()}, live `auto`. Tasks: {tasks_note}.",
+             f"(this machine, 127.0.0.1), {date.today().isoformat()}, live `auto`. Tasks: {tasks_note}.",
              "Time to first action = t_first_action - t_submit, measured on successful runs only (success shown "
              "beside every figure). All times in milliseconds. t_submit = dispatcher accepted the task; "
              "t_observed = observation in hand; t_first_token = first streamed chunk; t_first_line = first complete "

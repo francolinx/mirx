@@ -55,7 +55,10 @@ if (-not (Test-Path "runs\smoke_ok.txt")) {
 Say "smoke check passed"
 
 $n = 0
-while ((-not (Test-Path "runs\STOP")) -and ((Get-Date).Hour -ne 8)) {
+$stopAt = (Get-Date).Date.AddHours(8)
+if ($stopAt -le (Get-Date)) { $stopAt = $stopAt.AddDays(1) }
+Say "night loop will stop at $($stopAt.ToString('yyyy-MM-dd HH:mm')) or when runs\STOP exists"
+while ((-not (Test-Path "runs\STOP")) -and ((Get-Date) -lt $stopAt)) {
     $n++
     $start = Get-Date
     Say "launch $n"

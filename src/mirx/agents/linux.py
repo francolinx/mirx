@@ -1,4 +1,4 @@
-"""Linux agent (DGX Spark): the AT-SPI accessibility tree of a window this agent launched itself.
+"""Linux agent: the AT-SPI accessibility tree of a window this agent launched itself.
 
 Same allow-list design as the Windows and macOS agents: only windows launched by this agent
 (tracked by process id) from an allow-list of apps may be observed or acted on. The allow-list is
@@ -6,13 +6,14 @@ the text editor (gedit) and the calculator (gnome-calculator), nothing else.
 
 Actions prefer the AT-SPI interfaces (Action for buttons, EditableText for text fields) so they work
 on X11 and Wayland. Synthetic key events (pyatspi's XTest bridge) are a last resort: only on X11,
-only for the in-app chords allowed by `guards.chord_allowed(keys, "linux")`, and only while the
-owned window is the active one, re-checked immediately before the keys are sent.
+only for the in-app chords allowed by `guards.chord_allowed(keys, "linux")` (and, for Calculator,
+the digit/operator expression `type`, which enters keys on the owned window only), and only while
+the owned window is the active one, re-checked immediately before the keys are sent.
 
 File dialogs (GTK file chooser, in the same process as the editor) may only confirm a path inside
 runs/; the path is typed literally by setting the field's text directly.
 
-Setup for Franco: docs/SETUP_SPARK.md.
+Setup: docs/SETUP_SPARK.md.
 """
 
 from __future__ import annotations
@@ -366,7 +367,7 @@ class LinuxAgent:
                                        else bool(allow_dota_local_lobby))
         self._dota = None                        # linux_dota.DotaTarget once attached
         self._dota_refs: dict[str, tuple[int, int]] = {}   # picture element ref -> (x, y)
-        # Live mode (Franco's priority, 18 Dec): while a task runs, changed frames of our own active
+        # Live mode (design note, 18 Dec): while a task runs, changed frames of our own active
         # window stream to Nexus continuously, newest frame only, on by default during tasks
         # (MIRX_LIVE=0 turns it off). Text observation stays the observation for these apps.
         self.router = router
@@ -546,8 +547,12 @@ class LinuxAgent:
         exe = ALLOWED_APPS.get(key)
         if not exe or exe not in self.allowed_apps:
             raise RuntimeError(f"refused: app not on the allow-list: {app!r}")
-        proc = subprocess.Popen([exe], start_new_session=True, stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL)
+        try:
+            proc = subprocess.Popen([exe], start_new_session=True, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            raise RuntimeError(f"{exe} is not installed or did not start ({type(exc).__name__}); "
+                               f"install {exe} or open another allowed app") from exc
         self._procs.append(proc)
         end = time.time() + 15
         while time.time() < end:
@@ -795,7 +800,7 @@ class LinuxAgent:
         if v == "done":
             return
         if v == "scroll":
-            return
+            raise RuntimeError("refused: scroll is not supported by this agent")
         if v == "goto":
             raise RuntimeError("refused: the Linux agent has no browser; use the browser agent")
         if v == "press" and not chord_allowed(cmd.target or "", "linux"):
@@ -923,8 +928,9 @@ class LinuxAgent:
             return self._live
         from .frames import LiveStream
         # A 64x64 grid (15x12 px cells on a 950 px window) so typing one line counts as a change
-        # (measured max cell delta 0.067 at 64, 0.016 at 32, 0.004 at 16); the hub's 16x16 default is
-        # tuned for pages, where one click repaints whole regions.
+        # (measured during development on 2026-12-18: max cell delta 0.067 at 64, 0.016 at 32,
+        # 0.004 at 16; not recorded in docs/RESULTS.md); the hub's 16x16 default is tuned for pages,
+        # where one click repaints whole regions.
         router = _LiveDeadlineRouter(self.router, self.live_deadline_s)
         self._live = LiveStream(router, self._live_capture, task_id=task_id, size=64).start()
         return self._live

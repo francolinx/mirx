@@ -16,6 +16,7 @@ import subprocess
 import time
 import tomllib
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -208,6 +209,12 @@ def policy_from_text(text: str) -> Policy:
     return Policy(**data)
 
 
+def office_port(office_url: str) -> str:
+    """The port of the Practice Office URL (default 443/80 by scheme when it has no explicit port)."""
+    parts = urllib.parse.urlsplit(office_url if "//" in office_url else "//" + office_url)
+    return str(parts.port or (443 if parts.scheme == "https" else 80))
+
+
 def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0.0.1:8770", real: bool = False,
                router=None, observe: str = "text"):
     if kind == "mock":
@@ -215,8 +222,7 @@ def make_agent(kind: str, name: str, runs: Path, office_url: str = "http://127.0
         return MockDesktop()
     if kind == "browser":
         from .agents.browser import BrowserAgent
-        port = office_url.rstrip("/").rsplit(":", 1)[-1]        # one fresh profile per fleet + runner
-        return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}_{port}")
+        return BrowserAgent(base_url=office_url, profile_dir=runs / f"profile_{name}_{office_port(office_url)}")
     if kind == "windows":
         from .agents.windows import WindowsAgent
         return WindowsAgent(real=real, router=router, observe=observe)
@@ -715,7 +721,7 @@ def main() -> None:
         try:
             from .agents.mac_iphone import IPhoneMirrorSession, confirm_iphone_mirror
         except ImportError:
-            print("iPhone Mirroring support is not in this checkout (it lives on machine/mac until merged).", flush=True)
+            print("iPhone Mirroring support needs macOS with PyObjC installed: pip install -e '.[mac]'.", flush=True)
             raise SystemExit(2)
         if not confirm_iphone_mirror():
             print("iPhone Mirroring was not confirmed; nothing was started.", flush=True)
@@ -725,7 +731,12 @@ def main() -> None:
             from .agents.mac import MacAgent
             return IPhoneMirrorSession(MacAgent().backend, holder["runner"].router,
                                        allow_iphone_mirror=True, confirmed=True)
-    client = DispatcherClient(args.url, fleet_token())
+    try:
+        token = fleet_token()
+    except RuntimeError as exc:
+        print(f"{exc}\nRun `python scripts/first_run.py` first: it writes .env and FLEET_TOKEN.", flush=True)
+        raise SystemExit(2)
+    client = DispatcherClient(args.url, token)
     runner = Runner(client, args.agent, args.name, dry_run=args.dry_run, approval_timeout=args.approval_timeout,
                     office_url=args.office_url, stop_file=args.stop_file, real=args.real, observe=args.observe,
                     allow_phone_typing=args.allow_phone_typing, agent_factory=factory,

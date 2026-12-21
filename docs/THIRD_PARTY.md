@@ -55,8 +55,8 @@ If any of these is used, it runs as a separate, declared helper. It never makes 
 
 ## Data
 
-- Public match data, hero names and item names: **OpenDota API** (https://docs.opendota.com/), saved under `samples/` on 17 December 2026. Match 9149377385. `samples/match_9149377385.json` is the public OpenDota match JSON and still holds the 10 players' `personaname` and `account_id` fields from that public match; it is not displayed in the demo or the review output. Before the repository is made public, consider stripping those fields (recorded under Needs Franco in `PROGRESS.md`).
-- Fireworks Nexus Auto pricing source consulted: https://fireworks.ai/pricing (no per-model price table could be extracted; see `DECISIONS.md`).
+- Public match data, hero names and item names: **OpenDota API** (https://docs.opendota.com/), saved under `samples/` on 17 December 2026. Match 9149377385. `samples/match_9149377385.json` is the public OpenDota match JSON; the 10 players' `personaname` and `account_id` fields have been stripped from it, and it is not displayed in the demo or the review output.
+- Fireworks Nexus Auto pricing source: https://fireworks.ai/pricing (Standard serverless rates, read 2026-12-17). The per-model table Mirx uses is `config/prices.toml`; mapping notes for the "ultrafast" served ids are in that file and in `DECISIONS.md` (FIX05, LOOP37).
 - Skydive price caps cited in the cost comparison: https://openai.com/index/meet-skydive/
 
 ## AI assistance disclosure

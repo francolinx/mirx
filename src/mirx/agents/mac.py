@@ -17,7 +17,7 @@ closed.
 All macOS calls go through a backend (`mac_ax.PyObjCBackend` in production, a fake in offline
 tests), so the guards and the tree conversion are tested without a desktop.
 
-Setup for Franco: docs/SETUP_MAC.md.
+Setup: docs/SETUP_MAC.md.
 """
 
 from __future__ import annotations
@@ -242,7 +242,7 @@ class MacAgent:
     _sleep = staticmethod(time.sleep)          # tests replace it to run without real waits
 
     def __init__(self, allowed_apps: tuple[str, ...] = DEFAULT_ALLOWED, backend=None, router=None,
-                 observe: str = "text", live_enabled: bool = True, picture_mode: str = "controls"):
+                 observe: str = "text", live_enabled: bool | None = None, picture_mode: str = "controls"):
         if backend is None:                      # an injected backend (offline tests) needs no macOS
             if not _is_macos():
                 raise RuntimeError("MacAgent runs only on macOS with PyObjC installed")
@@ -259,7 +259,8 @@ class MacAgent:
         self.observe_mode = observe              # "image": picture mode / live stream (no AX text)
         self.picture_mode = picture_mode         # "one_call": hub PicturePlanner + locate() (D1-D3)
         self.router = router                     # needed for picture mode and live mode
-        self.live_enabled = live_enabled
+        # MIRX_LIVE=0 turns live mode off (same switch as the Linux, Windows and browser agents).
+        self.live_enabled = (os.environ.get("MIRX_LIVE", "1") != "0") if live_enabled is None else bool(live_enabled)
         self._live = None                        # frames.LiveStream while a task runs
         self.last_live: dict | None = None
         self._last_action_at = 0.0
@@ -315,6 +316,9 @@ class MacAgent:
             if not os.path.isfile(open_path):
                 raise RuntimeError(f"refused: no such file inside runs/: {open_path!r}")
         backend = self.backend
+        takeover = getattr(backend, "takeover", None)
+        if takeover is not None and hasattr(takeover, "start") and getattr(takeover, "_thread", None) is None:
+            takeover.start()                 # restart the watch if close() stopped it
         if not backend.trusted():
             raise RuntimeError("refused: Accessibility permission is not granted to this Python "
                                "(System Settings -> Privacy & Security -> Accessibility; see docs/SETUP_MAC.md)")
@@ -706,8 +710,10 @@ class MacAgent:
         if v == "wait":
             self._sleep(float(cmd.target or 1))
             return
-        if v in ("done", "scroll"):
+        if v == "done":
             return
+        if v == "scroll":
+            raise RuntimeError("refused: scroll is not supported by this agent")
         if v == "open":
             self.launch(cmd.target or "", cmd.text or None)
             self._last_action_at = time.time()
@@ -725,8 +731,10 @@ class MacAgent:
         if v == "wait":
             self._sleep(float(cmd.target or 1))
             return
-        if v in ("done", "scroll"):
+        if v == "done":
             return
+        if v == "scroll":
+            raise RuntimeError("refused: scroll is not supported by this agent")
         if v == "open":
             # The allow-list launcher still applies in picture mode (it starts an owned window).
             self.launch(cmd.target or "", cmd.text or None)
@@ -784,7 +792,8 @@ class MacAgent:
             same_sheet = prev_sheet is not None and backend.same_element(prev_sheet, sheet)
             if not same_sheet:
                 self._dialog_dir = None
-            # Skip the file browser subtree (347 of 460 nodes on the real panel): the dialog
+            # Skip the file browser subtree (measured 347 of 460 nodes on the real panel during
+            # development; not recorded in docs/RESULTS.md): the dialog
             # observation only shows the name field and the decision buttons, never browser rows.
             tree = self._dump(sheet, 0, 8, 80, skip_role="AXBrowser")
             if tree is None or not tree.get("children"):
@@ -1160,11 +1169,64 @@ class MacAgent:
                 return value
             self._sleep(interval)
 
+    def _sheet_goto_folder(self, dir_path: pathlib.Path) -> bool:
+        """Move the save panel to a folder outside the home folder with the standard
+        Cmd+Shift+G "Go to the folder" sheet: post the chord to the owned process, set the
+        folder field to the absolute path, confirm with its Go button or Return, then check the
+        Where popup shows the folder's name."""
+        backend = self.backend
+        from .mac_ax import chord_key
+        kc = chord_key("cmd+shift+g")
+        pid = self._win_pids.get(self._dialog_wid) if self._dialog_wid is not None else None
+        if pid is None and hasattr(backend, "window_pid"):
+            pid = backend.window_pid(self._sheet_el)
+        if kc is None or pid is None:
+            return False
+
+        def go_field():
+            cands: dict[str, list] = {"go": [], "other": []}
+
+            def walk(el, depth: int):
+                if el is None or depth > 8:
+                    return
+                role = str(backend.attr(el, "AXRole") or "")
+                if role == "AXBrowser":
+                    return
+                ident = str(backend.attr(el, "AXIdentifier") or "")
+                if ident == "GoToFolderTextField" or role == "AXComboBox":
+                    cands["go"].append(el)
+                    return
+                if role == "AXTextField" and ident not in ("saveAsNameTextField", "savePanelSaveAsNameField"):
+                    cands["other"].append(el)
+                    return
+                for child in backend.attr(el, "AXChildren") or []:
+                    walk(child, depth + 1)
+
+            walk(self._sheet_el, 0)
+            found = cands["go"] or cands["other"]
+            return found[0] if found else None
+
+        backend.activate(pid)
+        backend.post_key(pid, kc[0], kc[1])
+        field = self._wait_for(go_field, timeout=2.0)
+        if field is None or not backend.set_value(field, str(dir_path)):
+            return False
+        self._sleep(0.1)
+        go = self._sheet_find(role="AXButton", title="Go")
+        if go is not None and backend.perform(go, "AXPress"):
+            pass
+        else:
+            kc_enter = chord_key("enter")
+            if kc_enter is None:
+                return False
+            backend.post_key(pid, kc_enter[0], 0)
+        return bool(self._wait_for(lambda: self._where_value() == dir_path.name, timeout=2.0))
+
     def _sheet_navigate(self, dir_path: pathlib.Path) -> bool:
-        """Move the save panel to `dir_path` (inside the home folder) using only accessibility
-        actions: Where popup -> home folder, then AXOpen each path component in the browser.
-        Each step is polled (the panel is out-of-process and may be slow under load); returns True
-        only when the panel's Where popup shows the expected folder at every step."""
+        """Move the save panel to `dir_path`. Inside the home folder: Where popup -> home folder,
+        then AXOpen each path component in the browser. Outside it: the Cmd+Shift+G Go to Folder
+        sheet (`_sheet_goto_folder`). Each step is polled (the panel is out-of-process and may be
+        slow under load); returns True only when the Where popup shows the expected folder."""
         backend = self.backend
         if self._sheet_el is None:
             return False
@@ -1172,7 +1234,7 @@ class MacAgent:
         try:
             rel = dir_path.resolve().relative_to(home)
         except ValueError:
-            return False
+            return self._sheet_goto_folder(dir_path)
         if self._sheet_find(role="AXBrowser") is None:
             tri = self._sheet_find(identifier="NS_OPEN_SAVE_DISCLOSURE_TRIANGLE")
             if tri is None or not backend.perform(tri, "AXPress"):
@@ -1205,7 +1267,8 @@ class MacAgent:
     def _type_dialog_path(self, text: str) -> None:
         """`type` into the real save panel: the text is an absolute path inside runs/ (already
         checked by the guard). The panel is navigated to the parent folder by accessibility
-        actions and its name field is set to the file name; nothing is typed by keyboard."""
+        actions (or the Go to Folder sheet when the folder is outside the home folder) and its
+        name field is set to the file name; the path itself is never typed by keyboard."""
         backend = self.backend
         target = pathlib.Path(text)
         if not target.is_absolute() or not save_path_allowed(str(target)):
@@ -1214,7 +1277,9 @@ class MacAgent:
         if not name or "/" in name or ":" in name:
             raise RuntimeError("refused: the save dialog needs a plain file name")
         if not self._sheet_navigate(dir_path):
-            raise RuntimeError(f"refused: could not open {dir_path} in the save dialog")
+            raise RuntimeError(
+                f"refused: could not open {dir_path} in the save dialog (the folder must be inside the "
+                f"home folder, or reachable through the save dialog's Go to Folder shortcut)")
         field = self._sheet_find(identifier="saveAsNameTextField") or self._dialog_field
         if field is None or not backend.set_value(field, name):
             raise RuntimeError("refused: could not set the file name in the save dialog")
@@ -1280,8 +1345,8 @@ class MacAgent:
     # ---------- cleanup ----------
 
     def reset(self) -> None:
-        self._pending_calc_reset = None
         """Start each task clean: close what the previous task opened."""
+        self._pending_calc_reset = None
         self.close()
 
     def _dismiss_sheet(self, sheet) -> None:
@@ -1302,8 +1367,8 @@ class MacAgent:
         walk(tree)
 
     def close(self) -> None:
-        self._pending_calc_reset = None
         """Close everything this agent launched and leave no process or sheet behind."""
+        self._pending_calc_reset = None
         try:
             self.stop_live()
         except Exception:  # noqa: BLE001 - a stopped stream never blocks cleanup
@@ -1315,6 +1380,12 @@ class MacAgent:
         backend = getattr(self, "backend", None)
         pids = sorted(self.allowed_pids)
         if backend is not None:
+            takeover = getattr(backend, "takeover", None)
+            if takeover is not None and hasattr(takeover, "stop"):
+                try:
+                    takeover.stop()
+                except Exception:  # noqa: BLE001 - a stopped watch never blocks cleanup
+                    pass
             for pid in pids:
                 backend.terminate(pid)
             deadline = time.time() + 2.0

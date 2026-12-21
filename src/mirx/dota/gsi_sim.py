@@ -150,8 +150,8 @@ def _lane_point(lanes: dict, lane: str, frac: float) -> tuple[int, int]:
 def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
     """One sample a second for the scripted 15-minute match (901 samples, t = 0..900).
 
-    Each sample: {"clock": int, "wall_offset": float, "player": GSI player-shape post (Franco's hero
-    only), "team": [team-table rows, shape of S-P2], "events": [...]}. Deaths, ganks, purchases,
+    Each sample: {"clock": int, "wall_offset": float, "player": GSI player-shape post (the player's
+    hero only), "team": [team-table rows, shape of S-P2], "events": [...]}. Deaths, ganks, purchases,
     casts, last hits and levels all come from the fixture data."""
     fx = fixture or load_morphling_fixture()
     dur = int(fx["duration_s"])
@@ -159,7 +159,7 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
     hero = fx["hero"]
     deaths = sorted(fx["deaths"], key=lambda d: d["t"])
     death_times = {d["t"]: d for d in deaths}
-    # who is near Franco around each death, who was unseen before it, who gets the kill
+    # who is near the player around each death, who was unseen before it, who gets the kill
     near_spans: dict[str, list[tuple[int, int, tuple[int, int]]]] = {}
     unseen_spans: dict[str, list[tuple[int, int]]] = {}
     kill_at: dict[int, list[str]] = {}
@@ -195,7 +195,7 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
     out = []
     for t in range(dur + 1):
         events = []
-        # Franco position along mid: own side -> enemy side over the laning phase
+        # the player's position along mid: own side -> enemy side over the laning phase
         frac = min(1.0, max(0.0, t / 840.0))
         fx_, fy_ = _lane_point(lanes, "mid", frac)
         # purchases at this second
@@ -205,7 +205,7 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
                 events.append({"type": "purchase", "player_id": 0, "item": p["item"], "t": t})
         gold = max(0.0, float(fx.get("start_gold", 600)) + float(fx.get("gold_per_s", 3.2)) * t
                    + 42.0 * (last_hits.get(t, last_hits.get(t - t % 30, 0))) - spent)
-        lvl = max(v for k, v in levels.items() if k <= t) if levels else 1 + t // 90
+        lvl = max((v for k, v in levels.items() if k <= t), default=1) if levels else 1 + t // 90
         # items held
         for ch in changes.get(t, []):
             if ch.get("delta", 1) < 0:
@@ -295,7 +295,7 @@ def morphling_mid_samples(fixture: dict | None = None) -> list[dict]:
                             bx, by = fx_ + ox, fy_ + oy
                             break
             else:
-                # near Franco around a death: placed within 400 units of his position (from arrival on)
+                # near the player around a death: placed within 400 units of his position (from arrival on)
                 for d0, d1, (ox, oy) in near_spans.get(h, []):
                     if d0 <= t <= d1:
                         bx, by = fx_ + ox, fy_ + oy

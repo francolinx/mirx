@@ -13,6 +13,7 @@ Run: .venv/bin/python scripts/mac/phone_subway_play.py --allow-iphone-mirror [--
 from __future__ import annotations
 
 import argparse
+import getpass
 import io
 import json
 import pathlib
@@ -1361,7 +1362,7 @@ def main() -> int:
             if cont:
                 _tap_item(cont, 1.0)
     if not BENCH.exists():
-        BENCH.write_text("# GAME_BENCH\n\nSubway Surfers on the real iPhone through iPhone Mirroring (Mac user x2yx).\n\n"
+        BENCH.write_text(f"# GAME_BENCH\n\nSubway Surfers on the real iPhone through iPhone Mirroring (Mac user {getpass.getuser()}).\n\n"
                          "| Run | Time | Score | Coins | Seconds | Actions | Tries | Cleared | Hit | Rolls ok/sent | Input | Run id |\n"
                          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n", encoding="utf-8")
     existing = sum(1 for l in BENCH.read_text(encoding="utf-8").splitlines()

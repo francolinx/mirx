@@ -33,6 +33,7 @@ import argparse
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -353,6 +354,10 @@ def main(argv: list[str] | None = None) -> int:
         return probe_image(a.probe, a.threshold, icon)
     if not a.take:
         ap.error("give a take, or --probe IMAGE")
+    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        print("ffmpeg and ffprobe are needed to read a take (install ffmpeg: sudo apt install ffmpeg); "
+              "only --probe IMAGE works without them.", file=sys.stderr)
+        return 2
 
     chroma, scores, (w, h) = series_from_take(a.take, a.fps, icon)
     if len(chroma) == 0:

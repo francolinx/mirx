@@ -85,16 +85,16 @@ def test_override_sets_intent_logs_and_blocks_model_calls(tmp_path):
     r = c.post("/captain", json={"text": "group up"})
     assert r.status_code == 200
     j = r.json()
-    assert j["ok"] and j["intent"] == "group" and j["decider"] == "Franco" and j["seconds"] == 45.0
+    assert j["ok"] and j["intent"] == "group" and j["decider"] == "captain" and j["seconds"] == 45.0
     assert 0 < j["override_remaining_s"] <= 45.0
     st = c.get("/status").json()
-    assert st["intent"] == "group" and st["decider"] == "Franco"
+    assert st["intent"] == "group" and st["decider"] == "captain"
     assert st["override_intent"] == "group" and st["override_remaining_s"] > 40
     # bot requests during the override are answered from the captain call; no model call happens
     a1 = c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json={"clock": 30}).json()
     a2 = c.post("/intent", headers={"X-Bot-Token": "bot-tok"}, json={"clock": 60}).json()
     assert a1["intent"] == a2["intent"] == "group"
-    assert a1["source"] == "captain" and a1["decider"] == "Franco"
+    assert a1["source"] == "captain" and a1["decider"] == "captain"
     assert strat.wait_idle(2)
     assert router.calls == 0 and strat.calls == 0
     # the override is logged, with the phrase and intent
@@ -121,7 +121,7 @@ def test_override_drops_an_in_flight_model_answer(tmp_path):
     assert j["ok"] and j["intent"] == "retreat"
     assert strat.wait_idle(3)
     st = c.get("/status").json()
-    assert st["intent"] == "retreat" and st["decider"] == "Franco"
+    assert st["intent"] == "retreat" and st["decider"] == "captain"
     assert router.calls == 1                        # the call ran, but its answer was discarded
 
 
@@ -140,7 +140,7 @@ def test_captain_endpoint_rejects_unknown_phrase_and_clamps_seconds(tmp_path):
 def test_page_html_has_mic_textbox_and_decider(tmp_path):
     html = coach_page.PAGE
     for needle in ("Deciding", 'id="decider"', 'id="mic"', 'id="captainText"', 'id="captainSend"',
-                   "/captain", "SpeechRecognition", "Franco", "Nexus", "override_remaining_s"):
+                   "/captain", "SpeechRecognition", "Captain", "Nexus", "override_remaining_s"):
         assert needle in html, needle
 
 
@@ -173,7 +173,7 @@ def test_playwright_captain_textbox_overrides_then_nexus_resumes(tmp_path):
             page.fill("#captainText", "group up")
             page.click("#captainSend")
             page.wait_for_function("document.getElementById('intent').textContent === 'group'", timeout=5000)
-            assert "Franco" in page.locator("#decider").text_content()
+            assert "Captain" in page.locator("#decider").text_content()
             assert "override" in page.locator("#decider").text_content()
             page.wait_for_function("document.getElementById('decider').textContent === 'Nexus'", timeout=6000)
             assert "group up" in page.locator("#captainMsg").text_content()

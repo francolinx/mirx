@@ -10,7 +10,7 @@
 #   5. start the demo on a spare port (scripts\demo.ps1 -NoBrowser -Port <Port>)
 #   6. scripts\demo_check.py --port <Port>
 #   7. stop it (scripts\stop.ps1 -Port <Port>)
-# Exit code 0 only if every step passed. Port 8765 (Franco's own fleet) is never used.
+# Exit code 0 only if every step passed. Port 8765 (the default demo port) is never used.
 
 param(
     [int]$Port = 8870,

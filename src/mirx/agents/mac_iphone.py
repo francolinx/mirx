@@ -1,9 +1,11 @@
 """iPhone Mirroring on the Mac: prepared, never run by an agent on its own.
 
-The mirrored phone is a video stream with no accessibility tree, so it is observed ONLY as pictures
-(`mirx.agents.screenshot.observe_image`, one image turn per changed frame through the router: a
-`frames.ChangeGate` drops unchanged frames before any model call).
-Franco opens iPhone Mirroring himself, in his own account, at the keyboard. This module makes the
+The mirrored phone is a video stream with no accessibility tree, so it is observed as pictures
+only: the default path reads the picture locally with Apple Vision OCR (`mac_ocr.ocr_items`, no
+model call) and falls back to `mirx.agents.screenshot.observe_image` (one image turn per changed
+frame through the router, with a `frames.ChangeGate` dropping unchanged frames) when an
+`observe_fn` is given.
+The person at the keyboard opens iPhone Mirroring, in their own account. This module makes the
 window usable only when ALL of these hold:
 
 - the runner was started with `--allow-iphone-mirror` (`allow_iphone_mirror=True`), and
@@ -23,7 +25,7 @@ picture call must clearly say the screen is not a password/passcode/card/verific
 before a single key is sent. Every action still asks for approval.
 
 The runner flags (`--allow-iphone-mirror`) live in the hub-owned `agent_runner.py`; the request is
-in docs/fleet/status/mac/REQUESTS.md. See docs/IPHONE_MIRRORING.md for Franco's exact steps.
+in docs/fleet/status/mac/REQUESTS.md. See docs/IPHONE_MIRRORING.md for the exact steps.
 """
 
 from __future__ import annotations
@@ -170,9 +172,10 @@ MIN_PHONE_ASPECT = 1.5
 
 def phone_window_candidates(wins: list[dict]) -> list[dict]:
     """The iPhone Mirroring windows ordered so the mirrored phone comes first. The phone is a
-    tall portrait window (425x936 on Franco's Mac); helper panels are wide or squat (the 640x662
-    'Welcome to iPhone Mirroring' panel, 1920x30 menu strips, a 64x64 tile), so phone-shaped
-    windows (height/width >= 1.5) come first, largest area first, then the rest by height/width."""
+    tall portrait window (measured 425x936 on the reference Mac; docs/fleet/status/mac/REQUESTS.md);
+    helper panels are wide or squat (measured 640x662, 1920x30 and 64x64 during development; not
+    recorded in docs/RESULTS.md), so phone-shaped windows (height/width >= 1.5) come first, largest
+    area first, then the rest by height/width."""
     def ratio(w):
         return float(w["h"]) / max(1.0, float(w["w"]))
 
@@ -213,7 +216,7 @@ PHONE_SCREEN_STATES = ("ok", "banner", "iphone_in_use", "disconnected", "dimmed"
 PHONE_SCREEN_NOTES = {
     "banner": "A notification banner is on the screen; it is not part of the app (do not read it aloud).",
     "iphone_in_use": "The screen says the iPhone is in use; wait until the phone is free, then look again.",
-    "disconnected": "The phone is disconnected from iPhone Mirroring; stop and ask Franco to reconnect it.",
+    "disconnected": "The phone is disconnected from iPhone Mirroring; stop and ask the person at the keyboard to reconnect it.",
     "dimmed": "The screen is dimmed; one tap on an empty area wakes it, then look again.",
 }
 
@@ -623,8 +626,13 @@ class IPhoneMirrorSession:
             return ("Calculator keypad. The keys are the Calculator key buttons; the display is in the "
                     "text. Clear with AC before starting and after reading the answer.")
         if "timers" in low and "recents" in low and "hours" in low:
-            return ("Clock app, Timers tab with 15 min chosen. Start the timer with the Start recent 15 "
-                    "minute timer button (or Start timer).")
+            labels = " ".join((obs.get("elements") or {}).values())
+            m = re.search(r"Start recent (\d+) minute timer", labels) or re.search(r"\b(\d{1,2})[:.]00\b", obs.get("text") or "")
+            if m:
+                mins = int(m.group(1))
+                return (f"Clock app, Timers tab with {mins} min chosen. Start the timer with the Start recent "
+                        f"{mins} minute timer button (or Start timer).")
+            return "Clock app, Timers tab. Pick a duration, then start it with the Start timer button."
         if "label" in low and "sound" in low and "recents" not in low:
             return "Clock app, a running timer. Cancel it with the Cancel timer button."
         if "alarms" in low and "world clock" in low:

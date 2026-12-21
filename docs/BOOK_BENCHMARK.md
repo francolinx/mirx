@@ -38,7 +38,7 @@ One task, given to both in the same words, each recorded on its own screen, show
 
 What is and is not the model's work: the story, the words on each page and every shape of every picture come from Nexus. The letter shapes come from a built-in single-line alphabet (Hershey simplex), drawn with a hand's wobble; the model does not design the letters.
 
-On the laptop: double-click `Start the book.cmd` in `Downloads\mirx_planner`, or run
+From the repository root: run
 
 ```
 .venv\Scripts\python.exe scripts\paint_book.py --name race

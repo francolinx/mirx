@@ -46,12 +46,16 @@ def test_an_act_with_no_open_run_opens_an_untracked_run(tmp_path, monkeypatch):
     B.set_active(None)
 
 
-def test_typed_text_is_kept_only_for_the_allowed_list():
+def test_typed_text_is_kept_only_for_the_allowed_list(monkeypatch):
+    monkeypatch.delenv("MIRX_BLACKBOX_TYPED", raising=False)
     assert B.safe_typed("Subway Surfers") == "Subway Surfers"
     assert B.safe_typed("Weather") == "Weather"
-    assert B.safe_typed("Sanford Stadium, Athens GA") == "Sanford Stadium, Athens GA"
+    assert B.safe_typed("Sanford Stadium, Athens GA") == "<26 chars>"      # a place is not in the default list
     assert B.safe_typed("hunter2") == "<7 chars>"
     assert B.safe_typed("") == "<0 chars>"
+    monkeypatch.setenv("MIRX_BLACKBOX_TYPED", "Sanford Stadium, Athens GA")
+    assert B.safe_typed("Sanford Stadium, Athens GA") == "Sanford Stadium, Athens GA"
+    assert B.safe_typed("Weather") == "<7 chars>"
 
 
 def test_ledger_feed_writes_model_and_gate_lines(tmp_path):
@@ -94,8 +98,13 @@ def test_phone_click_writes_an_act_line_through_the_single_sender(tmp_path, monk
     """Rule 1: patch the sender, send one tap, and the act line is there."""
     monkeypatch.setattr(B, "DEFAULT_ROOT", tmp_path)
     B.set_active(None)
+    import pathlib
+    import sys
     from mirx.agents import mac_iphone as I
-    from tests.mac.test_mac_iphone import MirrorBackend
+    here = str(pathlib.Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    from test_mac_iphone import MirrorBackend
 
     backend = MirrorBackend()
     sent = []

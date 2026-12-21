@@ -1,4 +1,4 @@
-# iPhone Mirroring on the Mac: ten-minute checklist for Franco
+# iPhone Mirroring on the Mac: ten-minute checklist
 
 Saturday 19 December 2026. Nothing in Mirx opens iPhone Mirroring, pairs a phone or acts on a phone
 by itself. You open it, you approve the one tap, and every phone action still asks for approval on
@@ -13,10 +13,9 @@ phone.**
 ## Before you start: two choices (both yours; pick one)
 
 iPhone Mirroring needs the Mac user who is signed in at the desktop to be signed in to the **same
-Apple Account as the phone**, with the phone nearby and locked. The sandbox user `dexterthetester`
-is **not** signed in to an Apple Account, so iPhone Mirroring cannot work from this user as it is.
+Apple Account as the phone**, with the phone nearby and locked. A fresh sandbox user is **not** signed in to an Apple Account, so iPhone Mirroring cannot work from a dedicated test user as it is (the tested machine used `dexterthetester`).
 
-- **Choice A — sign this user in.** Sign `dexterthetester` in to your Apple Account in System
+- **Choice A — sign this user in.** Sign the test user in to your Apple Account in System
   Settings → Apple Account, with **iCloud syncing off** (turn off iCloud Drive, Photos, Mail, etc. so
   none of your data syncs into the sandbox user). Then iPhone Mirroring appears in this user's apps.
 - **Choice B — run the phone lane from your own user.** In your own macOS account, open the repo
@@ -118,7 +117,7 @@ pops up.
 - **Banking, wallet, password and payment apps are refused by label** and hidden from the picture.
 - `close()` never quits iPhone Mirroring; it only forgets the window.
 
-## The chore menu for checkpoint 2 — Franco picks three
+## The chore menu for checkpoint 2 — pick three
 
 These ten are chores you put off on a phone. Each is a task tagged `phone-chore` in the suite
 (`c1`-`c10`, hub package P3) on the Practice Phone's ten stand-in apps: Clock, Reminders, Calendar,

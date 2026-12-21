@@ -1,4 +1,4 @@
-"""S-P5 (P5, built on the laptop for the Spark, simulator only): the death review.
+"""S-P5 (P5, simulator only): the death review.
 
 One `auto` call per death window (kind `strategy`): the facts computed by deaths.py go in and four
 short parts come out (what happened, the moment, three other choices, the habit). After the last
@@ -62,8 +62,7 @@ def display_ability(name: str | None) -> str:
         return ""
     if name in ABILITY_NAMES:
         return ABILITY_NAMES[name]
-    return str(name).replace("npc_dota_hero_", "").replace("morphling_", "").replace("morphling_", "") \
-        .replace("_", " ").title()
+    return str(name).replace("npc_dota_hero_", "").replace("morphling_", "").replace("_", " ").title()
 
 
 def display_names(payload) -> dict:
@@ -99,11 +98,11 @@ def wording_problems(text: str) -> list[str]:
 
 
 def _extra_names(payload) -> list[str]:
-    """Display names for heroes and items found in the facts (so a review may say Lina, not only lina)."""
-    names: list[str] = ["Morphling", "Lina", "Sven", "Mirana", "Juggernaut", "Crystal Maiden", "Axe", "Lion",
-                        "Town Portal Scroll", "Tango", "Iron Branch", "Bottle", "Power Treads", "Magic Wand",
-                        "Dragon Lance", "Waveform", "Adaptive Strike", "Morph", "Attribute Shift"]
-    names += [z.title() for z in ZONES] + ["river", "own side of mid", "enemy side of mid", "side lane", "jungle"]
+    """Display names for heroes and items found in the facts (so a review may say Lina, not only lina).
+    Only names derived from the payload plus the five place words of ZONES: no hero or item is
+    allowed unless it appears in the facts."""
+    names: list[str] = [z.title() for z in ZONES] + ["river", "own side of mid", "enemy side of mid",
+                                                     "side lane", "jungle"]
     items, heroes = _coach._tables()
     text = json.dumps(payload, default=str).lower()
     for key, dname in list(heroes.items()) + list(items.items()):
@@ -120,7 +119,7 @@ def allowed(payload) -> tuple[set[str], set[float]]:
     """Names and numbers a review may use: everything in the facts, plus the window's seconds (the
     moment may be any clock time in the window) and the fact thresholds (1200, 1500)."""
     strings, numbers = allowed_from(payload, extra_names=_extra_names(payload))
-    numbers |= {1200.0, 1500.0, 2500.0}
+    numbers |= {1200.0, 1500.0}                    # NEAR_AT_DEATH, NEAR_ALLIES (deaths.py)
     try:
         wins = payload if isinstance(payload, list) else [payload]
         for w in wins:

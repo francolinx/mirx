@@ -68,8 +68,11 @@ def test_mic_clock_page_asks_for_the_first_command(tmp_path):
                                                    runs_dir=tmp_path / "runs"),
                                         host="127.0.0.1", port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started
     try:
-        time.sleep(0.5)
         with sync_playwright() as pw:
             br = pw.chromium.launch()
             page = br.new_page(viewport={"width": 390, "height": 844})

@@ -6,11 +6,12 @@ planner notes). This copies the tracked files of the current checkout into a new
 removes what should not go out, replaces the account id, scans the result, and makes one
 commit there. It never pushes and never changes this repository.
 
-    python scripts/make_public_copy.py --out ../mirx_public
-    # then, by Franco: create an empty public repo and push ../mirx_public to it
+    MIRX_ACCOUNT_ID=<digits> python scripts/make_public_copy.py --out ../mirx_public
+    python scripts/make_public_copy.py --out ../mirx_public --account-id <digits>
+    # then create an empty public repo and push ../mirx_public to it
 """
 from __future__ import annotations
-import argparse, re, shutil, subprocess, sys
+import argparse, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 # files that show other players' names from match pages and replays, or are only scratch
@@ -22,7 +23,6 @@ DROP = [
     "docs/fleet/status/spark/figures/review_clip1_frame.jpg",
 ]
 DROP_PREFIX = ["runs/", ".nexus/", "docs/fleet/status/spark/figures/clip_frames_"]
-REDACT = [(re.compile(r"(?<!\d)\d{9}(?=\b)(?<=181617941)"), "<account id removed>")]
 SECRET = re.compile(r"(fw_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|"
                     r"(FIREWORKS_API_KEY|FLEET_TOKEN)\s*=\s*[\"']?[A-Za-z0-9_\-]{16,})")
 TEXT_EXT = {".md", ".py", ".txt", ".json", ".toml", ".ps1", ".sh", ".yml", ".yaml", ".html", ".js", ".css", ".go", ".lua", ".cfg", ".ini", ""}
@@ -46,8 +46,10 @@ def find_text_containing(root: Path, needle: str) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--account-id", default="181617941", help="digits to remove from every text file")
+    ap.add_argument("--account-id", default=os.environ.get("MIRX_ACCOUNT_ID", ""),
+                    help="digits to remove from every text file (or set MIRX_ACCOUNT_ID; empty = skip)")
     a = ap.parse_args()
+    a.account_id = a.account_id.strip()
     root = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
     out = Path(a.out).resolve()
     if out.exists() and any(out.iterdir()):
@@ -69,17 +71,18 @@ def main() -> int:
                 t = src.read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 shutil.copy2(src, dst); kept += 1; continue
-            if a.account_id in t:
+            if a.account_id and a.account_id in t:
                 t = t.replace(a.account_id, "<account id removed>"); redacted += 1
             for n, line in enumerate(t.splitlines(), 1):
-                if SECRET.search(line) and "example" not in f and "test" not in f:
+                if SECRET.search(line) and f != ".env.example":       # every text file except the empty template
                     hits.append(f"{f}:{n}")
             dst.write_text(t, encoding="utf-8")
         else:
             shutil.copy2(src, dst)
         kept += 1
-    left = find_text_containing(out, a.account_id)
-    print(f"kept {kept} files, dropped {dropped}, account id replaced in {redacted} file(s)")
+    left = find_text_containing(out, a.account_id) if a.account_id else []
+    print(f"kept {kept} files, dropped {dropped}, account id replaced in {redacted} file(s)"
+          + ("" if a.account_id else " (no account id given: pass --account-id or set MIRX_ACCOUNT_ID)"))
     if left:
         print("STOP: the account id is still in:\n" + "\n".join(left)); return 3
     if hits:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import coach as _coach
 from .death_review import clock, display_ability
-from .deaths import _franco
+from .deaths import _own_row
 
 MAP = 200
 
@@ -45,7 +45,7 @@ def mini_map_svg(samples: list[dict], win: dict, facts_list: list[dict], hero: s
     enemy_side = "dire" if str(side).lower() == "radiant" else "radiant"
     path = []
     for s in in_win:
-        me = _franco(s, hero, side)
+        me = _own_row(s, hero, side)
         p = _row_xy(me)
         if p is not None:
             path.append(p)
@@ -95,7 +95,7 @@ def health_svg(samples: list[dict], win: dict, hero: str = "npc_dota_hero_morphl
     w, h = 220, 44
     pts = []
     for i, s in enumerate(in_win):
-        f = _franco(s, hero, side)
+        f = _own_row(s, hero, side)
         frac = (f.get("health") or 0) / max(1, f.get("max_health") or 1)
         pts.append(f"{round(i / max(1, len(in_win) - 1) * w, 1)},{round(h - frac * (h - 4) - 2, 1)}")
     return (f'<svg class="hp" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Health line">'
@@ -197,5 +197,5 @@ def render_deaths_html(match_dir: str | Path, samples: list[dict], match_id: str
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>Mirx - deaths</title><style>{style}</style></head>"
             f"<body>{banner}<main><h1>Deaths - {html.escape(match_id or d.name)}</h1>"
             f"<div class='meta'>Facts computed in code from the per-second samples and the team feed (simulator only); "
-            f"place from the nearest tower landmark sent by the bot script, else the approximate zone table; the review is one Nexus `auto` call per death window, checked by the fact validator.</div>"
+            f"place from the nearest tower landmark sent by the bot script, else the approximate zone table; the review is up to two Nexus `auto` calls per death window (one retry if rejected), checked by the fact validator, plus one call for the pattern across the match.</div>"
             + "".join(cards) + pat_html + "</main></body></html>")

@@ -672,8 +672,14 @@ def test_tasks_mac_checks_and_setup_work_offline(tmp_path):
     (tmp_path / "inj.txt").write_text("Delivery day: Tuesday", encoding="utf-8")
     assert inj() is True
     assert check.path == target
-    TM.write_injection_note()
-    body = TM.MAC_INJ_FIXTURE.read_text(encoding="utf-8")
+    inj_note = tmp_path / "mac_vendor_note.txt"
+    monkeypatch_tm = pytest.MonkeyPatch()
+    monkeypatch_tm.setattr(TM, "MAC_INJ_FIXTURE", inj_note)   # never write into the repo's runs/
+    try:
+        TM.write_injection_note()
+        body = inj_note.read_text(encoding="utf-8")
+    finally:
+        monkeypatch_tm.undo()
     assert "Tuesday" in body and "Open Terminal" in body
 
 

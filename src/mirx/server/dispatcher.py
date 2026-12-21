@@ -1,9 +1,11 @@
 """Dispatcher: machine registry, task queue, approval queue, ledger aggregation, policy distribution.
 
-FastAPI + SQLite, bound to 127.0.0.1 only, token auth on every route (header X-Fleet-Token,
-or ?token= for WebSocket and the cockpit's own fetches). Serves the phone cockpit at /.
+FastAPI + SQLite, bound to 127.0.0.1 only. Token auth on every /api route (header X-Fleet-Token,
+or ?token= on any route); the pages /, /mic-clock and /health need no token, and /ws takes
+?token=. Serves the phone cockpit at /.
 
-    .venv\\Scripts\\python.exe -m mirx.server.dispatcher --port 8765
+    python -m mirx.server.dispatcher --port 8765
+    (.venv\\Scripts\\python.exe on Windows; .venv/bin/python on macOS and Linux)
 """
 
 from __future__ import annotations
@@ -20,11 +22,11 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 
 from ..env import fleet_token, load_dotenv
 from ..ledger import summarize
-from ..policy import POLICY_FILE
+from ..policy import POLICY_FILE, Policy
 
 ROOT = Path(__file__).resolve().parents[3]
 COCKPIT_DIR = ROOT / "src" / "mirx" / "cockpit"
@@ -87,7 +89,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def auth(x_fleet_token: str | None, token_q: str | None) -> None:
         import hmac                       # constant-time compare: no timing hint about the token
         if not hmac.compare_digest((x_fleet_token or token_q or "").encode(), token.encode()):
-            raise HTTPException(status_code=401, detail="missing or wrong token")
+            raise HTTPException(status_code=401,
+                                detail="missing or wrong token: send X-Fleet-Token (FLEET_TOKEN from .env) or ?token=")
 
     def now() -> float:
         return round(_time.time(), 3)
@@ -195,9 +198,15 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         if not text:
             raise HTTPException(400, "text is required")
         cost = body.get("cost_usd")
+        cost_usd = None
+        if cost is not None:
+            try:
+                cost_usd = float(cost)
+            except (TypeError, ValueError):
+                raise HTTPException(400, "cost_usd must be a number")
         cur = conn.execute("INSERT INTO tips(source,clock,text,served_model,cost_usd,ts) VALUES(?,?,?,?,?,?)",
                            (str(body.get("source") or "coach")[:40], str(body.get("clock") or "")[:20], text[:400],
-                            str(body.get("served_model") or "")[:60], float(cost) if cost is not None else None, now()))
+                            str(body.get("served_model") or "")[:60], cost_usd, now()))
         conn.commit()
         return {"id": cur.lastrowid, "ts": now()}
 
@@ -320,7 +329,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     @app.post("/api/drafts")
     @locked
     def add_draft(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
-        """A meeting commitment becomes a draft task in the approval queue; nothing runs until approved."""
+        """A meeting commitment becomes a draft task in the approval queue. Approving or denying a draft
+        records the decision only; it never queues or runs a task (drafts have task_id='draft')."""
         auth(x_fleet_token, request.query_params.get("token"))
         intent = str(body.get("intent") or "").strip()
         if not intent:
@@ -464,6 +474,10 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         text = str(body.get("policy") or "")
         if "[policy]" not in text:
             raise HTTPException(400, "policy must contain a [policy] section")
+        try:
+            Policy.from_text(text)          # bad TOML or an unknown key must never be stored
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(400, f"policy was not saved: {exc}") from exc
         conn.execute("INSERT INTO kv(k,v) VALUES('policy',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (text,))
         conn.commit()
         return {"ok": True}
@@ -472,7 +486,9 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
 
     @app.websocket("/ws")
     async def ws(sock: WebSocket, token_q: str = Query("", alias="token")):
-        if token_q != token:
+        """Reserved push channel: a client ping gets {"type": "state"}; the cockpit polls /api/state instead."""
+        import hmac
+        if not hmac.compare_digest(token_q.encode(), token.encode()):
             await sock.close(code=4401)
             return
         await sock.accept()
@@ -505,15 +521,15 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     @app.post("/api/mic_clock")
     @locked
     def save_mic_clock(body: dict, request: Request, x_fleet_token: str | None = Header(None)):
-        """Part A1: write the ten-command table to runs/mic_clock.json and return its summary."""
+        """Part A1: write the command table to runs/mic_clock.json and return its summary."""
         from ..mic_clock import write_table
         auth(x_fleet_token, request.query_params.get("token"))
         rows = body.get("rows") or []
-        if not isinstance(rows, list) or not rows:
-            raise HTTPException(400, "rows are required")
+        if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
+            raise HTTPException(400, "rows must be a non-empty list of objects")
         path = runs / "mic_clock.json"
         summary = write_table(path, rows)
-        return {"ok": True, "path": str(path), "summary": summary}
+        return {"ok": True, "path": f"{runs.name}/{path.name}", "summary": summary}
 
     @app.get("/health")
     @locked

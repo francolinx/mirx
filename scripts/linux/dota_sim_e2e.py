@@ -222,7 +222,7 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
             after = [e for e in exchanges if e["tick"] > captain_tick]
             checks["captain_override_applied"] = bool(
                 captain_resp and captain_resp.get("ok") and captain_resp.get("intent") == "group" and
-                any(e.get("decider") == "Franco" and e["intent"] == "group" for e in after))
+                any(e.get("decider") == "captain" and e["intent"] == "group" for e in after))
             checks["captain_expires_nexus_resumes"] = bool(
                 after and after[-1].get("decider") == "Nexus" and
                 status.get("decider") == "Nexus" and status.get("override_remaining_s") == 0)

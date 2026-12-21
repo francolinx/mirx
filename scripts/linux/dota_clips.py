@@ -15,8 +15,8 @@ Writes in the same folder:
   deaths_reel.webm (or .mp4), clips.json (manifest: window, video seconds, clip length, burned).
 
 The captions are the review text as WebVTT cues, burned into the picture with GStreamer's
-subtitleoverlay when it can (it is installed here); the .vtt always sits beside the clip.
-Encoders: ffmpeg when installed; otherwise GStreamer VP8/WebM (installed). No sudo, no network,
+subtitleoverlay when GStreamer has it; the .vtt always sits beside the clip.
+Encoders: ffmpeg when installed; otherwise GStreamer VP8/WebM when installed. No sudo, no network,
 no input to any window: this only reads the recording and writes files under runs/dota/<match>/.
 """
 
@@ -123,7 +123,7 @@ def clock(sec: float) -> str:
 
 # S-P10 preparation only (NOT built into any input path): Dota 2 replays tick 30 times a second.
 # Driving a downloaded replay to the minute before a death would mean typing `demo_gototick <tick>`
-# in the game's console, i.e. sending keys to Dota while a replay plays. That is Franco's decision.
+# in the game's console, i.e. sending keys to Dota while a replay plays. That is the user's decision.
 REPLAY_TICKS_PER_SECOND = 30
 
 
@@ -591,7 +591,7 @@ def build_clips(match_dir: Path, video: str | None = None, started_at: str | Non
             reviews = {}
     use_ffmpeg = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
     if not use_ffmpeg and not _gst_available():
-        raise SystemExit("neither ffmpeg nor GStreamer video elements are installed; ask Franco for: sudo apt install ffmpeg")
+        raise SystemExit("neither ffmpeg nor GStreamer video elements are installed; install ffmpeg: sudo apt install ffmpeg")
     ext = ".mp4" if use_ffmpeg else ".webm"
     total_dur = video_duration(src)
     manifest: dict = {"match": match_dir.name, "source": str(src), "started_at_unix": t0,

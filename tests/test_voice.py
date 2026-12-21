@@ -90,7 +90,10 @@ def free_port() -> int:
 def serve(app, port):
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
-    time.sleep(0.6)
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started, "the in-process server did not start"
     return srv
 
 

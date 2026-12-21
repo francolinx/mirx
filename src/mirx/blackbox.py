@@ -1,4 +1,4 @@
-"""The black box: one hash-chained trace for everything Mirx does (Franco's order, M-03).
+"""The black box: one hash-chained trace for everything Mirx does.
 
 One run is one command: a sentence, one rung test, or a game match. Its files live in
 `runs/blackbox/<yyyymmdd>/<hhmmss>_<run_id>/` (`trace.jsonl`, `pictures/`, `summary.json`) and one
@@ -25,11 +25,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROOT = ROOT / "runs" / "blackbox"
 KINDS = ("command", "plan", "model", "look", "gate", "act", "wait", "result", "error")
-# text that may be written to the trace word for word (rule 2); anything else is its length only
-TYPED_ALLOWED = {
-    "subway surfers", "clock", "calculator", "weather", "maps", "app store",
-    "sanford stadium, athens ga", "atlanta airport", "golden gate bridge",
-}
+# text that may be written to the trace word for word (rule 2); anything else is its length only.
+# The default is a short list of everyday words; MIRX_BLACKBOX_TYPED (entries separated by ";")
+# replaces it for a deployment that wants its own safe words or places in the trace.
+TYPED_ALLOWED = {"subway surfers", "clock", "calculator", "weather", "maps", "app store"}
+
+
+def typed_allowed() -> set[str]:
+    """The words kept word for word in the trace: MIRX_BLACKBOX_TYPED when set, else TYPED_ALLOWED."""
+    raw = os.environ.get("MIRX_BLACKBOX_TYPED")
+    if raw is None:
+        return set(TYPED_ALLOWED)
+    return {s.strip().lower() for s in raw.split(";") if s.strip()}
 
 _active_lock = threading.Lock()
 _active: "Blackbox | None" = None
@@ -53,9 +60,9 @@ def _sha(line_without_prev: dict) -> str:
 
 def safe_typed(text: str) -> str:
     """Typed text as it may appear in the trace: word for word only when it is on the allowed list
-    (app names, the listed places), otherwise just its length. Never a key, token or password."""
+    (`typed_allowed()`), otherwise just its length. Never a key, token or password."""
     t = (text or "").strip()
-    if t.lower() in TYPED_ALLOWED:
+    if t.lower() in typed_allowed():
         return t
     return f"<{len(t)} chars>"
 
@@ -79,6 +86,7 @@ class Blackbox:
         self.started_at = time.time()
         self._seq = 0
         self._prev = ""
+        self._lock = threading.Lock()  # live-mode frames and the planner may log from two threads
         self._counts = {"model_calls": 0, "looks": 0, "acts": 0, "refused": 0}
         self._first_action_ms: float | None = None
         self._slowest = {"kind": None, "ms": 0.0}
@@ -117,30 +125,31 @@ class Blackbox:
         """Append one line (queued). Returns the line as recorded (seq, hash chain filled in)."""
         if kind not in KINDS:
             raise ValueError(f"unknown blackbox kind {kind!r}")
-        self._seq += 1
-        now = time.time()
-        line = {"seq": self._seq, "t_ms": int(now * 1000), "ms": int((now - self.started_at) * 1000),
-                "run_id": self.run_id, "machine": self.machine, "kind": kind}
-        line.update(fields)
-        body = dict(line)
-        body["prev"] = self._prev
-        self._prev = _sha({k: v for k, v in body.items() if k != "prev"})
-        line["prev"] = body["prev"]
-        line["hash"] = self._prev
-        if kind == "model":
-            self._counts["model_calls"] += 1
-        elif kind == "look":
-            self._counts["looks"] += 1
-        elif kind == "act":
-            self._counts["acts"] += 1
-            if self._first_action_ms is None:
-                self._first_action_ms = float(line["ms"])
-        elif kind == "gate" and str(fields.get("verdict", "")).lower() in ("refuse", "block", "deny"):
-            self._counts["refused"] += 1
-        if self._slowest["kind"] is None or float(line["ms"]) > self._slowest["ms"]:
-            self._slowest = {"kind": kind, "ms": float(line["ms"])}
-        if self._writer is not None and not self._closed:
-            self._queue.put(line)
+        with self._lock:
+            self._seq += 1
+            now = time.time()
+            line = {"seq": self._seq, "t_ms": int(now * 1000), "ms": int((now - self.started_at) * 1000),
+                    "run_id": self.run_id, "machine": self.machine, "kind": kind}
+            line.update(fields)
+            body = dict(line)
+            body["prev"] = self._prev
+            self._prev = _sha({k: v for k, v in body.items() if k != "prev"})
+            line["prev"] = body["prev"]
+            line["hash"] = self._prev
+            if kind == "model":
+                self._counts["model_calls"] += 1
+            elif kind == "look":
+                self._counts["looks"] += 1
+            elif kind == "act":
+                self._counts["acts"] += 1
+                if self._first_action_ms is None:
+                    self._first_action_ms = float(line["ms"])
+            elif kind == "gate" and str(fields.get("verdict", "")).lower() in ("refuse", "block", "deny"):
+                self._counts["refused"] += 1
+            if self._slowest["kind"] is None or float(line["ms"]) > self._slowest["ms"]:
+                self._slowest = {"kind": kind, "ms": float(line["ms"])}
+            if self._writer is not None and not self._closed:
+                self._queue.put(line)
         return line
 
     def picture(self, png: bytes | None, name: str) -> str | None:

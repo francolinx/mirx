@@ -38,3 +38,37 @@ def test_a_key_in_the_environment_counts(tmp_path, monkeypatch):
     monkeypatch.setenv("FIREWORKS_API_KEY", "from-the-environment")
     assert first_run.prepare_env(tmp_path)["key_set"] is True
     assert "from-the-environment" not in (tmp_path / ".env").read_text(encoding="utf-8")   # never written to the file
+
+
+def _ready_parts():
+    return [("part", "dev", True, True)]
+
+
+def test_exit_code_is_non_zero_when_the_key_is_missing(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("FIREWORKS_API_KEY", raising=False)
+    monkeypatch.setattr(first_run, "installed", _ready_parts)
+    (tmp_path / ".env.example").write_text("FIREWORKS_API_KEY=\nFLEET_TOKEN=\n", encoding="utf-8")
+    rc = first_run.main([], root=tmp_path)
+    out = capsys.readouterr().out
+    assert rc == 1 and "NOT READY YET" in out and "TODO  FIREWORKS_API_KEY" in out
+
+
+def test_exit_code_is_zero_when_everything_is_ready(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FIREWORKS_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(first_run, "installed", _ready_parts)
+    (tmp_path / ".env.example").write_text("FIREWORKS_API_KEY=\nFLEET_TOKEN=\n", encoding="utf-8")
+    rc = first_run.main([], root=tmp_path)
+    out = capsys.readouterr().out
+    assert rc == 0 and "READY" in out
+
+
+def test_pyproject_metadata_and_extras_cover_their_imports():
+    text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'readme = "README.md"' in text and 'license = {file = "LICENSE"}' in text
+    for line in ("browser = [", "mac = [", "voice = ["):
+        assert line in text
+    import tomllib
+    data = tomllib.loads(text)["project"]["optional-dependencies"]
+    assert {"playwright>=1.40", "websockets>=12", "Pillow"} <= set(data["browser"])
+    assert {"pyobjc-framework-Vision", "Pillow"} <= set(data["mac"])
+    assert {"faster-whisper>=1.0", "numpy>=1.26"} <= set(data["voice"])

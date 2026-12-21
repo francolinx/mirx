@@ -1,14 +1,14 @@
 # Setup on the NVIDIA DGX Spark (Linux ARM64)
 
-Steps that were actually run and tested on this machine on 2026-12-18 (EST):
+Steps that were run and tested on a DGX Spark on 2026-12-18 (EST):
 
 - Machine: DGX Spark, hostname `spark-23a1`, `aarch64`, Ubuntu 24.04.5, kernel `7.0.0-1025-nvidia`,
   Python 3.12.3.
 - Session: **X11**, `XDG_SESSION_TYPE=x11`, `DISPLAY=:1`, `XDG_CURRENT_DESKTOP=ubuntu:GNOME`.
   Wayland was not tested; the agent uses AT-SPI actions first and X11 synthetic keys only as a last
   resort (refused under Wayland).
-- User: `darkstar` (Franco explicitly allowed real actuation as `darkstar` in this desktop session;
-  see `docs/fleet/status/spark/DECISIONS.md`). Nothing here needs `sudo`.
+- User: a dedicated desktop user (the tested machine used `darkstar`; real actuation was allowed for
+  that desktop session). Nothing here needs `sudo`.
 
 ## 1. System packages already present
 
@@ -16,15 +16,17 @@ Steps that were actually run and tested on this machine on 2026-12-18 (EST):
 `gir1.2-atspi-2.0`, `libatspi2.0-0t64`, `libgirepository`/PyGObject (`python3 -c "import gi"` works).
 
 AT-SPI for Python is exposed as `gi.repository.Atspi`, but the `pyatspi` module that the agent and
-the test conftest expect is not installed system-wide. On the Spark it was added without `sudo`:
+the test conftest expect is not installed system-wide. It can be added without `sudo` after the
+virtual environment exists (section 2):
 
 ```bash
 apt-get download python3-pyatspi
-dpkg-deb -x python3-pyatspi_2.46.1-1_all.deb /tmp/pyatspi_deb
-cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi .venv/lib/python3.12/site-packages/
+dpkg-deb -x python3-pyatspi_*_all.deb /tmp/pyatspi_deb
+site=$(.venv/bin/python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+cp -r /tmp/pyatspi_deb/usr/lib/python3/dist-packages/pyatspi "$site/"
 ```
 
-(After a fresh `.venv` repeat the copy, or ask Franco for `sudo apt install python3-pyatspi`.)
+(Repeat the copy after a fresh `.venv`, or ask your administrator for `sudo apt install python3-pyatspi`.)
 
 Turn on the accessibility tree for the account and log in again if the apps expose nothing:
 
@@ -35,16 +37,16 @@ gsettings set org.gnome.desktop.interface toolkit-accessibility true
 ## 2. Environment
 
 ```bash
-cd ~/mirx
+cd <your clone of mirx>
 python3 -m venv --system-site-packages .venv      # --system-site-packages so gi/PyGObject is visible
-.venv/bin/python -m pip install -e ".[dev,llm,server,browser,linux]"
+.venv/bin/python -m pip install -e ".[dev,llm,server,browser,linux,frames]"
 .venv/bin/python -m playwright install chromium   # ~128 MiB, installed to ~/.cache/ms-playwright
 ```
 
-`.env` in the repo root needs `FIREWORKS_API_KEY` (present) and `NEXUS_BASE_URL` (present).
-`FLEET_TOKEN` is **empty** in `.env` on this Spark; the local dispatcher and runners
-need a value (the fleet-of-one script generates a random one in memory). To join the real fleet set
-`FLEET_TOKEN` and `FLEET_URL` in `.env` yourself.
+`.env` in the repo root needs `FIREWORKS_API_KEY` and `NEXUS_BASE_URL` (both in `.env.example`).
+`python scripts/first_run.py` makes `.env` from `.env.example` and fills `FLEET_TOKEN` with a new
+random value; the local fleet-of-one script also generates a temporary token in memory. To join a
+real fleet set `FLEET_URL` and the same `FLEET_TOKEN` as the dispatcher in `.env` yourself.
 
 ## 3. Tests
 
@@ -52,15 +54,16 @@ need a value (the fleet-of-one script generates a random one in memory). To join
 .venv/bin/python -m pytest -q tests
 ```
 
-2026-12-18 (after merging hub H08): 204 passed, 18 skipped (Windows and macOS marked tests). Earlier
-the `--ignore=tests/test_windows.py --ignore=tests/test_windows_guards.py` workaround was needed; H08
-made `windows.py` importable off Windows so no ignores are needed now.
+Tests marked `windows`, `mac` and `linux` skip when their platform packages are absent. On a
+machine whose screen is in use, leave the real-desktop tests out:
+`.venv/bin/python -m pytest -q -m "not windows and not mac and not linux"`. Test counts change as
+tests are added; take them from pytest's own summary.
 
 Real-desktop tests (launch gedit and gnome-calculator windows, close them again):
 
 ```bash
-.venv/bin/python -m pytest -q tests/linux -m linux                        # 6 passed
-.venv/bin/python -m pytest -q tests/conformance/test_conformance.py -m linux   # 8 passed
+.venv/bin/python -m pytest -q tests/linux -m linux
+.venv/bin/python -m pytest -q tests/conformance/test_conformance.py -m linux
 ```
 
 ## 4. The Linux agent

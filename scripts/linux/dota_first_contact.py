@@ -43,17 +43,17 @@ NEXT_LIVE = {
     "recorder running": ("check runs/dota/<match>/samples.jsonl exists and grows; start dota_start.py "
                          "if the coach page is not running"),
     "team feed": ("run dota_install.py --apply, start a new lobby, and in the Dota console look for "
-                  "[Mirx] team feed error lines; paste them to the Spark builder"),
-    "team feed fields": ("paste this line to the Spark builder; a group marked not seen is a bot API "
-                         "call that returned nothing in this game"),
+                  "[Mirx] team feed error lines; fix what the first error line names and rerun"),
+    "team feed fields": ("a group marked not seen is a bot API call that returned nothing in this "
+                         "game; rerun dota_install.py --apply and start a new lobby"),
     "death card": "play until your hero dies once; the death card appears on /deaths within 10 s of the death",
     "death card on /deaths within 10 s": ("open http://127.0.0.1:8780/deaths after a death; the card "
                                            "must show within 10 s of the death"),
     "first post saved for the next builder": ("make sure the game posts game state once (line 2); "
                                               "runs/dota/first_post.json is written on the first post"),
 }
-DEFAULT_NEXT = ("open http://127.0.0.1:8780/ and rerun this script; if a FAIL line stays, paste the "
-                "report to the Spark builder")
+DEFAULT_NEXT = ("open http://127.0.0.1:8780/ and rerun this script; if a FAIL line stays, read its "
+                "detail and run the hint for that line")
 
 
 def fetch_status(url: str, timeout: float = 5.0) -> dict | None:

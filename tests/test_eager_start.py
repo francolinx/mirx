@@ -184,7 +184,10 @@ def test_runner_handle_prepare_through_real_dispatcher_client(tmp_path):
     s.close()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
-    time.sleep(0.6)
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started
     try:
         client = DispatcherClient(f"http://127.0.0.1:{port}", TOKEN)
         mid = client.register("laptop", "mock")["machine_id"]
@@ -223,7 +226,10 @@ def test_cockpit_sends_prepare_after_300ms_of_unchanged_interim(tmp_path):
     s.close()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
-    time.sleep(0.6)
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started
     try:
         c = TestClient(app)
         c.post("/api/register", headers=H, json={"name": "laptop", "kind": "mock"})

@@ -75,7 +75,7 @@ PAGE = """<!doctype html>
  .botline.on { color: #7fe0a8; }
  .botline.off { color: #ff9a8a; }
  .decider { font-size: 34px; font-weight: 800; color: #7fe0a8; margin-top: 4px; }
- .decider.franco { color: #ffb86b; }
+ .decider.captain { color: #ffb86b; }
  .captain { display: flex; gap: 8px; margin-top: 8px; }
  .captain input { flex: 1; font-size: 22px; padding: 8px 10px; background: #1b232b; color: #f2f5f7;
                   border: 1px solid #33414d; border-radius: 6px; }
@@ -123,9 +123,9 @@ async function tick(){
     document.getElementById('tip').textContent = s.latest_tip ? s.latest_tip.text : 'waiting for a tip';
     document.getElementById('intent').textContent = s.intent || '-';
     const dec = document.getElementById('decider');
-    if (s.decider === 'Franco') {
-      dec.textContent = 'Franco (override, ' + Math.ceil(s.override_remaining_s || 0) + ' s left)';
-      dec.className = 'decider franco';
+    if (s.decider === 'captain') {
+      dec.textContent = 'Captain (override, ' + Math.ceil(s.override_remaining_s || 0) + ' s left)';
+      dec.className = 'decider captain';
     } else {
       dec.textContent = 'Nexus';
       dec.className = 'decider';
@@ -162,7 +162,7 @@ async function sendCaptain(text){
     const r = await fetch('/captain', {method:'POST', headers:{'Content-Type':'application/json'},
                                        body: JSON.stringify({text: text})});
     const j = await r.json();
-    if (j.ok) { msg.textContent = 'Captain call: ' + j.text + ' -> ' + j.intent + ' (Franco decides for ' + j.seconds + ' s)'; }
+    if (j.ok) { msg.textContent = 'Captain call: ' + j.text + ' -> ' + j.intent + ' (Captain decides for ' + j.seconds + ' s)'; }
     else { msg.textContent = j.error || 'not understood'; }
   } catch (e) { msg.textContent = 'captain call failed'; }
   tick();

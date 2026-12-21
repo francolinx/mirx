@@ -1,8 +1,8 @@
 # Submission text (for the entry form)
 
-Project: **Mirx** (working name; called Fleetdive until 18 December 2026) — https://github.com/francolinx/mirx (private until Franco publishes it).
+Project: **Mirx** (working name; called Fleetdive until 18 December 2026).
 
-## Short version for the form (draft of Sunday 6:14 PM; Franco rewrites it in his own words)
+## Short version for the form
 
 Mirx is a control tower for several computers at once, by phone and by voice. A small agent on each machine (a Windows laptop, a Mac with a mirrored iPhone, Linux on a DGX Spark) reads the screen, plans one step at a time and acts behind a policy gate. Every model decision goes through Fireworks Nexus Auto, and the served model, tokens and cost are logged per step.
 
@@ -13,7 +13,7 @@ What it does tonight, measured (sources in the README table):
 - Subway Surfers on my phone through iPhone Mirroring, by keys: best run 1,820 points and 37 s alive; a usual run lasts 8 to 25 s. Not solved.
 - Built by three coding agents on three machines, coordinated by notes in Git.
 
-Not proven yet: one phone driving the three physical machines at once. *(replace with the result of tonight's test)*
+Not proven yet: one phone driving the three physical machines at once.
 
 ## One-line pitch
 
@@ -21,7 +21,7 @@ One phone, several computers, each doing desktop work at once — every model de
 
 ## The problem
 
-OpenAI Skydive is macOS-only, has weekly hour caps, and runs one session at a time. About two hours of it used about 70% of Franco's weekly allowance. People with several computers — and a phone in their hand — want to hand tedious desktop work to whichever machine is free, without paying frontier-video prices for clicking buttons.
+OpenAI Skydive is macOS-only, has weekly hour caps, and runs one session at a time. About two hours of it used about 70% of one user's weekly allowance. People with several computers — and a phone in their hand — want to hand tedious desktop work to whichever machine is free, without paying frontier-video prices for clicking buttons.
 
 ## The build
 
@@ -33,8 +33,8 @@ Mirx is an open, multi-machine desktop agent. A phone cockpit picks a machine (o
 - **Time to first action, measured.** Five timestamps per task in the ledger; warm connection, observing while idle, and a short first planner call cut the median from 1497 ms to 1035 ms on Practice Office tasks with live `auto`.
 - **Picture mode for screens with no text.** A canvas-drawn Practice Phone (no readable DOM text), a change gate on a small greyscale grid, a quiet-period settle, newest-frame-only, and one image model call per changed frame — measured beside text mode on the same eight tasks.
 - **Live mode, on by default during tasks.** While a task runs, changed screen frames stream to Nexus continuously (newest frame only, unchanged frames dropped), with the live cost per minute on the phone; text is used where the screen has text, frames where it does not.
-- **Voice by rule.** Speech streams while Franco is still talking; an optional live-voice switch (off by default) only lets four early-safe instant phrases run from an interim transcript, a correction word discards what came before it, and "Click A. No, wait, click B." produces exactly one click, on B. A local speech-to-text helper is allowed for transcription only; every decision goes through Nexus `auto`.
-- **Real-app mode is the product:** Franco's real apps, by voice, from the phone; the runner's `--real` switch needs him at the keyboard to type `I AM AT THE KEYBOARD`, approvals are always asked, replay is off for send/delete/pay, and the never-do list is printed first.
+- **Voice by rule.** Speech streams while the user is still talking; an optional live-voice switch (off by default) only lets four early-safe instant phrases run from an interim transcript, a correction word discards what came before it, and "Click A. No, wait, click B." produces exactly one click, on B. A local speech-to-text helper is allowed for transcription only; every decision goes through Nexus `auto`.
+- **Real-app mode is the product:** your own apps, by voice, from the phone; the runner's `--real` switch needs a person at the keyboard to type `I AM AT THE KEYBOARD`, approvals are always asked, replay is off for send/delete/pay, and the never-do list is printed first.
 - **A sandbox for unattended testing.** Practice Office local web apps (Mail, Sheet, Files, CRM, Calendar, Tasks, Injection) plus Notepad, Calculator and Paint windows the agent launches itself and identifies by executable; an allow-list refuses everything else; file dialogs may only save inside the repo's `runs/` folder. A machine contract and eight-scenario conformance suite let three coding agents on three machines build at once; the Linux agent on the DGX Spark passes conformance 8/8.
 - **Dota 2, local lobbies only.** A GSI receiver, a live coach whose tips are validated against the game data, a match review from OpenDota data with every claim citing its field, and a strategist bridge a bot script calls at most once every 10 seconds.
 - **Meeting trigger.** Explicit spoken commitments in a transcript window become drafts in the approval queue.
@@ -57,12 +57,10 @@ Start the fleet with `scripts\demo.ps1` (or `-NoBrowser -Port 8870`), open the c
 
 ## My favorite feature about Fireworks Nexus Auto is…
 
-*(draft for Franco to rewrite in his own words)*
-
 …that it is one model id, `auto`, that just works for everything this product does — planning a click, answering a strict-JSON yes/no, reading a screenshot, picking a team intent from a game state, reviewing a match — and it tells you which model actually served each call. That last part turned into the best feature of the product: because every call comes back with its served model and token counts, the phone can show what each step cost, and the ledger becomes evidence instead of a claim. Swapping `auto` in for a pinned frontier model never made me change a prompt; it just quietly picked fast models for the easy steps and vision when an image arrived.
 
 ## AI disclosure
 
-Built during the buildathon by AI coding agents (Claude Code, connected to Fireworks Nexus Auto) working from Franco's written operating rules: a hub agent on the laptop built the core product, contract, tests and documents; a spark agent on the DGX Spark built the Linux agent and Dota work; a mac agent works on the Mac Mini from the same contract. Franco wrote the requirements, set the rules, and records the demo in his own voice. No synthetic voice or AI-generated video is produced by the project.
+Built during the buildathon by AI coding agents (Claude Code, connected to Fireworks Nexus Auto) working from the maintainer's written operating rules: a hub agent on the laptop built the core product, contract, tests and documents; a spark agent on the DGX Spark built the Linux agent and Dota work; a mac agent works on the Mac Mini from the same contract. The maintainer wrote the requirements, set the rules, and records the demo in their own voice. No synthetic voice or AI-generated video is produced by the project.
 
-**Added 20 December, for an accurate disclosure:** besides the three coding agents on Nexus, a separate Claude chat session (Anthropic's app, not routed through Nexus) acted as planner. It wrote the notes that directed the agents, checked their results from pictures they committed, and wrote some of the code itself: the on-screen strip and sketch mode on the laptop, and the script that finds deaths in a replay recording. Franco set the goals and the rules, played the Dota matches, and recorded the video in his own voice.
+**Added 20 December, for an accurate disclosure:** besides the three coding agents on Nexus, a separate Claude chat session (Anthropic's app, not routed through Nexus) acted as planner. It wrote the notes that directed the agents, checked their results from pictures they committed, and wrote some of the code itself: the on-screen strip and sketch mode on the laptop, and the script that finds deaths in a replay recording. The maintainer set the goals and the rules, played the Dota matches, and recorded the video in their own voice.

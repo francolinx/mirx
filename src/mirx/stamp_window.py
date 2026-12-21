@@ -18,7 +18,13 @@ def main(argv: list[str] | None = None) -> int:
     if len(argv) < 4:
         print("usage: python -m mirx.stamp_window <text> <x> <y> <width>")
         return 2
-    text, x, y, width = argv[0], int(argv[1]), int(argv[2]), max(160, int(argv[3]))
+    try:
+        x, y, width = int(argv[1]), int(argv[2]), max(160, int(argv[3]))
+    except ValueError:
+        print(f"stamp_window: <x> <y> <width> must be whole numbers (got {argv[1:4]!r})\n"
+              "usage: python -m mirx.stamp_window <text> <x> <y> <width>")
+        return 2
+    text = argv[0]
     import tkinter as tk
     root = tk.Tk()
     root.title("Mirx stamp")

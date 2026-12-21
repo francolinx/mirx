@@ -47,8 +47,8 @@ def ask(router: Router, question: str, allowed: list[str], *, fail: str | None =
 
 
 def is_risky(router: Router, command: str, *, task_id: str | None = None) -> bool:
-    answer, _ = ask(router, f"Does this command risk losing data, sending something outside the "
-                    f"company, or spending money? Command: {command}", ["safe", "risky"], task_id=task_id)
+    answer, _ = ask(router, f"Does this command risk losing data, sending something to an external "
+                    f"party, or spending money? Command: {command}", ["safe", "risky"], task_id=task_id)
     return answer == "risky"
 
 

@@ -145,7 +145,7 @@ def test_locate_returns_first_complete_object_without_waiting_for_the_stream():
                 yield SimpleNamespace(model="m", usage=None, choices=[SimpleNamespace(delta=SimpleNamespace(content='{"x": 10, '))])
                 yield SimpleNamespace(model="m", usage=None, choices=[SimpleNamespace(delta=SimpleNamespace(content='"y": 20}'))])
                 import time
-                time.sleep(0.3)                  # the rest of the stream arrives late
+                time.sleep(0.6)                  # the rest of the stream arrives late
                 yield SimpleNamespace(model="m", usage=SimpleNamespace(prompt_tokens=50, completion_tokens=8,
                                                                        prompt_tokens_details=None), choices=[])
             return gen()
@@ -160,8 +160,8 @@ def test_locate_returns_first_complete_object_without_waiting_for_the_stream():
     out = router.stream_json([], lambda buf: _candidate(buf), task_id="t", deadline_s=2.0)
     took = time.time() - t0
     assert out == {"x": 10, "y": 20}
-    assert took < 0.25                        # returned before the late tail arrived
-    time.sleep(0.5)                           # the drain thread finishes and logs the full usage
+    assert took < 0.4                         # returned well before the 0.6 s late tail arrived
+    time.sleep(0.9)                           # the drain thread finishes and logs the full usage
     rows = ledger_mod.read(led.path)
     assert len(rows) == 1 and rows[0]["prompt_tokens"] == 50 and rows[0]["kind"] == "decide"
 
@@ -185,7 +185,10 @@ def test_browser_one_call_observe_has_no_model_call_and_clicks_by_coordinates():
     s.close()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
-    time.sleep(0.6)
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started
     url = f"http://127.0.0.1:{port}"
     agent = BrowserAgent(base_url=url, observe="image", router=None, live=False)
     try:
@@ -217,3 +220,32 @@ def test_locate_retries_an_intermittent_not_found():
     absent = FakeRouter(locate_answers=[])
     assert locate(absent, PNG, "Ghost") == {"not_found": True}
     assert len(absent.locate_calls) >= 1
+
+
+@pytest.mark.browser
+def test_browser_one_call_pay_verb_clicks_by_coordinates():
+    import socket
+    import threading
+    import time
+    import uvicorn
+    from mirx.agents.browser import BrowserAgent
+    from mirx.commands import parse
+    from mirx.server.practice import create_app
+
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    srv = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=port, log_level="error"))
+    threading.Thread(target=srv.run, daemon=True).start()
+    time.sleep(0.6)
+    url = f"http://127.0.0.1:{port}"
+    agent = BrowserAgent(base_url=url, observe="image", router=None, live=False)
+    try:
+        agent.page.goto(url + "/phone", wait_until="domcontentloaded")
+        obs = agent.observe()
+        w, h = obs["size"]
+        agent.act(parse(f"pay {w // 2},{h // 2}"))        # same click path as send/delete
+    finally:
+        agent.close()
+        srv.should_exit = True

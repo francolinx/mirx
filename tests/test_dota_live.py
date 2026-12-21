@@ -227,3 +227,52 @@ def test_first_contact_live_lines_warn_without_feed_and_pass_with_death():
     assert by2["team feed"]["ok"] and by2["team feed"]["detail"] == "rows 10 of 10"
     assert by2["death card"]["ok"] and "4:10" in by2["death card"]["detail"]
     assert by2["first post saved for the next builder"]["warn"]
+
+
+def test_dire_player_slot_128_maps_to_team_player_id_5(tmp_path):
+    from mirx.dota import gsi_sim
+    from mirx.dota.deaths import _own_player_id
+    from mirx.dota.live import player_id_from_slot
+    assert [player_id_from_slot(s) for s in (0, 4, 128, 132, 7)] == [0, 4, 5, 9, 7]
+    lm = LiveMatch(root=tmp_path)
+    rows = [{"player_id": 5, "team": "dire", "hero": "npc_dota_hero_morphling", "alive": True,
+             "level": 1, "kills": 0, "deaths": 0, "assists": 0, "x": 10, "y": 20, "health": 600,
+             "max_health": 900, "visible": True}]
+    lm.on_team({"clock": 0, "poster_team": "dire", "rows": rows})
+    p1 = gsi_sim.post(0, 600, 1, item_count=1)
+    p1["player"].update({"team_name": "dire", "player_slot": 128})
+    p2 = gsi_sim.post(1, 600, 1, item_count=2)
+    p2["player"].update({"team_name": "dire", "player_slot": 128})
+    lm.on_post(p1)
+    lm.on_post(p2)
+    assert lm.own_id == 5
+    with lm.lock:
+        s = lm.samples[-1]
+        assert _own_player_id(s, "npc_dota_hero_morphling", "dire") == 5
+        assert any(e.get("type") == "purchase" and e.get("player_id") == 5 for e in s["events"])
+
+
+def test_make_dota_sender_refuses_without_the_flag_and_without_a_window(monkeypatch):
+    import pytest
+    from mirx.dota.live import make_dota_sender
+    monkeypatch.delenv("MIRX_DOTA_LOCAL_LOBBY", raising=False)
+    send = make_dota_sender()
+    with pytest.raises(RuntimeError, match="MIRX_DOTA_LOCAL_LOBBY=1"):
+        send([{"key": "q"}])
+    monkeypatch.setenv("MIRX_DOTA_LOCAL_LOBBY", "1")
+    import mirx.agents.linux_dota as ld
+    monkeypatch.setattr(ld, "find_dota_window", lambda: None)
+    with pytest.raises(RuntimeError, match="open Dota 2"):
+        send([{"key": "q"}])
+
+
+def test_rescue_refuses_clearly_when_the_dota_window_is_missing(tmp_path, monkeypatch):
+    from mirx.dota import gsi_sim
+    import mirx.agents.linux_dota as ld
+    monkeypatch.setattr(ld, "find_dota_window", lambda: None)
+    led = Ledger(tmp_path / "l.jsonl", machine="test")
+    lm = LiveMatch(router=SimpleNamespace(call=lambda *a, **k: None), led=led, root=tmp_path,
+                   hands_sender=lambda ev: len(ev))
+    lm.hands.stuck = {"kind": "buy", "item": "item_boots", "name": "Boots of Speed"}
+    lm._run_rescue(gsi_sim.post(10, 600, 1))
+    assert lm.rescue is None and lm.rescues == [] and lm.hands.stuck is None

@@ -69,8 +69,9 @@ def test_repeated_identical_command_is_stopped(tmp_path):
 
 
 def test_browser_chord_names_are_playwright_names():
+    import sys
     assert _chord("ctrl+a") == "Control+a"
-    assert _chord("mod+s") == "Control+s"
+    assert _chord("mod+s") == ("Meta+s" if sys.platform == "darwin" else "Control+s")
     assert _chord("pagedown") == "PageDown"
     assert _chord("ctrl+shift+tab") == "Control+Shift+Tab"
 
@@ -301,10 +302,18 @@ def test_price_table_is_sourced_and_prices_the_served_models():
     text = PRICES_FILE.read_text(encoding="utf-8")
     assert "https://fireworks.ai/pricing" in text            # every price has its source
     prices = load_prices()
-    assert {"deepseek-v4p1-flash-1214-ultrafast", "glm-5p3-flash"} <= set(prices)
-    # 1000 fresh prompt + 1000 cached + 500 completion tokens on DeepSeek V4.1 Flash Standard
-    got = cost_of(prices, "deepseek-v4p1-flash-1214-ultrafast", 2000, 500, cached=1000)
-    assert abs(got - (1000 * 0.30 + 1000 * 0.006 + 500 * 1.20) / 1e6) < 1e-12
+    expected = {
+        "deepseek-v4p1-flash-1214-ultrafast": {"input": 0.30, "cached_input": 0.006, "output": 1.20},
+        "kimi-k3p1-pro-ultrafast": {"input": 2.00, "cached_input": 0.20, "output": 10.00},
+        "glm-5p3": {"input": 1.40, "cached_input": 0.26, "output": 4.40},
+        "glm-5p3-flash": {"input": 0.15, "cached_input": 0.03, "output": 0.50},
+    }
+    assert set(prices) == set(expected)                       # every shipped row is checked
+    for model, row in expected.items():
+        assert prices[model] == row, model
+        # 1000 fresh prompt + 1000 cached + 500 completion tokens
+        got = cost_of(prices, model, 2000, 500, cached=1000)
+        assert abs(got - (1000 * row["input"] + 1000 * row["cached_input"] + 500 * row["output"]) / 1e6) < 1e-12
     assert cost_of(prices, "some-unlisted-model", 10, 10) is None    # unlisted stays unmeasured
 
 

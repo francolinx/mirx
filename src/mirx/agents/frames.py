@@ -14,7 +14,7 @@ import threading
 import time
 from typing import Callable, Protocol
 
-GRID = 48                      # 16x16 missed a typed line in a large window (spark S37: max cell delta 0.004); 48 catches it
+GRID = 48                      # 16x16 missed a typed line in a large window (measured during development: max cell delta 0.004 at 16; not in docs/RESULTS.md); 48 catches it
 DEFAULT_THRESHOLD = 0.02        # mean absolute grey difference (0..1) below which a frame is unchanged
 DEFAULT_CELL_THRESHOLD = 0.02   # a single grid cell changing by this much also counts (a small switch flip)
 SETTLE_S = 0.8                  # wait at most this long for the screen to go quiet after an action
@@ -130,7 +130,7 @@ class PictureStream:
 
 
 class LiveStream:
-    """Live mode (Franco's priority, 18 Dec): while a task runs, stream changed screen frames to Nexus
+    """Live mode (design note, 18 Dec): while a task runs, stream changed screen frames to Nexus
     continuously. One capture thread; newest frame only (an older unsent frame is dropped); the change
     gate drops unchanged frames; one image call in flight at a time, through `observe_image` (`auto`).
     The newest streamed observation is what `observe()` hands to the planner, so observation latency

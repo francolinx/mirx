@@ -196,31 +196,31 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 
 - 2026-12-20 05:33 — Account-id call approved and run: DOTA_ACCOUNT_ID is in .env (never printed). OpenDota /players/<id>/matches?hero_id=10 returned HTTP 500 then 522 (service down) — his 10 Morphling matches to be fetched next tick; then S-38 death-by-death review with scripts/linux/death_review.py.
 
-- 2026-12-20 05:38 — ACK S-43: DOTA_ACCOUNT_ID set in .env (value not written anywhere else); his last 10 Morphling games fetched from OpenDota (newest 9156417103, oldest 9146274997): 9156417103(R), 9156174496(R), 9147121412(R), 9147008536(R), 9146953474(R), 9146708300(R), 9146565766(R), 9146476397(R), 9146370800(R), 9146274997(R). Replays available 10/10. Next: download+parse the available replays, write docs/DOTA_FRANCO_DEATHS.md; the rest from match data.
+- 2026-12-20 05:38 — ACK S-43: DOTA_ACCOUNT_ID set in .env (value not written anywhere else); his last 10 Morphling games fetched from OpenDota (newest 9156417103, oldest 9146274997): 9156417103(R), 9156174496(R), 9147121412(R), 9147008536(R), 9146953474(R), 9146708300(R), 9146565766(R), 9146476397(R), 9146370800(R), 9146274997(R). Replays available 10/10. Next: download+parse the available replays, write docs/DOTA_DEATHS_REVIEW.md; the rest from match data.
 
 - 2026-12-20 05:41 — S-43: his 10 replays download+parse job started in background (scripts/linux/franco_replays_run.py, pid in runs/dota/replays/franco_run.pid, log franco_run.log).
 
 - 2026-12-20 05:46 — S-43 job progress: 10/10 of his replays parsed.
 
-- 2026-12-20 05:46 — S-43: all 10 of his replays parsed; docs/DOTA_FRANCO_DEATHS.md lists 10 Morphling deaths across the 10 games (seconds after the horn, tick, killer).
+- 2026-12-20 05:46 — S-43: all 10 of his replays parsed; docs/DOTA_DEATHS_REVIEW.md lists 10 Morphling deaths across the 10 games (seconds after the horn, tick, killer).
 
-- 2026-12-20 05:55 — death_review.py shadowing bug fixed; detailed as-is/to-be review for 9146476397 appended to docs/DOTA_FRANCO_DEATHS.md.
+- 2026-12-20 05:55 — death_review.py shadowing bug fixed; detailed as-is/to-be review for 9146476397 appended to docs/DOTA_DEATHS_REVIEW.md.
 
-- 2026-12-20 06:00 — death_review.py append run on all his games with deaths in the first 15 min; docs/DOTA_FRANCO_DEATHS.md now has the detailed as-is/to-be review for each.
+- 2026-12-20 06:00 — death_review.py append run on all his games with deaths in the first 15 min; docs/DOTA_DEATHS_REVIEW.md now has the detailed as-is/to-be review for each.
 
 - 2026-12-20 06:01 — ACK S-44: the death-review template has wrong numbers (mana from the wrong row, Waveform assumed level 1, cut-off names, uncomputed shift) and a one-row as-is; rewrite death_review.py: 5 s rows for the 60 s before each death (hp/max, mana, strength, agility, casts, toggles, damage by source), to-be options with arithmetic (shift gain in hp vs damage taken, strength floor vs last-3-s burst, Waveform cooldown/mana at his real level from docs/DOTA_MORPH_ABILITIES.md), at least four per death, then run on all 10 deaths.
 
 - 2026-12-20 06:06 — S-44 partial: death_review.py numbers fixed and the 9146476397 sample regenerated (cecf3b9).
 
-- 2026-12-20 06:10 — S-44 done: death_review.py rewritten (5 s as-is rows; four computed to-be options) and docs/DOTA_FRANCO_DEATHS.md regenerated for all 10 of his early deaths.
+- 2026-12-20 06:10 — S-44 done: death_review.py rewritten (5 s as-is rows; four computed to-be options) and docs/DOTA_DEATHS_REVIEW.md regenerated for all 10 of his early deaths.
 
 - 2026-12-20 06:14 — Cycle check: S-44 done, no new notes; holding.
 
 - 2026-12-20 06:15 — ACK S-45: shift arithmetic capped at the agility he has (seconds * Morph Rate points/s, min with agility available), 'replace' mode in death_review.py; 1 s stat rows around the 10 deaths (re-parse) and the single-file regenerate next.
 
-- 2026-12-20 06:20 — S-45: mirxdump morph_stat at 1 s rows (30 ticks) and his 10 replays re-parsing in the background (reparse_1s.pid); next regenerate DOTA_FRANCO_DEATHS.md by replace.
+- 2026-12-20 06:20 — S-45: mirxdump morph_stat at 1 s rows (30 ticks) and his 10 replays re-parsing in the background (reparse_1s.pid); next regenerate DOTA_DEATHS_REVIEW.md by replace.
 
-- 2026-12-20 06:24 — S-45: 1 s stat re-parse done and docs/DOTA_FRANCO_DEATHS.md regenerated as one file for all 10 of his early deaths.
+- 2026-12-20 06:24 — S-45: 1 s stat re-parse done and docs/DOTA_DEATHS_REVIEW.md regenerated as one file for all 10 of his early deaths.
 
 - 2026-12-20 06:29 — Cycle check: S-45 done, no new notes; holding.
 
@@ -228,7 +228,7 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 
 - 2026-12-20 06:38 — Cycle check: no new notes; holding.
 
-- 2026-12-20 06:39 — ACK S-46: stat/toggle clocks aligned to the combat log (horn offset), plain hero names, DOTA_FRANCO_DEATHS.md regenerated as one file with the per-death table and the coach's note; 10/10 deaths written up, aligned, table and note in. Next: rules for the hands behind switches with offline tests on these 10 deaths (S-44 item 7).
+- 2026-12-20 06:39 — ACK S-46: stat/toggle clocks aligned to the combat log (horn offset), plain hero names, DOTA_DEATHS_REVIEW.md regenerated as one file with the per-death table and the coach's note; 10/10 deaths written up, aligned, table and note in. Next: rules for the hands behind switches with offline tests on these 10 deaths (S-44 item 7).
 
 - 2026-12-20 06:40 — Franco wrote 'FRIEND CODE FOR ME 181617941': same number as DOTA_ACCOUNT_ID set from S-43; OpenDota /players/181617941/matches?hero_id=10 returns 10 Morphling games (newest 9156417103, oldest 9146274997), so the id works as-is for the review; no change to .env.
 
@@ -242,7 +242,7 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 
 - 2026-12-20 06:58 — S-48 done: scripts/linux/franco_deaths_build.py aligns each death on the hp>0->0 moment in the 1 s stat rows (offset printed), drops copies (1 dropped: 9147121412 combat-log death at 765 s while hp 400 at 764-766), ALIGN CHECK 9 of 9, table + coach's note (strength under 5 in 5 of 9, mana under 115 in 3 of 9, Waveform <21 s before death in 5 of 9).
 
-- 2026-12-20 07:00 — S-48 final: deaths taken from the hp>0->0 transitions in the 1 s stat rows (combat-log timestamps differ from the stat clock by -36..+23 s, so they only supply killer/damage/casts by nearest within 60 s); copies dropped; ALIGN CHECK N of N at the top of docs/DOTA_FRANCO_DEATHS.md.
+- 2026-12-20 07:00 — S-48 final: deaths taken from the hp>0->0 transitions in the 1 s stat rows (combat-log timestamps differ from the stat clock by -36..+23 s, so they only supply killer/damage/casts by nearest within 60 s); copies dropped; ALIGN CHECK N of N at the top of docs/DOTA_DEATHS_REVIEW.md.
 
 - 2026-12-20 07:00 — S-48: deaths from deduped 1 s stat hp>0->0 transitions: ALIGN CHECK 15 of 15; 5 of the 15 transitions have no combat-log death row within 60 s (one at the 900 s parse cutoff) — reconcile with OpenDota death counts next before cards.
 
@@ -256,7 +256,7 @@ Last cycle: 01:57 | Working on: S-25 (parser install/test on a public replay whi
 
 - 2026-12-20 07:21 — Cycle check: no new notes; holding.
 
-- 2026-12-20 07:21 — ACK S-49: stop holding. OpenDota cross-check table added to docs/DOTA_FRANCO_DEATHS.md (our first-15-min stat deaths per game vs whole-game OpenDota deaths; totals 15 vs 72). Next: S-47 cards, clips, spliced video.
+- 2026-12-20 07:21 — ACK S-49: stop holding. OpenDota cross-check table added to docs/DOTA_DEATHS_REVIEW.md (our first-15-min stat deaths per game vs whole-game OpenDota deaths; totals 15 vs 72). Next: S-47 cards, clips, spliced video.
 
 - 2026-12-20 07:22 — S-49/S-47: cross-check table in place; imageio-ffmpeg installed (ffmpeg binary in venv) and a Pillow card rendered; cards-only video next.
 

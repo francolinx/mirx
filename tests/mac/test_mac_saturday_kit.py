@@ -7,6 +7,8 @@ import pathlib
 import subprocess
 import sys
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -147,6 +149,7 @@ def test_first_contact_flow_with_a_fake_phone_window(monkeypatch):
         for w in FakeWatch.live:
             w.on_event(_ev)
 
+    pytest.importorskip("Quartz", reason="Quartz (PyObjC) is not installed: run pip install -e '.[mac]'")
     monkeypatch.setattr("Quartz.CGEventPost", fake_post)
     spec = importlib.util.spec_from_file_location("iphone_first_contact",
                                                   ROOT / "scripts/mac/iphone_first_contact.py")

@@ -48,6 +48,22 @@ TEAM_FIELDS = {
 }
 
 
+def player_id_from_slot(slot) -> int:
+    """Bot/team-table player_id (0-9) from the GSI player_slot (0-4 radiant, 128-132 dire).
+
+    The game's GSI posts use player_slot 128..132 for Dire, while the bot script's team table uses
+    player_id 0..9 (Dire 5..9). Values already in 0..9 (tests, some feeds) pass through."""
+    try:
+        s = int(slot)
+    except (TypeError, ValueError):
+        return 0
+    if 0 <= s <= 9:
+        return s
+    if 128 <= s <= 132:
+        return s - 128 + 5
+    return s % 128 if s >= 128 else 0
+
+
 def clean_team_row(row: dict) -> dict:
     """Keep the known fields with checked types; drop unknown fields."""
     out: dict = {}
@@ -146,7 +162,8 @@ def make_dota_sender(gap_ms: float = 20.0):
             from mirx.agents import linux_dota as ld
             w = ld.find_dota_window()
             if w is None:
-                raise RuntimeError("Dota 2 window not found")
+                raise RuntimeError("Dota 2 window not found; open Dota 2 in a local lobby and keep its "
+                                   "window visible, then retry")
             t = ld.DotaTarget(xid=w["xid"], pid=w["pid"], x=w["x"], y=w["y"], w=w["w"], h=w["h"],
                               wm_class=str(w.get("wm_class") or ""))
             state["target"] = t
@@ -459,7 +476,11 @@ class LiveMatch:
                 from .pixels import console_is_open
                 ok_console = True
                 if self.hands_capture is not None:
+                    # the camera command is typed into the console: open it first, then confirm
                     ok_console = console_is_open(self.hands_capture())
+                    if not ok_console:
+                        self.hands_sender([{"key": "\\"}, {"wait_ms": 300}])
+                        ok_console = console_is_open(self.hands_capture())
                 if not ok_console:
                     self._camera_pending = False      # do not type blind; the rescue/watchdog covers the camera
                     if self.box is not None:
@@ -738,8 +759,9 @@ class LiveMatch:
 
     def _pause_guard(self, post: dict) -> None:
         """In a running match (clock > 0) a clock that does not advance for 4 s means the game is
-        paused; press P to resume, at most every 15 s, and say so in the black box. Runs before the
-        fresh-feed check because the bots stop posting the team feed while the game is paused."""
+        paused or frozen; the guard records one refusal line in the black box and sends no key
+        (S-21: Pause is unbound from P, now F12). Runs before the fresh-feed check because the bots
+        stop posting the team feed while the game is paused."""
         clock = float(((post.get("map") or {}).get("clock_time")) or 0)
         if clock <= 0:
             self._last_clock_seen = None
@@ -842,7 +864,10 @@ class LiveMatch:
             try:
                 from mirx.agents import linux_dota as ld
                 win = ld.find_dota_window()
-                w, h = (int(win["w"]), int(win["h"])) if win else (1600, 900)
+                if win is None:
+                    raise RuntimeError("Dota 2 window not found; open Dota 2 in a local lobby and keep "
+                                       "its window visible, then retry")
+                w, h = int(win["w"]), int(win["h"])
                 self.rescue = Rescue(self.router, self.hands_sender, lambda: ld.DotaTarget(
                     xid=win["xid"], pid=win["pid"], x=win["x"], y=win["y"], w=w, h=h).capture_png(),
                     box=self.box, window=(w, h))
@@ -968,7 +993,7 @@ class LiveMatch:
             self.hero, self.side = hero, side
             if new_match:
                 self._reset_deaths_page()
-            self.own_id = int(p.get("player_slot") or 0) if isinstance(p.get("player_slot"), (int, float)) else 0
+            self.own_id = player_id_from_slot(p.get("player_slot") if p.get("player_slot") is not None else 0)
             if self._last_clock is not None and clock < self._last_clock:
                 return                               # same second (or paused): no new line
             events = self._events(post, clock)

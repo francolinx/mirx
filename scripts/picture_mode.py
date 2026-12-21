@@ -37,7 +37,20 @@ from mirx.router import Router  # noqa: E402
 RUNS = ROOT / "runs"
 
 
+# mode label -> (picture_mode passed to the agent, force text observation instead of the task's own)
+MODE_MAP = {
+    "before": ("controls", False),     # old controls path: observe="image", list up to 16 controls
+    "after": ("one_call", False),      # one call per picture step
+    "controls": ("controls", False),
+    "picture": ("one_call", False),
+    "text": (None, True),              # text mode: observe the page's accessibility text, no picture planner
+}
+
+
 def run_mode(mode: str, tasks, office: OfficeServer) -> list[dict]:
+    if mode not in MODE_MAP:
+        raise ValueError(f"unknown mode {mode!r}; expected one of {sorted(MODE_MAP)}")
+    picture_mode, force_text = MODE_MAP[mode]
     ledger_path = RUNS / f"picture_{mode}.jsonl"
     if ledger_path.exists():
         ledger_path.unlink()
@@ -47,8 +60,10 @@ def run_mode(mode: str, tasks, office: OfficeServer) -> list[dict]:
     router = Router(Ledger(ledger_path, machine=f"picture-{mode}"))
     out = []
     for task in tasks:
+        if force_text and task.observe != "text":
+            task = dataclasses.replace(task, observe="text")
         res = run_task_live(task, router, office, ledger_path, skills_path, approve_all=True, dry_run=False,
-                            picture_mode="controls" if mode == "before" else "one_call")
+                            picture_mode=picture_mode)
         out.append(res)
         print(f"[{mode:7}] {'PASS' if res['passed'] else 'FAIL'} {task.id} tokens={res['tokens']} "
               f"wall={res['wall_s']}s calls={res['model_calls']} {res['note'][:60]}", flush=True)

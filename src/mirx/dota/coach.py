@@ -112,13 +112,15 @@ class LiveCoach:
         self.prev: dict | None = None
         self.posts = 0
         self.last_tip_at: float | None = None
+        self.last_ask_at: float | None = None     # last time the model was asked, accepted or not
         self.stats = CoachStats()
 
     def should_ask(self, cur: dict) -> bool:
         self.posts += 1
-        if self.last_tip_at is not None and time.time() - self.last_tip_at < self.min_interval_s:
-            return False                      # never more than one tip per min_interval_s
-        if self.last_tip_at is None:
+        now = time.time()
+        if self.last_ask_at is not None and now - self.last_ask_at < self.min_interval_s:
+            return False                      # never more than one ask per min_interval_s
+        if self.last_ask_at is None:
             return True
         if self.posts % self.every_n_posts == 0:
             return True
@@ -137,6 +139,7 @@ class LiveCoach:
         if not ask:
             return None
         facts = dict(cur, trigger=events or ["periodic"])
+        self.last_ask_at = time.time()        # a rejected tip still counts: one ask per min_interval_s
         res = self.router.call("strategy", [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": "Facts:\n" + json.dumps(facts) + "\nGive one tip."},

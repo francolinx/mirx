@@ -1,4 +1,4 @@
-# Real apps: ten candidate tasks for Franco (prepared, not run)
+# Real apps: ten candidate tasks for a person at the keyboard (prepared, not run)
 
 Mirx's unattended runs act only in the sandbox (Practice Office pages in its own Chromium, Notepad /
 Calculator / Paint on Windows, gedit / gnome-calculator on the Spark, TextEdit / Calculator on the Mac).

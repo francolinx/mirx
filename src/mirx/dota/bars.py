@@ -1,7 +1,7 @@
 """Local pixel read of unit health bars in a Dota frame (S-19: the near-hero screen map).
 
 Enemy creeps show a red bar above them, allied creeps a green bar. A bar is a horizontal run of
-saturated colour 1-2 px tall, 20-120 px wide. Returns the bar's centre x and bottom y (screen
+saturated colour 1-2 px tall, 18-140 px wide (BAR_MIN_W..BAR_MAX_W). Returns the bar's centre x and bottom y (screen
 pixels, the frame's own size). No model, no saved picture.
 """
 

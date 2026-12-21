@@ -53,7 +53,8 @@ class Overlay:
         self.on_event = on_event
         self.proc = None
         self._lock = threading.Lock()
-        if not enabled or sys.platform != "win32" or os.environ.get("MIRX_OVERLAY", "1") == "0":
+        if not enabled or sys.platform != "win32" or os.environ.get("MIRX_OVERLAY", "1").strip().lower() in (
+                "0", "off", "false", "no"):
             return
         src = str(Path(__file__).resolve().parents[1])
         env = dict(os.environ)
@@ -133,7 +134,9 @@ class Overlay:
 
     def where(self, timeout: float = 1.5) -> dict | None:
         """Where the strip and its buttons are on the screen, in screen pixels (for tests and for
-        keeping other things out of its way)."""
+        keeping other things out of its way). Returns None at once when the overlay is off."""
+        if self.proc is None:
+            return None
         self._geo.clear()
         self._send({"op": "where"})
         return self.geometry if self._geo.wait(timeout) else None

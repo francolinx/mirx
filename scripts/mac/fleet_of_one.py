@@ -66,7 +66,7 @@ def main() -> int:
     try:
         token = fleet_token()
     except RuntimeError:
-        # local-only token for this 127.0.0.1 sandbox run (FLEET_TOKEN is empty in .env on this Mac)
+        # local-only token for this 127.0.0.1 sandbox run (when FLEET_TOKEN is empty in .env)
         import secrets
         token = secrets.token_urlsafe(16)
         os.environ["FLEET_TOKEN"] = token

@@ -1,7 +1,7 @@
 """Rehearsal for the multi-machine shot (H09): every expected machine online and doing one sandbox task.
 
     .venv\\Scripts\\python.exe scripts\\fleet_demo_check.py --expect laptop-a,laptop-win --port 8765
-    .venv\\Scripts\\python.exe scripts\\fleet_demo_check.py --expect laptop-win,spark --url https://laptop.tailnet.ts.net
+    .venv\\Scripts\\python.exe scripts\\fleet_demo_check.py --expect laptop-win,spark --url https://your-laptop-name.your-tailnet.ts.net
 
 Reads FLEET_URL and FLEET_TOKEN from .env (or the environment; --url and --port override FLEET_URL).
 Each expected machine must be online (heartbeat within 30 s). Each gets one task of its own kind:

@@ -3,7 +3,7 @@
 Every claim in the review cites the data field it came from. The validator rejects any hero, item,
 player or number that is not in the timeline/facts; a rejected review is dropped and reported.
 
-    .venv\\Scripts\\python.exe -m mirx.dota.review --match samples/match_9149377385.json --out docs/figures/match_review_9149377385.md
+    .venv/bin/python -m mirx.dota.review --match samples/match_9149377385.json --out docs/figures/match_review_9149377385.md
 """
 
 from __future__ import annotations
@@ -113,7 +113,7 @@ def build_timeline(match: dict, heroes: dict, items: dict[str, str],
         if abs(d) >= 2000:
             swings.append({"time": i * 60, "type": "gold_swing", "field": "radiant_gold_adv",
                            "text": f"radiant gold advantage moved {adv[i - 1]} -> {adv[i]} ({d:+d}) in one minute"})
-    # item timings for each player's first 3 purchases
+    # item timings for each player's first 6 purchases (facts keep the first 12)
     purchases = []
     for p in match.get("players", []):
         hero = heroes.get(p.get("hero_id"), f"hero_{p.get('hero_id')}")

@@ -1,6 +1,6 @@
 # Dota 2 setup on the Spark (local lobbies and bot matches only)
 
-These are the steps for Franco on the DGX Spark (Linux, user `darkstar`). Nothing here joins public
+These are the steps for a Linux desktop machine such as the DGX Spark (the tested machine used user `darkstar`). Nothing here joins public
 matchmaking or plays against people. Mirx never starts Steam or Dota 2; you do, in a **local lobby
 with bots**. Steps marked **[you]** are the ones only you can do with the game open.
 
@@ -23,7 +23,7 @@ starts Dota.
 | Game State Integration config | `.../dota 2 beta/game/dota/cfg/gamestate_integration/gamestate_integration_mirx.cfg` | `dota_install.py --apply` |
 | Bot scripts | `.../dota 2 beta/game/dota/scripts/vscripts/bots/` | `dota_install.py --apply` |
 | First-contact check | `scripts/linux/dota_first_contact.py` | step 5 |
-| Match review (after the match) | writes `runs/dota/match_review_<id>.md` | section 7 |
+| Match review (after the match) | writes `docs/figures/match_review_<id>.md` by default (section 7 passes `--out runs/dota/match_review_<id>.md`) | section 7 |
 
 ## Checklist
 
@@ -53,7 +53,7 @@ Without it the game does not post Game State Integration data at all.
 ### 2. Install the Mirx files **[you]**
 
 ```
-cd ~/mirx
+cd <your clone of mirx>
 .venv/bin/python scripts/linux/dota_install.py --check     # read-only: shows paths, changes nothing
 .venv/bin/python scripts/linux/dota_install.py --apply     # copies example bots + Mirx Lua + GSI config
 ```
@@ -65,10 +65,10 @@ and prints every path it wrote. It also writes `runs/dota_install_manifest.json`
 `.venv/bin/python scripts/linux/dota_install.py --undo` removes what `--apply` created (and
 restores any file it replaced).
 
-On this Spark the game is installed through snap Steam; `--check` finds:
+On the tested Spark the game was installed through snap Steam; `--check` finds paths like:
 
 ```
-Steam library:      /home/darkstar/snap/steam/common/.local/share/Steam
+Steam library:      <home>/snap/steam/common/.local/share/Steam
 Dota folder:        .../steamapps/common/dota 2 beta/game/dota
 GSI cfg folder:     .../game/dota/cfg/gamestate_integration
 Bot scripts folder: .../game/dota/scripts/vscripts/bots
@@ -111,7 +111,7 @@ recording clearly shows this is bot-only. Keep `http://127.0.0.1:8780/` open bes
 With the game running, in a second terminal:
 
 ```
-cd ~/mirx
+cd <your clone of mirx>
 .venv/bin/python scripts/linux/dota_first_contact.py
 ```
 
@@ -192,7 +192,7 @@ overrides Nexus for 45 seconds, then Nexus takes over again. The page shows who 
 ## 6b. Voice to keys (test window only, not Dota)
 
 `scripts/linux/voice_keys.py` presses one key per spoken command word on a test window it launches itself (gedit, `config/keys.toml`), holding each tap 30 ms, switching off after 10 idle minutes, and refusing whenever the focused window is not its own; Dota is refused by name and is not in the list.
-To allow it for a local bot match Franco would change two lines in `src/mirx/agents/linux_keys.py` (drop `dota` from `FORBIDDEN_APP_WORDS`, add `dota` to `TEST_WINDOW_APPS`), add a `[apps.dota]` word list to `config/keys.toml`, and run `voice_keys.py --app dota`; that is his decision at the screen, not the builder's.
+To allow it for a local bot match you would change two lines in `src/mirx/agents/linux_keys.py` (drop `dota` from `FORBIDDEN_APP_WORDS`, add `dota` to `TEST_WINDOW_APPS`), add a `[apps.dota]` word list to `config/keys.toml`, and run `voice_keys.py --app dota`; that is your decision at the screen.
 
 ## 7. After the match: review
 
@@ -233,13 +233,13 @@ and cost.
 
 ## Recording the death clips (S-P9, Spark)
 
-1. Before the game (or right after the horn): `.venv/bin/python scripts/linux/match_record.py start` — it takes the match id from the coach page when one is running, else names the folder `desktop-<date>-<time>`; pass `--match <id>` to choose. It prints the file and the wall-clock time of the first frame (written to `runs/dota/<match>/screen.json`). This Spark has no ffmpeg, so the file is `screen.webm` (GStreamer VP8, 1280x720, 10 fps); with ffmpeg installed it is `screen.mp4` (H.264). Nothing is installed with sudo; `sudo apt install ffmpeg` is the one command if Franco wants MP4.
+1. Before the game (or right after the horn): `.venv/bin/python scripts/linux/match_record.py start` — it takes the match id from the coach page when one is running, else names the folder `desktop-<date>-<time>`; pass `--match <id>` to choose. It prints the file and the wall-clock time of the first frame (written to `runs/dota/<match>/screen.json`). The tested Spark had no ffmpeg, so the file is `screen.webm` (GStreamer VP8, 1280x720, 10 fps); with ffmpeg installed it is `screen.mp4` (H.264). Nothing is installed with sudo; `sudo apt install ffmpeg` is the one command if you want MP4.
 2. Play the match. Stop afterwards: `.venv/bin/python scripts/linux/match_record.py stop`.
-3. Cut the clips and the reel: `.venv/bin/python scripts/linux/dota_clips.py <match>` (if the recorder was started before the first post and landed in `desktop-<date>-<time>`, pass the live match folder as `<match>` or add `--match-data <live-match-folder>`; dota_clips also finds it automatically by first-sample time) writes `death_<n>.webm`, `death_<n>.vtt`, `title_<n>.png/.webm`, `deaths_reel.webm` and `clips.json` in `runs/dota/<match>/`. Another recorder's file works too: `--video <file> --started-at <ISO time of the first frame>`; this Spark's GStreamer decodes VP8/VP9/Theora WebM/MKV (no H.264 decoder: convert to WebM with ffmpeg first, or install ffmpeg).
+3. Cut the clips and the reel: `.venv/bin/python scripts/linux/dota_clips.py <match>` (if the recorder was started before the first post and landed in `desktop-<date>-<time>`, pass the live match folder as `<match>` or add `--match-data <live-match-folder>`; dota_clips also finds it automatically by first-sample time) writes `death_<n>.webm`, `death_<n>.vtt`, `title_<n>.png/.webm`, `deaths_reel.webm` and `clips.json` in `runs/dota/<match>/`. Another recorder's file works too: `--video <file> --started-at <ISO time of the first frame>`; the tested Spark's GStreamer decodes VP8/VP9/Theora WebM/MKV (no H.264 decoder: convert to WebM with ffmpeg first, or install ffmpeg).
 
 ### Driving a replay to the minute before a death (prepared only, S-P10; NOT built)
 
-Dota's console has `demo_gototick <tick>`, which jumps a replay to a tick. A replay ticks 30 times a second (`REPLAY_TICKS_PER_SECOND = 30` in `scripts/linux/dota_clips.py`). The tick for a death at game second `t` is `round(t * 30)`; the minute before it is `round(max(0, t - 60) * 30)`. Example: a death at 4:10 (250 s) is tick 7500; 3:10 (190 s) is tick 5700. `dota_clips.tick_for_second` and `replay_tick_before_death` hold that arithmetic with a test (`tests/linux/test_dota_clips.py::test_replay_tick_arithmetic`). Nothing sends that command: typing in the game's console would mean sending keys to Dota while a replay plays, which is Franco's decision.
+Dota's console has `demo_gototick <tick>`, which jumps a replay to a tick. A replay ticks 30 times a second (`REPLAY_TICKS_PER_SECOND = 30` in `scripts/linux/dota_clips.py`). The tick for a death at game second `t` is `round(t * 30)`; the minute before it is `round(max(0, t - 60) * 30)`. Example: a death at 4:10 (250 s) is tick 7500; 3:10 (190 s) is tick 5700. `dota_clips.tick_for_second` and `replay_tick_before_death` hold that arithmetic with a test (`tests/linux/test_dota_clips.py::test_replay_tick_arithmetic`). Nothing sends that command: typing in the game's console would mean sending keys to Dota while a replay plays, which is your decision.
 
 ## 6b. Letting the Linux agent act in Dota (local bot lobbies only, off by default)
 

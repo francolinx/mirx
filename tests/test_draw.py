@@ -52,6 +52,16 @@ def test_parser_refuses_anything_else(line):
         DrawParser(COLOURS).parse_line(line)
 
 
+def test_parser_accepts_toolbar_colour_names_with_digits_or_percent():
+    colours = COLOURS + ["Gray-50%", "Gray-25%", "Color 1"]
+    p = DrawParser(colours)
+    assert p.parse_line('click "Gray-50%"') == 'click "Gray-50%"'
+    assert p.parse_line('click "Color 1"') == 'click "Color 1"'
+    assert p.parse_line("click Gray-25%") == 'click "Gray-25%"'
+    with pytest.raises(DrawRefused):
+        DrawParser(colours).parse_line('click "Chartreuse"')
+
+
 def test_parser_refuses_more_than_the_stroke_limit():
     p = DrawParser(COLOURS, max_strokes=3)
     for _ in range(3):

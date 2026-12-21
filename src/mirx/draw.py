@@ -3,6 +3,9 @@
 One call to `auto` plans the whole picture and streams it as one short command a line; the executor
 carries out each line the moment it arrives (no model call per stroke). The model may write only:
     drag x1,y1 x2,y2        one straight stroke on the 0..1000 grid of the canvas
+    path x1,y1 ...          one continuous stroke through 3 to 12 points
+    fill x,y                pour the current colour into the closed region at x,y
+    size 1|2|3|4            brush width
     click "<colour name>"   pick a colour by the Paint toolbar's accessible name
     done
 A parser refuses anything else, and more than `max_strokes` strokes. Nexus decides every stroke;
@@ -32,7 +35,7 @@ DRAW_SYSTEM = (
     "explanations, no other commands. The picture is the only output.")
 
 _DRAG = re.compile(r"^drag\s+(\d{1,4}),(\d{1,4})\s+(\d{1,4}),(\d{1,4})$")
-_CLICK = re.compile(r'^click\s+"?([A-Za-z][A-Za-z \-]{0,29}?)"?$')
+_CLICK = re.compile(r'^click\s+"?([^"\n]{1,30}?)"?$')      # any toolbar name, e.g. "Gray-50%" or "Color 1"
 _SIZE = re.compile(r"^size\s+([1-4])$")
 _FILL = re.compile(r"^fill\s+(\d{1,4}),(\d{1,4})$")
 _PATH = re.compile(r"^path\s+((?:\d{1,4},\d{1,4}\s*){3,12})$")

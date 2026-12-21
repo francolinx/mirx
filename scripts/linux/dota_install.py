@@ -4,7 +4,7 @@
     .venv/bin/python scripts/linux/dota_install.py --apply    # copies example bots, Mirx Lua, GSI config
     .venv/bin/python scripts/linux/dota_install.py --undo     # removes what --apply created
 
-Franco runs --apply and --undo; tests run them against a temporary fake game tree. Mirx never
+You run --apply and --undo; tests run them against a temporary fake game tree. Mirx never
 starts Steam or Dota 2 and never prints a token: tokens come from .env (GSI_TOKEN, BOT_TOKEN, or
 the loopback defaults mirx-gsi / mirx-bot) and are written straight into the files.
 """
@@ -163,7 +163,7 @@ def apply(info: dict, manifest_path: Path = MANIFEST_DEFAULT,
         if not src.is_file():
             continue
         if src.name in LUA_FILES:
-            continue                              # Mirx's two files replace these
+            continue                              # Mirx's four Lua files replace these
         dest = bots / src.relative_to(bots_example)
         if dest.exists():
             continue
@@ -196,7 +196,7 @@ def apply(info: dict, manifest_path: Path = MANIFEST_DEFAULT,
 
     _ensure_dir(cfg.parent, manifest)
     out.append(_write_with_backup(cfg, gsi_config_text(gsi_token, port), manifest, backup_dir))
-    out.append("tokens written from .env into the two files above (values not printed)")
+    out.append("tokens written from .env into the GSI config and strategy_bridge.lua above (values not printed)")
 
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

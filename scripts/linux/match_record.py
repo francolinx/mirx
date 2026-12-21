@@ -4,15 +4,15 @@
     .venv/bin/python scripts/linux/match_record.py stop [--match <id>]
     .venv/bin/python scripts/linux/match_record.py status
 
-It records only. It sends no input, starts no game and needs no sudo. Franco starts and stops it
-himself on Saturday. `start` writes the wall-clock time of the first frame to screen.json (and
+It records only. It sends no input, starts no game and needs no sudo. You start and stop it
+yourself. `start` writes the wall-clock time of the first frame to screen.json (and
 plain text screen_started_at.txt); `dota_clips.py` uses that time to map game-clock death windows
 onto the recording.
 
-Encoders: ffmpeg (x11grab -> libx264 -> mp4) when it is installed; otherwise GStreamer (installed
-here: ximagesrc -> vp8enc -> webmmux, WebM). No H.264 encoder is installed on this Spark, so without
+Encoders: ffmpeg (x11grab -> libx264 -> mp4) when it is installed; otherwise GStreamer (when its
+ximagesrc -> vp8enc -> webmmux elements are available, WebM). Without an H.264 encoder and without
 ffmpeg the file is screen.webm. Nothing is installed with sudo; if neither exists the script says
-so and exits 2 (the one command for Franco is in docs/SETUP_DOTA.md / status Needs Franco).
+so and exits 2 (see docs/SETUP_DOTA.md).
 """
 
 from __future__ import annotations
@@ -230,7 +230,7 @@ def cmd_start(args) -> int:
     enc = _which_encoder()
     if enc is None:
         print("Nothing here can record the desktop: ffmpeg is not installed and GStreamer has no "
-              "ximagesrc/vp8enc/webmmux. Ask Franco to run: sudo apt install ffmpeg")
+              "ximagesrc/vp8enc/webmmux. Install ffmpeg: sudo apt install ffmpeg")
         return 2
     log = (d / "record.log").open("a", encoding="utf-8")
     cmd = [sys.executable, str(Path(__file__).resolve()), "_run", "--dir", str(d), "--match", match,

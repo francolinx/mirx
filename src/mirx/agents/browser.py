@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import socket
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -124,7 +125,17 @@ class BrowserAgent:
         self.context.route("**/*", self._guard)
         self.context.set_default_timeout(5000)     # local pages: a 30 s wait only hides a wrong ref
         self.page = self.context.pages[0] if self.context.pages else self.context.new_page()
-        self.page.goto(self.base_url + "/", wait_until="domcontentloaded")
+        try:
+            self.page.goto(self.base_url + "/", wait_until="domcontentloaded")
+        except Exception as exc:  # noqa: BLE001 - name the command that starts the office
+            port = urlparse(self.base_url).port or 8770
+            try:
+                self.close()
+            except Exception:  # noqa: BLE001
+                pass
+            raise RuntimeError(
+                f"cannot reach the Practice Office at {self.base_url}; start it with: "
+                f"python -m mirx.server.practice --port {port}") from exc
 
     # ---------- origin guard ----------
 
@@ -374,7 +385,7 @@ class BrowserAgent:
 
     def _act(self, cmd: Command) -> None:
         v = cmd.verb
-        if self.observe_mode == "image" and self.picture_mode == "one_call" and v in ("click", "send", "delete"):
+        if self.observe_mode == "image" and self.picture_mode == "one_call" and v in ("click", "send", "delete", "pay"):
             x, y = self._coord_pair(cmd.target or "")
             self.page.mouse.click(x, y)
             self._last_action_at = time.time()
@@ -387,7 +398,7 @@ class BrowserAgent:
         if v == "hold":
             from .guards import chord_allowed
             keys, ms = cmd.target or "", int(cmd.text or "0")
-            if not chord_allowed(keys, "windows"):
+            if not chord_allowed(keys, _host_system()):
                 raise RuntimeError(f"refused: hold key {keys!r} is not allowed")
             self.page.keyboard.down(_chord(keys))
             try:
@@ -410,7 +421,7 @@ class BrowserAgent:
                 self._quiet(1500)
                 self.page.wait_for_timeout(100)
                 return
-        if self.observe_mode == "image" and v in ("click", "send", "delete", "type"):
+        if self.observe_mode == "image" and v in ("click", "send", "delete", "pay", "type"):
             # picture mode: act on the coordinates inside this page only
             if v == "type":
                 self._picture_danger_guard(cmd, self._ref_labels.get(cmd.target or "", ""))
@@ -422,7 +433,7 @@ class BrowserAgent:
             self._quiet(1500)                  # a click may start a fetch (canvas redraw)
             self.page.wait_for_timeout(100)
             return
-        if v == "click" or v in ("send", "delete"):
+        if v == "click" or v in ("send", "delete", "pay"):
             self._locator(cmd.target or "").click()
         elif v == "type":
             loc = self._locator(cmd.target or "")
@@ -498,7 +509,7 @@ class BrowserAgent:
         self._picture_obs = None
 
     def frame_hash(self) -> str:
-        """G1: hash of the current page picture (wait until settled)."""
+        """G1: hash of the current page picture as captured now (no settle wait)."""
         import hashlib
         return hashlib.sha1(self.page.screenshot(type="png")).hexdigest()
 
@@ -515,7 +526,13 @@ class BrowserAgent:
                 shutil.rmtree(self.profile_dir, ignore_errors=True)
 
 
-_KEYS = {"mod": "Control", "ctrl": "Control", "control": "Control", "alt": "Alt", "shift": "Shift",
+def _host_system() -> str:
+    """The guards refusal table for the machine this browser runs on."""
+    return "mac" if sys.platform == "darwin" else ("windows" if sys.platform == "win32" else "linux")
+
+
+_MOD_KEY = "Meta" if sys.platform == "darwin" else "Control"
+_KEYS = {"mod": _MOD_KEY, "ctrl": "Control", "control": "Control", "alt": "Alt", "shift": "Shift",
          "pagedown": "PageDown", "pageup": "PageUp", "esc": "Escape", "escape": "Escape",
          "enter": "Enter", "return": "Enter", "tab": "Tab", "backspace": "Backspace", "delete": "Delete",
          "space": "Space", "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight",

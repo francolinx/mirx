@@ -204,7 +204,7 @@ Fixed 33 clear bugs and 12 test defects; each has a regression test. Full suite 
 | `voice_keys.py` | Feeds partial transcripts to `VoiceKeys` on gedit. | agent module tested |
 | `live_desktop.py` | Opens gedit, types, streams changed frames to Nexus. | no test; unguarded `last_live` |
 | `review_build.py` | Builds `franco_deaths_review.mp4` from cards + clips. | no test; needs ffmpeg |
-| `franco_deaths_build.py` | Builds `DOTA_FRANCO_DEATHS.md` from stat rows aligned to combat-log deaths. | dead: comprehension ending `and False`; unused `hp_at` |
+| `franco_deaths_build.py` | Builds `DOTA_DEATHS_REVIEW.md` from stat rows aligned to combat-log deaths. | dead: comprehension ending `and False`; unused `hp_at` |
 | `franco_replays_run.py` | Downloads, decompresses and mirxdump-parses his 10 replays. | no test; uncaught timeout aborts loop |
 | `hands_replay.py` | Replays a match's `samples.jsonl` through `Hands`. | no test; `argv[1]` unchecked |
 | `morph_study_candidates.py`, `morph_study_public.py`, `morph_study_run.py` | Find and parse public pro Morphling-mid replays. | no test |

@@ -1,4 +1,4 @@
-# DOTA_FRANCO_DEATHS — his last 10 Morphling games, death by death (S-38/S-43/S-44/S-45/S-46/S-48)
+# DOTA_DEATHS_REVIEW — the last 10 Morphling games, death by death (S-38/S-43/S-44/S-45/S-46/S-48)
 
 Generated 2026-12-20 07:00 from the 1 s mirxdump parses (first 15 min after the horn of each game). Each death is the hp>0 -> 0 moment in the 1 s stat rows (the combat-log death row nearest it within 60 s, clocks differ, gives killer, damage and casts; the difference is printed as combat-log lag).
 

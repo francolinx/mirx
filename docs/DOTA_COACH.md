@@ -1,6 +1,6 @@
 # Dota 2: strategist, live coach and match review
 
-Franco built an earlier Dota 2 coaching agent (Morphling Coach, and before it ReplaySense) that used Game State Integration. Its main unsolved problem was the model inventing hero names. This design carries that lesson: **the model never supplies a fact; it only reasons over facts handed to it.**
+An earlier Dota 2 coaching agent (Morphling Coach, and before it ReplaySense) built by the maintainer used Game State Integration. Its main unsolved problem was the model inventing hero names. This design carries that lesson: **the model never supplies a fact; it only reasons over facts handed to it.**
 
 ## What the demo shows
 
@@ -21,7 +21,7 @@ Franco built an earlier Dota 2 coaching agent (Morphling Coach, and before it Re
 - Unknown, invalid or late answers fall back to the previous intent. Every decision keeps its latency (`Strategist.decisions`, `/stats`), and the coach page shows the current strategy, the game clock and how fast each decision came back.
 
 ### 2. Live coach (`dota/gsi.py`, `dota/coach.py`)
-- Game State Integration: the game posts JSON to a local endpoint when a config file is placed in the game's `gamestate_integration` config folder. Check Valve's current documentation for the exact path, launch option and fields before writing `docs/SETUP_DOTA.md`; do not rely on memory.
+- Game State Integration: the game posts JSON to a local endpoint when a config file is placed in the game's `gamestate_integration` config folder. Valve's current documentation is the reference for the exact path, launch option and fields; see `docs/SETUP_DOTA.md` for the tested steps.
 - The receiver keeps a rolling state: clock, hero, level, gold, items, abilities, map events.
 - On a timer or on key events (death, big gold swing, item completed), structured facts go to Nexus Auto and one short tip comes back.
 - Tips are text on screen. No synthetic voice.
@@ -64,8 +64,8 @@ The Spark was still committing only loop cycles after 03:09 (no commit named S-P
   "last_seen_s": null, "last_x": null, "last_y": null}]
 ```
 
-- one row a player (ten rows; Franco's own row has `player_id` 0, `human` true). `team` is `radiant` or `dire`.
-- allies (and Franco): `x`, `y`, `health`, `max_health`, `net_worth` always. enemies: `x`, `y`, `health`, `max_health` while `visible` is true; when not visible `visible` is false, `last_seen_s` is the seconds since they were last seen and `last_x`/`last_y` is where. When an enemy comes back into sight, `last_seen_s` still says how long it was unseen (the watcher reads that to say "unseen for 25 s before arriving").
+- one row a player (ten rows; the human player's row has `player_id` 0, `human` true). `team` is `radiant` or `dire`.
+- allies (and the human player): `x`, `y`, `health`, `max_health`, `net_worth` always. enemies: `x`, `y`, `health`, `max_health` while `visible` is true; when not visible `visible` is false, `last_seen_s` is the seconds since they were last seen and `last_x`/`last_y` is where. When an enemy comes back into sight, `last_seen_s` still says how long it was unseen (the watcher reads that to say "unseen for 25 s before arriving").
 - `lane` (optional, e.g. `"mid"`): the hub's simulator includes it; the watcher falls back to the enemy nearest the mid-lane diagonal when the feed has no `lane`.
 - Only the calls listed in `docs/fleet/OVERNIGHT_SPARK.md` S-P2 (each inside `safe`); a missing getter leaves its field out.
 
@@ -76,7 +76,7 @@ The Spark was still committing only loop cycles after 03:09 (no commit named S-P
 - `death_review.py` + `death_page.py` (S-P5): one `auto` call per window + one pattern call, validator-checked, one retry; `/deaths` page with mini map, health line, facts, review and clip slot (`scripts/linux/dota_deaths_demo.py`).
 - `item_coach.py` + `src/mirx/dota/data/` (S-P6): OpenDota itemPopularity, matchups, benchmarks and 60 fetched professional Morphling matches (none mid: pooled and labelled); tips validated (item outside the lists rejected, owned item never suggested, "affordable" never below cost) (`scripts/linux/dota_item_coach_demo.py`).
 - `watcher.py` + `timers.toml` (S-P7): five detectors in code (missing, back, go, back, who is ahead) with a validated `auto` explain line; timers ship OFF (UNVERIFIED) (`scripts/linux/dota_watcher_demo.py`).
-- `patterns.py` + `scripts/linux/dota_patterns.py` (S-P8): counts in code over the 20 fetched matches, one `auto` note, `death_patterns.md` and `/patterns` on the coach page. Needs Franco: `DOTA_ACCOUNT_ID` in `.env` (never printed) and "Expose Public Match Data" on.
+- `patterns.py` + `scripts/linux/dota_patterns.py` (S-P8): counts in code over the 20 fetched matches, one `auto` note, `death_patterns.md` and `/patterns` on the coach page. Needs `DOTA_ACCOUNT_ID` in `.env` (never printed) and "Expose Public Match Data" on.
 - If the team feed turns out not to work in the real game, the fallback is reading the minimap picture: the agents already read pictures (`screenshot.locate`, `PicturePlanner`), it would need a capture of the minimap corner at 1 Hz, a trained/pointed detector for hero icons, and the same watcher detectors fed from those positions — not built tonight because the game cannot be opened.
 
 ## What works with the bot feed and what works without it (P7, 07:15 Saturday)

@@ -1,7 +1,7 @@
 -- Mirx team desires for Valve's bot interface (drop-in replacement for bots_example/team_desires.lua).
 -- LOCAL / PRIVATE LOBBIES AND BOT MATCHES ONLY.
 --
--- Install beside mirx_bridge.lua in the game's custom bot folder (see docs/SETUP_DOTA.md, step 3).
+-- Install beside strategy_bridge.lua in the game's custom bot folder (see docs/SETUP_DOTA.md).
 -- The desire functions keep the shapes of Valve's example file (three lane numbers for
 -- push/defend/farm, {desire, player} for roam, one number for Roshan) and raise the one the
 -- Mirx strategist picked. "retreat" lowers push/roam/Roshan so the bot script's own retreat logic
@@ -18,14 +18,14 @@ local function safe(fn, default)
 	return default
 end
 
--- "group": every bot prefers the mid lane (lane index 2 in {top, mid, bot}) and also walks toward
--- the first team member, so the team gathers in mid instead of staying split across the lanes.
+-- "group": every bot prefers the mid lane (the game's LANE_MID constant, else 1) and also walks
+-- toward the first team member, so the team gathers in mid instead of staying split across the lanes.
 local function group_move()
 	local bot = safe(function() return GetBot() end, nil)
 	local ally = safe(function() return GetTeamMember( 1 ) end, nil)
 	local loc = ally ~= nil and safe(function() return ally:GetLocation() end, nil) or nil
 	if loc == nil then
-		local lane = safe(function() return rawget(_G, "LANE_MID") end, nil) or 1
+		local lane = safe(function() return rawget(_G, "LANE_MID") end, nil) or 1   -- fallback: lane 1
 		loc = safe(function() return GetLocationAlongLane( lane, 0.5 ) end, nil)
 	end
 	local moved = false

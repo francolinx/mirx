@@ -59,7 +59,12 @@ let machines = [], idx = 0, rows = [], busy = false;
 
 async function api(path, opts = {}) {
   const r = await fetch(path, Object.assign({}, opts, {headers: Object.assign({"X-Fleet-Token": TOKEN, "Content-Type": "application/json"}, opts.headers || {})}));
-  if (!r.ok) throw new Error("Server said " + r.status);
+  if (!r.ok) {
+    const plain = {401: "Wrong or missing token - open this page with ?token= from .env",
+                   403: "Wrong or missing token - open this page with ?token= from .env",
+                   404: "Not found"}[r.status];
+    throw new Error(plain || ("Server said " + r.status));
+  }
   return r.json();
 }
 const $ = id => document.getElementById(id);
@@ -130,7 +135,7 @@ $("listenBtn").onclick = () => {
         command: COMMANDS[idx], said: transcript, interim_changes: interimChanges.length,
         last_interim_before_final_ms: last != null ? Math.round((finalTs - last) * 1000) : null,
         ms_to_first_action: tAction != null ? Math.round((tAction - finalTs) * 1000) : null,
-        ok: tAction != null && transcript.toLowerCase().replace(/[.!?]+$/, "") === COMMANDS[idx],
+        ok: tAction != null && transcript.toLowerCase().trim().replace(/[.!?]+$/, "") === COMMANDS[idx],
       });
       renderRows();
       $("status").textContent = tAction != null ? `First action ${Math.round((tAction - finalTs) * 1000)} ms after the final result.` : "No first action seen within 12 s.";
@@ -142,7 +147,8 @@ $("listenBtn").onclick = () => {
       $("progress").textContent = "All ten commands recorded";
       try {
         const res = await api("/api/mic_clock", {method: "POST", body: JSON.stringify({rows})});
-        $("status").textContent = `Table saved to ${res.path}. Median ${res.summary.median_ms ?? "not measured"} ms over ${res.summary.measured} measured row(s).`;
+        const medText = res.summary.median_ms == null ? "not measured" : res.summary.median_ms + " ms";
+        $("status").textContent = `Table saved to ${res.path}. Median ${medText} over ${res.summary.measured} measured row(s).`;
       } catch (err) { $("status").textContent = "Could not save the table: " + err.message; }
     } else {
       showCommand();

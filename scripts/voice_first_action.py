@@ -1,10 +1,10 @@
-"""Time to first action FROM THE END OF SPEECH (Franco's target: under 1 second), measured end to end.
+"""Time to first action FROM THE END OF SPEECH (target: under 1 second), measured end to end.
 
     .venv\\Scripts\\python.exe scripts\\voice_first_action.py [--runs 10] [--port 8820]
 
 Starts its own dispatcher + Practice Office on 127.0.0.1 and a real browser runner (live `auto`), opens the
 cockpit in a fresh headless Chromium at 390 px with a SCRIPTED speech recognizer (the real microphone is
-Franco's to try), switches **Live voice** on, and for each run emits the final transcript of a spoken task
+yours to try), switches **Live voice** on, and for each run emits the final transcript of a spoken task
 ("In the Sheet, enter N in cell C3."). The moment the cockpit receives the final transcript is
 `t_end_of_speech` (recorded in the page as Date.now()); the dispatcher's ledger gives `t_first_action`
 (after the first command was carried out). Time = t_first_action - t_end_of_speech. Prints median and p90
@@ -175,7 +175,7 @@ def main() -> int:
                 f"Command: `.venv\\Scripts\\python.exe scripts\\voice_first_action.py --runs {args.runs}"
                 + (" --eager" if args.eager else "") + f"` on the Windows laptop, "
                 f"{date.today().isoformat()}, live `auto`. Scripted speech recognizer in the cockpit (Live voice on; the real "
-                f"microphone is Franco's to try); {cond}. Each run: the final transcript of `In the Sheet, enter N in cell C3.` "
+                f"microphone is yours to try); {cond}. Each run: the final transcript of `In the Sheet, enter N in cell C3.` "
                 f"arrives in the cockpit (t_end_of_speech, recorded in the page) and the cockpit sends the task at once; "
                 f"t_first_action comes from the dispatcher ledger. Time = t_first_action - t_end_of_speech.", "",
                 "| Success | Runs | Median ms | p90 ms | Prepares used | Calls wasted (discarded) | Target |",

@@ -41,15 +41,22 @@ def main() -> int:
     subject = "fetched professional matches with Morphling (subject: the Morphling player in each, names removed)"
     matches = []
     if account and args.hero == 10:
-        # his own matches: fetched by dota_fetch_items.py when DOTA_ACCOUNT_ID is set (cached under runs/dota/public)
-        cache = ROOT / "runs" / "dota_public_placeholder"
+        # his own matches: public match JSON files cached under runs/dota/public/<match_id>.json
+        # (fetch them with /players/<account>/matches?hero_id=10 and /matches/<id>; nothing here prints the id)
         subject = "his own recent matches (DOTA_ACCOUNT_ID set; public match data)"
-        ids = []
         pub = ROOT / "runs" / "dota" / "public"
-        if pub.exists():
-            ids = [int(p.stem) for p in sorted(pub.glob("*.json")) if p.stem.isdigit()][:args.matches]
-        matches = [_load(f"matches/{mid}.json", None) for mid in ids]
-        matches = [m for m in matches if isinstance(m, dict)]
+        files = [p for p in sorted(pub.glob("*.json")) if p.stem.isdigit()][:args.matches] if pub.exists() else []
+        matches = []
+        for path in files:
+            try:
+                item = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(item, dict):
+                matches.append(item)
+        if not matches:
+            print(f"DOTA_ACCOUNT_ID is set but no cached match JSON is in {pub}; "
+                  "using the bundled professional matches instead", flush=True)
     if not matches:
         manifest = _load("manifest.json", {})
         ids = (manifest.get("match_ids") or [])[:args.matches]
@@ -73,8 +80,8 @@ def main() -> int:
         f"only**; subject: {subject}. Counts are made in code from public OpenDota match data, each with the matches and "
         f"times behind it; one `auto` call writes the coach's note from the counts and validator.py checks every hero, "
         f"number, match id and minute in it. Public data has no positions second by second and local-lobby games are "
-        f"not expected to be in it. Needs Franco: DOTA_ACCOUNT_ID in .env (never printed) and Expose Public Match Data "
-        f"switched on.", "",
+        f"not expected to be in it. For your own matches set DOTA_ACCOUNT_ID in .env (never printed) and turn on "
+        f"Expose Public Match Data.", "",
         "| Measure | Count | Games | Evidence (match: minute) |",
         "| --- | --- | --- | --- |"]
     for name, key in (("Deaths in 0-10 min", "0_10_min"), ("Deaths in 10-20 min", "10_20_min"),

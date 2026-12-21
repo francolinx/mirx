@@ -27,9 +27,9 @@ ALLOWED_APPS = {
 # The executable that must own the window (Calculator is a UWP app: its frame belongs to the shared
 # ApplicationFrameHost, so it is identified by the CalculatorApp.exe core window hosted inside it).
 APP_EXE = {"notepad": "notepad.exe", "calculator": "calculatorapp.exe", "paint": "mspaint.exe"}
-# Real-app mode (--real, Franco at the keyboard, typed confirmation): a small allow-list of everyday
+# Real-app mode (--real, a person at the keyboard, typed confirmation): a small allow-list of everyday
 # real apps on top of the sandbox three. An already-open window of one of these is adopted (and left
-# open when the agent resets or closes: closing it could lose Franco's unsaved work).
+# open when the agent resets or closes: closing it could lose the person's unsaved work).
 REAL_APPS = {"word": ("winword.exe", "Word"), "excel": ("excel.exe", "Excel"), "outlook": ("outlook.exe", "Outlook")}
 RUNS_DIR = pathlib.Path(__file__).resolve().parents[3] / "runs"
 _FILE_FIELD_IDS = ("1001", "1148")
@@ -199,7 +199,8 @@ class WindowsAgent:
             try:
                 proc = subprocess.Popen([exe] + ([path] if path else []))
             except OSError as exc:
-                raise RuntimeError(f"{token} is not installed or did not start ({type(exc).__name__})") from exc
+                raise RuntimeError(f"{token} is not installed or did not start ({type(exc).__name__}); "
+                                   f"install {token} or open another allowed app") from exc
             self._procs.append(proc)
             end = time.time() + 25
             while time.time() < end:
@@ -214,7 +215,11 @@ class WindowsAgent:
                 time.sleep(0.3)
             raise RuntimeError(f"launched {exe} but no {token} window appeared")
         before = {w["hwnd"] for w in _enum_visible()}
-        proc = subprocess.Popen([exe] + ([path] if path else []))
+        try:
+            proc = subprocess.Popen([exe] + ([path] if path else []))
+        except OSError as exc:
+            raise RuntimeError(f"{token} is not installed or did not start ({type(exc).__name__}); "
+                               f"install {token} or open another allowed app") from exc
         self._procs.append(proc)
         end = time.time() + 15
         found: list[dict] = []
@@ -670,7 +675,7 @@ class WindowsAgent:
         return int((r.left + r.right) / 2), int((r.top + r.bottom) / 2)
 
     def frame_hash(self) -> str:
-        """G1: hash of the owned window's picture (wait until settled)."""
+        """G1: hash of the owned window's picture as captured now (no settle wait)."""
         import hashlib
         png = self._capture_picture()
         if png:
@@ -771,7 +776,9 @@ class WindowsAgent:
             return
         if v == "goto":
             raise RuntimeError("refused: the Windows agent has no browser; use the browser agent")
-        if self.observe_mode == "image" and v in ("click", "send", "delete"):
+        if self.observe_mode == "image" and v == "type":
+            raise RuntimeError(f"refused: picture mode only supports click X,Y (and send/delete/pay); {v!r} is not available")
+        if self.observe_mode == "image" and v in ("click", "send", "delete", "pay"):
             x, y = self._picture_point(cmd.target or "")
             self._wrapper(self._active_hwnd()).set_focus()
             from pywinauto import mouse
@@ -789,7 +796,7 @@ class WindowsAgent:
         win = self._wrapper(hwnd)
         if hwnd not in self.owned:
             self._guard_file_dialog(win, cmd, hwnd)
-        if v in ("click", "send", "delete"):
+        if v in ("click", "send", "delete", "pay"):
             _, c, ct = self._ref(cmd.target or "", hwnd)
             if ct == "MenuItem":
                 try:
@@ -833,7 +840,7 @@ class WindowsAgent:
             from pywinauto.keyboard import send_keys
             send_keys(_chord(cmd.target or ""))
         elif v == "scroll":
-            return
+            raise RuntimeError("refused: scroll is not supported by this agent")
         elif v == "drag":
             x1, y1 = self._drag_point(cmd.target or "", hwnd)
             x2, y2 = self._drag_point(cmd.text or "", hwnd)
@@ -867,12 +874,14 @@ class WindowsAgent:
         return None
 
     def _guard_file_dialog(self, win, cmd: Command, hwnd: int) -> None:
-        """Save-path guard: a file dialog may only be confirmed with a path inside runs/."""
+        """Save-path guard: a file dialog may only be confirmed with a path inside runs/.
+        A dialog whose file-name field cannot be read fails closed: only Cancel/No and pure
+        navigation keys are allowed."""
         field = self._file_field(win)
-        if field is None:
-            return
         v = cmd.verb
         if v == "type":
+            if field is None:
+                raise RuntimeError("refused: cannot read this dialog (no file-name field)")
             _, c, _ct = self._ref(cmd.target or "", hwnd)
             if c is field or (c.automation_id() or "") in _FILE_FIELD_IDS:
                 if not save_path_allowed(cmd.text or ""):
@@ -881,12 +890,14 @@ class WindowsAgent:
         # fail closed: any key except pure navigation (Enter, Alt+S, Alt+O, ...) may confirm the dialog
         safe_keys = {"esc", "escape", "tab", "shift+tab", "up", "down", "left", "right", "home", "end"}
         confirming = v == "press" and (cmd.target or "").strip().lower() not in safe_keys
-        if v in ("click", "send", "delete"):
+        if v in ("click", "send", "delete", "pay"):
             _, c, ct = self._ref(cmd.target or "", hwnd)
             name = (c.window_text() or "").strip().lower()
             # fail closed: any clicked control other than a text field or Cancel/No counts as confirming
             confirming = ct != "Edit" and name not in ("cancel", "no") and (c.automation_id() or "") != "2"
         if confirming:
+            if field is None:
+                raise RuntimeError("refused: cannot read this dialog (no file-name field)")
             try:
                 value = str(field.iface_value.CurrentValue or "")
             except Exception:

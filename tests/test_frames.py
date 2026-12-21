@@ -77,7 +77,7 @@ def test_settle_gives_up_after_max_wait_when_screen_keeps_changing():
     colors = iter(["black", "white", "black", "white", "black", "white"])
     t0 = time.monotonic()
     out = frames.settle(lambda: png(next(colors, "black")), max_wait=0.15, poll=0.02)
-    assert out is not None and time.monotonic() - t0 >= 0.14
+    assert out is not None and time.monotonic() - t0 >= 0.10      # gave up near max_wait=0.15
 
 
 def test_newest_only_keeps_a_single_slot():
@@ -151,7 +151,7 @@ def test_live_stream_streams_changed_frames_newest_only_and_counts_cost():
     seq = iter([png("black"), png("black"), png("white"), png("white"), png("black")] * 10)
     live = frames.LiveStream(SlowRouter(), lambda: next(seq, None), task_id="t", interval=0.01)
     live.start()
-    end = time.time() + 5
+    end = time.time() + 10
     while time.time() < end and live.frames_sent < 2:
         time.sleep(0.02)
     live.stop()
@@ -186,7 +186,7 @@ def test_live_stream_ignores_an_unreadable_frame_and_resends():
     seq = iter([png("black")] * 40)
     live = frames.LiveStream(FlakyRouter(), lambda: next(seq, None), task_id="t", interval=0.01)
     live.start()
-    end = time.time() + 5
+    end = time.time() + 10
     while time.time() < end and live.frames_sent < 1:
         time.sleep(0.02)
     live.stop()

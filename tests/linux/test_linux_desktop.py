@@ -190,10 +190,9 @@ def test_window_becomes_active_again_after_the_open_dialog_closes():
         time.sleep(0.5)
         obs = agent.observe()
         field = ref(obs, "File name")
-        note = RUNS_DIR / "fixtures" / "vendor_note_linux.txt"
+        note = RUNS_DIR / "fixtures" / f"vendor_note_linux_{os.getpid()}.txt"
         note.parent.mkdir(parents=True, exist_ok=True)
-        if not note.exists():
-            note.write_text("Delivery arrives Tuesday.\n", encoding="utf-8")
+        note.write_text("Delivery arrives Tuesday.\n", encoding="utf-8")
         agent.act(parse(f'type {field} "{note}"'))
         time.sleep(0.3)
         agent.act(parse(f"click {ref(agent.observe(), 'Open')}"))
@@ -201,3 +200,4 @@ def test_window_becomes_active_again_after_the_open_dialog_closes():
         assert agent._focus_owned(pid) is True
     finally:
         agent.close()
+        note.unlink(missing_ok=True)              # leave no fixture behind in the repo's runs/

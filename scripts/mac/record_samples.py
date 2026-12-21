@@ -20,7 +20,7 @@ from mirx.agents.mac import MacAgent  # noqa: E402
 from mirx.commands import parse  # noqa: E402
 
 OUT = ROOT / "tests" / "samples" / "mac"
-STAMP = "recorded on Mac Mini M4, macOS 27.3, 2026-12-18 from a window MacAgent launched itself"
+STAMP = "recorded on this Mac from a window MacAgent launched itself"
 
 
 def strip(node):

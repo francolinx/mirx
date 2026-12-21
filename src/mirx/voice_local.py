@@ -368,9 +368,12 @@ def pick_device() -> int | None:
         return None
     if want.isdigit():
         return int(want)
-    for i, name in enumerate(input_devices()):
+    names = input_devices()
+    for i, name in enumerate(names):
         if want.lower() in name.lower():
             return i
+    print(f"mirx: MIRX_MIC={want!r} matches no recording device ({', '.join(names) or 'none found'}); "
+          "using the default microphone", file=sys.stderr)
     return None
 
 

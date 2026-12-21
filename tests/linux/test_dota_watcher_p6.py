@@ -41,3 +41,10 @@ def test_explain_payload_has_no_coordinates_and_coordinate_lines_are_rejected():
     r2 = FakeRouter("Lina level 10 is nearby; back off and heal.")
     out2 = W.explain_alert(r2, ALERT, ROWS)
     assert out2["accepted"] is True and "1401" not in out2["line"]
+
+
+def test_explain_rejects_a_hero_that_is_not_in_the_rows():
+    out = W.explain_alert(FakeRouter("Sven is nearby; back off."), ALERT, ROWS)
+    assert out["accepted"] is False and any("Sven" in b for b in out["bad"])
+    out2 = W.explain_alert(FakeRouter("Lina is nearby; back off and heal."), ALERT, ROWS)
+    assert out2["accepted"] is True

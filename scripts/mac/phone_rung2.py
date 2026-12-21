@@ -123,7 +123,7 @@ def main() -> int:
                                   else "picture differs from the Home Screen")))
         return ok
 
-    # 2a. inside an app: Weather icon on page 1 (known position on Franco's phone)
+    # 2a. inside an app: Weather icon on page 1 (known position on this phone's Home Screen)
     session.click(358.0, 370.0)
     time.sleep(1.2)
     check_back("inside Weather", settle())

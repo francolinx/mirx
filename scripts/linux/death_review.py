@@ -116,7 +116,7 @@ def main():
         out.append("### What happened in the 10 s after")
         out.append("- " + ("; ".join(f"{r['ts']-t0:+.1f} s {r.get('type','').replace('DOTA_COMBATLOG_','')} {(r.get('attacker') or '').replace('npc_dota_hero_','')} -> {(r.get('target') or '').replace('npc_dota_hero_','')}" for r in after[:6]) or "no combat log entries"))
         out.append("")
-    dest = ROOT / "docs" / ("DOTA_FRANCO_DEATHS.md" if dump_path.name.startswith("franco_") and len(sys.argv) > 2 and sys.argv[2] in ("append", "replace") else "DOTA_DEATH_REVIEW_SAMPLE.md")
+    dest = ROOT / "docs" / ("DOTA_DEATHS_REVIEW.md" if dump_path.name.startswith("franco_") and len(sys.argv) > 2 and sys.argv[2] in ("append", "replace") else "DOTA_DEATH_REVIEW_SAMPLE.md")
     mode = sys.argv[2] if len(sys.argv) > 2 else ""
     if mode == "append" and dest.exists():
         dest.write_text(dest.read_text() + "\n" + "\n".join(out) + "\n")

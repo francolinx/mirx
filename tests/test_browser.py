@@ -141,3 +141,31 @@ def test_a_wrong_kind_of_element_fails_fast_as_runtime_error(agent):
     with pytest.raises(RuntimeError):
         agent.act(parse(f'type {btn} "hello"'))           # a link cannot be filled
     assert _t.time() - t0 < 10
+
+
+def test_pay_verb_clicks_the_control_like_send(agent):
+    from mirx.commands import parse
+    obs = agent.observe()
+    agent.act(parse(f"pay {ref(obs, 'Link: Mail')}"))
+    assert agent.observe()["app"] == "Mail"
+
+
+def test_screenshot_b64_returns_a_png(agent):
+    import base64
+    assert base64.b64decode(agent.screenshot_b64())[:4] == b"\x89PNG"
+
+
+def test_browser_live_env_switch(office, monkeypatch):
+    from mirx.agents.browser import BrowserAgent
+    monkeypatch.setenv("MIRX_LIVE", "0")
+    a = BrowserAgent(base_url=office, live=None)
+    try:
+        assert a.live_enabled is False
+    finally:
+        a.close()
+    monkeypatch.setenv("MIRX_LIVE", "1")
+    b = BrowserAgent(base_url=office, live=None)
+    try:
+        assert b.live_enabled is True
+    finally:
+        b.close()

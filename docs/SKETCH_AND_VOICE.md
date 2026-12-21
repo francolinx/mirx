@@ -1,6 +1,6 @@
 # Sketch mode, the on-screen strip and voice on the laptop
 
-Built on the planner branch on Sunday 20 December 2026 (4:30 to 6:00 AM Eastern) after Franco's 4:23 AM request, and tested on the Windows laptop, from 5:27 AM with his own voice. Nothing here is on `main` yet; see "For the hub" at the end.
+Built on the planner branch on Sunday 20 December 2026 (4:30 to 6:00 AM Eastern) and tested on the Windows laptop, from 5:27 AM with the maintainer's own voice. The strip and sketch mode are now merged into `main`; the merge notes at the end are kept for history.
 
 ## What it is
 
@@ -53,7 +53,7 @@ Request: "a cute cartoon monkey sitting, with a banana beside it" (run 3: the sp
 - A typed task through the voice path, "open Notepad and type hello from Mirx": done in 3 steps, first action 3.6 s after the request.
 - Tests: `tests/test_sketch.py`, `tests/test_voice_local.py` and `tests/test_voice_bar.py`, 27 passed off the laptop at 6:00 AM (17 of them also ran on the laptop at 4:58 AM).
 
-### Franco's own voice (5:27 to 5:33 AM)
+### The maintainer's own voice (5:27 to 5:33 AM)
 
 Source: the strip's log on the laptop, `runs/voice/20261220-051956/voice.jsonl` and `ledger.jsonl`. This was the first version of the strip (grammar only, every pause ends a sentence).
 
@@ -78,8 +78,8 @@ What that showed, and what was changed (commits `2722d43`, `2eff00e`, `c68bc8f` 
 
 ## Not tested, not done
 
-- **The fixes above with his real voice.** Joining and the intent call ran on live speech (12 of 12 decided correctly as not requests) but not yet on a spoken request. Self-muting is tested with stand-ins for the strip and the model (`tests/test_voice_bar.py`), not yet on the live microphone. The Bluetooth headset is untested.
-- Speech is acted on after the speaker stops (about 0.9 s of quiet, then about 0.45 s of transcription, then the intent call when one is needed: 0.7 to 1.7 s measured). It does not act while he is still talking.
+- **The fixes above with a real voice.** Joining and the intent call ran on live speech (12 of 12 decided correctly as not requests) but not yet on a spoken request. Self-muting is tested with stand-ins for the strip and the model (`tests/test_voice_bar.py`), not yet on the live microphone. The Bluetooth headset is untested.
+- Speech is acted on after the speaker stops (about 0.9 s of quiet, then about 0.45 s of transcription, then the intent call when one is needed: 0.7 to 1.7 s measured). It does not act while the speaker is still talking.
 - A change redraws the whole picture in a new Paint window; it does not edit the picture in place.
 - The phone cockpit and the dispatcher do not know about sketch mode yet: a `draw` task sent from the phone still runs the old stroke painter.
 - Hosted Whisper on Fireworks is refused for the Nexus-plan key (HTTP 403, "This endpoint is not included"), which is why speech to text is local.

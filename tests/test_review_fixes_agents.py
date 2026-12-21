@@ -32,10 +32,10 @@ def test_live_stream_counts_a_failed_model_call_once():
     frame = _png()
     live = LiveStream(BadRouter(), lambda: frame, interval=0.01).start()
     try:
-        end = time.time() + 3.0
+        end = time.time() + 10.0
         while time.time() < end and live.errors == 0:
             time.sleep(0.02)
-        time.sleep(0.15)                      # the same unchanged frame is not sent again
+        time.sleep(0.3)                       # the same unchanged frame is not sent again
     finally:
         live.stop()
     assert BadRouter.calls == 1

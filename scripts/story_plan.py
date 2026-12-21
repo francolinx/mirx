@@ -2,9 +2,9 @@
 
     .venv\\Scripts\\python.exe scripts\\story_plan.py docs\\DEMO_SCRIPT.md [--out config\\story_cards.toml]
 
-One `auto` call returns at most 10 cards (id, title of at most 40 characters, draw: one line saying
+One `auto` call returns at most 10 cards (id, title of at most 12 characters, draw: one line saying
 what the diagram shows, may be empty); the sheet is written with DRAFT on its first line for
-Franco to edit. The words in the final video are Franco's.
+you to edit. The words in the final video are yours.
 """
 
 from __future__ import annotations

@@ -16,7 +16,8 @@ from typing import Any, Iterator
 from .ledger import MODEL_KINDS, Ledger
 
 DEFAULT_BASE_URL = "https://api.fireworks.ai/inference/v1"
-TEXT_DEADLINE_S = 2.5          # part C1: default deadline to the first token for a text call
+TEXT_DEADLINE_S = 2.5          # part C1: default deadline for a text call (total elapsed time from the request
+                               # to each streamed line, not time to first token; see Router.stream_lines)
 PICTURE_DEADLINE_S = 6.0       # part C1: default deadline for a picture call
 
 
@@ -72,12 +73,20 @@ class RouteResult:
 
 
 def load_prices(path: str | Path | None = None) -> dict:
-    """Optional {model: {input, output, cached_input}} in USD per 1M tokens. {} if absent."""
+    """{model: {input, output, cached_input}} in USD per 1M tokens from config/prices.toml.
+
+    A missing file is an error with a next step (it is not the same as an unlisted model, which
+    cost_of reports as None)."""
     path = Path(path) if path else PRICES_FILE
-    if not path.exists():
-        return {}
-    with path.open("rb") as fh:
-        return tomllib.load(fh).get("prices", {})
+    try:
+        with path.open("rb") as fh:
+            return tomllib.load(fh).get("prices", {})
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(
+            f"price file not found: {path}. Run from the repository root, or reinstall Mirx "
+            f"with its config folder (pip install -e .) so config/prices.toml is present. "
+            f"Costs stay 'not measured' without it."
+        ) from exc
 
 
 def cost_of(prices: dict, model: str, prompt: int, completion: int, cached: int = 0) -> float | None:

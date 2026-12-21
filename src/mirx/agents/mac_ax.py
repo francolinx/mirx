@@ -82,8 +82,9 @@ def hardware_drag_refusal(*, owned: bool, pid: int, front_pid: int | None, x1: f
 
 
 def text_key(ch: str) -> tuple[int, int] | None:
-    """(keycode, Quartz flags) for one character of an app name typed into Spotlight, or None.
-    Only characters the phone open guard allows reach this (letters, digits, space, & . -)."""
+    """(keycode, Quartz flags) for one character typed into Spotlight or a phone text field,
+    or None. Callers filter the characters first: letters, digits, space, & . - for an app name
+    (phone_open_refusal) and ordinary punctuation too for phone typing (phone_typing_refusal)."""
     if ch == " ":
         return KEYCODES["space"], 0
     if len(ch) == 1 and ch.isalpha() and ch.isupper():

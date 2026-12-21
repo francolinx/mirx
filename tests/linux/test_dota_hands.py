@@ -345,3 +345,29 @@ def test_jungle_is_off_before_seven_minutes_and_hold_point_used():
     h2 = H.Hands(mode=H.MODE_FULL, bindings=BIND, skill_order=[])
     acts2 = h2.step(post, _feed(500, hx=-500, hy=-500, creeps=[]), rows=[], towers=[])
     assert acts2 and acts2[0].get("jungle") is True
+
+
+def test_kill_mana_need_matches_waveform_plus_adaptive_doc_costs():
+    # docs/DOTA_MORPH_ABILITIES.md: Waveform mc 115 (:10), Adaptive Strike mc 40/50/60/70 (:20)
+    ab = {"a": {"name": "morphling_waveform", "level": 2}, "b": {"name": "morphling_adaptive_strike_agi", "level": 1},
+          "c": {"name": "morphling_morph_agi", "level": 1}, "d": {"name": "morphling_morph_str", "level": 1}}
+    rows = [{"team": "dire", "hero": "npc_dota_hero_nevermore", "visible": True, "alive": True,
+             "x": 400, "y": 0, "health": 350, "max_health": 700, "level": 5}]
+
+    def kill_at(mana):
+        h = H.Hands(mode=H.MODE_FULL, bindings=_kill_bind(), skill_order=[])
+        post = _post(level=5, abilities=ab)
+        post["hero"].update({"xpos": 0, "ypos": 0, "health": 900, "max_health": 1000, "mana": mana})
+        post["map"] = {"clock_time": 300}
+        return [a for a in h.step(post, _feed(300, creeps=[]), rows=rows, towers=[]) if a.get("kind") == "kill"]
+
+    assert not kill_at(154)          # 115 + 40 = 155 is the need at Adaptive level 1
+    assert kill_at(155)
+
+
+def test_every_hands_switch_is_read_by_the_code():
+    import inspect
+    src = inspect.getsource(H)
+    for key in H.SWITCHES:
+        assert src.count(key) >= 2, f"switch {key} is defined but never read"
+    assert "c_no_creep_past_river_before_7" not in H.SWITCHES

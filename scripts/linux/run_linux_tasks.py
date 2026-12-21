@@ -1,8 +1,7 @@
 """Run the Linux desktop tasks (src/mirx/evals/tasks_linux.py) through the real executor with live `auto`.
 
-The hub's `mirx.evals.suite._machine_tasks` loads `.tasks_linux` with a relative `__import__` that
-raises KeyError on Linux (reported in REQUESTS.md #2), so until that lands the Spark runs its tasks
-through the same `run_task_live` and `OfficeServer` from the suite, selecting them directly.
+Selects the Linux desktop tasks directly and runs them through the suite's `run_task_live` and
+`OfficeServer` (the same path the suite uses), with live `auto`.
 
     .venv/bin/python scripts/linux/run_linux_tasks.py --set tuning
     .venv/bin/python scripts/linux/run_linux_tasks.py --set heldout --only l05

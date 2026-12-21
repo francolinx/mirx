@@ -8,7 +8,11 @@ coach page service). The answer must be one intent from a fixed list; unknown, i
 answers keep the previous intent. Every real decision is kept in `decisions` with its latency so
 the coach page can show how fast each one came back.
 
-    .venv/bin/python -m mirx.dota.bridge --port 8761
+The bot script posts to port 8780, the combined coach-page service started by
+`scripts/linux/dota_start.py` (which mounts this bridge beside the GSI receiver). Running this
+module alone is for tests and tools; give it the same port the Lua script uses:
+
+    .venv/bin/python -m mirx.dota.bridge --port 8780
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ import json
 import os
 import re
 import statistics
+import sys
 import threading
 import time
 
@@ -142,7 +147,7 @@ class Strategist:
                      clock: int | None = None) -> dict:
         """A captain call (spoken or typed) overrides Nexus for `seconds` with no model call."""
         if intent not in INTENTS:
-            raise ValueError(f"unknown intent {intent!r}")
+            raise ValueError(f"unknown intent {intent!r}; expected one of: {', '.join(INTENTS)}")
         seconds = self.override_seconds if seconds is None else float(seconds)
         now = time.time()
         with self.lock:
@@ -249,7 +254,7 @@ class Strategist:
             if self.override_intent is not None:
                 return {"intent": self.intent, "source": "captain", "calls": self.calls,
                         "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now),
-                        "decider": "Franco", "override_remaining_s": self.override_remaining(now)}
+                        "decider": "captain", "override_remaining_s": self.override_remaining(now)}
             if self.last_call_at is not None and now - self.last_call_at < self.min_interval_s:
                 return {"intent": self.intent, "source": "cached", "calls": self.calls,
                         "last_latency_s": self.last_latency_s, "seq": self.seq, "age_s": self._age(now)}
@@ -263,7 +268,7 @@ class Strategist:
         return {"intent": self.intent, "seq": self.seq, "age_s": self._age(now),
                 "source": "captain" if active else "last", "calls": self.calls,
                 "last_latency_s": self.last_latency_s,
-                "decider": "Franco" if active else "Nexus",
+                "decider": "captain" if active else "Nexus",
                 "override_remaining_s": self.override_remaining(now),
                 "override_intent": self.override_intent if active else None}
 
@@ -343,7 +348,7 @@ class Strategist:
                                        else round(max(0.0, now - self.last_request_at), 2)),
                 "last_intent_delivered": self.last_delivered,
                 "latest_state": dict(self.latest_state) if isinstance(self.latest_state, dict) else None,
-                "decider": "Franco" if self.override_intent is not None and now < self.override_until else "Nexus",
+                "decider": "captain" if self.override_intent is not None and now < self.override_until else "Nexus",
                 "override_active": self.override_intent is not None and now < self.override_until,
                 "override_intent": self.override_intent if now < self.override_until else None,
                 "override_remaining_s": self.override_remaining(now),
@@ -392,8 +397,13 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8761)
     parser.add_argument("--interval", type=float, default=5.0, help="seconds between strategy calls")
     args = parser.parse_args()
-    token = os.environ.get("BOT_TOKEN", "mirx-bot")
-    led = Ledger("runs/dota_bridge.jsonl", machine="strategist")
+    token = os.environ.get("BOT_TOKEN")
+    if not token:
+        token = "mirx-bot"
+        print("warning: BOT_TOKEN is not set; using the loopback default token 'mirx-bot' "
+              "(set BOT_TOKEN in .env)", file=sys.stderr)
+    root = Path(__file__).resolve().parents[3]
+    led = Ledger(root / "runs" / "dota_bridge.jsonl", machine="strategist")
     strategist = Strategist(Router(led), led, min_interval_s=args.interval)
     print(f"Strategist bridge on http://127.0.0.1:{args.port}/intent (header X-Bot-Token or body token), "
           f"one background call every {args.interval:g} s")

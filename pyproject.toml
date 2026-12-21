@@ -6,6 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "mirx"
 version = "0.1.0"
 description = "A phone-orchestrated fleet of computer-use agents, routed through Fireworks Nexus Auto."
+readme = "README.md"
+license = {file = "LICENSE"}
 requires-python = ">=3.11"
 dependencies = []
 
@@ -13,12 +15,13 @@ dependencies = []
 llm = ["openai>=1.40"]
 server = ["fastapi>=0.110", "uvicorn>=0.29", "websockets>=12"]
 dev = ["pytest>=8", "httpx>=0.27"]
-browser = ["playwright>=1.40"]
+browser = ["playwright>=1.40", "websockets>=12", "Pillow"]  # live capture uses the CDP websocket and Pillow
 windows = ["pywinauto>=0.6.8"]
-mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobjc-framework-Cocoa"]
+mac = ["pyobjc-framework-ApplicationServices", "pyobjc-framework-Quartz", "pyobjc-framework-Cocoa",
+       "pyobjc-framework-Vision", "Pillow"]  # Vision for OCR; Pillow for crops
 linux = ["numpy>=1.26"]  # deaths_from_take.py (PyGObject comes from system packages)
 frames = ["Pillow", "mss", "numpy>=1.26"]
-voice = ["faster-whisper>=1.0"]  # local speech to text for the laptop microphone (transcription only)
+voice = ["faster-whisper>=1.0", "numpy>=1.26"]  # local speech to text for the laptop microphone (transcription only)
 
 [tool.setuptools.packages.find]
 where = ["src"]

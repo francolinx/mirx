@@ -100,13 +100,14 @@ def check_report(roots: list[Path] | None = None, port: int = 8780) -> str:
         lines.append(f"  2. cp -r \"{info['bots_example_dir']}\" \"{info['bots_dir']}\"")
     else:
         lines.append(f"  2. bot scripts folder: {info['bots_dir']}")
-    lines.append(f"  3. copy src/mirx/dota/strategy_bridge.lua and src/mirx/dota/team_desires.lua into {info['bots_dir']}")
+    lines.append(f"  3. copy src/mirx/dota/strategy_bridge.lua, team_desires.lua, hero_selection.lua and "
+                 f"ability_item_usage_generic.lua into {info['bots_dir']}")
     lines.append(f"  4. .venv/bin/python scripts/linux/dota_start.py   then open http://127.0.0.1:{port}/")
     return "\n".join(lines)
 
 
 def banner(port: int, strategy_interval: float, interval: float, gsi_dir: str | None = None) -> str:
-    """Startup text for Franco. Tokens are always shown as placeholders, never printed."""
+    """Startup text for the user. Tokens are always shown as placeholders, never printed."""
     lines = [
         "Mirx Dota bridge (local lobbies / bot matches only; Mirx never starts Steam or Dota)",
         f"  Coach page:      http://127.0.0.1:{port}/",

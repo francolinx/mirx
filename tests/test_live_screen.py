@@ -87,9 +87,14 @@ def _free_port():
 
 def _serve(app, port):
     import threading
+    import time
     import uvicorn
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     th = threading.Thread(target=srv.run, daemon=True); th.start()
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started, "the in-process server did not start"
     return srv, th
 
 
@@ -130,7 +135,6 @@ def test_cockpit_shows_live_picture_and_a_tap_becomes_a_click_task(tmp_path):
     port = _free_port()
     srv, _ = _serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), port)
     try:
-        time.sleep(0.6)
         url = f"http://127.0.0.1:{port}"
         client = DispatcherClient(url, TOKEN)
         mid = client.register("live-laptop", "mock")["machine_id"]
@@ -154,8 +158,7 @@ def test_cockpit_shows_live_picture_and_a_tap_becomes_a_click_task(tmp_path):
             m = re.match(r"^click (\d+),(\d+)$", tasks[0]["intent"]) if tasks else None
             assert m, tasks
             assert abs(int(m.group(1)) - 250) <= 3 and abs(int(m.group(2)) - 500) <= 3   # 0..1000 grid, centre row
-            fig = Path(__file__).resolve().parents[1] / "docs" / "figures" / "cockpit_live_390.png"
-            fig.parent.mkdir(parents=True, exist_ok=True)
+            fig = tmp_path / "cockpit_live_390.png"          # tmp_path, never the committed docs/figures/
             page.wait_for_timeout(400)
             page.screenshot(path=str(fig), full_page=False)
             # a forbidden app in front: blank frame with a label shown on the cockpit
@@ -172,7 +175,6 @@ def test_dispatcher_client_posts_frames_and_sees_watching(tmp_path):
     port = _free_port()
     srv, _ = _serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), port)
     try:
-        time.sleep(0.5)
         c = DispatcherClient(f"http://127.0.0.1:{port}", TOKEN)
         mid = c.register("frames-laptop", "mock")["machine_id"]
         assert c.watching(mid) is False
@@ -201,3 +203,16 @@ def test_mac_agent_live_capture_uses_its_owned_window_capture():
     a = MacAgent()
     cap = capture_for_agent(a)
     assert cap() == b"owned-window-png" and a.calls == 1
+
+
+def test_unknown_agent_gets_no_live_capture_so_the_whole_display_is_never_streamed():
+    from mirx.live_screen import capture_for_agent
+
+    class LinuxAgent:                     # not handled here: no owned-window capture exists for it
+        pass
+
+    class MysteryAgent:
+        pass
+
+    assert capture_for_agent(LinuxAgent()) is None
+    assert capture_for_agent(MysteryAgent()) is None

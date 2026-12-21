@@ -1,4 +1,4 @@
-"""Saturday kit: first contact with Franco's iPhone Mirroring window (run only by Franco, with the
+"""Saturday kit: first contact with the iPhone Mirroring window (run by you, with the
 phone connected and the Mac user signed in to the same Apple Account as the phone).
 
 It prints one PASS or FAIL line for each check:
@@ -33,7 +33,7 @@ def main() -> int:
     ap.add_argument("--target", default="Clock",
                     help="a harmless app icon on the Home Screen to tap (default: Clock)")
     ap.add_argument("--app", default="Weather",
-                    help='an app Franco names to open with open "<name>" (default: Weather)')
+                    help='an app name to open with open "<name>" (default: Weather)')
     ap.add_argument("--allow-iphone-mirror", action="store_true",
                     help="required flag, same as the runner: confirms you mean to touch the mirrored phone")
     args = ap.parse_args()
@@ -206,7 +206,7 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         report(False, "press home returns to the Home Screen", f"{type(exc).__name__}: {exc}")
 
-    # 5. open "<app>" opens it three times of three (app: Weather, or the name Franco passes)
+    # 5. open "<app>" opens it three times of three (app: Weather, or the name passed with --app)
     app_name = args.app
     app_hits, app_err = 0, ""
     try:
@@ -253,7 +253,7 @@ def main() -> int:
                 break
         report(moved, f"one approved swipe moves the list on {app_name}",
                f"picture changed in {round((time.perf_counter() - t0) * 1000)} ms" if moved
-               else "picture did not change within 1.5 s")
+               else "picture did not change within 2.5 s")
     except Exception as exc:  # noqa: BLE001
         report(False, f"one approved swipe moves the list on {app_name}", f"{type(exc).__name__}: {exc}")
 

@@ -1,7 +1,7 @@
 """Screen <-> ground mapping for the hands (rung 0c). With the camera locked on the hero, a screen
 point maps to a ground offset from the hero through a homography (the camera is tilted, so a
 straight-line fit is not enough). Fit from move clicks (scripts/linux/dota_hands_calibrate.py).
-Pure Python (no numpy on the Spark venv): least squares on the 8 unknowns with h33 = 1."""
+Pure Python (no numpy needed): least squares on the 8 unknowns with h33 = 1."""
 
 from __future__ import annotations
 

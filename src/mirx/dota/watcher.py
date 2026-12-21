@@ -1,4 +1,4 @@
-"""S-P7 (P5, built on the laptop for the Spark, simulator only): the watcher - chances and danger.
+"""S-P7 (P5, simulator only): the watcher - chances and danger.
 
 Detectors in code over the team table (S-P2 shape: one row a player, exact, every second), each
 firing at most once in 30 seconds:
@@ -12,7 +12,7 @@ firing at most once in 30 seconds:
 The alert line is built here, so it is on the page within the same second; an `auto` call may add
 one line of why and what to do (coach.py / the live page), and if the validator rejects it the alert
 stands alone. Rune and other timers live in timers.toml, marked UNVERIFIED for the current patch,
-and that detector is off until Franco confirms the times in the game.
+and that detector is off until the times are confirmed in the real game.
 """
 
 from __future__ import annotations
@@ -224,11 +224,18 @@ def explain_alert(router, alert: dict, rows: list[dict], *, task_id: str | None 
     import time
     from .death_review import wording_problems
     from .validator import allowed_from, validate_text
+    from . import coach as _coach
     clean_rows = [{k: v for k, v in r.items() if k not in _COORD_FIELDS} if isinstance(r, dict) else r
                   for r in rows]
     payload = {"alert": alert, "team": clean_rows}
-    strings, numbers = allowed_from(payload, extra_names=["Morphling", "Lina", "Sven", "Mirana", "Axe", "Lion",
-                                                          "Juggernaut", "Crystal Maiden", "Radiant", "Dire"])
+    # display names only for heroes that are actually in the rows (no fixed whitelist)
+    extra = []
+    for r in clean_rows:
+        if isinstance(r, dict):
+            dname = _coach.display_hero(r.get("hero"))
+            if dname and dname not in extra:
+                extra.append(dname)
+    strings, numbers = allowed_from(payload, extra_names=extra)
     t0 = time.perf_counter()
     out = {"accepted": False, "line": None, "ms": 0, "tokens": 0, "cost": 0.0, "served": "", "bad": []}
     try:
@@ -246,8 +253,9 @@ def explain_alert(router, alert: dict, rows: list[dict], *, task_id: str | None 
     text = " ".join((res.text or "").split())
     if text:
         ok, bad = validate_text(text, strings, numbers)
-        bad = bad + wording_problems(text)
-        ok = ok and not wording_problems(text)
+        problems = wording_problems(text)
+        bad = bad + problems
+        ok = ok and not problems
         if ok:
             out["accepted"] = True
             out["line"] = text

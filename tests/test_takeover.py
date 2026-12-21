@@ -158,7 +158,10 @@ def test_cockpit_shows_you_took_control_with_continue_and_stop(tmp_path):
     s.close()
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
-    time.sleep(0.6)
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started
     try:
         c = TestClient(app)
         mid = c.post("/api/register", headers=H, json={"name": "laptop", "kind": "mock"}).json()["machine_id"]

@@ -1,14 +1,14 @@
-"""S-P6 (P5, built on the laptop for the Spark, simulator only): the item coach for Morphling mid, by
-phase and by lane opponent.
+"""S-P6 (P5, simulator only): the item coach for Morphling mid, by phase and by lane opponent.
 
 Data: fetched once from the public OpenDota interface and kept under src/mirx/dota/data/ with the
 date fetched (manifest.json): /heroes/10/itemPopularity (start, early, mid, late game, counted from
-professional games), /heroes/10/matchups, /benchmarks?hero_id=10 and up to 20 parsed professional
-matches with Morphling. Personal fields (personaname, account_id) are stripped.
+professional games), /heroes/10/matchups, /benchmarks?hero_id=10 and the parsed professional
+matches with Morphling listed in manifest.json. Personal fields (personaname, account_id) are
+stripped.
 
 Live, the coach knows the phase from the game clock (before the horn; 0 to 10 minutes; 10 to 15
-minutes), Franco's gold and items from the game state, and the enemy mid from the team feed or from
-Franco saying it. A tip may name only an item from the phase list or the sampled purchases that he
+minutes), the player's gold and items from the game state, and the enemy mid from the team feed or
+from the player saying it. A tip may name only an item from the phase list or the sampled purchases that he
 does not already own, with its cost from samples/items.json; it may say he can afford it only when
 his gold covers the cost. Every tip is checked by validate_item_tip; a rejected tip is dropped.
 The lane opponent facts are the opponent's row from samples/heroes.json and the counts from sampled
@@ -149,6 +149,11 @@ def sampled_games() -> tuple[list[dict], bool]:
         if me.get("lane_role") == 2:
             midg.append(g)
     return (midg, True) if midg else (allg, False)
+
+
+def fetched_match_count() -> int:
+    """How many matches the fetched data holds (manifest.json match_ids)."""
+    return len(_load("manifest.json", {}).get("match_ids") or [])
 
 
 def mid_games() -> list[dict]:
@@ -299,7 +304,8 @@ def live_facts(clock: float, gold: int, owned: list[str], opponent_id: int | Non
         "sampled_mid_games_N": summary["pooled"]["n"],
         "health_frac": health_frac,
         "sampled_games_scope": ("Morphling mid games" if summary.get("mid_only") else
-                                "all Morphling games in the 60 fetched pro matches (none were mid)"),
+                                f"all Morphling games in the {fetched_match_count()} fetched pro matches "
+                                "(none were mid)"),
         "label": f"reasoning over hero facts and N={summary['pooled']['n']} sampled games, not a statistics table",
     }
     if opponent_id is not None:
@@ -373,9 +379,8 @@ def validate_item_tip(text: str, facts: dict) -> tuple[bool, list[str]]:
             cost = (allowed.get(k) or table.get(k, {})).get("cost")
             if cost is not None and gold < cost:
                 bad.append(f"affordable below cost: {k} costs {cost}, gold {gold}")
-        if not hits and not any(k in (facts.get("can_afford") or []) for k in hits):
-            if not facts.get("can_afford"):
-                bad.append("affordable claim with nothing affordable")
+        if not hits and not facts.get("can_afford"):
+            bad.append("affordable claim with nothing affordable")
     return (len(bad) == 0), bad
 
 

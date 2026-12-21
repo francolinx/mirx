@@ -4,7 +4,7 @@ Mirx reuses the best ideas from the projects that appeared after OpenAI Skydive 
 
 Sources were checked on 17 December 2026. Star counts and speed claims in those projects are their authors' own and are not repeated here.
 
-The whole ecosystem list was read again on 18 December 2026 (`docs/ECOSYSTEM.md`). The patterns found that day are in their own table below; **none of them is built yet**. `docs/ARCHITECTURE.md` says where each would sit in the pipeline.
+The whole ecosystem list was read again on 18 December 2026 (`docs/ECOSYSTEM.md`). The patterns found that day are in their own table below; **several are now built** (D1-D3, E1, F1, F2 and I1; see `docs/ARCHITECTURE.md` and `docs/ECHO_REVIEW.md`), and the rest are not yet. `docs/ARCHITECTURE.md` says where each sits in the pipeline.
 
 ## Borrowed patterns
 
@@ -48,7 +48,7 @@ The whole ecosystem list was read again on 18 December 2026 (`docs/ECOSYSTEM.md`
 
 ## Deliberately not borrowed
 
-- **Realtime voice-and-video services** (Skydive itself, and the shells built on Gemini Live or Qwen Omni Realtime). They would bypass Nexus Auto. *Changed on 18 December by Franco's priority note:* sending changed screen frames to Nexus is now Mirx's live mode and its main path; cost is logged, not limited.
+- **Realtime voice-and-video services** (Skydive itself, and the shells built on Gemini Live or Qwen Omni Realtime). They would bypass Nexus Auto. *Changed on 18 December by the maintainer's priority note:* sending changed screen frames to Nexus is now Mirx's live mode and its main path; cost is logged, not limited.
 - **A local model that decides** (Kinglet, WSP Computer-Use, Valen-Decision and similar). The entry must show Nexus Auto making the decisions.
 - **A separate local pointer or motor model in the main path** (Dexter-1, Deixis and similar). *Reviewed on 18 December:* such a model does not choose what to do, only where the target is or how the pointer gets there. It stays out of the main path, and may be added as an optional lane only if the README declares it as a non-Nexus component (parts D5 and F6).
 - **Code under non-commercial, GPL or missing licences** (Swooplet, SeedDive, Pocketdive, AZERDSQ131/Open-Skydive) and Cua's AGPL perception extension.

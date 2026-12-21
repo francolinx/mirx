@@ -109,7 +109,7 @@ def main():
         d.text((70, 150 + j * 70), f"{pat[k]} of {N}: {label}", font=F(34), fill=(235, 235, 235))
     p = cards / "card_patterns.png"; im.save(p); files.append(p)
     # closing card from the aligned table rows with no combat-log story
-    txt = (ROOT / 'docs/DOTA_FRANCO_DEATHS.md').read_text(); nolog = []
+    txt = (ROOT / 'docs/DOTA_DEATHS_REVIEW.md').read_text(); nolog = []
     for l in txt.splitlines():
         m = re.match(r'\| (\d{10}) \| (\d+) \| ([+-]?[\d.]+) \| ([^|]+) \| ([\d.]+) \| (\d+) \| (\d+) \| ([^|]+) \| ([^|]*) \| (\d+) \| yes \|', l)
         if m and ('no combat' in m.group(4).lower() or int(m.group(10)) == 0): nolog.append((m.group(1), int(m.group(2))))

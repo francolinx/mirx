@@ -13,13 +13,18 @@
 # All state lives in PROGRESS.md, so each restart is a fresh session that resumes from it.
 
 param(
-    [string]$StopAt = "2026-12-18 20:00",
+    [string]$StopAt = "",       # empty: today at 20:00, or tomorrow at 20:00 if that has passed
     [string]$CliCommand = "claude",
     [string[]]$CliArgs = @("-p"),
     [int]$PauseSeconds = 20
 )
 
-$stop = [datetime]::Parse($StopAt)
+if ($StopAt) {
+    $stop = [datetime]::Parse($StopAt)
+} else {
+    $stop = (Get-Date).Date.AddHours(20)
+    if ($stop -le (Get-Date)) { $stop = $stop.AddDays(1) }
+}
 $log = Join-Path $PSScriptRoot "..\runs\overnight.log"
 New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
 

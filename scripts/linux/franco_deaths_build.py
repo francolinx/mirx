@@ -1,4 +1,4 @@
-"""S-48: build docs/DOTA_FRANCO_DEATHS.md from the 1 s stat rows, aligned per death.
+"""S-48: build docs/DOTA_DEATHS_REVIEW.md from the 1 s stat rows, aligned per death.
 
 Per combat-log Morphling death: find the hp>0 -> 0 moment in the 1 s morph_stat rows nearest the
 death (within 60 s) = +0 s for the stat/toggle columns; print the offset; a death with no such
@@ -61,7 +61,7 @@ def main():
                                "hp0": f0.get("m_iHealth"), "hpm2": fm2.get("m_iHealth")})
         copies += sum(1 for d in cd if all(abs(d["ts"] - z) > 60 for z in zeros))
     N = len(deaths_out)
-    out = ["# DOTA_FRANCO_DEATHS — his last 10 Morphling games, death by death (S-38/S-43/S-44/S-45/S-46/S-48)", "",
+    out = ["# DOTA_DEATHS_REVIEW — his last 10 Morphling games, death by death (S-38/S-43/S-44/S-45/S-46/S-48)", "",
            f"Generated {time.strftime('%Y-%m-%d %H:%M')} from the 1 s mirxdump parses (first 15 min after the horn of each game). Each death is the hp>0 -> 0 moment in the 1 s stat rows (the combat-log death row nearest it within 60 s, clocks differ, gives killer, damage and casts; the difference is printed as combat-log lag).",
            "", f"ALIGN CHECK: {check_ok} of {N} deaths have hp 0 at +0 s and hp above 0 at -2 s. Copies/illusions dropped: {copies}.", "",
            "## Table", "",
@@ -77,7 +77,7 @@ def main():
             f"- In {n_lowmana} of {N} he had under 115 mana at that moment (Waveform not castable).",
             f"- In {n_wfcd} of {N} Waveform was cast less than 21 s before the death (on cooldown at level 1; cooldowns 21/18/15/12 s by level from docs/DOTA_MORPH_ABILITIES.md).",
             "- Rules for the hands behind switches: shift to strength on the first hero damage; two enemy heroes in range with Waveform on cooldown -> walk back to the tower instead of last-hitting; never follow a creep past the river before 7:00.", ""]
-    (ROOT / "docs/DOTA_FRANCO_DEATHS.md").write_text("\n".join(out) + "\n")
+    (ROOT / "docs/DOTA_DEATHS_REVIEW.md").write_text("\n".join(out) + "\n")
     print(f"ALIGN CHECK: {check_ok} of {N}; copies dropped {copies}; lowstr {n_lowstr}; lowmana {n_lowmana}; wfcd {n_wfcd}")
 
 if __name__ == "__main__":

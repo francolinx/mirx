@@ -29,32 +29,23 @@ MODE_OFF, MODE_ASSIST, MODE_FULL = "off", "assist", "full"
 MODES = (MODE_OFF, MODE_ASSIST, MODE_FULL)
 
 LOW_HP = 0.35                 # pull back under this health fraction
-SHIFT_STR_HP = 0.50           # Morphling Attribute Shift: toward strength under this health fraction
-SHIFT_ENEMY_NEAR = 900        # ... or when a visible enemy hero is within this distance
-SHIFT_AGI_HP = 0.70           # back toward agility at or above this health with no enemy near
-# S-28 shift loop
-SHIFT_SAFE_ENEMY = 1200       # no enemy hero within this and not under their tower and hp > 60%: agility
-SHIFT_SAFE_HP = 0.60
-SHIFT_THREAT_HP = 0.50        # under this, or enemy within 900, or under their tower: strength
-SHIFT_TOWER = 1100
+SHIFT_ENEMY_NEAR = 900        # a visible enemy hero within this distance counts as "near"
+SHIFT_TOWER = 1100            # enemy tower radius that counts as "under their tower"
 # S-28 kills
 WAVEFORM_RANGE = 700
 KILL_BURST_FRAC = 0.90        # go when their hp is under this share of my burst
 KILL_SECOND_ENEMY = 900       # abort when a second enemy hero is this close to the target
 KILL_ABORT_HP = 0.30
 KILL_STR_HP = 0.40
+# Waveform damage by level: NOT in docs/DOTA_MORPH_ABILITIES.md (the fetched OpenDota entry has no
+# damage field) and no other source in the repo; verify against the current patch before relying on it.
 WAVEFORM_DMG = {1: 100, 2: 175, 3: 250, 4: 325}
-ADAPTIVE_DMG = {1: 70, 2: 140, 3: 210, 4: 280}
 ADAPTIVE_BASE = {1: 50, 2: 70, 3: 90, 4: 110}   # OpenDota constants: damage_base per level
-HARASS_COOLDOWN = 5.0
 # S-28 jungle (own side camps; never the enemy jungle before level 8)
 JUNGLE_CAMPS = {"radiant": [(-4000.0, -1500.0), (-3500.0, -2500.0), (-2500.0, -3500.0), (-1500.0, -4200.0)],
                 "dire": [(4000.0, 1500.0), (3500.0, 2500.0), (2500.0, 3500.0), (1500.0, 4200.0)]}
-JUNGLE_FROM_MIN = 7.0
-# S-41 switches: the three rules the public deaths imply, each behind its own switch (offline test only)
-SWITCHES = {"a_strength_on_first_damage": True, "b_two_enemies_no_waveform": True,
-            "c_no_creep_past_river_before_7": True}
-HIGH_HP = 0.70                # go back in above this one
+# S-41 switches: the two rules the public deaths imply, each behind its own switch (offline test only)
+SWITCHES = {"a_strength_on_first_damage": True, "b_two_enemies_no_waveform": True}
 REACH_MARGIN = 150            # a creep is in reach inside attack_range + this
 STEP_BACK = 550               # how far behind himself he steps out
 ATTACK_COOLDOWN = 0.85        # seconds between two attack clicks (at most)
@@ -666,7 +657,8 @@ class Hands:
                 adaptive = (ADAPTIVE_BASE.get(ad_lvl, 0) + float(agi) * mult) if ad_lvl > 0 else 0
                 burst = WAVEFORM_DMG.get(wf_lvl, 0) + adaptive + 3 * (hero.get("attack_damage") or 60)
                 mana = hero.get("mana")
-                mana_need = 115 + {1: 50, 2: 60, 3: 70, 4: 80}.get(ad_lvl, 50)
+                # Waveform 115 (docs/DOTA_MORPH_ABILITIES.md:10) + Adaptive Strike 40/50/60/70 (:20)
+                mana_need = 115 + ({1: 40, 2: 50, 3: 60, 4: 70}.get(ad_lvl, 0) if ad_lvl > 0 else 0)
                 if isinstance(mana, (int, float)) and mana < mana_need:
                     burst = 0.0                       # not enough mana for Waveform + Adaptive
                 keys = self.bindings.get("ability_keys") or {}
@@ -743,7 +735,7 @@ class Hands:
                             return actions + [{"kind": "walk", "wx": camp[0], "wy": camp[1], "jungle": True}]
                     return actions
                 return actions
-        # 0c lane (full mode only: assist leaves the mouse to Franco)
+        # 0c lane (full mode only: assist leaves the mouse to the player)
         if self.mode == MODE_FULL:
             hx, hy = (h_x_y(feed) if feed else (None, None))
             if not self.walked_to_mid and clock_now(post) >= 0 and hx is not None:

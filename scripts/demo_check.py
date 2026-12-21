@@ -49,7 +49,10 @@ def main() -> int:
             break
         time.sleep(0.2)
     print("machines online:", sorted(ids))
-    if not set(JOBS) <= set(ids):
+    missing = sorted(set(JOBS) - set(ids))
+    if missing:
+        print("missing machines:", ", ".join(missing),
+              "- start the demo first: powershell -ExecutionPolicy Bypass -File scripts\\demo.ps1 -NoBrowser")
         return 1
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:

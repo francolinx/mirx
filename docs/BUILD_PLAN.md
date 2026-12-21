@@ -25,7 +25,7 @@ Already built, with 32 passing offline tests: command language, policy gate, ins
 - **Accept:** offline tests with the fake client.
 
 ### WP03 Dispatcher (2.5 h)
-- `server/dispatcher.py` (FastAPI, WebSocket, SQLite): machine registry, task queue, approval queue, ledger aggregation, policy distribution, token auth on every route, bound to `127.0.0.1`.
+- `server/dispatcher.py` (FastAPI, WebSocket, SQLite): machine registry, task queue, approval queue, ledger aggregation, policy distribution, token auth on every `/api` route and `/ws` (the pages `/`, `/mic-clock` and `/health` are open), bound to `127.0.0.1`.
 - **Accept:** in-process tests register two machines, run two tasks, approve one pending action, read an aggregated cost summary; a request without the token is refused.
 
 ### WP04 Machine agent runner (1.5 h)

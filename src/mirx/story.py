@@ -5,8 +5,8 @@ in this order: clear the canvas; the title; the diagram; the stamp. Titles use t
 fallback for this build: titles of at most 12 characters in block capitals, planned as strokes by
 Nexus (Paint's Text tool could not be driven reliably); the stamp is shown in a narrow Mirx window
 directly under Paint. Every stroke is planned by Nexus in one streamed call (N12's planner rules:
-only `drag x1,y1 x2,y2` on the 0..1000 canvas grid, `click "<colour name>"` and `done`; at most 60
-strokes). A kept card can be drawn again with no model call and its stamp then says `replay`.
+`drag x1,y1 x2,y2` and `path x1,y1 ...` on the 0..1000 canvas grid, `size 1|2|3|4`,
+`click "<colour name>"` and `done`; at most 60 strokes). A kept card can be drawn again with no model call and its stamp then says `replay`.
 """
 
 from __future__ import annotations
@@ -79,7 +79,7 @@ def load_sheet(path: str | Path) -> list[dict]:
 def write_sheet(path: str | Path, cards: list[dict], draft: bool = True) -> None:
     lines = []
     if draft:
-        lines.append("# DRAFT - made from the narration; edit freely. The words in the final video are Franco's.")
+        lines.append("# DRAFT - made from the narration; edit freely. The words in the final video are the user's.")
     lines.append("# Each [[card]]: id, title (at most 40 characters; stroke titles at most 12 in BLOCK CAPITALS),")
     lines.append("# and draw (one line saying what the diagram shows; may be empty).")
     for c in cards:
@@ -216,10 +216,15 @@ class CardDeck:
         self.spawn_stamp(text, int(x), int(y), int(width))
 
     def _spawn_stamp(self, text: str, x: int, y: int, width: int) -> None:
+        import os
         import subprocess
         import sys
         self.runs.mkdir(parents=True, exist_ok=True)
-        self.stamp_proc = subprocess.Popen([sys.executable, "-m", "mirx.stamp_window", text, str(x), str(y), str(width)])
+        env = dict(os.environ)
+        src = str(Path(__file__).resolve().parents[1])
+        env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
+        self.stamp_proc = subprocess.Popen([sys.executable, "-m", "mirx.stamp_window", text, str(x), str(y), str(width)],
+                                           env=env)
         try:
             self._pidfile.write_text(str(self.stamp_proc.pid), encoding="ascii")
         except Exception:  # noqa: BLE001

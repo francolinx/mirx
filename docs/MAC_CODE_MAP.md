@@ -2,7 +2,7 @@
 
 This map covers the Mac/iPhone Mirroring lane and the Subway Surfers loop built on it. Paths are
 relative to the repository root. It describes the code; it is not permission to run the real-phone
-commands. **Only Franco runs those, at the keyboard, after opening iPhone Mirroring himself.** The
+commands. **Only a person at the keyboard runs those, after opening iPhone Mirroring.** The
 second Mac session used for death labeling runs offline tools only: no screen capture, clicks, keys,
 or writes to another clone's `runs/`.
 
@@ -59,7 +59,7 @@ real-phone checklist, including the confirmation phrases, approval behavior, and
 
 | File | What it does | How to run |
 | --- | --- | --- |
-| `scripts/mac/phone_subway_play.py` | Main real-phone game loop. Starts/restarts from OCR labels, captures at the configured rate, tracks score/runner/lane, calls the shared decision function, confirms whether actions landed, handles stalls/ads, and saves traces and final frames. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_play.py --allow-iphone-mirror --seconds 60 --runs 3` |
+| `scripts/mac/phone_subway_play.py` | Main real-phone game loop. Starts/restarts from OCR labels, captures at the configured rate, tracks score/runner/lane, calls the shared decision function, confirms whether actions landed, handles stalls/ads, and saves traces and final frames. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_subway_play.py --allow-iphone-mirror --seconds 60 --runs 3` |
 | `scripts/mac/subway_reader.py` | Pure-vision reader for the 425×936 winter-track image: perspective lane geometry, runner blob tracking, coin rejection, crimson/white barrier detection, high/low chevrons, train/ground classification, and free-run measurements. | Imported by the live loop and offline tests; no standalone CLI. |
 | `scripts/mac/subway_decision.py` | Shared `decide(im, t, state)` policy. Maintains obstacle history and lane state; waits during the opening, estimates time to contact, chooses a side only for a train with a free adjacent lane, otherwise jumps low or rolls under high barriers. Includes side-move locks and post-stumble calm. | Imported by live/replay code; no standalone CLI. |
 | `scripts/mac/subway_reader_test.py` | Diagnostic reader report on four saved deaths; can use full PNGs or old contact-sheet tiles. | Offline, with the referenced artifacts present: `.venv/bin/python scripts/mac/subway_reader_test.py` |
@@ -69,18 +69,18 @@ real-phone checklist, including the confirmation phrases, approval behavior, and
 | `scripts/mac/subway_death_labeler.py` | Sends the last 12 `*_last2s_*.png` frames of each completed run (or the last 12 `*_death_*.png` frames for early runs without that sequence) to a Read-only Claude session pinned to Nexus `auto`; validates cause/side-move JSON, reads the actual served model via `nexus claude usage`, saves text checkpoints, and rewrites `DEATH_LABELS.md` newest-first with summary tables. | Offline against saved frames: `.venv/bin/python scripts/mac/subway_death_labeler.py --until 23:30 --workers 4`; add `--once --limit 2` for a small check. |
 | `scripts/mac/lane_adviser.py` | One saved frame shrunk to 360 px, embedded directly in one Nexus `auto` request with tools off; strict lane/blocker/free-side/best-lane JSON, served-model and latency records. | Offline: `.venv/bin/python scripts/mac/lane_adviser.py <saved-frame.png>` |
 | `scripts/mac/subway_adviser_eval.py` | Aligns death/last2s frames by pixel hash, evaluates every train-ahead run at -2.0/-1.5/-1.0 s, makes separate later-frame avoidance judgments, samples 30 middle frames from the six longest runs, and writes `ADVISER.md`. | Offline: `.venv/bin/python scripts/mac/subway_adviser_eval.py --workers 6 --until 23:30`; smoke: `--limit 1 --middle 0 --workers 1`. |
-| `scripts/mac/phone_subway_swipes.py` | Measures real-phone up/down/left/right swipe response and restart behavior. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_swipes.py --allow-iphone-mirror --direction up --count 30` |
-| `scripts/mac/phone_subway_swipe_exp.py` | Controlled alternating-swipe experiment for hold/distance/timing settings; measures whether and when the runner moves. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_swipe_exp.py --allow-iphone-mirror` (see `--help` for settings). |
-| `scripts/mac/phone_subway_keys.py` | Clean one-arrow-key-per-run experiment with post-key frames and contact sheets. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_keys.py --allow-iphone-mirror` |
-| `scripts/mac/phone_subway_right_probe.py` | Records right-swipe sequences from the left lane and overlays the detected runner blob to diagnose false misses. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_right_probe.py --allow-iphone-mirror` |
-| `scripts/mac/phone_subway_roll_probe.py` | Tries one roll method per fresh run to isolate Down-key hold behavior. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_roll_probe.py --allow-iphone-mirror --runs 3` |
-| `scripts/mac/phone_subway_roll_zoom.py` | Builds zoomed roll evidence and a cap-based roll detector for the Down key. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_roll_zoom.py --allow-iphone-mirror` |
-| `scripts/mac/phone_m06_install.py` | Guided App Store installation flow for Subway Surfers on the real phone. Not part of normal play. | **Franco only:** `.venv/bin/python scripts/mac/phone_m06_install.py --allow-iphone-mirror` |
+| `scripts/mac/phone_subway_swipes.py` | Measures real-phone up/down/left/right swipe response and restart behavior. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_subway_swipes.py --allow-iphone-mirror --direction up --count 30` |
+| `scripts/mac/phone_subway_swipe_exp.py` | Controlled alternating-swipe experiment for hold/distance/timing settings; measures whether and when the runner moves. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_subway_swipe_exp.py --allow-iphone-mirror` (see `--help` for settings). |
+| `scripts/mac/phone_subway_keys.py` | Clean one-arrow-key-per-run experiment with post-key frames and contact sheets. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_subway_keys.py --allow-iphone-mirror` |
+| `scripts/mac/phone_subway_right_probe.py` | Records right-swipe sequences from the left lane and overlays the detected runner blob to diagnose false misses. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_subway_right_probe.py --allow-iphone-mirror` |
+| `scripts/mac/phone_subway_roll_probe.py` | Tries one roll method per fresh run to isolate Down-key hold behavior. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_subway_roll_probe.py --allow-iphone-mirror --runs 3` |
+| `scripts/mac/phone_subway_roll_zoom.py` | Builds zoomed roll evidence and a cap-based roll detector for the Down key. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_subway_roll_zoom.py --allow-iphone-mirror` |
+| `scripts/mac/phone_m06_install.py` | Guided App Store installation flow for Subway Surfers on the real phone. Not part of normal play. | **At-the-keyboard only:** `.venv/bin/python scripts/mac/phone_m06_install.py --allow-iphone-mirror` |
 
 ## General phone checks and rungs
 
 These are development proofs, not the Subway reflex loop. All commands that touch the mirrored phone
-are **Franco-only** and require the phone checklist first.
+are **at-the-keyboard-only** and require the phone checklist first.
 
 | File | Purpose / command |
 | --- | --- |
@@ -134,11 +134,11 @@ are **Franco-only** and require the phone checklist first.
 | `runs/adviser_eval/` | Git-ignored text checkpoints for adviser samples, run judgments and middle frames. |
 | `runs/adviser_frames/` | Git-ignored 360 px derived PNGs sent to Nexus; never committed. |
 
-For the normal fleet phone lane, after Franco completes `docs/IPHONE_MIRRORING.md`:
+For the normal fleet phone lane, after you complete `docs/IPHONE_MIRRORING.md`:
 
 ```bash
 .venv/bin/python -m mirx.agent_runner --agent mac --name mac-mini --url "$FLEET_URL" --allow-iphone-mirror
 ```
 
 The interactive confirmation is mandatory. Phone typing additionally requires `--allow-phone-typing`
-and its own phrase. Stop with Ctrl+C in that runner terminal; Franco closes iPhone Mirroring himself.
+and its own phrase. Stop with Ctrl+C in that runner terminal; close iPhone Mirroring yourself.

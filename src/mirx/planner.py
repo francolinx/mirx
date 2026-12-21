@@ -195,7 +195,7 @@ class StepwisePlanner:
             # first command line arrives sooner; later calls use the normal budget.
             opts.update(max_tokens=min(int(opts.get("max_tokens", 900)), 160), reasoning_effort="low")
         self._calls += 1
-        dl = default_deadline(False)                 # C1: 2.5 s to the first token for text
+        dl = default_deadline(False)                 # C1: 2.5 s elapsed from the request for each streamed line
         got = []
         try:
             for line in self.router.stream_lines(msgs, task_id=self.task_id, label="plan", timing=self.timing,

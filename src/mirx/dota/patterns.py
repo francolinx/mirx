@@ -1,10 +1,11 @@
-"""S-P8 (P5, built on the laptop for the Spark, simulator only): twenty matches, one note - why he dies.
+"""S-P8 (P5, simulator only): sampled matches, one note - why he dies.
 
-Counts made in code from public OpenDota match JSON (the 20 fetched professional matches with
-Morphling, or his own recent matches when DOTA_ACCOUNT_ID is set in .env), each with the matches and
-times behind it. One `auto` call writes the coach's note from the counts (top three patterns with
-their evidence and one habit), checked by validator.py against the counts. Output: death_patterns.md
-and the /patterns page.
+Counts made in code from public OpenDota match JSON: the fetched professional matches with
+Morphling listed in data/manifest.json (scripts/linux/dota_patterns.py takes the first --matches
+of them, default 20, and switches to the player's own recent matches when DOTA_ACCOUNT_ID is set
+in .env), each with the matches and times behind it. One `auto` call writes the coach's note from
+the counts (top three patterns with their evidence and one habit), checked by validator.py
+against the counts. Output: death_patterns.md and the /patterns page.
 
 Public data cannot show positions second by second; games in a local lobby are not expected to be in
 it. Deaths with no hero killer are counted from `killed_by` and reported apart.
@@ -20,7 +21,9 @@ from pathlib import Path
 from .item_coach import DATA, _load, hero_names
 from .validator import allowed_from, validate_text
 
-# cumulative XP needed for each level (level = 1 + number of thresholds passed); approximate table
+# cumulative XP needed for each level (level = 1 + number of thresholds passed). APPROXIMATE and
+# unsourced: not fetched from OpenDota or any file in this repo; verify against the current patch
+# before relying on the level counts.
 LEVEL_XP = [0, 240, 640, 1160, 1760, 2440, 3200, 4000, 4800, 5600, 6400, 7200, 7800, 8400, 9000, 9400, 9800, 10200]
 
 NOTE_SYSTEM = (
@@ -47,7 +50,6 @@ def deaths_in_match(m: dict) -> tuple[list[dict], int]:
     me = next((p for p in players if p.get("hero_id") == 10), None)
     if me is None:
         return [], 0
-    my_hero_name = next((h for h, n in names.items() if h == 10), 10)
     hero_keys = {"npc_dota_hero_morphling", "morphling"}
     enemy_mid = next((p for p in players if p.get("lane_role") == 2 and p.get("isRadiant") != me.get("isRadiant")), None)
     fights = m.get("teamfights") or []

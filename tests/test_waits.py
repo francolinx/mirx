@@ -24,7 +24,8 @@ def test_wait_commands_parse():
 
 
 class SlowText(MockDesktop):
-    """Screen text becomes 'Saved' after two observes; frame hash changes once then settles."""
+    """Screen text becomes 'Saved' from the fourth observe on; the frame hash changes twice (h1, h2)
+    and then stays 'same'."""
 
     def __init__(self, settle_after=2, never=False):
         super().__init__()

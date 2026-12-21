@@ -101,9 +101,10 @@ def _parse(keys: str, system: str) -> set[str]:
 def chord_allowed(keys: str, system: str = "windows") -> bool:
     """True only for a key or in-app chord that stays inside the window the agent launched.
 
-    system is one of "windows", "mac", "linux". Anything system-level (task switch, launcher, lock,
-    screenshot, window manager, quit) is refused; mac and linux allow only an explicit list of
-    in-app chords plus single keys.
+    system is one of "windows", "mac", "linux", "iphone". Anything system-level (task switch,
+    launcher, lock, screenshot, window manager, quit) is refused; mac and linux allow only an
+    explicit list of in-app chords plus single keys; iphone allows only Home, App Switcher,
+    Spotlight and Return.
     """
     system = (system or "windows").lower()
     if system not in ("windows", "mac", "linux", "iphone"):
@@ -141,7 +142,6 @@ class TakeoverWatch:
     On systems without the low-level hook (not Windows) start() is a no-op and touched() stays False.
     """
 
-    _INJECTED = 0x10          # LLKHF_INJECTED (keyboard) and LLRHF/LLMHF_INJECTED low bit is 0x01; see _flags
     _LLKHF_INJECTED = 0x10
     _LLMHF_INJECTED = 0x01
 

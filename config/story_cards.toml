@@ -1,5 +1,5 @@
-# DRAFT - made from docs/DEMO_SCRIPT.md for Franco to edit; the words in the final video are Franco's.
-# Order follows tonight's running order (P4): time-lapse, voice, real apps, phone chores, Dota, deaths, cost.
+# DRAFT - made from docs/DEMO_SCRIPT.md; edit freely. The words in the final video are the operator's.
+# Order follows the demo's running order (P4): time-lapse, voice, real apps, phone chores, Dota, deaths, cost.
 # Each [[card]]: id, title (at most 40 characters; this build draws titles in BLOCK CAPITALS of at most
 # 12 characters as strokes planned by Nexus), and draw (one line saying what the diagram shows; may be empty).
 # Order is the order `next card` walks. At most 10 cards.

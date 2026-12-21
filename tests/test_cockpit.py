@@ -19,7 +19,6 @@ from mirx.server.dispatcher import create_app
 from mirx.server.practice import create_app as create_office
 
 TOKEN = "cockpit-test-token"
-FIG = Path(__file__).resolve().parents[1] / "docs" / "figures"
 
 
 def free_port():
@@ -29,6 +28,10 @@ def free_port():
 def serve(app, port):
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
     th = threading.Thread(target=srv.run, daemon=True); th.start()
+    end = time.time() + 10
+    while time.time() < end and not srv.started:          # poll, never a fixed sleep
+        time.sleep(0.02)
+    assert srv.started, "the in-process server did not start"
     return srv, th
 
 
@@ -79,7 +82,6 @@ def test_cockpit_with_browser_and_windows_runners(tmp_path):
     d_srv, d_th = serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), dport)
     o_srv, o_th = serve(create_office(), oport)
     url, office_url = f"http://127.0.0.1:{dport}", f"http://127.0.0.1:{oport}"
-    time.sleep(1.0)
 
     def ref(obs, needle):
         for r, label in obs["elements"].items():
@@ -137,14 +139,15 @@ def test_cockpit_with_browser_and_windows_runners(tmp_path):
 
         # the cockpit at 390 px: screenshot with the approval card visible
         from playwright.sync_api import sync_playwright
-        FIG.mkdir(parents=True, exist_ok=True)
+        fig = tmp_path / "figures"                      # tmp_path, never the committed docs/figures/
+        fig.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as pw:
             br = pw.chromium.launch()
             page = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
             page.goto(f"{url}/?token={TOKEN}", wait_until="domcontentloaded")
             page.wait_for_selector(".approval", timeout=10000)
             page.wait_for_selector(".step", timeout=10000)
-            page.screenshot(path=str(FIG / "cockpit_390_approval.png"), full_page=False)
+            page.screenshot(path=str(fig / "cockpit_390_approval.png"), full_page=False)
             # approve from the page and watch the meter/tasks update
             page.click('.approval button[data-act="approve"]')
             page.wait_for_selector(".approval", state="detached", timeout=10000)
@@ -155,11 +158,11 @@ def test_cockpit_with_browser_and_windows_runners(tmp_path):
                 time.sleep(0.1)
             assert tasks[t3] == "done"
             page.wait_for_timeout(600)
-            page.screenshot(path=str(FIG / "cockpit_390_after.png"), full_page=True)
+            page.screenshot(path=str(fig / "cockpit_390_after.png"), full_page=True)
             # dark scheme capture too
             page.emulate_media(color_scheme="dark")
             page.wait_for_timeout(300)
-            page.screenshot(path=str(FIG / "cockpit_390_dark.png"), full_page=False)
+            page.screenshot(path=str(fig / "cockpit_390_dark.png"), full_page=False)
             br.close()
         after = client._call("GET", "/api/summary")["total"]
         assert after["model_steps"] > before and after["blocked"] == 0
@@ -186,7 +189,6 @@ def test_cockpit_speech_fills_the_task_box_and_typing_still_works(tmp_path):
     from playwright.sync_api import sync_playwright
     dport = free_port()
     d_srv, _ = serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), dport)
-    time.sleep(0.8)
     try:
         with sync_playwright() as pw:
             br = pw.chromium.launch()
@@ -221,7 +223,10 @@ def test_cockpit_explains_a_wrong_token_in_plain_words(tmp_path):
     srv = uvicorn.Server(uvicorn.Config(create_app(db_path=tmp_path / "d.sqlite3", token="right"), host="127.0.0.1",
                                         port=port, log_level="error"))
     threading.Thread(target=srv.run, daemon=True).start()
-    time.sleep(0.8)
+    end = time.time() + 10
+    while time.time() < end and not srv.started:
+        time.sleep(0.02)
+    assert srv.started
     try:
         with sync_playwright() as pw:
             br = pw.chromium.launch()
@@ -229,6 +234,7 @@ def test_cockpit_explains_a_wrong_token_in_plain_words(tmp_path):
             page.goto(f"http://127.0.0.1:{port}/?token=wrong", wait_until="domcontentloaded")
             msg = page.evaluate("api('/api/tasks').then(() => 'ok', e => e.message)")
             assert msg.startswith("Wrong or missing token")
+            page.wait_for_function("document.getElementById('connText').textContent.includes('wrong token')", timeout=5000)
             br.close()
     finally:
         srv.should_exit = True
@@ -238,7 +244,6 @@ def test_screen_text_in_an_approval_card_is_shown_as_text(tmp_path):
     from playwright.sync_api import sync_playwright
     dport = free_port()
     d_srv, _ = serve(create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN), dport)
-    time.sleep(0.8)
     try:
         client = DispatcherClient(f"http://127.0.0.1:{dport}", TOKEN)
         mid = client.register("box", "browser")["machine_id"]
@@ -265,7 +270,6 @@ def test_fleet_cockpit_five_machines_multi_send_timeline_and_approvals(tmp_path)
     port = free_port()
     app = create_app(db_path=tmp_path / "fleet.sqlite3", token=TOKEN)
     srv, _ = serve(app, port)
-    time.sleep(0.8)
     H = {"X-Fleet-Token": TOKEN}
     cl = TestClient(app)
     kinds = [("laptop-a", "browser", "windows"), ("laptop-b", "browser", "windows"), ("laptop-win", "windows", "windows"),
@@ -327,8 +331,9 @@ def test_fleet_cockpit_five_machines_multi_send_timeline_and_approvals(tmp_path)
             sent = [t for t in tasks if t["intent"] == "In the Sheet, enter 9 in cell B2."]
             assert len(sent) == 5 and {t["machine"] for t in sent} == set(ids.values())
             page.wait_for_timeout(600)
-            FIG.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(FIG / "cockpit_fleet_390.png"), full_page=True)
+            fig = tmp_path / "figures"
+            fig.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(fig / "cockpit_fleet_390.png"), full_page=True)
             br.close()
     finally:
         srv.should_exit = True

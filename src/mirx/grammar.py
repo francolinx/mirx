@@ -191,7 +191,16 @@ def instant(utterance: str, last: list[str] | None = None, system: str = "window
     if text in ("again", "do that again", "repeat"):
         return list(last) if last else None
     if text in _FIXED:
-        return list(_FIXED[text])
+        out = list(_FIXED[text])
+        if out and out[0].startswith("press "):
+            # Fixed key commands obey the same chord rule as spoken ones (e.g. an iPhone allows only
+            # its short list). "close tab" (mod+w) is an explicit in-app tab close, which
+            # chord_allowed permits on Windows, macOS and Linux; the extra "closing or quitting is
+            # never instant" rule in _chord applies only to spoken "press ..." requests.
+            from .agents.guards import chord_allowed
+            if not chord_allowed(out[0][len("press "):], system):
+                return None
+        return out
     if plus_enabled():
         more = _plus(text.rstrip(".!?"), system)
         if more is not None:

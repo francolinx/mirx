@@ -23,7 +23,7 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = Path("/Users/x2yx/mirx/runs/subway")
+SOURCE = ROOT / "runs" / "subway"
 OUT = ROOT / "docs" / "fleet" / "status" / "mac" / "DEATH_LABELS.md"
 CHECKPOINTS = ROOT / "runs" / "subway_death_labels"
 CAUSES = (

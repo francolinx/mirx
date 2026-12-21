@@ -191,3 +191,74 @@ def test_three_same_actions_with_no_movement_stop_the_fast_path(tmp_path):
         time.sleep(0.02)
     assert len(live.repeats) == 1 and live.repeats[0]["sig"].startswith("click_creep")
     assert live.hands_status()["mode"] == "full"
+
+
+def _console_png(open_):
+    import io
+    from PIL import Image
+    im = Image.new("RGB", (1600, 900), (120, 160, 90))
+    if open_:
+        for x in range(60, 700):
+            for y in range(60, 420):
+                im.putpixel((x, y), (18, 18, 18))
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def test_camera_lock_opens_the_console_then_confirms_then_types(tmp_path):
+    state = {"open": False}
+    sent = []
+
+    def send(ev):
+        sent.append(ev)
+        if any(e.get("key") == "\\" for e in ev):
+            state["open"] = True                 # the game opens the console on backslash
+        return len(ev)
+
+    live = LiveMatch(None, Ledger(tmp_path / "l.jsonl", machine="test"), root=tmp_path,
+                     reviewer=lambda w, f: {"accepted": True, "review": None},
+                     hands_sender=send, hands_capture=lambda: _console_png(state["open"]),
+                     skill_order=["morphling_waveform"]).start()
+    live.hands.bindings = {"ability_keys": {"morphling_waveform": "q"}, "ctrl_key": "ctrl"}
+    live.set_hands_mode("assist")
+    live.on_team({"clock": 6, "poster_team": "radiant", "rows": _rows()})
+    live.on_post(_post(6))
+    end = time.time() + 3
+    while time.time() < end and not any(ev == camera_lock_events() for ev in sent):
+        time.sleep(0.02)
+    assert sent and sent[0] == [{"key": "\\"}, {"wait_ms": 300}]     # console opened first
+    assert any(ev == camera_lock_events() for ev in sent), sent      # then confirmed and typed
+    live.stop()
+
+
+def test_camera_lock_types_nothing_when_the_console_never_opens(tmp_path):
+    sent = []
+    live = LiveMatch(None, Ledger(tmp_path / "l.jsonl", machine="test"), root=tmp_path,
+                     reviewer=lambda w, f: {"accepted": True, "review": None},
+                     hands_sender=lambda ev: sent.append(ev) or len(ev),
+                     hands_capture=lambda: _console_png(False),
+                     skill_order=["morphling_waveform"]).start()
+    live.hands.bindings = {"ability_keys": {"morphling_waveform": "q"}, "ctrl_key": "ctrl"}
+    live.set_hands_mode("assist")
+    live.on_team({"clock": 6, "poster_team": "radiant", "rows": _rows()})
+    live.on_post(_post(6))
+    time.sleep(0.5)
+    live.on_post(_post(7))                       # not retried: the gate refused once
+    time.sleep(0.3)
+    assert sent.count([{"key": "\\"}, {"wait_ms": 300}]) == 1
+    assert not any(ev == camera_lock_events() for ev in sent), sent
+    assert live._camera_pending is False
+    live.stop()
+
+
+def test_blackbox_machine_is_env_or_host_not_a_fixed_machine_name(tmp_path, monkeypatch):
+    from mirx.dota.blackbox import default_machine
+    monkeypatch.delenv("MIRX_MACHINE", raising=False)
+    box = BlackBox(tmp_path / "bb1", "r1")
+    assert box.machine != "spark-dota" and box.machine == default_machine()
+    box.close()
+    monkeypatch.setenv("MIRX_MACHINE", "my-box")
+    box2 = BlackBox(tmp_path / "bb2", "r2")
+    assert box2.machine == "my-box"
+    box2.close()

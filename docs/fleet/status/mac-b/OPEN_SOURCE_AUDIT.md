@@ -190,3 +190,22 @@ Started 22:16 EST, Sunday 20 December 2026. Most serious first; one line each: f
 - Doc/code mismatches: ARCHITECTURE.md:30 (9.95s/24.3s vs 11.45s/24.7s), :35 (4/9 clips 456s vs 9/9 824s), :34-36 Windows backslashes; SKETCH_AND_VOICE.md:3 ("not on main yet", real-voice claim); ECHO_REVIEW.md:92,95 stale counts; PATTERNS.md:7 "none built yet"; SETUP_MAC/SPARK stale counts; README.md:19 .env claim; SUBMISSION.md:16 placeholder.
 - Untested public scripts: install_check.ps1, demo.ps1, stop.ps1, secret_scan.py, mac_preflight.py, fleet_of_one.py; install_check.ps1:57-58 copies .env from parent folders.
 - SETUP_SPARK.md:52 / SETUP_MAC.md:76 — real desktop tests open windows without warning; note offline marker alternative.
+
+### scripts/
+- scripts/linux/picture_spark.py:37; scripts/mac/picture_mode_mac.py:38 — run_mode maps only "before" to controls, everything else to one_call, so "text" runs picture mode again — explicit mapping.
+- scripts/linux/dota_patterns.py:44-52 — DOTA_ACCOUNT_ID branch loads from src data ignoring pub/, unused cache; no script populates runs/dota/public — load from pub/ or drop.
+- scripts/make_public_copy.py:75 — secret scan skips paths containing "example" or "test" — scan all text files except .env.example; :25 dead REDACT constant with personal account id; :49 default --account-id "181617941" personal id.
+- scripts/linux/deaths_from_take.py:197,226,297 — ffmpeg called without which check — print install hint.
+- scripts/linux/dota_install.py:199,166 — says "two files" but LUA_FILES has 4 — fix.
+- scripts/demo.ps1:18 — Get-Content .env before Test-Path — check path, point to first_run.py.
+- scripts/run_overnight.ps1:16 — default StopAt 2026-12-18 in past, bare run does nothing — compute/require.
+- scripts/night.ps1:58, night.sh:44 — stops only when hour == 8; after 8 AM runs 24h — stop timestamp.
+- scripts/demo_check.py:52-53 — silent 1 when machines missing — print which.
+- scripts/mac/iphone_first_contact.py:256 — text says 1.5 s, loop waits 2.5 s.
+- scripts/linux/dota_fetch_items.py:58-60 — no-op replace — delete.
+- Machine/personal: scripts/mac/subway_death_labeler.py:26, subway_adviser_eval.py:32 (/Users/x2yx/mirx/runs/subway); phone_subway_play.py:1364 "(Mac user x2yx)"; match_record.py:233, dota_clips.py:594 "Ask Franco"; dota_first_contact.py:46-56 "Spark builder"; coach_page.py:78,126-127,165 hardcoded Franco; dota_patterns.py:76; franco_deaths_build.py/franco_replays_run.py names; extra_build.py:13-16, review_build.py:27, death_cards_build.py:123,183, death_review.py:119 franco_* outputs; personal names in docstrings (install_check.ps1:13, make_public_copy.py:10, first_action.py:262, voice_first_action.py, story_plan.py:7, iphone_first_contact.py, phone_rung2.py:126, fleet_of_one.py:69, record_samples.py:23, dota_install.py:7); Windows-only ROOT/.venv/Scripts/python.exe + taskkill in cockpit_shot.py:23, parallel_fleet.py:24, parallel_long.py:25, demo_rehearsal.py:21.
+- scripts/linux/mirxdump/go.mod:14 — replace manta => ../../../runs/dota/tools/manta (gitignored) — fresh clone cannot build.
+- scripts/mac/phone_subway_swipes.py:3 — fixed phone coordinates (212,700), 1600x900 HUD assume Franco's layout.
+- Doc mismatches: join_check.sh:4, run_linux_tasks.py:3-4, story_plan.py:5 (40 vs 12), subway_decision.py:6 (0.45 vs 0.50), dota_start.py:103 (2 vs 4 lua), match_record.py:12-13/dota_clips.py:18,465 machine-specific notes; README.md:23 mentions stop.ps1 -NoBrowser which does not exist; .env.example missing GSI_TOKEN/BOT_TOKEN/DOTA_ACCOUNT_ID/MIRX_* entries; fleet_demo_check.py:4 hostname example.
+- Unsourced numbers: deaths_from_take.py:15-16 chroma ranges; dota_live_replay.py:7 "901 lines, 5 deaths, 4 windows".
+- Untested entry points: secret_scan.py, fetch_match.py (strip_personal), side_by_side.py, backdrop.py, check_voice_early.py; all .ps1 launchers; ~15 top-level measurement scripts; ~30 scripts/linux; 10 scripts/mac; env switches MIRX_DOTA_LOCAL_LOBBY, MIRX_MIC, MIRX_AUTOMUTE, MIRX_HANDS_MODE, MIRX_DOTA_INTENT_FILE, DOTA_ACCOUNT_ID.

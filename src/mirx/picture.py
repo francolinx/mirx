@@ -81,7 +81,7 @@ class PicturePlanner:
     def __init__(self, router: Router, task_id: str | None = None, always_ask: bool = False,
                  deadline_s: float | None = None):
         self.router, self.task_id, self.always_ask = router, task_id, always_ask
-        # C1: 6 s for a picture unless MIRX_DEADLINE=0 (deadline_s=None passed explicitly is the default)
+        # C1: 6 s for a picture unless MIRX_DEADLINE=0 (deadline_s=None means the default, not "no deadline")
         self.deadline_s = default_deadline(True) if deadline_s is None else deadline_s
         self.timing: dict | None = None
 

@@ -42,17 +42,32 @@ class Policy:
     forbidden_verbs: list[str] = field(default_factory=list)
     forbidden_text: list[str] = field(default_factory=list)       # regexes
     confirm_verbs: list[str] = field(default_factory=lambda: ["send", "delete", "pay"])
-    allowed_send_domains: list[str] = field(default_factory=list)  # informational, for prompts
+
+    @classmethod
+    def from_text(cls, text: str) -> "Policy":
+        """Parse policy TOML text (the dispatcher's copy). Raises ValueError on bad TOML or unknown keys."""
+        try:
+            data = tomllib.loads(text).get("policy", {})
+        except tomllib.TOMLDecodeError as exc:
+            raise ValueError(f"policy is not valid TOML: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError("policy must be a [policy] table")
+        unknown = set(data) - set(cls.__dataclass_fields__)
+        if unknown:
+            raise ValueError(f"unknown policy keys: {sorted(unknown)}")
+        return cls(**data)
 
     @classmethod
     def load(cls, path: str | Path | None = None) -> "Policy":
         path = Path(path) if path else POLICY_FILE
-        with path.open("rb") as fh:
-            data = tomllib.load(fh).get("policy", {})
-        unknown = set(data) - set(cls.__dataclass_fields__)
-        if unknown:
-            raise KeyError(f"unknown policy keys: {sorted(unknown)}")
-        return cls(**data)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError as exc:
+            raise FileNotFoundError(
+                f"policy file not found: {path}. Run from the repository root, or reinstall Mirx "
+                f"with its config folder (pip install -e .) so config/policy.toml is present."
+            ) from exc
+        return cls.from_text(text)
 
     def check(self, cmd: Command, focused_app: str | None = None, element_label: str | None = None) -> Verdict:
         if cmd.verb in (v.lower() for v in self.forbidden_verbs):

@@ -5,13 +5,17 @@ clock, hero, level, gold, items, abilities, kills/deaths, alive flag and recent 
 both shapes of game state: one player (`player` + `hero`, when playing) and all ten players
 (`allplayers`, when spectating). Missing fields never raise.
 
-    .venv\\Scripts\\python.exe -m mirx.dota.gsi --port 8760
+    .venv/bin/python -m mirx.dota.gsi --port 8780
+
+The GSI config written by scripts/linux/dota_start.py posts to port 8780 (the combined coach-page
+service); running this module alone is for tests and tools.
 """
 
 from __future__ import annotations
 
 import argparse
 import hmac
+import sys
 import threading
 import time
 from typing import Any
@@ -236,9 +240,12 @@ def create_app(token: str, store: StateStore | None = None) -> FastAPI:
     async def post_state(request: Request, token_q: str | None = Query(None, alias="token"),
                          x_gsi_token: str | None = Header(None)):
         check(token_q, x_gsi_token)
-        body: Any = await request.json()
+        try:
+            body: Any = await request.json()
+        except ValueError:
+            raise HTTPException(400, "state post must be valid JSON: send one JSON object")
         if not isinstance(body, dict):
-            raise HTTPException(400, "state post must be a JSON object")
+            raise HTTPException(400, "state post must be a JSON object: send one JSON object")
         return store.update(body)
 
     @app.get("/state")
@@ -257,7 +264,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8760)
     args = parser.parse_args()
-    token = os.environ.get("GSI_TOKEN", "mirx-gsi")
+    token = os.environ.get("GSI_TOKEN")
+    if not token:
+        token = "mirx-gsi"
+        print("warning: GSI_TOKEN is not set; using the loopback default token 'mirx-gsi' "
+              "(set GSI_TOKEN in .env)", file=sys.stderr)
     print(f"GSI receiver on http://127.0.0.1:{args.port}/gsi?token=<GSI_TOKEN>")
     uvicorn.run(create_app(token), host="127.0.0.1", port=args.port, log_level="warning")
 

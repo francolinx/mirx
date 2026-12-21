@@ -6,21 +6,31 @@ Mirx is a phone cockpit that drives several computers at once: a small agent on 
 
 ## Three commands
 
-From a fresh clone (Python 3.11+ on PATH):
+From a fresh clone (Python 3.11+ on PATH). Windows (PowerShell):
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev,llm,server,browser,windows,frames]"
 .venv\Scripts\python.exe -m playwright install chromium
-copy .env.example .env
+.venv\Scripts\python.exe scripts\first_run.py --check
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy .env.example .env` gives the two tests that read `.env` an (empty) file. Expected: **414 passed, 377 skipped, 0 failed**; with real keys in `.env`, 416 passed, 375 skipped.
+macOS and Linux (bash) — use the `mac` or `linux` extra instead of `windows`:
 
-`powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs the same commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. Without `FLEET_TOKEN` in `.env` it skips the demo steps (pass `-EnvFile path\to\.env` to copy one in). On macOS and Linux use `.venv/bin/python` and the extras `mac` or `linux` instead of `windows` (`docs/SETUP_MAC.md`, `docs/SETUP_SPARK.md`).
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev,llm,server,browser,mac,frames]"
+.venv/bin/python -m playwright install chromium
+.venv/bin/python scripts/first_run.py --check
+.venv/bin/python -m pytest -q
+```
 
-Demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit): `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`, stop with `scripts\stop.ps1` (`-NoBrowser -Port 8870` for a spare port; port 8765 is Franco's own fleet). `FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Servers bind to `127.0.0.1` only; other machines reach the dispatcher through Tailscale Serve.
+The first line makes the environment, the second installs Mirx with its extras, the third downloads the browser the browser tests use (about 140 MB), the fourth makes `.env` from `.env.example` (if missing), fills `FLEET_TOKEN` with a new random value, reports what is installed, and with `--check` makes one small call to Nexus `auto` with the `FIREWORKS_API_KEY` you put in `.env` (or the environment); the last runs the tests. `first_run.py` prints `READY` and exits 0 only when a key is set and everything it needs is installed. Expected on a fresh clone: **642 passed, 209 skipped, 42 deselected, 0 failed** for the offline tests on macOS with desktop tests left out (`-m "not windows and not mac and not linux"`, 20 December); plain `pytest -q` also collects the desktop tests for your system, so the counts move as tests are added.
+
+`powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs the same commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. Without `FLEET_TOKEN` in `.env` it skips the demo steps (pass `-EnvFile path\to\.env` to copy one in). On macOS and Linux see `docs/SETUP_MAC.md` and `docs/SETUP_SPARK.md` for the permissions and system packages each needs.
+
+Demo on the laptop (dispatcher + Practice Office + two browser runners + one Windows runner + cockpit): `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`, stop with `scripts\stop.ps1` (`-Port 8870` for a spare port; port 8765 is the default fleet port). `FIREWORKS_API_KEY` and `FLEET_TOKEN` live in `.env` (git-ignored; see `.env.example`). Servers bind to `127.0.0.1` only; other machines reach the dispatcher through Tailscale Serve.
 
 ## What works tonight (Sunday 20 December)
 
@@ -28,7 +38,7 @@ Measured numbers only; each row names where it came from. Full detail with comma
 
 | What | Tonight | Source |
 | --- | --- | --- |
-| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS (414 passed, 377 skipped; demo PASS with keys, 416 passed, 375 skipped); offline suite **416 passed, 375 skipped** | `RESULTS.md`, Reproduce from zero; `MASTER.md` §2 |
+| Fleet, three machines | Windows laptop, Mac Mini and Spark runners merged on `main`; fresh-clone install PASS (demo PASS with keys); offline suite on macOS with desktop tests left out **642 passed, 209 skipped, 42 deselected, 0 failed** (20 December, fresh clone of `machine/mac-b`) | `RESULTS.md`, Reproduce from zero; `MASTER.md` §2; `docs/fleet/status/mac-b/OPEN_SOURCE_AUDIT.md` |
 | Task suites (laptop, Practice Office, live `auto`) | tuning **69/69 twice** (latest 69-task runs; 68/69 three times), held-out **12/12 nine times** (11/12 twice) | `RESULTS.md` summary |
 | Time to first action (laptop) | **909 ms** median, live `auto`; instant 171 ms, replay 194 ms; from the end of speech with eager start **337 ms** median (scripted recognizer, not a real microphone) | `RESULTS.md` |
 | Cost | skill replay 3,636 -> 647 tokens/task (-83%); **$0.000125** list price per successful task | `RESULTS.md` (WP11/WP12) |
@@ -49,7 +59,7 @@ The architecture map (one diagram, one table) is [`docs/ARCHITECTURE.md`](docs/A
 
 - Never-do rules are deterministic code (`policy.py` + `config/policy.toml`), evaluated after the model writes a command and before anything runs; no prompt can override them. `send`, `delete` and clicks on Send/Delete/Confirm controls wait for approval on the phone.
 - On-screen text is untrusted data; prompt-injection tasks are in the tuning and held-out sets and the hostile text was never followed.
-- `--real` (Franco's own apps) refuses to start unless a person types `I AM AT THE KEYBOARD`; approvals are always asked and replay is off for send/delete/pay. File dialogs confirm only paths inside `runs/`.
+- `--real` (your own apps) refuses to start unless a person types `I AM AT THE KEYBOARD`; approvals are always asked and replay is off for send/delete/pay. File dialogs confirm only paths inside `runs/`.
 - A person taking the mouse or keyboard pauses the agent at once and it stays passive until they stop.
 - Keys live only in `.env`; the history was scanned for keys before the first push (`scripts/secret_scan.py`). Dota is local/private lobbies and replays only; the agent never launches the game. Phone typing is refused by default.
 
@@ -63,4 +73,4 @@ The architecture map (one diagram, one table) is [`docs/ARCHITECTURE.md`](docs/A
 
 ## Credits
 
-Design patterns were studied from open-source projects (Freefall, DeskDive, Opensky, localdive, NanoSkydive, OpenHyperAI and others); no third-party code was copied (`docs/THIRD_PARTY.md`, `docs/BASE_DECISION.md`). Hero and item names come from the OpenDota API. Built during the buildathon by AI coding agents (Claude Code via Fireworks Nexus Auto) working from Franco's written rules (`AGENTS.md`); Franco wrote the requirements and records the demo in his own voice.
+Design patterns were studied from open-source projects (Freefall, DeskDive, Opensky, localdive, NanoSkydive, OpenHyperAI and others); no third-party code was copied (`docs/THIRD_PARTY.md`, `docs/BASE_DECISION.md`). Hero and item names come from the OpenDota API. Built during the buildathon by AI coding agents (Claude Code via Fireworks Nexus Auto) working from the maintainer's written rules (`AGENTS.md`); the maintainer wrote the requirements and records the demo in their own voice.

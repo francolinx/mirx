@@ -55,9 +55,8 @@ def main() -> int:
     ap.add_argument("--matches", type=int, default=20)
     args = ap.parse_args()
     DATA.mkdir(parents=True, exist_ok=True)
-    fetched = {"fetched": date.today().isoformat(), "source": "https://api.opendota.com/api".replace("opendota", "opendota"),
+    fetched = {"fetched": date.today().isoformat(), "source": "https://api.opendota.com/api",
                "hero_id": HERO_ID, "hero": "morphling", "files": []}
-    fetched["source"] = "https://api.opendota.com/api"
     get(f"/heroes/{HERO_ID}/itemPopularity", DATA / "item_popularity_10.json")
     fetched["files"].append("item_popularity_10.json")
     get(f"/heroes/{HERO_ID}/matchups", DATA / "matchups_10.json")

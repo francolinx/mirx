@@ -16,6 +16,18 @@ class MockDesktop:
         self.log: list[str] = []
         self.save_label = "Button: Save"
 
+    def launch(self, app: str) -> int:
+        raise RuntimeError(f"refused: the mock desktop cannot launch {app!r}")
+
+    def is_allowed(self, window_id: int) -> bool:
+        return True
+
+    def reset(self) -> None:
+        """The mock has no windows to close."""
+
+    def close(self) -> None:
+        """The mock has no processes to close."""
+
     def observe(self) -> dict:
         if self.app == "Notes":
             elements = {"#1": "Text area: note body", "#2": self.save_label, "#3": "Button: Delete note"}

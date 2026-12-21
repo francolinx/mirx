@@ -2,8 +2,10 @@
 
 The runner sends JPEG frames of its own machine while a cockpit is watching that machine: longest
 side 720 pixels, at most 4 a second, only when the picture changed. Frames live only in the
-dispatcher's memory; nothing is stored. When the front window belongs to a forbidden app a blank
-frame with a label is sent instead of the screen.
+dispatcher's memory; nothing is stored. On Windows, when the front window belongs to a forbidden
+app a blank frame with a label is sent instead of the screen (`front_app_windows()` is Windows-only:
+elsewhere no front app is known, so no blank frame is sent; the forbidden-app blanking does not
+apply there).
 """
 
 from __future__ import annotations
@@ -252,4 +254,6 @@ def capture_for_agent(agent) -> object | None:
                 pass
             return None
         return cap
-    return screen_png
+    # An agent class this module does not know is never captured: the whole primary display
+    # (other people's windows) must not be streamed.
+    return None

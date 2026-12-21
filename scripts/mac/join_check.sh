@@ -1,7 +1,7 @@
 #!/bin/bash
 # Saturday kit: join check for the Mac. PASS/FAIL for FLEET_URL, FLEET_TOKEN, runner registration
 # and one dry-run round trip. Runs the hub's scripts/join_fleet_check.py after checking that both
-# values are present (the hub script raises when the token is missing). Never prints the token.
+# values are present (the hub script prints FAIL and exits 1 when a value is missing). Never prints the token.
 # Run from the repository root:  bash scripts/mac/join_check.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 2

@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "mac"))
 import lane_adviser as LA  # noqa: E402
 import subway_reader as SR  # noqa: E402
 
-SOURCE = Path("/Users/x2yx/mirx/runs/subway")
+SOURCE = ROOT / "runs" / "subway"
 LABELS = ROOT / "docs" / "fleet" / "status" / "mac" / "DEATH_LABELS.md"
 OUT = ROOT / "docs" / "fleet" / "status" / "mac" / "ADVISER.md"
 CHECKPOINTS = ROOT / "runs" / "adviser_eval"

@@ -3,18 +3,26 @@
 One run per match: runs/dota/<match>/blackbox/trace.jsonl + summary.json. One JSON object per
 line, appended, never rewritten, with a SHA-256 hash chain (`prev` = hash of the line before it,
 empty on the first line). Lines go through a queue to a writer thread so recording never delays a
-click. This is the Spark's own writer in the shared shape; the Mac's src/mirx/blackbox.py takes
-over after the merge.
+click. This is the Dota area's own writer: it is NOT interchangeable with src/mirx/blackbox.py
+(different folder layout, the hash covers the whole line rather than the sort_keys body, and
+verify() returns (ok, lines, reason) rather than (ok, reason)).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
+import platform
 import queue
 import threading
 import time
 from pathlib import Path
+
+
+def default_machine() -> str:
+    """Machine label for trace lines: MIRX_MACHINE when set, else the host name."""
+    return os.environ.get("MIRX_MACHINE") or platform.node() or "unknown"
 
 
 def _hash(line: str) -> str:
@@ -24,12 +32,12 @@ def _hash(line: str) -> str:
 class BlackBox:
     """Thread-safe trace writer with a hash chain. Never raises into the caller."""
 
-    def __init__(self, run_dir: str | Path, run_id: str, machine: str = "spark-dota"):
+    def __init__(self, run_dir: str | Path, run_id: str, machine: str | None = None):
         self.dir = Path(run_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.path = self.dir / "trace.jsonl"
         self.run_id = run_id
-        self.machine = machine
+        self.machine = machine or default_machine()
         self.t0 = time.time()
         self.seq = 0
         self.prev = ""

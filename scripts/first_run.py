@@ -86,15 +86,15 @@ def installed() -> list[tuple[str, str, bool, bool]]:
     return [(what, extra, importlib.util.find_spec(module) is not None, needed) for what, extra, module, needed in PARTS]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="also make one small call to Nexus auto with your key")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     ok = True
     py_ok = sys.version_info >= (3, 11)
     print(f"{'PASS' if py_ok else 'FAIL'}  Python {platform.python_version()} (3.11 or newer is needed)")
     ok &= py_ok
-    state = prepare_env()
+    state = prepare_env(root)
     print(f"PASS  .env {'made from .env.example' if state['env_made'] else 'is there'}"
           f"{'; a new FLEET_TOKEN was written into it' if state['token_made'] else '; FLEET_TOKEN is set'}")
     if state["key_set"]:
@@ -124,7 +124,7 @@ def main() -> int:
                 from mirx.ledger import Ledger
                 from mirx.router import Router
                 load_dotenv()
-                router = Router(Ledger(ROOT / "runs" / "first_run_ledger.jsonl", machine="first-run"))
+                router = Router(Ledger(root / "runs" / "first_run_ledger.jsonl", machine="first-run"))
                 r = router.call("decide", [{"role": "user", "content": "Reply with the single word: ok"}],
                                 task_id="first-run", label="first-run", max_tokens=600, reasoning_effort="low")
                 print(f"PASS  Nexus auto answered in {r.latency_ms} ms; served by {r.served_model}")
@@ -134,9 +134,9 @@ def main() -> int:
                 if "401" in text or "403" in text or "nauthor" in text:
                     print("      the key was refused: check that it is a Fireworks key with access to Nexus")
                 ok = False
-    print("READY" if ok and state["key_set"] and not [e for _w, e, there, needed in installed() if needed and not there]
-          else "NOT READY YET: see the TODO lines above")
-    return 0 if ok else 1
+    ready = bool(ok and state["key_set"] and not [e for _w, e, there, needed in installed() if needed and not there])
+    print("READY" if ready else "NOT READY YET: see the TODO lines above")
+    return 0 if ready else 1
 
 
 if __name__ == "__main__":

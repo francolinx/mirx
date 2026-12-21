@@ -143,3 +143,13 @@ def test_deaths_page_renders_cards_map_health_facts_and_review(tmp_path):
     assert "Item Tango" not in page and "Morphling Waveform" not in page and "item_tango" not in page
     assert "<th>Gold</th><td>" in page and "None" not in page
     assert "Pattern across this match" in page and "12:00 and 12:40" in page
+
+
+def test_a_hero_not_in_the_facts_is_rejected_with_no_fixed_whitelist():
+    w = _windows()[0]
+    from mirx.dota.death_review import allowed, parse_review, validate_review
+    strings, numbers = allowed({"window": w["window"], "facts": w["facts"][0]})
+    r = parse_review(GOOD)
+    r["what_happened"] = "You were stunned by Jakiro on your side of mid and you died."
+    ok, bad = validate_review(r, strings, numbers)
+    assert not ok and any("Jakiro" in b for b in bad)

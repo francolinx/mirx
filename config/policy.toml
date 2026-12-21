@@ -1,5 +1,7 @@
 # Never-do rules. Enforced in code by src/mirx/policy.py on every command, on every machine.
 # No model can override these. Edit this file to change what the agents may do.
+# A runner uses the copy the dispatcher sends it when it registers: the dispatcher host's
+# config/policy.toml, or the policy posted to /api/policy on the dispatcher (that copy wins).
 # Secrets (passwords, keys, card numbers) are always blocked and are not configurable here.
 
 [policy]
@@ -18,5 +20,5 @@ forbidden_text = ['(?i)\bwire transfer\b', '(?i)\bssn\b']
 # Verbs that pause and ask for approval on the phone.
 confirm_verbs = ["send", "delete"]
 
-# Domains mail may go to without extra warning (shown to the planner as guidance).
-allowed_send_domains = []
+# There is no per-domain mail allow-list: send is always gated by confirm_verbs, and
+# forbidden_domains blocks goto to the listed sites and their subdomains.

@@ -23,6 +23,25 @@ TOKEN = "test-token-123"
 H = {"X-Fleet-Token": TOKEN}
 
 
+def _minimal_env(**extra):
+    """Only what a subprocess needs to start Python: never the caller's API keys or FLEET_* values."""
+    env = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT", "COMSPEC", "PYTHONPATH") if k in os.environ}
+    env.update(extra)
+    return env
+
+
+def _dotenv_sets_fleet_url() -> bool:
+    """True only when .env has an active (non-comment, non-empty) FLEET_URL= line."""
+    path = ROOT / ".env"
+    if not path.exists():
+        return False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if s and not s.startswith("#") and s.startswith("FLEET_URL=") and s.split("=", 1)[1].strip():
+            return True
+    return False
+
+
 @pytest.fixture
 def app(tmp_path):
     return create_app(db_path=tmp_path / "d.sqlite3", token=TOKEN)
@@ -85,7 +104,7 @@ def test_fleet_check_passes_against_a_live_dispatcher(tmp_path):
             if server.started:
                 break
             time.sleep(0.05)
-        env = dict(os.environ, FLEET_URL=f"http://127.0.0.1:{port}", FLEET_TOKEN=TOKEN)
+        env = _minimal_env(FLEET_URL=f"http://127.0.0.1:{port}", FLEET_TOKEN=TOKEN)
         out = subprocess.run([sys.executable, str(ROOT / "scripts" / "fleet_check.py")],
                              capture_output=True, text=True, env=env, timeout=60)
         assert out.returncode == 0, out.stdout + out.stderr
@@ -102,10 +121,9 @@ def test_fleet_check_passes_against_a_live_dispatcher(tmp_path):
 
 
 def test_fleet_check_fails_cleanly_without_url():
-    env = {k: v for k, v in os.environ.items() if k != "FLEET_URL"}
-    env["FLEET_TOKEN"] = TOKEN
-    if (ROOT / ".env").exists() and "FLEET_URL=" in (ROOT / ".env").read_text(encoding="utf-8"):   # a fresh clone has no .env
+    if _dotenv_sets_fleet_url():
         pytest.skip("this machine's .env sets FLEET_URL")
+    env = _minimal_env(FLEET_TOKEN=TOKEN)
     out = subprocess.run([sys.executable, str(ROOT / "scripts" / "fleet_check.py")],
                          capture_output=True, text=True, env=env, timeout=60)
     assert out.returncode == 1 and "FAIL FLEET_URL is set" in out.stdout and "FLEET CHECK PASS" not in out.stdout
@@ -166,7 +184,7 @@ def test_fleet_demo_check_expected_machines_and_missing(tmp_path):
             if any(m["name"] == "laptop-a" and m["online"] for m in client._call("GET", "/api/machines")):
                 break
             time.sleep(0.05)
-        env = dict(os.environ, FLEET_URL=url, FLEET_TOKEN=TOKEN)
+        env = _minimal_env(FLEET_URL=url, FLEET_TOKEN=TOKEN)
         out = subprocess.run([sys.executable, str(ROOT / "scripts" / "fleet_demo_check.py"), "--expect", "laptop-a"],
                              capture_output=True, text=True, env=env, timeout=60)
         assert out.returncode == 0, out.stdout + out.stderr

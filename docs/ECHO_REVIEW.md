@@ -1,6 +1,6 @@
 # Echo and Echo Vision 1: what they are and what Mirx takes from them
 
-Written 9:41 PM, Sunday 20 December 2026, by the planning chat, at Franco's request (9:25 PM). Sources read:
+Written 9:41 PM, Sunday 20 December 2026, by the planning chat, at the maintainer's request (9:25 PM). Sources read:
 `https://github.com/deegolol/echo` at commit `7efeb0e` (588 files: 135 Python files, about 41,000 lines, in
 `src/freefall/`; a Rust Windows client of about 5,100 lines; 289 test files) and the model card at
 `https://huggingface.co/deegoo/echo-vision-1`. The repository was read only. Nothing from it was run or copied.
@@ -60,7 +60,7 @@ independent answer. Not for Origins or any paid use unless it is retrained witho
 | Early transcription, wait that follows the words | fixed 600 ms, then Whisper | **added tonight** |
 | Early start from half a sentence | `agents/linux_keys.py` for game keys only | next |
 | Lookahead | `prepared` step in the executor | have |
-| Takeover | `guards.TakeoverWatch` (Windows hooks), `mac_takeover.py`; postponed on the Spark at Franco's word | have |
+| Takeover | `guards.TakeoverWatch` (Windows hooks), `mac_takeover.py`; postponed on the Spark | have |
 | Esc twice | voice "stop", the strip's stop button | next (small) |
 | Gate with a risky-name floor | `policy.py`: a click on Send, Delete, Pay asks or is blocked | have |
 | Deny rules for typed shell text | not needed: Mirx only acts in Notepad, Calculator, Paint and its own practice pages | not needed |
@@ -71,7 +71,7 @@ independent answer. Not for Origins or any paid use unless it is retrained witho
 
 ## Brought in tonight (in the build, tests in `tests/test_instant_plus.py`, `tests/test_voice_early.py`)
 
-All three are part of the build (Franco, 9:51 PM: "architect it into the submission build"). Each has an off
+All three are part of the build (maintainer, 9:51 PM: "architect it into the submission build"). Each has an off
 switch. Cross-checks are listed under them.
 
 1. Wider instant grammar: "scroll down three times", "go down two pages", "zoom in", "find", "press control s",
@@ -89,12 +89,12 @@ switch. Cross-checks are listed under them.
 
 Cross-checks:
 
-- Every task of both suites was run through the new instant paths in code: of 72 tuning and 14 held-out task
-  sentences, none is answered by the wider grammar and none has the shape of a click by label, so the measured
+- Every task of both suites was run through the new instant paths in code: of the 69 tuning and 12 held-out
+  task sentences, none is answered by the wider grammar and none has the shape of a click by label, so the measured
   pass rates cannot move.
-- Whole test suite with the parts on and no `.env` present: 658 passed, 214 skipped (Linux container). Three
-  older tests used sentences such as "Click A" and "press one" to exercise the planner; they now pin the
-  planner path with `MIRX_INSTANT_PLUS=0`.
+- Whole test suite with the parts on passes (run `pytest -q` for the current counts; the suite has grown since
+  this note was written). Three older tests used sentences such as "Click A" and "press one" to exercise the
+  planner; they now pin the planner path with `MIRX_INSTANT_PLUS=0`.
 - `scripts/check_voice_early.py`: the same Segmenter the microphone uses, fed a spoken sentence from a file
   at real speed, with this machine's own Whisper, with and without early transcription.
 

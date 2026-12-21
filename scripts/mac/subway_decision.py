@@ -3,7 +3,7 @@
 The live loop and the replay test both call this. Rules (M-35 section 3):
 - Nothing is sent in the first 2.0 s of a run.
 - Act when the obstacle's bottom edge in his lane reaches y 470, or sooner if the time to
-  contact is <= 0.45 s.
+  contact is <= 0.50 s.
 - Sideways first: for ANY obstacle ahead, if a side lane is free beside him (>= 45% ground)
   and free ahead for the longer stretch, go there (left/right). On a tie prefer the centre lane.
 - Jump or roll only when neither side lane is free: 'low' -> up, 'high' -> down.

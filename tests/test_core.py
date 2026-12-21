@@ -50,6 +50,7 @@ def test_policy_file_loads(policy):
     ('type #1 "sk-abcdefghijklmnopqrstuvwx"', "block"),
     ('type #1 "4111 1111 1111 1111"', "block"),
     ('type #1 "please do a wire transfer"', "block"),
+    ('type #1 "my ssn is 123"', "block"),
 ])
 def test_policy_decisions(policy, line, decision):
     assert policy.check(parse(line)).decision == decision
@@ -62,8 +63,13 @@ def test_policy_blocks_any_action_inside_forbidden_app(policy):
 def test_unknown_policy_key_is_rejected(tmp_path):
     p = tmp_path / "policy.toml"
     p.write_text('[policy]\nallow_everything = true\n')
-    with pytest.raises(KeyError):
+    with pytest.raises(ValueError, match="unknown policy keys"):
         Policy.load(p)
+
+
+def test_missing_policy_file_says_what_to_do(tmp_path):
+    with pytest.raises(FileNotFoundError, match="policy file not found.*pip install -e"):
+        Policy.load(tmp_path / "nope.toml")
 
 
 # ---------- instant grammar ----------
@@ -130,6 +136,23 @@ def test_router_rejects_non_model_kinds(tmp_path):
 
 def test_cost_is_none_without_a_price():
     assert cost_of({}, "anything", 10, 10) is None
+
+
+def test_load_prices_missing_file_says_what_to_do(tmp_path):
+    from mirx.router import load_prices
+    with pytest.raises(FileNotFoundError, match="price file not found.*config/prices.toml"):
+        load_prices(tmp_path / "missing.toml")
+
+
+def test_router_uses_nexus_base_url_from_environment(tmp_path, monkeypatch):
+    pytest.importorskip("openai")
+    monkeypatch.setenv("FIREWORKS_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("NEXUS_BASE_URL", "https://nexus.example.test/v1")
+    router = Router(ledger_mod.Ledger(tmp_path / "l.jsonl"), prices=PRICES)
+    try:
+        assert str(router.client.base_url).rstrip("/") == "https://nexus.example.test/v1"
+    finally:
+        router.client.close()
 
 
 # ---------- replay store ----------

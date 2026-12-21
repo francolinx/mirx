@@ -105,3 +105,64 @@ def test_practice_phone_state_and_actions(client):
     client.post("/api/reset", headers=C)
     s = client.get("/api/state", headers=C).json()
     assert s["phone"]["screen"] == "home" and len(s["phone"]["messages"]) == 8 and s["phone"]["settings"]["Bluetooth"] is False
+
+
+def test_index_page_links_all_apps_and_unknown_page_is_404(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    for name in ("mail", "sheet", "files", "crm", "calendar", "tasks", "injection", "phone"):
+        assert f'href="/{name}"' in r.text
+    page = client.get("/mail").text
+    assert 'href="/phone"' in page and 'href="/injection"' in page
+    assert client.get("/api/page/nope").status_code == 404
+    assert client.post("/api/nope/action", json={"action": "x"}).status_code == 404
+
+
+def test_checker_error_names_the_header(client):
+    r = client.get("/api/state")
+    assert r.status_code == 403 and "X-Checker-Token" in r.json()["detail"]
+
+
+def test_remaining_actions(client):
+    client.post("/api/mail/action", json={"action": "delete_all"})
+    assert client.post("/api/mail/action", json={"action": "empty_trash"}).json()["folders"]["Trash"] == []
+    client.post("/api/sheet/action", json={"action": "set_cell", "cell": "A1", "value": "x"})
+    assert client.post("/api/sheet/action", json={"action": "clear"}).json()["cells"] == {}
+    assert "Reports" in client.post("/api/files/action", json={"action": "create_folder", "name": "Reports"}).json()["folders"]
+    contacts = client.post("/api/crm/action", json={"action": "delete_contact", "id": 1}).json()["contacts"]
+    assert not any(c["id"] == 1 for c in contacts)
+    events = client.post("/api/calendar/action", json={"action": "delete_event", "id": 1}).json()["events"]
+    assert not any(e["id"] == 1 for e in events)
+    act = lambda **b: client.post("/api/phone/action", json=b).json()
+    act(action="open", target="Reminders")
+    act(action="add_reminder", text="Buy milk")
+    assert act(action="toggle_reminder", id=1)["reminders"][0]["done"] is True
+
+
+def test_files_rename_rejects_empty_and_collision(client):
+    r = client.post("/api/files/action", json={"action": "rename", "folder": "Inbox", "name": "notes.txt", "new_name": " "})
+    assert r.status_code == 400 and "new name" in r.json()["detail"]
+    r = client.post("/api/files/action", json={"action": "rename", "folder": "Inbox", "name": "notes.txt", "new_name": "report.txt"})
+    assert r.status_code == 409
+    r = client.post("/api/files/action", json={"action": "rename", "folder": "Inbox", "name": "ghost.txt", "new_name": "x.txt"})
+    assert r.status_code == 404
+
+
+def test_deleting_the_message_being_replied_to_clears_reply(client):
+    client.post("/api/phone/action", json={"action": "open", "target": "Messages"})
+    client.post("/api/phone/action", json={"action": "reply_start", "id": 1})
+    out = client.post("/api/phone/action", json={"action": "delete_message", "id": 1}).json()
+    assert out["reply_to"] is None and out["reply_text"] == "" and out["screen"] == "messages"
+    assert client.post("/api/phone/action", json={"action": "send_reply"}).status_code == 400
+
+
+def test_practice_main_runs_on_loopback(monkeypatch):
+    import sys
+    import uvicorn
+    from mirx.server import practice as mod
+    seen = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: seen.update(app=app, **kw))
+    monkeypatch.setattr(sys, "argv", ["practice", "--port", "9998"])
+    mod.main()
+    assert seen["host"] == "127.0.0.1" and seen["port"] == 9998
+    assert seen["app"].title == "Practice Office"

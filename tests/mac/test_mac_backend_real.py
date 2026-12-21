@@ -50,7 +50,7 @@ def test_launch_window_list_capture_and_terminate_without_accessibility():
 
 
 @pytest.fixture(scope="module")
-def probe_window():
+def probe_window(tmp_path_factory):
     """One recording test window (scripts/mac/click_window.py) for the whole module: killing one
     Python GUI process and launching another in the same test run can leave macOS's front-app
     state pointing at the dead process, so both real event tests share one window."""
@@ -60,12 +60,8 @@ def probe_window():
     from mirx.agents.mac_ax import PyObjCBackend
 
     root = pathlib.Path(__file__).resolve().parents[2]
-    runs = root / "runs"
-    runs.mkdir(exist_ok=True)
+    runs = tmp_path_factory.mktemp("backend_real_probe")     # never write into the repo's runs/
     log_path, ready_path = runs / "backend_real_probe.jsonl", runs / "backend_real_probe_ready.json"
-    for p in (log_path, ready_path):
-        if p.exists():
-            p.unlink()
     backend = PyObjCBackend()
     proc = subprocess.Popen([sys.executable, str(root / "scripts/mac/click_window.py"),
                              str(log_path), str(ready_path)])
@@ -85,6 +81,8 @@ def probe_window():
     finally:
         proc.kill()
         proc.wait(timeout=5)
+        for p in (log_path, ready_path):
+            p.unlink(missing_ok=True)
 
 
 def test_takeover_watch_counts_untagged_events_and_ignores_mirx_events(probe_window):

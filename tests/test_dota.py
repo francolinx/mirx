@@ -86,7 +86,7 @@ def test_coach_drops_invented_tip_and_keeps_valid_one(tmp_path):
         final = store.update(p)
     first = c.on_state(final)             # invented hero + invented timestamp -> dropped
     assert first is None and c.stats.rejected == 1
-    c.last_tip_at = None
+    c.last_ask_at = None
     tip = c.on_state(final)               # facts-only tip -> kept
     assert tip and "Blink Dagger" in tip and c.stats.tips == 1
     assert any("Morphling" in e for e in c.stats.rejected_examples)
@@ -260,3 +260,108 @@ def test_lua_stub_only_talks_to_loopback():
     assert "INTENTS" not in text or "push_lane" in text
     for intent in ("push_lane", "defend", "farm", "group", "retreat", "attempt_objective"):
         assert intent in text
+
+
+# ---------- entry points and error paths ----------
+
+def test_gsi_rejects_malformed_json_with_400():
+    c = TestClient(gsi.create_app(TOKEN))
+    r = c.post(f"/gsi?token={TOKEN}", content=b"{not json",
+               headers={"Content-Type": "application/json"})
+    assert r.status_code == 400 and "JSON" in r.json()["detail"]
+
+
+def test_bridge_main_warns_on_default_token_and_binds_loopback(tmp_path, monkeypatch, capsys):
+    import sys as _sys
+    import types
+    from mirx.dota import bridge
+    captured = {}
+    mod = types.ModuleType("uvicorn")
+    mod.run = lambda app, host, port, log_level=None: captured.update(host=host, port=port, app=app)
+    monkeypatch.setitem(_sys.modules, "uvicorn", mod)
+    monkeypatch.setattr("mirx.env.load_dotenv", lambda *a, **k: None)
+    monkeypatch.delenv("BOT_TOKEN", raising=False)
+    monkeypatch.setattr(bridge, "Ledger", lambda *a, **k: ledger_mod.Ledger(tmp_path / "l.jsonl", machine="test"))
+    monkeypatch.setattr(bridge, "Router", lambda led: SimpleNamespace())
+    monkeypatch.setattr(_sys, "argv", ["bridge", "--port", "8799", "--interval", "7"])
+    bridge.main()
+    err = capsys.readouterr().err
+    assert "BOT_TOKEN" in err and "mirx-bot" in err
+    assert captured["host"] == "127.0.0.1" and captured["port"] == 8799
+    routes = {getattr(r, "path", "") for r in captured["app"].routes}
+    assert {"/intent", "/", "/stats"} <= routes
+
+
+def test_gsi_main_warns_on_default_token_and_binds_loopback(monkeypatch, capsys):
+    import sys as _sys
+    import types
+    captured = {}
+    mod = types.ModuleType("uvicorn")
+    mod.run = lambda app, host, port, log_level=None: captured.update(host=host, port=port, app=app)
+    monkeypatch.setitem(_sys.modules, "uvicorn", mod)
+    monkeypatch.setattr("mirx.env.load_dotenv", lambda *a, **k: None)
+    monkeypatch.delenv("GSI_TOKEN", raising=False)
+    monkeypatch.setattr(_sys, "argv", ["gsi", "--port", "8798"])
+    gsi.main()
+    assert "GSI_TOKEN" in capsys.readouterr().err
+    assert captured["host"] == "127.0.0.1" and captured["port"] == 8798
+
+
+def test_review_main_writes_the_markdown(tmp_path, monkeypatch):
+    import sys as _sys
+    from mirx.dota import review
+
+    class FakeRouter:
+        def __init__(self, led):
+            self.led = led
+
+        def call(self, kind, msgs, **kw):
+            return SimpleNamespace(text="What went well: Void Spirit had 10 kills [players[0].kills_log].",
+                                   prompt_tokens=10, completion_tokens=5, cost_usd=0.0, served_model="fake")
+
+    monkeypatch.setattr("mirx.env.load_dotenv", lambda *a, **k: None)
+    monkeypatch.setattr(review, "Ledger", lambda *a, **k: ledger_mod.Ledger(tmp_path / "l.jsonl", machine="test"))
+    monkeypatch.setattr(review, "Router", FakeRouter)
+    out = tmp_path / "review.md"
+    monkeypatch.setattr(_sys, "argv", ["review", "--match", str(review.SAMPLES / "match_9149377385.json"),
+                                       "--out", str(out)])
+    assert review.main() == 0
+    text = out.read_text(encoding="utf-8")
+    assert "Match review 9149377385" in text and "Void Spirit" in text
+
+
+def test_gsi_sim_replay_posts_each_state_to_the_gsi_route(monkeypatch):
+    import json as _json
+    import urllib.request
+    seen = []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"ok": true}'
+
+    def fake_urlopen(req, timeout=None):
+        seen.append((req.full_url, req.get_method(), req.data))
+        return Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    out = gsi_sim.replay(gsi_sim.synthetic_match()[:2], "http://127.0.0.1:8760/", "tok-123")
+    assert len(out) == 2 and out[0] == {"ok": True}
+    assert seen[0][0] == "http://127.0.0.1:8760/gsi?token=tok-123" and seen[0][1] == "POST"
+    assert _json.loads(seen[0][2])["map"]["clock_time"] == 0
+
+
+def test_unknown_override_intent_lists_the_valid_intents(tmp_path):
+    router, led, _ = router_with(tmp_path, [])
+    strat = bridge.Strategist(router, led)
+    try:
+        strat.set_override("dance")
+    except ValueError as exc:
+        assert "push_lane" in str(exc) and "retreat" in str(exc)
+    else:
+        raise AssertionError("expected ValueError")

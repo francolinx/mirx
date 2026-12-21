@@ -158,7 +158,13 @@ def test_main_caps_queued_work_at_worker_count(tmp_path, monkeypatch):
     monkeypatch.setattr(LABELER, "finished_runs", discover)
     monkeypatch.setattr(LABELER, "label_one", fake_label)
     monkeypatch.setattr(LABELER.concurrent.futures, "ThreadPoolExecutor", RecordingPool)
-    until = (dt.datetime.now() + dt.timedelta(hours=1)).strftime("%H:%M")
+    class _FixedDT(dt.datetime):                 # fixed noon: never crosses midnight/hour on the wall clock
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 20, 12, 0, 0)
+
+    monkeypatch.setattr(LABELER.dt, "datetime", _FixedDT)
+    until = (_FixedDT.now() + dt.timedelta(hours=1)).strftime("%H:%M")
     monkeypatch.setattr(sys, "argv", ["labeler", "--once", "--workers", "2", "--until", until])
     timer = threading.Timer(0.2, release.set)
     timer.start()
