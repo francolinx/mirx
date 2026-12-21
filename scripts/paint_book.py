@@ -287,12 +287,20 @@ def main() -> int:
                     return {"pencil_strokes": handwriting.draw(sk, strokes, name, args.bold), "colour": name}
 
                 t_page = time.time()
-                res = draw_in_paint(routers[i], agent, f"Page {i + 1} of {n}: {words}", d, overlay=ov, size=CANVAS,
-                                    point_delay=args.point_ms / 1000.0, effort=args.effort,
-                                    plan_text="\n".join(row["lines"]), task_id=f"book-p{i + 1:02d}",
-                                    frames=args.frames, takeover=takeover, close_first=last_hwnd,
-                                    after_draw=write_words)
-                last_hwnd = res.get("hwnd")
+                res = {}
+                for attempt in (1, 2):                 # a page that could not be finished is drawn once more
+                    res = draw_in_paint(routers[i], agent, f"Page {i + 1} of {n}: {words}", d, overlay=ov, size=CANVAS,
+                                        point_delay=args.point_ms / 1000.0, effort=args.effort,
+                                        plan_text="\n".join(row["lines"]), task_id=f"book-p{i + 1:02d}",
+                                        frames=args.frames, takeover=takeover, close_first=last_hwnd,
+                                        after_draw=write_words)
+                    last_hwnd = res.get("hwnd")
+                    stopped = bool((res.get("stats") or {}).get("stopped")) or (ov is not None and ov.stop.is_set())
+                    if res.get("ok") or stopped:
+                        break
+                    row["first_try_error"] = res.get("error")
+                    state("Working", f"Page {i + 1} of {n}: drawing it again", "working")
+                row["tries"] = attempt
                 row.pop("lines", None)
                 row.update(ok=bool(res.get("ok")), page_s=round(time.time() - t_page, 2), draw_s=res.get("draw_s"),
                            words_s=res.get("after_s"), words=winfo, shapes=res.get("shapes"), stats=res.get("stats"),
