@@ -3,3 +3,4 @@ Doing: S-86 frames DONE and pushed (figures/visual/: 36 frames + 18 minimaps + i
 DONE earlier: S-85 captioned cut and 720p copies in runs/dota/review/ (FINAL_franco_deaths_review.mp4 816 s 371 MB; _720p 68 MB; _captioned.mp4 699 s 299 MB; _captioned_720p 53 MB).
 Stuck: no
 Need: nothing
+- 22:29 Audit: 7 of 9 areas done round 1 (evals, server+cockpit, config, top-level, agents, dota, tests); fixes pushed 62ec321, ffa466f, 653da84. Round 2 verifiers running on those 6 areas. Still running round 1: scripts, docs.
