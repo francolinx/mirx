@@ -281,3 +281,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 18:51 ACK M-52: early lane choice by free run to the horizon (median of 3 frames), >= 1.5x his and +250 px, no ping-pong, M-51 fallback; replay 7/7. Offline 13 keys, median lead 0 s, 0 with >= 1.5 s. Set 1 median 6.8 s, side keys 17 (16 fallback, 1 early), 0 unneeded, 0 bumps.
 - 18:54 ACK M-53: figures/freerun_debug.jpg committed (6 frames, 2 runs, bars + px + blocker name + M-52 action); by eye the bars are right in 5 of 6 frames (8c00fd3449 -1492 ms lane 0 '0 px train' looks wrong).
 - 19:01 M-52 set 2: 6.7, 13.8, 14.8, 3.7, 6.8, 9.6 s -> median 8.2 s; two sets 6.8/8.2 -> 12-run median 6.9 s vs MLOOP219 11.45 s -> M-52 REVERTED. Set 2 lead: 21 keys, 2 early (ttc 0.98, 2.34 s), 19 fallback.
+- 19:07 MLOOP219 set 4: 8.6, 7.3, 26.6, 4.5, 9.7, 13.1 s -> median 9.15 s (24-run median 10.05 s); 28 side keys 0 unneeded 1 bump. Best run fc05511982 26.6 s 1273; best_run.mp4 30.0 s.
