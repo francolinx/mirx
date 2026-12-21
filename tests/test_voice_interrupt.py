@@ -139,6 +139,7 @@ def test_the_microphone_button_shows_listening_and_hearing(monkeypatch):
 
 
 def test_where_it_cannot_listen_the_button_shows_red(monkeypatch):
+    monkeypatch.setattr(voice_guard.sys, "platform", "win32")        # on Windows, where it normally listens
     g, ov, calls = _guard(monkeypatch, [], available=False)
     assert ov.muted is True and g.report()["on"] is False and "faster-whisper" in g.report()["why_off"]
     g.close()
@@ -208,3 +209,57 @@ def test_the_word_stop_also_ends_a_task_that_is_not_a_picture(bar):
     bar.takeover = _Brake()
     bar.handle("stop", t_end=time.time(), source="voice")
     assert bar.ov.stop.is_set() and bar.takeover.braked is True and bar.waiting is None
+
+
+def test_short_speech_that_is_not_a_stop_goes_to_the_caller_and_noise_does_not(monkeypatch):
+    got: list[str] = []
+    calls: list[int] = []
+    texts = ["Draw a monkey.", "Thank you.", "the weather is nice"]
+
+    def fake_transcribe(pcm):
+        calls.append(len(pcm))
+        return {"text": texts.pop(0), "ms": 300, "seconds": 0.9, "model": "stand-in"}
+
+    monkeypatch.setattr(voice_guard, "transcribe", fake_transcribe)
+    monkeypatch.setattr(voice_guard, "load_local", lambda: None)
+    monkeypatch.setattr(voice_guard, "unavailable", lambda: "")
+    ov = FakeOverlay()
+    g = voice_guard.VoiceGuard(ov, on_words=lambda t: got.append(t) or t.startswith("Draw"), act=False).start(microphone=False)
+    try:
+        for _ in range(3):
+            g.feed(b"\0\0" * int(RATE * 0.9))
+        assert _wait(lambda: len(calls) == 3)
+        time.sleep(0.05)
+    finally:
+        g.close()
+    assert got == ["Draw a monkey.", "the weather is nice"]          # "Thank you." is what silence turns into
+    heard = g.report()["heard"]
+    assert heard[0].get("used") is True and heard[0]["text"] == "Draw a monkey."
+    assert "text" not in heard[2]                                    # not a command: its words are not kept
+    assert not ov.stop.is_set()
+
+
+def test_with_act_off_a_stop_only_tells_the_caller(monkeypatch):
+    stops: list[dict] = []
+    monkeypatch.setattr(voice_guard, "transcribe", lambda pcm: {"text": "Stop.", "ms": 200, "seconds": 0.6, "model": "x"})
+    monkeypatch.setattr(voice_guard, "load_local", lambda: None)
+    monkeypatch.setattr(voice_guard, "unavailable", lambda: "")
+    ov = FakeOverlay()
+    g = voice_guard.VoiceGuard(ov, on_stop=stops.append, act=False).start(microphone=False)
+    try:
+        g.feed(b"\0\0" * int(RATE * 0.6))
+        assert _wait(lambda: len(stops) == 1)
+    finally:
+        g.close()
+    assert not ov.stop.is_set() and ov.states == []                  # the app decides what a stop does
+
+
+def test_a_paused_listener_hears_nothing(monkeypatch):
+    g, ov, calls = _guard(monkeypatch, ["stop"])
+    try:
+        g.pause(True)
+        g.feed(b"\0\0" * int(RATE * 0.8))
+        time.sleep(0.4)
+        assert calls == [] and not ov.stop.is_set()
+    finally:
+        g.close()

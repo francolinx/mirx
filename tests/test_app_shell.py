@@ -107,3 +107,24 @@ def test_buttons_run_on_the_projects_python_when_the_pill_runs_on_another(monkey
     monkeypatch.setenv("MIRX_PYTHON", "/opt/mirx/.venv/bin/python")                    # the pill's own Python only has Tk
     assert mirx_app.command(["python", "scripts/x.py"])[0] == "/opt/mirx/.venv/bin/python"
     assert mirx_app.command(["totem", "a.webm"]) == ["totem", "a.webm"]
+
+BUTTONS = [{"id": "hello", "text": "Say hello"}, {"id": "draw", "text": "Draw a picture"},
+           {"id": "monkey", "text": "Draw a monkey"}]
+
+
+def test_a_buttons_name_said_aloud_presses_it():
+    said = mirx_app.spoken_button
+    assert said("Draw a monkey.", BUTTONS) == "monkey"
+    assert said("Mirx, draw a monkey", BUTTONS) == "monkey"
+    assert said("Merx draw a monkey", BUTTONS) == "monkey"           # the name as the recogniser tends to write it
+    assert said("okay, say hello!", BUTTONS) == "hello"
+    assert said("Say hallo", BUTTONS) == "hello"                     # nearly the name
+    assert said("draw the picture", BUTTONS) == "draw"
+
+
+def test_talking_about_the_buttons_presses_nothing():
+    said = mirx_app.spoken_button
+    assert said("now I will click draw a monkey for you", BUTTONS) is None
+    assert said("draw", BUTTONS) is None                             # two buttons start like that
+    assert said("the monkey looks good", BUTTONS) is None
+    assert said("", BUTTONS) is None and said("hello", []) is None

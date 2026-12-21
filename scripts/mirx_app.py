@@ -12,6 +12,12 @@ running: a game loop, say) or "pill": "hide" (this pill leaves the screen until 
 video player that should have the screen to itself).
 The square stops the running program, the X closes Mirx.
 
+You can speak to it. While the pill is up the microphone listens (the ring on the microphone button):
+say a button's name ("draw a monkey", "Mirx, say hello") and it starts as if you had clicked it; say
+"stop" and what is running stops. The pill shows what it heard. The speech is turned into text on this
+computer (local Whisper) and matched with the buttons' names and the stop words here: no model is
+asked and nothing is sent anywhere. Windows only for now; `--no-voice` or MIRX_APP_VOICE=0 turns it off.
+
     {"title": "Mirx", "hint": "Click a button",
      "env_file": "C:/path/to/another/.env",          optional: where the key is, when not in ./.env
      "buttons": [{"id": "monkey", "text": "Draw a monkey",
@@ -21,12 +27,15 @@ The square stops the running program, the X closes Mirx.
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import os
 import queue
+import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -37,6 +46,36 @@ from mirx.overlay import Overlay  # noqa: E402
 
 SYSTEM = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
 APP_PORT = 47631                # held on this computer only while the app is open: one Mirx pill, not two
+
+
+_LEAD = {"hey", "ok", "okay", "please", "now", "and", "so", "can", "could", "you", "mirx", "then", "just"}
+
+
+def spoken_button(text: str, buttons: list[dict]) -> str | None:
+    """The id of the button whose name was said, or None. "Draw a monkey", "Mirx, draw a monkey", "please
+    draw the monkey" and a slightly misheard name all count; a longer sentence that only mentions a
+    button does not, so talking about the buttons presses nothing."""
+    said = re.findall(r"[a-z0-9']+", str(text or "").lower())
+    while said and said[0] in _LEAD:
+        said = said[1:]
+    if not said:
+        return None
+    best, best_score, second = None, 0.0, 0.0
+    for b in buttons:
+        name = re.findall(r"[a-z0-9']+", str(b.get("text") or "").lower())
+        if not name:
+            continue
+        if said == name or (len(said) <= len(name) + 1 and said[-len(name):] == name):
+            score = 1.0                                        # the name itself, perhaps after a misheard "Mirx"
+        elif len(said) > len(name) + 1:
+            score = 0.0                                        # a sentence about it, not the name
+        else:
+            score = difflib.SequenceMatcher(None, " ".join(said), " ".join(name)).ratio()
+        if score > best_score:
+            best, best_score, second = b.get("id"), score, best_score
+        elif score > second:
+            second = score
+    return best if best_score >= 0.84 and best_score - second >= 0.08 else None
 
 
 def only_one(port: int = APP_PORT) -> "socket.socket | None":
@@ -101,6 +140,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--buttons", default="", help="a button file to use instead of mirx_app.json")
     ap.add_argument("--seconds", type=float, default=0.0, help="close by itself after this long (for tests)")
+    ap.add_argument("--no-voice", action="store_true", help="do not listen for the buttons' names and for stop")
     args = ap.parse_args()
     held = only_one()
     if held is None and os.environ.get("MIRX_APP_MANY", "0") != "1":
@@ -126,11 +166,30 @@ def main() -> int:
         ov.chips(chips)
 
     home()
+    guard = None                                               # the microphone: the buttons' names, and stop
+
+    def heard(text: str) -> bool:
+        bid = spoken_button(text, conf["buttons"])
+        events.put({"event": "heard", "text": text, "id": bid})
+        return bool(bid)
+
+    for item in os.environ.get("MIRX_APP_TEST_SAY", "").split("|"):    # "<words>@<seconds>|...": as if heard (checks)
+        if "@" in item:
+            words, after = item.rsplit("@", 1)
+            threading.Timer(float(after), heard, args=(words,)).start()
+    if not args.no_voice and os.environ.get("MIRX_APP_VOICE", "1") != "0":
+        try:
+            from mirx.voice_guard import VoiceGuard
+            guard = VoiceGuard(ov, on_words=heard, act=False,
+                               on_stop=lambda row: events.put({"event": "stop", "by": "voice"})).start()
+        except Exception:  # noqa: BLE001 - listening is an extra: the buttons work without it
+            guard = None
     child: subprocess.Popen | None = None
     running: dict | None = None
     log = None
     hold_until = 0.0
     after_hold = ""
+    hint_until = 0.0
     t_end = time.time() + args.seconds if args.seconds > 0 else None
     try:
         while ov.alive:
@@ -145,6 +204,16 @@ def main() -> int:
                 break
             if kind == "stop" and child is not None and child.poll() is None:
                 child.terminate()
+            if kind == "heard" and child is None:
+                words = " ".join(str(ev.get("text") or "").split())[:44]
+                if ev.get("id") in by_id:                      # a button's name was said: the same as a click
+                    ev, kind = {"event": "chip", "id": ev["id"], "said": words}, "chip"
+                else:                                          # show what was heard, then the hint again
+                    ov.state(conf["title"], f"Heard: {words}", "idle")
+                    hint_until = time.time() + 3.0
+            if hint_until and child is None and time.time() >= hint_until:
+                hint_until = 0.0
+                ov.state(conf["title"], hint, "idle")
             if kind == "chip" and child is None and ev.get("id") in by_id:
                 running = by_id[ev["id"]]
                 mode = str(running.get("pill") or ("own" if running["run"][0] == "python" else "mine"))
@@ -165,11 +234,15 @@ def main() -> int:
                     running = None
                     continue
                 ov.chips([])
+                hint_until = 0.0
+                said = f"Heard: {ev['said']}" if ev.get("said") else ""
                 if own_pill:
-                    ov.state(running["text"], "Starting", "working")
-                    ov.handover(0.9)                           # the program's own pill takes over, with no gap
+                    if guard is not None:
+                        guard.pause(True)                      # the program listens for stop itself
+                    ov.state(running["text"], said or "Starting", "working")
+                    ov.handover(1.2 if said else 0.9)          # the program's own pill takes over, with no gap
                 else:
-                    ov.state(running["text"], "Opening", "working")
+                    ov.state(running["text"], said or "Opening", "working")
                     hold_until = time.time() + 1.5             # long enough to read
                     after_hold = mode                          # then: say "Running", or leave the screen
             if child is not None and child.poll() is None and after_hold and time.time() >= hold_until:
@@ -185,12 +258,16 @@ def main() -> int:
                     log.close()
                 name = running["text"] if running else ""
                 child, log, running, after_hold = None, None, None, ""
+                if guard is not None:
+                    guard.pause(False)
                 home("" if code == 0 else ("Stopped" if code == 3 else f"{name} did not finish: see runs/app"))
     finally:
         if child is not None and child.poll() is None:
             child.terminate()
         if log is not None:
             log.close()
+        if guard is not None:
+            guard.close()
         ov.close()
     return 0
 
