@@ -434,12 +434,13 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
     return {"things": things, "lines": lines, "private": private, "address": address}
 
 
-DRAWN = re.compile(r"(?i)^(?:https?://)?(?:docs\.google\.com/(?:spreadsheets|document)/|(?:[\w-]+\.)?excel\.cloud\.microsoft/)")
+DRAWN = ["docs.google.com/spreadsheets/", "docs.google.com/document/", "excel.cloud.microsoft/"]
 
 
 def drawn(look: dict) -> bool:
     """A document whose cells or text are drawn as a picture, or listed by their place only: no list says what is in it."""
-    return look.get("exe") == "excel.exe" or bool(look.get("browser") and DRAWN.match(str(look.get("address") or "")))
+    at = re.sub(r"(?i)^https?://(?:www\.)?", "", str(look.get("address") or "")).lower()
+    return look.get("exe") == "excel.exe" or bool(look.get("browser") and at.startswith(tuple(DRAWN)))
 
 
 def chrome_default() -> bool:

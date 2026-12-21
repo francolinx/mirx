@@ -99,6 +99,7 @@ class ChromeSight:
         vh = metrics["cssLayoutViewport"]["clientHeight"]
         place: dict[int, tuple] = {}                           # backend id -> (rect on the screen, seen part)
         kind_of: dict[int, str] = {}                           # backend id -> an input's type
+        ids_of: dict[int, str] = {}                            # backend id -> the id of a box one types into
         choices: dict[int, list] = {}                          # backend id of a <select> -> its options
 
         def s(i):
@@ -140,10 +141,12 @@ class ChromeSight:
                                       st[3] == "hidden")
             for ni, nm in enumerate(names):
                 name = s(nm)
-                if name == "INPUT":
+                if name in ("INPUT", "TEXTAREA"):
                     a = attrs[ni]
                     pairs = {s(a[j]).lower(): s(a[j + 1]) for j in range(0, len(a), 2)}
-                    kind_of[backend[ni]] = pairs.get("type", "text").lower()
+                    ids_of[backend[ni]] = pairs.get("id", "")
+                    if name == "INPUT":
+                        kind_of[backend[ni]] = pairs.get("type", "text").lower()
                 elif name == "OPTION":
                     p = parent[ni]
                     while p is not None and p >= 0 and s(names[p]) not in ("SELECT", "BODY"):
@@ -214,6 +217,8 @@ class ChromeSight:
                 name = str((n.get("name") or {}).get("value") or "")
                 if not name and role in FROM_WITHIN:
                     name = " ".join(text_in(n).split())
+                if not name and kind in (W.T_EDIT, W.T_COMBO):
+                    name = W.words_of_id(ids_of.get(bid, ""))
                 props = {p["name"]: (p.get("value") or {}).get("value") for p in n.get("properties") or []}
                 checked = None
                 if role in ("checkbox", "radio", "switch", "menuitemcheckbox", "menuitemradio") or "checked" in props:
@@ -305,8 +310,27 @@ class ChromeSight:
 
     def read_page(self, limit: int = 60000) -> str:
         """All the text of the page, top to bottom, whatever the screen shows of it."""
+        if W.drawn(self.last or {}):
+            text = self._copied()
+            if text.strip():
+                return text[:int(limit)]
         try:
             return str(self.page.js("document.body ? document.body.innerText : ''", 10) or "")[:limit]
+        except CDPError:
+            return ""
+
+    def _copied(self) -> str:
+        """The whole of a sheet that is drawn: choose all of it, and ask the page for what it would put on the clipboard.
+        The clipboard itself, which is the person's, is not touched."""
+        from .clip_win import sheet_text
+        try:
+            for chord in ("ctrl+home", "ctrl+a", "ctrl+a"):
+                self.keys(chord)
+                time.sleep(0.05)
+            got = self.page.js("(() => { const d = new DataTransfer(); (document.activeElement || document.body).dispatchEvent("
+                               "new ClipboardEvent('copy', { clipboardData: d, bubbles: true, cancelable: true })); return d.getData('text/plain'); })()", 10)
+            self.keys("ctrl+home")
+            return sheet_text(str(got or ""))
         except CDPError:
             return ""
 

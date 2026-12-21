@@ -145,6 +145,9 @@ class UnseenSight(W.Sight):
             for kind in ("mousePressed", "mouseReleased"):
                 self.hands._done(self.hands.page.call("Input.dispatchMouseEvent", {"type": kind, "button": button, "clickCount": n, **at}))
 
+    def _copied(self, wait: float = 5.0) -> str:                                # the clipboard is the person's: in a benchmark
+        return self.hands._copied()                                             # that runs for hours it is left alone
+
     def goto(self, url: str) -> str:
         return self.hands.goto(url)
 
