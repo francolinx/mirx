@@ -74,7 +74,8 @@ def main() -> int:
     profile.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen([exe, f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
                              "--disable-extensions", "--disable-sync", "--disable-features=PrivacySandboxSettings4",
-                             "--new-window", "--hide-crash-restore-bubble", "--start-maximized", args.url])
+                             "--new-window", "--hide-crash-restore-bubble", "--start-maximized",
+                             *os.environ.get("MIRX_CHECK_FLAGS", "").split(), args.url])
     out: dict = {"browser": args.browser, "url": args.url, "goal": args.goal}
     try:
         from mirx import desktop_cmd, see_win
