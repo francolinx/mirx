@@ -199,8 +199,12 @@ def main() -> int:
             AppHelper.stopEventLoop()
 
         def tick_(self, timer):
-            guarded(bar.tick)
-            guarded(self.render)
+            try:
+                guarded(bar.tick)
+                guarded(self.render)
+            except KeyboardInterrupt:            # Ctrl-C in the Terminal window: the same as X
+                guarded(bar.press_stop)
+                AppHelper.stopEventLoop()
 
         @objc.python_method
         def render(self):
