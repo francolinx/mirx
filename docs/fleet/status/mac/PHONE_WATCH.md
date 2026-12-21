@@ -305,3 +305,4 @@ Last cycle: 09:41 | Working on: M-38 side rules; 6 runs median 6.65 s (too conse
 - 21:12 ACK M-62, M-63, M-64, M-65: module re-fetched (planks, teal, ramp, ROW_EARLY 360, is_pale); look-ahead before the clear return; is_pale + thin-red-strip test in lane_obstacle. Truth 0 wrong; replay 10/11 (07b67133a1 known). 1a00f55fd4: rolling at contact. Set: 1cb533332e 7.9 s 354; 04c2b21128 36.8 s 1820 NEW BEST SCORE; 454bf2cfff 25.5 s 1304 -> median 25.5 s, score 1304; best_run.mp4 44.7 s.
 - 21:17 set of 3 (M-65 version): ed9f86fed8 11.4 s 512; 5ef47987f9 11.8 s 504; 0dc2c9bef1 30.1 s 1466 (median 11.8 s, score 504).
 - 21:23 set of 3: 9701f7230f 5.2 s 19 (best 159); 560f0eedaf 8.8 s 304; 3fc81ec115 5.4 s 199 (median 5.4 s, score 199).
+- 21:29 set of 3: b77d9f0d3c 23.0 s 1092; 740eccff7d 15.5 s 687; 79f2a5bdfa 7.1 s 254 (median 15.5 s, score 687).
