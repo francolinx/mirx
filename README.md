@@ -16,7 +16,7 @@ copy .env.example .env
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy .env.example .env` gives the two tests that read `.env` an (empty) file. Expected on this laptop with `.env` in place: **495 passed, 376 skipped, 0 failed** (the 19 tests marked `windows` drive the real desktop; add `-m "not windows"` to leave them out: 476 passed, 376 skipped). Without `.env`, two tests that read it fail; the empty copy from `.env.example` is enough.
+The first line makes the environment, the second installs Mirx with its extras, the last runs the offline tests. The two lines in between are one-time on a fresh clone: `playwright install chromium` downloads the browser the browser tests use (about 140 MB), and `copy .env.example .env` gives the two tests that read `.env` an (empty) file. Expected on this laptop with `.env` in place: **500 passed, 376 skipped, 0 failed** (the 19 tests marked `windows` drive the real desktop; add `-m "not windows"` to leave them out: 481 passed, 376 skipped). No test needs a real key.
 
 `powershell -ExecutionPolicy Bypass -File scripts\install_check.ps1` runs the same commands, then starts the demo on a spare port, runs `scripts\demo_check.py`, stops it and prints PASS or FAIL per step. Without `FLEET_TOKEN` in `.env` it skips the demo steps (pass `-EnvFile path\to\.env` to copy one in). On macOS and Linux use `.venv/bin/python` and the extras `mac` or `linux` instead of `windows` (`docs/SETUP_MAC.md`, `docs/SETUP_SPARK.md`).
 
