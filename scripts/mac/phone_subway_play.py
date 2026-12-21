@@ -1126,7 +1126,7 @@ def main() -> int:
                 if action in ("left", "right"):
                     sl = lane - 1 if action == "left" else lane + 1
                     side_keys += 1
-                    if why_dec.startswith(("train ahead", "early train", "train short side", "early lane")):
+                    if why_dec.startswith("train ahead"):
                         side_needed += 1
                     drag(action)
                     frame_label = f"SEND {action}: {why_dec[:20]}"

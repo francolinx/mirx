@@ -1,6 +1,6 @@
-Time: 19:25
-Doing: M-54 (b) in: look ahead for the first TRAIN in each lane (walk up from his rows, skip low barriers, a blocker taller than 1.3x his height at that distance is a train); move early when his lane has a train in view and a lane beside him (free beside on his rows) has no train in view or its first train >= 1.5x and 60 px farther; a barrier in his lane with trains in the side lanes -> stay. M-49 locks kept. Replay 7/7 PASS. SET 1: 1dbedd78b4 15.1 s 723 (520 frames); c760a23b60 5.7 s 212; 7b22e13bce 4.7 s 144; b70cfa9b1d 8.7 s 378; d342e36367 10.0 s 40; 84aacfd5c6 3.1 s 116 -> median 7.2 s (prev MLOOP219 set 4 9.15 s; 24-run 10.05 s), fps 27.2-28.3, unfreezes 0. Side keys 18, needed 18, unneeded 0, bumps 0; lead: 2 early train (d342e36367 my train 222 px -> left no train in view; 84aacfd5c6 my train 0 px -> right train 86 px), 16 "train ahead" (the blocked branch, ttc None)
-On screen: Subway Surfers after run 84aacfd5c6 (Continue? -> menu)
-Last result: M-54 (b) set 1 median 7.2 s; two sets wanted before a verdict
-Stuck: no; next: M-54 (b) set 2, then keep or revert by the median
+Time: 19:29
+Doing: M-54 (b) set 2: b451722003 10.2 s 402 (side keys 5, needed 5, unneeded 0, bumps 0); 195e74801a 4.0 s 187 (2/2/0/0); 27160f99ac 14.5 s 60 (7/7/0/0, 15 actions, cleared 13); 712d23d658 9.3 s 355 (2/2/0/0); 711f4aee2d 10.0 s 44 (4/4/0/0); 46fcffa58f 5.3 s 170 (2/2/0/0) -> median 9.65 s (set 1 7.2 s; 12-run median 9.0 s) vs MLOOP219 last 12 runs 9.15 s -> REVERTED (barely; decision/replay/play/reader restored from MLOOP222; replay 7/7 PASS)
+On screen: Subway Surfers after run 46fcffa58f (Continue? -> menu)
+Last result: M-54 (b) two sets 7.2 / 9.65 -> 12-run median 9.0 s vs MLOOP219 9.15 s -> reverted; current version MLOOP219 (24-run median 10.05 s); best run fc05511982 26.6 s 1273; footage runs/subway/best_run.mp4 30.0 s
+Stuck: no; next: keep running sets of 6 on MLOOP219
 Need: nothing

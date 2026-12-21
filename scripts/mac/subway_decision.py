@@ -96,43 +96,6 @@ def decide(im, t, state):
     bar["last_obs"] = o
     bottom = o["bottom"]
     ttc = time_to_contact(hist.get(lane, []), t, bottom)
-    if elapsed < 2.0:
-        return "none", "first 2.0 s"
-    # M-54 (b): look ahead for the first TRAIN in each lane; move early when his lane has a train
-    # in view and a lane beside him (free on his rows) has no train in view, or its first train is
-    # at least 1.5x and 60 px farther. A barrier in his lane with trains in the side lanes: stay.
-    ry_e = float(runner[1]) if runner is not None else 760.0
-    b0e = max(0.0, min(936.0, ry_e - 60.0))
-    b1e = max(b0e + 40.0, min(936.0, ry_e + 140.0))
-    start_e = max(SR.SCAN_Y0 + 4.0, ry_e - 70.0)
-    tr = {ln: SR.first_train(im, ln, start_e, W) for ln in (0, 1, 2)}
-    his = tr.get(lane)
-    if his is not None:
-        best_tr = None
-        for side, sl in (("left", lane - 1), ("right", lane + 1)):
-            if not (0 <= sl <= 2):
-                continue
-            if SR.ground_fraction(im, sl, b0e, b1e, W) < 0.30:
-                continue
-            st = tr.get(sl)
-            if st is None:
-                key = (1e9, 0 if sl == 1 else -1)
-            elif st[0] >= 1.5 * his[0] and st[0] >= his[0] + 60.0:
-                key = (float(st[0]), 0 if sl == 1 else -1)
-            else:
-                continue
-            if best_tr is None or key > best_tr[0]:
-                best_tr = (key, side, sl, st)
-        if best_tr is not None:
-            _, side, sl, st = best_tr
-            if t < float(state.get("stumble_until", -1e9)):
-                return "none", f"stumble calm: no side ({side} blocked 2 s)"
-            if t - float(state.get("last_side_t", -1e9)) < 0.7:
-                return "none", f"side lock 0.7 s ({side} blocked)"
-            state["last_side_t"] = t
-            state["last_side_dir"] = side
-            st_txt = "no train in view" if st is None else f"train {st[0]:.0f} px"
-            return side, f"early train: my lane train {his[0]:.0f} px (bottom {his[1]}), {side} {st_txt}"
     if o["kind"] == "blocked":
         if elapsed < 2.0:
             return "none", "first 2.0 s"
