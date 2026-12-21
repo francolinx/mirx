@@ -176,3 +176,69 @@ def test_the_name_is_an_address_however_the_speech_model_spells_it():
     for said in ("Mercy is a virtue", "Merge the two files", "Mark the task done", "Mirror my screen",
                  "Open Notepad and write hello from Mercs."):
         assert command_of(said) == ("task", said), said
+
+
+# ---- the microphone on Linux, through a recorder program the desktop already has (no PortAudio, no sudo) ----
+import sys as _sys
+import time
+
+import pytest
+
+_FAKE_RECORDER = ("import sys, time\n"
+                  "b = (1000).to_bytes(2, 'little', signed=True) * 480\n"
+                  "while True:\n"
+                  "    sys.stdout.buffer.write(b); sys.stdout.buffer.flush(); time.sleep(0.01)\n")
+
+
+def test_recording_devices_on_linux_list_microphones_before_what_the_computer_plays():
+    from mirx import voice_local as V
+    text = ("52\talsa_output.usb-headset.analog-stereo.monitor\tPipeWire\ts16le 2ch 48000Hz\tSUSPENDED\n"
+            "53\talsa_input.usb-headset.mono-fallback\tPipeWire\ts16le 1ch 48000Hz\tSUSPENDED\n"
+            "77\tmirx_test.monitor\tPipeWire\tfloat32le 2ch 48000Hz\tIDLE\n")
+    assert V.sources_from(text) == ["alsa_input.usb-headset.mono-fallback",
+                                    "alsa_output.usb-headset.analog-stereo.monitor", "mirx_test.monitor"]
+    assert V.sources_from("") == []
+
+
+def test_the_linux_reader_hands_over_30_ms_blocks_from_a_recorder_program(monkeypatch):
+    from mirx import voice_local as V
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [[_sys.executable, "-c", _FAKE_RECORDER]])
+    mic = V.MicPipe().start()
+    try:
+        blocks, end = [], time.time() + 3.0
+        while len(blocks) < 5 and time.time() < end:
+            blocks += mic.read(0.3)
+    finally:
+        mic.close()
+    assert len(blocks) >= 5 and all(len(b) == V.BLOCK * 2 for b in blocks)
+    assert int.from_bytes(blocks[0][:2], "little", signed=True) == 1000
+    assert mic.proc.poll() is not None                          # the recorder is ended with the reader
+
+
+def test_a_recorder_that_cannot_open_the_device_is_passed_over_for_the_next_one(monkeypatch):
+    from mirx import voice_local as V
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [
+        [_sys.executable, "-c", "raise SystemExit(3)"], [_sys.executable, "-c", _FAKE_RECORDER]])
+    mic = V.MicPipe().start()
+    try:
+        assert mic.read(1.0)
+    finally:
+        mic.close()
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [[_sys.executable, "-c", "raise SystemExit(3)"]])
+    with pytest.raises(RuntimeError, match="could not be opened"):
+        V.MicPipe().start()
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [])
+    with pytest.raises(RuntimeError, match="no recorder program"):
+        V.MicPipe().start()
+
+
+def test_on_linux_the_recorder_program_is_used_when_there_is_one(monkeypatch):
+    from mirx import voice_local as V
+    monkeypatch.setattr(V.sys, "platform", "linux")
+    monkeypatch.setattr(V, "recorder_commands", lambda source=None: [["parec"]])
+    assert isinstance(V.open_mic(None), V.MicPipe)
+    monkeypatch.setattr(V, "input_devices", lambda: ["usb-mic", "mirx_test.monitor"])
+    assert V.MicPipe(device=1).source == "mirx_test.monitor" and V.MicPipe(device=None).source is None
+    assert V.listed_or_default() == [(0, "usb-mic"), (1, "mirx_test.monitor")]
+    monkeypatch.setattr(V, "input_devices", lambda: [])
+    assert V.listed_or_default() == [(None, "default")]

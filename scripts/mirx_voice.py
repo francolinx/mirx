@@ -783,7 +783,7 @@ def main() -> int:
     if args.mic_check:
         rows = device_levels(1.5)
         chosen = pick_device()
-        print("MIC " + json.dumps({"devices": rows, "using": "Windows default" if chosen is None else chosen}), flush=True)
+        print("MIC " + json.dumps({"devices": rows, "using": "the default device" if chosen is None else chosen}), flush=True)
         return 0 if rows else 1
 
     if sys.platform == "win32":                    # the main thread keeps COM alive for the threads that read

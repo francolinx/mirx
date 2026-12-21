@@ -350,8 +350,47 @@ def transcribe(pcm: bytes, rate: int = RATE) -> dict:
             "model": f"whisper {_local['name']} (local)", "seconds": seconds}
 
 
+def sources_from(text: str) -> list[str]:
+    """Recording devices out of `pactl list short sources`: microphones first, then the "monitor" of each
+    loudspeaker (what the computer itself is playing: used by the check that plays a recorded sentence)."""
+    names = [parts[1] for parts in (line.split("\t") for line in str(text or "").splitlines()) if len(parts) > 1]
+    return [n for n in names if not n.endswith(".monitor")] + [n for n in names if n.endswith(".monitor")]
+
+
+def recorder_commands(source: str | None = None) -> list[list[str]]:
+    """The programs a Linux desktop already has that can hand over the microphone as plain sound, in the order
+    they are tried: PulseAudio's or PipeWire's `parec`, ALSA's `arecord`, PipeWire's `pw-record`. Each writes
+    16 kHz mono 16-bit samples to its output and nothing else. No package has to be installed for this, and
+    nothing needs the administrator."""
+    import shutil
+    out: list[list[str]] = []
+    parec, arecord, pw = shutil.which("parec"), shutil.which("arecord"), shutil.which("pw-record")
+    if parec:
+        out.append([parec, "--format=s16le", f"--rate={RATE}", "--channels=1", "--raw", "--latency-msec=30"]
+                   + ([f"--device={source}"] if source else []))
+    if arecord:
+        out.append([arecord, "-q", "-t", "raw", "-f", "S16_LE", "-r", str(RATE), "-c", "1"]
+                   + (["-D", "pulse"] if source else []))        # the chosen source goes in PULSE_SOURCE
+    if pw:
+        out.append([pw, "--raw", "--format", "s16", "--rate", str(RATE), "--channels", "1"]
+                   + (["--target", source] if source else []) + ["-"])
+    return out
+
+
 def input_devices() -> list[str]:
-    """Names of the recording devices Windows offers (the first is not necessarily the default)."""
+    """Names of the recording devices this computer offers (the first is not necessarily the default). On
+    Linux they are the sound server's sources; on a Mac the default device is used and none are listed."""
+    if sys.platform.startswith("linux"):
+        import shutil
+        import subprocess
+        pactl = shutil.which("pactl")
+        if not pactl:
+            return []
+        try:
+            got = subprocess.run([pactl, "list", "short", "sources"], capture_output=True, text=True, timeout=4)
+            return sources_from(got.stdout)
+        except Exception:  # noqa: BLE001
+            return []
     if sys.platform != "win32":
         return []
     import ctypes
@@ -555,10 +594,10 @@ class Mic:
 
 
 class MicPort:
-    """The default recording device on macOS and Linux, through PortAudio (the `sounddevice` package): 16 kHz
-    mono 16-bit in 30 ms blocks, the same as the Windows reader gives. Nothing is kept and nothing leaves the
-    computer here: the blocks go to the segmenter and the local speech model. (Written for the Mac and the
-    Spark; not yet run there.)"""
+    """The default recording device on a Mac, through PortAudio (the `sounddevice` package): 16 kHz mono
+    16-bit in 30 ms blocks, the same as the Windows reader gives. Nothing is kept and nothing leaves the
+    computer here: the blocks go to the segmenter and the local speech model. On Linux it is used only when
+    no recorder program is there (`MicPipe`). (Not yet run on a Mac.)"""
 
     def __init__(self, blocks: int = 12, device: int | None = None):
         try:
@@ -614,9 +653,98 @@ class MicPort:
             pass
 
 
-def open_mic(device: int | None = None):
-    """The microphone reader for this system (not started yet)."""
-    return Mic(device=device) if sys.platform == "win32" else MicPort(device=device)
+class MicPipe:
+    """The microphone on Linux, read from a recorder program the desktop already has (`recorder_commands`):
+    16 kHz mono 16-bit in 30 ms blocks, the same as the other readers give. The Spark showed why: PortAudio is
+    a system package there, and installing one needs the administrator; these programs are already present.
+    Nothing is kept and nothing leaves the computer: the blocks go to the segmenter and the local speech model.
+    `device` is a number from `input_devices()`, a source's name, or None for the default microphone."""
+
+    def __init__(self, blocks: int = 12, device=None):
+        import queue as _queue
+        names = input_devices() if isinstance(device, int) else []
+        self.source = (names[device] if isinstance(device, int) and 0 <= device < len(names)
+                       else (str(device) if isinstance(device, str) and device else None))
+        self.max = max(4, int(blocks))
+        self.q: "_queue.Queue[bytes]" = _queue.Queue(maxsize=400)
+        self._empty, self._full = _queue.Empty, _queue.Full
+        self.proc = None
+        self.program = ""
+        self.open = False
+
+    def _pump(self, proc) -> None:
+        want = BLOCK * 2
+        while self.open and proc.poll() is None:
+            data = proc.stdout.read(want)
+            if not data or len(data) < want:                   # the recorder ended
+                break
+            try:
+                self.q.put_nowait(data)
+            except self._full:
+                pass                                           # nobody is reading: the oldest sound is not kept
+
+    def start(self) -> "MicPipe":
+        import subprocess
+        import threading
+        commands = recorder_commands(self.source)
+        if not commands:
+            raise RuntimeError("no recorder program was found here (parec, arecord or pw-record), so the "
+                               "microphone cannot be read")
+        env = dict(os.environ)
+        if self.source:
+            env["PULSE_SOURCE"] = self.source
+        why = ""
+        for cmd in commands:
+            try:
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                        stdin=subprocess.DEVNULL, env=env, bufsize=0)
+            except Exception as exc:  # noqa: BLE001
+                why = f"{os.path.basename(cmd[0])}: {type(exc).__name__}"
+                continue
+            time.sleep(0.35)                                   # one that cannot open the device ends at once
+            if proc.poll() is not None:
+                why = f"{os.path.basename(cmd[0])} ended at once (code {proc.returncode})"
+                continue
+            self.proc, self.program, self.open = proc, os.path.basename(cmd[0]), True
+            threading.Thread(target=self._pump, args=(proc,), daemon=True).start()
+            return self
+        raise RuntimeError(f"the microphone could not be opened ({why}); check that a recording device is on")
+
+    def read(self, timeout: float = 0.2) -> list[bytes]:
+        out: list[bytes] = []
+        try:
+            out.append(self.q.get(timeout=timeout))
+        except self._empty:
+            return out
+        while len(out) < self.max:
+            try:
+                out.append(self.q.get_nowait())
+            except self._empty:
+                break
+        return out
+
+    def close(self) -> None:
+        if not self.open:
+            return
+        self.open = False
+        try:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=1.5)
+            except Exception:  # noqa: BLE001
+                self.proc.kill()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def open_mic(device=None):
+    """The microphone reader for this system (not started yet): winmm on Windows, a recorder program the
+    desktop already has on Linux, PortAudio on a Mac (and on Linux when no such program is there)."""
+    if sys.platform == "win32":
+        return Mic(device=device)
+    if sys.platform.startswith("linux") and recorder_commands():
+        return MicPipe(device=device)
+    return MicPort(device=device if isinstance(device, int) else None)
 
 
 def pick_device() -> int | None:
@@ -633,13 +761,24 @@ def pick_device() -> int | None:
     return None
 
 
+def listed_or_default() -> list[tuple]:
+    """(device, name) for every recording device that can be named, or the default one alone where none can
+    (a Mac, or Linux without `pactl`)."""
+    names = input_devices()
+    if names or sys.platform == "win32":
+        return list(enumerate(names))
+    return [(None, "default")]
+
+
 def device_levels(seconds: float = 1.5) -> list[dict]:
     """Loudness heard on each recording device for a moment (nothing kept): which microphone is live."""
     out = []
-    for i, name in enumerate(input_devices()):
+    for i, name in listed_or_default():
         row = {"device": i, "name": name}
         try:
-            mic = Mic(device=i).start()
+            mic = open_mic(i).start()
+            if getattr(mic, "program", ""):
+                row["through"] = mic.program
         except Exception as exc:  # noqa: BLE001
             row["error"] = str(exc)[:80]
             out.append(row)

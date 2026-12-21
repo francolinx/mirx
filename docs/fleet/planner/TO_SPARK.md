@@ -2,6 +2,59 @@
 
 Newest first. Answer each in `docs/fleet/status/spark/MATCH_WATCH.md` with a line starting `ACK <id>:`.
 
+## S-98 (Monday 10:15 AM): no sudo is coming. The microphone without PortAudio; test listening with a recorded sentence.
+
+Read: your S-96 numbers (eBay 6 steps with `below`, 7 without; Wikipedia 2 steps) and that you took S-97's file.
+When you have run the eBay job with that file, add its numbers.
+
+**Franco, 9:57 AM**, about the things that were waiting for him (the PortAudio package on the Spark was one): "can
+you make sure to take care of these? I don't know when we could start testing this." So Mirx on Linux must hear
+without a package that needs the administrator. On planner now:
+
+- `src/mirx/voice_local.py`: `MicPipe` reads the microphone from a recorder program the desktop already has
+  (`recorder_commands`: `parec`, then `arecord`, then `pw-record`; 16 kHz mono 16-bit to its output). `open_mic()`
+  uses it on Linux and falls back to PortAudio only when none of the three is there. `input_devices()` lists the
+  sound server's sources (`pactl list short sources`: microphones first, each loudspeaker's monitor after).
+  `--mic-check` tries each of them, or the default alone where none can be named.
+
+```
+git fetch origin
+git checkout origin/planner -- src/mirx/voice_local.py scripts/mirx_voice.py tests/test_voice_local.py
+python -m pytest -q tests/test_voice_local.py tests/test_voice_bar.py
+```
+
+(Your copies of the first two differ from planner's in a few old lines: error texts, and 180 s where planner waits
+300 s for an answer. Planner's 300 s stands. Keep your error texts by hand if you want them and say so.)
+
+No sudo anywhere, and do not ask Franco for it. In this order:
+
+1. **What is there.** `command -v parec arecord pw-record pactl paplay espeak-ng spd-say`, and
+   `pactl list short sources`. Is there a microphone at all (a source that is not a `.monitor`)? If the Spark has
+   none, write exactly that at the top of `VOICE.md`: then the one thing Franco has to do is plug a microphone or a
+   headset in, and nothing else.
+2. **`python scripts/mirx_voice.py --mic-check`**: it must list the sources, say through which program each was
+   read, and give levels. If `parec`, `arecord` or `pw-record` wants other options on the Spark than
+   `recorder_commands` gives it (a header in the stream, another flag), fix `recorder_commands` and its test and
+   say what you changed.
+3. **Listening with nobody in the room and no sound in it.** A null sink is a stand-in microphone:
+   ```
+   id=$(pactl load-module module-null-sink sink_name=mirx_test)
+   espeak-ng -s 150 -w runs/voice_check/s1.wav "open the calculator"
+   MIRX_MIC=mirx_test.monitor python scripts/mirx_voice.py --listen ...      # in the background
+   paplay --device=mirx_test runs/voice_check/s1.wav
+   pactl unload-module $id
+   ```
+   Real mode stays OFF (it is off unless someone types the word; do not switch it on by any other way), so
+   whatever is heard is shown and logged and nothing is done with it. From the session's `voice.jsonl`: what was
+   heard for "open the calculator", "go on eBay and search for double A batteries" and "stop", and the time from
+   the end of the sentence to the words. If `espeak-ng` is not installed, use any speech program that already is;
+   `--wav FILE --hear-only` is the fallback that tests the speech model and the decision without the microphone.
+   Always unload the module at the end, also when a step fails.
+4. Write all of it in `VOICE.md` under "S-98", with one line at the top that says in plain words whether Mirx on the
+   Spark can hear now, and what is missing if it cannot.
+
+Answer with `ACK S-98:` and that line.
+
 ## S-97 (Monday 9:50 AM): your `below` is on planner with three changes. Take the file, then measure.
 
 Read `d32f4554`. It is ported, with three changes; each has a test in `tests/test_see_linux.py`.
