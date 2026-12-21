@@ -7,7 +7,9 @@ The buttons come from a JSON file: `mirx_app.json` in the repository's top folde
 own buttons for this machine; not tracked by Git), otherwise `config/app_buttons.json`. A button has an
 id, the words on it and the command it runs (a list; a first word "python" means this interpreter).
 A Mirx program shows its own pill, so this one steps aside while the program runs and comes back when it
-ends; set "pill": "mine" on a button whose command shows nothing itself (a video player, say).
+ends. For a command that shows no pill itself set "pill": "mine" (this pill stays up and says it is
+running: a game loop, say) or "pill": "hide" (this pill leaves the screen until the command ends: a
+video player that should have the screen to itself).
 The square stops the running program, the X closes Mirx.
 
     {"title": "Mirx", "hint": "Click a button",
@@ -127,6 +129,7 @@ def main() -> int:
     running: dict | None = None
     log = None
     hold_until = 0.0
+    after_hold = ""
     t_end = time.time() + args.seconds if args.seconds > 0 else None
     try:
         while ov.alive:
@@ -143,7 +146,8 @@ def main() -> int:
                 child.terminate()
             if kind == "chip" and child is None and ev.get("id") in by_id:
                 running = by_id[ev["id"]]
-                own_pill = str(running.get("pill") or ("own" if running["run"][0] == "python" else "mine")) == "own"
+                mode = str(running.get("pill") or ("own" if running["run"][0] == "python" else "mine"))
+                own_pill = mode == "own"
                 log = open(logs / f"{running['id']}.log", "w", encoding="utf-8", errors="replace")
                 log.write(f"START {running['id']} {time.strftime('%H:%M:%S')}\n")
                 log.flush()
@@ -166,13 +170,20 @@ def main() -> int:
                 else:
                     ov.state(running["text"], "Opening", "working")
                     hold_until = time.time() + 1.5             # long enough to read
+                    after_hold = mode                          # then: say "Running", or leave the screen
+            if child is not None and child.poll() is None and after_hold and time.time() >= hold_until:
+                if after_hold == "hide":
+                    ov.show(False)                             # the command has the screen to itself
+                else:
+                    ov.state(running["text"], "Running", "working")
+                after_hold = ""
             if child is not None and child.poll() is not None and time.time() >= hold_until:
                 code = child.returncode
                 if log is not None:
                     log.write(f"END exit {code} {time.strftime('%H:%M:%S')}\n")
                     log.close()
                 name = running["text"] if running else ""
-                child, log, running = None, None, None
+                child, log, running, after_hold = None, None, None, ""
                 home("" if code == 0 else ("Stopped" if code == 3 else f"{name} did not finish: see runs/app"))
     finally:
         if child is not None and child.poll() is None:

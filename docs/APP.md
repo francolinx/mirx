@@ -30,7 +30,8 @@ The buttons come from `mirx_app.json` in the top folder when that file is there 
 ```
 
 - `run` is the command, as a list. A first word `python` means the interpreter Mirx runs on.
-- `"pill": "mine"` is for a command that shows nothing itself, such as a video player: the app's pill stays up and says so.
+- `"pill": "mine"` is for a command that shows no pill itself and runs for a while, such as a game loop: the app's pill stays up and says it is running; the square stops it.
+- `"pill": "hide"` is for a command that should have the screen to itself, such as a video player: the app's pill leaves the screen and comes back when the command ends.
 - `env_file` names another `.env` to take the key from when there is none in the top folder.
 - Each run writes `runs/app/<id>.log`.
 - The drawing buttons pass `--quick-close`: the Paint window a run opened is ended when the run is over, so Paint's "Do you want to save your work?" never comes on screen. The picture itself is saved in the run's folder under `runs/`.
