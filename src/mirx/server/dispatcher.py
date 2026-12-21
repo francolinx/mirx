@@ -57,7 +57,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     load_dotenv()
     token = token if token is not None else os.environ.get("FLEET_TOKEN", "")
     if not token:
-        raise RuntimeError("FLEET_TOKEN is not set. Put it in .env (never commit it).")
+        raise RuntimeError("FLEET_TOKEN is not set. Put it in .env (never commit it); "
+                           "run `python scripts/first_run.py` to create .env and a token.")
     db_path = Path(db_path) if db_path else DEFAULT_DB
     db_path.parent.mkdir(parents=True, exist_ok=True)
     cockpit = Path(cockpit_dir) if cockpit_dir else COCKPIT_DIR
@@ -89,7 +90,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     def auth(x_fleet_token: str | None, token_q: str | None) -> None:
         # constant-time compare: no timing hint about the token
         if not hmac.compare_digest((x_fleet_token or token_q or "").encode(), token.encode()):
-            raise HTTPException(status_code=401, detail="missing or wrong token")
+            raise HTTPException(status_code=401, detail="missing or wrong token (send X-Fleet-Token from .env)")
 
     def now() -> float:
         return round(_time.time(), 3)
@@ -187,7 +188,7 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         auth(x_fleet_token, request.query_params.get("token"))
         return {"watching": (now() - watched.get(mid, 0.0)) < 2.5}
 
-    # ---------- coach tips (one-way cards, e.g. the Dota coach on the Spark) ----------
+    # ---------- coach tips (one-way cards, e.g. a Dota coach) ----------
 
     @app.post("/api/tips")
     @locked
@@ -197,9 +198,14 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         if not text:
             raise HTTPException(400, "text is required")
         cost = body.get("cost_usd")
+        if cost is not None:
+            try:
+                cost = float(cost)
+            except (TypeError, ValueError):
+                raise HTTPException(400, "cost_usd must be a number")
         cur = conn.execute("INSERT INTO tips(source,clock,text,served_model,cost_usd,ts) VALUES(?,?,?,?,?,?)",
                            (str(body.get("source") or "coach")[:40], str(body.get("clock") or "")[:20], text[:400],
-                            str(body.get("served_model") or "")[:60], float(cost) if cost is not None else None, now()))
+                            str(body.get("served_model") or "")[:60], cost, now()))
         conn.commit()
         return {"id": cur.lastrowid, "ts": now()}
 
@@ -221,6 +227,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
             raise HTTPException(400, "intent is required")
         if not machine:
             raise HTTPException(400, "machine is required")
+        if not isinstance(machine, str):
+            raise HTTPException(400, "machine must be a string")
         if not conn.execute("SELECT 1 FROM machines WHERE id=?", (machine,)).fetchone():
             raise HTTPException(404, f"unknown machine {machine}")
         tid = uuid.uuid4().hex[:10]
@@ -240,6 +248,8 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
             raise HTTPException(400, "text is required")
         if not machine:
             raise HTTPException(400, "machine is required")
+        if not isinstance(machine, str):
+            raise HTTPException(400, "machine must be a string")
         if not conn.execute("SELECT 1 FROM machines WHERE id=?", (machine,)).fetchone():
             raise HTTPException(404, f"unknown machine {machine}")
         prepares[machine] = {"text": text[:400], "ts": now()}
@@ -287,9 +297,18 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     @locked
     def push_ledger(tid: str, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
         auth(x_fleet_token, request.query_params.get("token"))
-        rows = body.get("rows") or []
+        rows = body.get("rows")
+        if rows is None:
+            rows = []
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise HTTPException(400, "rows must be a list of ledger rows")
+        for row in rows:
+            if row.get("machine") is not None and not isinstance(row.get("machine"), str):
+                raise HTTPException(400, "ledger row machine must be a string")
+            for key in ("ts", "cost_usd", "prompt_tokens", "completion_tokens"):
+                val = row.get(key)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, (int, float))):
+                    raise HTTPException(400, f"ledger row {key} must be a number")
         for row in rows:
             conn.execute("INSERT INTO ledger(machine,task_id,ts,row) VALUES(?,?,?,?)",
                          (row.get("machine"), tid, row.get("ts") or now(), json.dumps(row)))
@@ -345,6 +364,10 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
     @locked
     def ask_approval(tid: str, body: dict, request: Request, x_fleet_token: str | None = Header(None)):
         auth(x_fleet_token, request.query_params.get("token"))
+        for key in ("machine", "command", "rule"):
+            val = body.get(key)
+            if val is not None and not isinstance(val, str):
+                raise HTTPException(400, f"{key} must be a string")
         cur = conn.execute("INSERT INTO approvals(task_id,machine,command,rule,status,created) VALUES(?,?,?,?,'pending',?)",
                            (tid, body.get("machine"), body.get("command"), body.get("rule"), now()))
         conn.commit()
@@ -514,9 +537,11 @@ def create_app(db_path: str | Path | None = None, token: str | None = None,
         """Part A1: write the ten-command table to runs/mic_clock.json and return its summary."""
         from ..mic_clock import write_table
         auth(x_fleet_token, request.query_params.get("token"))
-        rows = body.get("rows") or []
+        rows = body.get("rows")
         if not isinstance(rows, list) or not rows:
             raise HTTPException(400, "rows are required")
+        if not all(isinstance(row, dict) for row in rows):
+            raise HTTPException(400, "rows must be a list of row objects")
         path = runs / "mic_clock.json"
         summary = write_table(path, rows)
         return {"ok": True, "path": str(path), "summary": summary}

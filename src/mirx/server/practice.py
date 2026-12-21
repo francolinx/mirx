@@ -94,7 +94,7 @@ def create_app() -> FastAPI:
 
     def check(token: str | None) -> None:
         if not hmac.compare_digest((token or "").encode(), CHECKER_TOKEN.encode()):
-            raise HTTPException(403, "checker token required")
+            raise HTTPException(403, "checker token required (X-Checker-Token header)")
 
     # ---------- checker endpoints ----------
 
@@ -169,6 +169,8 @@ def create_app() -> FastAPI:
                     folders.setdefault("Sent", []).append(msg)
                 elif act == "delete":
                     mid, src = num(body.get("id")), body.get("folder", "Inbox")
+                    if not isinstance(src, str):
+                        raise HTTPException(400, "folder must be a string")
                     folder = folders.get(src, [])
                     msg = next((m for m in folder if m["id"] == mid), None)
                     if msg is None:
@@ -207,6 +209,8 @@ def create_app() -> FastAPI:
                     folders.setdefault(fname, {})
                 elif act == "rename":
                     src, old, new = body.get("folder", "Inbox"), str(body.get("name", "")), str(body.get("new_name", "")).strip()
+                    if not isinstance(src, str):
+                        raise HTTPException(400, "folder must be a string")
                     if not new:
                         raise HTTPException(400, "new_name is required")
                     if old in folders.get(src, {}):
@@ -215,6 +219,8 @@ def create_app() -> FastAPI:
                         raise HTTPException(404, "no such file")
                 elif act == "move":
                     src, dst, old = body.get("folder", "Inbox"), body.get("to", "Archive"), str(body.get("name", ""))
+                    if not isinstance(src, str) or not isinstance(dst, str):
+                        raise HTTPException(400, "folder and to must be strings")
                     if old in folders.get(src, {}) and dst in folders:
                         folders[dst][old] = folders[src].pop(old)
                     else:
