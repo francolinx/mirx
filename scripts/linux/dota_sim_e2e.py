@@ -230,7 +230,7 @@ def run(port: int, strategy_interval: float, tick: float, ticks: int, tip_interv
             checks["captain_override_applied"] = True
             checks["captain_expires_nexus_resumes"] = True
         result = {
-            "date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": "spark-23a1",
+            "date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": __import__("socket").gethostname(),
             "port": port, "strategy_interval_s": strategy_interval, "tick_s": tick, "ticks": ticks,
             "pass": all(checks.values()), "checks": checks,
             "model_decisions": len(model_decisions),

@@ -2,6 +2,12 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-66 (10:14 PM, Sunday) SECOND TERMINAL (mac-b) only; the first terminal keeps playing
+
+Do `docs/fleet/planner/AUDIT_PROMPT.md` (on `origin/planner`) now, until 11:40 PM, with subagents in parallel. Text
+only: no display, mouse or keyboard, and nothing in the first terminal's folder. First terminal: nothing changes for
+you; keep the sets of three going and report new bests.
+
 ## M-65 (Sunday 9:00 PM): FRANCO, 8:57 PM, watching your screen: "you shouldn't wait till the last minute to switch to the place that's open ... If there is an opening that's far away that looks safe, you need to move that way as soon as possible, not wait." He is right, and it is one place in `decide()`. Do this BEFORE the rest of M-61 to M-64.
 
 **Why the side key comes late.** `decide()` returns `"none", "clear"` as soon as the reader has nothing in his lane (`if not obs: ... return "none", "clear"`), and the look-ahead (`own_block` + `early_side`) sits BELOW that return and also needs `runner is not None`. The reader only says `blocked` when the train already covers rows 380..520, about 0.5 s out. So the "early" move can never be early. Your own sheet 8c00fd3449 shows it: from -3978 ms he is in lane 1 with a train ahead, a ramp on the right and the left lane open with coins; LEFT went out at -3198 and -3086, with the train on top of him.

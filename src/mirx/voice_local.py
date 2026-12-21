@@ -398,7 +398,7 @@ def device_levels(seconds: float = 1.5) -> list[dict]:
     return out
 
 
-# ---------- early transcription and a wait that follows the words (off unless MIRX_STT_EARLY=1) ----------
+# ---------- early transcription and a wait that follows the words (MIRX_STT_EARLY=0 turns it off) ----------
 # Design after Echo / Freefall's early transcription and adaptive end of turn (docs/THIRD_PARTY.md);
 # written here from scratch, no code copied. Speech to text starts once the speaker has been quiet for
 # EARLY_MS, while the segmenter is still waiting to be sure the sentence is over. If only quiet follows,
@@ -413,7 +413,15 @@ _early_offer: dict = {"key": None, "job": None}
 
 
 def early_enabled() -> bool:
-    return os.environ.get("MIRX_STT_EARLY", "").strip().lower() in ("1", "on", "true", "yes")
+    """Early transcription is part of the build for speech to text on this machine; MIRX_STT_EARLY=0 turns
+    it off. With the hosted backend it stays off unless MIRX_STT_EARLY=1 (a dropped early run would be a
+    second paid call)."""
+    value = os.environ.get("MIRX_STT_EARLY", "").strip().lower()
+    if value in ("0", "off", "false", "no"):
+        return False
+    if value in ("1", "on", "true", "yes"):
+        return True
+    return stt_backend() == "local"
 
 
 def end_ms_for(text: str, voiced_ms: float, base_ms: int = 600) -> int:
@@ -500,6 +508,7 @@ class Listener(threading.Thread):
         self.on_error, self.on_level, self.device = on_error, on_level, device
         self.seg = Segmenter(**segmenter)
         self.early = EarlyStt(self.seg) if early_enabled() else None
+        self.early_error: str | None = None
         self.error: str | None = None
         self.level = 0.0
         self.blocks = 0
@@ -545,7 +554,11 @@ class Listener(threading.Thread):
                     self.blocks += 1
                     done = self.seg.feed(block)
                     if self.early is not None:
-                        self.early.after_feed(done)
+                        try:
+                            self.early.after_feed(done)
+                        except Exception as exc:  # noqa: BLE001 - the early path may fail; listening may not
+                            self.early, self.seg.end_override = None, None
+                            self.early_error = str(exc)
                     self.level = self.seg.level
                     peak = max(peak, self.level)
                     if time.time() - since >= 5.0:          # every 5 s: how loud the loudest moment was

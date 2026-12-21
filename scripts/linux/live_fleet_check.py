@@ -54,7 +54,7 @@ def main() -> int:
     log = open(RUNS / "dispatcher.log", "w", encoding="utf-8")
     proc = subprocess.Popen([PY, "-m", "mirx.server.dispatcher", "--host", "127.0.0.1", "--port", "18766",
                              "--db", str(db)], cwd=str(ROOT), env=dict(os.environ), stdout=log, stderr=log)
-    result: dict = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": "spark-23a1"}
+    result: dict = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "machine": __import__("socket").gethostname()}
     try:
         end = time.time() + 20
         while time.time() < end:
