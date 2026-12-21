@@ -26,13 +26,13 @@ Checked on Monday 21 December 2026 against the directory's own list (`ecosystem.
 
 **Ahead.** It is the only one that sends every model decision through a router. Its rules about money, messages and passwords are code with tests, and the person's yes is asked for at the one step that spends or sends. It keeps a record that says why something failed. One loop runs on three systems through a small body for each.
 
-**Behind.** A step takes seconds, where a motor takes a tenth of one. It cannot work in a window that has no list (a game, a canvas) until the pointing model is wired in. The Mac and Linux bodies have not run on their machines. It has no background mode: it uses the person's own pointer. It is a Python program behind an icon, not a signed app.
+**Behind.** A step takes seconds, where a motor takes a tenth of one. It cannot work in a window that has no list (a game, a canvas) until the pointing model is wired in. The Linux body has run on the Spark (21 December: a pack of batteries into an eBay cart in 10 steps and 30.9 s); its microphone waits for one system package. The Mac body has not run on its machine. It has no background mode: it uses the person's own pointer. It is a Python program behind an icon, not a signed app.
 
 ## 3. What is next, in this order
 
-1. Run the Mac and Linux bodies on their machines and fix what those systems disagree with (notes M-78 and S-95).
+1. Run the Mac body on its machine and fix what that system disagrees with (note M-78). The Linux body ran on the Spark on 21 December (note S-95, results in `docs/fleet/status/spark/VOICE.md`); open there: the microphone (one system package) and the run that buys up to the sign-in page.
 2. Wire the pointing model in as the eyes' fallback, on the Spark first.
-3. Fewer steps for the same job: offer what is just below the screen as well, and remember per site what worked.
+3. Fewer steps for the same job. Done on Windows on 21 December: what is just below the screen is offered and scrolled to by itself (Amazon, a pack into the cart: 5 steps and 16.9 s, against 6 steps and 18.9 s without it, same browser, minutes apart), and a table cell says its own value (a fact from a Wikipedia table: 2 steps, where it took 17). Next: the same read on the Mac and Linux (notes M-79, S-96), and remember per site what worked.
 4. Prepare while the person is still speaking, and act when the sentence ends.
 5. A background mode on the Mac: press through the accessibility interface so the person's pointer stays free.
 6. A wake word, numbers drawn on the screen, and a signed app.

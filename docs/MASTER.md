@@ -142,7 +142,35 @@ Not built, waiting for his word: the proven-"done" check from NVIDIA's NOCA (one
 
 ## 8a. Current check protocol (rewritten 6:52 PM Sunday; the scheduled check points here)
 
-**STATE 8:55 AM Monday 21 December (newest; read this first; the blocks below are older).**
+**STATE 9:40 AM Monday 21 December (newest; read this first; the blocks below are older).**
+
+No word from Franco since 7:32 AM, and no session of his on the laptop yet (the newest folders in `runs\voice` are
+the planner's own checks). What changed since 8:55 AM:
+
+- **Fewer steps (Windows, measured 9:10 to 9:23 AM in the check's own Chrome).** `see_win.Sight.below(look)` adds the
+  next screen and a half under the view to the list the model is shown (80 to 310 ms on shop pages); a click or typing
+  on one of those things scrolls it into view first and happens only once it is on the screen. Amazon, a pack into the
+  cart: **5 steps, 16.9 s** (6 steps, 18.9 s with the read taken out, same browser, minutes apart; 10 steps, 28 s at
+  8:17 AM). Cart to the sign-in page: asked, 5.7 s. A page whose whole list took over half a second is read whole
+  once and not again.
+- **Reading a fact.** A table cell that holds only a footnote link now says its value (`arrange`, `own_words`).
+  Wikipedia, "tell me its total length": **2 steps, 7.2 s** (17 steps, 76 s before). The loop no longer opens the
+  browser's own find bar, which it cannot read.
+- **Linux ran on the Spark (S-95 answered, `docs/fleet/status/spark/VOICE.md`).** Eyes 55 to 260 ms a look; eBay, a
+  pack into the cart: done, 10 steps, 30.9 s (Amazon shows browsers from the Spark's address an error page). Its
+  hands-off watch is ported here. NEEDS FRANCO there: `sudo apt install libportaudio2` (the microphone), and the run
+  to the sign-in page, which that session's permissions refused.
+- **Mac and Linux, a fix for both:** answering a question (the yes button, signing in) is input from the person; the
+  body's own watch no longer takes it for a takeover (`hands_back`), and a new task forgets earlier input.
+- **Notes sent:** S-96 (take the files again; the read below the screen on Linux) and M-79 (the same for the Mac).
+  The Mac session has still not started on M-78: it needs Franco's one line in its terminal.
+- **New rule for the laptop:** the icon runs the clone `Downloads\mirx_planner`. New code is tried first in a second
+  tree (`git worktree add --detach runs\try\tree origin/planner`, run `runs\try\tree\scripts\check_web.py` with
+  the clone's own `.venv`), and the clone is pulled only after a real run passed there. Remove the tree afterwards.
+
+The check order below (in the 8:55 block) stands.
+
+**STATE 8:55 AM Monday 21 December (older).**
 
 FRANCO 7:32 AM: go through every project on https://openskydive.ai/ecosystem/ and fuse the best parts into Mirx; push it
 as his version to GitHub without changing what was submitted; he will run an Amazon shopping test through the whole
