@@ -3,18 +3,22 @@
 - machine: second Mac session, working clone `/Users/x2yx/mirx_b`
 - user: `x2yx` (offline work only; no real actuation)
 - branch: `machine/mac-b` (push only this branch)
-- last_commit: `7c0d118` (pushed 2026-12-20 18:18 EST)
+- last_commit: `7308aa6` (pushed 2026-12-20 18:49 EST)
 - stop_time: 2026-12-20 23:30 EST
 - nexus: Claude Code connected through Fireworks, main model `auto`
 - source access: read only under `/Users/x2yx/mirx/runs/subway`; no screen capture, keys, clicks, or iPhone Mirroring interaction
 
 ## Current work
 
-- `scripts/mac/subway_death_labeler.py` labels each completed run from its last 12 saved frames,
-  records the Nexus served model, and rewrites `DEATH_LABELS.md` newest-first.
-- Text checkpoints are in ignored `runs/subway_death_labels/`; phone pictures are never committed.
-- `docs/MAC_CODE_MAP.md` documents the phone-loop files and commands.
-- 2026-12-20 18:19 EST: initial backlog cleared at 277 labeled runs; watching for new completions.
+- `scripts/mac/lane_adviser.py` embeds one 360 px saved frame in one direct Nexus `auto` request,
+  validates strict JSON, and records served model, request count, API time and end-to-end latency.
+- `scripts/mac/subway_adviser_eval.py` evaluates the -2.0/-1.5/-1.0 s frames of every train-ahead
+  run, then 30 middle frames from the six longest full runs. Later-frame judgments are separate calls.
+- Text checkpoints are in ignored `runs/adviser_eval/`; derived pictures are in ignored
+  `runs/adviser_frames/`. The report is `docs/fleet/status/mac/ADVISER.md`.
+- The death-labeling job stopped at 300 completed labels when this adviser job started.
+- 2026-12-20 18:59 EST: adviser code passes 173 Mac offline tests and 532 full offline tests;
+  real-Mac and browser actuation remain excluded.
 
 ## Verification
 
@@ -58,10 +62,10 @@
 
 ```bash
 cd /Users/x2yx/mirx_b
-.venv/bin/python scripts/mac/subway_death_labeler.py --until 23:30 --workers 4
+.venv/bin/python scripts/mac/subway_adviser_eval.py --workers 6 --until 23:30
 .venv/bin/python -m pytest -q tests/mac tests/conformance -m 'not mac'
 .venv/bin/python -m pytest -q -m 'not mac and not browser'
 ```
 
-The labeler skips existing checkpoints, waits for new completion markers, prints a heartbeat every
-15 minutes, and stops at 23:30. Do not run any real-phone command from this session.
+The evaluator skips existing advice/run checkpoints, prints a heartbeat every 15 minutes, and stops
+at 23:30. Do not run any real-phone command from this session.

@@ -67,6 +67,8 @@ real-phone checklist, including the confirmation phrases, approval behavior, and
 | `scripts/mac/subway_death_sheets.py` | Builds cropped, timestamped JPEG contact sheets from `runs/subway/deaths/<run>_death_*.png`. | Offline: `.venv/bin/python scripts/mac/subway_death_sheets.py <run_id> [<run_id> ...]` |
 | `scripts/mac/subway_best_video.py` | Encodes saved full-run JPEGs into `runs/subway/best_run.mp4` (or a named output); media stays untracked. | Offline: `.venv/bin/python scripts/mac/subway_best_video.py <run_id> [out.mp4]` |
 | `scripts/mac/subway_death_labeler.py` | Sends the last 12 `*_last2s_*.png` frames of each completed run (or the last 12 `*_death_*.png` frames for early runs without that sequence) to a Read-only Claude session pinned to Nexus `auto`; validates cause/side-move JSON, reads the actual served model via `nexus claude usage`, saves text checkpoints, and rewrites `DEATH_LABELS.md` newest-first with summary tables. | Offline against saved frames: `.venv/bin/python scripts/mac/subway_death_labeler.py --until 23:30 --workers 4`; add `--once --limit 2` for a small check. |
+| `scripts/mac/lane_adviser.py` | One saved frame shrunk to 360 px, embedded directly in one Nexus `auto` request with tools off; strict lane/blocker/free-side/best-lane JSON, served-model and latency records. | Offline: `.venv/bin/python scripts/mac/lane_adviser.py <saved-frame.png>` |
+| `scripts/mac/subway_adviser_eval.py` | Aligns death/last2s frames by pixel hash, evaluates every train-ahead run at -2.0/-1.5/-1.0 s, makes separate later-frame avoidance judgments, samples 30 middle frames from the six longest runs, and writes `ADVISER.md`. | Offline: `.venv/bin/python scripts/mac/subway_adviser_eval.py --workers 6 --until 23:30`; smoke: `--limit 1 --middle 0 --workers 1`. |
 | `scripts/mac/phone_subway_swipes.py` | Measures real-phone up/down/left/right swipe response and restart behavior. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_swipes.py --allow-iphone-mirror --direction up --count 30` |
 | `scripts/mac/phone_subway_swipe_exp.py` | Controlled alternating-swipe experiment for hold/distance/timing settings; measures whether and when the runner moves. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_swipe_exp.py --allow-iphone-mirror` (see `--help` for settings). |
 | `scripts/mac/phone_subway_keys.py` | Clean one-arrow-key-per-run experiment with post-key frames and contact sheets. | **Franco only:** `.venv/bin/python scripts/mac/phone_subway_keys.py --allow-iphone-mirror` |
@@ -112,6 +114,7 @@ are **Franco-only** and require the phone checklist first.
 | `tests/mac/test_mac_backend_real.py` | Real backend checks; marked `mac` and excluded from the offline command. |
 | `tests/mac/fake_ax.py` | Fake PyObjC backend used by offline tests. |
 | `tests/mac/test_subway_death_labeler.py` | Completed-run discovery, last-12 selection, checkpoint round trip, newest-first text output and 30-run tables. |
+| `tests/mac/test_lane_adviser.py`, `test_subway_adviser_eval.py` | Strict one-image adviser schema/call shape, 360 px resize, exact timestamp alignment, longest-run sampling, and report metrics. |
 
 ## Generated artifacts (never commit phone pictures)
 
@@ -126,7 +129,10 @@ are **Franco-only** and require the phone checklist first.
 | `docs/fleet/status/mac/figures/` | Derived contact sheets used for review/replay. New phone-picture labeling work keeps images out of Git. |
 | `docs/fleet/status/mac/GAME_BENCH.md` | Per-run score, timing, action, clear/hit and roll summary appended by the game loop. |
 | `docs/fleet/status/mac/DEATH_LABELS.md` | Text-only Nexus death cause, last-side-move judgment and served model for each completed run. |
+| `docs/fleet/status/mac/ADVISER.md` | Text-only adviser latency, served models, avoidance accuracy, middle clear-lane stay rate and trace-disagreement availability. |
 | `runs/subway_death_labels/<run>.json` | Git-ignored, text-only labeler checkpoints for resume; no image bytes. |
+| `runs/adviser_eval/` | Git-ignored text checkpoints for adviser samples, run judgments and middle frames. |
+| `runs/adviser_frames/` | Git-ignored 360 px derived PNGs sent to Nexus; never committed. |
 
 For the normal fleet phone lane, after Franco completes `docs/IPHONE_MIRRORING.md`:
 
