@@ -148,7 +148,9 @@ class LiveScreenSender:
                 self.gate.reset()             # a new viewer gets a fresh frame even if the screen is unchanged
                 self._state = None
             return "idle"
-        bad = is_forbidden(self.front_app(), self.forbidden)
+        app = self.front_app()
+        # when a forbidden list is set, an unreadable front app is treated as forbidden (fail closed)
+        bad = is_forbidden(app, self.forbidden) if app else ("unknown" if self.forbidden else "")
         if bad:
             if self._state != "blank":
                 self.post(blank_jpeg(), BLANK_LABEL)

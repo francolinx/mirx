@@ -93,3 +93,15 @@ def test_linux_agent_is_allowed_fails_closed_when_exe_unreadable(monkeypatch):
     assert a.is_allowed(7) is False
     monkeypatch.setattr(LinuxAgent, "_proc_exe", staticmethod(lambda pid: "gedit"))
     assert a.is_allowed(7) is True
+
+
+def test_live_screen_blanks_when_front_app_unknown_and_forbidden_list_set():
+    from mirx.live_screen import BLANK_LABEL, LiveScreenSender
+
+    sent = []
+    s = LiveScreenSender(lambda: b"", lambda j, label: sent.append(label), lambda: True,
+                         front_app=lambda: "", forbidden=["1Password"])
+    assert s.step() == "blank" and sent == [BLANK_LABEL]
+    s2 = LiveScreenSender(lambda: b"", lambda j, label: sent.append(label), lambda: True,
+                          front_app=lambda: "", forbidden=[])
+    assert s2.step() != "blank"
