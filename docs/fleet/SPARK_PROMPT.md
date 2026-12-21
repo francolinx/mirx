@@ -1,5 +1,7 @@
 # Spark prompt (NVIDIA DGX Spark)
 
+**From 21 December 2026 (the buildathon is over): do NOT run `SPARK_PLAN.md`, its conformance or held-out tasks, or its loop. Open no calculator and no text editor. Read `docs/fleet/planner/TO_SPARK.md` from `origin/planner` and do only its newest notes, in the order they give; between them, wait and read that file again every few minutes.** The rules below about safety still hold.
+
 Franco logs in to the Spark's desktop as the user `fleet`, opens a terminal in the cloned repository, starts the coding CLI (Claude Code connected to Fireworks Nexus) and types one line:
 
 ```
