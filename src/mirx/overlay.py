@@ -290,13 +290,14 @@ def _pill(cv, x1, y1, x2, y2, **kw):
 def _font_family(tkfont) -> str:
     """The interface font of this system, or MIRX_OVERLAY_FONT."""
     want = os.environ.get("MIRX_OVERLAY_FONT", "")
-    have = set(tkfont.families())
+    have = {f.lower(): f for f in tkfont.families()}          # a Tk without modern fonts lists them in lower case
     order = [want] if want else []
     order += {"win32": ["Segoe UI Variable Text", "Segoe UI"], "darwin": ["SF Pro Text", "Helvetica Neue"]}.get(
-        sys.platform, ["Inter", "Cantarell", "Ubuntu", "DejaVu Sans"])
+        sys.platform, ["Inter", "Cantarell", "Ubuntu", "Noto Sans", "DejaVu Sans", "Liberation Sans", "FreeSans",
+                       "Helvetica", "Lucida"])
     for name in order:
-        if name and name in have:
-            return name
+        if name and name.lower() in have:
+            return have[name.lower()]
     return "Segoe UI" if sys.platform == "win32" else "TkDefaultFont"
 
 
