@@ -42,8 +42,8 @@ class ChromeSight:
     app = "Google Chrome"
 
     def __init__(self, chrome: OwnChrome, page: Page | None = None, context: str | None = None,
-                 size: tuple[int, int] = (1280, 720)):
-        self.chrome, self.context, self.size = chrome, context, size
+                 size: tuple[int, int] | None = (1280, 720)):
+        self.chrome, self.context, self.size, self.fit = chrome, context, size or (1280, 720), size is not None
         self.tabs: list[Page] = [page or chrome.new_page(context=context)]
         self.last: dict | None = None
         self.last_at = None
@@ -56,6 +56,8 @@ class ChromeSight:
         return self.tabs[-1]
 
     def _fit(self) -> None:
+        if not self.fit:                                         # a real window keeps its own size
+            return
         try:
             self.page.send("Emulation.setDeviceMetricsOverride",
                            {"width": self.size[0], "height": self.size[1], "deviceScaleFactor": 1, "mobile": False})

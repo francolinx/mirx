@@ -270,9 +270,9 @@ def test_a_table_cell_that_holds_only_a_footnote_link_still_says_its_value():
            it(S.T_LINK, "[2]", (930, 224, 946, 236)),
            it(S.T_DATAITEM, "Width", (700, 244, 800, 264)), it(S.T_DATAITEM, "90 ft (27.4 m)", (800, 244, 950, 264))]
     got = S.arrange(raw, FRAME)
-    assert got["lines"] == ['1 DataItem "Material"', '2 DataItem "Steel"', '3 DataItem "Total length"',
-                            '— 8,980 ft (2,737.1 m), about 1.7 mi (2.7 km) | 4 Link "[2]"',
-                            '5 DataItem "Width"', '6 DataItem "90 ft (27.4 m)"']
+    assert got["lines"] == ['— 1 "Material" | 2 "Steel"',
+                            '— 3 "Total length" | 8,980 ft (2,737.1 m), about 1.7 mi (2.7 km) | 4 Link "[2]"',
+                            '— 5 "Width" | 6 "90 ft (27.4 m)"']
     assert all("full" not in t for t in got["things"])
 
 
@@ -318,3 +318,11 @@ def test_chrome_opens_in_the_last_used_profile_at_the_address_instead_of_the_pro
     (data / "Local State").unlink()
     assert not SW.chrome_at("https://x.example", popen=lambda a, **k: started.append(a), local_app_data=str(tmp_path),
                             is_default=lambda: True) and started == []
+
+
+def test_a_longer_text_after_a_shorter_name_is_kept():
+    """21 Dec, read on Windows: under the heading "Orders" the line "Seven orders are waiting." was left out, because the
+    word was there already."""
+    raw = [it(S.T_TEXT, "Orders", (0, 0, 80, 20)), it(S.T_TEXT, "Seven orders are waiting.", (0, 30, 300, 50)),
+           it(S.T_LINK, "AA batteries, 48 pack", (0, 60, 300, 80)), it(S.T_TEXT, "AA batteries, 48 pack", (0, 60, 300, 80)), it(S.T_TEXT, "48 pack", (200, 60, 300, 80))]
+    assert S.arrange(raw, FRAME)["lines"] == ["  · Orders", "  · Seven orders are waiting.", '1 Link "AA batteries, 48 pack"']

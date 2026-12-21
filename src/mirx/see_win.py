@@ -223,6 +223,23 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             ids = {id(e) for e in inside}
             seen = inside + [e for e in seen if id(e) not in ids]
 
+    # Cells that stand side by side are one row of a table, whether the system lists the row itself or, like Chrome on
+    # Windows, only its cells (measured 21 Dec: every order came as three separate lines).
+    beside: dict[int, tuple] = {}                                 # a cell's place in `seen` -> the rectangle of its row
+    cells = [i for i, e in enumerate(seen) if e["role"] == "DataItem"]
+    k = 0
+    while k < len(cells):
+        run = [cells[k]]
+        for c in cells[k + 1:]:
+            a, b = seen[run[-1]]["rect"], seen[c]["rect"]
+            if abs(a[1] - b[1]) > 4 or abs(a[3] - b[3]) > 4 or b[0] < a[2] - 6:
+                break
+            run.append(c)
+        if len(run) > 1:
+            whole = (seen[run[0]]["rect"][0], min(seen[c]["rect"][1] for c in run), seen[run[-1]]["rect"][2], max(seen[c]["rect"][3] for c in run))
+            beside.update({c: whole for c in run})
+        k += len(run)
+
     # A row that holds things of its own (a search result with its links and buttons) is not the thing to click:
     # what is inside it is. A row with nothing usable inside (a file in a list, an option in a menu) stays.
     inner = [e for e in seen if e["role"] in INNER]
@@ -304,6 +321,9 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             l, t, r, b = row["rect"]
             if not (l <= (e["rect"][0] + e["rect"][2]) / 2 <= r and t <= (e["rect"][1] + e["rect"][3]) / 2 <= b):
                 row = None                                        # past the end of that row
+        if row is None and at in beside:
+            row, rows = {"rect": beside[at], "role": "DataItem"}, rows + 1
+            say(ITEM, rows)
         if e["role"] in ROWS and holds_another(e):
             cell = row is not None and e["role"] == row["role"] == "DataItem" and \
                 (e["rect"][3] - e["rect"][1]) * 2 >= row["rect"][3] - row["rect"][1]
@@ -321,8 +341,9 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             if len(key) < 3:                                      # "2" in a quantity column says something, "|" does not
                 if not key.isalnum() or last_names[-1:] == [key]:
                     continue
-            elif any(key and len(n) > 2 and (key in n or n in key) for n in last_names[-6:]):
-                continue
+            elif any(key and len(n) > 2 and (key in n or (n in key and len(n) * 5 >= len(key) * 4)) for n in last_names[-6:]):
+                continue                                          # said already; a longer text that only holds a name listed
+                #                                                   before ("Orders", "Seven orders are waiting.") says more
             say(f'  # {e["name"]}' if e.get("head") else f'  · {e["name"]}', of)
             last_names.append(key)
             continue
@@ -1000,28 +1021,60 @@ class Sight:
         return ""
 
     def choose(self, thing: dict, option: str) -> str:
-        """Pick an entry of a drop-down list by its words: open it, type the words (the list goes to that entry), Enter.
-        Then the list is read again: '' only when it shows that entry."""
+        """Pick an entry of a drop-down list of the browser's or the system's own by its words, through UI Automation:
+        open it, find the entry, select it (measured on Chrome 159: the page hears of it like of a person's choice).
+        A list the page draws itself has no entries to select this way: that is said, and the loop clicks through it."""
+        com_here()
         try:
             el = (self.last or {})["raw"][thing["raw"]]["el"]
+            name = clean(el.CurrentName)
         except Exception:  # noqa: BLE001
             return "it is not there any more"
-        why = self.click(thing)
-        if why:
-            return why
-        time.sleep(0.2)
-        why = self._focus()
-        if why:
-            return why
-        self.api.type_text(option[:60])
-        time.sleep(0.2)
-        self.api.press("enter")
-        time.sleep(0.2)
+        if name != thing["name"]:
+            return "it is not there any more"
+        from pywinauto.uia_defines import IUIA
+        U = IUIA().ui_automation_client
+
+        def pattern(e, number: int, kind: str):
+            try:
+                got = e.GetCurrentPattern(number)
+                return got.QueryInterface(getattr(U, kind)) if got else None
+            except Exception:  # noqa: BLE001
+                return None
+        box = pattern(el, 10005, "IUIAutomationExpandCollapsePattern")
+        if box is None:
+            return "not a list of the system's own"
         try:
-            now = str(el.GetCurrentPropertyValue(P_VALUE) or "")
-        except Exception:  # noqa: BLE001 - the page changed on the choice: the next look says how
-            return ""
-        return "" if not now or pick_option(option, [now]) else f"the list shows {clean(now, 60)!r}, not that entry"
+            box.Expand()
+        except Exception:  # noqa: BLE001
+            return "not a list of the system's own"
+        have: list[tuple[str, object]] = []
+        t_end = time.time() + 1.2
+        while time.time() < t_end and not have:
+            time.sleep(0.1)
+            try:
+                arr = el.FindAllBuildCache(4, self.uia.CreatePropertyCondition(P_TYPE, T_LISTITEM), self.cache)
+                have = [(clean(arr.GetElement(i).CachedName, 200), arr.GetElement(i)) for i in range(arr.Length)]
+            except Exception:  # noqa: BLE001
+                break
+        hit = pick_option(option, [n for n, _ in have])
+        entry = next((e for n, e in have if n == hit), None) if hit else None
+        chosen = pattern(entry, 10010, "IUIAutomationSelectionItemPattern") if entry is not None else None
+        why = ""
+        if chosen is not None:
+            try:
+                chosen.Select()
+                time.sleep(0.15)
+            except Exception:  # noqa: BLE001
+                why = "not a list of the system's own"
+        else:
+            why = f"no such choice; the list has: {', '.join(n for n, _ in have[:12])}" if have and not hit else "not a list of the system's own"
+        try:
+            if why or box.CurrentExpandCollapseState == 1:                # 1: open; an entry that was taken closes it
+                box.Collapse()
+        except Exception:  # noqa: BLE001
+            pass
+        return why
 
     def read_page(self, limit: int = 60000) -> str:
         """All the text of the page or the document in front, also what is off the screen."""

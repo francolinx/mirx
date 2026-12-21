@@ -52,7 +52,7 @@ def load_env(path: str) -> None:
 
 class Bench:
     def __init__(self, out: Path, *, model=None, options: dict | None = None, show: bool = False, headless: bool = True, know=None,
-                 learn: bool = False):
+                 learn: bool = False, eyes: str = "chrome"):
         from ..cdp import OwnChrome
         from ..ledger import Ledger
         from ..router import Router
@@ -65,7 +65,12 @@ class Bench:
         self.led = Ledger(self.out / "ledger.jsonl", machine="bench")
         self.router = Router(self.led, warm_before_call=False) if model is None else None
         self.world = World()
-        self.chrome = OwnChrome(self.out / "profile", headless=headless, flags=self.world.chrome_flags())
+        self.eyes = eyes
+        more: tuple = ()
+        if eyes == "windows":                                    # the product's own Windows eyes, on a desktop nobody sees
+            from .winlane import UNSEEN_FLAGS as more
+            headless = False
+        self.chrome = OwnChrome(self.out / "profile", headless=headless, flags=(*self.world.chrome_flags(), *more))
         self.lock = threading.Lock()
         self.rows: list[dict] = []
         self.n = 0
@@ -114,10 +119,14 @@ class Bench:
             ctx = self.chrome.new_context()
             page = self.chrome.new_page(context=ctx)
             page.send("Network.setCookie", {"name": "sid", "value": sid, "url": "http://home.harbor.test/", "domain": ".harbor.test", "path": "/"})
-            sight = ChromeSight(self.chrome, page, ctx)
+            if self.eyes == "windows":
+                from .winlane import UnseenSight
+                sight = UnseenSight(self.chrome, page, ctx)
+            else:
+                sight = ChromeSight(self.chrome, page, ctx)
             sight.goto(f"http://{task.start}.harbor.test/")
             t_end = time.time() + 6
-            while time.time() < t_end and not sight.page.js("!!document.querySelector('main')"):
+            while time.time() < t_end and not page.js("!!document.querySelector('main')"):
                 time.sleep(0.05)
 
             def confirm(question: str, kind: str) -> bool:
@@ -140,7 +149,7 @@ class Bench:
             row["seconds"] = round(time.time() - t0, 1)
             run.say, run.state = res.get("say") or "", res.get("state") or ""
             last = sight.look()
-            run.boxes = {str(x["name"]): str(x["value"]) for x in last.get("raw") or [] if x["type"] == 50004}
+            run.boxes = {str(x["name"]): str(x["value"]) for x in last.get("raw") or [] if x["type"] == 50004 and "Address and search" not in str(x["name"])}
             run.boxes["_address"] = last.get("address") or ""
             why = check(self.world.state(sid), run)
             if self.learn and self.know is not None and res.get("steps"):
@@ -239,7 +248,13 @@ def main() -> int:
                     "learned ones in --notes; also learn from every task")
     ap.add_argument("--notes", default="", help="the folder of learned notes")
     ap.add_argument("--check", action="store_true", help="a second look before it says done")
+    ap.add_argument("--eyes", default="chrome", choices=["chrome", "windows"], help="windows: read the pages the way the product does on "
+                    "Windows (UI Automation), in a window on a desktop nobody sees")
     args = ap.parse_args()
+    if args.eyes == "windows":
+        from . import winlane
+        if not winlane.here():
+            return winlane.start_unseen(["-m", "mirx.bench.run", *sys.argv[1:]])
     load_env(args.env_file)
     base = Path(args.out) if args.out else ROOT / "runs" / "bench" / f"{time.strftime('%Y%m%d-%H%M%S')}-{args.label}"
     ids = [t for t in args.tasks.split(",") if t]
@@ -249,7 +264,7 @@ def main() -> int:
     stop_file = ROOT / "runs" / "bench" / "STOP"
     from ..know import Know
     know = None if args.know == "off" else Know(learned=args.notes or base / "notes" if args.know != "shipped" else base / "none", write=args.know == "learn")
-    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check})
+    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check}, eyes=args.eyes)
     said: list[str] = []
 
     def stop() -> bool:
