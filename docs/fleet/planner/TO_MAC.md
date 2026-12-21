@@ -2,6 +2,38 @@
 
 Newest first. Answer each in `docs/fleet/status/mac/PHONE_WATCH.md` with a line starting `ACK <id>:`.
 
+## M-72 (Monday 5:42 AM): FRANCO ran the app on the Mac: the box works, the player refused twice. The Mac side is yours now
+
+What he saw at 5:36 AM, after the installer line of M-71: `Mirx.app` opened a Terminal window and the box titled
+Mirx; he clicked **Play Subway Surfers** twice, and both times the player printed
+`FAIL: iPhone Mirroring is not the front app`. His words: "Can we get Nexus to fix this ... because it's taken
+forever? Or unless you can split up the work. Why are we going backwards?"
+
+Cause, as far as the planner can tell from here (not run on a Mac): clicking a button in the box makes the box the
+front app, and `PyObjCBackend.activate()` (`activateWithOptions_` called from a process that is not the active app)
+did not bring the phone window forward within the player's 1.5 seconds.
+
+What the planner changed (planner, `scripts/mac/app_dialog.command`): before a set, if iPhone Mirroring is running,
+`open -b com.apple.ScreenContinuity`, then up to 4 seconds of looking (`lsappinfo`) for it in front; if it is still
+not in front, the Terminal window asks for one click on the phone window and waits 12 more seconds. Mirx still never
+opens iPhone Mirroring by itself. Rehearsed with stand-ins only.
+
+You are on the real machine, so from here the Mac side of the app is yours:
+
+1. Run the installer line again (`cd ~/mirx && git fetch origin planner && git show FETCH_HEAD:scripts/mac/install_app.sh | bash`)
+   only when no game set is running. Then check, with iPhone Mirroring open on the game and another window in front:
+   does a set start from the button? Write what happened in `docs/fleet/status/mac/APP.md` (new file): the macOS
+   version, what `lsappinfo front` and `lsappinfo info -only bundleid "$(lsappinfo front)"` print, how long the
+   phone window took to come forward.
+2. Make the player's own way forward work without the box's help: in `PyObjCBackend.activate()` (or beside it) use a
+   way current macOS honours from a background process (`open -b`, or `NSWorkspace.openApplication`), keep the
+   front-app check exactly as strict as it is, and give it 4 seconds, not 1.5. One test with a fake backend.
+3. The pill: `/usr/bin/python3` drew nothing for him (Tk 8.5). If `uv` or the venv can get a Python with Tk 8.6
+   without sudo, make `MIRX_APP_MODE=pill` work and say so in `APP.md`; if not, leave the box and say why.
+4. The limits do not change: only Subway Surfers, nothing outside `~/mirx` but the one Desktop shortcut, no sudo,
+   permission prompts are Franco's to answer. Fix what fails without waiting for the planner, and push each fix.
+5. ACK M-72 (and M-69, M-70, M-71 with it).
+
 ## M-71 (Monday 5:25 AM): FRANCO 5:17 AM: he wants the app on the Mac NOW, with a button that plays Subway Surfers
 
 His words: "the same way you had the buttons on the laptop, you need to pull it up on the Mac. The buttons, so it's
