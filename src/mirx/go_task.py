@@ -654,7 +654,7 @@ def ask_page(ask_model, look: dict, text: str, find: str) -> str:
 
 
 def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=None, on_step=None, policy=None,
-        max_steps: int = 40, max_seconds: float = 240.0, clock=time.time, sleep=time.sleep, trace=None,
+        max_steps: int = 60, max_seconds: float = 240.0, clock=time.time, sleep=time.sleep, trace=None,
         on_slow=None, slow_after: float = 60.0, know=None, work: dict | None = None, plans: bool = False,
         check: bool = False, now: str = "", before: list[str] | None = None, look_over: bool = True) -> dict:
     """Carry the goal out. Returns {"state", "say", "steps": [...], "did": [...], "asked": n, "notes": [...]}.

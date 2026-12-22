@@ -717,6 +717,15 @@ def _(s):
     return f"when did {who} order from us the last time and what was the total", lambda e, r: r.tells(money(last["total"]))
 
 
+@task("more-bought", "more", "find", "admin")
+def _(s):
+    many = {}
+    for o in s["admin"]["orders"]:
+        many.setdefault(o["name"], []).append(o)
+    who = next((n for n, v in reversed(many.items()) if len(v) >= 2 and len(v[-1]["items"]) >= 2), next(n for n, v in reversed(many.items()) if len(v) >= 2))
+    return f"what did {who} get the last time they ordered from us", lambda e, r: r.tells(*[re.escape(i["title"]) for i in many[who][-1]["items"]])
+
+
 # ================= big =================
 def _sheet(s: dict, name: str, rows: list[tuple]) -> None:
     f = s["sheets"]
