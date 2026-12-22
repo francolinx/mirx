@@ -695,6 +695,24 @@ def test_a_drawn_sheet_is_read_by_copying_and_the_clipboard_is_put_back():
     assert _sheet(api)._copied() == "" and api.pressed == []
 
 
+def test_a_doc_whose_text_comes_a_moment_later_is_waited_for():
+    api = CopyApi()
+    looks = []
+
+    def text():
+        looks.append(1)
+        return "" if len(looks) < 4 else "Sample doc\r\n"
+    api.text = text
+    eyes = _sheet(api)
+    eyes.last["address"] = "docs.google.com/document/d/x/edit"
+    assert eyes.read_page() == "Sample doc\n" and api.pressed[-1] == "ctrl+home"
+    api = CopyApi()
+    api.text = lambda: ""                                                              # nothing in it: not waited for long
+    import time
+    t0 = time.time()
+    assert _sheet(api)._copied() == "" and time.time() - t0 < 3.0 and api.pressed[-1] == "ctrl+home"
+
+
 def test_a_sheet_that_does_not_answer_is_left_with_nothing_chosen():
     api = CopyApi()
     press = api.press
