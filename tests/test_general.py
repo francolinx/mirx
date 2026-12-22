@@ -296,6 +296,29 @@ def test_a_greyed_out_button_wakes_up_when_the_form_is_filled_in_and_is_not_clic
     assert res["state"] == "cannot" and page.log == [] and "greyed out and cannot be used now" in model.seen[1][1]
 
 
+def test_a_letter_of_several_lines_goes_into_the_box_that_has_the_keyboard():
+    """21 Dec: "click the message, then type" in a mail: typed as keys a new line is Enter, so it was asked whether to send, and a no ended eight drafts at five."""
+    class Mail:
+        def __init__(self, name): self.log, self.name = [], name
+        def look(self):
+            lk = T.page("Mail", "mail.example/m/25", ("Textbox", self.name), ("Button", "Save draft"))
+            lk["things"][0]["focus"] = True
+            return lk
+        def type_into(self, thing, text, enter=False, replace=True, **kw):
+            self.log.append((thing["name"], text, replace))
+            return ""
+        def type_here(self, text, enter=False):
+            self.log.append(("here", text))
+            return ""
+    letter, asked = {"do": "type", "text": "Dear Victor,\n\nBest regards"}, []
+    mail = Mail("Message body")
+    assert G.run("write a draft", mail, say(letter, {"do": "done", "say": "Written."}), confirm=lambda q, k: asked.append(q), **T.KW)["state"] == "done"
+    assert mail.log == [("Message body", letter["text"], False)] and asked == []
+    sheet = Mail("Cell A1")                                                                         # cells are still filled as cells
+    G.run("fill it", sheet, say(letter, {"do": "done", "say": "Filled."}), confirm=lambda q, k: True, **T.KW)
+    assert sheet.log[-1][0] == "here"
+
+
 def test_done_in_the_same_breath_as_a_change_is_no_last_word():
     """21 Dec: "type both names, done: I put both names into column A", and the second one was not there."""
     typed, over = {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "Dana is in."}
