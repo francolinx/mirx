@@ -42,6 +42,7 @@ ITEM, END = "— item —", "—"                                      # where a
 ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
 ABOVE = "— above the screen, already scrolled past: the page scrolls back there by itself when you click or type into one of these —"
+MORE = "  · (the list goes on: read finds what is not named here)"
 BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
 PAPER = "— the text in it, as far as the screen shows it; the keyboard writes at ▮, and what stands between two ▮ is chosen and would be replaced —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
@@ -688,6 +689,16 @@ def cut_off(rect: tuple, pane: tuple) -> bool:
     return (t < pane[3] - 1 < b - 1 and mid > pane[3]) or (t + 1 < pane[1] + 1 < b and mid < pane[1])
 
 
+def joined(rows: list[str], new: list[str]) -> list[str]:
+    """The next screen of a list put after what was read of it: the rows at its top that were the last ones before are not
+    taken twice, while two rows that say the same both stay."""
+    for n in range(min(len(rows), len(new)), 0, -1):
+        if rows[-n:] == new[:n]:
+            return rows + new[n:]
+    last = rows[-60:]
+    return rows + [r for r in new if r not in last]
+
+
 def near_above(raw: list[dict], top: float, back: float, most: int = 160) -> list[dict]:
     """Of what lies above the screen, the part nearest to it: a list that has been scrolled for long does not come along
     whole each time."""
@@ -1246,6 +1257,8 @@ class Sight:
         153 in 64 ms on an Amazon results page 22 screens long), so this is done once per step, for the look the
         model is shown, and never while waiting for a page to settle. On a page where it took over half a second
         it is done once and not again: the screen's own list is then all there is, as before."""
+        if not look.get("deep") and look.get("pane") and not look.get("browser"):
+            return self._rest_of_list(look)
         if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
             return look
         look["deep"] = True
@@ -1291,6 +1304,113 @@ class Sight:
             self._slow_page = page                                # more on a long article, at every step: once is
         return look                                               # enough there
 
+    def _entries(self, most: int = 700, seconds: float = 0.6) -> tuple[list[tuple], bool]:
+        """Every entry of the list in front as (element, name, place), in its order, also those the program has not drawn:
+        File Explorer tells only of the files that are on the screen, and names the others when its list is asked for
+        "the next one" (61 files in 36 ms). The flag says that the list goes on after these."""
+        el = (getattr(self, "_pane_kept", None) or (None, None))[1]
+        if el is None:
+            return [], False
+        out, t_end = [], time.perf_counter() + seconds
+
+        def place(rc):
+            return (rc.left, rc.top, rc.right, rc.bottom)
+        try:
+            pat = el.GetCurrentPattern(10019)                     # UIA_ItemContainerPatternId
+            if pat:
+                from comtypes.automation import VARIANT
+                from pywinauto.uia_defines import IUIA
+                box, at = pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationItemContainerPattern), None
+                while len(out) < most and time.perf_counter() < t_end:
+                    at = box.FindItemByProperty(at, 0, VARIANT.empty)       # 0 and nothing: any entry
+                    if not at:
+                        return out, False
+                    out.append((at, clean(at.CurrentName), place(at.CurrentBoundingRectangle)))
+                return out, True
+        except Exception:  # noqa: BLE001 - it cannot say: then what is in its tree
+            out = []
+        try:
+            arr = el.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.cache)
+            for i in range(arr.Length):
+                e = arr.GetElement(i)
+                if int(e.GetCachedPropertyValue(P_TYPE) or 0) in (T_LISTITEM, T_DATAITEM, T_TREEITEM):
+                    if len(out) >= most or time.perf_counter() > t_end:
+                        return out, True
+                    out.append((e, clean(str(e.GetCachedPropertyValue(P_NAME) or "")), place(e.CachedBoundingRectangle)))
+            return out, False
+        except Exception:  # noqa: BLE001
+            return [], False
+
+    def _rest_of_list(self, look: dict, most: int = 110) -> dict:
+        """What `below` does for a page, for a list in a program: the names of the files, mails or rows that come after and
+        before those on the screen. 21 Dec: of a folder with sixty invoices the model saw thirteen, looked for the
+        folder October in them, and gave up; it was the last of the list."""
+        look["deep"] = True
+        if self.last is not look:
+            return look
+        t0 = time.perf_counter()
+        l, t, r, b = look["pane"]
+        got, more = self._entries()
+        shown = [i for i, (_e, _n, p) in enumerate(got) if p[3] - p[1] > 2 and t <= (p[1] + p[3]) / 2 <= b and l <= (p[0] + p[2]) / 2]
+        if not shown or (shown[0] == 0 and shown[-1] == len(got) - 1):
+            return look
+        name, place = got[shown[0]][1:]
+        kind = next((it["type"] for it in look["raw"] if it["type"] in (T_LISTITEM, T_DATAITEM, T_TREEITEM) and clean(it["name"]) == name), T_LISTITEM)
+        high = max(14, int(place[3] - place[1]))
+
+        def rows(part, top):                                      # one under the other: the place only gives the order
+            return [{"type": kind, "name": n, "value": "", "rect": (l, top + high * i, r, top + high * (i + 1) - 2), "offscreen": False,
+                     "enabled": True, "password": False, "focus": False, "checked": None, "el": e} for i, (e, n, _p) in enumerate(part) if n]
+        after, before = got[shown[-1] + 1:], got[max(0, shown[0] - most // 2):shown[0]]
+        add_part(look, rows(after[:most], b + 4), (l, b, r, b + high * (most + 2)), BELOW, most, most + 10)
+        if after[:most] and (more or len(after) > most):
+            look["lines"] = look["lines"] + [MORE]
+        add_part(look, rows(before, t - high * len(before) - 4), (l, t - high * (most + 2), r, t), ABOVE, most, most + 10)
+        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        return look
+
+    def _read_list(self, limit: int, seconds: float = 7.0) -> str:
+        """A long list in a program, read by scrolling through it: every row once, with all its columns. Of a list longer
+        than fourteen screens the rows on the screen, then the names of all. It is left where it was."""
+        look = self.last or {}
+        el = (getattr(self, "_pane_kept", None) or (None, None))[1]
+        if el is None or not look.get("pane"):
+            return ""
+
+        def now(lk) -> list[str]:
+            p = lk.get("pane") or (0, 0, 0, 0)
+            inside = [it for it in lk.get("raw") or [] if not it.get("offscreen") and p[0] <= (it["rect"][0] + it["rect"][2]) / 2 <= p[2]
+                      and p[1] <= (it["rect"][1] + it["rect"][3]) / 2 <= p[3]]
+            return [re.sub(r" \(has the keyboard\)", "", re.sub(r'^\d+ [A-Z]\w+ (?=")', "", ln)).strip(" ·") for ln in arrange(inside, p)["lines"]]
+        rows, t_end = now(look), time.perf_counter() + seconds
+        if float((look.get("scroll") or {}).get("view") or 0) < 7:
+            got, more = self._entries(4000, 2.0)
+            return "\n".join([*rows, "The names of all entries, in the list's own order:", *(n for _e, n, _p in got if n),
+                              *(["(the list goes on)"] if more else [])])[:int(limit)] if got else ""
+        try:
+            from pywinauto.uia_defines import IUIA
+            bar = el.GetCurrentPattern(10004).QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollPattern)
+            was = float(bar.CurrentVerticalScrollPercent)
+            if was > 0.5:
+                bar.SetScrollPercent(-1, 0)
+                time.sleep(0.12)
+                rows = now(self.look())
+            while float(bar.CurrentVerticalScrollPercent) < 99.5 and time.perf_counter() < t_end:
+                bar.Scroll(2, 3)                                  # across: not at all; down: a page
+                time.sleep(0.12)
+                lk = self.look()
+                if lk.get("hwnd") != look.get("hwnd"):            # another window came to the front
+                    return "\n".join(rows)[:int(limit)]
+                rows = joined(rows, now(lk))
+            whole = float(bar.CurrentVerticalScrollPercent) >= 99.5
+            bar.SetScrollPercent(-1, was)
+            time.sleep(0.12)
+            self.look()
+            return "\n".join(rows + ([] if whole else ["(the list goes on)"]))[:int(limit)]
+        except Exception:  # noqa: BLE001 - it cannot be scrolled this way: the names at least
+            got, _more = self._entries(4000, 2.0)
+            return "\n".join(n for _e, n, _p in got if n)[:int(limit)]
+
     def _into_view(self, thing: dict) -> str:
         """Bring a thing that is below the screen into view: the page is asked to scroll to it (which puts it in
         the middle), and when that did not bring its middle into view, the wheel is turned by its distance. '' once it is
@@ -1305,6 +1425,14 @@ class Sight:
             return "it is not there any more"
         view = look.get("pane") or look.get("view") or look.get("frame")
         place = (rc.left, rc.top, rc.right, rc.bottom)
+        if place[3] - place[1] < 3 and not look.get("browser"):   # an entry of a long list that is only a name so far
+            try:
+                pat = el.GetCurrentPattern(10020)                 # UIA_VirtualizedItemPatternId
+                if pat:
+                    from pywinauto.uia_defines import IUIA
+                    pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationVirtualizedItemPattern).Realize()
+            except Exception:  # noqa: BLE001 - it may be there already
+                pass
         for way in ("ask the page", "turn the wheel"):
             if way == "ask the page":
                 try:
@@ -1562,6 +1690,11 @@ class Sight:
                 if it.get("type") in (T_DOCUMENT, T_EDIT) and it.get("el") is not None:
                     spots.append(it["el"])
             spots.sort(key=lambda e: -self._area(e))
+            pane = (self.last or {}).get("pane")                         # a folder, a list of mails: the list is what is
+            if pane and not (spots and self._area(spots[0]) > 0.5 * (pane[2] - pane[0]) * (pane[3] - pane[1])):    # read, not
+                text = self._read_list(int(limit))                       # the search box over it
+                if text.strip():
+                    return text
         for el in spots[:3]:
             try:
                 pat = el.GetCurrentPattern(10014)                         # UIA_TextPatternId

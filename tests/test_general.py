@@ -80,6 +80,28 @@ def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_he
     assert 'ctrl+click Textbox "Town"' in model.seen[1][1]                                                       # and its history says how
 
 
+def test_a_key_that_changed_nothing_twice_is_not_pressed_a_third_time():
+    """A sheet that saves itself: ctrl+s does nothing, enter moves the cursor, so no two pages looked the same and the job
+    went round for a minute (21 Dec)."""
+    class Sheet:
+        def __init__(self):
+            self.row, self.pressed = 1, []
+
+        def look(self):
+            return T.page("Sheet", "sheets.example/d/4", ("Textbox", f"Cell A{self.row}"), ("Button", "Share"), texts=("Vendor terms",))
+
+        def keys(self, chord):
+            self.pressed.append(chord)
+            self.row += chord == "enter"
+            return ""
+    sheet = Sheet()
+    s, e = {"do": "keys", "keys": "ctrl+s"}, {"do": "keys", "keys": "enter"}
+    model = say(s, e, s, e, s, {"do": "done", "say": "The sheet is there."})
+    res = G.run("save the sheet", sheet, model, **T.KW)
+    assert res["state"] == "done" and sheet.pressed == ["ctrl+s", "enter", "ctrl+s", "enter"]
+    assert "It changed nothing here twice already" in model.seen[5][1]
+
+
 def test_a_whole_form_is_filled_with_one_model_call():
     form = Form()
     model = say({"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "choose", "id": 3, "option": "Ohio"},
