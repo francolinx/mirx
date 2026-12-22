@@ -255,6 +255,47 @@ def test_an_answer_that_something_is_not_there_is_held_against_the_pages_once_mo
     assert G.run("what are Marlow's terms", Books(), model, **T.KW)["state"] == "done" and len(model.seen) == 3
 
 
+def test_nothing_is_typed_into_a_link_and_the_boxes_are_named():
+    """21 Dec: "type camera into 2", and 2 was the link beside the search box: it left the chat, twice, and gave up."""
+    class Chat:
+        def __init__(self): self.log = []
+        def look(self): return T.page("Chat", "chat.example", ("Textbox", "Search messages"), ("Link", "All apps"))
+        def type_into(self, thing, text, enter=False, **kw):
+            self.log.append((thing["name"], text))
+            return ""
+    chat = Chat()
+    model = say({"do": "type", "id": 2, "text": "camera", "enter": True}, {"do": "type", "id": 1, "text": "camera", "enter": True}, {"do": "done", "say": "Omar said it."})
+    assert G.run("what did Omar say about the camera", chat, model, **T.KW)["state"] == "done" and chat.log == [("Search messages", "camera")]
+    assert "no text goes into it. The boxes for text here are: 1 Textbox" in model.seen[1][1]
+
+
+def test_a_greyed_out_button_wakes_up_when_the_form_is_filled_in_and_is_not_clicked_before():
+    class Product:
+        def __init__(self, wakes=True): self.log, self.value, self.looks, self.wakes = [], "6", 0, wakes
+        def look(self):
+            self.looks += 1
+            lk = T.page("Product", "admin.example/7014", ("Link", "Products"), ("Button", "Save"), ("Textbox", "Available, size 10"))
+            lk["things"][2]["value"] = self.value
+            if self.value == "6" or not self.wakes:
+                lk["things"][1]["off"] = True
+                lk["lines"][1] += " (greyed out)"
+            return lk
+        def type_into(self, thing, text, enter=False, **kw):
+            self.value = text
+            self.log.append(f"type {text}")
+            return ""
+        def click(self, thing, **_how):
+            self.log.append(f"click {thing['name']}")
+            return ""
+    page = Product()
+    model = say({"steps": [{"do": "type", "id": 3, "text": "7"}, {"do": "click", "id": 2}]}, {"do": "done", "say": "It is 7."})
+    assert G.run("set size 10 to 7", page, model, **T.KW)["state"] == "done" and page.log == ["type 7", "click Save"]
+    page, clock = Product(wakes=False), iter(range(10000))
+    model = say({"do": "click", "id": 2}, {"do": "cannot", "why": "Save is greyed out."})
+    res = G.run("save it", page, model, **{**T.KW, "clock": lambda: next(clock) * 0.2})
+    assert res["state"] == "cannot" and page.log == [] and "greyed out and cannot be used now" in model.seen[1][1]
+
+
 def test_done_in_the_same_breath_as_a_change_is_no_last_word():
     """21 Dec: "type both names, done: I put both names into column A", and the second one was not there."""
     typed, over = {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "Dana is in."}

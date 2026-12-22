@@ -23,8 +23,8 @@ def test_the_pages_own_order_is_kept_with_numbers_for_things_and_text_beside_its
     assert got["lines"] == ['1 Textbox "Search Amazon" = "towels" (has the keyboard)', '2 Button "Go"',
                             '3 Link "Filter: 12 rolls"', '4 Link "Filter: 24 rolls"',
                             '5 Link "Paper towels, 12 rolls"', '  · $19.99', '6 Button "Add to cart"',
-                            '7 Button "(no name)"', "  · Greyed out (greyed out)"]
-    assert [t["id"] for t in got["things"]] == [1, 2, 3, 4, 5, 6, 7] and got["things"][4]["raw"] == 4
+                            '7 Button "(no name)"', '8 Button "Greyed out" (greyed out)']
+    assert [t["id"] for t in got["things"]] == [1, 2, 3, 4, 5, 6, 7, 8] and got["things"][4]["raw"] == 4 and got["things"][7]["off"]
 
 
 def test_the_same_words_at_another_place_are_another_fact_and_stay():
@@ -43,15 +43,17 @@ def test_the_same_words_at_another_place_are_another_fact_and_stay():
 
 
 def test_what_stands_side_by_side_is_on_one_line_and_a_bar_of_buttons_is_not():
-    raw = [it(S.T_BUTTON, "New", (0, 0, 40, 20)), it(S.T_BUTTON, "Export", (50, 0, 100, 20)),                             # a bar
+    raw = [it(S.T_TEXT, "Chat", (0, -30, 40, -10)), it(S.T_EDIT, "Search messages", (50, -30, 200, -10)), it(S.T_LINK, "All apps", (210, -30, 300, -10)),   # a bar
+           it(S.T_BUTTON, "New", (0, 0, 40, 20)), it(S.T_BUTTON, "Export", (50, 0, 100, 20)),                             # another
            it(S.T_LINK, "#1042", (0, 40, 50, 60)), it(S.T_TEXT, "Dana Webb", (100, 41, 170, 59)), it(S.T_TEXT, "Paid", (200, 41, 230, 59)),   # a table of boxes
            it(S.T_BUTTON, "More", (300, 40, 330, 60)),
            it(S.T_LINK, "#1043", (0, 70, 50, 90)), it(S.T_TEXT, "Lena Ortiz", (100, 71, 170, 89)), it(S.T_TEXT, "Paid", (200, 71, 230, 89)),
            it(S.T_TEXT, "Second column", (500, 0, 600, 20)), it(S.T_TEXT, "Net 30", (500, 24, 560, 44)), it(S.T_TEXT, "Left again", (0, 24, 80, 44))]
-    got = S.arrange(raw, FRAME)
-    assert got["lines"] == ['1 Button "New"', '2 Button "Export"', '3 Link "#1042" | Dana Webb | Paid | 4 Button "More"', '5 Link "#1043" | Lena Ortiz | Paid',
+    got = S.arrange(raw, (0, -40, 1000, 800))
+    assert got["lines"] == ["  · Chat", '1 Textbox "Search messages"', '2 Link "All apps"',                # the box was taken for number 2 when these shared a line
+                            '3 Button "New"', '4 Button "Export"', '5 Link "#1042" | Dana Webb | Paid | 6 Button "More"', '7 Link "#1043" | Lena Ortiz | Paid',
                             "  · Second column", "  · Net 30", "  · Left again"]
-    assert S.words_of_page(got)[2:4] == ['#1042 | Dana Webb | Paid | Button "More"', "#1043 | Lena Ortiz | Paid"]
+    assert S.words_of_page(got)[5:7] == ['#1042 | Dana Webb | Paid | Button "More"', "#1043 | Lena Ortiz | Paid"]
 
 
 def test_a_price_that_is_drawn_in_pieces_is_read_from_the_text_kept_for_screen_readers():
@@ -64,14 +66,15 @@ def test_a_price_that_is_drawn_in_pieces_is_read_from_the_text_kept_for_screen_r
     assert got["lines"] == ['1 Link "AA batteries, 48 pack"', "  · $15.99 | $20.99", '2 Button "Add to cart"', '3 Link "Read more about freight"']
 
 
-def test_what_is_greyed_out_is_told_with_what_it_says_but_cannot_be_used():
+def test_what_is_greyed_out_is_told_with_what_it_says():
     raw = [it(S.T_EDIT, "Vendor", (0, 0, 200, 20), value="Marlow Software", enabled=False), it(S.T_COMBO, "Status", (0, 30, 200, 50), value="Waiting for approval", enabled=False),
            {**it(S.T_CHECK, "Tax included", (0, 60, 16, 76), enabled=False), "checked": True}, it(S.T_BUTTON, "Approve", (0, 90, 80, 110), enabled=False),
            it(S.T_TEXT, "Approve", (10, 92, 70, 108)), it(S.T_LISTITEM, "Size 11", (0, 150, 80, 170), enabled=False), it(S.T_TEXT, "Size 11", (4, 152, 60, 168)), it(S.T_SPINNER, "Quantity", (0, 120, 80, 140), value="12"), it(S.T_BUTTON, "Comment", (100, 90, 180, 110))]
     got = S.arrange(raw, FRAME)
-    assert got["lines"] == ['  · Vendor = "Marlow Software" (greyed out)', '  · Status = "Waiting for approval" (greyed out)', "  · Tax included (checked, greyed out)",
-                            "  · Approve (greyed out)", "  · Size 11 (greyed out)", '1 Spinner "Quantity" = "12"', '2 Button "Comment"']
-    assert [t["name"] for t in got["things"]] == ["Quantity", "Comment"]
+    assert got["lines"] == ['1 Textbox "Vendor" = "Marlow Software" (greyed out)', '2 ComboBox "Status" = "Waiting for approval" (greyed out)',
+                            '3 CheckBox "Tax included" (checked, greyed out)', '4 Button "Approve" (greyed out)', '5 ListItem "Size 11" (greyed out)',
+                            '6 Spinner "Quantity" = "12"', '7 Button "Comment"']
+    assert [t["name"] for t in got["things"] if not t.get("off")] == ["Quantity", "Comment"]
 
 
 def test_a_button_without_a_name_is_told_by_what_its_page_calls_it_and_a_box_by_the_words_beside_it():
@@ -80,7 +83,7 @@ def test_a_button_without_a_name_is_told_by_what_its_page_calls_it_and_a_box_by_
            it(S.T_RADIO, "", (0, 70, 16, 86)), it(S.T_TEXT, "Ground", (20, 70, 70, 86)), it(S.T_RADIO, "", (90, 70, 106, 86)), it(S.T_TEXT, "Air", (110, 70, 140, 86)),
            {**it(S.T_BUTTON, "B", (0, 100, 20, 120)), "hint": "Bold"}, it(S.T_LINK, "", (0, 130, 40, 170)), it(S.T_BUTTON, "", (50, 130, 90, 170))]
     got = S.arrange(raw, FRAME)
-    assert got["lines"] == ['  · Tote | 1 Button "(no name: pencil)" | 2 Button "(no name: remove line)"', '3 CheckBox "Gift wrap"', '4 RadioButton "Ground"', '5 RadioButton "Air"',
+    assert got["lines"] == ["  · Tote", '1 Button "(no name: pencil)"', '2 Button "(no name: remove line)"', '3 CheckBox "Gift wrap"', '4 RadioButton "Ground"', '5 RadioButton "Air"',
                             '6 Button "B" (Bold)', '7 Button "(no name)"']
     assert got["things"][0]["unnamed"] and got["things"][2]["unnamed"] and not got["things"][5].get("unnamed")
 

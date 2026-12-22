@@ -246,7 +246,8 @@ def rows_on_lines(lines: list[str], marks: list[int], limit: int = ROW_LINE) -> 
     $235.40"), so what belongs together cannot be mixed up; a long one (a search result with much to say) as a block
     from "— item —" on. `marks` says which row each line is of; below 0: no row, but the lines with the same number stand
     side by side on the page ("· Shipping | $0.00", "· #1042 | Dana Webb | Paid" in a table made of plain boxes) and go on one
-    line too when there is a text among them. A bar of buttons stays one to a line."""
+    line too when most of them are texts. A bar with a search box and two links stays one to a line: in "Chat | 1 Textbox | 2 Link"
+    the box was twice taken for number 2 (21 Dec)."""
     out, i, block = [], 0, False
     while i < len(lines):
         j = i + 1
@@ -257,7 +258,8 @@ def rows_on_lines(lines: list[str], marks: list[int], limit: int = ROW_LINE) -> 
             if block:
                 out.append(END)
             one = " | ".join([parts[0], *(re.sub(r"^  [·#] ", "", x) for x in parts[1:])]) if parts else ""
-            out += [one] if len(parts) > 1 and len(one) <= limit and any(x.startswith("  ") for x in parts) else parts
+            texts = sum(x.startswith("  ") for x in parts)
+            out += [one] if len(parts) > 1 and len(one) <= limit and texts * 2 >= len(parts) else parts
             block = False
         elif parts:
             one = " | ".join(re.sub(r"^(\d+) DataItem ", r"\1 ", re.sub(r"^  [·#] ", "", x)) for x in parts)
@@ -402,14 +404,14 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 400, max_lines: 
             value = folded.get(name) if kind == T_EDIT and name in folded else it.get("value")
             value = clean(value, 500 if kind == T_EDIT else 60) if kind in (T_EDIT, T_COMBO, T_SPINNER, T_SLIDER) else ""      # a draft is seen whole
             state = state_of(role, it.get("checked"))
-            if it.get("enabled") is False:                        # greyed out: nothing to use, but it is there and says something
-                if name and role not in ("DataItem", "TreeItem") and not unnamed:
-                    seen.append({"role": "", "name": name + (f' = "{value}"' if value else "") + f' ({state + ", " if state else ""}greyed out)', "value": "",
-                                 "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": False, "full": clean(it.get("name"), 600), "head": False})
-                continue
+            off = it.get("enabled") is False                      # greyed out: it is there, says something, and may wake up once the
+            if off:                                               # form is filled in ("type 7, click Save" is one answer then)
+                if unnamed or not name:
+                    continue
+                state = (state + ", " if state else "") + "greyed out"
             seen.append({"role": role, "name": name, "value": value, "says": it.get("says"),
                          "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
-                         "state": state, "full": clean(it.get("name"), 600), **({"unnamed": True} if unnamed else {}),
+                         "state": state, "full": clean(it.get("name"), 600), **({"unnamed": True} if unnamed else {}), **({"off": True} if off else {}),
                          **({"tip": it["hint"]} if it.get("hint") and not unnamed and sum(c.isalnum() for c in name) <= 2 else {}),
                          **({"options": it["options"]} if it.get("options") else {})})
         elif kind == T_TEXT and name:

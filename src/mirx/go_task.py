@@ -77,7 +77,8 @@ How to work:
 - Never use the browser's own find bar (ctrl+f) or its menus: they are not shown to you.
 - A date or a sum that you have to work out, write as {{2026-12-21 + 30 days}}, {{Dec 21, 2026 + 10 business days}} or {{2 * 416.98 * 1.07}} right where it belongs, in a text, a note or your last words: it is worked out exactly before it is used. Never work one out in your head.
 - When a step did the wrong thing in a document, a sheet or a form, take it back with ctrl+z instead of repairing it by hand. If a step changed nothing, do not repeat it: try another way. If the list is empty or says "nothing readable yet", the page is still loading: wait once.
-- Answer done as soon as the job is finished and the screen shows it (a change was saved, not only typed; a sheet or a document on the web saves itself, so there "save" is no step and no part). When the person asked something, "say" is the answer itself, with the names and numbers. Say only what is true: what you did, and what the screen or your notes show. If something was the way the person wanted before you did anything, say that it already was; what you did yourself, tell as done."""
+- Answer done as soon as the job is finished and the screen shows it (a change was saved, not only typed; a sheet or a document on the web saves itself, so there "save" is no step and no part). When the person asked something, "say" is the answer itself, with the names and numbers. Say only what is true: what you did, and what the screen or your notes show. If a setting or an entry was the way the person wanted before you did anything, say that it already was; what you did yourself, tell as done. A message \
+they want sent is written all the same, whatever others have written before."""
 
 READ = """You read a page or a document for an assistant and answer its question from the text alone. Copy names, numbers, dates and \
 addresses exactly. For a list, give every entry, one per line, with what was asked for about each. When the text is a set of rules or a how-to, give \
@@ -909,7 +910,14 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 history.append(f"(the rest of that answer was dropped: {why})")
                 n -= 1
                 continue
-            step = got
+            step, t_off = got, clock() + 1.2
+            while (thing_of(look, step.get("id")) or {}).get("off") and clock() < t_off and not stop():
+                sleep(0.15)                                  # a form looks itself over for a moment before its button wakes up
+                look = body.look()
+                got, why = again(step, meant, look)
+                if got is None:
+                    break
+                step = got
         else:
             if hasattr(body, "below"):                       # what is just under the screen, read once per turn
                 try:
@@ -989,6 +997,21 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             row["below"] = True                              # the thing was under the screen: scrolled to, then used
         rows.append(row)
         on_step(row)
+        target = thing_of(look, step.get("id")) if step["do"] in ("click", "type", "choose") else None
+        if target and (target.get("off") or (step["do"] == "type" and target["role"] in NO_TEXT)):
+            key = (step["do"], told, at_place(look))
+            idle[key] = idle.get(key, 0) + 1
+            if idle[key] <= 2:
+                if target.get("off"):
+                    row["result"] = "greyed out"
+                    history.append(f"{told}: NOT DONE. It is greyed out and cannot be used now. Something else has to be filled in or chosen first, or it is not for you to use.")
+                else:
+                    row["result"] = "not a text box"
+                    boxes = ", ".join(f'{t["id"]} {t["role"]} "{t["name"]}"' for t in look.get("things") or [] if t["role"] in ("Textbox", "ComboBox", "Spinner"))[:300]
+                    history.append(f"{told}: NOT DONE. That is a {target['role']}, no text goes into it. " + (f"The boxes for text here are: {boxes}." if boxes else "There is no box for text here."))
+                todo.clear()
+                look = body.look()
+                continue
         if step["do"] == "done":
             claims = ABSENT.search(f"{step['say']} {note}") or (re.search(r"(?i)\balready\b", step["say"]) and any(r["do"] in ("type", "choose") for r in rows))
             if placed[0] or not (check or doubts or claims) or checks >= 2 or (len(did) < 2 and not kept):
@@ -1321,6 +1344,7 @@ def _after_pay(name: str, look: dict, body, clock, sleep, stop, limit: float = 1
     return look, not shows(look)
 
 
+NO_TEXT = ("Link", "Button", "CheckBox", "RadioButton", "Tab", "MenuItem", "Slider")      # nothing is typed into one of these
 PICKS = ("ListItem", "MenuItem", "TreeItem", "RadioButton", "Button", "Link", "DataItem", "CheckBox")
 
 
@@ -1348,7 +1372,7 @@ def pick_drawn(thing: dict, option: str, look: dict, body, sleep) -> str:
     for turn in range(9):
         sleep(0.12)
         now = body.look()
-        new = [t for t in now.get("things") or [] if t["role"] in PICKS and (t["role"], t["name"]) not in was]
+        new = [t for t in now.get("things") or [] if t["role"] in PICKS and not t.get("off") and (t["role"], t["name"]) not in was]
         hit = pick_option(option, [t["name"] for t in new])
         if hit:
             return body.click(next(t for t in new if t["name"] == hit)) or ""
