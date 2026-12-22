@@ -209,6 +209,33 @@ def test_last_words_are_checked_when_something_was_held_back_on_the_way():
     assert "HELD BACK" in model.seen[2][1] and "wants to say: I saved it for Dana." in model.seen[2][1]
 
 
+def test_an_answer_that_something_is_not_there_is_held_against_the_pages_once_more():
+    """21 Dec: "Marlow Software lists no payment terms", and its page had said "Payment terms: Net 30"."""
+    class Books:
+        at = "38"
+        def look(self): return T.page("Books", f"books.example/vendors/{self.at}", ("Link", "Vendors"), texts=("Marlow Software", "Payment terms: Net 30"))
+        def click(self, thing, **_how): return ""
+        def goto(self, url):
+            self.at = url[-2:]
+            return ""
+    go = [{"do": "goto", "url": "books.example/vendors/38"}, {"do": "goto", "url": "books.example/vendors/37"}]
+    model = say(*go, {"do": "done", "say": "Marlow Software shows no payment terms.", "note": "Marlow: none"}, {"ok": False, "missing": "Its page says Payment terms: Net 30."},
+                {"do": "done", "say": "Marlow Software has Net 30."})
+    res = G.run("what are Marlow's terms", Books(), model, **T.KW)
+    assert res["say"] == "Marlow Software has Net 30." and len(model.seen) == 5 and "Payment terms: Net 30" in model.seen[3][1]
+    model = say(*go, {"do": "done", "say": "Marlow Software has Net 30."})                          # nothing is said to be missing: no call more
+    assert G.run("what are Marlow's terms", Books(), model, **T.KW)["state"] == "done" and len(model.seen) == 3
+
+
+@pytest.mark.parametrize("words, claims", [
+    ("Stitch and Sole Repair and Marlow Software show no payment terms on their pages.", True), ("I could not find an order from Dana.", True),
+    ("Marlow\u2019s terms are blank because none are listed in Books.", True), ("There is no kayak under $200.", True), ("I couldn\u2019t find it.", True),
+    ("I saved the reply as a draft. It has not been sent.", False), ("Moved all 6 October invoices into the October folder.", False),
+    ("No mail went out to the customers.", False), ("The due date is Jan 16, 2027.", False)])
+def test_which_last_words_say_that_something_is_not_there(words, claims):
+    assert bool(G.ABSENT.search(words)) is claims
+
+
 def test_the_next_reply_opens_a_box_once_the_one_before_it_was_closed():
     """Eight drafts in a row on one page: after the first was closed, "Reply" was taken for the button that sends (21 Dec)."""
     class Mail:
