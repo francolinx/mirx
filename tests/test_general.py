@@ -255,6 +255,44 @@ def test_an_answer_that_something_is_not_there_is_held_against_the_pages_once_mo
     assert G.run("what are Marlow's terms", Books(), model, **T.KW)["state"] == "done" and len(model.seen) == 3
 
 
+def test_done_in_the_same_breath_as_a_change_is_no_last_word():
+    """21 Dec: "type both names, done: I put both names into column A", and the second one was not there."""
+    typed, over = {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "Dana is in."}
+    assert G.as_far_as_seen([typed, over]) == [typed] and G.as_far_as_seen([over]) == [over]
+    assert G.as_far_as_seen([{"do": "scroll", "dir": "down", "amount": 1}, over])[-1] == over               # nothing was changed
+    model = say({"steps": [typed, over]}, {"do": "done", "say": "Only Dana is in."})
+    assert G.run("enter Dana", Form(), model, **T.KW)["say"] == "Only Dana is in."
+
+
+def test_several_lines_for_a_cell_of_a_sheet_are_a_column():
+    class Sheet:
+        def __init__(self): self.log = []
+        def look(self): return T.page("Sheet", "sheets.example/d/1", ("Textbox", "Cell A1"), ("Textbox", "Notes"))
+        def click(self, thing, **_how):
+            self.log.append(f"click {thing['name']}")
+            return ""
+        def type_here(self, text, enter=False):
+            self.log.append((text, enter))
+            return ""
+        def type_into(self, thing, text, enter=False, **kw):
+            self.log.append((thing["name"], text))
+            return ""
+    sheet = Sheet()
+    model = say({"do": "type", "id": 1, "text": "photo pier 9\nphoto quay low"}, {"do": "type", "id": 2, "text": "one\ntwo"}, {"do": "done", "say": "Both are in."})
+    assert G.run("put the names into column A", sheet, model, **T.KW)["state"] == "done"
+    assert sheet.log == ["click Cell A1", ("photo pier 9\nphoto quay low", True), ("Notes", "one\ntwo")]
+
+
+def test_what_it_made_itself_was_not_there_already():
+    """21 Dec: it put the pallets into the calendar and then said "they were already in your calendar"."""
+    fill = {"steps": [{"do": "type", "id": 1, "text": "Pallets"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}
+    model = say(fill, {"do": "done", "say": "It was already there, nothing else was needed."}, {"ok": False, "missing": "You entered it yourself just now: say so."},
+                {"do": "done", "say": "I entered the pallets."})
+    assert G.run("enter the pallets", Form(), model, **T.KW)["say"] == "I entered the pallets." and len(model.seen) == 4
+    model = say({"do": "read", "find": "pallets"}, "They are there.", {"do": "done", "say": "They were already there."})      # it only looked: no check
+    assert G.run("enter the pallets", Form(), model, **T.KW)["say"] == "They were already there."
+
+
 def test_a_fact_that_the_next_page_says_too_stays_in_mind_of_the_one_before():
     """21 Dec: two vendors with "Net 30"; the first one's terms were dropped from what was kept of its page, and it went into the sheet without."""
     class Books:
