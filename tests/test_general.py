@@ -107,6 +107,15 @@ def test_a_page_is_not_read_twice_for_the_same_thing():
     assert "You read this page for exactly that already" in model.seen[3][1]
 
 
+def test_an_answer_is_followed_only_as_far_as_the_screen_was_seen():
+    k, c, t = (lambda x: {"do": "keys", "keys": x}), (lambda n: {"do": "click", "id": n}), {"do": "type", "text": "Photos", "enter": True}
+    blind = [c(1), c(2), k("ctrl+shift+n"), t, k("ctrl+x"), c(3), k("ctrl+v")]
+    assert G.as_far_as_seen(blind) == blind[:4]
+    assert G.as_far_as_seen([c(1), k("ctrl+x"), c(3)]) == [c(1), k("ctrl+x"), c(3)]
+    tab = [k("ctrl+t"), {"do": "goto", "url": "books.example"}, c(4)]
+    assert G.as_far_as_seen(tab) == tab[:2]
+
+
 def test_a_key_that_changed_nothing_twice_is_not_pressed_a_third_time():
     """A sheet that saves itself: ctrl+s does nothing, enter moves the cursor, so no two pages looked the same and the job
     went round for a minute (21 Dec)."""

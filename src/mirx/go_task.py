@@ -28,6 +28,8 @@ import re
 import time
 from urllib.parse import urlparse
 
+from . import reckon
+
 SYSTEM = """You are the hands of a voice assistant on the person's own computer. The person said what they want; you get \
 it done, in any program and on any site. Each turn you are shown the window in front (a numbered list of what is on the screen), what \
 was done so far and your notes. Answer with strict JSON and nothing else: one step, or several steps in order:
@@ -71,6 +73,7 @@ How to work:
 - Reading the list: it is in the page's own order. A line that starts with "— " is one row of a list or a table (one search result, one message, one order), its parts with | between them; a long row is a block that starts with "— item —" and ends at the next line that starts with "—". What is in a row belongs together: to act on a row, use the button or the link in that same row. When a box is open over the page, deal with it first (close it if nobody asked for it).
 - When the list shows "The person added: ...", follow those words too; added words that are plainly not about this task (talk meant for someone else) are ignored.
 - Never use the browser's own find bar (ctrl+f) or its menus: they are not shown to you.
+- A date or a sum that you have to work out, write as {{2026-12-21 + 30 days}}, {{Dec 21, 2026 + 10 business days}} or {{2 * 416.98 * 1.07}} right where it belongs, in a text, a note or your last words: it is worked out exactly before it is used. Never work one out in your head.
 - When a step did the wrong thing in a document, a sheet or a form, take it back with ctrl+z instead of repairing it by hand. If a step changed nothing, do not repeat it: try another way. If the list is empty or says "nothing readable yet", the page is still loading: wait once.
 - Answer done as soon as the job is finished and the screen shows it (a change was saved, not only typed; a sheet or a document on the web saves itself, so there "save" is no step and no part). When the person asked something, "say" is the answer itself, with the names and numbers. Say only what is true: what you did, and what the screen or your notes show. If something was already the way the person wanted, say that it already was."""
 
@@ -340,6 +343,32 @@ def parse_step(text) -> dict | None:
     except (KeyError, TypeError, ValueError):
         return None
     return None
+
+
+def as_far_as_seen(steps: list[dict]) -> list[dict]:
+    """The steps of one answer up to where it goes on blind: after a key that makes something new or shows another page, only
+    what is typed there and Enter. 21 Dec: "new folder, its name, cut, click Archive, paste", in one go: what was cut was the
+    new folder, not the photos chosen before it."""
+    for i, s in enumerate(steps):
+        if s["do"] == "keys" and s["keys"] in ("ctrl+n", "ctrl+shift+n", "ctrl+o", "ctrl+t", "ctrl+w", "ctrl+tab", "alt+left", "alt+right", "f5"):
+            for k, x in enumerate(steps[i + 1:], i + 1):
+                if not (x["do"] == "goto" or (x["do"] == "type" and x.get("id") is None) or (x["do"] == "keys" and x["keys"] in ("enter", "tab", "escape"))):
+                    return steps[:k]
+            break
+    return steps
+
+
+def reckoned(steps: list[dict], note: str) -> tuple[list[dict], str, str]:
+    """The answer with every {{date + 30 days}} or {{sum}} in it worked out (src/mirx/reckon.py), and one that could not be."""
+    bad: list[str] = []
+
+    def done(text):
+        got, miss = reckon.filled_in(text)
+        bad.extend([miss] if miss else [])
+        return got
+    out = [{**s, **{k: done(s[k]) for k in ("text", "say", "question") if isinstance(s.get(k), str)},
+            **({"parts": [done(p) for p in s["parts"]]} if isinstance(s.get("parts"), list) else {})} for s in steps]
+    return out, done(note or ""), (bad[0] if bad else "")
 
 
 def thing_of(look: dict, n: int | None) -> dict | None:
@@ -866,9 +895,16 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 answer = ""
                 history.append(f"(no answer from the model: {type(exc).__name__})")
             steps, note = parse_answer(answer)
+            steps, note, unclear = reckoned(steps, note)
             model_ms = int((clock() - t_ask) * 1000)
             trace(n, user, answer)
             keep(note)
+            if unclear:
+                misses += 1
+                if misses >= 3:
+                    return end("no answer", "The model gave no usable step three times, so I stopped.")
+                history.append(f"(your last answer was not used: {{{{{unclear[:80]}}}}} cannot be worked out. Write it like 2026-12-21 + 30 days, or as a sum of numbers)")
+                continue
             if not steps:
                 if note:                                     # an answer that only noted something: go on
                     history.append(f"noted: {note[:120]}")
@@ -886,6 +922,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 history.append(f"(while you were thinking, {late[0]}. That answer was not used: look again)")
                 look = late[1]
                 continue
+            steps = as_far_as_seen(steps)
             step = steps[0]
             todo = [(x, thing_of(look, x["id"]) if x.get("id") is not None else None) for x in steps[1:]]
         said = words_of(step, look)

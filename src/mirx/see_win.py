@@ -896,7 +896,7 @@ class Sight:
         title = ""
         look: dict = {}
         for attempt in range(max(1, tries)):
-            raw, top, frame, pane = [], None, (0, 0, 0, 0), None
+            raw, top, frame, pane, paper, boxed = [], None, (0, 0, 0, 0), None, [], False
             self._doc = None
             try:
                 title = self.api.title_of(int(w["hwnd"]))
@@ -933,11 +933,15 @@ class Sight:
                         if scroll is None:                        # the page stands still: does a part of it scroll?
                             pane = self._pane(doc, (frame[0], max(frame[1], top), frame[2], frame[3]), f"{w['hwnd']} {at}")
                 else:
-                    raw, paper = self._inside(int(w["hwnd"])), []
+                    raw = self._inside(int(w["hwnd"]))
                     if raw is None:
                         raw = of_a_program(self._all(root, 4), frame)
                         paper = self._paper(raw, frame)
                         pane = self._pane(root, frame, f"{w['hwnd']} {title}") if not paper else None
+                for h in reversed(self._boxes_over(int(w["hwnd"]), "#32770" if browser else "")):      # the one on top last
+                    raw, frame, box, at_box = self._with_box(h, raw, frame, work)
+                    if box is not None:
+                        boxed, top, pane = True, None, self._pane(box, at_box, f"box {h}")
             except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
                 look = {"error": f"{type(exc).__name__}"}
                 time.sleep(0.25)
@@ -952,7 +956,8 @@ class Sight:
             look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
-                    "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **({"pane": pane["rect"]} if pane else {}), **got}
+                    "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **({"pane": pane["rect"]} if pane else {}),
+                    **({"boxed": True} if boxed else {}), **got}
             if not browser and paper:
                 look["lines"] = look["lines"] + [PAPER] + paper
             if coming:
@@ -969,6 +974,44 @@ class Sight:
         look["ms"] = int((time.perf_counter() - t0) * 1000)
         self.last = look
         return look
+
+    def _boxes_over(self, hwnd: int, cls: str = "") -> list[int]:
+        """The boxes of its own that are open over a window, the one with the keyboard first: a message over "Save as" over
+        Notepad. `cls`: only boxes of that kind (for a browser the system's own ones: the file to attach to a mail)."""
+        out: list[int] = []
+        try:
+            at = int(self.api.foreground() or 0)
+            for _ in range(6):
+                if at == hwnd:
+                    return out
+                it = (self.api.describe(at) if at and hasattr(self.api, "describe") else None) or {}
+                if not it.get("owner"):
+                    return []                                     # what has the keyboard is not this window's
+                if not cls or it.get("cls") == cls:
+                    out.append(at)
+                at = int(it["owner"])
+        except Exception:  # noqa: BLE001
+            pass
+        return []
+
+    def _with_box(self, h: int, raw: list[dict], frame: tuple, work: tuple | None) -> tuple:
+        """The list with a box that is open over the window. Most are in the window's own list already, but reach beyond its
+        edges (the "Open" button of a file box was left out: it lies to the right of a small Notepad); some are not in it
+        (21 Dec: "Are you sure you want to cancel all transfers?" over File Explorer's box; nine clicks went into it unseen).
+        Returns (list, the frame around both, the box, its rectangle); the box is None when it shows nothing."""
+        root = self.uia.ElementFromHandleBuildCache(h, self.cache)
+        rc = root.CachedBoundingRectangle
+        rect = whole = (rc.left, rc.top, rc.right, rc.bottom)
+        if work:
+            rect = (max(rect[0], work[0]), max(rect[1], work[1]), min(rect[2], work[2]), min(rect[3], work[3]))
+        if rect[2] - rect[0] < 20 or rect[3] - rect[1] < 20:
+            return raw, frame, None, None
+        listed = any(r.get("dialog") and all(abs(x - y) <= 12 for x, y in zip(r["rect"], whole)) for r in raw)
+        own = [] if listed else of_a_program(self._all(root, 4), rect)      # read once: a file box takes half a second
+        have = {(r["type"], r["name"], tuple(r["rect"])) for r in raw}
+        if own and 2 * sum((r["type"], r["name"], tuple(r["rect"])) in have for r in own) < len(own):
+            raw = raw + [{**self._raw(root), "rect": rect, "dialog": True, "offscreen": False}] + own
+        return raw, (min(frame[0], rect[0]), min(frame[1], rect[1]), max(frame[2], rect[2]), max(frame[3], rect[3])), root, rect
 
     def _paper(self, raw: list[dict], frame: tuple, most: int = 2600) -> list[str]:
         """What stands in the document in front (Notepad, Word) as far as the screen shows it, with the cursor in its place.
@@ -1265,7 +1308,7 @@ class Sight:
         153 in 64 ms on an Amazon results page 22 screens long), so this is done once per step, for the look the
         model is shown, and never while waiting for a page to settle. On a page where it took over half a second
         it is done once and not again: the screen's own list is then all there is, as before."""
-        if not look.get("deep") and look.get("pane") and not look.get("browser"):
+        if not look.get("deep") and look.get("pane") and (look.get("boxed") or not look.get("browser")):
             return self._rest_of_list(look)
         if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
             return look
@@ -1433,7 +1476,7 @@ class Sight:
             return "it is not there any more"
         view = look.get("pane") or look.get("view") or look.get("frame")
         place = (rc.left, rc.top, rc.right, rc.bottom)
-        if place[3] - place[1] < 3 and not look.get("browser"):   # an entry of a long list that is only a name so far
+        if place[3] - place[1] < 3 and (look.get("boxed") or not look.get("browser")):     # an entry that is only a name so far
             try:
                 pat = el.GetCurrentPattern(10020)                 # UIA_VirtualizedItemPatternId
                 if pat:
@@ -1788,14 +1831,7 @@ class Sight:
         """The window that was read has the keyboard, or a box of its own that is open over it does (Open, Save as,
         Print, a message): keys belong into that box. 21 Dec: the window under the box was brought to the front before every
         text, so a file name never arrived and Enter did nothing."""
-        at = int(self.api.foreground() or 0)
-        for _ in range(6):
-            if at == target:
-                return True
-            if not at or not hasattr(self.api, "describe"):
-                return False
-            at = int((self.api.describe(at) or {}).get("owner") or 0)
-        return False
+        return int(self.api.foreground() or 0) == target or bool(self._boxes_over(target))
 
     def _focus(self, hwnd: int = 0) -> str:
         """Keys go to the window that has the keyboard, which is not always the one in front (Mirx's own pill
