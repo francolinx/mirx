@@ -200,6 +200,35 @@ def test_last_words_are_checked_when_something_was_held_back_on_the_way():
     assert "HELD BACK" in model.seen[2][1] and "wants to say: I saved it for Dana." in model.seen[2][1]
 
 
+def test_the_next_reply_opens_a_box_once_the_one_before_it_was_closed():
+    """Eight drafts in a row on one page: after the first was closed, "Reply" was taken for the button that sends (21 Dec)."""
+    class Mail:
+        def __init__(self):
+            self.box, self.drafts, self.text = False, [], ""
+
+        def look(self):
+            return T.page("Mail", "mail.example/?q=wholesale", ("Button", "Reply"), *((("Textbox", "Message body"), ("Button", "Close")) if self.box else ()), texts=("Wholesale",))
+
+        def click(self, thing, **_how):
+            if thing["name"] == "Close":
+                self.drafts.append(self.text)
+            self.box, self.text = thing["name"] == "Reply", ""
+            return ""
+
+        def type_into(self, thing, text, enter=False, **kw):
+            self.text = text
+            return ""
+    mail, asked = Mail(), []
+    draft = {"steps": [{"do": "type", "id": 2, "text": "Thank you, the list comes by Friday."}, {"do": "click", "id": 3}]}
+    model = say({"do": "click", "id": 1}, draft, {"do": "click", "id": 1}, draft, {"do": "done", "say": "Two drafts."})
+    res = G.run("write draft replies", mail, model, confirm=lambda q, k: asked.append(q) or False, **T.KW)
+    assert res["state"] == "done" and len(mail.drafts) == 2 and asked == []
+    assert not G.CLOSES.match("Next") and not G.CLOSES.match("Continue") and G.CLOSES.match("Close") and G.CLOSES.match("Save draft")
+    model = say({"do": "click", "id": 1}, {"do": "type", "id": 2, "text": "Thanks"}, {"do": "click", "id": 1})       # but with the text still there
+    res = G.run("reply thanks", Mail(), model, confirm=lambda q, k: asked.append(q) or False, **T.KW)
+    assert res["state"] == "declined" and len(asked) == 1
+
+
 def test_a_whole_form_is_filled_with_one_model_call():
     form = Form()
     model = say({"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "choose", "id": 3, "option": "Ohio"},

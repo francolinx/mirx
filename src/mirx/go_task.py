@@ -166,6 +166,7 @@ ACT = {"pay": r"(?i)\b(place (the |my |that |your )?order|order it|order that|bu
 # "Reply", "Forward" and "Share" open a box to write in; the same word sends only once something has been written.
 OPENER = re.compile(r"(?i)^\s*(reply|reply all|reply to all|forward|share)\b")
 SEARCH_BOX = re.compile(r"(?i)\bsearch\b")
+CLOSES = re.compile(r"(?i)^(?:close|discard|cancel|minimi[sz]e|x|×|save (?:as )?draft|save (?:and|&) close|back)\b(?! (?:up|to you))")
 MESSAGE_BOX = re.compile(r"(?i)\b(message|comment|reply|post|write|chat|status|tweet|caption|compose|send|note to)\b")
 
 
@@ -1066,6 +1067,10 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             look = _after_nav(name, address_before, look, body, clock, sleep, stop)
         if str(look.get("address") or "") != address_before:
             written = ""                                     # another page: what was written stayed behind
+        if written and (step.get("keys") == "escape" or CLOSES.match(name)) and look.get("lines") and not any(
+                t["role"] in ("Textbox", "ComboBox") and MESSAGE_BOX.search(t["name"]) for t in look.get("things") or []):
+            written = ""                                     # its box was closed (kept as a draft): the next "Reply" opens a new one.
+                                                             # After "Next" it may still wait to be shared: then it is remembered
         if step["do"] == "goto":
             last_site = step["url"]
         no_page = see_win.broken(look) if step["do"] in ("goto", "click", "back", "keys", "type", "open") else ""
