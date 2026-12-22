@@ -295,6 +295,27 @@ def test_what_a_scrolled_page_has_above_the_screen_is_offered_too():
     assert S.fingerprint(look) == S.fingerprint({**look, "things": look["things"][:2], "lines": look["lines"][:at]})
 
 
+def test_only_the_part_that_scrolls_has_a_below_and_an_above():
+    """A page that stands still with a list in it: what lies beside the list, or stands above and below it, is on the
+    screen already; the rows out of the list's sight are offered, and the wheel turns over the list."""
+    pane = (200, 200, 900, 600)
+    els = [_El(S.T_BUTTON, "Compose", (10, 120, 150, 150)), _El(S.T_LINK, "Row 1", (210, 210, 800, 240)), _El(S.T_LINK, "Row 9", (210, 590, 800, 630)),
+           _El(S.T_LINK, "Row 10", (210, 640, 800, 670), off=True), _El(S.T_BUTTON, "Send", (700, 700, 800, 740)),
+           _El(S.T_LINK, "Row 0", (210, 160, 800, 190), off=True), _El(S.T_LINK, "Old folder", (10, 900, 150, 930), off=True)]
+    s, look = _sight(els, scroll={"at": 40.0, "view": 30.0})
+    look["pane"] = pane
+    assert S.cut_off((210, 590, 800, 630), pane) and not S.cut_off((210, 210, 800, 240), pane) and not S.cut_off((10, 590, 150, 630), pane)
+    s.below(look)
+    names = [t["name"] for t in look["things"] if t.get("below")]
+    assert names == ["Row 9", "Row 10", "Row 0"]                       # not Send, not Compose, not the folder in the other list
+    turned = []
+    s.api.wheel = lambda n, rect=None: turned.append((n, rect)) or [setattr(e, "rect", (e.rect[0], e.rect[1] + n * 100, e.rect[2], e.rect[3] + n * 100)) for e in els[1:4]]
+    row = next(t for t in look["things"] if t["name"] == "Row 10")
+    look["raw"][row["raw"]]["el"].off = False
+    assert s.click(row) == "" and turned and turned[0][1] == pane
+    assert pane[1] <= s.clicked[0][1] <= pane[3]
+
+
 def test_a_long_way_back_up_a_list_is_not_carried_along_whole():
     raw = [{"rect": (0, y, 100, y + 20)} for y in range(-6000, 0, 20)]
     got = S.near_above(raw, 0, 6100)

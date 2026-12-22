@@ -29,6 +29,7 @@ P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one 
 P_DIALOG, P_HEADING = 30174, 30173                                # a box over the page; a heading (80051 is level 1)
 P_ABOUT = 30159                                                   # a longer description (a browser's Reload button has one)
 P_READONLY = 30046                                                # a box that only shows something
+P_SCROLL_AT, P_SCROLL_VIEW, P_SCROLLS = 30055, 30056, 30058       # percent scrolled, percent of it that shows, up and down at all
 T_BUTTON, T_CHECK, T_COMBO, T_EDIT, T_LINK, T_IMAGE, T_LISTITEM, T_MENUITEM, T_RADIO, T_SLIDER, T_SPINNER = (
     50000, 50002, 50003, 50004, 50005, 50006, 50007, 50011, 50013, 50015, 50016)
 T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024, 50029, 50030, 50031
@@ -621,7 +622,8 @@ def describe(look: dict) -> str:
     if look.get("loading"):
         out.append("The page cannot be read yet: it is still loading.")
         return "\n".join(out)
-    where = page_position(look.get("scroll"))
+    where = page_position(look.get("scroll"), "This page" if not look.get("pane") else
+                          "The main part of this page" if look.get("browser") else "The main part of this window")
     if where:
         out.append(where)
     if look.get("windows"):
@@ -677,6 +679,15 @@ def broken(look: dict) -> str:
     return clean(says, 80) + (f" ({code})" if code else "")
 
 
+def cut_off(rect: tuple, pane: tuple) -> bool:
+    """The edge of the part that scrolls cuts through this thing, and its middle lies on the far side of it."""
+    l, t, r, b = rect
+    if not pane[0] <= (l + r) / 2 <= pane[2]:
+        return False
+    mid = (t + b) / 2
+    return (t < pane[3] - 1 < b - 1 and mid > pane[3]) or (t + 1 < pane[1] + 1 < b and mid < pane[1])
+
+
 def near_above(raw: list[dict], top: float, back: float, most: int = 160) -> list[dict]:
     """Of what lies above the screen, the part nearest to it: a list that has been scrolled for long does not come along
     whole each time."""
@@ -713,7 +724,7 @@ def readable(look: dict) -> bool:
     return bool(re.match(r"(?i)^(about:|chrome://newtab|edge://newtab|$)", str(look.get("address") or "")))
 
 
-def page_position(scroll: dict | None) -> str:
+def page_position(scroll: dict | None, what: str = "This page") -> str:
     """"This page is about 6 screens long; the screen shows screen 2." from what the page says about its own
     scrolling ({"at": percent scrolled, "view": percent of the page that fits on the screen}), or "" when unknown."""
     try:
@@ -725,7 +736,7 @@ def page_position(scroll: dict | None) -> str:
     screens = 100.0 / view
     total = max(2, round(screens))
     now = 1 if at < 1 else total if at > 99 else max(1, round(1 + at / 100.0 * (screens - 1)))
-    return (f"This page is about {total} screens long; the screen shows screen {now}"
+    return (f"{what} is about {total} screens long; the screen shows screen {now}"
             + (" (the top)." if at < 1 else " (the bottom)." if at > 99 else "."))
 
 
@@ -866,7 +877,7 @@ class Sight:
         title = ""
         look: dict = {}
         for attempt in range(max(1, tries)):
-            raw, top, frame = [], None, (0, 0, 0, 0)
+            raw, top, frame, pane = [], None, (0, 0, 0, 0), None
             self._doc = None
             try:
                 title = self.api.title_of(int(w["hwnd"]))
@@ -900,21 +911,29 @@ class Sight:
                         top = doc.CachedBoundingRectangle.top
                         raw = raw + self._all(doc, 4)
                         scroll = self._scroll_info(doc)
+                        if scroll is None:                        # the page stands still: does a part of it scroll?
+                            pane = self._pane(doc, (frame[0], max(frame[1], top), frame[2], frame[3]), f"{w['hwnd']} {at}")
                 else:
                     raw, paper = self._inside(int(w["hwnd"])), []
                     if raw is None:
                         raw = of_a_program(self._all(root, 4), frame)
                         paper = self._paper(raw, frame)
+                        pane = self._pane(root, frame, f"{w['hwnd']} {title}") if not paper else None
             except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
                 look = {"error": f"{type(exc).__name__}"}
                 time.sleep(0.25)
                 continue
+            if pane:
+                scroll = {"at": pane["at"], "view": pane["view"]}
+                for it in raw:                                    # a row the pane's edge cuts through the middle is not on
+                    if cut_off(it["rect"], pane["rect"]):         # the screen: a click there would hit what lies beside it
+                        it["offscreen"] = True
             got = arrange(raw, frame, top=top)
             view = (frame[0], max(frame[1], top) if top is not None else frame[1], frame[2], frame[3])
             look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
-                    "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **got}
+                    "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **({"pane": pane["rect"]} if pane else {}), **got}
             if not browser and paper:
                 look["lines"] = look["lines"] + [PAPER] + paper
             if coming:
@@ -1163,6 +1182,46 @@ class Sight:
         except Exception:  # noqa: BLE001
             return None
 
+    def _pane(self, root, view: tuple, key: str) -> dict | None:
+        """The part of a window that scrolls while the rest stands still (the mails in Gmail, the messages in Slack, the files of
+        a folder): {"rect", "at", "view"} of the largest one, or None. Without it the model took the rows it saw for all
+        there were. Finding it walks the whole page (12 ms on a small one), so the one found is asked again first."""
+        whole = max(1, (view[2] - view[0]) * (view[3] - view[1]))
+
+        def told(el) -> dict | None:
+            if el.GetCurrentPropertyValue(P_SCROLLS) is not True:
+                return None
+            rc = el.CurrentBoundingRectangle
+            rect = (max(rc.left, view[0]), max(rc.top, view[1]), min(rc.right, view[2]), min(rc.bottom, view[3]))
+            wide, high = rect[2] - rect[0], rect[3] - rect[1]
+            shows = float(el.GetCurrentPropertyValue(P_SCROLL_VIEW) or 0)
+            if wide <= 0 or high <= 60 or wide * high < 0.2 * whole or not 0.3 < shows < 98:
+                return None
+            return {"rect": rect, "at": max(0.0, float(el.GetCurrentPropertyValue(P_SCROLL_AT) or 0)), "view": shows, "size": wide * high}
+        kept = getattr(self, "_pane_kept", None)
+        if kept and kept[0] == key:
+            try:
+                got = told(kept[1]) if kept[1] is not None else None
+            except Exception:  # noqa: BLE001 - that part of the page is gone
+                got = None
+            if got or (kept[1] is None and time.time() - kept[2] < 2.0):
+                return got
+        best, best_el = None, None
+        try:
+            arr = root.FindAllBuildCache(4, self.uia.CreatePropertyCondition(P_SCROLLS, True), self.cache)
+            for i in range(min(arr.Length, 30)):
+                el = arr.GetElement(i)
+                try:
+                    got = told(el)
+                except Exception:  # noqa: BLE001
+                    got = None
+                if got and (best is None or got["size"] > best["size"]):
+                    best, best_el = got, el
+        except Exception:  # noqa: BLE001 - it cannot be told: as before
+            return None
+        self._pane_kept = (key, best_el, time.time())
+        return best
+
     def _toolbar(self, root) -> list[dict]:
         """The browser's address bar only (its value is the address); the rest of the toolbar is not listed."""
         try:
@@ -1199,7 +1258,8 @@ class Sight:
         if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == page):
             return look                                           # too long a page to read whole at every step
         t0 = time.perf_counter()
-        vl, vt, vr, vb = look["view"]
+        pane = look.get("pane")
+        vl, vt, vr, vb = pane or look["view"]
         reach = max(200.0, (vb - vt) * float(screens)) if at < 99.5 else 0.0
         back = max(200.0, (vb - vt) * min(1.2, float(screens))) if at > 0.5 else 0.0
         try:
@@ -1213,11 +1273,13 @@ class Sight:
                         continue
                     mid = (rc.top + rc.bottom) / 2
                     part = under if reach and mid > vb and rc.top < vb + reach else over if back and mid < vt and rc.top > vt - back else None
-                    if part is None:
-                        continue
+                    if part is None or (pane and not vl <= (rc.left + rc.right) / 2 <= vr):
+                        continue                                  # beside the part that scrolls
                 except Exception:  # noqa: BLE001
                     continue
                 item = self._raw(el)
+                if pane and not item["offscreen"] and not cut_off(item["rect"], pane):
+                    continue                                      # it stands above or below that part and is in sight
                 item["offscreen"] = False                         # for the arranging: it is listed, as "below" or "above"
                 part.append(item)
         except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
@@ -1241,7 +1303,7 @@ class Sight:
             rc = el.CurrentBoundingRectangle
         except Exception:  # noqa: BLE001
             return "it is not there any more"
-        view = look.get("view") or look.get("frame")
+        view = look.get("pane") or look.get("view") or look.get("frame")
         place = (rc.left, rc.top, rc.right, rc.bottom)
         for way in ("ask the page", "turn the wheel"):
             if way == "ask the page":
@@ -1605,7 +1667,7 @@ class Sight:
     def scroll(self, direction: str, amount: float = 1.0) -> str:
         """Turn the wheel over the page by `amount` screenfuls."""
         look = self.last or {}
-        view = look.get("view") or look.get("frame")
+        view = look.get("pane") or look.get("view") or look.get("frame")
         ok = bool(view and view[2] > view[0] and view[3] > view[1])
         why = self._moved()
         if why:

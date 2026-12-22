@@ -590,6 +590,21 @@ def test_a_filled_form_is_looked_over_before_it_is_saved_and_a_fault_holds_the_c
     assert res["steps"][2]["result"].startswith("held back: ")
 
 
+def test_an_answer_cut_short_still_gives_its_verdict_and_a_garbled_one_holds_nothing_back():
+    def over(text):
+        ask = lambda messages: ""  # noqa: E731
+        ask.over = lambda messages: over.seen.append(messages[0]["content"]) or text
+        return ask
+    over.seen = []
+    cut = '{"conditions":[{"need":"ST-9051","did":"typed "D5"","same":false}],"wrong":[],"ok":false,"because":"Search for ST-9051 first."}'
+    assert G.looked_over(over(cut), "top", "screen", "click") == "Search for ST-9051 first."
+    for nothing in ("", "no idea", '{"conditions":[{"need":"x"', '{"ok":true}', '{"ok":false}'):
+        assert G.looked_over(over(nothing), "top", "screen", "click") == "", nothing
+    assert G.ONLY_OPENS not in over.seen[0]
+    G.looked_over(over("{}"), "top", "screen", "click", filled=False)
+    assert G.ONLY_OPENS in over.seen[-1]                                                                 # nothing filled in yet: it may only open the form
+
+
 def test_a_look_that_never_agrees_does_not_hold_a_save_back_for_ever():
     form = Form()
     model = say(*[{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}] + [{"do": "click", "id": 4}] * 3, {"do": "done", "say": "Saved."})
