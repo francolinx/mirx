@@ -47,6 +47,22 @@ def test_the_note_counts_only_with_its_old_lines_untouched(company, tmp_path):
     assert "changed" in ok(world.state("a1"), Run())
 
 
+def test_a_table_of_six_invoices_needs_every_one_with_its_sender_and_total(company, tmp_path):
+    world, s = company
+    f = make_folder(tmp_path)
+    _goal, ok = A.six_invoices(s, f)
+    assert len(list(f.glob("invoice *.txt"))) == 6 and all(n in (f / f"invoice {n}.txt").read_text(encoding="utf-8") for n, *_ in A.SIX)
+    live = world.companies["a1"] if hasattr(world, "companies") else None
+    e = world.state("a1") if live is None else live
+    cells = {"A1": "Number", "B1": "From", "C1": "Total"}
+    for i, (n, v, t, _x) in enumerate(A.SIX, 2):
+        cells.update({f"A{i}": n, f"B{i}": v, f"C{i}": "$" + t})
+    e["sheets"]["files"]["s9"] = {"name": "Invoices", "cells": cells}
+    assert ok(e, Run()) == ""
+    cells["C3"] = "$1,280.40"
+    assert "2117" in ok(e, Run())
+
+
 def test_the_check_sees_only_windows_that_came_after_it_started():
     class Desk:
         there = [{"hwnd": 1, "exe": "C:\\x\\chrome.exe", "title": "Mail - the person's own"}, {"hwnd": 2, "exe": "slack.exe", "title": "Slack"}]

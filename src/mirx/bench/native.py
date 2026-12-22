@@ -124,6 +124,10 @@ def many_invoices(folder: Path) -> Path:
     return f
 
 
+def opened(f, run, app):
+    return "" if re.search(r"\b120\b", run.say) and not re.search(r"\b145\b", run.say) else f"it said {run.say!r}"
+
+
 def october(f, run, app):
     left, there = [n for n in names(f) if "Oct" in n and n.endswith(".txt")], names(f / "October")
     return "" if not left and len(there) == 6 and all("Oct" in n for n in there) else f"still outside: {left}; October holds {there}"
@@ -147,6 +151,7 @@ JOBS = {   # id: (the program, the file it opens, what is said, the check)
     "files-photos": ("explorer", "", "make a new folder called Photos and put both photos in it", photos),
     "files-biggest": ("explorer", "", "which photo in here is the biggest file", biggest),
     "files-many": ("explorer", "", "move all the invoices from October into the October folder", october, many_invoices),
+    "text-open": ("notepad", "notes.txt", "open the old price list, it is in the same folder, and tell me what the quay low costs in it", opened),
     "text-find": ("notepad", "notes.txt", "what day and what time do the pallets come", lambda f, run, app: run.tells(r"thursday", r"\b2(:00)?\s?p\.?m")),
     "text-add": ("notepad", "notes.txt", "add a line at the end that says order more tape, and save it", added),
     "text-long": ("notepad", "notes.txt", f"at the end of this note write: {LONG}. Then save it", whole_line),
@@ -226,7 +231,8 @@ class App:
     def saved(self) -> bool:
         return bool(self._asked(lambda: self.wb.Saved))
 
-    def close(self) -> None:
+    def close(self, person_here: bool = False) -> None:
+        """Its windows away again. With the person at the computer no key is pressed for that."""
         try:
             if self.kind == "excel":
                 if self.wb is not None:
@@ -236,13 +242,33 @@ class App:
                 return
             if not self.hwnd:
                 return
-            if self.kind == "notepad" and int(self.api.foreground() or 0) == self.hwnd:
-                self.api.press("ctrl+w")                             # its tab, so that Notepad does not bring it back next time
-                time.sleep(0.6)
+            if self.kind == "notepad" and not person_here:
+                close_tabs(self.api, self.hwnd)
             if self.api.state(self.hwnd).get("exists"):
                 self.api.close_window(self.hwnd)
         except Exception:  # noqa: BLE001
             pass
+
+
+def close_tabs(api, hwnd: int) -> None:
+    """The tabs of a Notepad this check opened, one after the other: what is left open when Notepad closes comes back the
+    next time the person starts it. A text that was not saved is thrown away."""
+    from ..see_win import Sight
+    for _ in range(9):
+        if not api.state(hwnd).get("exists"):
+            return
+        api.bring(hwnd)
+        time.sleep(0.3)
+        if int(api.foreground() or 0) != hwnd:                       # the person's window came to the front: leave it
+            return
+        api.press("ctrl+w")
+        time.sleep(0.6)
+        if api.state(hwnd).get("exists"):
+            eyes = Sight(api=api)
+            no = next((t for t in eyes.look()["things"] if t["role"] == "Button" and re.match(r"(?i)don.?t save", t["name"])), None)
+            if no:
+                eyes.click(no)
+                time.sleep(0.5)
 
 
 def idle_s() -> float:
@@ -314,7 +340,7 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
         row.update(why=f"{type(exc).__name__}: {exc}"[:300], state="error", error=traceback.format_exc()[-900:], seconds=round(time.time() - t0, 1))
     finally:
         if app is not None:
-            app.close()
+            app.close(person_here=bool(watch.touched()))
         time.sleep(0.8)
         shutil.rmtree(base, ignore_errors=True)
     return row

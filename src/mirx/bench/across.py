@@ -23,7 +23,7 @@ import traceback
 from pathlib import Path
 
 from .. import see_win
-from .native import App, idle_s, make_folder
+from .native import App, close_tabs, idle_s, make_folder
 from .run import ROOT, battery, load_env
 from .tasks import Run, cells, order, rows_of, weekday
 
@@ -137,12 +137,40 @@ def invoice(s, f):
     return "write them a mail that we got this invoice and will pay it on time, and save it as a draft", ok
 
 
+def total_to_note(s, f):
+    def ok(e, run):
+        line, kept = last_line(f)
+        return "" if "320.40" in line and kept else f"the note ends with {line!r}, the lines above it are {'as they were' if kept else 'changed'}"
+    return "open the invoice in this folder and write its total at the end of my note, then save the note", ok
+
+
+SIX = [("1042", "Marlow Software", "342.83", "Invoice {n}\nFrom: {v}\nInvoice date: December 14, 2026\n\nInventory software, monthly   $320.40\nTax 7%   $22.43\nTotal   ${t}\n"),
+       ("2117", "Blue Ridge Freight", "1,208.40", "{v}\n12 Depot Road, Dayton\n\nINVOICE NO. {n}\nFreight, Dayton to Toledo, 2 pallets\n\nAMOUNT DUE: USD {t}\nTerms: net 30\n"),
+       ("887", "Harbor Electric Supply", "96.15", "Bill from {v}\nNumber: {n}\nShelf lights, 3 x 28.50 = 85.50\nDelivery 10.65\nTo pay: {t}\n"),
+       ("5520", "Lumen Photo Studio", "450.00", "{v}\nInvoice {n} for product photos, November\n30 photos at $15.00\nTotal due ${t} by January 5\n"),
+       ("3301", "Cartwright Cleaning", "310.25", "INVOICE {n}\n{v}\nStore cleaning, December\nSubtotal 289.95\nSales tax 20.30\nTotal {t}\n"),
+       ("764", "Northside Print Co", "78.90", "{v} - invoice {n}\nPrice tags, 500\nTOTAL: $ {t}\nThank you!\n")]
+
+
+def six_invoices(s, f):
+    for n, v, t, text in SIX:
+        (f / f"invoice {n}.txt").write_text(text.format(n=n, v=v, t=t), encoding="utf-8")
+
+    def ok(e, run):
+        rows = [" ".join(r) for r in rows_of(cells(e, "Invoices") or {})]
+        bad = [n for n, v, t, _ in SIX if not any(re.search(rf"\b{n}\b", r) and v.lower() in r.lower() and t.replace(",", "") in r.replace(",", "") for r in rows)]
+        return f"not in the sheet as they should be: {bad}; it holds {rows}"[:400] if bad else "" if len(rows) <= 7 else f"too many rows: {rows}"[:400]
+    return "go through the invoices in this folder and make a new sheet called Invoices with the number, who it is from and the total of each one", ok
+
+
 JOBS = {
     "note-calendar": (("chrome:home", "notepad:notes.txt"), pallets),
     "order-note": (("notepad:notes.txt", "chrome:admin"), tracking),
     "mail-note": (("notepad:notes.txt", "chrome:home"), delivery),
     "folder-sheet": (("chrome:sheets", "explorer"), photo_names),
     "invoice-mail": (("chrome:home", "notepad:invoice 1042.txt"), invoice),
+    "folder-note": (("notepad:notes.txt", "explorer"), total_to_note),
+    "folder-list": (("chrome:sheets", "explorer"), six_invoices),          # long: six files to open, one table to write
 }
 
 
@@ -165,6 +193,9 @@ def one(job: str, out: Path, router, seed: int, show: bool) -> dict:
     apps: list[App] = []
     watch = TakeoverWatch().start()
     try:
+        if any(str(w.get("exe") or "").lower().endswith(("notepad", "notepad.exe")) for w in api._api.app_windows()):
+            row.update(state="left out", why="Notepad is open already: it is the person's")     # a file would open in a tab of it
+            return row
         folder = make_folder(base)
         (folder / "invoice 1042.txt").write_text(INVOICE, encoding="utf-8")
         world = World()
@@ -223,8 +254,12 @@ def one(job: str, out: Path, router, seed: int, show: bool) -> dict:
         row.update(why=f"{type(exc).__name__}: {exc}"[:300], state="error", error=traceback.format_exc()[-900:], seconds=round(time.time() - t0, 1))
     finally:
         watch.stop()
+        here = "touched" in str(row.get("stopped") or "")
         for app in apps:
-            app.close()
+            app.close(person_here=here)
+        for w in api.app_windows():                                  # a file that was opened from the folder
+            if str(w.get("exe") or "").lower().endswith(("notepad", "notepad.exe")):
+                api.close_window(int(w["hwnd"])) if here else close_tabs(api, int(w["hwnd"]))
         if chrome is not None:
             chrome.close()
         if world is not None:
