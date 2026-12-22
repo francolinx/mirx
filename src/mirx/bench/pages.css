@@ -17,3 +17,4 @@ table{border-collapse:collapse;width:100%;background:#fff}th,td{padding:7px 9px;
 .muted{color:#68707c}.err{color:#b3261e}.grid td{border:1px solid #dfe3e9;padding:2px 5px;min-width:84px;height:25px;white-space:nowrap}.grid td.on{outline:2px solid #1b55c8}.grid th{background:#eef0f4;padding:2px 6px;border:1px solid #dfe3e9}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.day{background:#fff;border:1px solid #e0e4ea;border-radius:8px;min-height:200px;padding:7px}.day button{display:block;width:100%;text-align:left;margin:4px 0;background:#e8effd;border-color:#c9d8f8}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}.sw{width:42px}.unread{font-weight:700}
+.panes body{height:100vh;overflow:hidden}.panes #root{height:100vh;display:flex;flex-direction:column}.panes #wrap{flex:1;min-height:0}.panes main,.panes nav{overflow-y:auto}

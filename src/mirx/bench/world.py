@@ -254,7 +254,8 @@ class World:
                     time.sleep(world.delay)
                     with world.lock:
                         return self._send(view(st, app))
-                return self._send(f"<!doctype html><html lang=en><head><meta charset=utf-8><title>{APPS[app]}</title>"
+                look = " class=panes" if st.get("panes") else ""
+                return self._send(f"<!doctype html><html lang=en{look}><head><meta charset=utf-8><title>{APPS[app]}</title>"
                                   f"<link rel=stylesheet href=/pages.css></head><body class='{app}'><div id=root><p>Loading…</p></div>"
                                   f"<script src=/pages.js></script></body></html>", "text/html")
 
@@ -288,11 +289,13 @@ class World:
         anywhere, so a task can never wander onto the real internet (21 Dec: one went looking on the real Marketplace)."""
         return (f"--host-resolver-rules=MAP *.{DOMAIN} 127.0.0.1:{self.port}, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--no-proxy-server")
 
-    def new(self, sid: str, seed: int, drawn: bool = False) -> dict:
-        """A company of its own for one run. `drawn`: its sheets draw their cells on a canvas, as Google's do."""
+    def new(self, sid: str, seed: int, drawn: bool = False, panes: bool = False) -> dict:
+        """A company of its own for one run. `drawn`: its sheets draw their cells on a canvas, as Google's do. `panes`: the
+        page itself stands still and its main part scrolls, as in Gmail, Slack and most programs for work."""
         with self.lock:
             self.states[sid] = make_state(seed)
             self.states[sid]["sheets"]["drawn"] = bool(drawn)
+            self.states[sid]["panes"] = bool(panes)
             return self.states[sid]
 
     def state(self, sid: str) -> dict:
