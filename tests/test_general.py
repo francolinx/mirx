@@ -107,6 +107,15 @@ def test_a_page_is_not_read_twice_for_the_same_thing():
     assert "You read this page for exactly that already" in model.seen[3][1]
 
 
+def test_an_answer_is_followed_only_as_far_as_the_screen_was_seen():
+    k, c, t = (lambda x: {"do": "keys", "keys": x}), (lambda n: {"do": "click", "id": n}), {"do": "type", "text": "Photos", "enter": True}
+    blind = [c(1), c(2), k("ctrl+shift+n"), t, k("ctrl+x"), c(3), k("ctrl+v")]
+    assert G.as_far_as_seen(blind) == blind[:4]
+    assert G.as_far_as_seen([c(1), k("ctrl+x"), c(3)]) == [c(1), k("ctrl+x"), c(3)]
+    tab = [k("ctrl+t"), {"do": "goto", "url": "books.example"}, c(4)]
+    assert G.as_far_as_seen(tab) == tab[:2]
+
+
 def test_a_key_that_changed_nothing_twice_is_not_pressed_a_third_time():
     """A sheet that saves itself: ctrl+s does nothing, enter moves the cursor, so no two pages looked the same and the job
     went round for a minute (21 Dec)."""
@@ -127,6 +136,106 @@ def test_a_key_that_changed_nothing_twice_is_not_pressed_a_third_time():
     res = G.run("save the sheet", sheet, model, **T.KW)
     assert res["state"] == "done" and sheet.pressed == ["ctrl+s", "enter", "ctrl+s", "enter"]
     assert "It changed nothing here twice already" in model.seen[5][1]
+
+
+def test_an_entry_is_picked_from_a_list_that_is_open_already():
+    """The model clicked the field, its list opened, and then it chose an entry: the list does not open anew, and a second
+    click on the field may close it."""
+    class Books:
+        def __init__(self, focus, toggles):
+            self.open, self.log, self.focus, self.toggles = True, [], focus, toggles
+
+        def look(self):
+            lk = T.page("New bill", "books.example/new", ("ComboBox", "Account"), ("Button", "Confirm"),
+                        *((("ListItem", "5310 Restoration"), ("ListItem", "6130 Local Delivery")) if self.open else ()))
+            lk["things"][0]["focus"] = self.focus
+            return lk
+
+        def click(self, thing, **_how):
+            self.log.append(thing["name"])
+            if thing["name"] == "Account" and self.toggles:
+                self.open = not self.open
+            return ""
+
+        def choose(self, thing, option):
+            return "not a list of the browser's own"
+    for focus, toggles, clicks in ((True, True, ["5310 Restoration"]), (False, False, ["Account", "5310 Restoration"]),
+                                   (False, True, ["Account", "Account", "5310 Restoration"])):
+        books = Books(focus, toggles)
+        look = books.look()
+        assert G.pick_drawn(look["things"][0], "5310 Restoration", look, books, lambda s: None) == "", (focus, toggles, books.log)
+        assert books.log == clicks
+    books = Books(True, False)
+    look = books.look()
+    assert "no list" in G.pick_drawn(look["things"][0], "5311", look, books, lambda s: None)         # no guess at another entry
+
+
+def test_a_click_that_a_box_took_is_told_and_does_not_count_as_a_circle():
+    class Market:
+        def __init__(self):
+            self.box, self.saves, self.saved = False, 0, False
+
+        def look(self):
+            lk = T.page("Boat", "market.example/item/1", ("Button", "Save"), *((("Button", "Not now"),) if self.box else ()), texts=("Saved" if self.saved else "$2,610",))
+            if self.box:
+                lk["lines"].insert(0, W.BOX)
+            return lk
+
+        def click(self, thing, **_how):
+            if thing["name"] == "Not now":
+                self.box = False
+            else:
+                self.saves += 1
+                self.saved, self.box = (True, False) if self.saves == 4 else (False, True)
+            return ""
+    from mirx import see_win as W
+    market, save, no = Market(), {"do": "click", "id": 1}, {"do": "click", "id": 2}
+    model = say(save, no, save, no, save, no, save, {"do": "done", "say": "It is saved."})
+    model.over = lambda messages: '{"ok": true}'
+    res = G.run("save this boat", market, model, **T.KW)
+    assert res["state"] == "done" and market.saved and market.saves == 4
+    assert "a box opened over the page" in model.seen[1][1]
+
+
+def test_last_words_are_checked_when_something_was_held_back_on_the_way():
+    """21 Dec: "I couldn't save it, so I messaged the seller instead", and that message had been held back."""
+    form = Form()
+    fill = {"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}
+    model = say(fill, {"do": "done", "say": "I saved it for Dana."}, {"ok": False, "missing": "Save was held back, nothing is saved."},
+                {"do": "cannot", "why": "The form could not be saved."})
+    model.over = lambda messages: '{"ok":false,"because":"The town is not the one that was said."}'
+    res = G.run("fill it in for Dana", form, model, **T.KW)
+    assert res["state"] == "cannot" and "click Save" not in form.log
+    assert "HELD BACK" in model.seen[2][1] and "wants to say: I saved it for Dana." in model.seen[2][1]
+
+
+def test_the_next_reply_opens_a_box_once_the_one_before_it_was_closed():
+    """Eight drafts in a row on one page: after the first was closed, "Reply" was taken for the button that sends (21 Dec)."""
+    class Mail:
+        def __init__(self):
+            self.box, self.drafts, self.text = False, [], ""
+
+        def look(self):
+            return T.page("Mail", "mail.example/?q=wholesale", ("Button", "Reply"), *((("Textbox", "Message body"), ("Button", "Close")) if self.box else ()), texts=("Wholesale",))
+
+        def click(self, thing, **_how):
+            if thing["name"] == "Close":
+                self.drafts.append(self.text)
+            self.box, self.text = thing["name"] == "Reply", ""
+            return ""
+
+        def type_into(self, thing, text, enter=False, **kw):
+            self.text = text
+            return ""
+    mail, asked = Mail(), []
+    draft = {"steps": [{"do": "type", "id": 2, "text": "Thank you, the list comes by Friday."}, {"do": "click", "id": 3}]}
+    model = say({"do": "click", "id": 1}, draft, {"do": "click", "id": 1}, draft, {"do": "done", "say": "Two drafts."})
+    res = G.run("write draft replies", mail, model, confirm=lambda q, k: asked.append(q) or False, **T.KW)
+    assert res["state"] == "done" and len(mail.drafts) == 2 and asked == []
+    assert not G.CLOSES.match("Next") and not G.CLOSES.match("Continue") and G.CLOSES.match("Close") and G.CLOSES.match("Save draft")
+    model = say({"do": "click", "id": 1}, {"do": "type", "id": 2, "text": "Thanks"}, {"do": "click", "id": 1})       # but with the text still there
+    res = G.run("reply thanks", Mail(), model, confirm=lambda q, k: asked.append(q) or False, **T.KW)
+    assert res["state"] == "declined" and len(asked) == 1
 
 
 def test_a_whole_form_is_filled_with_one_model_call():
