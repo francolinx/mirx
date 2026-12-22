@@ -72,7 +72,7 @@ def place_of(look: dict) -> str:
     """The name notes are kept under for the window in front: the site in a browser, else the program."""
     if look.get("browser"):
         h = re.sub(r"^www\.", "", host_of(look.get("address") or ""))
-        return h or ""
+        return "" if h in ("chromewebdata", "newtab", "new-tab-page") else h      # an error page, an empty tab: no place
     exe = re.sub(r"\.exe$", "", str(look.get("exe") or "").replace("\\", "/").rsplit("/", 1)[-1].lower())
     return exe or str(look.get("app") or "").lower()
 

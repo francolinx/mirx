@@ -1,9 +1,13 @@
-"""Windows: read what a program copies, and leave the person's clipboard as it was.
+"""Windows: use the clipboard for a moment, and leave the person's own as it was.
 
-A sheet in Google Sheets and a text in Google Docs are drawn as a picture: no program that reads the screen by its list
-finds a word in them. They do answer ctrl+c. So such a document is read the way a person takes it out: choose all, copy,
-look at what was copied (`Sight.read_page`). What the person had on the clipboard is put back afterwards, whatever it
-was (text, a picture, files); when it is too large to keep a copy of, nothing is copied at all.
+Two uses. A sheet in Google Sheets and a text in Google Docs are drawn as a picture: no program that reads the screen by
+its list finds a word in them. They do answer ctrl+c, so such a document is read the way a person takes it out: choose
+all, copy, look at what was copied (`Sight.read_page`). And text for a program that is not a browser is pasted, not typed
+(`DeskApi.paste_text`): the Notepad of Windows 11 loses and doubles letters however slowly they come.
+
+What the person had on the clipboard is put back afterwards, whatever it was (text, a picture, files); when it is too
+large to keep a copy of, the clipboard is not used at all. What Mirx puts there is marked so that Windows keeps it out
+of the clipboard history and off other devices.
 """
 
 from __future__ import annotations
@@ -89,8 +93,25 @@ class Clip:
         finally:
             self.u.CloseClipboard()
 
+    def _private(self) -> list:
+        """The marks Windows knows for "not into the history, not to other devices, not for programs that watch"."""
+        self.u.RegisterClipboardFormatW.argtypes = [self.ct.c_wchar_p]
+        self.u.RegisterClipboardFormatW.restype = self.ct.c_uint
+        return [(int(self.u.RegisterClipboardFormatW(n)), b"\0\0\0\0") for n in
+                ("ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard")]
+
+    def offer(self, text: str) -> bool:
+        """This text on the clipboard, for the next ctrl+v."""
+        text = str(text).replace("\r\n", "\n").replace("\n", "\r\n")
+        return self.put([(TEXT, (text + "\0").encode("utf-16-le")), *self._private()])
+
+    def put_back(self, kept: list) -> bool:
+        """The person's own clipboard, as it was; it was in their history already, if they keep one."""
+        have = {k for k, _ in kept}
+        return self.put([*kept, *(m for m in self._private() if kept and m[0] not in have)])
+
     def put(self, kept: list) -> bool:
-        """The clipboard as it was."""
+        """These things, and nothing else, on the clipboard."""
         if not self._open():
             return False
         try:

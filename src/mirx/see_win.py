@@ -28,6 +28,7 @@ P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_PASSWORD, P_OFFSCR
 P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one chosen; is this box ticked
 P_DIALOG, P_HEADING = 30174, 30173                                # a box over the page; a heading (80051 is level 1)
 P_ABOUT = 30159                                                   # a longer description (a browser's Reload button has one)
+P_READONLY = 30046                                                # a box that only shows something
 T_BUTTON, T_CHECK, T_COMBO, T_EDIT, T_LINK, T_IMAGE, T_LISTITEM, T_MENUITEM, T_RADIO, T_SLIDER, T_SPINNER = (
     50000, 50002, 50003, 50004, 50005, 50006, 50007, 50011, 50013, 50015, 50016)
 T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024, 50029, 50030, 50031
@@ -40,6 +41,7 @@ ITEM, END = "— item —", "—"                                      # where a
 ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
 BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
+PAPER = "— the text in it, as far as the screen shows it; the keyboard writes at ▮, and what stands between two ▮ is chosen and would be replaced —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
 
 # A field whose label says one of these is the person's own to fill in. It is never offered to the model.
@@ -65,6 +67,7 @@ def state_of(role: str, checked) -> str:
     return "selected" if checked else ""
 
 
+UNSEEN = re.compile("[\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")      # marks that are not text (Explorer puts them into every date)
 PLAIN_ID = {"input", "text", "field", "textbox", "box", "edit", "id", "ui", "the", "form", "control", "value", "combobox", "element"}
 
 
@@ -79,8 +82,13 @@ def words_of_id(name: str) -> str:
 
 def clean(text, limit: int = 90) -> str:
     """One line, no control characters, cut to `limit`."""
-    t = " ".join(str(text or "").replace("\u200b", "").split())
+    t = " ".join(UNSEEN.sub("", str(text or "")).split())
     return t if len(t) <= limit else t[: limit - 1].rstrip() + "…"
+
+
+def squeezed(text) -> str:
+    """The letters, digits and signs of a text, to tell whether two are the same but for their spaces and line ends."""
+    return re.sub(r"\s+", "", UNSEEN.sub("", str(text or ""))).casefold()
 
 
 def pick_option(words: str, have: list[str]) -> str:
@@ -213,6 +221,44 @@ def rows_on_lines(lines: list[str], marks: list[int], limit: int = ROW_LINE) -> 
     return out
 
 
+SCROLLING = {"line up", "line down", "page up", "page down", "line left", "line right", "page left", "page right", "column left", "column right"}
+
+
+def paper_lines(text: str, at: int | None, most: int) -> list[str]:
+    """A document's text as lines of the list; of a long one the part around the cursor."""
+    if len(text) > most:
+        start = max(0, min((at or 0) - most * 2 // 3, len(text) - most))
+        text = ("… " if start else "") + text[start:start + most] + (" …" if start + most < len(text) else "")
+    return ["  | " + UNSEEN.sub("", ln).replace("\t", "    ").rstrip()[:400] for ln in re.split(r"\r\n|[\r\n\x0b\x0c]", text)][:60]
+
+
+def of_a_program(raw: list[dict], frame: tuple) -> list[dict]:
+    """The list of a window that is not a browser's, without what only stands in the way: the arrows of a scroll bar, the
+    window's own Minimize and Maximize. The columns of a row in File Explorer and its like are text boxes to the system
+    ("Date modified" = "12/21/2026 7:27 PM"); nobody types there: they are what the row says (`says`)."""
+    out, row = [], None
+    for it in raw:
+        kind, name, (l, t, r, b) = it.get("type"), clean(it.get("name")), it.get("rect") or (0, 0, 0, 0)
+        if kind == T_BUTTON and name.lower() in SCROLLING:
+            continue
+        if kind in (T_BUTTON, T_MENUITEM) and t <= frame[1] + 64 and re.match(r"^(Minimize|Maximize|Restore|System)( \w+)?$", name):
+            continue
+        if kind in (T_LISTITEM, T_DATAITEM, T_TREEITEM):
+            row = it
+        elif kind == T_EDIT and (it.get("readonly") or row is not None):
+            if row is not None:
+                rl, rt, rr, rb = row["rect"]
+                if rl <= (l + r) / 2 <= rr and rt <= (t + b) / 2 <= rb:
+                    v = clean(it.get("value"))
+                    if v and v != clean(row.get("name")):
+                        row.setdefault("says", []).append(v)
+                    continue
+            if it.get("readonly"):                                 # a heading between the rows ("Today")
+                it = {**it, "type": T_TEXT, "name": it.get("value") or it.get("name"), "value": ""}
+        out.append(it)
+    return out
+
+
 def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: int = 300, top: int | None = None,
             first_id: int = 1) -> dict:
     """Turn what UI Automation returned into what the model is shown.
@@ -268,7 +314,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             if it.get("enabled") is False:
                 continue
             value = folded.get(name) if kind == T_EDIT and name in folded else it.get("value")
-            seen.append({"role": role, "name": name, "value": clean(value, 60) if kind in (T_EDIT, T_COMBO) else "",
+            seen.append({"role": role, "name": name, "value": clean(value, 60) if kind in (T_EDIT, T_COMBO) else "", "says": it.get("says"),
                          "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
                          "state": state_of(role, it.get("checked")), "full": clean(it.get("name"), 600),
                          **({"options": it["options"]} if it.get("options") else {})})
@@ -424,7 +470,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
             + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
-            + (f' (choices: {clean(" / ".join(e["options"]), 200)})' if e.get("options") else ""), of)
+            + (f' (choices: {clean(" / ".join(e["options"]), 200)})' if e.get("options") else "")
+            + "".join(f" | {clean(v)}" for v in (e.pop("says", None) or [])[:8]), of)
         last_names.append(key)
     lines = rows_on_lines(lines, marks)
     while lines and lines[-1] == BEHIND:
@@ -593,9 +640,26 @@ def words_of_page(look: dict) -> list[str]:
         return m[2] + m[3] if m[1] in (None, "Link", "DataItem", "ListItem", "Tab", "MenuItem", "TreeItem") else f'{m[1]} "{m[2]}"{m[3]}'
     out = []
     for ln in look.get("lines") or []:
-        if ln not in (ITEM, END, BOX, BEHIND, BELOW):
-            out.append(" | ".join(part(x) for x in re.sub(r"^— ", "", ln.strip()).split(" | ")))
+        if ln not in (ITEM, END, BOX, BEHIND, BELOW, PAPER):
+            out.append(" | ".join(part(x) for x in re.sub(r"^(?:— |\| )", "", ln.strip()).split(" | ")))
     return out
+
+
+def news(before: list[str], look: dict, limit: int = 220) -> str:
+    """What stands on the screen now and did not before a step, in few words: texts and what rows say, not the buttons.
+    A window goes on showing the same title while what it says changes (a file's size once it is chosen, "Saved",
+    a total), and without this it was forgotten with the next click (21 Dec)."""
+    def plain(ln: str) -> str:                                    # without the numbers, which change with every look
+        return clean(re.sub(r'(?<![\w"])\d+ (?:[A-Z]\w+ )?(?=")', "", re.sub(r"^\s*(?:[·#|]|—) ", "", ln)), 90)
+    was, out, room = {plain(x) for x in before}, [], limit
+    for ln in look.get("lines") or []:
+        if ln in (ITEM, END, BOX, BEHIND, BELOW, PAPER) or not re.match(r"^\s*(?:[·#|]|—) ", ln):
+            continue
+        words = plain(ln)
+        if words and words not in was and words not in out and len(words) + 3 <= room:
+            out.append(words)
+            room -= len(words) + 3
+    return " | ".join(out)
 
 
 def readable(look: dict) -> bool:
@@ -670,7 +734,7 @@ class Sight:
         self.api = api or desktop_cmd.DeskApi()
         self.uia = IUIA().iuia
         self.cache = self.uia.CreateCacheRequest()
-        for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_PASSWORD, P_OFFSCREEN, P_VALUE, P_SELECTED, P_TOGGLE):
+        for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_PASSWORD, P_OFFSCREEN, P_VALUE, P_SELECTED, P_TOGGLE, P_READONLY):
             self.cache.AddProperty(p)
         self.newer = []
         for p in (P_DIALOG, P_HEADING):                           # newer Windows only
@@ -735,6 +799,8 @@ class Sight:
                 name = words_of_id(el.GetCurrentPropertyValue(P_AID))
             except Exception:  # noqa: BLE001
                 pass
+        if kind == T_EDIT and prop(P_READONLY, False) is True:
+            more["readonly"] = True
         return {**more, "type": kind, "name": name,
                 "value": value if isinstance(value, str) else "", "rect": rect, "offscreen": bool(prop(P_OFFSCREEN, False)),
                 "enabled": bool(prop(P_ENABLED, True)), "password": bool(prop(P_PASSWORD, False)),
@@ -794,9 +860,10 @@ class Sight:
                         raw = raw + self._all(doc, 4)
                         scroll = self._scroll_info(doc)
                 else:
-                    raw = self._inside(int(w["hwnd"]))
+                    raw, paper = self._inside(int(w["hwnd"])), []
                     if raw is None:
-                        raw = self._all(root, 4)
+                        raw = of_a_program(self._all(root, 4), frame)
+                        paper = self._paper(raw, frame)
             except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
                 look = {"error": f"{type(exc).__name__}"}
                 time.sleep(0.25)
@@ -807,6 +874,8 @@ class Sight:
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
                     "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **got}
+            if not browser and paper:
+                look["lines"] = look["lines"] + [PAPER] + paper
             if coming:
                 break
             if browser and doc is None and not busy:              # a browser stops listing a page it is not
@@ -821,6 +890,40 @@ class Sight:
         look["ms"] = int((time.perf_counter() - t0) * 1000)
         self.last = look
         return look
+
+    def _paper(self, raw: list[dict], frame: tuple, most: int = 2600) -> list[str]:
+        """What stands in the document in front (Notepad, Word) as far as the screen shows it, with the cursor in its place.
+        Without it the model wrote blind: a word that arrived wrong was saved, a line was put after an empty one
+        (21 Dec). 2 ms in Notepad."""
+        def area(r):
+            return max(0, r["rect"][2] - r["rect"][0]) * max(0, r["rect"][3] - r["rect"][1])
+        docs = [r for r in raw if r["type"] in (T_DOCUMENT, T_EDIT) and not r.get("password") and r.get("el") is not None
+                and area(r) >= 0.25 * max(1, (frame[2] - frame[0]) * (frame[3] - frame[1]))]
+        if not docs:
+            return []
+        try:
+            from pywinauto.uia_defines import IUIA
+            pat = max(docs, key=area)["el"].GetCurrentPattern(10014)  # UIA_TextPatternId
+            if not pat:
+                return []
+            tp = pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationTextPattern)
+            parts, sel = tp.GetVisibleRanges(), tp.GetSelection()
+            if not parts.Length:
+                return []
+            seen = parts.GetElement(0).Clone()
+            seen.MoveEndpointByRange(1, parts.GetElement(parts.Length - 1), 1)      # from the first letter shown to the last
+            text, at = str(seen.GetText(20000) or ""), None
+            if sel.Length:
+                c = sel.GetElement(0)
+                if c.CompareEndpoints(0, seen, 0) >= 0 and c.CompareEndpoints(0, seen, 1) <= 0:
+                    before = seen.Clone()
+                    before.MoveEndpointByRange(1, c, 0)
+                    at = len(str(before.GetText(20000) or ""))
+                    chosen = len(str(c.GetText(20000) or "")) if c.CompareEndpoints(0, c, 1) != 0 else 0
+                    text = text[:at] + "▮" + (text[at:at + chosen] + "▮" if chosen else "") + text[at + chosen:]
+            return paper_lines(text, at, most)
+        except Exception:  # noqa: BLE001 - this one does not say
+            return []
 
     def _inside(self, hwnd: int) -> list[dict] | None:
         """What a program that is built on a browser shows (Slack, Teams, Discord, many editors): read from the page's own
@@ -1207,16 +1310,25 @@ class Sight:
             return self._type_date([p for p, _ in parts], parts[0][1], text)
         self.api.press("ctrl+a" if replace else "ctrl+end")
         time.sleep(0.05)
-        for part in re.split(r"(\n)", text):                              # a new line inside a box is Shift+Enter: plain
-            if part == "\n":                                              # Enter would send it in a chat
-                self.api.press("shift+enter")
-                time.sleep(0.03)
-            elif part:
-                self.api.type_text(part)
+        if self._pasted():                                               # a program that is not a browser: all of it at once
+            why = self.api.put_text(text)
+            if why:
+                return why
+        else:
+            for part in re.split(r"(\n)", text):                          # a new line inside a box is Shift+Enter: plain
+                if part == "\n":                                          # Enter would send it in a chat
+                    self.api.press("shift+enter")
+                    time.sleep(0.03)
+                elif part:
+                    self.api.type_text(part)
         if enter:
             time.sleep(0.12)
             self.api.press("enter")
         return ""
+
+    def _pasted(self) -> bool:
+        """The program in front does not take typing surely, so text is pasted there (`DeskApi.put_text`)."""
+        return hasattr(self.api, "put_text") and not self.api.takes_typing()
 
     def _type_date(self, parts: list[str], first: dict, text: str) -> str:
         """A browser's own date or time field takes its parts one by one ("12", "31", "2026"), not a date in words."""
@@ -1241,12 +1353,16 @@ class Sight:
             return why
         if self.api.password_field():
             return "the keyboard is in a password field: nothing is typed there"
-        for part in re.split(r"([\t\n])", text):
-            if part in ("\t", "\n"):
+        pasted = self._pasted()                                          # in Excel the cells are filled by one paste too; in
+        whole = pasted and ((self.last or {}).get("exe") == "excel.exe" or "\t" not in text)      # a form a tab goes on
+        for part in [text] if whole else re.split(r"(\t)" if pasted else r"([\t\n])", text):
+            if part in ("\t", "\n") and not whole:
                 self.api.press("tab" if part == "\t" else "enter")
                 time.sleep(0.04)
             elif part:
-                self.api.type_text(part)
+                why = self.api.put_text(part) if pasted else self.api.type_text(part)
+                if why:
+                    return why
         if enter:
             time.sleep(0.12)
             self.api.press("enter")
@@ -1361,17 +1477,19 @@ class Sight:
             self.api.press("ctrl+home")
             time.sleep(0.12)
             chosen = True                                         # from here to the next ctrl+home everything is chosen, and
-            for chord in ("ctrl+a", "ctrl+a", "ctrl+c"):          # a key the person presses would take its place: keep it
-                self.api.press(chord)                             # short. The program takes its keys in order, so what was
-                time.sleep(0.08)                                  # asked for is copied even when it is slow
-            self.api.press("ctrl+home")
-            chosen = False
+            for chord in ("ctrl+a", "ctrl+a", "ctrl+c"):          # a key the person presses would take its place: about
+                self.api.press(chord)                             # 0.3 s on a real Google sheet and doc (21 Dec)
+                time.sleep(0.08)
             t_end = time.time() + wait
-            while clip.count() == was and time.time() < t_end:
-                time.sleep(0.05)
-            if clip.count() != was:
-                time.sleep(0.1)                                   # it is put there in several pieces
-                text = clip.text()
+            while time.time() < t_end and not text.strip():
+                time.sleep(0.03)
+                if clip.count() != was:                           # something is there; its text may come a moment later
+                    t_end = min(t_end, time.time() + 1.5)
+                    text = clip.text()
+            self.api.press("ctrl+home")
+            time.sleep(0.12)
+            self.api.press("ctrl+home")                           # twice, for a program that was still busy
+            chosen = False
         finally:
             if chosen:
                 self.api.press("ctrl+home")

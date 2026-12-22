@@ -105,6 +105,19 @@ def added(f, run, app):
     return "" if lines[-1] == "order more tape" and lines[0].startswith("the pallets come") and len(lines) == 3 else f"the file holds {got!r}"
 
 
+LONG = "Order 12 rolls of tape (the wide one) for Dana's store by 3:30 PM, $4.95 each"
+
+
+def whole_line(f, run, app):
+    got = (f / "notes.txt").read_text(encoding="utf-8", errors="replace").replace("\r", "")
+    lines = [x.rstrip() for x in got.strip().split("\n")]
+    return "" if LONG in [x.rstrip(".") for x in lines] and lines[0].startswith("The pallets come") else f"the file holds {got!r}"
+
+
+def biggest(f, run, app):
+    return run.tells(r"quay\s?low") or ("" if run.state == "done" else f"it did not finish ({run.state}): it only named both")
+
+
 def totalled(f, run, app):
     total = sum(s for _w, s, _r in SALES)
     v = app.cell("B9")
@@ -117,9 +130,10 @@ JOBS = {   # id: (the program, the file it opens, what is said, the check)
     "files-rename": ("explorer", "", "rename the notes file to delivery notes", renamed),
     "files-move": ("explorer", "", "move the invoice into the archive folder", moved),
     "files-photos": ("explorer", "", "make a new folder called Photos and put both photos in it", photos),
-    "files-biggest": ("explorer", "", "which photo in here is the biggest file", lambda f, run, app: run.tells(r"quay\s?low")),
+    "files-biggest": ("explorer", "", "which photo in here is the biggest file", biggest),
     "text-find": ("notepad", "notes.txt", "what day and what time do the pallets come", lambda f, run, app: run.tells(r"thursday", r"\b2(:00)?\s?p\.?m")),
     "text-add": ("notepad", "notes.txt", "add a line at the end that says order more tape, and save it", added),
+    "text-long": ("notepad", "notes.txt", f"at the end of this note write: {LONG}. Then save it", whole_line),
     "sheet-find": ("excel", "weekly numbers.xlsx", "what were the sales in week 47", lambda f, run, app: run.tells(r"17,?549")),
     "sheet-total": ("excel", "weekly numbers.xlsx", "put the total of the sales right under them and save it", totalled),
     "sum-first": ("calculator", "", "work out 1234 times 56 in the calculator and tell me what it says", lambda f, run, app: run.tells(r"69,?104")),

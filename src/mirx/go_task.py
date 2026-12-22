@@ -874,9 +874,9 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         last_key = key
         if same >= 3:
             return end("stuck", last_words(f"I kept getting nowhere with: {said}."))
-        before = see_win.fingerprint(look)
+        before, stood = see_win.fingerprint(look), list(look.get("lines") or [])
         held_before = [t["name"] for t in look.get("things") or [] if t.get("focus")]
-        address_before = str(look.get("address") or "")
+        address_before, place_then = str(look.get("address") or ""), at_place(look)
         why_not = _act(step, look, body, sleep)
         if why_not:
             row["result"] = why_not
@@ -911,8 +911,9 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 continue
         row["result"] = "the screen changed" if changed else "nothing changed"
         now_at = str(look.get("address") or "")
+        new = see_win.news(stood, look) if changed and at_place(look) == place_then and step["do"] not in ("scroll", "goto", "back", "open") else ""
         history.append(f"{told}: " + (("ok, now at " + now_at[:160]) if changed and now_at and now_at != address_before else
-                                      "ok, the screen changed" if changed else
+                                      "ok, the screen changed" + (f"; new on it: {new}" if new else "") if changed else
                                       "nothing changed on the screen yet, the browser is still loading" if look.get("busy") else
                                       "nothing changed on the screen")
                        + (" (a cell keeps it only after enter)" if step["do"] == "type" and step.get("id") is None and not step.get("enter")
