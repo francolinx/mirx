@@ -82,6 +82,9 @@ def test_a_search_for_the_documents_name_is_not_a_search_for_the_bill():
     assert G.searched_for_another(seen(["D5"], already=False)) == "" and G.searched_for_another(seen(["D5"], known=[])) == ""
     assert G.searched_for_another({"already": True, "known_by": "MA-8407", "searched": None}) == ""        # not the shape that was asked for
     assert "search for that first" in G.looked_over(lambda m: json.dumps(seen(["D5"])), "goal", "screen", "click Confirm")
+    form = '# Document D5\n8 Textbox "Bill reference" = "MA-8407"\n— Total | 9 Textbox "Unit price" (required) = "395.40"'
+    assert G.searched_for_another(seen(["MA-8407"], known=["Marlow Software"]), form) == ""                # it stands in the form
+    assert G.searched_for_another(seen(["D5"], known=["Marlow Software"]), form)                           # a heading is no field
 
 
 def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_held():

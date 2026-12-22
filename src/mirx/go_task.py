@@ -1107,15 +1107,17 @@ CONDITION = re.compile(
     r"before|after|except|but|cheapest|latest|newest|oldest|already)\b")
 
 
-def searched_for_another(d: dict) -> str:
-    """Whether a thing is there already was looked up under a word that is none of those it is known by there."""
+def searched_for_another(d: dict, screen: str = "") -> str:
+    """Whether a thing is there already was looked up under a word that is none of those it is known by there. What stands
+    in the fields of the form counts as known by, whatever the model lists."""
     def key(x) -> str:
         return re.sub(r"[^a-z0-9]", "", str(x).lower())
     known, looked = ([x for x in (d.get(k) if isinstance(d.get(k), list) else []) if key(x)] for k in ("known_by", "searched"))
     known = [x for x in known if len(key(x)) > 2]
     if d.get("already") is not True or not known or not looked:
         return ""
-    if any(key(k) in key(s) or (len(key(s)) > 3 and key(s) in key(k)) for k in known for s in looked):
+    filled = [v for v in re.findall(r'(?m)\b(?:Textbox|ComboBox) "[^"\n]*"[^=\n|]*= "([^"\n]+)"', screen) if len(key(v)) > 2]
+    if any(key(k) in key(s) or (len(key(s)) > 3 and key(s) in key(k)) for k in known + filled for s in looked):
         return ""
     return (f'whether it is there already was looked up under "{str(looked[-1])[:40]}", and there it goes by '
             + " or ".join(f'"{str(k)[:40]}"' for k in known[:2]) + ": search for that first")
@@ -1135,7 +1137,7 @@ def looked_over(ask_model, top: str, screen: str, told: str, filled: bool = True
         if d is None:                                         # cut short, or a quote too many: the verdict alone will do
             because = re.search(r'"because"\s*:\s*"([^"]{8,})', got)
             d = {"ok": not re.search(r'"ok"\s*:\s*false', got) or not because, "because": because[1] if because else ""}
-        other = searched_for_another(d)
+        other = searched_for_another(d, screen)
         if other:
             return other
         return "" if d.get("ok") in (True, "true", None) else " ".join(str(d.get("because") or d.get("missing") or "").split())[:260]
