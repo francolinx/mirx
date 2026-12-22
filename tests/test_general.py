@@ -161,6 +161,45 @@ def test_an_entry_is_picked_from_a_list_that_is_open_already():
     assert "no list" in G.pick_drawn(look["things"][0], "5311", look, books, lambda s: None)         # no guess at another entry
 
 
+def test_a_click_that_a_box_took_is_told_and_does_not_count_as_a_circle():
+    class Market:
+        def __init__(self):
+            self.box, self.saves, self.saved = False, 0, False
+
+        def look(self):
+            lk = T.page("Boat", "market.example/item/1", ("Button", "Save"), *((("Button", "Not now"),) if self.box else ()), texts=("Saved" if self.saved else "$2,610",))
+            if self.box:
+                lk["lines"].insert(0, W.BOX)
+            return lk
+
+        def click(self, thing, **_how):
+            if thing["name"] == "Not now":
+                self.box = False
+            else:
+                self.saves += 1
+                self.saved, self.box = (True, False) if self.saves == 4 else (False, True)
+            return ""
+    from mirx import see_win as W
+    market, save, no = Market(), {"do": "click", "id": 1}, {"do": "click", "id": 2}
+    model = say(save, no, save, no, save, no, save, {"do": "done", "say": "It is saved."})
+    model.over = lambda messages: '{"ok": true}'
+    res = G.run("save this boat", market, model, **T.KW)
+    assert res["state"] == "done" and market.saved and market.saves == 4
+    assert "a box opened over the page" in model.seen[1][1]
+
+
+def test_last_words_are_checked_when_something_was_held_back_on_the_way():
+    """21 Dec: "I couldn't save it, so I messaged the seller instead", and that message had been held back."""
+    form = Form()
+    fill = {"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}
+    model = say(fill, {"do": "done", "say": "I saved it for Dana."}, {"ok": False, "missing": "Save was held back, nothing is saved."},
+                {"do": "cannot", "why": "The form could not be saved."})
+    model.over = lambda messages: '{"ok":false,"because":"The town is not the one that was said."}'
+    res = G.run("fill it in for Dana", form, model, **T.KW)
+    assert res["state"] == "cannot" and "click Save" not in form.log
+    assert "HELD BACK" in model.seen[2][1] and "wants to say: I saved it for Dana." in model.seen[2][1]
+
+
 def test_a_whole_form_is_filled_with_one_model_call():
     form = Form()
     model = say({"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "choose", "id": 3, "option": "Ohio"},

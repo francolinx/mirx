@@ -66,6 +66,8 @@ def test_what_a_step_changed_in_the_same_window_is_kept():
     after = {"lines": ["  · photo quay low", "  · Size", "  · 198 KB", '1 Button "Copy"', "  · 1 item selected 198 KB", '— 9 "A" | 10 "B"', '— 11 "C" | 12 "D"']}
     assert W.news(before, after) == "photo quay low | 198 KB | 1 item selected 198 KB | \"C\" | \"D\""
     assert W.news(before, {"lines": before}) == ""
+    menu = {"lines": [*before, '22 MenuItem "Rename"', '23 MenuItem "Move to"', '— 4 "scan.pdf" | 5 Button "More" (has the keyboard)']}
+    assert W.news([*before, '— 4 "scan.pdf" | 5 Button "More"'], menu) == "a menu opened: Rename, Move to"      # the row only got the keyboard
     assert len(W.news([], {"lines": [f"  · something new number {i}" for i in range(50)]})) <= 220
 
 

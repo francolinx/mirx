@@ -654,10 +654,18 @@ def words_of_page(look: dict) -> list[str]:
 def news(before: list[str], look: dict, limit: int = 220) -> str:
     """What stands on the screen now and did not before a step, in few words: texts and what rows say, not the buttons.
     A window goes on showing the same title while what it says changes (a file's size once it is chosen, "Saved",
-    a total), and without this it was forgotten with the next click (21 Dec)."""
+    a total), and without this it was forgotten with the next click (21 Dec). A menu that opened is told with its entries:
+    one stood there twice, unnoticed, while the model looked for a way to choose several files at once."""
     def plain(ln: str) -> str:                                    # without the numbers, which change with every look
-        return clean(re.sub(r'(?<![\w"])\d+ (?:[A-Z]\w+ )?(?=")', "", re.sub(r"^\s*(?:[·#|]|—) ", "", ln)), 90)
+        return clean(re.sub(r'(?<![\w"])\d+ (?:[A-Z]\w+ )?(?=")', "", re.sub(r"^\s*(?:[·#|]|—) ", "", ln)).replace(" (has the keyboard)", ""), 90)
+
+    def entries(lines) -> list[str]:
+        return [m[1] for ln in lines for m in [re.match(r'\d+ MenuItem "([^"]+)"', ln)] if m]
     was, out, room = {plain(x) for x in before}, [], limit
+    menu = [n for n in entries(look.get("lines") or []) if n not in entries(before)]
+    if menu:
+        out = [clean("a menu opened: " + ", ".join(menu[:9]), 150)]
+        room -= len(out[0]) + 3
     for ln in look.get("lines") or []:
         if ln in (ITEM, END, BOX, BEHIND, BELOW, ABOVE, PAPER) or not re.match(r"^\s*(?:[·#|]|—) ", ln):
             continue
