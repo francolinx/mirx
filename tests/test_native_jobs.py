@@ -91,6 +91,22 @@ def test_a_total_that_was_not_saved_is_not_done(shop):
     assert check("sheet-total", shop, app=app) == ""
 
 
+def test_a_question_left_by_moving_files_is_closed_with_its_folder_window():
+    class Api:
+        there = [{"hwnd": 1, "cls": "OperationStatusWindow", "visible": True}]                # the person's own copying
+        def __init__(self): self.closed = []
+        def windows(self): return self.there
+        def state(self, hwnd): return {"exists": True}
+        def close_window(self, hwnd): self.closed.append(hwnd)
+    api = Api()
+    app = N.App("explorer", api, Path("."), "")
+    app.hwnd = 9
+    api.there = [*api.there, {"hwnd": 9, "cls": "CabinetWClass", "visible": True}, {"hwnd": 10, "cls": "OperationStatusWindow", "visible": True},
+                 {"hwnd": 11, "cls": "OperationStatusWindow", "visible": False}]
+    app.close()
+    assert api.closed == [10, 9]
+
+
 def test_a_window_that_is_not_its_own_ends_the_run():
     class Api:
         def windows(self): return [{"hwnd": 1}, {"hwnd": 2}]
