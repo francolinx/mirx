@@ -467,6 +467,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
         if dup or len(things) >= max_things or len(lines) >= max_lines:
             continue                                              # a thing whose line is not shown gets no number
         e["id"] = first_id + len(things)
+        if inside and at >= len(inside):
+            e["behind"] = True                                    # behind the box that is open over the page
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
             + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
@@ -1193,49 +1195,53 @@ class Sight:
 
     def _into_view(self, thing: dict) -> str:
         """Bring a thing that is below the screen into view: the page is asked to scroll to it (which puts it in
-        the middle), or the wheel is turned by its distance. '' once it is on the screen and holding still;
-        otherwise why it was not clicked (a thing inside a closed menu has a place on the page and never shows)."""
+        the middle), and when that did not bring its middle into view, the wheel is turned by its distance. '' once it is
+        on the screen and holding still; otherwise why it was not clicked (a thing inside a closed menu has a place on
+        the page and never shows). 21 Dec: a row that shows only its upper edge counts as shown to Chrome, so it did
+        not scroll, and the click found the middle of the row off the screen, three times over."""
         look = self.last or {}
         try:
             el = look["raw"][thing["raw"]]["el"]
+            rc = el.CurrentBoundingRectangle
         except Exception:  # noqa: BLE001
             return "it is not there any more"
-        asked = False
-        try:
-            pat = el.GetCurrentPattern(10017)                     # UIA_ScrollItemPatternId
-            if pat:
-                from pywinauto.uia_defines import IUIA
-                pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollItemPattern).ScrollIntoView()
-                asked = True
-        except Exception:  # noqa: BLE001 - this page does not offer it: the wheel then
-            pass
-        if not asked:
-            why = self._moved()
-            if why:
-                return why
-            view = look.get("view") or look.get("frame")
-            l, t, r, b = thing["rect"]
-            distance = (t + b) / 2 - (view[1] + view[3]) / 2
-            height = max(200.0, float(view[3] - view[1]))
-            n = notches_for(abs(distance) / height / 0.85, height, look.get("scale") or 1.0, True)
-            self.api.wheel((-1 if distance > 0 else 1) * n, view)
-        was, t_end = None, time.time() + 1.6
-        while time.time() < t_end:                                # pictures arriving above it move it: wait until
-            time.sleep(0.16)                                      # two looks at its place agree
+        view = look.get("view") or look.get("frame")
+        place = (rc.left, rc.top, rc.right, rc.bottom)
+        for way in ("ask the page", "turn the wheel"):
+            if way == "ask the page":
+                try:
+                    pat = el.GetCurrentPattern(10017)             # UIA_ScrollItemPatternId
+                    if not pat:
+                        continue                                  # this page does not offer it: the wheel then
+                    from pywinauto.uia_defines import IUIA
+                    pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollItemPattern).ScrollIntoView()
+                except Exception:  # noqa: BLE001
+                    continue
+            else:
+                why = self._moved()
+                if why:
+                    return why
+                distance = (place[1] + place[3]) / 2 - (view[1] + view[3]) / 2
+                height = max(200.0, float(view[3] - view[1]))
+                n = notches_for(abs(distance) / height / 0.85, height, look.get("scale") or 1.0, True)
+                self.api.wheel((-1 if distance > 0 else 1) * n, view)
+            was, t_end = None, time.time() + 1.6
+            while time.time() < t_end:                            # pictures arriving above it move it: wait until
+                time.sleep(0.16)                                  # two looks at its place agree
+                try:
+                    rc = el.CurrentBoundingRectangle
+                    place = (rc.left, rc.top, rc.right, rc.bottom)
+                except Exception:  # noqa: BLE001
+                    return "it is not there any more"
+                if place == was:
+                    break
+                was = place
             try:
-                rc = el.CurrentBoundingRectangle
-                now = (rc.left, rc.top, rc.right, rc.bottom)
+                if not el.CurrentIsOffscreen and view[1] <= (place[1] + place[3]) / 2 <= view[3]:
+                    return ""
             except Exception:  # noqa: BLE001
                 return "it is not there any more"
-            if now == was:
-                break
-            was = now
-        try:
-            if el.CurrentIsOffscreen:
-                return "it did not come onto the screen (scroll to it and look again)"
-        except Exception:  # noqa: BLE001
-            return "it is not there any more"
-        return ""
+        return "it did not come onto the screen (scroll to it and look again)"
 
     def begin(self) -> None:
         """A new task starts: the first address it goes to opens in a tab of its own."""
@@ -1288,6 +1294,12 @@ class Sight:
             return "it is not there any more"
         l, t, r, b = rect
         fl, ft, fr, fb = (self.last or {}).get("view") or (self.last or {}).get("frame") or (l, t, r, b)
+        if (self.last or {}).get("page") and not thing.get("below") and not ft <= (t + b) / 2 <= fb:
+            why = self._into_view(thing)                          # the page moved since it was read (a picture came in, a
+            rect = None if why else self._still(thing)            # bar opened above it): brought back rather than given up
+            if rect is None:
+                return why or "it is not there any more"
+            l, t, r, b = rect
         x, y = int((l + r) / 2), int((t + b) / 2)
         if not (fl <= x <= fr and ft <= y <= fb):                 # never a click beside the thing
             return "it moved off the screen"

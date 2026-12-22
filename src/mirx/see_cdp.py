@@ -461,9 +461,11 @@ class ChromeSight:
         if chord == "ctrl+w":
             if len(self.tabs) > 1:
                 self.tabs.pop().close()
+                self._to_front()
             return ""
         if chord == "ctrl+tab":
             self.tabs.insert(0, self.tabs.pop())
+            self._to_front()
             return ""
         if chord == "ctrl+l":
             return "use goto with the address"
@@ -479,6 +481,13 @@ class ChromeSight:
         self._done(self.page.call("Input.dispatchKeyEvent", {**ev, "type": "keyDown" if text else "rawKeyDown", **({"text": text} if text else {})}))
         self._done(self.page.call("Input.dispatchKeyEvent", {**ev, "type": "keyUp"}))
         return ""
+
+    def _to_front(self) -> None:
+        """The tab the hands work in is the one the window shows: other eyes may be reading the window."""
+        try:
+            self.page.send("Page.bringToFront")
+        except CDPError:
+            pass
 
     def scroll(self, direction: str, amount: float = 1.0) -> str:
         w, h = self.size

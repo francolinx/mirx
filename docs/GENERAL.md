@@ -55,15 +55,15 @@ Two of the "before" failures on kept-back tasks were faults of a check, not of M
 | "rename the notes file to delivery notes" | right, 6 s | right, 5 s |
 | "move the invoice into the archive folder" | right, 7 s | right, 6 s |
 | "make a new folder called Photos and put both photos in it" | right, 22 s | right, 18 s |
-| "which photo in here is the biggest file" | gave up after 8 steps | right, 5 s |
+| "which photo in here is the biggest file" | gave up after 8 steps; a second time right, 7 s | right, 5 s |
 | "what day and what time do the pallets come" (a note) | right, 3 s | right, 3 s |
 | "add a line at the end that says order more tape, and save it" | **wrong: "order more aape"** | right, 3 s |
 | "at the end of this note write: Order 12 rolls of tape (the wide one) for Dana's store by 3:30 PM, $4.95 each. Then save it" | not tried | right, 5 s |
-| "work out 1234 times 56 in the calculator and tell me what it says" | right, 5 s | right, 6 s |
+| "work out 1234 times 56 in the calculator and tell me what it says" | right, 8 s | right, 6 s |
 
 What made the difference:
 
-- **Text is pasted into programs that are not browsers.** The Notepad of Windows 11 got 24 of 24 typed lines wrong, letters lost and doubled, also at 20 ms a key; a second run of the job, trying to repair its own line, spoiled the rest of the note. Every pasted line was right. Chrome took 30 of 30 typed lines right, so there it is still typed. The person's clipboard is put back once the text has arrived; a file that was cut stays cut.
+- **Text is pasted into programs that are not browsers.** The Notepad of Windows 11 got 32 of 32 typed lines wrong, letters lost and doubled, also at 20 ms a key; a second run of the job, trying to repair its own line, spoiled the rest of the note. Every pasted line was right. Chrome took 30 of 30 typed lines right, so there it is still typed. The person's clipboard is put back once the text has arrived; a file that was cut stays cut.
 - **The text being worked on is shown,** with the cursor in its place.
 - **What a step changed in the same window is kept in mind.** The size of the first photo was forgotten when the second was clicked.
 - **A row of a folder is one line,** with its date and kind behind the name.

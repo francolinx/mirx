@@ -242,6 +242,42 @@ def test_a_click_on_a_thing_below_the_screen_scrolls_to_it_and_lands_on_it():
     assert VIEW[1] <= y <= VIEW[3]                                                        # inside the view, not beside
 
 
+def test_a_thing_that_shows_only_its_edge_is_brought_all_the_way_in():
+    """21 Dec: Chrome was asked to scroll to a row whose upper edge showed. It counted the row as shown and did nothing;
+    "it moved off the screen", and the same click again, three times."""
+    s, look = _sight(_page_els())
+    s.below(look)
+    edge = next(t for t in look["things"] if t["name"] == "Half under the taskbar")
+    look["raw"][edge["raw"]]["el"].asked = 0
+    look["raw"][edge["raw"]]["el"].GetCurrentPattern = lambda pid: Shown(look["raw"][edge["raw"]]["el"])
+    assert s.click(edge) == "" and s.api.turned < 0
+    (x, y), el = s.clicked[0], look["raw"][edge["raw"]]["el"]
+    assert VIEW[1] <= y <= VIEW[3] and el.rect[1] <= y <= el.rect[3]
+
+
+class Shown:
+    """The page's own "scroll to this", which does nothing for a thing it counts as shown."""
+    def __init__(self, el):
+        self.el = el
+
+    def QueryInterface(self, _which):
+        return self
+
+    def ScrollIntoView(self):
+        self.el.asked += 1
+
+
+def test_a_thing_the_page_has_pushed_out_since_it_was_read_is_brought_back():
+    s, look = _sight(_page_els())
+    first = look["things"][0]
+    for e in s.api.els:
+        l, t, r, b = e.rect
+        e.rect = (l, t + 700, r, b + 700)                          # something large came in above it
+    assert s.click(first) == ""
+    el = look["raw"][first["raw"]]["el"]
+    assert s.api.turned < 0 and VIEW[1] <= s.clicked[0][1] <= VIEW[3] and el.rect[1] <= s.clicked[0][1] <= el.rect[3]
+
+
 def test_a_thing_that_never_comes_onto_the_screen_is_not_clicked():
     s, look = _sight(_page_els())
     s.below(look)
