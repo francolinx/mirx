@@ -490,7 +490,7 @@ class DeskApi(window_cmd.WinApi):
 
     def put_text(self, text: str) -> str:
         """Text where the keyboard is, in the way the program in front takes it whole: typed into a browser, pasted
-        everywhere else. The Notepad of Windows 11 got 24 of 24 typed lines wrong (letters lost and doubled, capitals
+        everywhere else. The Notepad of Windows 11 got 32 of 32 typed lines wrong (letters lost and doubled, capitals
         gone, at 20 ms a key too) and every pasted one right (21 Dec). '' or what went wrong."""
         if len(text) < 2 or self.takes_typing():
             self.type_text(text)
