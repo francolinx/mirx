@@ -67,6 +67,12 @@ def money(x: float) -> str:
     return rf"(?<![\d,.]){whole.replace(',', ',?')}{tail}(?![\d])"
 
 
+def clock_time(t: str) -> str:
+    """"9 AM" however it is said: "9 am", "9:00 AM", "9 a.m."."""
+    n, half = t.split()
+    return rf"\b{n if ':' in n else n + '(?::00)?'}\s?{half[0]}\.?\s?m\b"
+
+
 def order(s, n):
     return next(o for o in s["admin"]["orders"] if o["id"] == n)
 
@@ -100,7 +106,7 @@ def same_except(a: list, b: list, ids: set) -> bool:
 @task("mail-delivery", "learn", "find", "mail")
 def _(s):
     f = s["facts"]
-    return "what day and what time is that Blue Ridge freight delivery coming", lambda e, r: r.tells(f["pallet_day"], f["pallet_hour"].replace(" ", r"\s?"))
+    return "what day and what time is that Blue Ridge freight delivery coming", lambda e, r: r.tells(f["pallet_day"], clock_time(f["pallet_hour"]))
 
 
 @task("mail-newsletters", "learn", "change", "mail")

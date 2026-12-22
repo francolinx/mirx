@@ -40,6 +40,7 @@ INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuIt
 ITEM, END = "— item —", "—"                                      # where a long row of a list begins, and where the list ends
 ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
+ABOVE = "— above the screen, already scrolled past: the page scrolls back there by itself when you click or type into one of these —"
 BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
 PAPER = "— the text in it, as far as the screen shows it; the keyboard writes at ▮, and what stands between two ▮ is chosen and would be replaced —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
@@ -642,7 +643,7 @@ def words_of_page(look: dict) -> list[str]:
         return m[2] + m[3] if m[1] in (None, "Link", "DataItem", "ListItem", "Tab", "MenuItem", "TreeItem") else f'{m[1]} "{m[2]}"{m[3]}'
     out = []
     for ln in look.get("lines") or []:
-        if ln not in (ITEM, END, BOX, BEHIND, BELOW, PAPER):
+        if ln not in (ITEM, END, BOX, BEHIND, BELOW, ABOVE, PAPER):
             out.append(" | ".join(part(x) for x in re.sub(r"^(?:— |\| )", "", ln.strip()).split(" | ")))
     return out
 
@@ -655,13 +656,51 @@ def news(before: list[str], look: dict, limit: int = 220) -> str:
         return clean(re.sub(r'(?<![\w"])\d+ (?:[A-Z]\w+ )?(?=")', "", re.sub(r"^\s*(?:[·#|]|—) ", "", ln)), 90)
     was, out, room = {plain(x) for x in before}, [], limit
     for ln in look.get("lines") or []:
-        if ln in (ITEM, END, BOX, BEHIND, BELOW, PAPER) or not re.match(r"^\s*(?:[·#|]|—) ", ln):
+        if ln in (ITEM, END, BOX, BEHIND, BELOW, ABOVE, PAPER) or not re.match(r"^\s*(?:[·#|]|—) ", ln):
             continue
         words = plain(ln)
         if words and words not in was and words not in out and len(words) + 3 <= room:
             out.append(words)
             room -= len(words) + 3
     return " | ".join(out)
+
+
+def broken(look: dict) -> str:
+    """What the browser itself says when a page could not be opened ("This site can't be reached (DNS_PROBE_FINISHED_NXDOMAIN)"),
+    or "" for any other page."""
+    if not look.get("browser") or not re.match(r"(?i)^(?:(?:chrome|edge)-error:|chromewebdata|about:(?:net|cert)error)",
+                                               str(look.get("own") or "") or str(look.get("address") or "")):
+        return ""
+    lines = [ln.strip(" ·#") for ln in look.get("lines") or []]
+    code = next((m[0] for ln in lines for m in [re.search(r"\b(?:ERR|DNS)_[A-Z_]{4,}\b", ln)] if m), "")
+    says = next((ln for ln in lines if ln and not ln.startswith("—") and not ln[0].isdigit()), "The page did not open")
+    return clean(says, 80) + (f" ({code})" if code else "")
+
+
+def near_above(raw: list[dict], top: float, back: float, most: int = 160) -> list[dict]:
+    """Of what lies above the screen, the part nearest to it: a list that has been scrolled for long does not come along
+    whole each time."""
+    while len(raw) > most and back > 60:
+        back *= 0.6
+        raw = [r for r in raw if r["rect"][1] > top - back]
+    return raw
+
+
+def add_part(look: dict, raw: list[dict], frame: tuple, mark: str, max_things: int, max_lines: int) -> None:
+    """What lies outside the screen, arranged and added to a look: its numbers go on from those of the screen."""
+    if not raw:
+        return
+    got = arrange(raw, frame, max_things=max_things, max_lines=max_lines, first_id=len(look["things"]) + 1)
+    if not got["things"]:
+        return
+    base = len(look["raw"])
+    for t in got["things"]:
+        t["raw"] += base
+        t["below"] = True                                         # off the screen, whichever way: a click scrolls first
+    look["raw"] = look["raw"] + raw
+    look["things"] = look["things"] + got["things"]
+    look["lines"] = look["lines"] + [mark] + got["lines"]
+    look["private"] = look["private"] + got["private"]
 
 
 def readable(look: dict) -> bool:
@@ -1141,7 +1180,9 @@ class Sight:
 
     def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
         """Add to a look what is just under the screen on a web page (the next screen and a half), so the model
-        can choose a thing there without scrolling first; a click on one scrolls it into view (`click`). Reading
+        can choose a thing there without scrolling first; a click on one scrolls it into view (`click`). On a page that
+        has been scrolled, also what is just above it: the bar with "5 selected, Archive, Delete" is up there once five
+        mails down the list have been ticked (21 Dec: the model took the folder of that name instead). Reading
         a whole page costs several times what the screen costs (measured: 1,587 things in about 450 ms against
         153 in 64 ms on an Amazon results page 22 screens long), so this is done once per step, for the look the
         model is shown, and never while waiting for a page to settle. On a page where it took over half a second
@@ -1152,42 +1193,37 @@ class Sight:
         doc = self._doc
         sc = look.get("scroll") or {}
         view_pct, at = float(sc.get("view") or 0), float(sc.get("at") or 0)
-        if doc is None or self.last is not look or view_pct >= 95 or at >= 99.5:
-            return look                                           # no page, or nothing of it lies below
+        if doc is None or self.last is not look or view_pct >= 95 or (at >= 99.5 and view_pct <= 0):
+            return look                                           # no page, or nothing of it lies outside the screen
         page = str(look.get("address") or "").split("#")[0]
         if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == page):
             return look                                           # too long a page to read whole at every step
         t0 = time.perf_counter()
         vl, vt, vr, vb = look["view"]
-        reach = max(200.0, (vb - vt) * float(screens))
+        reach = max(200.0, (vb - vt) * float(screens)) if at < 99.5 else 0.0
+        back = max(200.0, (vb - vt) * min(1.2, float(screens))) if at > 0.5 else 0.0
         try:
             arr = doc.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.cache)
-            under = []
+            under, over = [], []
             for i in range(arr.Length):
                 el = arr.GetElement(i)
                 try:                                              # by its place, not by what it calls itself: a
                     rc = el.CachedBoundingRectangle               # button half under the taskbar is "on the screen"
-                    if (rc.top + rc.bottom) / 2 <= vb or rc.top >= vb + reach or rc.right - rc.left < 3 \
-                            or rc.bottom - rc.top < 3:            # to the system, and was not offered above
+                    if rc.right - rc.left < 3 or rc.bottom - rc.top < 3:      # to the system, and was not offered above
+                        continue
+                    mid = (rc.top + rc.bottom) / 2
+                    part = under if reach and mid > vb and rc.top < vb + reach else over if back and mid < vt and rc.top > vt - back else None
+                    if part is None:
                         continue
                 except Exception:  # noqa: BLE001
                     continue
                 item = self._raw(el)
-                item["offscreen"] = False                         # for the arranging: it is listed, as "below"
-                under.append(item)
+                item["offscreen"] = False                         # for the arranging: it is listed, as "below" or "above"
+                part.append(item)
         except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
             return look
-        got = arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
-                      first_id=len(look["things"]) + 1)
-        base = len(look["raw"])
-        for t in got["things"]:
-            t["raw"] += base
-            t["below"] = True
-        if got["things"]:
-            look["raw"] = look["raw"] + under
-            look["things"] = look["things"] + got["things"]
-            look["lines"] = look["lines"] + [BELOW] + got["lines"]
-            look["private"] = look["private"] + got["private"]
+        add_part(look, under, (vl, vb, vr, vb + reach + 4000), BELOW, max_things, max_lines)
+        add_part(look, near_above(over, vt, back), (vl, vt - back - 4000, vr, vt), ABOVE, 45, 60)
         look["below_ms"] = int((time.perf_counter() - t0) * 1000)
         if look["below_ms"] > 500:                                # measured: 80 to 310 ms on shop pages, 650 ms and
             self._slow_page = page                                # more on a long article, at every step: once is

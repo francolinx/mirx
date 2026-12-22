@@ -55,7 +55,8 @@ def say(*answers):
         ask.seen.append((messages[0]["content"], messages[-1]["content"]))
         got = next(it)
         return got if isinstance(got, str) else json.dumps(got)
-    ask.seen = []
+    ask.seen, ask.looked = [], []
+    ask.over = lambda messages: ask.looked.append(messages[-1]["content"]) or '{"ok": true}'         # the look before a save finds nothing
     return ask
 
 
@@ -573,6 +574,152 @@ def test_a_later_click_does_not_go_through_a_box_that_opened_since():
            item(W.T_BUTTON, "Close", (210, 210, 260, 230))]
     got = W.arrange(raw, (0, 0, 800, 600))["things"]
     assert [(t["name"], bool(t.get("behind"))) for t in got] == [("Close", False), ("Send", True)]
+
+
+def test_a_filled_form_is_looked_over_before_it_is_saved_and_a_fault_holds_the_click_back():
+    """21 Dec: "check if we already have it first": the model searched for the wrong thing and entered the bill twice."""
+    form, faults = Form(), iter(['{"ok":false,"because":"The town is Dayton in the words, not Toledo."}', '{"ok":true}'])
+    fill = {"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Toledo"}, {"do": "click", "id": 4}]}
+    model = say(fill, {"steps": [{"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}, {"do": "done", "say": "Saved."})
+    shown = []
+    model.over = lambda messages: shown.append(messages) or next(faults)
+    res = G.run("enter Dana from Dayton", form, model, **T.KW)
+    assert res["state"] == "done" and form.log == ["type Dana into Name", "type Toledo into Town", "type Dayton into Town", "click Save"]
+    assert shown[0][0]["content"] == G.BEFORE and 'about to: click Button "Save"' in shown[0][1]["content"] and "Goal (the person's words): enter Dana from Dayton" in shown[0][1]["content"]
+    assert "HELD BACK, not clicked yet. A second look found: The town is Dayton" in model.seen[1][1] and len(shown) == 2
+    assert res["steps"][2]["result"].startswith("held back: ")
+
+
+def test_a_look_that_never_agrees_does_not_hold_a_save_back_for_ever():
+    form = Form()
+    model = say(*[{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}] + [{"do": "click", "id": 4}] * 3, {"do": "done", "say": "Saved."})
+    model.over = lambda messages: model.looked.append(1) or '{"ok":false,"because":"I do not like it."}'
+    res = G.run("enter Dana from Dayton", form, model, **T.KW)
+    assert res["state"] == "done" and form.log[-1] == "click Save" and len(model.looked) == 2
+
+
+def test_small_things_and_payments_are_not_looked_over():
+    for goal, steps in (("save it", [{"do": "click", "id": 4}]), ("put Dana in the name", [{"do": "type", "id": 1, "text": "Dana"}, {"do": "click", "id": 4}])):
+        model = say(*steps, {"do": "done", "say": "ok"})
+        G.run(goal, Form(), model, **T.KW)
+        assert model.looked == [], goal
+    model = say({"do": "click", "id": 4}, {"do": "done", "say": "ok"})
+    G.run("save it, but only when the town is filled in", Form(), model, **T.KW)
+    assert len(model.looked) == 1                                                                    # a condition in the words is worth a look
+    model = say({"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}, {"do": "done", "say": "ok"})
+    G.run("fill it in", Form(), model, look_over=False, **T.KW)
+    assert model.looked == []
+    for yes in ("Save", "Save changes", "Confirm bill", "Put bill on hold", "Create event", "Submit", "Send application", "Mark as duplicate", "Update"):
+        assert G.COUNTS.match(yes), yes
+    for no in ("Save as draft", "Save draft", "Saved", "Continue", "Search", "Cancel", "Add a line", "Add star", "Bookmarks", "Posts", "Sender", "Sent", "Open", "Settings"):
+        assert not G.COUNTS.match(no), no
+
+
+class Offline(Form):
+    """A browser in which one site cannot be reached."""
+    def __init__(self, chrome=False):
+        super().__init__()
+        self.url, self.chrome = "app.example/new", chrome
+
+    def look(self):
+        if "dead.example" not in self.url:
+            return super().look()
+        lk = T.page("dead.example", "chrome-error://chromewebdata/" if self.chrome else self.url, ("Button", "Reload"),
+                    texts=("This site can't be reached", "DNS_PROBE_FINISHED_NXDOMAIN"))
+        lk["lines"] = lk["lines"][1:] + lk["lines"][:1]
+        return {**lk, **({} if self.chrome else {"own": "chrome-error://chromewebdata/"})}
+
+    def goto(self, url):
+        self.log.append(f"goto {url}")
+        self.url = url
+        return ""
+
+
+def test_a_site_that_does_not_open_is_left_alone_after_two_tries():
+    """21 Dec: 26 steps and a minute and a half of "go there" and "Reload" on a site that was not to be had there."""
+    for chrome in (False, True):
+        body = Offline(chrome)
+        there = {"do": "goto", "url": "dead.example/calendar"}
+        model = say(there, {"do": "click", "id": 1}, there, {"do": "goto", "url": "app.example/new"}, {"do": "click", "id": 4}, {"do": "done", "say": "I used the other one."})
+        res = G.run("put it in the calendar", body, model, **T.KW)
+        assert res["state"] == "done" and body.log == ["goto dead.example/calendar", "click Reload", "goto app.example/new", "click Save"]
+        assert "the page did NOT open. The browser says: This site can't be reached (DNS_PROBE_FINISHED_NXDOMAIN)" in model.seen[1][1]
+        assert "dead.example did not open 2 times. Leave it alone" in model.seen[3][1]
+
+
+def test_a_request_that_needs_a_dead_site_ends_soon_and_says_so():
+    body = Offline()
+    model = say(*[{"do": "goto", "url": "dead.example"}, {"do": "click", "id": 1}] + [{"do": "goto", "url": "dead.example"}, {"do": "wait", "seconds": 1}, {"do": "click", "id": 1}])
+    res = G.run("open it", body, model, **T.KW)
+    assert res["state"] == "cannot" and "dead.example does not open on this computer right now: This site can't be reached (DNS_PROBE_FINISHED_NXDOMAIN)" in res["say"]
+    assert len(res["steps"]) == 5 and body.log == ["goto dead.example", "click Reload"]
+    assert W.broken({"browser": True, "address": "news.example", "own": "news.example/x", "lines": ["  · ERR_FAILED is a code"]}) == ""
+
+
+def while_thinking(form, happens, *answers):
+    """A model during whose first answer something happens on the page."""
+    model = say(*answers)
+
+    def ask(messages):
+        if not model.seen:
+            happens(form)
+        return model(messages)
+    ask.seen = model.seen
+    return ask
+
+
+class Talking(Form):
+    """The form, with short messages at its foot, rows and a box that can open over it."""
+    def __init__(self):
+        super().__init__()
+        self.extra, self.box, self.last = [], False, None
+
+    def look(self):
+        lk = super().look()
+        lk["lines"] += [f"  · {x}" if not x.startswith("—") else x for x in self.extra]
+        if self.box:
+            lk["lines"] = [W.BOX, "  # Get 10% off", '9 Button "No thanks"', W.BEHIND, *lk["lines"]]
+        self.last = lk
+        return lk
+
+
+def test_a_message_that_comes_while_the_model_thinks_is_seen_before_its_answer_is_used():
+    """21 Dec, the practice books: a save was refused with a message half a second after the click; the screen had been
+    read by then, and the next steps rested on a save that never was."""
+    form = Talking()
+    model = while_thinking(form, lambda f: f.extra.append("Pick a vendor from the list."), {"do": "done", "say": "It is saved."},
+                           {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "Now it is."})
+    res = G.run("save it", form, model, **T.KW)
+    assert res["say"] == "Now it is." and form.log == ["type Dana into Name"] and len(res["steps"]) == 2
+    assert 'while you were thinking, the page said: "Pick a vendor from the list.". That answer was not used' in model.seen[1][1]
+    assert "Pick a vendor from the list." in model.seen[1][1].split("<<<SCREEN")[1]
+
+
+def test_a_box_that_opens_while_the_model_thinks_is_seen_before_anything_is_clicked_or_typed():
+    form = Talking()
+    model = while_thinking(form, lambda f: setattr(f, "box", True), {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "ok"})
+    G.run("fill it in", form, model, **T.KW)
+    assert form.log == [] and 'a box opened over the page ("Get 10% off")' in model.seen[1][1]
+    form = Talking()
+    model = while_thinking(form, lambda f: setattr(f, "box", True), {"do": "done", "say": "It says 14 days."})
+    assert G.run("how long", form, model, **T.KW)["say"] == "It says 14 days." and len(model.seen) == 1        # an advert does not undo an answer
+
+
+def test_what_only_goes_on_loading_while_the_model_thinks_leaves_its_answer_alone():
+    for more in (["Kayak, new", "Canoe", "Paddle, a repair is needed", "Vest"], ['— 11 Link "Kayak, repair needed" | $210'], ["7 listings"], []):
+        form = Talking()
+        model = while_thinking(form, lambda f, more=more: f.extra.extend(more), {"do": "click", "id": 4}, {"do": "done", "say": "ok"})
+        G.run("save", form, model, **T.KW)
+        assert form.log == ["click Save"] and len(model.seen) == 2, more
+    form = Talking()
+    look = form.look()
+    form.extra.append("7 listings")
+    assert G.came_up({"do": "click", "id": 4}, look, form, set()) is None and form.last is look        # the numbers stay those of the list it was shown
+    form.extra.append("Something went wrong. Try again.")
+    known = set()
+    assert G.came_up({"do": "click", "id": 4}, look, form, known)[0] == 'the page said: "Something went wrong. Try again."'
+    assert G.came_up({"do": "click", "id": 4}, look, form, known) is None                               # said once
+    assert G.came_up({"do": "click", "id": 4}, {**look, "ms": 900}, form, set()) is None                # a window that is slow to read is not read twice
 
 
 def test_continue_remember_and_forget_are_told_from_requests():

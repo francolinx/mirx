@@ -286,25 +286,31 @@ class ChromeSight:
         return look
 
     def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
-        """What is just under the screen, from the same read (nothing more is asked of the page)."""
+        """What is just under the screen, and just above it on a page that has been scrolled, from the same read (nothing
+        more is asked of the page)."""
         if look.get("deep") or look.get("dialog") or not look.get("page"):
             return look
         look["deep"] = True
         vl, vt, vr, vb = look["view"]
-        reach = (vb - vt) * float(screens)
-        under = [{**r, "offscreen": False, "at": i} for i, r in enumerate(look["raw"])
-                 if vb < (r["rect"][1] + r["rect"][3]) / 2 and r["rect"][1] < vb + reach and r["clip"][3] >= vb - 1]
-        if not under:
-            return look
-        got = W.arrange(under, (vl, vb, vr, vb + reach + 4000), max_things=max_things, max_lines=max_lines,
-                        first_id=len(look["things"]) + 1)
-        for t in got["things"]:
-            t["raw"] = under[t["raw"]]["at"]
-            t["below"] = True
-        if got["things"]:
-            look["things"] = look["things"] + got["things"]
-            look["lines"] = look["lines"] + [W.BELOW] + got["lines"]
-            look["private"] = look["private"] + got["private"]
+        reach, back = (vb - vt) * float(screens), (vb - vt) * min(1.2, float(screens))
+        raw = look["raw"]
+        for mark, frame, most, wanted in (
+                (W.BELOW, (vl, vb, vr, vb + reach + 4000), (max_things, max_lines),
+                 lambda r, mid: mid > vb and r["rect"][1] < vb + reach and r["clip"][3] >= vb - 1),
+                (W.ABOVE, (vl, vt - back - 4000, vr, vt), (45, 60),
+                 lambda r, mid: mid < vt and r["rect"][1] > vt - back and r["clip"][1] <= vt + 1)):
+            part = [{**r, "offscreen": False, "at": i} for i, r in enumerate(raw) if wanted(r, (r["rect"][1] + r["rect"][3]) / 2)]
+            part = W.near_above(part, vt, back) if mark == W.ABOVE else part
+            if not part:
+                continue
+            got = W.arrange(part, frame, max_things=most[0], max_lines=most[1], first_id=len(look["things"]) + 1)
+            for t in got["things"]:
+                t["raw"] = part[t["raw"]]["at"]
+                t["below"] = True
+            if got["things"]:
+                look["things"] = look["things"] + got["things"]
+                look["lines"] = look["lines"] + [mark] + got["lines"]
+                look["private"] = look["private"] + got["private"]
         look["below_ms"] = 0
         return look
 
