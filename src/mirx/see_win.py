@@ -1361,17 +1361,18 @@ class Sight:
             self.api.press("ctrl+home")
             time.sleep(0.12)
             chosen = True                                         # from here to the next ctrl+home everything is chosen, and
-            for chord in ("ctrl+a", "ctrl+a", "ctrl+c"):          # a key the person presses would take its place: keep it
-                self.api.press(chord)                             # short. The program takes its keys in order, so what was
-                time.sleep(0.08)                                  # asked for is copied even when it is slow
-            self.api.press("ctrl+home")
-            chosen = False
+            for chord in ("ctrl+a", "ctrl+a", "ctrl+c"):          # a key the person presses would take its place
+                self.api.press(chord)
+                time.sleep(0.08)
             t_end = time.time() + wait
             while clip.count() == was and time.time() < t_end:
-                time.sleep(0.05)
-            if clip.count() != was:
-                time.sleep(0.1)                                   # it is put there in several pieces
+                time.sleep(0.01)
+            self.api.press("ctrl+home")                           # the moment it is copied, and not before: sent right behind
+            time.sleep(0.12)                                      # ctrl+c, a real Google sheet lost it and stayed chosen, and
+            if clip.count() != was:                               # a doc was not copied at all (21 Dec)
                 text = clip.text()
+            self.api.press("ctrl+home")                           # once more, for a program that was still busy
+            chosen = False
         finally:
             if chosen:
                 self.api.press("ctrl+home")

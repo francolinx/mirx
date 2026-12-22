@@ -686,7 +686,7 @@ def test_a_drawn_sheet_is_read_by_copying_and_the_clipboard_is_put_back():
     api = CopyApi()
     assert _sheet(api).read_page() == "row | A | B\n1 | Name | Total\n2 | Dana | 12"
     assert api.put_back == [(13, b"mine")]
-    assert api.pressed == ["ctrl+home", "ctrl+a", "ctrl+a", "ctrl+c", "ctrl+home"]        # nothing stays chosen while it waits
+    assert api.pressed == ["ctrl+home", "ctrl+a", "ctrl+a", "ctrl+c", "ctrl+home", "ctrl+home"]     # nothing stays chosen
     api = CopyApi(in_box=True)                                                        # the keyboard was in the name box
     eyes = _sheet(api, [{"role": "Textbox", "name": "name box", "focus": True}])
     assert "Dana" in eyes.read_page() and api.pressed[0] == "enter"
