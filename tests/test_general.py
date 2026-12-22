@@ -55,7 +55,8 @@ def say(*answers):
         ask.seen.append((messages[0]["content"], messages[-1]["content"]))
         got = next(it)
         return got if isinstance(got, str) else json.dumps(got)
-    ask.seen = []
+    ask.seen, ask.looked = [], []
+    ask.over = lambda messages: ask.looked.append(messages[-1]["content"]) or '{"ok": true}'         # the look before a save finds nothing
     return ask
 
 
@@ -573,6 +574,45 @@ def test_a_later_click_does_not_go_through_a_box_that_opened_since():
            item(W.T_BUTTON, "Close", (210, 210, 260, 230))]
     got = W.arrange(raw, (0, 0, 800, 600))["things"]
     assert [(t["name"], bool(t.get("behind"))) for t in got] == [("Close", False), ("Send", True)]
+
+
+def test_a_filled_form_is_looked_over_before_it_is_saved_and_a_fault_holds_the_click_back():
+    """21 Dec: "check if we already have it first": the model searched for the wrong thing and entered the bill twice."""
+    form, faults = Form(), iter(['{"ok":false,"because":"The town is Dayton in the words, not Toledo."}', '{"ok":true}'])
+    fill = {"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Toledo"}, {"do": "click", "id": 4}]}
+    model = say(fill, {"steps": [{"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}, {"do": "done", "say": "Saved."})
+    shown = []
+    model.over = lambda messages: shown.append(messages) or next(faults)
+    res = G.run("enter Dana from Dayton", form, model, **T.KW)
+    assert res["state"] == "done" and form.log == ["type Dana into Name", "type Toledo into Town", "type Dayton into Town", "click Save"]
+    assert shown[0][0]["content"] == G.BEFORE and 'about to: click Button "Save"' in shown[0][1]["content"] and "Goal (the person's words): enter Dana from Dayton" in shown[0][1]["content"]
+    assert "HELD BACK, not clicked yet. A second look found: The town is Dayton" in model.seen[1][1] and len(shown) == 2
+    assert res["steps"][2]["result"].startswith("held back: ")
+
+
+def test_a_look_that_never_agrees_does_not_hold_a_save_back_for_ever():
+    form = Form()
+    model = say(*[{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}] + [{"do": "click", "id": 4}] * 3, {"do": "done", "say": "Saved."})
+    model.over = lambda messages: model.looked.append(1) or '{"ok":false,"because":"I do not like it."}'
+    res = G.run("enter Dana from Dayton", form, model, **T.KW)
+    assert res["state"] == "done" and form.log[-1] == "click Save" and len(model.looked) == 2
+
+
+def test_small_things_and_payments_are_not_looked_over():
+    for goal, steps in (("save it", [{"do": "click", "id": 4}]), ("put Dana in the name", [{"do": "type", "id": 1, "text": "Dana"}, {"do": "click", "id": 4}])):
+        model = say(*steps, {"do": "done", "say": "ok"})
+        G.run(goal, Form(), model, **T.KW)
+        assert model.looked == [], goal
+    model = say({"do": "click", "id": 4}, {"do": "done", "say": "ok"})
+    G.run("save it, but only when the town is filled in", Form(), model, **T.KW)
+    assert len(model.looked) == 1                                                                    # a condition in the words is worth a look
+    model = say({"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}, {"do": "done", "say": "ok"})
+    G.run("fill it in", Form(), model, look_over=False, **T.KW)
+    assert model.looked == []
+    for yes in ("Save", "Save changes", "Confirm bill", "Put bill on hold", "Create event", "Submit", "Send application", "Mark as duplicate", "Update"):
+        assert G.COUNTS.match(yes), yes
+    for no in ("Save as draft", "Save draft", "Saved", "Continue", "Search", "Cancel", "Add a line", "Add star", "Bookmarks", "Posts", "Sender", "Sent", "Open", "Settings"):
+        assert not G.COUNTS.match(no), no
 
 
 def while_thinking(form, happens, *answers):

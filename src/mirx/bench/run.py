@@ -254,6 +254,7 @@ def main() -> int:
                     "learned ones in --notes; also learn from every task")
     ap.add_argument("--notes", default="", help="the folder of learned notes")
     ap.add_argument("--check", action="store_true", help="a second look before it says done")
+    ap.add_argument("--no-look-over", action="store_true", help="without the look before something is saved or sent")
     ap.add_argument("--eyes", default="chrome", choices=["chrome", "windows"], help="windows: read the pages the way the product does on "
                     "Windows (UI Automation), in a window on a desktop nobody sees")
     ap.add_argument("--drawn", action="store_true", help="the sheets draw their cells on a canvas, as Google's do: nothing lists them")
@@ -271,7 +272,7 @@ def main() -> int:
     stop_file = ROOT / "runs" / "bench" / "STOP"
     from ..know import Know
     know = None if args.know == "off" else Know(learned=args.notes or base / "notes" if args.know != "shipped" else base / "none", write=args.know == "learn")
-    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check}, eyes=args.eyes, drawn=args.drawn)
+    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check, "look_over": not args.no_look_over}, eyes=args.eyes, drawn=args.drawn)
     said: list[str] = []
 
     def stop() -> bool:
