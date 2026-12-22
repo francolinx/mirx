@@ -492,6 +492,89 @@ def test_what_was_asked_before_is_shown_as_context_only():
     assert len(talk.before()) == 3 and talk.before()[-1].startswith('"job 8"')
 
 
+def test_what_was_asked_before_stays_the_same_through_the_whole_request():
+    """21 Dec: from the second turn on, the loop showed its own check sum of the page there, one letter to a line."""
+    model = say({"do": "type", "id": 1, "text": "Luis"}, {"do": "click", "id": 4}, {"do": "done", "say": "ok"})
+    G.run("now the same for Luis", Form(), model, before=['"message Dana" -> done: Sent.'], **T.KW)
+    part = [m[1].split("do not do it again):\n")[1].split("\nIt is ")[0].splitlines()[0] for m in model.seen]
+    assert part == ['- "message Dana" -> done: Sent.'] * 3 and "\n- a\n" not in model.seen[2][1]
+    assert not any(len(ln) == 3 and ln.startswith("- ") for m in model.seen for ln in m[1].splitlines())
+
+
+class Note(Form):
+    """An item's page: a message box the site has filled in, and Send. `opens`: how many times a box to sign up opens
+    over the page at the moment something is typed, so that the text goes nowhere."""
+    def __init__(self, opens=1, deaf=False):
+        super().__init__()
+        self.values, self.opens, self.box, self.deaf = {"Message to the seller": "Hi, is this still available?"}, opens, False, deaf
+
+    def look(self):
+        lk = T.page("Kayak", "market.example/item/7", *((("Button", "Close"),) if self.box else ()), ("Textbox", "Message to the seller"), ("Button", "Send"))
+        for t in lk["things"]:
+            t["value"] = self.values.get(t["name"], "")
+            if self.box and t["name"] != "Close":
+                t["behind"] = True
+        if self.box:
+            lk["lines"] = [W.BOX, lk["lines"][0], W.BEHIND, *lk["lines"][1:]]
+        return lk
+
+    def type_into(self, thing, text, enter=False, **kw):
+        self.log.append(f"type {text}")
+        if self.opens:
+            self.opens, self.box = self.opens - 1, True
+        elif not self.deaf:
+            self.values[thing["name"]] = text
+        return ""
+
+    def click(self, thing, **how):
+        self.log.append(f"click {thing['name']}")
+        self.box = self.box and thing["name"] != "Close"
+        return ""
+
+
+OFFER = "Hi, would you take $168?"
+
+
+def test_text_that_did_not_get_into_the_box_is_noticed_before_anything_is_sent():
+    """21 Dec, the practice marketplace: a box to sign up opened just then, the offer went nowhere, and the question
+    was about sending the words the site had filled in."""
+    page, asked = Note(), []
+    model = say({"steps": [{"do": "type", "id": 1, "text": OFFER}, {"do": "click", "id": 2}]}, {"do": "click", "id": 1},
+                {"steps": [{"do": "type", "id": 1, "text": OFFER}, {"do": "click", "id": 2}]}, {"do": "done", "say": "Sent."})
+    res = G.run("offer them 168", page, model, confirm=lambda q, kind: asked.append((q, kind, page.values["Message to the seller"])) or True, **T.KW)
+    assert res["state"] == "done" and page.log == [f"type {OFFER}", "click Close", f"type {OFFER}", "click Send"]
+    assert "did NOT get into the box, it still says" in model.seen[1][1] and "A box opened over the page" in model.seen[1][1]
+    assert asked == [(f'Click "Send"? It says: "{OFFER}"', "send", OFFER)]                            # the person hears what goes out
+    assert res["steps"][0]["result"] == "the text did not arrive" and not any("type" in d for d in res["did"][:1])
+
+
+def test_a_box_that_shows_the_same_in_its_own_way_counts_as_filled():
+    box = {"id": 1, "role": "Textbox", "name": "Price", "value": "350", "rect": (0, 0, 9, 9)}
+    look = {"things": [box]}
+    step = {"do": "type", "id": 1, "text": "$350", "enter": False}
+    assert G.not_taken(step, box, look) == "" and G.not_taken({**step, "text": "$0350.00"[:5]}, box, look) == ""
+    assert G.not_taken({**step, "text": "400"}, box, look) == "350"
+    assert G.not_taken({**step, "text": "400", "add": True}, box, look) == "" and G.not_taken({**step, "text": "400", "enter": True}, box, look) == ""
+    empty = {**box, "value": ""}
+    assert G.not_taken({**step, "text": "400"}, empty, {"things": [empty]}) == ""                      # it may not tell what is in it
+    long = "The same first sixty letters stand in both of these two texts, only the end differs"
+    kept = {**box, "value": W.clean(long + " here", 60)}
+    assert G.not_taken({**step, "text": long + " there"}, kept, {"things": [kept]}) == ""
+
+
+def test_a_later_click_does_not_go_through_a_box_that_opened_since():
+    page = Note(opens=0)
+    meant = dict(page.look()["things"][1])
+    page.box = True
+    now = page.look()
+    assert G.again({"do": "click", "id": 2}, meant, now) == (None, 'a box opened over the page, and Button "Send" is behind it')
+    assert G.again({"do": "click", "id": 3}, dict(now["things"][2]), now)[0]["id"] == 3                 # chosen with the box in sight
+    raw = [item(W.T_BUTTON, "Send", (10, 10, 60, 30)), item(0, "Sign up", (200, 200, 400, 300), dialog=True),
+           item(W.T_BUTTON, "Close", (210, 210, 260, 230))]
+    got = W.arrange(raw, (0, 0, 800, 600))["things"]
+    assert [(t["name"], bool(t.get("behind"))) for t in got] == [("Close", False), ("Send", True)]
+
+
 def test_continue_remember_and_forget_are_told_from_requests():
     from mirx import talk
     for yes in ("continue", "Keep going.", "ok, go on", "Mirx, carry on please", "pick up where you left off", "try again"):

@@ -467,6 +467,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
         if dup or len(things) >= max_things or len(lines) >= max_lines:
             continue                                              # a thing whose line is not shown gets no number
         e["id"] = first_id + len(things)
+        if inside and at >= len(inside):
+            e["behind"] = True                                    # behind the box that is open over the page
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
             + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
