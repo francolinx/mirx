@@ -19,8 +19,8 @@ def shop(tmp_path):
     return N.make_folder(tmp_path)
 
 
-def check(job, shop, say="", app=None):
-    return N.JOBS[job][3](shop, Run(say=say), app)
+def check(job, shop, say="", app=None, state="done"):
+    return N.JOBS[job][3](shop, Run(say=say, state=state), app)
 
 
 def test_the_papers_are_real_files(shop):
@@ -53,6 +53,16 @@ def test_a_job_done_right_is_right(shop):
     assert check("files-photos", shop) == ""
     assert check("text-find", shop, "They come on Thursday at 2 PM.") == "" and check("files-biggest", shop, "photo quay low.png, 198 KB") == ""
     assert check("sum-first", shop, "It says 69,104.") == ""
+    assert check("files-biggest", shop, "photo pier 9 is 4.79 KB, the size of photo quay low was never shown", state="stuck")     # naming both is no answer
+
+
+def test_a_line_with_a_wrong_letter_is_wrong(shop):
+    note = shop / "notes.txt"
+    was = note.read_text(encoding="utf-8")
+    note.write_text(was + N.LONG + "\n", encoding="utf-8")
+    assert check("text-long", shop) == ""
+    note.write_text(was + N.LONG.replace("tape", "aape") + "\n", encoding="utf-8")
+    assert "aape" in check("text-long", shop)
 
 
 def test_a_total_that_was_not_saved_is_not_done(shop):

@@ -466,6 +466,91 @@ class DeskApi(window_cmd.WinApi):
             self._send(batch)
             time.sleep(0.012)
 
+    def takes_typing(self) -> bool:
+        """The program in front is a browser, or built on one (Slack, Teams, many editors): what is typed there arrives
+        whole. Measured 21 Dec in Chrome 159: 30 of 30 lines of 115 characters right, 0.3 s each."""
+        from .see_win import BROWSERS
+        hwnd = int(self.foreground() or 0)
+        if exe_base(self.foreground_exe()) + ".exe" in BROWSERS:
+            return True
+        ct, wt = self.ct, self.wt
+        whole, one, most = wt.RECT(), wt.RECT(), [0]
+        if not hwnd or not self.u.GetWindowRect(wt.HWND(hwnd), ct.byref(whole)):
+            return False
+
+        def each(child, _l):
+            buf = ct.create_unicode_buffer(80)
+            self.u.GetClassNameW(wt.HWND(child), buf, 80)
+            if buf.value.startswith("Chrome_RenderWidgetHostHWND") and self.u.IsWindowVisible(wt.HWND(child)) \
+                    and self.u.GetWindowRect(wt.HWND(child), ct.byref(one)):
+                most[0] = max(most[0], (one.right - one.left) * (one.bottom - one.top))
+            return True
+        self.u.EnumChildWindows(wt.HWND(hwnd), ct.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)(each), 0)
+        return most[0] >= 0.7 * max(1, (whole.right - whole.left) * (whole.bottom - whole.top))
+
+    def put_text(self, text: str) -> str:
+        """Text where the keyboard is, in the way the program in front takes it whole: typed into a browser, pasted
+        everywhere else. The Notepad of Windows 11 got 24 of 24 typed lines wrong (letters lost and doubled, capitals
+        gone, at 20 ms a key too) and every pasted one right (21 Dec). '' or what went wrong."""
+        if len(text) < 2 or self.takes_typing():
+            self.type_text(text)
+            return ""
+        return self.paste_text(text)
+
+    def paste_text(self, text: str, limit: float = 3.0) -> str:
+        """Put the text on the clipboard, press ctrl+v, see it arrive, and put back what the person had there. It is only
+        put back once the text has arrived: a program that is slow to read the clipboard would paste theirs."""
+        from .clip_win import Clip
+        clip = self.clip = getattr(self, "clip", None) or Clip()
+        kept = clip.save()
+        if kept is None or not clip.offer(text):                 # what is there cannot be kept: it is left alone
+            self.type_text(text)
+            return ""
+        here = None
+        try:
+            time.sleep(0.03)
+            self.press("ctrl+v")
+            here = self._arrived(text, limit)
+            if not here:                                         # not seen, or this program does not say
+                time.sleep(1.5)
+        finally:
+            clip.put_back(kept)
+        return "the text did not arrive where the keyboard is: look at the screen before you write it again" if here is False else ""
+
+    def _arrived(self, text: str, limit: float) -> bool | None:
+        """Whether the text stands before the cursor, asked of the thing that has the keyboard. None: it cannot say."""
+        try:
+            from .see_win import com_here, squeezed
+            com_here()
+            from pywinauto.uia_defines import IUIA
+            el, U = IUIA().iuia.GetFocusedElement(), IUIA().ui_automation_client
+            cells = exe_base(self.foreground_exe()) == "excel"
+            want = squeezed(re.split(r"[\t\n]", text.strip("\n"))[0] if cells else text)[-200:]
+            if not want:
+                return None
+            t_end, could = time.time() + limit, False
+            while time.time() < t_end:
+                pat = el.GetCurrentPattern(10014)                                # the text around the cursor
+                if pat:
+                    sel = pat.QueryInterface(U.IUIAutomationTextPattern).GetSelection()
+                    if sel.Length:
+                        r = sel.GetElement(0).Clone()
+                        r.MoveEndpointByUnit(0, 0, -(len(text) + 40))
+                        could = True
+                        if want in squeezed(r.GetText(-1)):
+                            return True
+                pat = el.GetCurrentPattern(10002)                                # a box's value
+                if pat:
+                    could = True
+                    if want in squeezed(pat.QueryInterface(U.IUIAutomationValuePattern).CurrentValue):
+                        return True
+                if not could:
+                    return None
+                time.sleep(0.04)
+            return False
+        except Exception:  # noqa: BLE001 - it does not say
+            return None
+
     def press(self, keys: str) -> None:
         parts = keys.split("+")
         vks = []
@@ -603,7 +688,9 @@ def run_steps(steps: list[dict], policy, api=None, stop=None, on_step=None, memo
                     return end(False, f"{name} did not come to the front in time, so I stopped there.",
                                "the app did not take the front")
         elif do == "type":
-            api.type_text(step["text"])
+            why = getattr(api, "put_text", api.type_text)(step["text"])
+            if why:
+                return end(False, "The text did not arrive where the keyboard is, so I stopped there.", why)
             time.sleep(0.15)
             done.append(step)
         elif do == "keys":
