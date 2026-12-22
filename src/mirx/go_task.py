@@ -130,6 +130,8 @@ PAY = re.compile(
 OUT = re.compile(
     r"(?i)\b(send|post|publish|tweet|share|reply|forward|delete|trash|erase|empty (?:trash|bin)|unsubscribe|deactivate|"
     r"close (?:my |your )?account|uninstall|factory reset|format|cancel (?:my |your |the )?(?:order|subscription|membership|booking))\b")
+# A picture on a button that has no name, and what its page calls that picture, when it sends or destroys.
+ICON_ACTS = re.compile(r"(?i)\b(paper ?plane|telegram|send|submit|share|reply|forward|post|publish|trash|bin|delete|erase)\b")
 # Pay buttons that lead to a checkout page rather than place the order there and then.
 PAY_START = re.compile(r"(?i)\b(buy now|buy it now|buy with|pay with)\b")
 # Words a page uses once an order has gone through.
@@ -584,6 +586,9 @@ def gate(step: dict, look: dict, policy=None) -> tuple[str, str, str]:
         if do == "choose":                                   # an entry of a button's menu is what gets clicked
             t = {"role": "MenuItem", "name": step["option"]}
         name = t["name"]
+        if t.get("unnamed") and t.get("role") in ("Button", "Link", "MenuItem") and (name == "(no name)" or ICON_ACTS.search(name)):
+            return "confirm", "Click a button that has no name? Nothing says what it does." if name == "(no name)" else f'Click the button "{name[10:-1]}"?', \
+                "delete" if re.search(r"(?i)trash|bin|delete|erase", name) else "send"
         if t.get("role") in ("CheckBox", "RadioButton"):
             return "allow", "", ""                           # ticking "We can send samples" or "Pay by card" chooses, it does
         if PAY.search(name):                                 # not send or pay: the button after it does, and asks

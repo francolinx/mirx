@@ -520,7 +520,7 @@ def test_choices_headings_and_short_numbers_are_in_the_list():
     raw = [item(W.T_TEXT, "Orders", (0, 0, 90, 20), head=True), item(W.T_COMBO, "Carrier", (0, 30, 90, 50), options=["UPS", "FedEx"]),
            item(W.T_TEXT, "Quantity", (0, 60, 90, 80)), item(W.T_TEXT, "2", (100, 60, 120, 80)), item(W.T_TEXT, "|", (130, 60, 133, 80))]
     lines = W.arrange(raw, (0, 0, 500, 500))["lines"]
-    assert lines == ["  # Orders", '1 ComboBox "Carrier" (choices: UPS / FedEx)', "  · Quantity", "  · 2"]
+    assert lines == ["  # Orders", '1 ComboBox "Carrier" (choices: UPS / FedEx)', "  · Quantity | 2"]
 
 
 def test_words_for_a_list_and_for_a_date():

@@ -518,7 +518,7 @@ class Sight:
         except Exception:  # noqa: BLE001
             got = None
         item = to_raw(got[0]) if got else None
-        if item is None or got[0].get("hidden") or W.clean(item["name"]) != thing["name"]:
+        if item is None or got[0].get("hidden") or not W.same_name(item["name"], thing):
             return "it is not there any more"
         l, t, r, b = item["rect"]
         x, y = int((l + r) / 2), int((t + b) / 2)

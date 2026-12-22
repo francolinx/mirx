@@ -48,6 +48,7 @@ SEEN = r"""(() => {
     }
     out.push(t);
   };
+  const silent = new Set();                                      // drawn for the eye only: "$", "15", "99" as three pieces
   const walk = (root, dx, dy) => {
     const w = root.ownerDocument ? root.ownerDocument.createTreeWalker(root, 5) : document.createTreeWalker(root, 5);
     for (let n = w.currentNode; n; n = w.nextNode()) {
@@ -58,8 +59,10 @@ SEEN = r"""(() => {
         if (tag === 'TEXTAREA' || (tag === 'INPUT' && !['hidden', 'checkbox', 'radio', 'image', 'password', 'range', 'color', 'file'].includes(type))) put(n.value, r, n, dx, dy);
         if (tag === 'SELECT' && n.selectedOptions[0]) put(n.selectedOptions[0].text, r, n, dx, dy);
       } else if (n.nodeType === 3) {
-        const p = n.parentElement;
-        if (p && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'OPTION', 'TITLE', 'TEXTAREA', 'title'].includes(p.tagName)) put(n.nodeValue, box(n), p, dx, dy);
+        const p = n.parentElement, mute = p && p.closest('[aria-hidden=true]');
+        if (mute) {
+          if (!silent.has(mute) && !['SCRIPT', 'STYLE'].includes(p.tagName)) { silent.add(mute); put('~' + mute.textContent.replace(/\s+/g, ''), mute.getBoundingClientRect(), p, dx, dy); }
+        } else if (p && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'OPTION', 'TITLE', 'TEXTAREA', 'title'].includes(p.tagName)) put(n.nodeValue, box(n), p, dx, dy);
       }
     }
   };
@@ -78,7 +81,12 @@ def lost(there: list[str], shown: str) -> list[tuple[str, int, int]]:
     flat, out = squeezed(shown), []
     want = Counter(" ".join(t.split()) for t in there if re.search(r"\w", t))
     for t, n in want.items():
-        sq = squeezed(t)
+        if t.startswith("~"):                                    # pieces for the eye only: the same letters and digits will do
+            have = re.sub(r"\W", "", flat).count(re.sub(r"\W", "", t).lower())
+            if have < n:
+                out.append((t[1:], n, have))
+            continue
+        sq = squeezed(t[:500])
         if len(sq) < 4:                                          # "2", "Net": as a word of its own
             have = len(re.findall(rf"(?<![\w.,]){re.escape(' '.join(t.lower().split()))}(?![\w]|[.,]\d)", shown.lower()))
         else:

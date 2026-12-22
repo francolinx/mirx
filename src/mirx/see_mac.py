@@ -475,7 +475,7 @@ class Sight:
         if got is None:
             return "it is not there any more"
         item = to_raw(got[0])
-        if item is None or W.clean(item["name"]) != thing["name"]:
+        if item is None or not W.same_name(item["name"], thing):
             return "it is not there any more"
         l, t, r, b_ = item["rect"]
         x, y = (l + r) / 2, (t + b_) / 2

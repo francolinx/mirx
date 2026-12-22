@@ -42,7 +42,7 @@ PAGES: dict[str, str] = {
         f"<div class=card><a href=#{i}>{n}</a><div><span class=price><span class=off>${a}.{c}</span><span aria-hidden=true><span>$</span><span>{a}</span><sup>{c}</sup></span></span> <s>${a + 5}.{c}</s></div>"
         f"<div>4.{i} out of 5 stars <a href=#r{i}>({i * 37})</a></div><div>Get it by Wed, Dec 23</div><button>Add to cart</button></div>"
         for i, (n, a, c) in enumerate([("AA batteries, 48 pack", 15, 99), ("AA batteries, 24 pack", 11, 49), ("AAA batteries, 48 pack", 15, 99), ("9V batteries, 8 pack", 13, 99)], 1)) + "</div>"),
-    "price-for-readers": page("Offer", "<h1>Canvas tote</h1><p><span class=sr>Sale price $34.00</span><span aria-hidden=true>$34.00</span> <span class=sr>Regular price</span><s aria-hidden=true>$48.00</s></p>"
+    "price-for-readers": page("Offer", "<h1>Canvas tote</h1><p><span class=sr>Sale price $34.00</span><span aria-hidden=true>$34.00</span> <span class=sr>Regular price $48.00</span><s aria-hidden=true>$48.00</s></p>"
                               "<p>Status <span class=badge><span class=sr>Complete</span><span aria-hidden=true>●</span> Paid</span> <span class=badge>Unfulfilled</span></p>"),
     "form": page("New vendor", "<h1>New vendor</h1><form><label for=a>Company name <span>*</span></label><input id=a value='Marlow Software'>"
                  "<label>Contact <input value='Priya Nair'></label><input placeholder='Phone number'><label for=t>Payment terms</label><select id=t><option>Net 15<option selected>Net 30<option>Net 45</select>"

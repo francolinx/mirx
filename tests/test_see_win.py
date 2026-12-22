@@ -22,8 +22,9 @@ def test_the_pages_own_order_is_kept_with_numbers_for_things_and_text_beside_its
     got = S.arrange(raw, FRAME)
     assert got["lines"] == ['1 Textbox "Search Amazon" = "towels" (has the keyboard)', '2 Button "Go"',
                             '3 Link "Filter: 12 rolls"', '4 Link "Filter: 24 rolls"',
-                            '5 Link "Paper towels, 12 rolls"', '  · $19.99', '6 Button "Add to cart"']
-    assert [t["id"] for t in got["things"]] == [1, 2, 3, 4, 5, 6] and got["things"][4]["raw"] == 4
+                            '5 Link "Paper towels, 12 rolls"', '  · $19.99', '6 Button "Add to cart"',
+                            '7 Button "(no name)"', "  · Greyed out (greyed out)"]
+    assert [t["id"] for t in got["things"]] == [1, 2, 3, 4, 5, 6, 7] and got["things"][4]["raw"] == 4
 
 
 def test_the_same_words_at_another_place_are_another_fact_and_stay():
@@ -37,8 +38,57 @@ def test_the_same_words_at_another_place_are_another_fact_and_stay():
            it(S.T_CHECK, "We can send samples", (100, 300, 116, 316)), it(S.T_TEXT, "We can send samples", (124, 300, 300, 316)),   # its label
            it(S.T_BUTTON, "Save", (100, 340, 160, 370)), it(S.T_TEXT, "Save", (115, 345, 145, 365))]
     got = S.arrange(raw, FRAME)
-    assert [ln.strip(" ·") for ln in got["lines"]] == ["Items", "$24.00", "Shipping", "$0.00", "Tax", "$0.00", "Total", "$24.00", "Ordered", "2", "2",
+    assert [ln.strip(" ·") for ln in got["lines"]] == ["Items | $24.00", "Shipping | $0.00", "Tax | $0.00", "Total | $24.00", "Ordered | 2 | 2",
                                                       '1 CheckBox "We can send samples"', '2 Button "Save"']
+
+
+def test_what_stands_side_by_side_is_on_one_line_and_a_bar_of_buttons_is_not():
+    raw = [it(S.T_BUTTON, "New", (0, 0, 40, 20)), it(S.T_BUTTON, "Export", (50, 0, 100, 20)),                             # a bar
+           it(S.T_LINK, "#1042", (0, 40, 50, 60)), it(S.T_TEXT, "Dana Webb", (100, 41, 170, 59)), it(S.T_TEXT, "Paid", (200, 41, 230, 59)),   # a table of boxes
+           it(S.T_BUTTON, "More", (300, 40, 330, 60)),
+           it(S.T_LINK, "#1043", (0, 70, 50, 90)), it(S.T_TEXT, "Lena Ortiz", (100, 71, 170, 89)), it(S.T_TEXT, "Paid", (200, 71, 230, 89)),
+           it(S.T_TEXT, "Second column", (500, 0, 600, 20)), it(S.T_TEXT, "Net 30", (500, 24, 560, 44)), it(S.T_TEXT, "Left again", (0, 24, 80, 44))]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['1 Button "New"', '2 Button "Export"', '3 Link "#1042" | Dana Webb | Paid | 4 Button "More"', '5 Link "#1043" | Lena Ortiz | Paid',
+                            "  · Second column", "  · Net 30", "  · Left again"]
+    assert S.words_of_page(got)[2:4] == ['#1042 | Dana Webb | Paid | Button "More"', "#1043 | Lena Ortiz | Paid"]
+
+
+def test_a_price_that_is_drawn_in_pieces_is_read_from_the_text_kept_for_screen_readers():
+    """Four offers, each with its price far off the left edge and the old price crossed out on the screen: only the old one was shown."""
+    raw = [it(S.T_LINK, "AA batteries, 48 pack", (40, 260, 200, 290)), it(S.T_TEXT, "$15.99", (-15000, 294, -14935, 318), offscreen=True),
+           it(S.T_TEXT, " ", (94, 298, 101, 322)), it(S.T_TEXT, "$20.99", (100, 298, 165, 322)), it(S.T_BUTTON, "Add to cart", (40, 383, 173, 425)),
+           it(S.T_LINK, "Read more about freight", (40, 500, 160, 520)), it(S.T_TEXT, "about freight", (-15000, 500, -14900, 520), offscreen=True),   # said by the link
+           it(S.T_TEXT, "Below the screen", (-15000, 1500, -14900, 1520), offscreen=True)]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['1 Link "AA batteries, 48 pack"', "  · $15.99 | $20.99", '2 Button "Add to cart"', '3 Link "Read more about freight"']
+
+
+def test_what_is_greyed_out_is_told_with_what_it_says_but_cannot_be_used():
+    raw = [it(S.T_EDIT, "Vendor", (0, 0, 200, 20), value="Marlow Software", enabled=False), it(S.T_COMBO, "Status", (0, 30, 200, 50), value="Waiting for approval", enabled=False),
+           {**it(S.T_CHECK, "Tax included", (0, 60, 16, 76), enabled=False), "checked": True}, it(S.T_BUTTON, "Approve", (0, 90, 80, 110), enabled=False),
+           it(S.T_TEXT, "Approve", (10, 92, 70, 108)), it(S.T_SPINNER, "Quantity", (0, 120, 80, 140), value="12"), it(S.T_BUTTON, "Comment", (100, 90, 180, 110))]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['  · Vendor = "Marlow Software" (greyed out)', '  · Status = "Waiting for approval" (greyed out)', "  · Tax included (checked, greyed out)",
+                            "  · Approve (greyed out)", '1 Spinner "Quantity" = "12"', '2 Button "Comment"']
+    assert [t["name"] for t in got["things"]] == ["Quantity", "Comment"]
+
+
+def test_a_button_without_a_name_is_told_by_what_its_page_calls_it_and_a_box_by_the_words_beside_it():
+    raw = [it(S.T_TEXT, "Tote", (0, 0, 40, 20)), {**it(S.T_BUTTON, "", (100, 0, 120, 20)), "hint": "pencil"}, {**it(S.T_BUTTON, "", (130, 0, 150, 20)), "hint": "remove line"},
+           it(S.T_CHECK, "", (0, 40, 16, 56)), it(S.T_TEXT, "Gift wrap", (22, 40, 90, 56)),
+           it(S.T_RADIO, "", (0, 70, 16, 86)), it(S.T_TEXT, "Ground", (20, 70, 70, 86)), it(S.T_RADIO, "", (90, 70, 106, 86)), it(S.T_TEXT, "Air", (110, 70, 140, 86)),
+           {**it(S.T_BUTTON, "B", (0, 100, 20, 120)), "hint": "Bold"}, it(S.T_LINK, "", (0, 130, 40, 170)), it(S.T_BUTTON, "", (50, 130, 90, 170))]
+    got = S.arrange(raw, FRAME)
+    assert got["lines"] == ['  · Tote | 1 Button "(no name: pencil)" | 2 Button "(no name: remove line)"', '3 CheckBox "Gift wrap"', '4 RadioButton "Ground"', '5 RadioButton "Air"',
+                            '6 Button "B" (Bold)', '7 Button "(no name)"']
+    assert got["things"][0]["unnamed"] and got["things"][2]["unnamed"] and not got["things"][5].get("unnamed")
+
+
+def test_what_a_page_calls_a_button_in_words():
+    assert S.hint_of("", "", "btn icon-pencil") == "pencil" and S.hint_of("", "remove-line-0", "") == "remove line" and S.hint_of("Bold", "x", "y") == "Bold"
+    assert S.hint_of("", "", "fa fa-trash") == "trash" and S.hint_of("", "", "sc-bdVaJa css-1x2y3z") == "" and S.hint_of("", ":r1:", "MuiButton-root") == ""
+    assert S.hint_of("", "", "btn btn-primary") == "" and S.hint_of("", "btnDeleteRow", "") == "delete"
 
 
 def test_what_two_pages_both_say_is_kept_in_mind_of_each_but_not_the_sites_own_menu():
@@ -186,6 +236,7 @@ class _El:
         self.kind, self.name, self.rect, self.off, self.shows = kind, name, tuple(rect), off, shows
 
     CachedBoundingRectangle = property(lambda self: _Rect(*self.rect))
+    CachedControlType = property(lambda self: self.kind)
     CurrentBoundingRectangle = property(lambda self: _Rect(*self.rect))
     CurrentName = property(lambda self: self.name)
     CurrentIsOffscreen = property(lambda self: self.off)
@@ -322,7 +373,7 @@ def test_what_a_scrolled_page_has_above_the_screen_is_offered_too():
     s, look = _sight(bar + _page_els(), scroll={"at": 100.0, "view": 45.0})
     s.below(look)
     at = look["lines"].index(S.ABOVE)
-    assert look["lines"][at + 1:] == ["  · 5 selected", '3 Button "Archive"'] and S.BELOW not in look["lines"]
+    assert look["lines"][at + 1:] == ['  · 5 selected | 3 Button "Archive"'] and S.BELOW not in look["lines"]
     archive = next(t for t in look["things"] if t["name"] == "Archive")
     assert archive["below"] and look["raw"][archive["raw"]]["el"].name == "Archive"
     assert s.click(archive) == "" and s.api.turned > 0                                     # the wheel goes back up
@@ -440,10 +491,10 @@ def test_a_thing_that_never_comes_onto_the_screen_is_not_clicked():
 
 
 def test_a_page_too_long_to_read_every_step_and_the_bottom_of_a_page_are_left_alone():
-    for scroll in ({"at": 0.0, "view": 1.0}, {"at": 0.0, "view": 100.0}):
-        s, look = _sight(_page_els(), scroll=scroll)
+    for scroll, reads in (({"at": 0.0, "view": 1.0}, 0), ({"at": 0.0, "view": 100.0}, 1)):         # a page of one screen is read whole once,
+        s, look = _sight(_page_els(), scroll=scroll)                                              # for the words kept for screen readers
         s.below(look)
-        assert s._doc.reads == 0 and not any(t.get("below") for t in look["things"])
+        assert s._doc.reads == reads and not any(t.get("below") for t in look["things"])
     s, look = _sight(_page_els(), scroll={"at": 100.0, "view": 20.0})
     s.below(look)                                                  # the bottom: nothing below is offered any more
     assert S.BELOW not in look["lines"] and not any(t.get("below") for t in look["things"])
@@ -452,6 +503,18 @@ def test_a_page_too_long_to_read_every_step_and_the_bottom_of_a_page_are_left_al
     look["address"] = "https://shop.example/s#reviews"             # the same page, further down
     s.below(look)
     assert s._doc.reads == 0
+
+
+def test_the_windows_eyes_find_the_price_that_is_kept_for_screen_readers():
+    """The screen's own list leaves out what is off the screen, and these words are, far to the left: they come with the whole page, in its order."""
+    els = [_El(S.T_LINK, "AA batteries", (40, 200, 200, 220)), _El(S.T_TEXT, "$15.99", (-15000, 230, -14935, 250), off=True), _El(S.T_TEXT, "$20.99", (100, 230, 165, 250)),
+           _El(S.T_LINK, "9V batteries", (40, 300, 200, 320)), _El(S.T_TEXT, "$13.99", (-15000, 330, -14935, 350), off=True), _El(S.T_TEXT, "$18.99", (100, 330, 165, 350)),
+           _El(S.T_TEXT, "$99.99", (-15000, 2000, -14935, 2020), off=True)]
+    s, look = _sight(els, scroll={"at": 0.0, "view": 100.0})
+    assert look["lines"] == ['1 Link "AA batteries"', "  · $20.99", '2 Link "9V batteries"', "  · $18.99"]
+    s.below(look)
+    assert look["lines"] == ['1 Link "AA batteries"', "  · $15.99 | $20.99", '2 Link "9V batteries"', "  · $13.99 | $18.99"]
+    assert look["raw"][look["things"][1]["raw"]]["name"] == "9V batteries"                         # a number still leads to its thing
 
 
 def test_a_table_cell_that_holds_only_a_footnote_link_still_says_its_value():
