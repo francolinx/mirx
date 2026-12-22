@@ -119,7 +119,9 @@ class Bench:
         steps_file = self.out / "traces" / f"{task.id}@{seed}.jsonl"
         run = Run()
         try:
-            self.world.new(sid, seed, drawn=self.drawn, panes=self.panes)
+            live = self.world.new(sid, seed, drawn=self.drawn, panes=self.panes)
+            if task.setup:
+                task.setup(live)
             goal, check = task.make(self.world.state(sid))
             row["goal"] = goal
             ctx = self.chrome.new_context()
@@ -239,9 +241,9 @@ def summary(rows: list[dict], title: str = "") -> str:
 def main() -> int:
     from .tasks import ALL
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--set", default="learn", choices=["learn", "held", "all"])
+    ap.add_argument("--set", default="learn", choices=["learn", "held", "big", "all"])
     ap.add_argument("--tasks", default="", help="only these, by id")
-    ap.add_argument("--seeds", default="", help="learn: 1; held: 101 when not given")
+    ap.add_argument("--seeds", default="", help="learn and big: 1; held: 101 when not given")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--label", default="run")
     ap.add_argument("--out", default="")
@@ -268,7 +270,7 @@ def main() -> int:
     base = Path(args.out) if args.out else ROOT / "runs" / "bench" / f"{time.strftime('%Y%m%d-%H%M%S')}-{args.label}"
     ids = [t for t in args.tasks.split(",") if t]
     todo = [t for t in ALL if (t.id in ids if ids else args.set in ("all", t.set))]
-    seeds = {t.id: [int(x) for x in args.seeds.split(",")] if args.seeds else [1 if t.set == "learn" else 101] for t in todo}
+    seeds = {t.id: [int(x) for x in args.seeds.split(",")] if args.seeds else [101 if t.set == "held" else 1] for t in todo}
     jobs = sorted([(t, s) for t in todo for s in seeds[t.id]], key=lambda j: -j[0].minutes)     # long ones first
     stop_file = ROOT / "runs" / "bench" / "STOP"
     from ..know import Know
