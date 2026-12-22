@@ -1304,7 +1304,7 @@ def _settle(step: dict, body, before: str, clock, sleep, stop, more: bool = Fals
     waited for, up to 12 s: on a slow line the page before it stays on the screen that long, and says nothing."""
     from . import see_win
     do, was = step["do"], was or {}
-    big = do in ("click", "goto", "open", "back") or (do == "type" and step.get("enter")) or \
+    big = (do == "click" and not step.get("with")) or do in ("goto", "open", "back") or (do == "type" and step.get("enter")) or \
         (do == "keys" and step["keys"] in ("enter", "f5", "alt+left", "alt+right", "ctrl+t", "ctrl+w", "ctrl+tab", "ctrl+n", "ctrl+o", "ctrl+s"))
     limit = {"click": 3.0, "goto": 8.0, "open": 6.0, "back": 6.0}.get(do, 4.0 if big else 1.2)
     sleep(0.15 if big else 0.05 if more else 0.1)

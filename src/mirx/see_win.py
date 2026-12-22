@@ -1453,7 +1453,7 @@ class Sight:
                 self.api.wheel((-1 if distance > 0 else 1) * n, view)
             was, t_end = None, time.time() + 1.6
             while time.time() < t_end:                            # pictures arriving above it move it: wait until
-                time.sleep(0.16)                                  # two looks at its place agree
+                time.sleep(0.16 if look.get("browser") else 0.07)      # two looks at its place agree
                 try:
                     rc = el.CurrentBoundingRectangle
                     place = (rc.left, rc.top, rc.right, rc.bottom)
