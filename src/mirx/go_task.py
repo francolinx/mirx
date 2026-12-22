@@ -85,15 +85,19 @@ the person's yes counts as done when it was reached. Answer with strict JSON: {"
 
 BEFORE = """You check one thing for a person: whether what they asked for was really looked up before their assistant saves something. You are \
 shown their words, the list of everything the assistant did (what is not in it was not done), the pages it saw and the screen now. Its notes are its own \
-words and may be wrong.
-1. For each condition in the person's words ("check first whether we have it already", "only the ones that", "unless", "the way the handbook says"), write: \
+words and may be wrong; but in a job that is cut into parts, what an earlier part looked up stands in them and counts as looked up.
+1. "already": true when the person's words, or the rules in the notes, ask to find out whether this very thing is there already (is it entered, do we \
+have it, not twice). "known_by": what the screen shows now that this thing would be found by in the place where it is about to be saved: its own number or \
+reference, who it is from. Not the name or the number of the document, file or message it came in. "searched": every word the assistant typed into a \
+search box, from the list.
+2. For each condition in the person's words ("check first whether we have it already", "only the ones that", "unless", "the way the handbook says"), write: \
 "need": what had to be looked up, by the item's own number or name exactly as the item's page shows it; "did": what the assistant really looked up or \
 did for it, word for word from the list. A search for another word than the need, such as the name of the file or document the item came in, meets \
-nothing, whatever the notes conclude from it.
-2. "wrong": each value on the screen that differs from the page or the words it comes from, or that belongs to another item. The usual choice for a \
+nothing, whatever the notes conclude from it. A job with several items is saved one item at a time: that the others are not done yet is not missing.
+3. "wrong": each value on the screen that differs from the page or the words it comes from, or that belongs to another item. The usual choice for a \
 field nobody spoke of is not wrong.
 Answer with strict JSON and nothing else: \
-{"conditions":[{"need":"...","did":"...","same":true}],"wrong":[],"ok":true} or with "ok":false,"because":"<what is missing or wrong, and what to do \
+{"already":false,"known_by":["..."],"searched":["..."],"conditions":[{"need":"...","did":"...","same":true}],"wrong":[],"ok":true} or with "ok":false,"because":"<what is missing or wrong, and what to do \
 first, in one short sentence>". "ok" is false when a condition has "same":false or "wrong" is not empty."""
 ONLY_OPENS = """
 A click that only opens the form or the question in which the rest is entered next saves nothing yet: when nothing of what was asked is filled in on \
@@ -1097,12 +1101,26 @@ CONDITION = re.compile(
     r"before|after|except|but|cheapest|latest|newest|oldest|already)\b")
 
 
+def searched_for_another(d: dict) -> str:
+    """Whether a thing is there already was looked up under a word that is none of those it is known by there."""
+    def key(x) -> str:
+        return re.sub(r"[^a-z0-9]", "", str(x).lower())
+    known, looked = ([x for x in (d.get(k) if isinstance(d.get(k), list) else []) if key(x)] for k in ("known_by", "searched"))
+    known = [x for x in known if len(key(x)) > 2]
+    if d.get("already") is not True or not known or not looked:
+        return ""
+    if any(key(k) in key(s) or (len(key(s)) > 3 and key(s) in key(k)) for k in known for s in looked):
+        return ""
+    return (f'whether it is there already was looked up under "{str(looked[-1])[:40]}", and there it goes by '
+            + " or ".join(f'"{str(k)[:40]}"' for k in known[:2]) + ": search for that first")
+
+
 def looked_over(ask_model, top: str, screen: str, told: str, filled: bool = True) -> str:
     """One more pair of eyes just before something is saved or sent: the fault it can point to, or "" when there is none
     (or no answer came). 21 Dec: asked to check first whether a bill was in the books already, the model searched for
-    the document's name instead of the bill's number, found nothing, and entered it a second time. Of several ways to ask,
-    this one, which has it write down what had to be looked up beside what was, held that click back 43 times of 48, and 1
-    of 82 that had been right; the first way had held back none of 8 (`docs/GENERAL.md`)."""
+    the document's name instead of the bill's number, found nothing, and entered it a second time. Asked for a verdict, the
+    second look let that click pass in 29 of 48 tries; asked only to write down what the thing is known by and what was
+    searched for, with the two compared here, in none of 48 (`docs/GENERAL.md`)."""
     call = getattr(ask_model, "over", ask_model)
     try:
         got = call([{"role": "system", "content": BEFORE + ("" if filled else ONLY_OPENS)},
@@ -1111,6 +1129,9 @@ def looked_over(ask_model, top: str, screen: str, told: str, filled: bool = True
         if d is None:                                         # cut short, or a quote too many: the verdict alone will do
             because = re.search(r'"because"\s*:\s*"([^"]{8,})', got)
             d = {"ok": not re.search(r'"ok"\s*:\s*false', got) or not because, "because": because[1] if because else ""}
+        other = searched_for_another(d)
+        if other:
+            return other
         return "" if d.get("ok") in (True, "true", None) else " ".join(str(d.get("because") or d.get("missing") or "").split())[:260]
     except Exception:  # noqa: BLE001
         return ""

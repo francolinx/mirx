@@ -71,6 +71,19 @@ def test_an_answer_may_hold_several_steps_a_note_or_two_objects_after_each_other
     assert G.parse_step('{"do":"click","id":3,"times":2}')["times"] == 2 and G.parse_step('{"do":"plan","parts":[]}') is None
 
 
+def test_a_search_for_the_documents_name_is_not_a_search_for_the_bill():
+    """The second look writes down what the thing is known by and what was searched for; the two are compared in code, and
+    its own verdict ("ok") does not count then."""
+    def seen(searched, known=("MA-8407", "Marlow Software"), already=True):
+        return {"already": already, "known_by": list(known), "searched": searched, "conditions": [], "wrong": [], "ok": True}
+    assert "goes by \"MA-8407\"" in G.searched_for_another(seen(["D5"]))
+    for fine in (["MA-8407"], ["ma 8407"], ["D5", "8407"], ["marlow"], []):                       # by its number, a part of it, the sender, or not at all
+        assert G.searched_for_another(seen(fine)) == "", fine
+    assert G.searched_for_another(seen(["D5"], already=False)) == "" and G.searched_for_another(seen(["D5"], known=[])) == ""
+    assert G.searched_for_another({"already": True, "known_by": "MA-8407", "searched": None}) == ""        # not the shape that was asked for
+    assert "search for that first" in G.looked_over(lambda m: json.dumps(seen(["D5"])), "goal", "screen", "click Confirm")
+
+
 def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_held():
     assert G.parse_step('{"do":"click","id":3,"with":"Ctrl"}')["with"] == "ctrl" and "with" not in G.parse_step('{"do":"click","id":3,"with":"alt"}')
     form = Form()
