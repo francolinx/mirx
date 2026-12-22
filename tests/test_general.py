@@ -575,6 +575,72 @@ def test_a_later_click_does_not_go_through_a_box_that_opened_since():
     assert [(t["name"], bool(t.get("behind"))) for t in got] == [("Close", False), ("Send", True)]
 
 
+def while_thinking(form, happens, *answers):
+    """A model during whose first answer something happens on the page."""
+    model = say(*answers)
+
+    def ask(messages):
+        if not model.seen:
+            happens(form)
+        return model(messages)
+    ask.seen = model.seen
+    return ask
+
+
+class Talking(Form):
+    """The form, with short messages at its foot, rows and a box that can open over it."""
+    def __init__(self):
+        super().__init__()
+        self.extra, self.box, self.last = [], False, None
+
+    def look(self):
+        lk = super().look()
+        lk["lines"] += [f"  · {x}" if not x.startswith("—") else x for x in self.extra]
+        if self.box:
+            lk["lines"] = [W.BOX, "  # Get 10% off", '9 Button "No thanks"', W.BEHIND, *lk["lines"]]
+        self.last = lk
+        return lk
+
+
+def test_a_message_that_comes_while_the_model_thinks_is_seen_before_its_answer_is_used():
+    """21 Dec, the practice books: a save was refused with a message half a second after the click; the screen had been
+    read by then, and the next steps rested on a save that never was."""
+    form = Talking()
+    model = while_thinking(form, lambda f: f.extra.append("Pick a vendor from the list."), {"do": "done", "say": "It is saved."},
+                           {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "Now it is."})
+    res = G.run("save it", form, model, **T.KW)
+    assert res["say"] == "Now it is." and form.log == ["type Dana into Name"] and len(res["steps"]) == 2
+    assert 'while you were thinking, the page said: "Pick a vendor from the list.". That answer was not used' in model.seen[1][1]
+    assert "Pick a vendor from the list." in model.seen[1][1].split("<<<SCREEN")[1]
+
+
+def test_a_box_that_opens_while_the_model_thinks_is_seen_before_anything_is_clicked_or_typed():
+    form = Talking()
+    model = while_thinking(form, lambda f: setattr(f, "box", True), {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "ok"})
+    G.run("fill it in", form, model, **T.KW)
+    assert form.log == [] and 'a box opened over the page ("Get 10% off")' in model.seen[1][1]
+    form = Talking()
+    model = while_thinking(form, lambda f: setattr(f, "box", True), {"do": "done", "say": "It says 14 days."})
+    assert G.run("how long", form, model, **T.KW)["say"] == "It says 14 days." and len(model.seen) == 1        # an advert does not undo an answer
+
+
+def test_what_only_goes_on_loading_while_the_model_thinks_leaves_its_answer_alone():
+    for more in (["Kayak, new", "Canoe", "Paddle, a repair is needed", "Vest"], ['— 11 Link "Kayak, repair needed" | $210'], ["7 listings"], []):
+        form = Talking()
+        model = while_thinking(form, lambda f, more=more: f.extra.extend(more), {"do": "click", "id": 4}, {"do": "done", "say": "ok"})
+        G.run("save", form, model, **T.KW)
+        assert form.log == ["click Save"] and len(model.seen) == 2, more
+    form = Talking()
+    look = form.look()
+    form.extra.append("7 listings")
+    assert G.came_up({"do": "click", "id": 4}, look, form, set()) is None and form.last is look        # the numbers stay those of the list it was shown
+    form.extra.append("Something went wrong. Try again.")
+    known = set()
+    assert G.came_up({"do": "click", "id": 4}, look, form, known)[0] == 'the page said: "Something went wrong. Try again."'
+    assert G.came_up({"do": "click", "id": 4}, look, form, known) is None                               # said once
+    assert G.came_up({"do": "click", "id": 4}, {**look, "ms": 900}, form, set()) is None                # a window that is slow to read is not read twice
+
+
 def test_continue_remember_and_forget_are_told_from_requests():
     from mirx import talk
     for yes in ("continue", "Keep going.", "ok, go on", "Mirx, carry on please", "pick up where you left off", "try again"):

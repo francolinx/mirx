@@ -106,8 +106,11 @@ class UnseenSight(W.Sight):
     """The Windows body on a window nobody sees: its own eyes and lists, with the page's own clicks and keys."""
 
     def __init__(self, chrome, page, context=None):
+        import win32gui
         self.hands = ChromeSight(chrome, page, context, size=None)
-        super().__init__(api=PageApi(self._window(page), self.hands))
+        hwnd = self._window(page)
+        win32gui.ShowWindow(hwnd, 3)                             # as large as the screen, and no larger: its foot, where
+        super().__init__(api=PageApi(hwnd, self.hands))          # sites put their short messages, hung below the taskbar
 
     @staticmethod
     def _window(page) -> int:
