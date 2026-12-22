@@ -63,6 +63,7 @@ How to work:
 - Never type a password, a sign-in code or card details, and never ask the person to say one. If signing in is in the way, use ask: "Sign in yourself, then say continue." If the page wants proof of a human (a CAPTCHA, a puzzle), never do it: use ask: "This page wants a human check. Do it yourself, then say continue."
 - Paying, sending, posting and deleting: go right up to that click and give it as a step. The computer itself stops there and asks the person, so never ask about it yourself, and never stop short of it.
 - Do only what was asked: change nothing else, decline every extra nobody asked for, and leave alone what was there before. Fill in only what the person said or what a page shows; leave a field you know nothing about empty, unless it is required. A group the person names (the orders still to ship, the unpaid bills, the unread mail) is the one the place itself keeps under its own tab, filter or status: take it whole, leave none out on your own judgement, and say at the end what is odd about one of them.
+- "My note", "my document", "the spreadsheet" is the one open in another program (you are told which ones are open), not a field of this page with a similar name: open that program.
 - "Take care of", "handle" or "deal with" a thing means bring it to its end where it lives (entered, marked, answered, filed), by the rules of that place, not only look at it.
 - Speed matters. Use ask only when the person must do something themselves or the job is impossible without their word; for every other choice take the most usual answer and go on.
 - Things listed after the line "— below the screen ... —" are further down the same page, those after "— above the screen ... —" further up (a list's own bar with what to do with the ticked rows is often there). Click or type into one of them directly; the page scrolls to it by itself.
@@ -680,10 +681,11 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
     been: dict[str, int] = {}                                # how often one step was taken from one and the same page
     rounds, think = 0, False                                 # circles it was stopped in; the next answer may think longer
     written = ""                                             # what was typed into a message box on this page
-    checks = 0
+    checks, last_site = 0, ""
     since: set[str] = set()                                  # what came up while the model was thinking, once each
     filled = 0                                               # fields filled since something was last saved
     held: dict[str, int] = {}                                # clicks held back by the look before them, by place and name
+    dead: dict[str, int] = {}                                # sites that did not open, and how often they were tried
 
     def end(state: str, say: str, **more) -> dict:
         res = {"state": state, "say": say, "steps": rows, "did": did, "seconds": round(clock() - t0, 1),
@@ -758,6 +760,11 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 out.append(f"[{place[:160]}] {title[:80]}\n{text}")
                 room -= len(text)
         return out
+
+    def site_of(lk: dict) -> str:
+        """The site a page belongs to; for the browser's own error page, the site that was asked for."""
+        at = str(lk.get("address") or "")
+        return host_of(last_site if not at or at.startswith(("chrome-error", "chromewebdata")) else at)
 
     def last_words(why: str) -> str:
         """It has to stop before the end: say what was found and what is missing, not only that it stopped."""
@@ -920,6 +927,18 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                                "What the other pages said is above. Put what you need into a note and take the next real step, or a way you have not tried.")
                 think = True
                 continue
+        host = host_of(step["url"]) if step["do"] == "goto" else site_of(look) if see_win.broken(look) and (
+            step["do"] == "wait" or (step["do"] == "keys" and step["keys"] == "f5")
+            or (step["do"] == "click" and re.match(r"(?i)^(reload|try again|refresh)", str((thing_of(look, step["id"]) or {}).get("name") or "")))) else ""
+        if host and dead.get(host, 0) >= 2:                  # 21 Dec: 26 steps of "go there" and "Reload" on a site that
+            rounds += 1                                      # was not to be had from that computer
+            row["result"] = "not done: the site does not open"
+            todo.clear()
+            if rounds >= 3:
+                return end("cannot", f"{host} does not open on this computer right now: {see_win.broken(look) or 'it was tried twice'}.")
+            history.append(f"{told}: NOT DONE. {host} did not open {dead[host]} times. Leave it alone: take another way (another site or a "
+                           "program that is open), or answer cannot.")
+            continue
         look["written"] = written
         decision, why, kind = gate(step, look, policy)
         row["gate"] = decision
@@ -1014,6 +1033,15 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             look = _after_nav(name, address_before, look, body, clock, sleep, stop)
         if str(look.get("address") or "") != address_before:
             written = ""                                     # another page: what was written stayed behind
+        if step["do"] == "goto":
+            last_site = step["url"]
+        no_page = see_win.broken(look) if step["do"] in ("goto", "click", "back", "keys", "type", "open") else ""
+        if no_page:
+            dead[site_of(look)] = dead.get(site_of(look), 0) + 1
+            todo.clear()
+            row["result"] = "the page did not open"
+            history.append(f"{told}: the page did NOT open. The browser says: {no_page}. Try it once more at most, or take another way.")
+            continue
         if decision == "confirm" and kind == "pay" and name:
             paid.append(name)
             if not PAY_START.search(name):                   # this button places the order: wait for the page to

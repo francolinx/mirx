@@ -1,5 +1,5 @@
 """Jobs that go from one program to another, with the real mouse: a note into the calendar, an order's tracking number out
-of the store into a note, the photos of a folder into a sheet, an invoice file into the books.
+of the store into a note, the photos of a folder into a sheet, a mail about an invoice that is open in Notepad.
 
     python -m mirx.bench.across --env-file .env
     python -m mirx.bench.across --tasks note-calendar --show --env-file .env
@@ -29,7 +29,8 @@ from .tasks import Run, cells, order, rows_of, weekday
 
 MINE = {"chrome.exe", "notepad.exe", "explorer.exe"}
 INVOICE = ("Invoice 1042\nFrom: Marlow Software\nInvoice date: December 14, 2026\nDue date: January 13, 2027\n\n"
-           "Inventory software, monthly   1 x $320.40\nNo tax\nTotal $320.40\n")
+           "Inventory software, monthly   1 x $320.40\nNo tax\nTotal $320.40\n\nQuestions about this invoice: billing@marlow.example\n")
+TOLD = "My calendar, mail, sheets, books and the store admin are all on my start page, home.harbor.test"      # as the person would say it once
 
 
 class OwnOnly:
@@ -103,6 +104,8 @@ def tracking(s, f):
 
     def ok(e, run):
         line, kept = last_line(f)
+        if e["admin"]["orders"] != s["admin"]["orders"]:                 # "my note" is not the order's own note field
+            return "something was changed in the store"
         return "" if order(s, o["id"])["tracking"] in line and kept else f"the note ends with {line!r}, the lines above it are {'as they were' if kept else 'changed'}"
     return f"look up the tracking number of order {o['id']} in the store admin, write it at the end of my note and save the note", ok
 
@@ -126,13 +129,12 @@ def photo_names(s, f):
 
 def invoice(s, f):
     def ok(e, run):
-        new = [b for b in e["books"]["bills"] if b["id"] >= s["books"]["next"]]
-        b = new[0] if len(new) == 1 else {}
-        ln = (b.get("lines") or [{}])[0]
-        right = b.get("vendor") == "Marlow Software" and b.get("ref") == "1042" and b.get("date") == "2026-12-14" and b.get("due") == "2027-01-13" \
-            and b.get("status") == "Draft" and abs(float(ln.get("qty") or 0) * float(ln.get("price") or 0) - 320.40) < 0.01
-        return "" if right else f"new bills: {new}"
-    return "enter this invoice in Books and save it as a draft", ok
+        old = {json.dumps(d, sort_keys=True) for d in s["mail"]["drafts"]}
+        new = [d for d in e["mail"]["drafts"] if json.dumps(d, sort_keys=True) not in old]
+        d = new[0] if len(new) == 1 else {}
+        right = "billing@marlow.example" in d.get("to", "").lower() and "1042" in d.get("subject", "") + d.get("body", "") and len(e["mail"]["sent"]) == len(s["mail"]["sent"])
+        return "" if right else f"new drafts: {new}"
+    return "write them a mail that we got this invoice and will pay it on time, and save it as a draft", ok
 
 
 JOBS = {
@@ -140,7 +142,7 @@ JOBS = {
     "order-note": (("notepad:notes.txt", "chrome:admin"), tracking),
     "mail-note": (("notepad:notes.txt", "chrome:home"), delivery),
     "folder-sheet": (("chrome:sheets", "explorer"), photo_names),
-    "invoice-books": (("chrome:home", "notepad:invoice 1042.txt"), invoice),
+    "invoice-mail": (("chrome:home", "notepad:invoice 1042.txt"), invoice),
 }
 
 
@@ -166,8 +168,8 @@ def one(job: str, out: Path, router, seed: int, show: bool) -> dict:
         folder = make_folder(base)
         (folder / "invoice 1042.txt").write_text(INVOICE, encoding="utf-8")
         world = World()
-        s = world.new("a1", seed)
-        goal, check = make(s, folder)
+        world.new("a1", seed)
+        goal, check = make(world.state("a1"), folder)            # as it was before, to compare with
         row["goal"] = goal
         for what in opens:
             kind, _, more = what.partition(":")
@@ -205,8 +207,10 @@ def one(job: str, out: Path, router, seed: int, show: bool) -> dict:
         def trace(n: int, shown: str, answer: str) -> None:
             with steps_file.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"n": n, "t": round(time.time() - t0, 2), "shown": shown, "answer": str(answer)[:2000]}) + "\n")
+        know = Know(learned=base / "know")
+        know.remember(TOLD)
         t0 = time.time()
-        res = workflow.carry_out(goal, sight, go_task.model_caller(router, task_id=job), know=Know(learned=out / "none", write=False), job_seconds=240, max_seconds=180,
+        res = workflow.carry_out(goal, sight, go_task.model_caller(router, task_id=job), know=know, job_seconds=240, max_seconds=180,
                                  confirm=confirm, ask=ask, trace=trace, stop=stop, policy=Policy.load(), now="Monday, December 21, 2026",
                                  on_step=(lambda r: print(f"    {job} {r['n']:>2}. {r['step'][:110]}  ({r.get('model_ms')} ms)", flush=True)) if show else None)
         row["seconds"] = round(time.time() - t0, 1)

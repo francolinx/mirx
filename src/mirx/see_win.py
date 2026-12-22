@@ -665,6 +665,18 @@ def news(before: list[str], look: dict, limit: int = 220) -> str:
     return " | ".join(out)
 
 
+def broken(look: dict) -> str:
+    """What the browser itself says when a page could not be opened ("This site can't be reached (DNS_PROBE_FINISHED_NXDOMAIN)"),
+    or "" for any other page."""
+    if not look.get("browser") or not re.match(r"(?i)^(?:(?:chrome|edge)-error:|chromewebdata|about:(?:net|cert)error)",
+                                               str(look.get("own") or "") or str(look.get("address") or "")):
+        return ""
+    lines = [ln.strip(" ·#") for ln in look.get("lines") or []]
+    code = next((m[0] for ln in lines for m in [re.search(r"\b(?:ERR|DNS)_[A-Z_]{4,}\b", ln)] if m), "")
+    says = next((ln for ln in lines if ln and not ln.startswith("—") and not ln[0].isdigit()), "The page did not open")
+    return clean(says, 80) + (f" ({code})" if code else "")
+
+
 def near_above(raw: list[dict], top: float, back: float, most: int = 160) -> list[dict]:
     """Of what lies above the screen, the part nearest to it: a list that has been scrolled for long does not come along
     whole each time."""

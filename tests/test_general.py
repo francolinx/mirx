@@ -615,6 +615,47 @@ def test_small_things_and_payments_are_not_looked_over():
         assert not G.COUNTS.match(no), no
 
 
+class Offline(Form):
+    """A browser in which one site cannot be reached."""
+    def __init__(self, chrome=False):
+        super().__init__()
+        self.url, self.chrome = "app.example/new", chrome
+
+    def look(self):
+        if "dead.example" not in self.url:
+            return super().look()
+        lk = T.page("dead.example", "chrome-error://chromewebdata/" if self.chrome else self.url, ("Button", "Reload"),
+                    texts=("This site can't be reached", "DNS_PROBE_FINISHED_NXDOMAIN"))
+        lk["lines"] = lk["lines"][1:] + lk["lines"][:1]
+        return {**lk, **({} if self.chrome else {"own": "chrome-error://chromewebdata/"})}
+
+    def goto(self, url):
+        self.log.append(f"goto {url}")
+        self.url = url
+        return ""
+
+
+def test_a_site_that_does_not_open_is_left_alone_after_two_tries():
+    """21 Dec: 26 steps and a minute and a half of "go there" and "Reload" on a site that was not to be had there."""
+    for chrome in (False, True):
+        body = Offline(chrome)
+        there = {"do": "goto", "url": "dead.example/calendar"}
+        model = say(there, {"do": "click", "id": 1}, there, {"do": "goto", "url": "app.example/new"}, {"do": "click", "id": 4}, {"do": "done", "say": "I used the other one."})
+        res = G.run("put it in the calendar", body, model, **T.KW)
+        assert res["state"] == "done" and body.log == ["goto dead.example/calendar", "click Reload", "goto app.example/new", "click Save"]
+        assert "the page did NOT open. The browser says: This site can't be reached (DNS_PROBE_FINISHED_NXDOMAIN)" in model.seen[1][1]
+        assert "dead.example did not open 2 times. Leave it alone" in model.seen[3][1]
+
+
+def test_a_request_that_needs_a_dead_site_ends_soon_and_says_so():
+    body = Offline()
+    model = say(*[{"do": "goto", "url": "dead.example"}, {"do": "click", "id": 1}] + [{"do": "goto", "url": "dead.example"}, {"do": "wait", "seconds": 1}, {"do": "click", "id": 1}])
+    res = G.run("open it", body, model, **T.KW)
+    assert res["state"] == "cannot" and "dead.example does not open on this computer right now: This site can't be reached (DNS_PROBE_FINISHED_NXDOMAIN)" in res["say"]
+    assert len(res["steps"]) == 5 and body.log == ["goto dead.example", "click Reload"]
+    assert W.broken({"browser": True, "address": "news.example", "own": "news.example/x", "lines": ["  · ERR_FAILED is a code"]}) == ""
+
+
 def while_thinking(form, happens, *answers):
     """A model during whose first answer something happens on the page."""
     model = say(*answers)
