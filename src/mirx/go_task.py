@@ -980,6 +980,10 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             steps = as_far_as_seen(one_reading(steps))
             step = steps[0]
             todo = [(x, thing_of(look, x["id"]) if x.get("id") is not None else None) for x in steps[1:]]
+        if step["do"] == "type" and step.get("id") is None and "\n" in step["text"].strip("\n") and look.get("browser"):
+            box = next((t for t in look.get("things") or [] if t.get("focus") and t["role"] == "Textbox" and not t.get("off")), None)
+            if box and not as_cells({**step, "id": box["id"]}, look):      # a letter of several lines, and the box it goes into has the keyboard:
+                step = {**step, "id": box["id"], "add": True}              # a new line is one there, and not the key that sends
         if step["do"] == "type" and step.get("enter") and step.get("id") is not None and gate(step, look, policy)[::2] == ("confirm", "send"):
             plain = {k: v for k, v in step.items() if k != "enter"}
             if gate(plain, look, policy)[0] == "allow":          # the words first, where the person can read them and keeps them
