@@ -830,6 +830,20 @@ def joined(rows: list[str], new: list[str]) -> list[str]:
     return rows + [r for r in new if r not in last]
 
 
+def silent_rows(raw: list[dict]) -> bool:
+    """A row of a table that has no name, no cells and no words in it: Chrome on Windows leaves out what stands in a row that is not
+    made of cells, unless its whole tree is asked for (a list of mails came as "Select, Select, Select")."""
+    rows = [it for it in raw if it.get("type") in (T_DATAITEM, T_LISTITEM, T_TREEITEM) and not str(it.get("name") or "").strip() and not it.get("offscreen")][:12]
+    for row in rows:
+        l, t, r, b = row["rect"]
+        if b - t < 8 or r - l < 40:
+            continue
+        if not any(it is not row and it.get("type") in (T_TEXT, T_DATAITEM, T_LISTITEM, T_LINK) and str(it.get("name") or "").strip()
+                   and l <= (it["rect"][0] + it["rect"][2]) / 2 <= r and t <= (it["rect"][1] + it["rect"][3]) / 2 <= b for it in raw):
+            return True
+    return False
+
+
 def near_above(raw: list[dict], top: float, back: float, most: int = 160) -> list[dict]:
     """Of what lies above the screen, the part nearest to it: a list that has been scrolled for long does not come along
     whole each time."""
@@ -937,6 +951,8 @@ class Sight:
                 self.newer.append(p)
             except Exception:  # noqa: BLE001
                 pass
+        self.whole = self.cache.Clone()                           # the same, with the parts a page's own roles hide (`silent_rows`)
+        self.whole.TreeFilter = self.uia.RawViewCondition
         self.on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
         self.is_document = self.uia.CreatePropertyCondition(P_TYPE, T_DOCUMENT)
         self.is_reload = self.uia.CreatePropertyCondition(P_CLASS, "ReloadButton")
@@ -1001,9 +1017,21 @@ class Sight:
                 "enabled": bool(prop(P_ENABLED, True)), "password": bool(prop(P_PASSWORD, False)),
                 "focus": bool(prop(P_FOCUS, False)), "checked": checked, "el": el}
 
-    def _all(self, root, scope: int = 4) -> list[dict]:
-        arr = root.FindAllBuildCache(scope, self.on_screen, self.cache)
+    def _all(self, root, scope: int = 4, whole: bool = False) -> list[dict]:
+        arr = root.FindAllBuildCache(scope, self.on_screen, self.whole if whole else self.cache)
         return [self._raw(arr.GetElement(i)) for i in range(arr.Length)]
+
+    def _pictures(self, raw: list[dict], most: int = 14) -> None:
+        """Buttons that say nothing at all: the picture in them may have a telling name in the page ("icon-trash")."""
+        for it in raw:
+            if most and it["type"] in (T_BUTTON, T_SPLIT, T_MENUITEM) and not it["name"].strip() and not it.get("hint") and not it["offscreen"]:
+                most -= 1
+                try:
+                    kid = self.uia.RawViewWalker.GetFirstChildElementBuildCache(it["el"], self.cache)
+                    if kid:
+                        it["hint"] = hint_of(kid.GetCachedPropertyValue(P_HELP), str(kid.GetCachedPropertyValue(P_NAME) or ""), str(kid.GetCachedPropertyValue(P_CLASS) or ""))
+                except Exception:  # noqa: BLE001 - it stays a button without a name
+                    pass
 
     def look(self, tries: int = 4) -> dict:
         """One look at the window in front. Never raises: a window that cannot be read gives an empty list."""
@@ -1020,7 +1048,7 @@ class Sight:
         title = ""
         look: dict = {}
         for attempt in range(max(1, tries)):
-            raw, top, frame, pane, paper, boxed = [], None, (0, 0, 0, 0), None, [], False
+            raw, top, frame, pane, paper, boxed, whole = [], None, (0, 0, 0, 0), None, [], False, False
             self._doc = None
             try:
                 title = self.api.title_of(int(w["hwnd"]))
@@ -1052,7 +1080,10 @@ class Sight:
                     self._doc = doc
                     if doc is not None:
                         top = doc.CachedBoundingRectangle.top
-                        raw = raw + self._all(doc, 4)
+                        seen = self._all(doc, 4)
+                        whole = silent_rows(seen)
+                        raw = raw + (self._all(doc, 4, whole=True) if whole else seen)
+                        self._pictures(raw)
                         scroll = self._scroll_info(doc)
                         if scroll is None:                        # the page stands still: does a part of it scroll?
                             pane = self._pane(doc, (frame[0], max(frame[1], top), frame[2], frame[3]), f"{w['hwnd']} {at}")
@@ -1081,7 +1112,7 @@ class Sight:
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
                     "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **({"pane": pane["rect"]} if pane else {}),
-                    **({"boxed": True} if boxed else {}), **got}
+                    **({"boxed": True} if boxed else {}), **({"whole": True} if whole else {}), **got}
             if not browser and paper:
                 look["lines"] = look["lines"] + [PAPER] + paper
             if coming:
@@ -1456,7 +1487,7 @@ class Sight:
             k += 1
         sl, st, _sr, sb = look["view"]
         try:
-            arr = doc.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.cache)
+            arr = doc.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.whole if look.get("whole") else self.cache)
             under, over = [], []
             for i in range(arr.Length):
                 el = arr.GetElement(i)

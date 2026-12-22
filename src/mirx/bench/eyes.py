@@ -61,7 +61,7 @@ SEEN = r"""(() => {
       } else if (n.nodeType === 3) {
         const p = n.parentElement, mute = p && p.closest('[aria-hidden=true]');
         if (mute) {
-          if (!silent.has(mute) && !['SCRIPT', 'STYLE'].includes(p.tagName)) { silent.add(mute); put('~' + mute.textContent.replace(/\s+/g, ''), mute.getBoundingClientRect(), p, dx, dy); }
+          if (!silent.has(mute) && !['SCRIPT', 'STYLE'].includes(p.tagName)) { silent.add(mute); put('~' + mute.textContent.replace(/\s+/g, ''), mute.getBoundingClientRect(), mute, dx, dy); }
         } else if (p && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'OPTION', 'TITLE', 'TEXTAREA', 'title'].includes(p.tagName)) put(n.nodeValue, box(n), p, dx, dy);
       }
     }
@@ -94,6 +94,11 @@ def lost(there: list[str], shown: str) -> list[tuple[str, int, int]]:
         if have < n:
             out.append((t, n, have))
     return out
+
+
+def on_the_screen(lines: list[str]) -> list[str]:
+    from ..see_win import ABOVE, BELOW
+    return lines[:min([lines.index(m) for m in (BELOW, ABOVE) if m in lines] or [len(lines)])]
 
 
 def shown_text(look: dict) -> str:
@@ -163,14 +168,15 @@ def main() -> int:
             time.sleep(0.15)
             look = sight.look()
             there = page.js(SEEN, 10) or []
-            text = shown_text(look)
+            look = sight.below(look)                             # as the model gets it; what lies under the screen does not count
+            text = shown_text({**look, "lines": on_the_screen(look["lines"])})
             gone = lost(there, text)
             whole, bad = whole + len(there), bad + sum(n - h for _t, n, h in gone)
             name = re.sub(r"^https?://", "", url)
             report.append({"page": name, "texts": len(there), "lost": gone})
             print(f"{'ok  ' if not gone else 'LOST'} {name}: {len(there)} texts" + ("" if not gone else ", not shown: " + "; ".join(f'"{t[:60]}"' + (f" ({h} of {n})" if n > 1 else "") for t, n, h in gone[:12])), flush=True)
             if args.show:
-                print("\n".join("      " + ln for ln in look["lines"]), flush=True)
+                print("\n".join("      " + ln for ln in on_the_screen(look["lines"])), flush=True)
     finally:
         chrome.close()
         world.close()

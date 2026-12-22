@@ -57,6 +57,7 @@ The last few pages you saw are shown again under "Pages you saw before", so do n
 How to work:
 - Use only numbers from this turn's list. Put several steps into one answer whenever the screen already shows everything they need: fill a whole form at once, with the button that saves it last; tick all the boxes of a list at once. Each step is checked against the screen before it is done. Do not add steps after one that opens another page, a menu or a box: you have not seen that yet.
 - Take the shortest way: notes about a place tell you what worked there before, so use them first; a direct address beats a site's search, and its search beats its menus.
+- Open the place the person names (a program, a site, a folder) before you look anywhere else: what they speak of is most often waiting there, in a list of its own.
 - To find out whether something is already there, search by what identifies it itself (its number, its reference, the exact name on it), not by the person's word for it: open it first when you do not know these.
 - To find something out from a long page, a list or a document, use read once instead of scrolling. Do not read the same page twice for the same thing.
 - Look up everything a form needs before you open it: leaving a half-filled form empties it. Open it again from the same place as before (the document's own button), so that it stays tied to its document. What its drop-down lists offer you see by clicking them.
@@ -246,6 +247,19 @@ def parse_answer(text: str) -> tuple[list[dict], str]:
     if aside and not note:
         note = " ".join(aside[1].split())
     return steps, note
+
+
+def one_reading(steps: list[dict]) -> list[dict]:
+    """Several questions to the same page in one answer are asked together: each `read` is a call to the model of its own (21 Dec: ten
+    in a row, one word each, 10 s)."""
+    out: list[dict] = []
+    for step in steps:
+        if step["do"] == "read" and out and out[-1]["do"] == "read":
+            if step["find"].lower() not in out[-1]["find"].lower():
+                out[-1] = {**out[-1], "find": f'{out[-1]["find"]}; {step["find"]}'[:400]}
+        else:
+            out.append(step)
+    return out
 
 
 def cut_off(text: str) -> bool:
@@ -942,7 +956,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 history.append(f"(while you were thinking, {late[0]}. That answer was not used: look again)")
                 look = late[1]
                 continue
-            steps = as_far_as_seen(steps)
+            steps = as_far_as_seen(one_reading(steps))
             step = steps[0]
             todo = [(x, thing_of(look, x["id"]) if x.get("id") is not None else None) for x in steps[1:]]
         said = words_of(step, look)

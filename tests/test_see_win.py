@@ -85,6 +85,13 @@ def test_a_button_without_a_name_is_told_by_what_its_page_calls_it_and_a_box_by_
     assert got["things"][0]["unnamed"] and got["things"][2]["unnamed"] and not got["things"][5].get("unnamed")
 
 
+def test_a_row_that_keeps_its_words_to_itself_is_noticed():
+    row, tick = it(S.T_DATAITEM, "", (0, 0, 900, 40)), it(S.T_CHECK, "Select", (0, 0, 200, 40))
+    assert S.silent_rows([row, tick]) and not S.silent_rows([row, tick, it(S.T_TEXT, "Omar Haddad", (210, 10, 300, 30))])
+    assert not S.silent_rows([it(S.T_DATAITEM, "Omar Haddad Wholesale", (0, 0, 900, 40)), tick]) and not S.silent_rows([tick]) and not S.silent_rows([])
+    assert not S.silent_rows([row, it(S.T_LINK, "#1042", (10, 10, 60, 30))]) and S.silent_rows([row, it(S.T_TEXT, "Inbox", (0, 60, 60, 80))])
+
+
 def test_what_a_page_calls_a_button_in_words():
     assert S.hint_of("", "", "btn icon-pencil") == "pencil" and S.hint_of("", "remove-line-0", "") == "remove line" and S.hint_of("Bold", "x", "y") == "Bold"
     assert S.hint_of("", "", "fa fa-trash") == "trash" and S.hint_of("", "", "sc-bdVaJa css-1x2y3z") == "" and S.hint_of("", ":r1:", "MuiButton-root") == ""

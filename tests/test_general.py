@@ -398,6 +398,34 @@ def test_what_no_part_did_becomes_a_new_part_at_the_end(tmp_path):
     assert res["say"] == "4 of 4 parts are done."
 
 
+def test_several_readings_of_one_page_are_one_question():
+    """21 Dec: ten times "read" in one answer, a word each: ten calls to the model for one page."""
+    many = [{"do": "read", "find": x} for x in ("Books", "document", "books", "D3")]
+    assert G.one_reading([*many, {"do": "click", "id": 1}, many[0]]) == [{"do": "read", "find": "Books; document; D3"}, {"do": "click", "id": 1}, many[0]]
+    form = Form()
+    form.read_page = lambda limit=60000: "Bills go into Books."
+    asked = []
+
+    def model(messages):
+        asked.append(messages)
+        return "Bills go into Books." if messages[0]["content"] == G.READ else json.dumps({"steps": many} if len(asked) == 1 else {"do": "done", "say": "Read."})
+    res = G.run("what does it say", form, model, **T.KW)
+    assert res["state"] == "done" and sum(m[0]["content"] == G.READ for m in asked) == 1 and "Books; document; D3" in str(asked[1][1])
+
+
+def test_a_button_without_a_name_is_only_clicked_after_a_yes_when_it_may_send_or_destroy():
+    def look(name):
+        lk = T.page("Lines", "app.example/lines", ("Button", name))
+        lk["things"][0]["unnamed"] = True
+        return lk
+    click = {"do": "click", "id": 1}
+    assert G.gate(click, look("(no name)"))[0] == "confirm" and G.gate(click, look("(no name: trash)"))[::2] == ("confirm", "delete")
+    assert G.gate(click, look("(no name: paper plane)"))[::2] == ("confirm", "send") and G.gate(click, look("(no name: pencil)"))[0] == "allow"
+    box = look("Gift wrap")
+    box["things"][0]["role"] = "CheckBox"
+    assert G.gate(click, box)[0] == "allow"
+
+
 def test_an_answer_that_was_cut_off_is_asked_again_with_more_room():
     long_plan = json.dumps({"do": "plan", "parts": ["Answer Ann with a long mail", "Answer Bob", "Answer Cleo"]})
     assert G.cut_off(long_plan[:60]) and G.cut_off("```json\n" + long_plan[:60]) and G.cut_off("hm.</think>" + long_plan[:40])
