@@ -241,7 +241,7 @@ def summary(rows: list[dict], title: str = "") -> str:
 def main() -> int:
     from .tasks import ALL
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--set", default="learn", choices=["learn", "held", "big", "all"])
+    ap.add_argument("--set", default="learn", choices=["learn", "held", "big", "more", "all"])
     ap.add_argument("--tasks", default="", help="only these, by id")
     ap.add_argument("--seeds", default="", help="learn and big: 1; held: 101 when not given")
     ap.add_argument("--workers", type=int, default=3)

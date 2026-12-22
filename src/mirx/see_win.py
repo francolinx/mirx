@@ -1776,6 +1776,19 @@ class Sight:
             return "another window came to the front, so nothing was sent to it"
         return ""
 
+    def _has_keyboard(self, target: int) -> bool:
+        """The window that was read has the keyboard, or a box of its own that is open over it does (Open, Save as,
+        Print, a message): keys belong into that box. 21 Dec: the window under the box was brought to the front before every
+        text, so a file name never arrived and Enter did nothing."""
+        at = int(self.api.foreground() or 0)
+        for _ in range(6):
+            if at == target:
+                return True
+            if not at or not hasattr(self.api, "describe"):
+                return False
+            at = int((self.api.describe(at) or {}).get("owner") or 0)
+        return False
+
     def _focus(self, hwnd: int = 0) -> str:
         """Keys go to the window that has the keyboard, which is not always the one in front (Mirx's own pill
         holds it when it first appears). This gives the keyboard to the window that was read (or to `hwnd`) and
@@ -1790,10 +1803,10 @@ class Sight:
         if not target:
             return "there is no window in front to type into"
         try:
-            if int(self.api.foreground() or 0) != target:
+            if not self._has_keyboard(target):
                 self.api.bring(target)
                 time.sleep(0.18)
-            if int(self.api.foreground() or 0) != target:
+            if not self._has_keyboard(target):
                 return "the window in front did not take the keyboard, so nothing was typed"
         except Exception as exc:  # noqa: BLE001
             return f"could not give the window the keyboard ({type(exc).__name__})"

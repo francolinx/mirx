@@ -23,7 +23,7 @@ import traceback
 from pathlib import Path
 
 from .. import see_win
-from .native import App, close_tabs, idle_s, make_folder
+from .native import App, close_tabs, file_box, idle_s, make_folder
 from .run import ROOT, battery, load_env
 from .tasks import Run, cells, order, rows_of, weekday
 
@@ -75,6 +75,11 @@ class OwnSight(see_win.Sight):
             if want & has:
                 return super().open(self.api.label(w))
         return f"{app} is not open here; open are: " + ", ".join(sorted({self.api.label(w) for w in self.api.app_windows()}))
+
+    def keys(self, chord: str) -> str:
+        if chord == "ctrl+o":
+            return "a program's own Open box shows folders that are none of this job: files are opened from the folder's own window"
+        return super().keys(chord)
 
     def goto(self, url: str) -> str:
         if not self._browser_in_front():
@@ -225,6 +230,8 @@ def one(job: str, out: Path, router, seed: int, show: bool) -> dict:
                 row["stopped"] = "somebody touched the mouse or the keyboard"
             elif not api.mine(sight.front()):
                 row["stopped"] = "another window came to the front"
+            elif file_box(sight.last):
+                row["stopped"] = "a file box with the person's folders opened"
             return "stopped" in row
 
         def confirm(question: str, kind_: str) -> bool:
@@ -259,7 +266,9 @@ def one(job: str, out: Path, router, seed: int, show: bool) -> dict:
             app.close(person_here=here)
         for w in api.app_windows():                                  # a file that was opened from the folder
             if str(w.get("exe") or "").lower().endswith(("notepad", "notepad.exe")):
-                api.close_window(int(w["hwnd"])) if here else close_tabs(api, int(w["hwnd"]))
+                if not here:
+                    close_tabs(api, int(w["hwnd"]), folder)
+                api.close_window(int(w["hwnd"]))
         if chrome is not None:
             chrome.close()
         if world is not None:

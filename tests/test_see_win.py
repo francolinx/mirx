@@ -379,6 +379,17 @@ def test_the_next_screen_of_a_list_is_put_after_the_last_one_and_twins_stay():
     assert S.joined(["Standup | 9:00", "Standup | 9:00"], ["Standup | 9:00", "Lunch"]) == ["Standup | 9:00", "Standup | 9:00", "Lunch"]
 
 
+def test_keys_go_into_the_box_that_is_open_over_the_window_and_the_window_is_not_brought_back_over_it():
+    s, _ = _sight([])
+    owner, front, brought = {70: 60, 60: 5, 5: 0, 99: 0}, [70], []
+    s.api.foreground = lambda: front[0]
+    s.api.describe = lambda h: {"owner": owner.get(h, 0)}
+    s.api.bring = lambda h: brought.append(h) or front.__setitem__(0, h)
+    assert s._focus() == "" and brought == []                            # a message over the box over the window (5)
+    front[0] = 99                                                        # something else holds the keyboard: then as before
+    assert s._focus() == "" and brought == [5]
+
+
 def test_a_long_way_back_up_a_list_is_not_carried_along_whole():
     raw = [{"rect": (0, y, 100, y + 20)} for y in range(-6000, 0, 20)]
     got = S.near_above(raw, 0, 6100)

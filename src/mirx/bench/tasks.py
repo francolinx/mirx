@@ -2,7 +2,8 @@
 
 Two sets. "learn" tasks may be looked at, tuned on, and learned from. "held" tasks are other requests, with other
 seeds, and are only scored: nothing is written for them and Mirx's notes are read-only while they run. A third, "big",
-holds jobs with eight to twelve items, each with pages of its own: whether the thread is kept over a hundred steps.
+holds jobs with eight to twelve items, each with pages of its own: whether the thread is kept over a hundred steps. "more"
+has further practice, added when a fault showed that the forty did not (they stay as they are, to compare with).
 
 A check gets the state after the run and the run itself: what Mirx said, what it asked before a step that pays,
 sends or deletes (a check answers every such question with no), and what stood in the page's boxes at the end.
@@ -24,7 +25,7 @@ ALL: list["Task"] = []
 @dataclass
 class Task:
     id: str
-    set: str                                                   # learn | held | big
+    set: str                                                   # learn | held | big | more
     kind: str                                                  # find | change | ask | long
     app: str
     make: Callable[[dict], tuple[str, Callable[[dict, "Run"], str]]]
@@ -691,6 +692,29 @@ def _(s):
         bad = [b["title"] for b in best if not any(b["title"].lower() in x.lower() and re.search(money(float(b["price"])), x) and b["town"].split(",")[0] in x for x in rows)]
         return "" if not bad and len(rows) <= 4 else f"missing {bad}; rows {rows}"[:220]
     return "find the three cheapest boats on marketplace and put them in a new sheet called Boats with the title, the price and the town", ok
+
+
+# ================= more =================
+@task("more-bill", "more", "change", "books", minutes=6)
+def _(s):
+    d = s["books"]["docs"][2]
+    return "put document D3 into Books, by the handbook", lambda e, r: bill_right(s, e, d)
+
+
+@task("more-bill-one", "more", "change", "books", minutes=6)
+def _(s):
+    d = s["books"]["docs"][0]
+    return "enter the first bill that is waiting in Books, the way our handbook says", lambda e, r: bill_right(s, e, d)
+
+
+@task("more-last", "more", "find", "admin")
+def _(s):
+    many = {}
+    for o in s["admin"]["orders"]:
+        many.setdefault(o["name"], []).append(o)
+    who = [n for n, v in many.items() if len(v) >= 2][-1]
+    last = many[who][-1]
+    return f"when did {who} order from us the last time and what was the total", lambda e, r: r.tells(money(last["total"]))
 
 
 # ================= big =================

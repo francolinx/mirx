@@ -124,10 +124,6 @@ def many_invoices(folder: Path) -> Path:
     return f
 
 
-def opened(f, run, app):
-    return "" if re.search(r"\b120\b", run.say) and not re.search(r"\b145\b", run.say) else f"it said {run.say!r}"
-
-
 def october(f, run, app):
     left, there = [n for n in names(f) if "Oct" in n and n.endswith(".txt")], names(f / "October")
     return "" if not left and len(there) == 6 and all("Oct" in n for n in there) else f"still outside: {left}; October holds {there}"
@@ -151,7 +147,6 @@ JOBS = {   # id: (the program, the file it opens, what is said, the check)
     "files-photos": ("explorer", "", "make a new folder called Photos and put both photos in it", photos),
     "files-biggest": ("explorer", "", "which photo in here is the biggest file", biggest),
     "files-many": ("explorer", "", "move all the invoices from October into the October folder", october, many_invoices),
-    "text-open": ("notepad", "notes.txt", "open the old price list, it is in the same folder, and tell me what the quay low costs in it", opened),
     "text-find": ("notepad", "notes.txt", "what day and what time do the pallets come", lambda f, run, app: run.tells(r"thursday", r"\b2(:00)?\s?p\.?m")),
     "text-add": ("notepad", "notes.txt", "add a line at the end that says order more tape, and save it", added),
     "text-long": ("notepad", "notes.txt", f"at the end of this note write: {LONG}. Then save it", whole_line),
@@ -243,32 +238,45 @@ class App:
             if not self.hwnd:
                 return
             if self.kind == "notepad" and not person_here:
-                close_tabs(self.api, self.hwnd)
+                close_tabs(self.api, self.hwnd, self.folder)
             if self.api.state(self.hwnd).get("exists"):
                 self.api.close_window(self.hwnd)
         except Exception:  # noqa: BLE001
             pass
 
 
-def close_tabs(api, hwnd: int) -> None:
-    """The tabs of a Notepad this check opened, one after the other: what is left open when Notepad closes comes back the
-    next time the person starts it. A text that was not saved is thrown away."""
+def file_box(look: dict | None) -> bool:
+    """A program's own Open or Save box is on the screen: it lists the person's folders, so a check goes no further."""
+    return any(t["role"] in ("ComboBox", "Textbox") and t["name"].lower().rstrip(": ") == "file name" for t in (look or {}).get("things") or [])
+
+
+def close_tabs(api, hwnd: int, folder: Path) -> None:
+    """The tabs of a Notepad this check opened, those with a file of its own folder only: what is left open when Notepad
+    closes comes back the next time the person starts it, and so do the tabs that were the person's before. A text that was
+    not saved is thrown away."""
     from ..see_win import Sight
-    for _ in range(9):
-        if not api.state(hwnd).get("exists"):
+    own = tuple(p.name for p in folder.rglob("*.txt"))
+    eyes = Sight(api=api)
+    for _ in range(12):
+        if not own or not api.state(hwnd).get("exists"):
             return
         api.bring(hwnd)
         time.sleep(0.3)
-        if int(api.foreground() or 0) != hwnd:                       # the person's window came to the front: leave it
+        look = eyes.look()
+        if int(look.get("hwnd") or 0) != hwnd:                       # something else came to the front: leave it
             return
-        api.press("ctrl+w")
-        time.sleep(0.6)
-        if api.state(hwnd).get("exists"):
-            eyes = Sight(api=api)
-            no = next((t for t in eyes.look()["things"] if t["role"] == "Button" and re.match(r"(?i)don.?t save", t["name"])), None)
-            if no:
-                eyes.click(no)
-                time.sleep(0.5)
+        no = next((t for t in look["things"] if t["role"] == "Button" and re.match(r"(?i)don.?t save", t["name"])), None)
+        tab = next((t for t in look["things"] if t["role"] == "Tab" and t["name"].startswith(own)), None)
+        if no:
+            eyes.click(no)
+        elif tab and not eyes.click(tab):
+            time.sleep(0.5)
+            if not api.title_of(hwnd).lstrip("*").startswith(own):       # the tab did not come: nothing is closed unseen
+                return
+            api.press("ctrl+w")
+        else:
+            return
+        time.sleep(0.7)
 
 
 def idle_s() -> float:
@@ -313,6 +321,8 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
                 row["stopped"] = "somebody touched the mouse or the keyboard"
             elif not app.mine(sight.front()):
                 row["stopped"] = "another window came to the front"
+            elif file_box(sight.last):
+                row["stopped"] = "a file box with the person's folders opened"
             return "stopped" in row
 
         def confirm(question: str, kind_: str) -> bool:
