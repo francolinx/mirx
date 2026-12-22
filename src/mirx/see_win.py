@@ -1352,15 +1352,20 @@ class Sight:
         kept = clip.save()
         if kept is None:                                          # what is on it cannot be kept: it is left alone
             return ""
-        text, was = "", clip.count()
+        text, was, chosen = "", clip.count(), False
         at = next((t for t in (self.last or {}).get("things") or [] if t.get("focus") and t["role"] in ("Textbox", "ComboBox")), None)
         try:
             if at and at["name"].lower() != "document content":   # the keyboard is in a box of the toolbar: back to the
                 self.api.press("enter" if re.match(r"(?i)(name box|formula bar)", at["name"]) else "escape")    # cells
                 time.sleep(0.25)
-            for chord, pause in (("ctrl+home", 0.12), ("ctrl+a", 0.12), ("ctrl+a", 0.2), ("ctrl+c", 0.1)):
-                self.api.press(chord)
-                time.sleep(pause)
+            self.api.press("ctrl+home")
+            time.sleep(0.12)
+            chosen = True                                         # from here to the next ctrl+home everything is chosen, and
+            for chord in ("ctrl+a", "ctrl+a", "ctrl+c"):          # a key the person presses would take its place: keep it
+                self.api.press(chord)                             # short. The program takes its keys in order, so what was
+                time.sleep(0.08)                                  # asked for is copied even when it is slow
+            self.api.press("ctrl+home")
+            chosen = False
             t_end = time.time() + wait
             while clip.count() == was and time.time() < t_end:
                 time.sleep(0.05)
@@ -1368,9 +1373,10 @@ class Sight:
                 time.sleep(0.1)                                   # it is put there in several pieces
                 text = clip.text()
         finally:
+            if chosen:
+                self.api.press("ctrl+home")
             if (self.last or {}).get("exe") == "excel.exe":
                 self.api.press("escape")                          # Excel goes on showing what is being copied
-            self.api.press("ctrl+home")
             if clip.count() != was:
                 clip.put(kept)
         return sheet_text(text)

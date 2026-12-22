@@ -686,13 +686,27 @@ def test_a_drawn_sheet_is_read_by_copying_and_the_clipboard_is_put_back():
     api = CopyApi()
     assert _sheet(api).read_page() == "row | A | B\n1 | Name | Total\n2 | Dana | 12"
     assert api.put_back == [(13, b"mine")]
-    assert api.pressed[-1] == "ctrl+home" and api.pressed.index("ctrl+a") < api.pressed.index("ctrl+c")    # nothing stays chosen
+    assert api.pressed == ["ctrl+home", "ctrl+a", "ctrl+a", "ctrl+c", "ctrl+home"]        # nothing stays chosen while it waits
     api = CopyApi(in_box=True)                                                        # the keyboard was in the name box
     eyes = _sheet(api, [{"role": "Textbox", "name": "name box", "focus": True}])
     assert "Dana" in eyes.read_page() and api.pressed[0] == "enter"
     api = CopyApi()
     api.save = lambda: None                                                           # too much on it to keep: not touched
     assert _sheet(api)._copied() == "" and api.pressed == []
+
+
+def test_a_sheet_that_does_not_answer_is_left_with_nothing_chosen():
+    api = CopyApi()
+    press = api.press
+
+    def fails(chord):
+        press(chord)
+        if chord == "ctrl+c":
+            raise OSError("the window went away")
+    api.press = fails
+    with pytest.raises(OSError):
+        _sheet(api)._copied()
+    assert api.pressed[-1] == "ctrl+home" and api.put_back == [(13, b"mine")]
 
 
 def test_only_documents_that_are_drawn_are_copied():
