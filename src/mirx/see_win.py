@@ -38,6 +38,7 @@ ROLES = {T_BUTTON: "Button", T_SPLIT: "Button", T_EDIT: "Textbox", T_LINK: "Link
          T_TREEITEM: "TreeItem", T_DATAITEM: "DataItem", T_SLIDER: "Slider", T_SPINNER: "Spinner"}
 ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that are often only a row around other things
 INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
+LABELLED = ("CheckBox", "RadioButton", "ComboBox", "Textbox", "Slider", "Spinner")      # kinds whose name stands beside them as a text
 ITEM, END = "— item —", "—"                                      # where a long row of a list begins, and where the list ends
 ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
@@ -422,8 +423,17 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
                 a = None
         return clean(" … ".join(parts), 140) if left * 2 >= total else ""
 
-    # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
-    things, lines, last_names = [], [], []
+    # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice. The same words
+    # at another place are another fact: "Shipping $0.00, Tax $0.00" had lost its second price (21 Dec).
+    things, lines, last = [], [], []                              # `last`: (what was said, where, the kind of thing) of late
+
+    def again(key: str, e: dict) -> bool:
+        x, y = (e["rect"][0] + e["rect"][2]) / 2, (e["rect"][1] + e["rect"][3]) / 2
+        for n, (l, t, r, b), role in last[-6:]:
+            if (n == key if len(n) < 3 or len(key) < 3 else key in n or (n in key and len(n) * 5 >= len(key) * 4)) and \
+                    ((l - 4 <= x <= r + 4 and t - 4 <= y <= b + 4) or (role in LABELLED and n == key)):
+                return True
+        return False
     marks: list[int] = []                                         # for each line, the row it is of (0: none)
     row, rows = None, 0                                           # the row being listed; how many there were
     if inside:
@@ -431,7 +441,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
     for at, e in enumerate(seen):
         if inside and at == len(inside):
             say(BEHIND)
-            row, last_names = None, []
+            row, last = None, []
             max_lines, max_things = min(max_lines, len(lines) + 70), min(max_things, len(things) + 50)
         if row is not None:
             l, t, r, b = row["rect"]
@@ -447,23 +457,20 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
                 row, rows = e, rows + 1                           # inside a table (an old page's layout) has its own rows
                 say(ITEM, rows)
             own = own_words(at, e)                                # a cell's value that only the cell itself says
-            if own and own.lower() not in last_names[-6:]:
+            if own and not again(own.lower(), e):
                 say(f"  · {own}", rows)
-                last_names.append(own.lower())
+                last.append((own.lower(), e["rect"], ""))
             continue
         if e["role"] in ROWS and not e["name"]:                   # nothing in it and nothing to call it by
             continue
         of = rows if row is not None else 0
         key = e["name"].lower()
         if not e["role"]:
-            if len(key) < 3:                                      # "2" in a quantity column says something, "|" does not
-                if not key.isalnum() or last_names[-1:] == [key]:
-                    continue
-            elif any(key and len(n) > 2 and (key in n or (n in key and len(n) * 5 >= len(key) * 4)) for n in last_names[-6:]):
-                continue                                          # said already; a longer text that only holds a name listed
-                #                                                   before ("Orders", "Seven orders are waiting.") says more
+            if again(key, e) or (len(key) < 3 and not key.isalnum()):     # "2" in a quantity column says something, "|" does not;
+                continue                                          # a longer text that only holds a name listed before
+                #                                                   ("Orders", "Seven orders are waiting.") says more
             say(f'  # {e["name"]}' if e.get("head") else f'  · {e["name"]}', of)
-            last_names.append(key)
+            last.append((key, e["rect"], ""))
             continue
         dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
                     and abs(x["rect"][0] - e["rect"][0]) < 6 and abs(x["rect"][1] - e["rect"][1]) < 6), None)
@@ -477,7 +484,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
             + (f' (choices: {clean(" / ".join(e["options"]), 200)})' if e.get("options") else "")
             + "".join(f" | {clean(v)}" for v in (e.pop("says", None) or [])[:8]), of)
-        last_names.append(key)
+        last.append((key, e["rect"], e["role"]))
     lines = rows_on_lines(lines, marks)
     while lines and lines[-1] == BEHIND:
         lines.pop()
@@ -636,19 +643,28 @@ def describe(look: dict) -> str:
     return "\n".join(out)
 
 
-def words_of_page(look: dict) -> list[str]:
-    """The lines of a look without the numbers, and without the kinds that only say "this can be clicked": what stays
-    in mind of a page once another one is shown."""
+def _said(ln: str) -> str:
+    """One line of a look as it is kept in mind: without the numbers, and without the kinds that only say "this can be clicked"."""
     def part(x: str) -> str:
         m = re.match(r'^(?:\d+ )?(?:([A-Z]\w+) )?"(.*)"(.*)$', x)
         if not m:
             return re.sub(r"^[·] ", "", x)
         return m[2] + m[3] if m[1] in (None, "Link", "DataItem", "ListItem", "Tab", "MenuItem", "TreeItem") else f'{m[1]} "{m[2]}"{m[3]}'
-    out = []
-    for ln in look.get("lines") or []:
-        if ln not in (ITEM, END, BOX, BEHIND, BELOW, ABOVE, PAPER):
-            out.append(" | ".join(part(x) for x in re.sub(r"^(?:— |\| )", "", ln.strip()).split(" | ")))
-    return out
+    return " | ".join(part(x) for x in re.sub(r"^(?:— |\| )", "", ln.strip()).split(" | "))
+
+
+def words_of_page(look: dict) -> list[str]:
+    """The lines of a look, in short: what stays in mind of a page once another one is shown."""
+    return [_said(ln) for ln in look.get("lines") or [] if ln not in (ITEM, END, BOX, BEHIND, BELOW, ABOVE, PAPER)]
+
+
+def furniture(look: dict) -> set[str]:
+    """The plain links, buttons and empty boxes of a look, as `words_of_page` gives them. When two pages both have one, it is
+    the site's own menu and tells nothing about either. A text, a row or a field with something in it is never that: the
+    "Payment terms: Net 30" of one vendor was dropped because the next vendor's page said the same, and the vendor went into
+    the sheet without terms (21 Dec)."""
+    return {_said(ln) for ln in look.get("lines") or []
+            if re.match(r'^\d+ (?:Link|Button|SplitButton|Tab|MenuItem|Textbox|ComboBox|Image) "[^"]*"$', ln.strip())}
 
 
 def news(before: list[str], look: dict, limit: int = 220) -> str:

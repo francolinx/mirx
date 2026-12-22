@@ -227,6 +227,21 @@ def test_an_answer_that_something_is_not_there_is_held_against_the_pages_once_mo
     assert G.run("what are Marlow's terms", Books(), model, **T.KW)["state"] == "done" and len(model.seen) == 3
 
 
+def test_a_fact_that_the_next_page_says_too_stays_in_mind_of_the_one_before():
+    """21 Dec: two vendors with "Net 30"; the first one's terms were dropped from what was kept of its page, and it went into the sheet without."""
+    class Books:
+        at = "32"
+        def look(self):
+            return T.page("Books", f"books.example/vendors/{self.at}", ("Link", "Vendors"), texts=({"32": "Blue Ridge Freight", "38": "Marlow Software"}[self.at], "Payment terms: Net 30"))
+        def goto(self, url):
+            self.at = url[-2:]
+            return ""
+    model = say({"do": "goto", "url": "books.example/vendors/38"}, {"do": "done", "say": "Both have Net 30."})
+    G.run("what are the terms of Blue Ridge and Marlow", Books(), model, **T.KW)
+    kept = model.seen[1][1].split("Pages you saw before")[1].split("<<<END>>>")[0]
+    assert "Blue Ridge Freight\nPayment terms: Net 30" in kept and "Vendors" not in kept
+
+
 @pytest.mark.parametrize("words, claims", [
     ("Stitch and Sole Repair and Marlow Software show no payment terms on their pages.", True), ("I could not find an order from Dana.", True),
     ("Marlow\u2019s terms are blank because none are listed in Books.", True), ("There is no kayak under $200.", True), ("I couldn\u2019t find it.", True),

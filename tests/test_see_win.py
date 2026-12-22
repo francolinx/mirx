@@ -26,6 +26,29 @@ def test_the_pages_own_order_is_kept_with_numbers_for_things_and_text_beside_its
     assert [t["id"] for t in got["things"]] == [1, 2, 3, 4, 5, 6] and got["things"][4]["raw"] == 4
 
 
+def test_the_same_words_at_another_place_are_another_fact_and_stay():
+    """21 Dec: a checkout that says "Shipping $0.00" and "Tax $0.00" was read as "Shipping $0.00" and "Tax"."""
+    raw = [it(S.T_TEXT, "Items", (100, 100, 160, 120)), it(S.T_TEXT, "$24.00", (300, 100, 360, 120)),
+           it(S.T_TEXT, "Shipping", (100, 130, 170, 150)), it(S.T_TEXT, "$0.00", (300, 130, 360, 150)),
+           it(S.T_TEXT, "Tax", (100, 160, 130, 180)), it(S.T_TEXT, "$0.00", (300, 160, 360, 180)),
+           it(S.T_TEXT, "Total", (100, 190, 150, 210)), it(S.T_TEXT, "$24.00", (300, 190, 360, 210)),
+           it(S.T_TEXT, "Ordered", (100, 240, 160, 260)), it(S.T_TEXT, "2", (300, 240, 310, 260)), it(S.T_TEXT, "2", (400, 240, 410, 260)),
+           it(S.T_TEXT, "2", (400, 240, 410, 260)), it(S.T_TEXT, "|", (420, 240, 424, 260)),               # the same text listed twice; a bar
+           it(S.T_CHECK, "We can send samples", (100, 300, 116, 316)), it(S.T_TEXT, "We can send samples", (124, 300, 300, 316)),   # its label
+           it(S.T_BUTTON, "Save", (100, 340, 160, 370)), it(S.T_TEXT, "Save", (115, 345, 145, 365))]
+    got = S.arrange(raw, FRAME)
+    assert [ln.strip(" ·") for ln in got["lines"]] == ["Items", "$24.00", "Shipping", "$0.00", "Tax", "$0.00", "Total", "$24.00", "Ordered", "2", "2",
+                                                      '1 CheckBox "We can send samples"', '2 Button "Save"']
+
+
+def test_what_two_pages_both_say_is_kept_in_mind_of_each_but_not_the_sites_own_menu():
+    raw = [it(S.T_LINK, "Vendors", (10, 10, 80, 30)), it(S.T_EDIT, "Search", (100, 10, 300, 30)), it(S.T_EDIT, "Status", (100, 40, 300, 60), value="Open"),
+           it(S.T_TEXT, "Payment terms: Net 30", (100, 100, 300, 120)), it(S.T_DATAITEM, "Net 30", (100, 200, 200, 220)), it(S.T_DATAITEM, "7%", (200, 200, 300, 220))]
+    look = S.arrange(raw, FRAME)
+    assert S.words_of_page(look) == ["Vendors", 'Textbox "Search"', 'Textbox "Status" = "Open"', "Payment terms: Net 30", "Net 30 | 7%"]
+    assert S.furniture(look) == {"Vendors", 'Textbox "Search"'}
+
+
 def test_a_password_or_payment_field_is_never_offered_and_is_named_as_the_persons():
     raw = [it(S.T_EDIT, "Email", (100, 100, 400, 130)), it(S.T_EDIT, "Password", (100, 150, 400, 180)),
            it(S.T_EDIT, "", (100, 200, 400, 230), password=True), it(S.T_EDIT, "Card number", (100, 250, 400, 280)),
