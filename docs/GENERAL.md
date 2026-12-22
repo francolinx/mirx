@@ -56,15 +56,16 @@ Two of the "before" failures on kept-back tasks were faults of a check, not of M
     python -m mirx.bench.run --set held --seeds 101,102 --workers 3 --env-file .env
     python -m mirx.bench.run --set learn --eyes windows --workers 1 --env-file .env     the product's Windows eyes, on a desktop nobody sees
     python -m mirx.bench.sites --eyes windows --env-file .env                           real public sites, signed in nowhere
+    python -m mirx.bench.native --env-file .env                                         File Explorer, Notepad, Calculator: the real mouse, in its own windows
     python -m mirx.bench.run --tasks sheet-look,sheet-sum,sheet-table --drawn --env-file .env      the sheets drawn on a canvas, as Google's are
 
-No window opens on the screen and the mouse is not touched. It stops when the battery is low, or when a file named `STOP` is in `runs/bench`.
+But for the last one, no window opens on the screen and the mouse is not touched; `native` starts only when nobody has touched the computer for a minute and stops when somebody does. Each stops when the battery is low; the web ones also when a file named `STOP` is in `runs/bench`.
 
 ## What it does not do yet
 
 - The company is made up. Its apps are ordinary web apps with ordinary names on their buttons; real ones are messier.
 - The kept-back tasks have now been scored once with this version. From here on a rise there means something only while nobody reads their traces.
-- Programs that are not web pages (Excel, File Explorer) go through the same loop and the same list, and have not been measured. Programs built on a browser (Slack, Teams, Discord) list what they show; reading one of that kind took 37 ms.
+- Programs that are not web pages (Excel, File Explorer, Notepad) go through the same loop and the same list, and have not been measured: nine jobs for them are written (`src/mirx/bench/native.py`). Programs built on a browser (Slack, Teams, Discord) list what they show; reading one of that kind took 37 ms.
 - Google Sheets and Google Docs draw their cells and text, so no list has them. Mirx reads them by copying (all of a public sheet in 1.0 s, rows and columns numbered, and the clipboard put back as it was). Writing into one has only been done in the made-up company's sheet.
 - A window with no list at all (a game, a drawing) still needs the pointing model.
 - What the notes learned from past jobs bring has not been measured yet.
