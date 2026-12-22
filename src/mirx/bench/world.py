@@ -208,6 +208,7 @@ class World:
 
     def __init__(self, delay: float = 0.18):
         self.states: dict[str, dict] = {}
+        self.samples: dict[str, str] = {}
         self.lock = threading.RLock()
         self.delay = delay                                     # a page's data takes this long, as on the real web
         world = self
@@ -246,6 +247,9 @@ class World:
                 if path == "/favicon.ico":
                     return self._send(b"", "image/x-icon", 204)
                 app, st = self._app(), world.states.get(self._sid())
+                if app == "samples":                            # pages of src/mirx/bench/eyes.py
+                    html = world.samples.get(path.strip("/"))
+                    return self._send(html or "<h1>No such page</h1>", "text/html", 200 if html else 404)
                 if app not in APPS:
                     return self._send(f"<title>Not found</title><h1>There is no site at {app}.{DOMAIN}</h1><p><a href='http://home.{DOMAIN}/'>Start page</a></p>", "text/html", 404)
                 if st is None:

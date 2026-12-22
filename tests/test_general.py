@@ -76,15 +76,43 @@ def test_a_search_for_the_documents_name_is_not_a_search_for_the_bill():
     its own verdict ("ok") does not count then."""
     def seen(searched, known=("MA-8407", "Marlow Software"), already=True):
         return {"already": already, "known_by": list(known), "searched": searched, "conditions": [], "wrong": [], "ok": True}
-    assert "goes by \"MA-8407\"" in G.searched_for_another(seen(["D5"]))
+    assert "goes by \"MA-8407\"" in G.searched_for_another(seen(["D5"]))[0]
     for fine in (["MA-8407"], ["ma 8407"], ["D5", "8407"], ["marlow"], []):                       # by its number, a part of it, the sender, or not at all
-        assert G.searched_for_another(seen(fine)) == "", fine
-    assert G.searched_for_another(seen(["D5"], already=False)) == "" and G.searched_for_another(seen(["D5"], known=[])) == ""
-    assert G.searched_for_another({"already": True, "known_by": "MA-8407", "searched": None}) == ""        # not the shape that was asked for
+        assert G.searched_for_another(seen(fine)) == ("", bool(fine)), fine
+    assert G.searched_for_another(seen(["D5"], already=False)) == ("", False) == G.searched_for_another(seen(["D5"], known=[]))
+    assert G.searched_for_another({"already": True, "known_by": "MA-8407", "searched": None}) == ("", False)        # not the shape that was asked for
     assert "search for that first" in G.looked_over(lambda m: json.dumps(seen(["D5"])), "goal", "screen", "click Confirm")
     form = '# Document D5\n8 Textbox "Bill reference" = "MA-8407"\n— Total | 9 Textbox "Unit price" (required) = "395.40"'
-    assert G.searched_for_another(seen(["MA-8407"], known=["Marlow Software"]), form) == ""                # it stands in the form
-    assert G.searched_for_another(seen(["D5"], known=["Marlow Software"]), form)                           # a heading is no field
+    assert G.searched_for_another(seen(["MA-8407"], known=["Marlow Software"]), form) == ("", True)        # it stands in the form
+    assert G.searched_for_another(seen(["D5"], known=["Marlow Software"]), form)[0]                           # a heading is no field
+
+
+def test_a_search_by_the_number_alone_is_enough_but_what_it_found_still_counts():
+    """21 Dec: "searched only ST-8796, not the vendor": the bill was filled in three times and given up."""
+    def over(because, wrong=(), searched=("ST-8796",), same=False):
+        d = {"already": True, "known_by": ["ST-8796", "Stitch and Sole Repair"], "searched": list(searched), "wrong": list(wrong), "ok": False, "because": because,
+             "conditions": [{"need": "vendor and reference searched in Books", "did": "searched ST-8796", "same": same}]}
+        return G.looked_over(lambda m: json.dumps(d), "goal", "screen", "click Confirm bill")
+    only = "The duplicate check searched only ST-8796, not vendor Stitch and Sole Repair; search Books by both vendor and reference before confirming."
+    assert over(only) == "" and over(only, searched=()) and over(only, searched=("D1",)) and over(only, wrong=["due date Jan 16"])
+    assert over("ST-8796 is already in Books, confirmed on Dec 2: mark the document as a duplicate.") and over("The search found a bill ST-8796: it is a duplicate.")
+    assert over("The hold reason is empty: enter Needs approval first.")
+
+
+def test_a_form_that_a_hold_emptied_is_filled_in_again_and_that_is_no_circle():
+    class Books(Form):
+        """Looking something up leaves the form, and it is empty when it is opened again."""
+        def goto(self, url):
+            self.values, self.at = {"Name": "", "Town": ""}, "form"
+            self.log.append(f"goto {url}")
+            return ""
+    fill = {"steps": [{"do": "choose", "id": 3, "option": "Ohio"}, {"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}
+    again = {"do": "goto", "url": "app.example/new"}
+    model, faults = say(fill, again, fill, again, fill, {"do": "done", "say": "Saved."}), iter(["Look her up first.", "Look her up by town too."])
+    model.over = lambda messages: json.dumps({"ok": False, "because": next(faults)})
+    form = Books()
+    res = G.run("enter Dana after checking whether we have her", form, model, **T.KW)
+    assert res["state"] == "done" and form.at == "saved" and form.log.count("choose Ohio in State") == 3
 
 
 def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_held():
@@ -207,6 +235,127 @@ def test_last_words_are_checked_when_something_was_held_back_on_the_way():
     res = G.run("fill it in for Dana", form, model, **T.KW)
     assert res["state"] == "cannot" and "click Save" not in form.log
     assert "HELD BACK" in model.seen[2][1] and "wants to say: I saved it for Dana." in model.seen[2][1]
+
+
+def test_an_answer_that_something_is_not_there_is_held_against_the_pages_once_more():
+    """21 Dec: "Marlow Software lists no payment terms", and its page had said "Payment terms: Net 30"."""
+    class Books:
+        at = "38"
+        def look(self): return T.page("Books", f"books.example/vendors/{self.at}", ("Link", "Vendors"), texts=("Marlow Software", "Payment terms: Net 30"))
+        def click(self, thing, **_how): return ""
+        def goto(self, url):
+            self.at = url[-2:]
+            return ""
+    go = [{"do": "goto", "url": "books.example/vendors/38"}, {"do": "goto", "url": "books.example/vendors/37"}]
+    model = say(*go, {"do": "done", "say": "Marlow Software shows no payment terms.", "note": "Marlow: none"}, {"ok": False, "missing": "Its page says Payment terms: Net 30."},
+                {"do": "done", "say": "Marlow Software has Net 30."})
+    res = G.run("what are Marlow's terms", Books(), model, **T.KW)
+    assert res["say"] == "Marlow Software has Net 30." and len(model.seen) == 5 and "Payment terms: Net 30" in model.seen[3][1]
+    model = say(*go, {"do": "done", "say": "Marlow Software has Net 30."})                          # nothing is said to be missing: no call more
+    assert G.run("what are Marlow's terms", Books(), model, **T.KW)["state"] == "done" and len(model.seen) == 3
+
+
+def test_nothing_is_typed_into_a_link_and_the_boxes_are_named():
+    """21 Dec: "type camera into 2", and 2 was the link beside the search box: it left the chat, twice, and gave up."""
+    class Chat:
+        def __init__(self): self.log = []
+        def look(self): return T.page("Chat", "chat.example", ("Textbox", "Search messages"), ("Link", "All apps"))
+        def type_into(self, thing, text, enter=False, **kw):
+            self.log.append((thing["name"], text))
+            return ""
+    chat = Chat()
+    model = say({"do": "type", "id": 2, "text": "camera", "enter": True}, {"do": "type", "id": 1, "text": "camera", "enter": True}, {"do": "done", "say": "Omar said it."})
+    assert G.run("what did Omar say about the camera", chat, model, **T.KW)["state"] == "done" and chat.log == [("Search messages", "camera")]
+    assert "no text goes into it. The boxes for text here are: 1 Textbox" in model.seen[1][1]
+
+
+def test_a_greyed_out_button_wakes_up_when_the_form_is_filled_in_and_is_not_clicked_before():
+    class Product:
+        def __init__(self, wakes=True): self.log, self.value, self.looks, self.wakes = [], "6", 0, wakes
+        def look(self):
+            self.looks += 1
+            lk = T.page("Product", "admin.example/7014", ("Link", "Products"), ("Button", "Save"), ("Textbox", "Available, size 10"))
+            lk["things"][2]["value"] = self.value
+            if self.value == "6" or not self.wakes:
+                lk["things"][1]["off"] = True
+                lk["lines"][1] += " (greyed out)"
+            return lk
+        def type_into(self, thing, text, enter=False, **kw):
+            self.value = text
+            self.log.append(f"type {text}")
+            return ""
+        def click(self, thing, **_how):
+            self.log.append(f"click {thing['name']}")
+            return ""
+    page = Product()
+    model = say({"steps": [{"do": "type", "id": 3, "text": "7"}, {"do": "click", "id": 2}]}, {"do": "done", "say": "It is 7."})
+    assert G.run("set size 10 to 7", page, model, **T.KW)["state"] == "done" and page.log == ["type 7", "click Save"]
+    page, clock = Product(wakes=False), iter(range(10000))
+    model = say({"do": "click", "id": 2}, {"do": "cannot", "why": "Save is greyed out."})
+    res = G.run("save it", page, model, **{**T.KW, "clock": lambda: next(clock) * 0.2})
+    assert res["state"] == "cannot" and page.log == [] and "greyed out and cannot be used now" in model.seen[1][1]
+
+
+def test_done_in_the_same_breath_as_a_change_is_no_last_word():
+    """21 Dec: "type both names, done: I put both names into column A", and the second one was not there."""
+    typed, over = {"do": "type", "id": 1, "text": "Dana"}, {"do": "done", "say": "Dana is in."}
+    assert G.as_far_as_seen([typed, over]) == [typed] and G.as_far_as_seen([over]) == [over]
+    assert G.as_far_as_seen([{"do": "scroll", "dir": "down", "amount": 1}, over])[-1] == over               # nothing was changed
+    model = say({"steps": [typed, over]}, {"do": "done", "say": "Only Dana is in."})
+    assert G.run("enter Dana", Form(), model, **T.KW)["say"] == "Only Dana is in."
+
+
+def test_several_lines_for_a_cell_of_a_sheet_are_a_column():
+    class Sheet:
+        def __init__(self): self.log = []
+        def look(self): return T.page("Sheet", "sheets.example/d/1", ("Textbox", "Cell A1"), ("Textbox", "Notes"))
+        def click(self, thing, **_how):
+            self.log.append(f"click {thing['name']}")
+            return ""
+        def type_here(self, text, enter=False):
+            self.log.append((text, enter))
+            return ""
+        def type_into(self, thing, text, enter=False, **kw):
+            self.log.append((thing["name"], text))
+            return ""
+    sheet = Sheet()
+    model = say({"do": "type", "id": 1, "text": "photo pier 9\nphoto quay low"}, {"do": "type", "id": 2, "text": "one\ntwo"}, {"do": "done", "say": "Both are in."})
+    assert G.run("put the names into column A", sheet, model, **T.KW)["state"] == "done"
+    assert sheet.log == ["click Cell A1", ("photo pier 9\nphoto quay low", True), ("Notes", "one\ntwo")]
+
+
+def test_what_it_made_itself_was_not_there_already():
+    """21 Dec: it put the pallets into the calendar and then said "they were already in your calendar"."""
+    fill = {"steps": [{"do": "type", "id": 1, "text": "Pallets"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}
+    model = say(fill, {"do": "done", "say": "It was already there, nothing else was needed."}, {"ok": False, "missing": "You entered it yourself just now: say so."},
+                {"do": "done", "say": "I entered the pallets."})
+    assert G.run("enter the pallets", Form(), model, **T.KW)["say"] == "I entered the pallets." and len(model.seen) == 4
+    model = say({"do": "read", "find": "pallets"}, "They are there.", {"do": "done", "say": "They were already there."})      # it only looked: no check
+    assert G.run("enter the pallets", Form(), model, **T.KW)["say"] == "They were already there."
+
+
+def test_a_fact_that_the_next_page_says_too_stays_in_mind_of_the_one_before():
+    """21 Dec: two vendors with "Net 30"; the first one's terms were dropped from what was kept of its page, and it went into the sheet without."""
+    class Books:
+        at = "32"
+        def look(self):
+            return T.page("Books", f"books.example/vendors/{self.at}", ("Link", "Vendors"), texts=({"32": "Blue Ridge Freight", "38": "Marlow Software"}[self.at], "Payment terms: Net 30"))
+        def goto(self, url):
+            self.at = url[-2:]
+            return ""
+    model = say({"do": "goto", "url": "books.example/vendors/38"}, {"do": "done", "say": "Both have Net 30."})
+    G.run("what are the terms of Blue Ridge and Marlow", Books(), model, **T.KW)
+    kept = model.seen[1][1].split("Pages you saw before")[1].split("<<<END>>>")[0]
+    assert "Blue Ridge Freight\nPayment terms: Net 30" in kept and "Vendors" not in kept
+
+
+@pytest.mark.parametrize("words, claims", [
+    ("Stitch and Sole Repair and Marlow Software show no payment terms on their pages.", True), ("I could not find an order from Dana.", True),
+    ("Marlow\u2019s terms are blank because none are listed in Books.", True), ("There is no kayak under $200.", True), ("I couldn\u2019t find it.", True),
+    ("I saved the reply as a draft. It has not been sent.", False), ("Moved all 6 October invoices into the October folder.", False),
+    ("No mail went out to the customers.", False), ("The due date is Jan 16, 2027.", False)])
+def test_which_last_words_say_that_something_is_not_there(words, claims):
+    assert bool(G.ABSENT.search(words)) is claims
 
 
 def test_the_next_reply_opens_a_box_once_the_one_before_it_was_closed():
@@ -340,6 +489,88 @@ def test_a_job_stopped_by_the_person_is_kept_and_taken_up_again(tmp_path):
     assert res["state"] == "done" and all(p["state"] == "done" for p in res["parts"])
 
 
+def test_what_no_part_did_becomes_a_new_part_at_the_end(tmp_path):
+    """The plan forgot one of the people to answer; a note of the first part names her."""
+    state = tmp_path / "work.json"
+    model = say({"do": "plan", "parts": ["Answer Ann", "Answer Bob"]},
+                {"do": "done", "say": "Ann is answered", "note": "There is also a mail from Cleo, in none of the parts."}, {"do": "done", "say": "Bob is answered"},
+                {"missing": ["Answer Cleo's mail"]}, {"do": "done", "say": "Cleo is answered"}, {"say": "All three are answered."})
+    res = workflow.carry_out("answer everybody", Form(), model, state_file=state, **T.KW)
+    assert res["state"] == "done" and res["say"] == "All three are answered." and [p["do"] for p in res["parts"]] == ["Answer Ann", "Answer Bob", "Answer Cleo's mail"]
+    assert "Cleo" in model.seen[3][1] and "Do only part 3 now: Answer Cleo's mail" in model.seen[4][1] and workflow.load(state) is None
+    model = say({"do": "plan", "parts": ["A", "B"]}, *[{"do": "done", "say": "ok"}] * 2, {"missing": ["C"]}, {"do": "done", "say": "ok"}, {"missing": ["D"]},
+                {"do": "done", "say": "ok"}, {"missing": ["E"]})                                    # it does not go on forever
+    res = workflow.carry_out("a", Form(), model, **T.KW)
+    assert res["state"] == "done" and [p["do"] for p in res["parts"]] == list("ABCD") and "Nothing more can be added" in model.seen[-1][1]
+    assert res["say"] == "4 of 4 parts are done."
+
+
+def test_several_readings_of_one_page_are_one_question():
+    """21 Dec: ten times "read" in one answer, a word each: ten calls to the model for one page."""
+    many = [{"do": "read", "find": x} for x in ("Books", "document", "books", "D3")]
+    assert G.one_reading([*many, {"do": "click", "id": 1}, many[0]]) == [{"do": "read", "find": "Books; document; D3"}, {"do": "click", "id": 1}, many[0]]
+    form = Form()
+    form.read_page = lambda limit=60000: "Bills go into Books."
+    asked = []
+
+    def model(messages):
+        asked.append(messages)
+        return "Bills go into Books." if messages[0]["content"] == G.READ else json.dumps({"steps": many} if len(asked) == 1 else {"do": "done", "say": "Read."})
+    res = G.run("what does it say", form, model, **T.KW)
+    assert res["state"] == "done" and sum(m[0]["content"] == G.READ for m in asked) == 1 and "Books; document; D3" in str(asked[1][1])
+
+
+def test_a_button_without_a_name_is_only_clicked_after_a_yes_when_it_may_send_or_destroy():
+    def look(name):
+        lk = T.page("Lines", "app.example/lines", ("Button", name))
+        lk["things"][0]["unnamed"] = True
+        return lk
+    click = {"do": "click", "id": 1}
+    assert G.gate(click, look("(no name)"))[0] == "confirm" and G.gate(click, look("(no name: trash)"))[::2] == ("confirm", "delete")
+    assert G.gate(click, look("(no name: paper plane)"))[::2] == ("confirm", "send") and G.gate(click, look("(no name: pencil)"))[0] == "allow"
+    box = look("Gift wrap")
+    box["things"][0]["role"] = "CheckBox"
+    assert G.gate(click, box)[0] == "allow"
+
+
+@pytest.mark.parametrize("yes", [False, True])
+def test_a_message_is_written_first_and_the_key_that_sends_it_asks(yes):
+    """21 Dec: "type it, with Enter" in a chat was asked about before a word stood there; after a no there was no draft either."""
+    class Chat:
+        def __init__(self): self.log, self.box = [], ""
+        def look(self):
+            lk = T.page("Chat", "chat.example/c/ops", ("Textbox", "Message #ops"), ("Button", "Attach"))
+            lk["things"][0].update(value=self.box, focus=bool(self.box))
+            return lk
+        def type_into(self, thing, text, enter=False, **kw):
+            self.box = text
+            self.log.append(f"type {text}" + (" +enter" if enter else ""))
+            return ""
+        def keys(self, chord):
+            self.log.append(chord)
+            self.box = ""
+            return ""
+    chat, asked = Chat(), []
+    model = say({"do": "type", "id": 1, "text": "On my way", "enter": True}, {"do": "done", "say": "Sent."})
+    res = G.run("tell ops I am on my way", chat, model, confirm=lambda q, k: asked.append((q, k)) or yes, **T.KW)
+    assert chat.log == ["type On my way"] + ["enter"] * yes and res["state"] == ("done" if yes else "declined")
+    assert len(asked) == 1 and asked[0][1] == "send" and "On my way" in asked[0][0] and chat.box == ("" if yes else "On my way")
+
+
+def test_an_answer_that_was_cut_off_is_asked_again_with_more_room():
+    long_plan = json.dumps({"do": "plan", "parts": ["Answer Ann with a long mail", "Answer Bob", "Answer Cleo"]})
+    assert G.cut_off(long_plan[:60]) and G.cut_off("```json\n" + long_plan[:60]) and G.cut_off("hm.</think>" + long_plan[:40])
+    assert not G.cut_off(long_plan) and not G.cut_off("I cannot do that.") and not G.cut_off("") and not G.cut_off(f"```json\n{long_plan}\n```")
+    asked = []
+
+    def model(messages):
+        asked.append(messages[1]["content"])
+        return long_plan[:70]
+    model.roomy = lambda messages: (asked.append(("room", messages[1]["content"])), long_plan)[1]
+    res = G.run("answer everybody", Form(), model, plans=True, **T.KW)
+    assert res["state"] == "plan" and len(res["parts"]) == 3 and len(asked) == 2 and asked[1] == ("room", asked[0]) and res["misses"] == 0
+
+
 def test_a_no_ends_a_long_job_where_it_is():
     mail = Form()
     mail.look = lambda: T.page("Mail", "mail.example/m/1", ("Button", "Send"))
@@ -448,7 +679,7 @@ def test_choices_headings_and_short_numbers_are_in_the_list():
     raw = [item(W.T_TEXT, "Orders", (0, 0, 90, 20), head=True), item(W.T_COMBO, "Carrier", (0, 30, 90, 50), options=["UPS", "FedEx"]),
            item(W.T_TEXT, "Quantity", (0, 60, 90, 80)), item(W.T_TEXT, "2", (100, 60, 120, 80)), item(W.T_TEXT, "|", (130, 60, 133, 80))]
     lines = W.arrange(raw, (0, 0, 500, 500))["lines"]
-    assert lines == ["  # Orders", '1 ComboBox "Carrier" (choices: UPS / FedEx)', "  · Quantity", "  · 2"]
+    assert lines == ["  # Orders", '1 ComboBox "Carrier" (choices: UPS / FedEx)', "  · Quantity | 2"]
 
 
 def test_words_for_a_list_and_for_a_date():

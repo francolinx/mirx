@@ -283,7 +283,7 @@ class Sight:
         return look
 
     # ---- what is just under the screen (M-79) ----
-    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 120, max_lines: int = 200) -> dict:
         """Add to a look what is just under the screen on a web page (about the next screen and a half), so the
         model can choose a thing there without scrolling first; a click on one scrolls it into view (`click`).
         Once per look (`look["deep"]`), only for a browser page, never while it is loading; a page whose
@@ -475,7 +475,7 @@ class Sight:
         if got is None:
             return "it is not there any more"
         item = to_raw(got[0])
-        if item is None or W.clean(item["name"]) != thing["name"]:
+        if item is None or not W.same_name(item["name"], thing):
             return "it is not there any more"
         l, t, r, b_ = item["rect"]
         x, y = (l + r) / 2, (t + b_) / 2

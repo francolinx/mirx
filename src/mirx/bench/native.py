@@ -237,6 +237,10 @@ class App:
                 return
             if not self.hwnd:
                 return
+            if self.kind == "explorer":                                  # a question about the moving that nobody answers any more
+                for w in self.api.windows():
+                    if w.get("cls") == "OperationStatusWindow" and w.get("visible") and int(w["hwnd"]) not in self.before:
+                        self.api.close_window(int(w["hwnd"]))
             if self.kind == "notepad" and not person_here:
                 close_tabs(self.api, self.hwnd, self.folder)
             if self.api.state(self.hwnd).get("exists"):

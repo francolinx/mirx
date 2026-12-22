@@ -100,6 +100,7 @@ class ChromeSight:
         place: dict[int, tuple] = {}                           # backend id -> (rect on the screen, seen part)
         kind_of: dict[int, str] = {}                           # backend id -> an input's type
         ids_of: dict[int, str] = {}                            # backend id -> the id of a box one types into
+        hints: dict[int, str] = {}                             # backend id -> what the page calls a button (`W.hint_of`)
         choices: dict[int, list] = {}                          # backend id of a <select> -> its options
         panes: list[tuple] = []                                # parts of the page that scroll by themselves: (size, rect, at, view)
 
@@ -149,11 +150,17 @@ class ChromeSight:
                 st = style.get(ni) or ["", "", "", ""]
                 place[backend[ni]] = (b, cut(parent[ni]) if parent[ni] is not None and parent[ni] >= 0 and st[2] != "fixed" else clip,
                                       st[3] == "hidden")
+            def pairs_of(ni: int) -> dict:
+                a = attrs[ni]
+                return {s(a[j]).lower(): s(a[j + 1]) for j in range(0, len(a), 2)}
+
             for ni, nm in enumerate(names):
                 name = s(nm)
+                if name in ("BUTTON", "A", "SUMMARY"):
+                    has, kid = pairs_of(ni), next((j for j in range(ni + 1, min(ni + 4, len(names))) if parent[j] == ni and s(names[j]) in ("I", "svg", "SPAN", "IMG")), None)
+                    hints[backend[ni]] = W.hint_of(has.get("title", ""), has.get("id", ""), has.get("class", ""), pairs_of(kid).get("class", "") if kid is not None else "")
                 if name in ("INPUT", "TEXTAREA"):
-                    a = attrs[ni]
-                    pairs = {s(a[j]).lower(): s(a[j + 1]) for j in range(0, len(a), 2)}
+                    pairs = pairs_of(ni)
                     ids_of[backend[ni]] = pairs.get("id", "")
                     if name == "INPUT":
                         kind_of[backend[ni]] = pairs.get("type", "text").lower()
@@ -239,6 +246,8 @@ class ChromeSight:
                     checked = True
                 x, y = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
                 shown = c[0] - 1 <= x <= c[2] + 1 and c[1] - 1 <= y <= c[3] + 1
+                if kind == W.T_TEXT and not shown and 0 < c[2] - c[0] <= 2 and 0 < c[3] - c[1] <= 2:
+                    shown = 0 <= c[0] <= vw and 0 <= c[1] <= vh       # words for a screen reader, in a box of one point at their place
                 item = {"type": kind, "name": name, "value": str((n.get("value") or {}).get("value") or ""),
                         "rect": tuple(int(round(v)) for v in b), "offscreen": not shown,
                         "enabled": not props.get("disabled"), "password": kind_of.get(bid) == "password",
@@ -246,6 +255,8 @@ class ChromeSight:
                         "clip": c, "native": kind_of.get(bid, ""), "in_dialog": boxed, "head": head}
                 if bid in choices:
                     item["options"] = choices[bid]
+                if hints.get(bid) and sum(ch.isalnum() for ch in name) <= 2:
+                    item["hint"] = hints[bid]
                 raw.append(item)
         size = metrics.get("cssContentSize") or {}
         top = (metrics.get("cssVisualViewport") or metrics["cssLayoutViewport"]).get("pageY") or 0
@@ -299,7 +310,7 @@ class ChromeSight:
         self.last = look
         return look
 
-    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 120, max_lines: int = 200) -> dict:
         """What is just under the screen, and just above it on a page that has been scrolled, from the same read (nothing
         more is asked of the page)."""
         if look.get("deep") or look.get("dialog") or not look.get("page"):

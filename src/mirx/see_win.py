@@ -23,8 +23,8 @@ import sys
 import time
 
 # UI Automation numbers (UIAutomationClient.h)
-P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_PASSWORD, P_OFFSCREEN, P_VALUE = (
-    30001, 30003, 30005, 30008, 30010, 30011, 30012, 30019, 30022, 30045)
+P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_HELP, P_PASSWORD, P_OFFSCREEN, P_VALUE = (
+    30001, 30003, 30005, 30008, 30010, 30011, 30012, 30013, 30019, 30022, 30045)
 P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one chosen; is this box ticked
 P_DIALOG, P_HEADING = 30174, 30173                                # a box over the page; a heading (80051 is level 1)
 P_ABOUT = 30159                                                   # a longer description (a browser's Reload button has one)
@@ -38,11 +38,12 @@ ROLES = {T_BUTTON: "Button", T_SPLIT: "Button", T_EDIT: "Textbox", T_LINK: "Link
          T_TREEITEM: "TreeItem", T_DATAITEM: "DataItem", T_SLIDER: "Slider", T_SPINNER: "Spinner"}
 ROWS = ("ListItem", "DataItem", "TreeItem")                       # kinds that are often only a row around other things
 INNER = ("Link", "Button", "CheckBox", "RadioButton", "ComboBox", "Tab", "MenuItem", "ListItem", "DataItem", "TreeItem")
+LABELLED = ("CheckBox", "RadioButton", "ComboBox", "Textbox", "Slider", "Spinner")      # kinds whose name stands beside them as a text
 ITEM, END = "— item —", "—"                                      # where a long row of a list begins, and where the list ends
 ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
 ABOVE = "— above the screen, already scrolled past: the page scrolls back there by itself when you click or type into one of these —"
-MORE = "  · (the list goes on: read finds what is not named here)"
+MORE = "  · (the list goes on: read finds what is not named here)"           # never cut without a word: 30 rows of 10 cells were 17
 BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
 PAPER = "— the text in it, as far as the screen shows it; the keyboard writes at ▮, and what stands between two ▮ is chosen and would be replaced —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
@@ -71,6 +72,13 @@ def state_of(role: str, checked) -> str:
 
 
 UNSEEN = re.compile("[\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")      # marks that are not text (Explorer puts them into every date)
+NO_NAME = "(no name)"                                             # a button that is only a picture and says nothing about it
+NO_PICTURE = re.compile(r"(?i)^(?:to get missing image descriptions|unlabeled (?:image|graphic|button))")      # Chrome's own words for one
+GENERIC = {"btn", "button", "icon", "icons", "ico", "fa", "fas", "far", "fab", "fal", "svg", "img", "image", "link", "a", "wrapper", "container", "content", "inner",
+           "outer", "primary", "secondary", "default", "small", "large", "medium", "sm", "md", "lg", "xs", "xl", "css", "sc", "js", "mui", "ant", "root", "base",
+           "is", "has", "no", "with", "and", "flex", "grid", "row", "col", "item", "items", "active", "disabled", "hover", "focus", "left", "right", "top", "bottom",
+           "center", "round", "rounded", "circle", "square", "ghost", "outline", "outlined", "text", "white", "black", "gray", "grey", "blue", "bg", "px", "py", "mr",
+           "ml", "mt", "mb", "pa", "ma", "action", "toolbar", "tool", "ui", "material", "symbols", "glyph", "glyphicon", "bi", "mdi", "feather", "lucide", "s"}
 PLAIN_ID = {"input", "text", "field", "textbox", "box", "edit", "id", "ui", "the", "form", "control", "value", "combobox", "element"}
 
 
@@ -81,6 +89,38 @@ def words_of_id(name: str) -> str:
     if re.search(r"\d{3,}|[0-9a-f]{8,}", str(name or "")) or not any(len(w) > 2 and w not in PLAIN_ID for w in words):
         return ""
     return " ".join(words[:5])
+
+
+def hint_of(*said: str) -> str:
+    """What a button without a name may be, from what its page calls it: "btn icon-pencil" is a pencil, "remove-line-0" removes
+    a line. Its tooltip, when it has one, is the first thing asked. "" when nothing says anything."""
+    for i, text in enumerate(said):
+        text = str(text or "").strip()
+        if i == 0 and re.search(r"[A-Za-z]{2}", text):            # the tooltip: words for people
+            return clean(text, 40)
+        words, seen = [], set()
+        for piece in text.split():
+            if re.search(r"\d{4,}|[0-9a-f]{6,}|__|--[a-z0-9]{5}", piece) or (re.search(r"[a-z][A-Z]|\d", piece) and not re.search(r"[-_]", piece) and len(piece) <= 7):
+                continue                                          # a name a machine made ("css-1x2y3z", "sc-bdVaJa")
+            for w in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", piece):
+                w = w.lower()
+                if len(w) > 2 and w not in GENERIC and w not in PLAIN_ID and w not in seen:
+                    seen.add(w)
+                    words.append(w)
+        if words:
+            return " ".join(words[:4])
+    return ""
+
+
+def limit_of(role: str) -> int:
+    """How much of a thing's name is shown: a row's name is its whole contents, a product's link its whole title."""
+    return 240 if role in ROWS else 160 if role == "Link" else 90
+
+
+def same_name(now: str, thing: dict) -> bool:
+    """The thing is still called what it was called when it was read (so it is that thing, and not another one in its place)."""
+    name = clean(now, limit_of(thing["role"]))
+    return (not name or bool(NO_PICTURE.match(name))) if thing.get("unnamed") else name == thing["name"]
 
 
 def clean(text, limit: int = 90) -> str:
@@ -204,17 +244,22 @@ def date_keys(parts: list[str], value: str) -> list[str]:
 def rows_on_lines(lines: list[str], marks: list[int], limit: int = ROW_LINE) -> list[str]:
     """A short row of a list or a table on one line, its parts with | between them ("— 7 Link "#1055" | Dana Webb |
     $235.40"), so what belongs together cannot be mixed up; a long one (a search result with much to say) as a block
-    from "— item —" on. `marks` says which row each line is of; 0 is no row."""
+    from "— item —" on. `marks` says which row each line is of; below 0: no row, but the lines with the same number stand
+    side by side on the page ("· Shipping | $0.00", "· #1042 | Dana Webb | Paid" in a table made of plain boxes) and go on one
+    line too when most of them are texts. A bar with a search box and two links stays one to a line: in "Chat | 1 Textbox | 2 Link"
+    the box was twice taken for number 2 (21 Dec)."""
     out, i, block = [], 0, False
     while i < len(lines):
         j = i + 1
         while marks[i] and j < len(lines) and marks[j] == marks[i]:
             j += 1
         parts = [x for x in lines[i:j] if x != ITEM]
-        if not marks[i]:
+        if marks[i] <= 0:
             if block:
                 out.append(END)
-            out += parts
+            one = " | ".join([parts[0], *(re.sub(r"^  [·#] ", "", x) for x in parts[1:])]) if parts else ""
+            texts = sum(x.startswith("  ") for x in parts)
+            out += [one] if len(parts) > 1 and len(one) <= limit and texts * 2 >= len(parts) else parts
             block = False
         elif parts:
             one = " | ".join(re.sub(r"^(\d+) DataItem ", r"\1 ", re.sub(r"^  [·#] ", "", x)) for x in parts)
@@ -222,6 +267,22 @@ def rows_on_lines(lines: list[str], marks: list[int], limit: int = ROW_LINE) -> 
             out += [ITEM, *parts] if block else [ROW + one]
         i = j
     return out
+
+
+def label_beside(raw: list[dict], i: int, role: str) -> str:
+    """The words next to a box to tick that has no name of its own: the text on its line, right of it before left of it."""
+    l, t, r, b = raw[i]["rect"]
+    best = ("", 1e9)
+    for k in range(max(0, i - 8), min(len(raw), i + 9)):
+        it = raw[k]
+        if k == i or it.get("type") != T_TEXT or it.get("offscreen") or not re.search(r"\w", str(it.get("name") or "")):
+            continue
+        kl, kt, kr, kb = it["rect"]
+        if kt <= (t + b) / 2 <= kb or t <= (kt + kb) / 2 <= b:
+            far = kl - r if kl >= r - 4 else 40 + (l - kr) if kr <= l + 4 else 1e9
+            if far < min(best[1], 110):
+                best = (clean(it["name"]), far)
+    return best[0]
 
 
 SCROLLING = {"line up", "line down", "page up", "page down", "line left", "line right", "page left", "page right", "column left", "column right"}
@@ -262,7 +323,7 @@ def of_a_program(raw: list[dict], frame: tuple) -> list[dict]:
     return out
 
 
-def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: int = 300, top: int | None = None,
+def arrange(raw: list[dict], frame: tuple, *, max_things: int = 400, max_lines: int = 700, top: int | None = None,
             first_id: int = 1) -> dict:
     """Turn what UI Automation returned into what the model is shown.
 
@@ -291,13 +352,35 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             l, t, r, b = it.get("rect") or (0, 0, 0, 0)
             if (r - l) * (b - t) >= 0.01 * max(1, (fr - fl) * (fb - ft)) and fl <= (l + r) / 2 <= fr and ft <= (t + b) / 2 <= fb:
                 box = (i, (l, t, r, b))
+
+    def beside_it(i: int, t: float, b: float) -> float | None:
+        """Where on its line a text belongs that only a screen reader gets: at the thing its page lists next to it."""
+        found = None
+        for k in (*range(i + 1, i + 7), *range(i - 1, i - 7, -1)):
+            if 0 <= k < len(raw) and not raw[k].get("offscreen") and (raw[k].get("type") == T_TEXT or raw[k].get("type") in ROLES):
+                kl, kt, kr, kb = raw[k].get("rect") or (0, 0, 0, 0)
+                if kr - kl >= 3 and fl <= (kl + kr) / 2 <= fr:
+                    if min(b, kb) - max(t, kt) > 0:
+                        return kl - 1 if k > i else kr + 1
+                    found = kl if found is None else found
+        return found
+
     for i, it in enumerate(raw):
         l, t, r, b = it.get("rect") or (0, 0, 0, 0)
         kind = it.get("type")
-        name = clean(it.get("name"), 240 if kind == T_TEXT else 90)
+        name = clean(it.get("name"), 600 if kind == T_TEXT else limit_of(ROLES.get(kind, "")))
         if kind == T_EDIT and ADDRESS_BAR.match(name or ""):
             address = clean(it.get("value"), 300)
             continue
+        if kind == T_TEXT and name and r < fl - 1000 and ft <= (t + b) / 2 <= fb:
+            # A price is often drawn in pieces that are hidden from a screen reader, which gets it whole from a text far
+            # off the page's left edge, on the same line. Without it the only price of an offer was the one crossed out.
+            x = beside_it(i, t, b)
+            near = " ".join(clean(raw[k].get("name"), 240) for k in range(max(0, i - 2), min(len(raw), i + 3)) if k != i).lower()
+            if x is None or squeezed(name) in squeezed(near):
+                continue
+            it = {**it, "offscreen": False}
+            l, r = x, x + 3
         if it.get("offscreen") or r - l < 3 or b - t < 3:
             continue
         if folded and kind in (T_SPINNER, T_BUTTON):              # the parts of a date field: the field itself is listed
@@ -312,14 +395,24 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
             continue
         role = ROLES.get(kind)
         if role:
-            if not name and role != "Textbox" and role not in ROWS:
-                continue                                          # a row without a name still holds things together
-            if it.get("enabled") is False:
-                continue
+            unnamed = not name and role not in ROWS and role != "Textbox"      # a row without a name still holds things together
+            if unnamed:
+                name = label_beside(raw, i, role) if role in ("CheckBox", "RadioButton") else ""
+                name = name or (f"(no name: {it['hint']})" if it.get("hint") else NO_NAME)
+                if name == NO_NAME and role == "Link":
+                    continue                                      # a picture that leads somewhere, and nothing says where
             value = folded.get(name) if kind == T_EDIT and name in folded else it.get("value")
-            seen.append({"role": role, "name": name, "value": clean(value, 60) if kind in (T_EDIT, T_COMBO) else "", "says": it.get("says"),
+            value = clean(value, 500 if kind == T_EDIT else 60) if kind in (T_EDIT, T_COMBO, T_SPINNER, T_SLIDER) else ""      # a draft is seen whole
+            state = state_of(role, it.get("checked"))
+            off = it.get("enabled") is False                      # greyed out: it is there, says something, and may wake up once the
+            if off:                                               # form is filled in ("type 7, click Save" is one answer then)
+                if unnamed or not name:
+                    continue
+                state = (state + ", " if state else "") + "greyed out"
+            seen.append({"role": role, "name": name, "value": value, "says": it.get("says"),
                          "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": bool(it.get("focus")),
-                         "state": state_of(role, it.get("checked")), "full": clean(it.get("name"), 600),
+                         "state": state, "full": clean(it.get("name"), 600), **({"unnamed": True} if unnamed else {}), **({"off": True} if off else {}),
+                         **({"tip": it["hint"]} if it.get("hint") and not unnamed and sum(c.isalnum() for c in name) <= 2 else {}),
                          **({"options": it["options"]} if it.get("options") else {})})
         elif kind == T_TEXT and name:
             seen.append({"role": "", "name": name, "value": "", "rect": (int(l), int(t), int(r), int(b)), "raw": i,
@@ -373,10 +466,21 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
                 return True
         return False
 
-    def say(line: str, of: int = 0) -> None:
+    def say(line: str, of: int = 0, at: tuple | None = None) -> None:
+        nonlocal cut, side
         if len(lines) < max_lines:
+            if not of:                                            # not in a row: what stands to the right of the one before it on
+                b4 = run_at.get("at")                             # the same line, or inside it, belongs with it ("Tax", "$0.00")
+                near = b4 and at and min(b4[3], at[3]) - max(b4[1], at[1]) >= 0.6 * min(b4[3] - b4[1], at[3] - at[1])
+                if near and (at[0] >= b4[2] - 4 or at[2] <= b4[2] + 4 and at[0] >= b4[0] - 4 and line.startswith("  ")):
+                    at = (b4[0], at[1], max(b4[2], at[2]), at[3])
+                else:
+                    side -= 1
+            run_at["at"] = at
             lines.append(line)
-            marks.append(of)
+            marks.append(of or side)
+        else:
+            cut = True
 
     def own_words(i: int, e: dict) -> str:
         """What a row says that nothing listed inside it says. A row's name is its contents run together; a
@@ -422,16 +526,27 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
                 a = None
         return clean(" … ".join(parts), 140) if left * 2 >= total else ""
 
-    # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice.
-    things, lines, last_names = [], [], []
+    # Text that only repeats the thing it sits in (a link's own words) is dropped; so is a thing listed twice. The same words
+    # at another place are another fact: "Shipping $0.00, Tax $0.00" had lost its second price (21 Dec).
+    things, lines, last = [], [], []                              # `last`: (what was said, where, the kind of thing) of late
+
+    def again(key: str, e: dict) -> bool:
+        x, y = (e["rect"][0] + e["rect"][2]) / 2, (e["rect"][1] + e["rect"][3]) / 2
+        for n, (l, t, r, b), role in last[-6:]:
+            if (n == key if len(n) < 3 or len(key) < 3 else key in n or (n in key and len(n) * 5 >= len(key) * 4)) and \
+                    ((l - 4 <= x <= r + 4 and t - 4 <= y <= b + 4) or (role in LABELLED and n == key)):
+                return True
+        return False
     marks: list[int] = []                                         # for each line, the row it is of (0: none)
-    row, rows = None, 0                                           # the row being listed; how many there were
-    if inside:
+    side, run_at = 0, {}                                      # the lines of the page that are no rows, counted down from -1
+    row, rows, cut, boxed = None, 0, False, None                  # the row being listed; how many there were; is the list cut,
+    if inside:                                                    # and was that of the box itself
         say(BOX)
     for at, e in enumerate(seen):
         if inside and at == len(inside):
+            boxed = cut
             say(BEHIND)
-            row, last_names = None, []
+            row, last = None, []
             max_lines, max_things = min(max_lines, len(lines) + 70), min(max_things, len(things) + 50)
         if row is not None:
             l, t, r, b = row["rect"]
@@ -447,40 +562,42 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
                 row, rows = e, rows + 1                           # inside a table (an old page's layout) has its own rows
                 say(ITEM, rows)
             own = own_words(at, e)                                # a cell's value that only the cell itself says
-            if own and own.lower() not in last_names[-6:]:
-                say(f"  · {own}", rows)
-                last_names.append(own.lower())
+            if own and not again(own.lower(), e):
+                say(f"  · {own}", rows, e["rect"])
+                last.append((own.lower(), e["rect"], ""))
             continue
         if e["role"] in ROWS and not e["name"]:                   # nothing in it and nothing to call it by
             continue
         of = rows if row is not None else 0
         key = e["name"].lower()
         if not e["role"]:
-            if len(key) < 3:                                      # "2" in a quantity column says something, "|" does not
-                if not key.isalnum() or last_names[-1:] == [key]:
-                    continue
-            elif any(key and len(n) > 2 and (key in n or (n in key and len(n) * 5 >= len(key) * 4)) for n in last_names[-6:]):
-                continue                                          # said already; a longer text that only holds a name listed
-                #                                                   before ("Orders", "Seven orders are waiting.") says more
-            say(f'  # {e["name"]}' if e.get("head") else f'  · {e["name"]}', of)
-            last_names.append(key)
+            if again(key, e) or (len(key) < 3 and not key.isalnum()):     # "2" in a quantity column says something, "|" does not;
+                continue                                          # a longer text that only holds a name listed before
+                #                                                   ("Orders", "Seven orders are waiting.") says more
+            say(f'  # {e["name"]}' if e.get("head") else f'  · {e["name"]}', of, e["rect"])
+            last.append((key, e["rect"], ""))
             continue
         dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
                     and abs(x["rect"][0] - e["rect"][0]) < 6 and abs(x["rect"][1] - e["rect"][1]) < 6), None)
         if dup or len(things) >= max_things or len(lines) >= max_lines:
+            cut = cut or not dup
             continue                                              # a thing whose line is not shown gets no number
         e["id"] = first_id + len(things)
         if inside and at >= len(inside):
             e["behind"] = True                                    # behind the box that is open over the page
         things.append(e)
         say(f'{e["id"]} {e["role"]} "{e["name"]}"' + (f' = "{e["value"]}"' if e["value"] else "")
-            + (f' ({e["state"]})' if e.get("state") else "") + (" (has the keyboard)" if e["focus"] else "")
+            + (f' ({e["state"]})' if e.get("state") else "") + (f' ({e.pop("tip")})' if e.get("tip") else "") + (" (has the keyboard)" if e["focus"] else "")
             + (f' (choices: {clean(" / ".join(e["options"]), 200)})' if e.get("options") else "")
-            + "".join(f" | {clean(v)}" for v in (e.pop("says", None) or [])[:8]), of)
-        last_names.append(key)
+            + "".join(f" | {clean(v)}" for v in (e.pop("says", None) or [])[:8]), of, e["rect"])
+        last.append((key, e["rect"], e["role"]))
+        if e["value"]:
+            last.append((e["value"].lower(), e["rect"], ""))      # a drawn list says its choice again as a text inside it
     lines = rows_on_lines(lines, marks)
     while lines and lines[-1] == BEHIND:
         lines.pop()
+    if cut if boxed is None else boxed:
+        lines.append(MORE)
     for e in things:
         e.pop("full", None)
     return {"things": things, "lines": lines, "private": private, "address": address}
@@ -629,26 +746,35 @@ def describe(look: dict) -> str:
         out.append(where)
     if look.get("windows"):
         out.append("Other programs open now: " + ", ".join(look["windows"][:12]))
-    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text, # a heading; a line that "
-               "starts with — is one row of a list or a table, its parts with | between them; a longer row is a block that starts with "
+    out.append("On the screen now, in the page's own order (a number is a thing you can use; a line with · is text, # a heading; what stands side by side "
+               "is on one line with | between; a line that starts with — is one row of a list or a table; a longer row is a block that starts with "
                f'"{ITEM}"):')
     out += look.get("lines") or ["(nothing readable)"]
     return "\n".join(out)
 
 
-def words_of_page(look: dict) -> list[str]:
-    """The lines of a look without the numbers, and without the kinds that only say "this can be clicked": what stays
-    in mind of a page once another one is shown."""
+def _said(ln: str) -> str:
+    """One line of a look as it is kept in mind: without the numbers, and without the kinds that only say "this can be clicked"."""
     def part(x: str) -> str:
         m = re.match(r'^(?:\d+ )?(?:([A-Z]\w+) )?"(.*)"(.*)$', x)
         if not m:
             return re.sub(r"^[·] ", "", x)
         return m[2] + m[3] if m[1] in (None, "Link", "DataItem", "ListItem", "Tab", "MenuItem", "TreeItem") else f'{m[1]} "{m[2]}"{m[3]}'
-    out = []
-    for ln in look.get("lines") or []:
-        if ln not in (ITEM, END, BOX, BEHIND, BELOW, ABOVE, PAPER):
-            out.append(" | ".join(part(x) for x in re.sub(r"^(?:— |\| )", "", ln.strip()).split(" | ")))
-    return out
+    return " | ".join(part(x) for x in re.sub(r"^(?:— |\| )", "", ln.strip()).split(" | "))
+
+
+def words_of_page(look: dict) -> list[str]:
+    """The lines of a look, in short: what stays in mind of a page once another one is shown."""
+    return [_said(ln) for ln in look.get("lines") or [] if ln not in (ITEM, END, BOX, BEHIND, BELOW, ABOVE, PAPER)]
+
+
+def furniture(look: dict) -> set[str]:
+    """The plain links, buttons and empty boxes of a look, as `words_of_page` gives them. When two pages both have one, it is
+    the site's own menu and tells nothing about either. A text, a row or a field with something in it is never that: the
+    "Payment terms: Net 30" of one vendor was dropped because the next vendor's page said the same, and the vendor went into
+    the sheet without terms (21 Dec)."""
+    return {_said(ln) for ln in look.get("lines") or []
+            if re.match(r'^\d+ (?:Link|Button|SplitButton|Tab|MenuItem|Textbox|ComboBox|Image) "[^"]*"$', ln.strip())}
 
 
 def news(before: list[str], look: dict, limit: int = 220) -> str:
@@ -705,6 +831,20 @@ def joined(rows: list[str], new: list[str]) -> list[str]:
             return rows + new[n:]
     last = rows[-60:]
     return rows + [r for r in new if r not in last]
+
+
+def silent_rows(raw: list[dict]) -> bool:
+    """A row of a table that has no name, no cells and no words in it: Chrome on Windows leaves out what stands in a row that is not
+    made of cells, unless its whole tree is asked for (a list of mails came as "Select, Select, Select")."""
+    rows = [it for it in raw if it.get("type") in (T_DATAITEM, T_LISTITEM, T_TREEITEM) and not str(it.get("name") or "").strip() and not it.get("offscreen")][:12]
+    for row in rows:
+        l, t, r, b = row["rect"]
+        if b - t < 8 or r - l < 40:
+            continue
+        if not any(it is not row and it.get("type") in (T_TEXT, T_DATAITEM, T_LISTITEM, T_LINK) and str(it.get("name") or "").strip()
+                   and l <= (it["rect"][0] + it["rect"][2]) / 2 <= r and t <= (it["rect"][1] + it["rect"][3]) / 2 <= b for it in raw):
+            return True
+    return False
 
 
 def near_above(raw: list[dict], top: float, back: float, most: int = 160) -> list[dict]:
@@ -805,7 +945,7 @@ class Sight:
         self.api = api or desktop_cmd.DeskApi()
         self.uia = IUIA().iuia
         self.cache = self.uia.CreateCacheRequest()
-        for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_PASSWORD, P_OFFSCREEN, P_VALUE, P_SELECTED, P_TOGGLE, P_READONLY):
+        for p in (P_RECT, P_TYPE, P_NAME, P_FOCUS, P_ENABLED, P_AID, P_CLASS, P_HELP, P_PASSWORD, P_OFFSCREEN, P_VALUE, P_SELECTED, P_TOGGLE, P_READONLY):
             self.cache.AddProperty(p)
         self.newer = []
         for p in (P_DIALOG, P_HEADING):                           # newer Windows only
@@ -814,6 +954,8 @@ class Sight:
                 self.newer.append(p)
             except Exception:  # noqa: BLE001
                 pass
+        self.whole = self.cache.Clone()                           # the same, with the parts a page's own roles hide (`silent_rows`)
+        self.whole.TreeFilter = self.uia.RawViewCondition
         self.on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
         self.is_document = self.uia.CreatePropertyCondition(P_TYPE, T_DOCUMENT)
         self.is_reload = self.uia.CreatePropertyCondition(P_CLASS, "ReloadButton")
@@ -865,11 +1007,12 @@ class Sight:
         if P_HEADING in newer and kind == T_TEXT and isinstance(prop(P_HEADING, 0), int) and 80051 <= prop(P_HEADING, 0) <= 80059:
             more["head"] = True
         name = str(prop(P_NAME, "") or "")
+        if NO_PICTURE.match(name):
+            name = ""
         if not name.strip() and kind in (T_EDIT, T_COMBO):
-            try:
-                name = words_of_id(el.GetCurrentPropertyValue(P_AID))
-            except Exception:  # noqa: BLE001
-                pass
+            name = words_of_id(prop(P_AID, ""))
+        if kind in ROLES and kind not in (T_EDIT, T_LISTITEM, T_DATAITEM, T_TREEITEM) and sum(c.isalnum() for c in name) <= 2:
+            more["hint"] = hint_of(prop(P_HELP, ""), prop(P_AID, ""), prop(P_CLASS, ""))
         if kind == T_EDIT and prop(P_READONLY, False) is True:
             more["readonly"] = True
         return {**more, "type": kind, "name": name,
@@ -877,9 +1020,21 @@ class Sight:
                 "enabled": bool(prop(P_ENABLED, True)), "password": bool(prop(P_PASSWORD, False)),
                 "focus": bool(prop(P_FOCUS, False)), "checked": checked, "el": el}
 
-    def _all(self, root, scope: int = 4) -> list[dict]:
-        arr = root.FindAllBuildCache(scope, self.on_screen, self.cache)
+    def _all(self, root, scope: int = 4, whole: bool = False) -> list[dict]:
+        arr = root.FindAllBuildCache(scope, self.on_screen, self.whole if whole else self.cache)
         return [self._raw(arr.GetElement(i)) for i in range(arr.Length)]
+
+    def _pictures(self, raw: list[dict], most: int = 14) -> None:
+        """Buttons that say nothing at all: the picture in them may have a telling name in the page ("icon-trash")."""
+        for it in raw:
+            if most and it["type"] in (T_BUTTON, T_SPLIT, T_MENUITEM) and not it["name"].strip() and not it.get("hint") and not it["offscreen"]:
+                most -= 1
+                try:
+                    kid = self.uia.RawViewWalker.GetFirstChildElementBuildCache(it["el"], self.cache)
+                    if kid:
+                        it["hint"] = hint_of(kid.GetCachedPropertyValue(P_HELP), str(kid.GetCachedPropertyValue(P_NAME) or ""), str(kid.GetCachedPropertyValue(P_CLASS) or ""))
+                except Exception:  # noqa: BLE001 - it stays a button without a name
+                    pass
 
     def look(self, tries: int = 4) -> dict:
         """One look at the window in front. Never raises: a window that cannot be read gives an empty list."""
@@ -896,7 +1051,7 @@ class Sight:
         title = ""
         look: dict = {}
         for attempt in range(max(1, tries)):
-            raw, top, frame, pane, paper, boxed = [], None, (0, 0, 0, 0), None, [], False
+            raw, top, frame, pane, paper, boxed, whole = [], None, (0, 0, 0, 0), None, [], False, False
             self._doc = None
             try:
                 title = self.api.title_of(int(w["hwnd"]))
@@ -928,7 +1083,10 @@ class Sight:
                     self._doc = doc
                     if doc is not None:
                         top = doc.CachedBoundingRectangle.top
-                        raw = raw + self._all(doc, 4)
+                        seen = self._all(doc, 4)
+                        whole = silent_rows(seen)
+                        raw = raw + (self._all(doc, 4, whole=True) if whole else seen)
+                        self._pictures(raw)
                         scroll = self._scroll_info(doc)
                         if scroll is None:                        # the page stands still: does a part of it scroll?
                             pane = self._pane(doc, (frame[0], max(frame[1], top), frame[2], frame[3]), f"{w['hwnd']} {at}")
@@ -957,7 +1115,7 @@ class Sight:
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
                     "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **({"pane": pane["rect"]} if pane else {}),
-                    **({"boxed": True} if boxed else {}), **got}
+                    **({"boxed": True} if boxed else {}), **({"whole": True} if whole else {}), **got}
             if not browser and paper:
                 look["lines"] = look["lines"] + [PAPER] + paper
             if coming:
@@ -1293,13 +1451,13 @@ class Sight:
             for i in range(min(arr.Length, 12)):
                 r = self._raw(arr.GetElement(i))
                 if ADDRESS_BAR.match(clean(r["name"])):
-                    out.append(r)
+                    out.append({**r, "bar": True})
                     break
             return out
         except Exception:  # noqa: BLE001
             return []
 
-    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 120, max_lines: int = 200) -> dict:
         """Add to a look what is just under the screen on a web page (the next screen and a half), so the model
         can choose a thing there without scrolling first; a click on one scrolls it into view (`click`). On a page that
         has been scrolled, also what is just above it: the bar with "5 selected, Archive, Delete" is up there once five
@@ -1316,26 +1474,36 @@ class Sight:
         doc = self._doc
         sc = look.get("scroll") or {}
         view_pct, at = float(sc.get("view") or 0), float(sc.get("at") or 0)
-        if doc is None or self.last is not look or view_pct >= 95 or (at >= 99.5 and view_pct <= 0):
-            return look                                           # no page, or nothing of it lies outside the screen
+        if doc is None or self.last is not look:
+            return look
+        whole = view_pct >= 95 or (at >= 99.5 and view_pct <= 0)  # nothing of the page lies above or below the screen
         page = str(look.get("address") or "").split("#")[0]
         if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == page):
             return look                                           # too long a page to read whole at every step
         t0 = time.perf_counter()
         pane = look.get("pane")
         vl, vt, vr, vb = pane or look["view"]
-        reach = max(200.0, (vb - vt) * float(screens)) if at < 99.5 else 0.0
-        back = max(200.0, (vb - vt) * min(1.2, float(screens))) if at > 0.5 else 0.0
+        reach = max(200.0, (vb - vt) * float(screens)) if at < 99.5 and not whole else 0.0
+        back = max(200.0, (vb - vt) * min(1.2, float(screens))) if at > 0.5 and not whole else 0.0
+        raw, far, k = look["raw"], [], 0                          # `far`: words kept for screen readers off the left edge (`arrange`)
+        while k < len(raw) and raw[k].get("bar"):
+            k += 1
+        sl, st, _sr, sb = look["view"]
         try:
-            arr = doc.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.cache)
+            arr = doc.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.whole if look.get("whole") else self.cache)
             under, over = [], []
             for i in range(arr.Length):
                 el = arr.GetElement(i)
                 try:                                              # by its place, not by what it calls itself: a
                     rc = el.CachedBoundingRectangle               # button half under the taskbar is "on the screen"
+                    if k < len(raw) and (rc.left, rc.top, rc.right, rc.bottom) == raw[k]["rect"] and el.CachedControlType == raw[k]["type"]:
+                        k += 1                                    # the next one of the screen's own list
                     if rc.right - rc.left < 3 or rc.bottom - rc.top < 3:      # to the system, and was not offered above
                         continue
                     mid = (rc.top + rc.bottom) / 2
+                    if rc.right < sl - 1000 and st <= mid <= sb and el.CachedControlType == T_TEXT:
+                        far.append((k, self._raw(el)))
+                        continue
                     part = under if reach and mid > vb and rc.top < vb + reach else over if back and mid < vt and rc.top > vt - back else None
                     if part is None or (pane and not vl <= (rc.left + rc.right) / 2 <= vr):
                         continue                                  # beside the part that scrolls
@@ -1348,6 +1516,11 @@ class Sight:
                 part.append(item)
         except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
             return look
+        if far:
+            for n, (k, item) in enumerate(far):
+                raw.insert(k + n, item)
+            got = arrange(raw, look["frame"], top=st)
+            look.update(things=got["things"], lines=got["lines"], private=got["private"])
         add_part(look, under, (vl, vb, vr, vb + reach + 4000), BELOW, max_things, max_lines)
         add_part(look, near_above(over, vt, back), (vl, vt - back - 4000, vr, vt), ABOVE, 45, 60)
         look["below_ms"] = int((time.perf_counter() - t0) * 1000)
@@ -1432,7 +1605,7 @@ class Sight:
             p = lk.get("pane") or (0, 0, 0, 0)
             inside = [it for it in lk.get("raw") or [] if not it.get("offscreen") and p[0] <= (it["rect"][0] + it["rect"][2]) / 2 <= p[2]
                       and p[1] <= (it["rect"][1] + it["rect"][3]) / 2 <= p[3]]
-            return [re.sub(r" \(has the keyboard\)", "", re.sub(r'^\d+ [A-Z]\w+ (?=")', "", ln)).strip(" ·") for ln in arrange(inside, p)["lines"]]
+            return [re.sub(r" \(has the keyboard\)", "", re.sub(r'^\d+ [A-Z]\w+ (?=")', "", ln)).strip(" ·") for ln in arrange(inside, p)["lines"] if ln != MORE]
         rows, t_end = now(look), time.perf_counter() + seconds
         if float((look.get("scroll") or {}).get("view") or 0) < 7:
             got, more = self._entries(4000, 2.0)
@@ -1529,7 +1702,8 @@ class Sight:
     @staticmethod
     def _name_now(el, role) -> str:
         """What the thing is called now, in the way it was called when it was read (`_raw`)."""
-        return clean(el.CurrentName) or (words_of_id(el.GetCurrentPropertyValue(P_AID)) if role in ("Textbox", "ComboBox") else "")
+        name = str(el.CurrentName or "")
+        return name if clean(name) else (words_of_id(el.GetCurrentPropertyValue(P_AID)) if role in ("Textbox", "ComboBox") else "")
 
     def _still(self, thing: dict) -> tuple | None:
         """The thing's place now, or None when it is gone or is something else (the page changed)."""
@@ -1540,7 +1714,7 @@ class Sight:
             rc = el.CurrentBoundingRectangle
         except Exception:  # noqa: BLE001
             return None
-        if name != thing["name"] or rc.right - rc.left < 3 or rc.bottom - rc.top < 3:
+        if not same_name(name, thing) or rc.right - rc.left < 3 or rc.bottom - rc.top < 3:
             return None
         return (rc.left, rc.top, rc.right, rc.bottom)
 
