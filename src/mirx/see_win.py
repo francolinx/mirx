@@ -1365,10 +1365,19 @@ class Sight:
             return None
         return (rc.left, rc.top, rc.right, rc.bottom)
 
-    def click_at(self, x: int, y: int, count: int = 1, button: str = "left") -> None:
+    def click_at(self, x: int, y: int, count: int = 1, button: str = "left", hold: str = "") -> None:
         api = self.api
         api.u.SetCursorPos(int(x), int(y))
         time.sleep(0.06)
+        if hold:                                                         # Ctrl or Shift stays down for this one click
+            vk = {"ctrl": 0x11, "shift": 0x10}[hold]
+            api._send([api._key(vk, 0, 0)])
+            time.sleep(0.03)
+            try:
+                return self.click_at(x, y, count, button)
+            finally:
+                time.sleep(0.03)
+                api._send([api._key(vk, 0, 0x0002)])
         for n in range(max(1, count)):
             down, up = api.INPUT(), api.INPUT()
             down.type = up.type = 0                                      # INPUT_MOUSE
@@ -1380,9 +1389,9 @@ class Sight:
             if n + 1 < count:
                 time.sleep(0.06)
 
-    def click(self, thing: dict, count: int = 1, button: str = "left") -> str:
+    def click(self, thing: dict, count: int = 1, button: str = "left", hold: str = "") -> str:
         """Click the thing where it is now (a thing below the screen is scrolled to first), once or twice, with the
-        left or the right button. '' when done, or why not."""
+        left or the right button, alone or with Ctrl or Shift down. '' when done, or why not."""
         if thing.get("below"):
             why = self._into_view(thing)
             if why:
@@ -1401,7 +1410,7 @@ class Sight:
         x, y = int((l + r) / 2), int((t + b) / 2)
         if not (fl <= x <= fr and ft <= y <= fb):                 # never a click beside the thing
             return "it moved off the screen"
-        self.click_at(x, y, **({"count": count} if count != 1 else {}), **({"button": button} if button != "left" else {}))
+        self.click_at(x, y, **({"count": count} if count != 1 else {}), **({"button": button} if button != "left" else {}), **({"hold": hold} if hold else {}))
         self.last_at = (x, y)
         return ""
 

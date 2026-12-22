@@ -377,7 +377,7 @@ class ChromeSight:
                 return int((l + r) / 2), int((t + b) / 2)
         return "it did not come onto the screen (scroll to it and look again)"
 
-    def click(self, thing: dict, count: int = 1, button: str = "left") -> str:
+    def click(self, thing: dict, count: int = 1, button: str = "left", hold: str = "") -> str:
         if thing.get("dialog"):
             self.page.send("Page.handleJavaScriptDialog", {"accept": thing["dialog"] == "OK"})
             time.sleep(0.05)
@@ -386,7 +386,7 @@ class ChromeSight:
         if isinstance(at, str):
             return at
         x, y = at
-        mouse = {"x": x, "y": y, "button": button, "clickCount": 1}
+        mouse = {"x": x, "y": y, "button": button, "clickCount": 1, **({"modifiers": MOD[hold]} if hold else {})}
         self.page.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
         for n in range(1, count + 1):
             for kind in ("mousePressed", "mouseReleased"):

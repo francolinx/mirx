@@ -35,7 +35,7 @@ was done so far and your notes. Answer with strict JSON and nothing else: one st
 {"steps":[{"do":"type","id":3,"text":"Dana"},{"do":"choose","id":5,"option":"Ohio"},{"do":"click","id":9}]}
 
 The steps:
-{"do":"click","id":N}   "times":2 for a double click, "button":"right" for a right click
+{"do":"click","id":N}   "times":2 for a double click, "button":"right" for a right click; "with":"ctrl" adds it to what is selected and "with":"shift" selects everything up to it (files in a folder, rows of a list without tick boxes): select them all, then act once
 {"do":"type","id":N,"text":"...","enter":true}   types into text box N, replacing what is in it ("add":true adds to it instead); "enter":true presses Enter after. Without "id" it types where the keyboard is (a cell, a drawn document); there \\t moves right and \\n moves down, so a whole table can be typed at once
 {"do":"choose","id":N,"option":"..."}   picks an entry by its words from a drop-down list (a ComboBox, or a button that opens a list or a menu): it opens the list, finds the entry and picks it, so it can stand between the other steps of a form
 {"do":"keys","keys":"enter"}   one of: enter, tab, shift+tab, escape, backspace, space, up, down, left, right, home, end, pageup, pagedown, f2, f5, ctrl+a, ctrl+c, ctrl+x, ctrl+v, ctrl+z, ctrl+y, ctrl+s, ctrl+n, ctrl+o, ctrl+f, ctrl+k, ctrl+t, ctrl+w, ctrl+l, ctrl+tab, ctrl+home, ctrl+end, ctrl+shift+n, shift+enter, alt+left, alt+right
@@ -288,6 +288,8 @@ def parse_step(text) -> dict | None:
                 step["times"] = 2
             if str(d.get("button") or "").lower() == "right":
                 step["button"] = "right"
+            if str(d.get("with") or "").lower() in ("ctrl", "shift"):
+                step["with"] = str(d["with"]).lower()
             return step
         if do == "type":
             text_ = str(d.get("text") if d.get("text") is not None else "")
@@ -344,7 +346,7 @@ def words_of(step: dict, look: dict | None = None, whole: bool = False) -> str:
     t = thing_of(look or {}, step.get("id", -1)) if do in ("click", "type", "choose") else None
     name = f'{t["role"]} "{t["name"]}"' if t else f'#{step["id"]}' if step.get("id") is not None else "the place with the keyboard"
     if do == "click":
-        return ("double-click " if step.get("times") == 2 else "right-click " if step.get("button") else "click ") + name
+        return ("double-click " if step.get("times") == 2 else "right-click " if step.get("button") else f'{step["with"]}+click ' if step.get("with") else "click ") + name
     if do == "type":
         t_ = step["text"].replace("\n", "\\n").replace("\t", "\\t")          # 21 Dec: a table shown cut short here was typed again
         text = f'<{len(step["text"])} chars>' if not whole else f'"{t_}"' if len(t_) <= 160 else (
@@ -1183,7 +1185,8 @@ def _act(step: dict, look: dict, body, sleep) -> str:
     do = step["do"]
     try:
         if do == "click":
-            how = {**({"count": 2} if step.get("times") == 2 else {}), **({"button": "right"} if step.get("button") else {})}
+            how = {**({"count": 2} if step.get("times") == 2 else {}), **({"button": "right"} if step.get("button") else {}),
+                   **({"hold": step["with"]} if step.get("with") else {})}
             return body.click(thing_of(look, step["id"]), **how) or ""
         table = do == "type" and "\t" in step["text"]          # cells: typed as keys, so a tab moves right and a new line
         if do == "type" and (step.get("id") is None or table) and hasattr(body, "type_here"):         # down; the last cell

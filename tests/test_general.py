@@ -71,6 +71,15 @@ def test_an_answer_may_hold_several_steps_a_note_or_two_objects_after_each_other
     assert G.parse_step('{"do":"click","id":3,"times":2}')["times"] == 2 and G.parse_step('{"do":"plan","parts":[]}') is None
 
 
+def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_held():
+    assert G.parse_step('{"do":"click","id":3,"with":"Ctrl"}')["with"] == "ctrl" and "with" not in G.parse_step('{"do":"click","id":3,"with":"alt"}')
+    form = Form()
+    model = say({"steps": [{"do": "click", "id": 1}, {"do": "click", "id": 2, "with": "ctrl"}]}, {"do": "done", "say": "Both are selected."})
+    res = G.run("select both", form, model, **T.KW)
+    assert res["state"] == "done" and form.log == ["click Name", "click Town {'hold': 'ctrl'}"]
+    assert 'ctrl+click Textbox "Town"' in model.seen[1][1]                                                       # and its history says how
+
+
 def test_a_whole_form_is_filled_with_one_model_call():
     form = Form()
     model = say({"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "choose", "id": 3, "option": "Ohio"},

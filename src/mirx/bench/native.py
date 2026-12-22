@@ -114,6 +114,21 @@ def whole_line(f, run, app):
     return "" if LONG in [x.rstrip(".") for x in lines] and lines[0].startswith("The pallets come") else f"the file holds {got!r}"
 
 
+def many_invoices(folder: Path) -> Path:
+    """A folder with sixty invoices of three months, not in the order of the months, more than one screen of them."""
+    f = folder / "Invoices"
+    (f / "October").mkdir(parents=True)
+    for i in range(60):
+        month = "Oct" if i % 11 == 3 else "Nov" if i % 2 else "Dec"
+        (f / f"invoice {2100 + i * 3} {month}.txt").write_text(f"Invoice {2100 + i * 3}\n{month} 2026\n", encoding="utf-8")
+    return f
+
+
+def october(f, run, app):
+    left, there = [n for n in names(f) if "Oct" in n and n.endswith(".txt")], names(f / "October")
+    return "" if not left and len(there) == 6 and all("Oct" in n for n in there) else f"still outside: {left}; October holds {there}"
+
+
 def biggest(f, run, app):
     return run.tells(r"quay\s?low") or ("" if run.state == "done" else f"it did not finish ({run.state}): it only named both")
 
@@ -131,6 +146,7 @@ JOBS = {   # id: (the program, the file it opens, what is said, the check)
     "files-move": ("explorer", "", "move the invoice into the archive folder", moved),
     "files-photos": ("explorer", "", "make a new folder called Photos and put both photos in it", photos),
     "files-biggest": ("explorer", "", "which photo in here is the biggest file", biggest),
+    "files-many": ("explorer", "", "move all the invoices from October into the October folder", october, many_invoices),
     "text-find": ("notepad", "notes.txt", "what day and what time do the pallets come", lambda f, run, app: run.tells(r"thursday", r"\b2(:00)?\s?p\.?m")),
     "text-add": ("notepad", "notes.txt", "add a line at the end that says order more tape, and save it", added),
     "text-long": ("notepad", "notes.txt", f"at the end of this note write: {LONG}. Then save it", whole_line),
@@ -244,7 +260,7 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
     from .. import go_task, workflow
     from ..know import Know
     from ..policy import Policy
-    kind, file, goal, check = JOBS[job]
+    kind, file, goal, check, *before = JOBS[job]
     row: dict = {"task": job, "app": kind, "goal": goal, "ok": False}
     base = out / "work" / job
     base.mkdir(parents=True)
@@ -252,6 +268,7 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
     steps_file = out / "traces" / f"{job}.jsonl"
     try:
         folder = make_folder(base)
+        folder = before[0](folder) if before else folder
         app = App(kind, sight.api, folder, file)
         if not app.open():
             row.update(state="left out", why=app.why)
