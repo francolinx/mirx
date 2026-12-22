@@ -244,6 +244,12 @@ def parse_answer(text: str) -> tuple[list[dict], str]:
     return steps, note
 
 
+def cut_off(text: str) -> bool:
+    """The answer stops before its end: there was more to say (a plan with many parts) than there was room for."""
+    said = str(text or "").split("</think>")[-1].strip().removeprefix("```json").strip()
+    return said[:1] in ("{", "[") and said[-1:] not in ("}", "]", "`")
+
+
 def _steps_in(text: str) -> tuple[list[dict], str]:
     steps, note = [], []
     for got in objects_in(text):
@@ -775,7 +781,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
                 out.append("How the part before this one was done, step by step. If this part is the same kind of work, take the same way, "
                            "without its detours, and put more steps into one answer:\n" + "\n".join(f"  {w}" for w in work["way"]))
             out.append(f"Do only part {work['at'] + 1} now: {work['parts'][work['at']]['do']}\nAnswer done when this part is done; "
-                       "put what a later part needs into a note.")
+                       "put what a later part needs into a note, and what belongs to the job and is in none of the parts.")
         out += [f'The person added: "{a}"' for a in added]
         if now:
             out.append(f"It is {now}.")
@@ -889,12 +895,19 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             t_ask = clock()
             call = getattr(ask_model, "hard", ask_model) if think else ask_model
             think = False
+            messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
             try:
-                answer = call([{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}])
+                answer = call(messages)
             except Exception as exc:  # noqa: BLE001 - one more try, then say so
                 answer = ""
                 history.append(f"(no answer from the model: {type(exc).__name__})")
             steps, note = parse_answer(answer)
+            if not steps and cut_off(answer):                # it had more to say than there was room for: the same question, with room
+                try:
+                    answer = getattr(ask_model, "roomy", ask_model)(messages)
+                    steps, note = parse_answer(answer)
+                except Exception:  # noqa: BLE001 - it counts as an answer without a step then
+                    pass
             steps, note, unclear = reckoned(steps, note)
             model_ms = int((clock() - t_ask) * 1000)
             trace(n, user, answer)

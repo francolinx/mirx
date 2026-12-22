@@ -340,6 +340,36 @@ def test_a_job_stopped_by_the_person_is_kept_and_taken_up_again(tmp_path):
     assert res["state"] == "done" and all(p["state"] == "done" for p in res["parts"])
 
 
+def test_what_no_part_did_becomes_a_new_part_at_the_end(tmp_path):
+    """The plan forgot one of the people to answer; a note of the first part names her."""
+    state = tmp_path / "work.json"
+    model = say({"do": "plan", "parts": ["Answer Ann", "Answer Bob"]},
+                {"do": "done", "say": "Ann is answered", "note": "There is also a mail from Cleo, in none of the parts."}, {"do": "done", "say": "Bob is answered"},
+                {"missing": ["Answer Cleo's mail"]}, {"do": "done", "say": "Cleo is answered"}, {"say": "All three are answered."})
+    res = workflow.carry_out("answer everybody", Form(), model, state_file=state, **T.KW)
+    assert res["state"] == "done" and res["say"] == "All three are answered." and [p["do"] for p in res["parts"]] == ["Answer Ann", "Answer Bob", "Answer Cleo's mail"]
+    assert "Cleo" in model.seen[3][1] and "Do only part 3 now: Answer Cleo's mail" in model.seen[4][1] and workflow.load(state) is None
+    model = say({"do": "plan", "parts": ["A", "B"]}, *[{"do": "done", "say": "ok"}] * 2, {"missing": ["C"]}, {"do": "done", "say": "ok"}, {"missing": ["D"]},
+                {"do": "done", "say": "ok"}, {"missing": ["E"]})                                    # it does not go on forever
+    res = workflow.carry_out("a", Form(), model, **T.KW)
+    assert res["state"] == "done" and [p["do"] for p in res["parts"]] == list("ABCD") and "Nothing more can be added" in model.seen[-1][1]
+    assert res["say"] == "4 of 4 parts are done."
+
+
+def test_an_answer_that_was_cut_off_is_asked_again_with_more_room():
+    long_plan = json.dumps({"do": "plan", "parts": ["Answer Ann with a long mail", "Answer Bob", "Answer Cleo"]})
+    assert G.cut_off(long_plan[:60]) and G.cut_off("```json\n" + long_plan[:60]) and G.cut_off("hm.</think>" + long_plan[:40])
+    assert not G.cut_off(long_plan) and not G.cut_off("I cannot do that.") and not G.cut_off("") and not G.cut_off(f"```json\n{long_plan}\n```")
+    asked = []
+
+    def model(messages):
+        asked.append(messages[1]["content"])
+        return long_plan[:70]
+    model.roomy = lambda messages: (asked.append(("room", messages[1]["content"])), long_plan)[1]
+    res = G.run("answer everybody", Form(), model, plans=True, **T.KW)
+    assert res["state"] == "plan" and len(res["parts"]) == 3 and len(asked) == 2 and asked[1] == ("room", asked[0]) and res["misses"] == 0
+
+
 def test_a_no_ends_a_long_job_where_it_is():
     mail = Form()
     mail.look = lambda: T.page("Mail", "mail.example/m/1", ("Button", "Send"))
