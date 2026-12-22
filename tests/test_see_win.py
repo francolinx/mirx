@@ -278,6 +278,29 @@ def test_a_thing_the_page_has_pushed_out_since_it_was_read_is_brought_back():
     assert s.api.turned < 0 and VIEW[1] <= s.clicked[0][1] <= VIEW[3] and el.rect[1] <= s.clicked[0][1] <= el.rect[3]
 
 
+def test_what_a_scrolled_page_has_above_the_screen_is_offered_too():
+    """21 Dec: five mails ticked down the list, and the bar with "Archive" had gone up out of the screen. The model took
+    the folder of that name in the menu, and the ticks were lost."""
+    bar = [_El(S.T_TEXT, "5 selected", (100, -300, 200, -280), off=True), _El(S.T_BUTTON, "Archive", (210, -300, 300, -270), off=True),
+           _El(S.T_BUTTON, "Far up", (100, -3000, 200, -2970), off=True)]
+    s, look = _sight(bar + _page_els(), scroll={"at": 100.0, "view": 45.0})
+    s.below(look)
+    at = look["lines"].index(S.ABOVE)
+    assert look["lines"][at + 1:] == ["  · 5 selected", '3 Button "Archive"'] and S.BELOW not in look["lines"]
+    archive = next(t for t in look["things"] if t["name"] == "Archive")
+    assert archive["below"] and look["raw"][archive["raw"]]["el"].name == "Archive"
+    assert s.click(archive) == "" and s.api.turned > 0                                     # the wheel goes back up
+    (x, y), el = s.clicked[0], look["raw"][archive["raw"]]["el"]
+    assert VIEW[1] <= y <= VIEW[3] and el.rect[1] <= y <= el.rect[3]
+    assert S.fingerprint(look) == S.fingerprint({**look, "things": look["things"][:2], "lines": look["lines"][:at]})
+
+
+def test_a_long_way_back_up_a_list_is_not_carried_along_whole():
+    raw = [{"rect": (0, y, 100, y + 20)} for y in range(-6000, 0, 20)]
+    got = S.near_above(raw, 0, 6100)
+    assert len(got) <= 160 and got[-1] == raw[-1] and got == raw[-len(got):]
+
+
 def test_a_thing_that_never_comes_onto_the_screen_is_not_clicked():
     s, look = _sight(_page_els())
     s.below(look)
@@ -286,10 +309,13 @@ def test_a_thing_that_never_comes_onto_the_screen_is_not_clicked():
 
 
 def test_a_page_too_long_to_read_every_step_and_the_bottom_of_a_page_are_left_alone():
-    for scroll in ({"at": 0.0, "view": 1.0}, {"at": 100.0, "view": 20.0}, {"at": 0.0, "view": 100.0}):
+    for scroll in ({"at": 0.0, "view": 1.0}, {"at": 0.0, "view": 100.0}):
         s, look = _sight(_page_els(), scroll=scroll)
         s.below(look)
         assert s._doc.reads == 0 and not any(t.get("below") for t in look["things"])
+    s, look = _sight(_page_els(), scroll={"at": 100.0, "view": 20.0})
+    s.below(look)                                                  # the bottom: nothing below is offered any more
+    assert S.BELOW not in look["lines"] and not any(t.get("below") for t in look["things"])
     s, look = _sight(_page_els())
     s._slow_page = "https://shop.example/s"                        # this page's whole list took too long once
     look["address"] = "https://shop.example/s#reviews"             # the same page, further down

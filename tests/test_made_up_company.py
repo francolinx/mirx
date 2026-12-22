@@ -97,3 +97,35 @@ def test_a_drawn_sheet_is_read_and_written(drawn):
     got = world.state("t1")["sheets"]["files"]["s1"]["cells"]
     assert [got.get(k) for k in ("E2", "F2", "E3", "F3", "E4", "F4")] == ["name", "phone", "Dana", "555-0101", "Luis", "555-0144"]
     assert got["B5"] == cells["B5"] and "Luis | 555-0144" in eyes.read_page()
+
+
+def test_the_bar_of_a_list_is_offered_after_ticking_mails_far_down(body):
+    """The bar with "2 selected, Archive, Delete" stands above the list, out of the screen by then."""
+    from mirx import see_win as W
+    eyes, world = body
+    size, eyes.size = eyes.size, (1280, 480)                      # a small window, so that the list is longer than the screen
+    eyes._fit()
+
+    def filed():
+        return sum(m["folder"] == "Archive" for m in world.state("t1")["mail"]["messages"])
+    try:
+        eyes.goto("mail.harbor.test/?folder=Inbox")
+        until(eyes, "Compose")
+        boxes = [t["name"] for t in eyes.below(eyes.look())["things"] if t["role"] == "CheckBox"]
+        for name in (boxes[0], boxes[-1]):
+            look = eyes.below(eyes.look())
+            assert eyes.click(named(look, name)) == ""
+            time.sleep(0.3)
+        look = eyes.below(eyes.look())
+        above = look["lines"][look["lines"].index(W.ABOVE):]
+        archive = next(t for t in look["things"] if t["role"] == "Button" and t["name"] == "Archive")
+        assert archive.get("below") and any("2 selected" in ln for ln in above)
+        was = filed()
+        assert eyes.click(archive) == ""
+        t_end = time.time() + 4
+        while time.time() < t_end and filed() == was:
+            time.sleep(0.1)
+        assert filed() == was + 2
+    finally:
+        eyes.size = size
+        eyes._fit()
