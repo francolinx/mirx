@@ -1083,7 +1083,7 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             fault = looked_over(ask_model, head(), see_win.describe(look), told, filled > 0) if held.get(where, 0) < 2 else ""
             if fault:
                 held[where] = held.get(where, 0) + 1
-                been[told + "|" + see_win.fingerprint(look)] = 0      # it was not clicked: that is no going in circles
+                been.clear()                                 # looking something up empties the form: filling it in again is no circle
                 row["result"] = "held back: " + fault
                 todo.clear()
                 history.append(f"{told}: HELD BACK, not clicked yet. A second look found: {fault} See to that first; if it is not so, click it again.")
@@ -1208,20 +1208,35 @@ CONDITION = re.compile(
     r"before|after|except|but|cheapest|latest|newest|oldest|already)\b")
 
 
-def searched_for_another(d: dict, screen: str = "") -> str:
-    """Whether a thing is there already was looked up under a word that is none of those it is known by there. What stands
-    in the fields of the form counts as known by, whatever the model lists."""
+def searched_for_another(d: dict, screen: str = "") -> tuple[str, bool]:
+    """(the fault, it was looked up). Whether a thing is there already was looked up under a word that is none of those it is
+    known by there, or under one of them. What stands in the fields of the form counts as known by, whatever the model lists."""
     def key(x) -> str:
         return re.sub(r"[^a-z0-9]", "", str(x).lower())
     known, looked = ([x for x in (d.get(k) if isinstance(d.get(k), list) else []) if key(x)] for k in ("known_by", "searched"))
     known = [x for x in known if len(key(x)) > 2]
     if d.get("already") is not True or not known or not looked:
-        return ""
+        return "", False
     filled = [v for v in re.findall(r'(?m)\b(?:Textbox|ComboBox) "[^"\n]*"[^=\n|]*= "([^"\n]+)"', screen) if len(key(v)) > 2]
     if any(key(k) in key(s) or (len(key(s)) > 3 and key(s) in key(k)) for k in known + filled for s in looked):
-        return ""
+        return "", True
     return (f'whether it is there already was looked up under "{str(looked[-1])[:40]}", and there it goes by '
-            + " or ".join(f'"{str(k)[:40]}"' for k in known[:2]) + ": search for that first")
+            + " or ".join(f'"{str(k)[:40]}"' for k in known[:2]) + ": search for that first"), False
+
+
+IS_THERE = re.compile(r"(?i)\b(?:is|are|was|were) (?:there |in \w+ )?already\b|\balready (?:exists?|has|have|there|in|entered|listed|recorded|booked|paid|sent)\b|\b(?:is|as) an? duplicate\b|"
+                      r"\bduplicate (?:of|was found|exists)\b|\bfound (?:it|one|a)\b")
+SEARCHING = re.compile(r"(?i)\b(search\w*|look(?:ed|ing)? (?:it )?up|look-?up|check\w*|duplicat\w*)\b")
+
+
+def only_looked_up(d: dict) -> bool:
+    """All that the look before a save still wants is a search, and that search was made: by the number alone, it said, and not by
+    the number and the name (21 Dec: a bill was filled in three times over it and given up). What was found there is another matter."""
+    because = str(d.get("because") or d.get("missing") or "")
+    if d.get("wrong") or IS_THERE.search(because):
+        return False
+    open_ = [c for c in d.get("conditions") or [] if isinstance(c, dict) and c.get("same") in (False, "false")]
+    return bool(SEARCHING.search(because)) and all(SEARCHING.search(f"{c.get('need')} {c.get('did')}") for c in open_)
 
 
 def looked_over(ask_model, top: str, screen: str, told: str, filled: bool = True) -> str:
@@ -1238,9 +1253,11 @@ def looked_over(ask_model, top: str, screen: str, told: str, filled: bool = True
         if d is None:                                         # cut short, or a quote too many: the verdict alone will do
             because = re.search(r'"because"\s*:\s*"([^"]{8,})', got)
             d = {"ok": not re.search(r'"ok"\s*:\s*false', got) or not because, "because": because[1] if because else ""}
-        other = searched_for_another(d, screen)
+        other, found = searched_for_another(d, screen)
         if other:
             return other
+        if found and only_looked_up(d):
+            return ""
         return "" if d.get("ok") in (True, "true", None) else " ".join(str(d.get("because") or d.get("missing") or "").split())[:260]
     except Exception:  # noqa: BLE001
         return ""

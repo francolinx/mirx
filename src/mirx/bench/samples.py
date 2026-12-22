@@ -83,6 +83,19 @@ PAGES: dict[str, str] = {
     "no-names": page("Lines", "<h1>Lines</h1>" + "".join(f"<div class=row><div>{n}</div><div>{p}</div><div style='flex:0 0 90px'><button class='btn icon-pencil'><svg width=14 height=14><rect width=14 height=14></rect></svg></button> "
                      f"<button id=remove-line-{i}><i class='fa fa-trash' style='display:inline-block;width:14px;height:14px;background:#999'></i></button></div></div>" for i, (n, p) in enumerate([("Tote", "$34.00"), ("Belt", "$34.00")]))
                      + "<div><input type=checkbox> <span>Gift wrap</span></div><div><input type=radio name=z> Ground <input type=radio name=z checked> Air</div><div>Coupon</div><input value=HOLIDAY><a href=#x><img width=20 height=20 src='data:image/gif;base64,R0lGODlhAQABAAAAACw='></a>"),
+    "two-line-cells": page("Customers", "<h1>Customers</h1><table><tr><th>Customer</th><th>Status</th><th>Balance</th><th>Last order</th></tr>" + "".join(
+        f"<tr><td><a href=#{i}>{n}</a><div style='color:#777'>{m}</div></td><td><span class=badge>{s}</span><div>since Dec 1</div></td><td>{b}<div>USD</div></td><td>Dec 20<br>10:42 AM</td></tr>"
+        for i, (n, m, s, b) in enumerate([("Dana Webb", "dana@webb.example", "Active", "-$40.00"), ("Omar Haddad", "omar@haddad.example", "Active", "$0.00"), ("Lena Ortiz", "lena@ortiz.example", "On hold", "-$40.00")]))
+        + "</table><div class=row style='width:300px'><button aria-label='Previous page' disabled>‹</button><span>1–20 of 57</span><button aria-label='Next page'>›</button></div>"),
+    "option-cards": page("Delivery", "<h1>Delivery</h1><div role=radiogroup>" + "".join(
+        f"<button role=radio aria-checked={c} style='display:block;width:300px;text-align:left;margin:6px 0'><div>{n}</div><div>{d}</div><div>{p}</div></button>" for n, d, p, c in [
+            ("Standard", "Arrives Wed, Dec 23", "Free", "true"), ("Express", "Arrives Tue, Dec 22", "$14.00", "false"), ("Pickup", "Arrives Tue, Dec 22", "Free", "false")]) + "</div>"
+        "<label class=card style='display:block'><input type=radio name=g checked> <b>Gift box</b><div>With a card</div><div>$4.00</div></label>"),
+    "draft": page("Compose", "<h1>New message</h1><label for=to>To</label><input id=to value='omar@haddad.example'><label for=su>Subject</label><input id=su value='Re: Wholesale'><label for=b>Message</label>"
+                  "<textarea id=b rows=9 cols=70>Hi Omar,\n\nThank you for reaching out about wholesale. We would be glad to work with you. You will get our price list by Friday, December 25, together with the terms for orders of 40 pairs and more.\n\nBest regards,\nHarbor Goods</textarea>"
+                  "<div contenteditable=true role=textbox aria-label=Signature style='border:1px solid #999;padding:6px;width:300px'><p>Harbor Goods</p><p>12 Mill St, Dayton OH</p></div><button>Send</button>"),
+    "folded": page("Help", "<h1>Help</h1><details><summary>Returns</summary><p>30 days.</p></details><details open><summary>Shipping</summary><p>2 to 4 days.</p></details><nav aria-label=Breadcrumb><a href=#1>Home</a> / <a href=#2>Help</a> / <span>Shipping</span></nav>"
+                   "<ul role=listbox aria-label=Size><li role=option aria-selected=true>10</li><li role=option>10.5</li><li role=option aria-disabled=true>11</li></ul><p><kbd>Ctrl</kbd>+<kbd>K</kbd> to search</p>"),
     "toast": page("Product", "<h1>Canvas tote</h1><label for=p>Price</label><input id=p value='34.00'><button>Save</button><div role=status style='position:fixed;right:20px;bottom:20px;background:#222;color:#fff;padding:10px'>Product saved</div>"),
     "long-text": page("Files", "<h1>Files</h1>" + "".join(f"<div class=row><div class=cut title='{n}'>{n}</div><div>{k}</div><div>{s}</div></div>" for n, k, s in [
         ("Harbor Goods holiday price list 2026 final.pdf", "PDF", "1.2 MB"), ("Harbor Goods holiday price list 2026 final (2).pdf", "PDF", "1.2 MB"), ("scan_148.pdf", "PDF", "3.1 MB")])

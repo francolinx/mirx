@@ -67,10 +67,10 @@ def test_a_price_that_is_drawn_in_pieces_is_read_from_the_text_kept_for_screen_r
 def test_what_is_greyed_out_is_told_with_what_it_says_but_cannot_be_used():
     raw = [it(S.T_EDIT, "Vendor", (0, 0, 200, 20), value="Marlow Software", enabled=False), it(S.T_COMBO, "Status", (0, 30, 200, 50), value="Waiting for approval", enabled=False),
            {**it(S.T_CHECK, "Tax included", (0, 60, 16, 76), enabled=False), "checked": True}, it(S.T_BUTTON, "Approve", (0, 90, 80, 110), enabled=False),
-           it(S.T_TEXT, "Approve", (10, 92, 70, 108)), it(S.T_SPINNER, "Quantity", (0, 120, 80, 140), value="12"), it(S.T_BUTTON, "Comment", (100, 90, 180, 110))]
+           it(S.T_TEXT, "Approve", (10, 92, 70, 108)), it(S.T_LISTITEM, "Size 11", (0, 150, 80, 170), enabled=False), it(S.T_TEXT, "Size 11", (4, 152, 60, 168)), it(S.T_SPINNER, "Quantity", (0, 120, 80, 140), value="12"), it(S.T_BUTTON, "Comment", (100, 90, 180, 110))]
     got = S.arrange(raw, FRAME)
     assert got["lines"] == ['  · Vendor = "Marlow Software" (greyed out)', '  · Status = "Waiting for approval" (greyed out)', "  · Tax included (checked, greyed out)",
-                            "  · Approve (greyed out)", '1 Spinner "Quantity" = "12"', '2 Button "Comment"']
+                            "  · Approve (greyed out)", "  · Size 11 (greyed out)", '1 Spinner "Quantity" = "12"', '2 Button "Comment"']
     assert [t["name"] for t in got["things"]] == ["Quantity", "Comment"]
 
 

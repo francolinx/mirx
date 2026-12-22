@@ -400,9 +400,10 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 400, max_lines: 
                 if name == NO_NAME and role == "Link":
                     continue                                      # a picture that leads somewhere, and nothing says where
             value = folded.get(name) if kind == T_EDIT and name in folded else it.get("value")
-            value, state = clean(value, 60) if kind in (T_EDIT, T_COMBO, T_SPINNER, T_SLIDER) else "", state_of(role, it.get("checked"))
+            value = clean(value, 500 if kind == T_EDIT else 60) if kind in (T_EDIT, T_COMBO, T_SPINNER, T_SLIDER) else ""      # a draft is seen whole
+            state = state_of(role, it.get("checked"))
             if it.get("enabled") is False:                        # greyed out: nothing to use, but it is there and says something
-                if name and role not in ROWS and not unnamed:
+                if name and role not in ("DataItem", "TreeItem") and not unnamed:
                     seen.append({"role": "", "name": name + (f' = "{value}"' if value else "") + f' ({state + ", " if state else ""}greyed out)', "value": "",
                                  "rect": (int(l), int(t), int(r), int(b)), "raw": i, "focus": False, "full": clean(it.get("name"), 600), "head": False})
                 continue

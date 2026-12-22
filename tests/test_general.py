@@ -76,15 +76,43 @@ def test_a_search_for_the_documents_name_is_not_a_search_for_the_bill():
     its own verdict ("ok") does not count then."""
     def seen(searched, known=("MA-8407", "Marlow Software"), already=True):
         return {"already": already, "known_by": list(known), "searched": searched, "conditions": [], "wrong": [], "ok": True}
-    assert "goes by \"MA-8407\"" in G.searched_for_another(seen(["D5"]))
+    assert "goes by \"MA-8407\"" in G.searched_for_another(seen(["D5"]))[0]
     for fine in (["MA-8407"], ["ma 8407"], ["D5", "8407"], ["marlow"], []):                       # by its number, a part of it, the sender, or not at all
-        assert G.searched_for_another(seen(fine)) == "", fine
-    assert G.searched_for_another(seen(["D5"], already=False)) == "" and G.searched_for_another(seen(["D5"], known=[])) == ""
-    assert G.searched_for_another({"already": True, "known_by": "MA-8407", "searched": None}) == ""        # not the shape that was asked for
+        assert G.searched_for_another(seen(fine)) == ("", bool(fine)), fine
+    assert G.searched_for_another(seen(["D5"], already=False)) == ("", False) == G.searched_for_another(seen(["D5"], known=[]))
+    assert G.searched_for_another({"already": True, "known_by": "MA-8407", "searched": None}) == ("", False)        # not the shape that was asked for
     assert "search for that first" in G.looked_over(lambda m: json.dumps(seen(["D5"])), "goal", "screen", "click Confirm")
     form = '# Document D5\n8 Textbox "Bill reference" = "MA-8407"\n— Total | 9 Textbox "Unit price" (required) = "395.40"'
-    assert G.searched_for_another(seen(["MA-8407"], known=["Marlow Software"]), form) == ""                # it stands in the form
-    assert G.searched_for_another(seen(["D5"], known=["Marlow Software"]), form)                           # a heading is no field
+    assert G.searched_for_another(seen(["MA-8407"], known=["Marlow Software"]), form) == ("", True)        # it stands in the form
+    assert G.searched_for_another(seen(["D5"], known=["Marlow Software"]), form)[0]                           # a heading is no field
+
+
+def test_a_search_by_the_number_alone_is_enough_but_what_it_found_still_counts():
+    """21 Dec: "searched only ST-8796, not the vendor": the bill was filled in three times and given up."""
+    def over(because, wrong=(), searched=("ST-8796",), same=False):
+        d = {"already": True, "known_by": ["ST-8796", "Stitch and Sole Repair"], "searched": list(searched), "wrong": list(wrong), "ok": False, "because": because,
+             "conditions": [{"need": "vendor and reference searched in Books", "did": "searched ST-8796", "same": same}]}
+        return G.looked_over(lambda m: json.dumps(d), "goal", "screen", "click Confirm bill")
+    only = "The duplicate check searched only ST-8796, not vendor Stitch and Sole Repair; search Books by both vendor and reference before confirming."
+    assert over(only) == "" and over(only, searched=()) and over(only, searched=("D1",)) and over(only, wrong=["due date Jan 16"])
+    assert over("ST-8796 is already in Books, confirmed on Dec 2: mark the document as a duplicate.") and over("The search found a bill ST-8796: it is a duplicate.")
+    assert over("The hold reason is empty: enter Needs approval first.")
+
+
+def test_a_form_that_a_hold_emptied_is_filled_in_again_and_that_is_no_circle():
+    class Books(Form):
+        """Looking something up leaves the form, and it is empty when it is opened again."""
+        def goto(self, url):
+            self.values, self.at = {"Name": "", "Town": ""}, "form"
+            self.log.append(f"goto {url}")
+            return ""
+    fill = {"steps": [{"do": "choose", "id": 3, "option": "Ohio"}, {"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "click", "id": 4}]}
+    again = {"do": "goto", "url": "app.example/new"}
+    model, faults = say(fill, again, fill, again, fill, {"do": "done", "say": "Saved."}), iter(["Look her up first.", "Look her up by town too."])
+    model.over = lambda messages: json.dumps({"ok": False, "because": next(faults)})
+    form = Books()
+    res = G.run("enter Dana after checking whether we have her", form, model, **T.KW)
+    assert res["state"] == "done" and form.at == "saved" and form.log.count("choose Ohio in State") == 3
 
 
 def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_held():
