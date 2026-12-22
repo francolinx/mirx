@@ -43,7 +43,7 @@ ITEM, END = "— item —", "—"                                      # where a
 ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
 ABOVE = "— above the screen, already scrolled past: the page scrolls back there by itself when you click or type into one of these —"
-MORE = "  · (the list goes on: read finds what is not named here)"
+MORE = "  · (the list goes on: read finds what is not named here)"           # never cut without a word: 30 rows of 10 cells were 17
 BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
 PAPER = "— the text in it, as far as the screen shows it; the keyboard writes at ▮, and what stands between two ▮ is chosen and would be replaced —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
@@ -263,7 +263,7 @@ def of_a_program(raw: list[dict], frame: tuple) -> list[dict]:
     return out
 
 
-def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: int = 300, top: int | None = None,
+def arrange(raw: list[dict], frame: tuple, *, max_things: int = 400, max_lines: int = 700, top: int | None = None,
             first_id: int = 1) -> dict:
     """Turn what UI Automation returned into what the model is shown.
 
@@ -375,9 +375,12 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
         return False
 
     def say(line: str, of: int = 0) -> None:
+        nonlocal cut
         if len(lines) < max_lines:
             lines.append(line)
             marks.append(of)
+        else:
+            cut = True
 
     def own_words(i: int, e: dict) -> str:
         """What a row says that nothing listed inside it says. A row's name is its contents run together; a
@@ -435,11 +438,12 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
                 return True
         return False
     marks: list[int] = []                                         # for each line, the row it is of (0: none)
-    row, rows = None, 0                                           # the row being listed; how many there were
-    if inside:
+    row, rows, cut, boxed = None, 0, False, None                  # the row being listed; how many there were; is the list cut,
+    if inside:                                                    # and was that of the box itself
         say(BOX)
     for at, e in enumerate(seen):
         if inside and at == len(inside):
+            boxed = cut
             say(BEHIND)
             row, last = None, []
             max_lines, max_things = min(max_lines, len(lines) + 70), min(max_things, len(things) + 50)
@@ -475,6 +479,7 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
         dup = next((x for x in things[-8:] if x["role"] == e["role"] and x["name"] == e["name"]
                     and abs(x["rect"][0] - e["rect"][0]) < 6 and abs(x["rect"][1] - e["rect"][1]) < 6), None)
         if dup or len(things) >= max_things or len(lines) >= max_lines:
+            cut = cut or not dup
             continue                                              # a thing whose line is not shown gets no number
         e["id"] = first_id + len(things)
         if inside and at >= len(inside):
@@ -488,6 +493,8 @@ def arrange(raw: list[dict], frame: tuple, *, max_things: int = 170, max_lines: 
     lines = rows_on_lines(lines, marks)
     while lines and lines[-1] == BEHIND:
         lines.pop()
+    if cut if boxed is None else boxed:
+        lines.append(MORE)
     for e in things:
         e.pop("full", None)
     return {"things": things, "lines": lines, "private": private, "address": address}
@@ -1315,7 +1322,7 @@ class Sight:
         except Exception:  # noqa: BLE001
             return []
 
-    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 120, max_lines: int = 200) -> dict:
         """Add to a look what is just under the screen on a web page (the next screen and a half), so the model
         can choose a thing there without scrolling first; a click on one scrolls it into view (`click`). On a page that
         has been scrolled, also what is just above it: the bar with "5 selected, Archive, Delete" is up there once five
@@ -1448,7 +1455,7 @@ class Sight:
             p = lk.get("pane") or (0, 0, 0, 0)
             inside = [it for it in lk.get("raw") or [] if not it.get("offscreen") and p[0] <= (it["rect"][0] + it["rect"][2]) / 2 <= p[2]
                       and p[1] <= (it["rect"][1] + it["rect"][3]) / 2 <= p[3]]
-            return [re.sub(r" \(has the keyboard\)", "", re.sub(r'^\d+ [A-Z]\w+ (?=")', "", ln)).strip(" ·") for ln in arrange(inside, p)["lines"]]
+            return [re.sub(r" \(has the keyboard\)", "", re.sub(r'^\d+ [A-Z]\w+ (?=")', "", ln)).strip(" ·") for ln in arrange(inside, p)["lines"] if ln != MORE]
         rows, t_end = now(look), time.perf_counter() + seconds
         if float((look.get("scroll") or {}).get("view") or 0) < 7:
             got, more = self._entries(4000, 2.0)

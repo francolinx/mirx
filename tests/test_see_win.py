@@ -80,6 +80,19 @@ def test_the_list_has_a_limit_and_the_fingerprint_follows_the_page():
     assert S.clean("a  b\n c" + "x" * 200, 10) == "a b cxxxx…"
 
 
+def test_a_dense_table_is_shown_whole_and_a_list_is_never_cut_without_a_word():
+    """21 Dec: thirty orders of ten columns were shown as seventeen, and nothing said that there were more."""
+    def table(rows):
+        return [it(S.T_DATAITEM, f"r{r}c{c}", (100 * c, 10 * r, 100 * c + 98, 10 * r + 9)) for r in range(rows) for c in range(10)]
+    got = S.arrange(table(30), FRAME)
+    assert len(got["lines"]) == 30 and got["lines"][-1].endswith('"r29c9"')
+    got = S.arrange(table(60), FRAME)
+    assert len(got["things"]) == 400 and got["lines"][-1] == S.MORE and got["lines"][-2].endswith('"r39c9"')
+    box = [{**it(0, "", (200, 200, 800, 600)), "dialog": True}, it(S.T_BUTTON, "Close", (700, 210, 780, 240))]
+    got = S.arrange(table(60) + box, FRAME)                                                        # what lies behind a box may be cut
+    assert got["lines"][:3] == [S.BOX, '1 Button "Close"', S.BEHIND] and got["lines"][-1] != S.MORE
+
+
 def test_a_row_that_only_holds_other_things_becomes_a_heading_and_a_plain_row_stays_a_thing():
     raw = [it(S.T_LISTITEM, "Best SellerAA batteries 48 pack$15.99Add to cart", (100, 200, 900, 420)),   # a search result
            it(S.T_LINK, "AA batteries 48 pack", (260, 210, 700, 240)), it(S.T_TEXT, "$15.99", (260, 250, 330, 270)),

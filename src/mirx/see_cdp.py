@@ -299,7 +299,7 @@ class ChromeSight:
         self.last = look
         return look
 
-    def below(self, look: dict, screens: float = 1.5, max_things: int = 70, max_lines: int = 110) -> dict:
+    def below(self, look: dict, screens: float = 1.5, max_things: int = 120, max_lines: int = 200) -> dict:
         """What is just under the screen, and just above it on a page that has been scrolled, from the same read (nothing
         more is asked of the page)."""
         if look.get("deep") or look.get("dialog") or not look.get("page"):
