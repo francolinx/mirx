@@ -129,6 +129,38 @@ def test_a_key_that_changed_nothing_twice_is_not_pressed_a_third_time():
     assert "It changed nothing here twice already" in model.seen[5][1]
 
 
+def test_an_entry_is_picked_from_a_list_that_is_open_already():
+    """The model clicked the field, its list opened, and then it chose an entry: the list does not open anew, and a second
+    click on the field may close it."""
+    class Books:
+        def __init__(self, focus, toggles):
+            self.open, self.log, self.focus, self.toggles = True, [], focus, toggles
+
+        def look(self):
+            lk = T.page("New bill", "books.example/new", ("ComboBox", "Account"), ("Button", "Confirm"),
+                        *((("ListItem", "5310 Restoration"), ("ListItem", "6130 Local Delivery")) if self.open else ()))
+            lk["things"][0]["focus"] = self.focus
+            return lk
+
+        def click(self, thing, **_how):
+            self.log.append(thing["name"])
+            if thing["name"] == "Account" and self.toggles:
+                self.open = not self.open
+            return ""
+
+        def choose(self, thing, option):
+            return "not a list of the browser's own"
+    for focus, toggles, clicks in ((True, True, ["5310 Restoration"]), (False, False, ["Account", "5310 Restoration"]),
+                                   (False, True, ["Account", "Account", "5310 Restoration"])):
+        books = Books(focus, toggles)
+        look = books.look()
+        assert G.pick_drawn(look["things"][0], "5310 Restoration", look, books, lambda s: None) == "", (focus, toggles, books.log)
+        assert books.log == clicks
+    books = Books(True, False)
+    look = books.look()
+    assert "no list" in G.pick_drawn(look["things"][0], "5311", look, books, lambda s: None)         # no guess at another entry
+
+
 def test_a_whole_form_is_filled_with_one_model_call():
     form = Form()
     model = say({"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "choose", "id": 3, "option": "Ohio"},

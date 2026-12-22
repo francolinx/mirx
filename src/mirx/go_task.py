@@ -94,8 +94,8 @@ search box, from the list.
 "need": what had to be looked up, by the item's own number or name exactly as the item's page shows it; "did": what the assistant really looked up or \
 did for it, word for word from the list. A search for another word than the need, such as the name of the file or document the item came in, meets \
 nothing, whatever the notes conclude from it. A job with several items is saved one item at a time: that the others are not done yet is not missing.
-3. "wrong": each value on the screen that differs from the page or the words it comes from, or that belongs to another item. The usual choice for a \
-field nobody spoke of is not wrong.
+3. "wrong": each value on the screen that differs from the page or the words it comes from, or that belongs to another item, and each field that is still \
+empty although the words, a rule or a page say what belongs in it. The usual choice for a field nobody spoke of is not wrong, nor is leaving it empty.
 Answer with strict JSON and nothing else: \
 {"already":false,"known_by":["..."],"searched":["..."],"conditions":[{"need":"...","did":"...","same":true}],"wrong":[],"ok":true} or with "ok":false,"because":"<what is missing or wrong, and what to do \
 first, in one short sentence>". "ok" is false when a condition has "same":false or "wrong" is not empty."""
@@ -1200,6 +1200,16 @@ def pick_drawn(thing: dict, option: str, look: dict, body, sleep) -> str:
     show the entry. "" when it was clicked, or what the list has instead; the list then stays open."""
     from .see_win import pick_option
     was = {(t["role"], t["name"]) for t in look.get("things") or []}
+
+    def open_already(lk: dict) -> dict | None:
+        """The very entry, in a list that stands open at the field: it was there before the click, so it is not new. 21 Dec: the
+        model had opened the list itself, "choose" then found nothing in it, and a bill was saved without its account."""
+        l, t, r, b = thing["rect"]
+        return next((x for x in lk.get("things") or [] if x["role"] in ("ListItem", "MenuItem", "TreeItem", "DataItem") and not x.get("below")
+                     and x["name"].lower() == option.lower() and l <= (x["rect"][0] + x["rect"][2]) / 2 <= max(r, l + 600)
+                     and t - 700 <= x["rect"][1] <= b + 700), None)
+    if thing.get("focus") and open_already(look):
+        return body.click(open_already(look)) or ""
     why = body.click(thing)
     if why:
         return why
@@ -1212,7 +1222,10 @@ def pick_drawn(thing: dict, option: str, look: dict, body, sleep) -> str:
         hit = pick_option(option, [t["name"] for t in new])
         if hit:
             return body.click(next(t for t in new if t["name"] == hit)) or ""
+        if turn >= 1 and not new and open_already(now):
+            return body.click(open_already(now)) or ""
         have = [t["name"] for t in new] or have
+        was &= {(t["role"], t["name"]) for t in now.get("things") or []}     # what went away with the click is new when it comes back
         field = next((t for t in now.get("things") or [] if t.get("focus") and t["role"] in ("ComboBox", "Textbox")), None)
         if turn == 4 and not new and not field:                  # it was open already, and that click closed it
             body.click(thing)
