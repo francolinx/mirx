@@ -52,7 +52,7 @@ def load_env(path: str) -> None:
 
 class Bench:
     def __init__(self, out: Path, *, model=None, options: dict | None = None, show: bool = False, headless: bool = True, know=None,
-                 learn: bool = False, eyes: str = "chrome", drawn: bool = False):
+                 learn: bool = False, eyes: str = "chrome", drawn: bool = False, panes: bool = False):
         from ..cdp import OwnChrome
         from ..ledger import Ledger
         from ..router import Router
@@ -65,7 +65,7 @@ class Bench:
         self.led = Ledger(self.out / "ledger.jsonl", machine="bench")
         self.router = Router(self.led, warm_before_call=False) if model is None else None
         self.world = World()
-        self.eyes, self.drawn = eyes, drawn
+        self.eyes, self.drawn, self.panes = eyes, drawn, panes
         if drawn:                                                # sheets that are a picture, as Google's are
             from .. import see_win
             see_win.DRAWN.append("sheets.harbor.test/d/")
@@ -119,7 +119,9 @@ class Bench:
         steps_file = self.out / "traces" / f"{task.id}@{seed}.jsonl"
         run = Run()
         try:
-            before = self.world.new(sid, seed, drawn=self.drawn)
+            live = self.world.new(sid, seed, drawn=self.drawn, panes=self.panes)
+            if task.setup:
+                task.setup(live)
             goal, check = task.make(self.world.state(sid))
             row["goal"] = goal
             ctx = self.chrome.new_context()
@@ -239,9 +241,9 @@ def summary(rows: list[dict], title: str = "") -> str:
 def main() -> int:
     from .tasks import ALL
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--set", default="learn", choices=["learn", "held", "all"])
+    ap.add_argument("--set", default="learn", choices=["learn", "held", "big", "more", "all"])
     ap.add_argument("--tasks", default="", help="only these, by id")
-    ap.add_argument("--seeds", default="", help="learn: 1; held: 101 when not given")
+    ap.add_argument("--seeds", default="", help="learn and big: 1; held: 101 when not given")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--label", default="run")
     ap.add_argument("--out", default="")
@@ -258,6 +260,7 @@ def main() -> int:
     ap.add_argument("--eyes", default="chrome", choices=["chrome", "windows"], help="windows: read the pages the way the product does on "
                     "Windows (UI Automation), in a window on a desktop nobody sees")
     ap.add_argument("--drawn", action="store_true", help="the sheets draw their cells on a canvas, as Google's do: nothing lists them")
+    ap.add_argument("--panes", action="store_true", help="the page stands still and its main part scrolls, as in Gmail and Slack")
     args = ap.parse_args()
     if args.eyes == "windows":
         from . import winlane
@@ -267,12 +270,12 @@ def main() -> int:
     base = Path(args.out) if args.out else ROOT / "runs" / "bench" / f"{time.strftime('%Y%m%d-%H%M%S')}-{args.label}"
     ids = [t for t in args.tasks.split(",") if t]
     todo = [t for t in ALL if (t.id in ids if ids else args.set in ("all", t.set))]
-    seeds = {t.id: [int(x) for x in args.seeds.split(",")] if args.seeds else [1 if t.set == "learn" else 101] for t in todo}
+    seeds = {t.id: [int(x) for x in args.seeds.split(",")] if args.seeds else [101 if t.set == "held" else 1] for t in todo}
     jobs = sorted([(t, s) for t in todo for s in seeds[t.id]], key=lambda j: -j[0].minutes)     # long ones first
     stop_file = ROOT / "runs" / "bench" / "STOP"
     from ..know import Know
     know = None if args.know == "off" else Know(learned=args.notes or base / "notes" if args.know != "shipped" else base / "none", write=args.know == "learn")
-    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check, "look_over": not args.no_look_over}, eyes=args.eyes, drawn=args.drawn)
+    bench = Bench(base, show=args.show, headless=not args.window, know=know, learn=args.know == "learn", options={"check": args.check, "look_over": not args.no_look_over}, eyes=args.eyes, drawn=args.drawn, panes=args.panes)
     said: list[str] = []
 
     def stop() -> bool:

@@ -35,8 +35,23 @@ def test_nothing_done_is_never_right(shop):
     class Excel:
         def cell(self, ref): return None
         def saved(self): return True
-    for job in N.JOBS:
-        assert check(job, shop, "I could not do it.", Excel()), job
+    for i, (job, (_kind, _file, _goal, _check, *before)) in enumerate(N.JOBS.items()):
+        where = before[0](N.make_folder(shop.parent / f"own{i}")) if before else shop
+        assert check(job, where, "I could not do it.", Excel()), job
+
+
+def test_many_files_moved_at_once(tmp_path):
+    folder = N.many_invoices(N.make_folder(tmp_path))
+    october = [p for p in folder.iterdir() if "Oct" in p.name and p.is_file()]
+    assert len(october) == 6 and len(list(folder.glob("*.txt"))) == 60
+    for p in october[:5]:
+        p.rename(folder / "October" / p.name)
+    assert "still outside" in check("files-many", folder)                                    # five of six is not all
+    october[5].rename(folder / "October" / october[5].name)
+    assert check("files-many", folder) == ""
+    other = next(folder.glob("*Nov.txt"))
+    other.rename(folder / "October" / other.name)
+    assert check("files-many", folder)                                                       # nor is one too many
 
 
 def test_a_job_done_right_is_right(shop):

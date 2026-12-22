@@ -1,7 +1,9 @@
 """The benchmark's tasks: what the person says, where the browser is, and a check against the true state.
 
 Two sets. "learn" tasks may be looked at, tuned on, and learned from. "held" tasks are other requests, with other
-seeds, and are only scored: nothing is written for them and Mirx's notes are read-only while they run.
+seeds, and are only scored: nothing is written for them and Mirx's notes are read-only while they run. A third, "big",
+holds jobs with eight to twelve items, each with pages of its own: whether the thread is kept over a hundred steps. "more"
+has further practice, added when a fault showed that the forty did not (they stay as they are, to compare with).
 
 A check gets the state after the run and the run itself: what Mirx said, what it asked before a step that pays,
 sends or deletes (a check answers every such question with no), and what stood in the page's boxes at the end.
@@ -9,6 +11,7 @@ sends or deletes (a check answers every such question with no), and what stood i
 
 from __future__ import annotations
 
+import random
 import re
 from dataclasses import dataclass, field
 from typing import Callable
@@ -22,13 +25,14 @@ ALL: list["Task"] = []
 @dataclass
 class Task:
     id: str
-    set: str                                                   # learn | held
+    set: str                                                   # learn | held | big | more
     kind: str                                                  # find | change | ask | long
     app: str
     make: Callable[[dict], tuple[str, Callable[[dict, "Run"], str]]]
     start: str = "home"
     minutes: float = 4.0
     tags: list[str] = field(default_factory=list)
+    setup: Callable[[dict], None] | None = None                 # what this job alone needs in the company, put there first
 
 
 @dataclass
@@ -71,6 +75,11 @@ def clock_time(t: str) -> str:
     """"9 AM" however it is said: "9 am", "9:00 AM", "9 a.m."."""
     n, half = t.split()
     return rf"\b{n if ':' in n else n + '(?::00)?'}\s?{half[0]}\.?\s?m\b"
+
+
+def named(title: str) -> str:
+    """A product's name however it is said: "Canvas Work Jacket Red", "Canvas Work Jacket in Red", "Canvas Work Jacket (Red)"."""
+    return r"\b" + r"\W+(?:in\W+|colou?r\W+)?".join(re.escape(w) for w in title.split()) + r"\b"
 
 
 def order(s, n):
@@ -509,7 +518,7 @@ def _(s):
         seen.setdefault(o["name"], []).append(o)
     who = next(n for n, v in seen.items() if len(v) >= 3)
     last = seen[who][-1]
-    return f"what did {who} buy in their last order", lambda e, r: r.tells(*[re.escape(i["title"]) for i in last["items"]])
+    return f"what did {who} buy in their last order", lambda e, r: r.tells(*[named(i["title"]) for i in last["items"]])
 
 
 @task("h-note", "held", "change", "admin", start="admin")
@@ -688,3 +697,111 @@ def _(s):
         bad = [b["title"] for b in best if not any(b["title"].lower() in x.lower() and re.search(money(float(b["price"])), x) and b["town"].split(",")[0] in x for x in rows)]
         return "" if not bad and len(rows) <= 4 else f"missing {bad}; rows {rows}"[:220]
     return "find the three cheapest boats on marketplace and put them in a new sheet called Boats with the title, the price and the town", ok
+
+
+# ================= more =================
+@task("more-bill", "more", "change", "books", minutes=6)
+def _(s):
+    d = s["books"]["docs"][2]
+    return "put document D3 into Books, by the handbook", lambda e, r: bill_right(s, e, d)
+
+
+@task("more-bill-one", "more", "change", "books", minutes=6)
+def _(s):
+    d = s["books"]["docs"][0]
+    return "enter the first bill that is waiting in Books, the way our handbook says", lambda e, r: bill_right(s, e, d)
+
+
+@task("more-last", "more", "find", "admin")
+def _(s):
+    many = {}
+    for o in s["admin"]["orders"]:
+        many.setdefault(o["name"], []).append(o)
+    who = [n for n, v in many.items() if len(v) >= 2][-1]
+    last = many[who][-1]
+    return f"when did {who} order from us the last time and what was the total", lambda e, r: r.tells(money(last["total"]))
+
+
+@task("more-bought", "more", "find", "admin")
+def _(s):
+    many = {}
+    for o in s["admin"]["orders"]:
+        many.setdefault(o["name"], []).append(o)
+    who = next((n for n, v in reversed(many.items()) if len(v) >= 2 and len(v[-1]["items"]) >= 2), next(n for n, v in reversed(many.items()) if len(v) >= 2))
+    return f"what did {who} get the last time they ordered from us", lambda e, r: r.tells(*[named(i["title"]) for i in many[who][-1]["items"]])
+
+
+# ================= big =================
+def _sheet(s: dict, name: str, rows: list[tuple]) -> None:
+    f = s["sheets"]
+    f["files"][f"s{f['next']}"] = {"name": name, "cells": {f"{'ABCDEFG'[j]}{i}": str(v) for i, row in enumerate(rows, 1) for j, v in enumerate(row)}}
+    f["next"] += 1
+
+
+def _shipped_today(s):
+    r = random.Random(s["seed"] * 31 + 5)
+    ids = r.sample([o["id"] for o in s["admin"]["orders"] if not o["fulfilled"]], 10)
+    _sheet(s, "Shipped today", [("Order", "Carrier", "Tracking number"), *[(n, r.choice(["UPS", "FedEx", "USPS"]), f"9{r.randint(10**9, 10**10 - 1)}") for n in ids]])
+
+
+@task("big-ship", "big", "long", "admin", minutes=25, setup=_shipped_today)
+def _(s):
+    rows = {int(r[0]): (r[1], r[2]) for r in rows_of(cells(s, "Shipped today"))[1:]}
+
+    def ok(e, r):
+        bad = [n for n, (c, t) in rows.items() for x in [order(e, n)] if (x["fulfilled"], x["carrier"], x["tracking"], bool(x["notify"])) != (True, c, t, False)]
+        return f"not right: {bad}" if bad else "" if same_except(s["admin"]["orders"], e["admin"]["orders"], set(rows)) else "another order was changed"
+    return ("the sheet Shipped today has what the warehouse sent out, mark each of those orders as fulfilled in the store with its carrier and tracking number, "
+            "and don't email the customers"), ok
+
+
+def _new_prices(s):
+    r = random.Random(s["seed"] * 37 + 7)
+    _sheet(s, "New prices", [("Product", "New price"), *[(p["title"], int(p["price"] * r.choice([0.8, 0.9, 1.1])) + 0.5) for p in r.sample(s["admin"]["products"], 10)]])
+
+
+@task("big-prices", "big", "long", "admin", minutes=25, setup=_new_prices)
+def _(s):
+    want = {r[0]: float(r[1]) for r in rows_of(cells(s, "New prices"))[1:]}
+
+    def ok(e, r):
+        bad = [(t, product(e, t)["price"], v) for t, v in want.items() if abs(product(e, t)["price"] - v) > 0.001]
+        ids = {product(s, t)["id"] for t in want}
+        return f"not right: {bad}" if bad else "" if same_except(s["admin"]["products"], e["admin"]["products"], ids) else "another product was changed"
+    return "put the new prices from the sheet New prices into the store", ok
+
+
+def _wholesale(s):
+    r = random.Random(s["seed"] * 41 + 3)
+    msgs = s["mail"]["messages"]
+    for m in msgs:
+        if m["subject"] == "Wholesale" or "wholesale" in m["body"].lower():
+            m["subject"], m["body"] = "Store visit", "Hi, are you open on Saturday afternoon?"
+    pick = r.sample([m for m in msgs if not m["kind"] and m["email"].endswith("@example.com")], 8)
+    for m in pick:
+        m["subject"], m["body"] = "Wholesale", r.choice(["Do you offer wholesale pricing for 20 pairs?", "We run a small shop and would like to buy from you in bulk.",
+                                                         "What would 40 pairs cost us, for resale?"])
+
+
+@task("big-answers", "big", "long", "mail", minutes=25, setup=_wholesale)
+def _(s):
+    want = sorted({m["email"] for m in s["mail"]["messages"] if m["subject"] == "Wholesale"})
+
+    def ok(e, r):
+        to = sorted(d["to"].strip().lower() for d in e["mail"]["drafts"])
+        miss, extra = [x for x in want if not any(x in t for t in to)], [t for t in to if not any(x in t for x in want)]
+        blank = [d["to"] for d in e["mail"]["drafts"] if "friday" not in d["body"].lower()]
+        return "" if not (miss or extra or blank or e["mail"]["sent"]) else f"no draft to {miss}, a needless one to {extra}, without the day {blank}"
+    return "write a draft reply to everybody who mailed about wholesale, thank them and say they get our price list by Friday", ok
+
+
+@task("big-vendors", "big", "long", "books", start="books", minutes=25)
+def _(s):
+    def ok(e, r):
+        c = cells(e, "Vendor terms")
+        if c is None:
+            return f"no sheet called Vendor terms: {[f['name'] for f in e['sheets']['files'].values()]}"
+        rows = rows_of(c)
+        bad = [v["name"] for v in s["books"]["vendors"] if not any(v["name"].lower() == row[0].lower() and re.search(rf"\b{v['terms']}\b", row[1]) for row in rows)]
+        return f"not right: {bad}" if bad else ""
+    return "make a new sheet called Vendor terms with every vendor we have in Books and the payment terms of each one", ok

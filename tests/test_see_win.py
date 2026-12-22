@@ -295,6 +295,101 @@ def test_what_a_scrolled_page_has_above_the_screen_is_offered_too():
     assert S.fingerprint(look) == S.fingerprint({**look, "things": look["things"][:2], "lines": look["lines"][:at]})
 
 
+def test_only_the_part_that_scrolls_has_a_below_and_an_above():
+    """A page that stands still with a list in it: what lies beside the list, or stands above and below it, is on the
+    screen already; the rows out of the list's sight are offered, and the wheel turns over the list."""
+    pane = (200, 200, 900, 600)
+    els = [_El(S.T_BUTTON, "Compose", (10, 120, 150, 150)), _El(S.T_LINK, "Row 1", (210, 210, 800, 240)), _El(S.T_LINK, "Row 9", (210, 590, 800, 630)),
+           _El(S.T_LINK, "Row 10", (210, 640, 800, 670), off=True), _El(S.T_BUTTON, "Send", (700, 700, 800, 740)),
+           _El(S.T_LINK, "Row 0", (210, 160, 800, 190), off=True), _El(S.T_LINK, "Old folder", (10, 900, 150, 930), off=True)]
+    s, look = _sight(els, scroll={"at": 40.0, "view": 30.0})
+    look["pane"] = pane
+    assert S.cut_off((210, 590, 800, 630), pane) and not S.cut_off((210, 210, 800, 240), pane) and not S.cut_off((10, 590, 150, 630), pane)
+    s.below(look)
+    names = [t["name"] for t in look["things"] if t.get("below")]
+    assert names == ["Row 9", "Row 10", "Row 0"]                       # not Send, not Compose, not the folder in the other list
+    turned = []
+    s.api.wheel = lambda n, rect=None: turned.append((n, rect)) or [setattr(e, "rect", (e.rect[0], e.rect[1] + n * 100, e.rect[2], e.rect[3] + n * 100)) for e in els[1:4]]
+    row = next(t for t in look["things"] if t["name"] == "Row 10")
+    look["raw"][row["raw"]]["el"].off = False
+    assert s.click(row) == "" and turned and turned[0][1] == pane
+    assert pane[1] <= s.clicked[0][1] <= pane[3]
+
+
+class _Folder:
+    """A folder in a program with one row per file, thirteen of them on the screen: the program tells of the others only
+    their names, and gives them a place once they have been scrolled to."""
+    ROW, PANE = 40, (200, 100, 900, 620)
+
+    def __init__(self, names):
+        self.names, self.first = names, 0
+        self.els = [_El(S.T_LISTITEM, n, (0, 0, 0, 0)) for n in names]
+        self.place()
+
+    def place(self):
+        for i, e in enumerate(self.els):
+            y = 100 + (i - self.first) * self.ROW
+            e.off = not 0 <= i - self.first < 13
+            e.rect = (0, 0, 0, 0) if e.off else (210, y, 890, y + self.ROW)
+
+    def look(self, s):
+        raw = [s._raw(e) for e in self.els if not e.off]
+        for r in raw:
+            r["says"] = ["Text Document"]
+        most = max(1, len(self.els) - 13)
+        look = {"browser": False, "view": (0, 0, 1000, 700), "frame": (0, 0, 1000, 700), "pane": self.PANE, "raw": raw, "hwnd": 5, "scale": 1.0,
+                "scroll": {"at": 100.0 * self.first / most, "view": 100.0 * 13 / len(self.els)}, **S.arrange(raw, (0, 0, 1000, 700))}
+        s.last = look
+        return look
+
+
+def _folder(names):
+    f = _Folder(names)
+    s, _ = _sight([])
+    s._pane_kept = ("x", object(), 0.0)
+    s._entries = lambda most=700, seconds=0.6: ([(e, e.name, e.rect) for e in f.els[:most]], len(f.els) > most)
+    return f, s, f.look(s)
+
+
+def test_the_files_that_a_folder_has_not_drawn_are_named_and_can_be_clicked():
+    names = [f"invoice {i}" for i in range(60)] + ["October"]
+    f, s, look = _folder(names)
+    assert len(look["things"]) == 13 and s.below(look) is look
+    assert [t["name"] for t in look["things"]] == names and look["lines"].count(S.BELOW) == 1 and S.ABOVE not in look["lines"]
+    october = next(t for t in look["things"] if t["name"] == "October")
+    el = look["raw"][october["raw"]]["el"]
+
+    def wheel(notches, rect=None):
+        f.first = len(names) - 13
+        f.place()
+    s.api.wheel = wheel
+    assert october.get("below") and el.rect == (0, 0, 0, 0) and s.click(october) == "" and s.clicked[0][1] == (el.rect[1] + el.rect[3]) // 2
+    look = s.below(f.look(s))                                                     # now it is at the end: the others are above
+    assert S.ABOVE in look["lines"] and S.BELOW not in look["lines"] and look["things"][13]["name"] == "invoice 0"
+
+
+def test_of_a_folder_with_a_thousand_files_the_nearest_are_named_and_it_says_that_there_are_more():
+    _f, s, look = _folder([f"photo {i}" for i in range(1000)])
+    s.below(look)
+    assert 100 < len(look["things"]) < 130 and look["lines"][-1] == S.MORE
+
+
+def test_the_next_screen_of_a_list_is_put_after_the_last_one_and_twins_stay():
+    assert S.joined(["a", "b", "c"], ["c", "d"]) == ["a", "b", "c", "d"] and S.joined(["a", "a"], ["b", "a"]) == ["a", "a", "b"]
+    assert S.joined(["Standup | 9:00", "Standup | 9:00"], ["Standup | 9:00", "Lunch"]) == ["Standup | 9:00", "Standup | 9:00", "Lunch"]
+
+
+def test_keys_go_into_the_box_that_is_open_over_the_window_and_the_window_is_not_brought_back_over_it():
+    s, _ = _sight([])
+    owner, front, brought = {70: 60, 60: 5, 5: 0, 99: 0}, [70], []
+    s.api.foreground = lambda: front[0]
+    s.api.describe = lambda h: {"owner": owner.get(h, 0)}
+    s.api.bring = lambda h: brought.append(h) or front.__setitem__(0, h)
+    assert s._focus() == "" and brought == []                            # a message over the box over the window (5)
+    front[0] = 99                                                        # something else holds the keyboard: then as before
+    assert s._focus() == "" and brought == [5]
+
+
 def test_a_long_way_back_up_a_list_is_not_carried_along_whole():
     raw = [{"rect": (0, y, 100, y + 20)} for y in range(-6000, 0, 20)]
     got = S.near_above(raw, 0, 6100)

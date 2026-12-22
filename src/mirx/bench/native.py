@@ -114,6 +114,21 @@ def whole_line(f, run, app):
     return "" if LONG in [x.rstrip(".") for x in lines] and lines[0].startswith("The pallets come") else f"the file holds {got!r}"
 
 
+def many_invoices(folder: Path) -> Path:
+    """A folder with sixty invoices of three months, not in the order of the months, more than one screen of them."""
+    f = folder / "Invoices"
+    (f / "October").mkdir(parents=True)
+    for i in range(60):
+        month = "Oct" if i % 11 == 3 else "Nov" if i % 2 else "Dec"
+        (f / f"invoice {2100 + i * 3} {month}.txt").write_text(f"Invoice {2100 + i * 3}\n{month} 2026\n", encoding="utf-8")
+    return f
+
+
+def october(f, run, app):
+    left, there = [n for n in names(f) if "Oct" in n and n.endswith(".txt")], names(f / "October")
+    return "" if not left and len(there) == 6 and all("Oct" in n for n in there) else f"still outside: {left}; October holds {there}"
+
+
 def biggest(f, run, app):
     return run.tells(r"quay\s?low") or ("" if run.state == "done" else f"it did not finish ({run.state}): it only named both")
 
@@ -131,6 +146,7 @@ JOBS = {   # id: (the program, the file it opens, what is said, the check)
     "files-move": ("explorer", "", "move the invoice into the archive folder", moved),
     "files-photos": ("explorer", "", "make a new folder called Photos and put both photos in it", photos),
     "files-biggest": ("explorer", "", "which photo in here is the biggest file", biggest),
+    "files-many": ("explorer", "", "move all the invoices from October into the October folder", october, many_invoices),
     "text-find": ("notepad", "notes.txt", "what day and what time do the pallets come", lambda f, run, app: run.tells(r"thursday", r"\b2(:00)?\s?p\.?m")),
     "text-add": ("notepad", "notes.txt", "add a line at the end that says order more tape, and save it", added),
     "text-long": ("notepad", "notes.txt", f"at the end of this note write: {LONG}. Then save it", whole_line),
@@ -210,7 +226,8 @@ class App:
     def saved(self) -> bool:
         return bool(self._asked(lambda: self.wb.Saved))
 
-    def close(self) -> None:
+    def close(self, person_here: bool = False) -> None:
+        """Its windows away again. With the person at the computer no key is pressed for that."""
         try:
             if self.kind == "excel":
                 if self.wb is not None:
@@ -220,13 +237,46 @@ class App:
                 return
             if not self.hwnd:
                 return
-            if self.kind == "notepad" and int(self.api.foreground() or 0) == self.hwnd:
-                self.api.press("ctrl+w")                             # its tab, so that Notepad does not bring it back next time
-                time.sleep(0.6)
+            if self.kind == "notepad" and not person_here:
+                close_tabs(self.api, self.hwnd, self.folder)
             if self.api.state(self.hwnd).get("exists"):
                 self.api.close_window(self.hwnd)
         except Exception:  # noqa: BLE001
             pass
+
+
+def file_box(look: dict | None) -> bool:
+    """A program's own Open or Save box is on the screen: it lists the person's folders, so a check goes no further."""
+    return any(t["role"] in ("ComboBox", "Textbox") and t["name"].lower().rstrip(": ") == "file name" for t in (look or {}).get("things") or [])
+
+
+def close_tabs(api, hwnd: int, folder: Path) -> None:
+    """The tabs of a Notepad this check opened, those with a file of its own folder only: what is left open when Notepad
+    closes comes back the next time the person starts it, and so do the tabs that were the person's before. A text that was
+    not saved is thrown away."""
+    from ..see_win import Sight
+    own = tuple(p.name for p in folder.rglob("*.txt"))
+    eyes = Sight(api=api)
+    for _ in range(12):
+        if not own or not api.state(hwnd).get("exists"):
+            return
+        api.bring(hwnd)
+        time.sleep(0.3)
+        look = eyes.look()
+        if int(look.get("hwnd") or 0) != hwnd:                       # something else came to the front: leave it
+            return
+        no = next((t for t in look["things"] if t["role"] == "Button" and re.match(r"(?i)don.?t save", t["name"])), None)
+        tab = next((t for t in look["things"] if t["role"] == "Tab" and t["name"].startswith(own)), None)
+        if no:
+            eyes.click(no)
+        elif tab and not eyes.click(tab):
+            time.sleep(0.5)
+            if not api.title_of(hwnd).lstrip("*").startswith(own):       # the tab did not come: nothing is closed unseen
+                return
+            api.press("ctrl+w")
+        else:
+            return
+        time.sleep(0.7)
 
 
 def idle_s() -> float:
@@ -244,7 +294,7 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
     from .. import go_task, workflow
     from ..know import Know
     from ..policy import Policy
-    kind, file, goal, check = JOBS[job]
+    kind, file, goal, check, *before = JOBS[job]
     row: dict = {"task": job, "app": kind, "goal": goal, "ok": False}
     base = out / "work" / job
     base.mkdir(parents=True)
@@ -252,6 +302,7 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
     steps_file = out / "traces" / f"{job}.jsonl"
     try:
         folder = make_folder(base)
+        folder = before[0](folder) if before else folder
         app = App(kind, sight.api, folder, file)
         if not app.open():
             row.update(state="left out", why=app.why)
@@ -270,6 +321,8 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
                 row["stopped"] = "somebody touched the mouse or the keyboard"
             elif not app.mine(sight.front()):
                 row["stopped"] = "another window came to the front"
+            elif file_box(sight.last):
+                row["stopped"] = "a file box with the person's folders opened"
             return "stopped" in row
 
         def confirm(question: str, kind_: str) -> bool:
@@ -297,7 +350,7 @@ def one(job: str, out: Path, router, sight, watch, show: bool, look_only: bool) 
         row.update(why=f"{type(exc).__name__}: {exc}"[:300], state="error", error=traceback.format_exc()[-900:], seconds=round(time.time() - t0, 1))
     finally:
         if app is not None:
-            app.close()
+            app.close(person_here=bool(watch.touched()))
         time.sleep(0.8)
         shutil.rmtree(base, ignore_errors=True)
     return row

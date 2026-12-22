@@ -29,6 +29,7 @@ P_SELECTED, P_TOGGLE = 30079, 30086                               # is this one 
 P_DIALOG, P_HEADING = 30174, 30173                                # a box over the page; a heading (80051 is level 1)
 P_ABOUT = 30159                                                   # a longer description (a browser's Reload button has one)
 P_READONLY = 30046                                                # a box that only shows something
+P_SCROLL_AT, P_SCROLL_VIEW, P_SCROLLS = 30055, 30056, 30058       # percent scrolled, percent of it that shows, up and down at all
 T_BUTTON, T_CHECK, T_COMBO, T_EDIT, T_LINK, T_IMAGE, T_LISTITEM, T_MENUITEM, T_RADIO, T_SLIDER, T_SPINNER = (
     50000, 50002, 50003, 50004, 50005, 50006, 50007, 50011, 50013, 50015, 50016)
 T_TAB, T_TEXT, T_TREEITEM, T_DATAITEM, T_DOCUMENT, T_SPLIT = 50019, 50020, 50024, 50029, 50030, 50031
@@ -41,6 +42,7 @@ ITEM, END = "— item —", "—"                                      # where a
 ROW, ROW_LINE = "— ", 420                                         # a row that is short enough stands on one line of its own
 BELOW = "— below the screen: the page scrolls there by itself when you click or type into one of these —"
 ABOVE = "— above the screen, already scrolled past: the page scrolls back there by itself when you click or type into one of these —"
+MORE = "  · (the list goes on: read finds what is not named here)"
 BOX, BEHIND = "— a box is open over the page: deal with it first —", "— behind the box —"
 PAPER = "— the text in it, as far as the screen shows it; the keyboard writes at ▮, and what stands between two ▮ is chosen and would be replaced —"
 BROWSERS = ("chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "arc.exe")
@@ -621,7 +623,8 @@ def describe(look: dict) -> str:
     if look.get("loading"):
         out.append("The page cannot be read yet: it is still loading.")
         return "\n".join(out)
-    where = page_position(look.get("scroll"))
+    where = page_position(look.get("scroll"), "This page" if not look.get("pane") else
+                          "The main part of this page" if look.get("browser") else "The main part of this window")
     if where:
         out.append(where)
     if look.get("windows"):
@@ -677,6 +680,25 @@ def broken(look: dict) -> str:
     return clean(says, 80) + (f" ({code})" if code else "")
 
 
+def cut_off(rect: tuple, pane: tuple) -> bool:
+    """The edge of the part that scrolls cuts through this thing, and its middle lies on the far side of it."""
+    l, t, r, b = rect
+    if not pane[0] <= (l + r) / 2 <= pane[2]:
+        return False
+    mid = (t + b) / 2
+    return (t < pane[3] - 1 < b - 1 and mid > pane[3]) or (t + 1 < pane[1] + 1 < b and mid < pane[1])
+
+
+def joined(rows: list[str], new: list[str]) -> list[str]:
+    """The next screen of a list put after what was read of it: the rows at its top that were the last ones before are not
+    taken twice, while two rows that say the same both stay."""
+    for n in range(min(len(rows), len(new)), 0, -1):
+        if rows[-n:] == new[:n]:
+            return rows + new[n:]
+    last = rows[-60:]
+    return rows + [r for r in new if r not in last]
+
+
 def near_above(raw: list[dict], top: float, back: float, most: int = 160) -> list[dict]:
     """Of what lies above the screen, the part nearest to it: a list that has been scrolled for long does not come along
     whole each time."""
@@ -713,7 +735,7 @@ def readable(look: dict) -> bool:
     return bool(re.match(r"(?i)^(about:|chrome://newtab|edge://newtab|$)", str(look.get("address") or "")))
 
 
-def page_position(scroll: dict | None) -> str:
+def page_position(scroll: dict | None, what: str = "This page") -> str:
     """"This page is about 6 screens long; the screen shows screen 2." from what the page says about its own
     scrolling ({"at": percent scrolled, "view": percent of the page that fits on the screen}), or "" when unknown."""
     try:
@@ -725,7 +747,7 @@ def page_position(scroll: dict | None) -> str:
     screens = 100.0 / view
     total = max(2, round(screens))
     now = 1 if at < 1 else total if at > 99 else max(1, round(1 + at / 100.0 * (screens - 1)))
-    return (f"This page is about {total} screens long; the screen shows screen {now}"
+    return (f"{what} is about {total} screens long; the screen shows screen {now}"
             + (" (the top)." if at < 1 else " (the bottom)." if at > 99 else "."))
 
 
@@ -866,7 +888,7 @@ class Sight:
         title = ""
         look: dict = {}
         for attempt in range(max(1, tries)):
-            raw, top, frame = [], None, (0, 0, 0, 0)
+            raw, top, frame, pane = [], None, (0, 0, 0, 0), None
             self._doc = None
             try:
                 title = self.api.title_of(int(w["hwnd"]))
@@ -900,21 +922,29 @@ class Sight:
                         top = doc.CachedBoundingRectangle.top
                         raw = raw + self._all(doc, 4)
                         scroll = self._scroll_info(doc)
+                        if scroll is None:                        # the page stands still: does a part of it scroll?
+                            pane = self._pane(doc, (frame[0], max(frame[1], top), frame[2], frame[3]), f"{w['hwnd']} {at}")
                 else:
                     raw, paper = self._inside(int(w["hwnd"])), []
                     if raw is None:
                         raw = of_a_program(self._all(root, 4), frame)
                         paper = self._paper(raw, frame)
+                        pane = self._pane(root, frame, f"{w['hwnd']} {title}") if not paper else None
             except Exception as exc:  # noqa: BLE001 - a window mid-change: look again
                 look = {"error": f"{type(exc).__name__}"}
                 time.sleep(0.25)
                 continue
+            if pane:
+                scroll = {"at": pane["at"], "view": pane["view"]}
+                for it in raw:                                    # a row the pane's edge cuts through the middle is not on
+                    if cut_off(it["rect"], pane["rect"]):         # the screen: a click there would hit what lies beside it
+                        it["offscreen"] = True
             got = arrange(raw, frame, top=top)
             view = (frame[0], max(frame[1], top) if top is not None else frame[1], frame[2], frame[3])
             look = {"app": self.api.label(w) or exe_base(exe) or "a window", "exe": exe, "title": title,
                     "hwnd": int(w["hwnd"]), "browser": browser, "frame": frame, "view": view, "raw": raw,
                     "page": doc is not None, "loading": bool(browser and doc is None), "scroll": scroll,
-                    "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **got}
+                    "busy": busy, "own": own, "scale": self._scale(int(w["hwnd"])), **({"pane": pane["rect"]} if pane else {}), **got}
             if not browser and paper:
                 look["lines"] = look["lines"] + [PAPER] + paper
             if coming:
@@ -1163,6 +1193,46 @@ class Sight:
         except Exception:  # noqa: BLE001
             return None
 
+    def _pane(self, root, view: tuple, key: str) -> dict | None:
+        """The part of a window that scrolls while the rest stands still (the mails in Gmail, the messages in Slack, the files of
+        a folder): {"rect", "at", "view"} of the largest one, or None. Without it the model took the rows it saw for all
+        there were. Finding it walks the whole page (12 ms on a small one), so the one found is asked again first."""
+        whole = max(1, (view[2] - view[0]) * (view[3] - view[1]))
+
+        def told(el) -> dict | None:
+            if el.GetCurrentPropertyValue(P_SCROLLS) is not True:
+                return None
+            rc = el.CurrentBoundingRectangle
+            rect = (max(rc.left, view[0]), max(rc.top, view[1]), min(rc.right, view[2]), min(rc.bottom, view[3]))
+            wide, high = rect[2] - rect[0], rect[3] - rect[1]
+            shows = float(el.GetCurrentPropertyValue(P_SCROLL_VIEW) or 0)
+            if wide <= 0 or high <= 60 or wide * high < 0.2 * whole or not 0.3 < shows < 98:
+                return None
+            return {"rect": rect, "at": max(0.0, float(el.GetCurrentPropertyValue(P_SCROLL_AT) or 0)), "view": shows, "size": wide * high}
+        kept = getattr(self, "_pane_kept", None)
+        if kept and kept[0] == key:
+            try:
+                got = told(kept[1]) if kept[1] is not None else None
+            except Exception:  # noqa: BLE001 - that part of the page is gone
+                got = None
+            if got or (kept[1] is None and time.time() - kept[2] < 2.0):
+                return got
+        best, best_el = None, None
+        try:
+            arr = root.FindAllBuildCache(4, self.uia.CreatePropertyCondition(P_SCROLLS, True), self.cache)
+            for i in range(min(arr.Length, 30)):
+                el = arr.GetElement(i)
+                try:
+                    got = told(el)
+                except Exception:  # noqa: BLE001
+                    got = None
+                if got and (best is None or got["size"] > best["size"]):
+                    best, best_el = got, el
+        except Exception:  # noqa: BLE001 - it cannot be told: as before
+            return None
+        self._pane_kept = (key, best_el, time.time())
+        return best
+
     def _toolbar(self, root) -> list[dict]:
         """The browser's address bar only (its value is the address); the rest of the toolbar is not listed."""
         try:
@@ -1187,6 +1257,8 @@ class Sight:
         153 in 64 ms on an Amazon results page 22 screens long), so this is done once per step, for the look the
         model is shown, and never while waiting for a page to settle. On a page where it took over half a second
         it is done once and not again: the screen's own list is then all there is, as before."""
+        if not look.get("deep") and look.get("pane") and not look.get("browser"):
+            return self._rest_of_list(look)
         if look.get("deep") or not look.get("browser") or not look.get("page") or look.get("loading"):
             return look
         look["deep"] = True
@@ -1199,7 +1271,8 @@ class Sight:
         if (0 < view_pct < 1.6) or (self._slow_page and self._slow_page == page):
             return look                                           # too long a page to read whole at every step
         t0 = time.perf_counter()
-        vl, vt, vr, vb = look["view"]
+        pane = look.get("pane")
+        vl, vt, vr, vb = pane or look["view"]
         reach = max(200.0, (vb - vt) * float(screens)) if at < 99.5 else 0.0
         back = max(200.0, (vb - vt) * min(1.2, float(screens))) if at > 0.5 else 0.0
         try:
@@ -1213,11 +1286,13 @@ class Sight:
                         continue
                     mid = (rc.top + rc.bottom) / 2
                     part = under if reach and mid > vb and rc.top < vb + reach else over if back and mid < vt and rc.top > vt - back else None
-                    if part is None:
-                        continue
+                    if part is None or (pane and not vl <= (rc.left + rc.right) / 2 <= vr):
+                        continue                                  # beside the part that scrolls
                 except Exception:  # noqa: BLE001
                     continue
                 item = self._raw(el)
+                if pane and not item["offscreen"] and not cut_off(item["rect"], pane):
+                    continue                                      # it stands above or below that part and is in sight
                 item["offscreen"] = False                         # for the arranging: it is listed, as "below" or "above"
                 part.append(item)
         except Exception:  # noqa: BLE001 - the page changed under the read: the screen's own list stands
@@ -1228,6 +1303,113 @@ class Sight:
         if look["below_ms"] > 500:                                # measured: 80 to 310 ms on shop pages, 650 ms and
             self._slow_page = page                                # more on a long article, at every step: once is
         return look                                               # enough there
+
+    def _entries(self, most: int = 700, seconds: float = 0.6) -> tuple[list[tuple], bool]:
+        """Every entry of the list in front as (element, name, place), in its order, also those the program has not drawn:
+        File Explorer tells only of the files that are on the screen, and names the others when its list is asked for
+        "the next one" (61 files in 36 ms). The flag says that the list goes on after these."""
+        el = (getattr(self, "_pane_kept", None) or (None, None))[1]
+        if el is None:
+            return [], False
+        out, t_end = [], time.perf_counter() + seconds
+
+        def place(rc):
+            return (rc.left, rc.top, rc.right, rc.bottom)
+        try:
+            pat = el.GetCurrentPattern(10019)                     # UIA_ItemContainerPatternId
+            if pat:
+                from comtypes.automation import VARIANT
+                from pywinauto.uia_defines import IUIA
+                box, at = pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationItemContainerPattern), None
+                while len(out) < most and time.perf_counter() < t_end:
+                    at = box.FindItemByProperty(at, 0, VARIANT.empty)       # 0 and nothing: any entry
+                    if not at:
+                        return out, False
+                    out.append((at, clean(at.CurrentName), place(at.CurrentBoundingRectangle)))
+                return out, True
+        except Exception:  # noqa: BLE001 - it cannot say: then what is in its tree
+            out = []
+        try:
+            arr = el.FindAllBuildCache(4, self.uia.CreateTrueCondition(), self.cache)
+            for i in range(arr.Length):
+                e = arr.GetElement(i)
+                if int(e.GetCachedPropertyValue(P_TYPE) or 0) in (T_LISTITEM, T_DATAITEM, T_TREEITEM):
+                    if len(out) >= most or time.perf_counter() > t_end:
+                        return out, True
+                    out.append((e, clean(str(e.GetCachedPropertyValue(P_NAME) or "")), place(e.CachedBoundingRectangle)))
+            return out, False
+        except Exception:  # noqa: BLE001
+            return [], False
+
+    def _rest_of_list(self, look: dict, most: int = 110) -> dict:
+        """What `below` does for a page, for a list in a program: the names of the files, mails or rows that come after and
+        before those on the screen. 21 Dec: of a folder with sixty invoices the model saw thirteen, looked for the
+        folder October in them, and gave up; it was the last of the list."""
+        look["deep"] = True
+        if self.last is not look:
+            return look
+        t0 = time.perf_counter()
+        l, t, r, b = look["pane"]
+        got, more = self._entries()
+        shown = [i for i, (_e, _n, p) in enumerate(got) if p[3] - p[1] > 2 and t <= (p[1] + p[3]) / 2 <= b and l <= (p[0] + p[2]) / 2]
+        if not shown or (shown[0] == 0 and shown[-1] == len(got) - 1):
+            return look
+        name, place = got[shown[0]][1:]
+        kind = next((it["type"] for it in look["raw"] if it["type"] in (T_LISTITEM, T_DATAITEM, T_TREEITEM) and clean(it["name"]) == name), T_LISTITEM)
+        high = max(14, int(place[3] - place[1]))
+
+        def rows(part, top):                                      # one under the other: the place only gives the order
+            return [{"type": kind, "name": n, "value": "", "rect": (l, top + high * i, r, top + high * (i + 1) - 2), "offscreen": False,
+                     "enabled": True, "password": False, "focus": False, "checked": None, "el": e} for i, (e, n, _p) in enumerate(part) if n]
+        after, before = got[shown[-1] + 1:], got[max(0, shown[0] - most // 2):shown[0]]
+        add_part(look, rows(after[:most], b + 4), (l, b, r, b + high * (most + 2)), BELOW, most, most + 10)
+        if after[:most] and (more or len(after) > most):
+            look["lines"] = look["lines"] + [MORE]
+        add_part(look, rows(before, t - high * len(before) - 4), (l, t - high * (most + 2), r, t), ABOVE, most, most + 10)
+        look["below_ms"] = int((time.perf_counter() - t0) * 1000)
+        return look
+
+    def _read_list(self, limit: int, seconds: float = 7.0) -> str:
+        """A long list in a program, read by scrolling through it: every row once, with all its columns. Of a list longer
+        than fourteen screens the rows on the screen, then the names of all. It is left where it was."""
+        look = self.last or {}
+        el = (getattr(self, "_pane_kept", None) or (None, None))[1]
+        if el is None or not look.get("pane"):
+            return ""
+
+        def now(lk) -> list[str]:
+            p = lk.get("pane") or (0, 0, 0, 0)
+            inside = [it for it in lk.get("raw") or [] if not it.get("offscreen") and p[0] <= (it["rect"][0] + it["rect"][2]) / 2 <= p[2]
+                      and p[1] <= (it["rect"][1] + it["rect"][3]) / 2 <= p[3]]
+            return [re.sub(r" \(has the keyboard\)", "", re.sub(r'^\d+ [A-Z]\w+ (?=")', "", ln)).strip(" ·") for ln in arrange(inside, p)["lines"]]
+        rows, t_end = now(look), time.perf_counter() + seconds
+        if float((look.get("scroll") or {}).get("view") or 0) < 7:
+            got, more = self._entries(4000, 2.0)
+            return "\n".join([*rows, "The names of all entries, in the list's own order:", *(n for _e, n, _p in got if n),
+                              *(["(the list goes on)"] if more else [])])[:int(limit)] if got else ""
+        try:
+            from pywinauto.uia_defines import IUIA
+            bar = el.GetCurrentPattern(10004).QueryInterface(IUIA().ui_automation_client.IUIAutomationScrollPattern)
+            was = float(bar.CurrentVerticalScrollPercent)
+            if was > 0.5:
+                bar.SetScrollPercent(-1, 0)
+                time.sleep(0.12)
+                rows = now(self.look())
+            while float(bar.CurrentVerticalScrollPercent) < 99.5 and time.perf_counter() < t_end:
+                bar.Scroll(2, 3)                                  # across: not at all; down: a page
+                time.sleep(0.12)
+                lk = self.look()
+                if lk.get("hwnd") != look.get("hwnd"):            # another window came to the front
+                    return "\n".join(rows)[:int(limit)]
+                rows = joined(rows, now(lk))
+            whole = float(bar.CurrentVerticalScrollPercent) >= 99.5
+            bar.SetScrollPercent(-1, was)
+            time.sleep(0.12)
+            self.look()
+            return "\n".join(rows + ([] if whole else ["(the list goes on)"]))[:int(limit)]
+        except Exception:  # noqa: BLE001 - it cannot be scrolled this way: the names at least
+            got, _more = self._entries(4000, 2.0)
+            return "\n".join(n for _e, n, _p in got if n)[:int(limit)]
 
     def _into_view(self, thing: dict) -> str:
         """Bring a thing that is below the screen into view: the page is asked to scroll to it (which puts it in
@@ -1241,8 +1423,16 @@ class Sight:
             rc = el.CurrentBoundingRectangle
         except Exception:  # noqa: BLE001
             return "it is not there any more"
-        view = look.get("view") or look.get("frame")
+        view = look.get("pane") or look.get("view") or look.get("frame")
         place = (rc.left, rc.top, rc.right, rc.bottom)
+        if place[3] - place[1] < 3 and not look.get("browser"):   # an entry of a long list that is only a name so far
+            try:
+                pat = el.GetCurrentPattern(10020)                 # UIA_VirtualizedItemPatternId
+                if pat:
+                    from pywinauto.uia_defines import IUIA
+                    pat.QueryInterface(IUIA().ui_automation_client.IUIAutomationVirtualizedItemPattern).Realize()
+            except Exception:  # noqa: BLE001 - it may be there already
+                pass
         for way in ("ask the page", "turn the wheel"):
             if way == "ask the page":
                 try:
@@ -1263,7 +1453,7 @@ class Sight:
                 self.api.wheel((-1 if distance > 0 else 1) * n, view)
             was, t_end = None, time.time() + 1.6
             while time.time() < t_end:                            # pictures arriving above it move it: wait until
-                time.sleep(0.16)                                  # two looks at its place agree
+                time.sleep(0.16 if look.get("browser") else 0.07)      # two looks at its place agree
                 try:
                     rc = el.CurrentBoundingRectangle
                     place = (rc.left, rc.top, rc.right, rc.bottom)
@@ -1303,10 +1493,19 @@ class Sight:
             return None
         return (rc.left, rc.top, rc.right, rc.bottom)
 
-    def click_at(self, x: int, y: int, count: int = 1, button: str = "left") -> None:
+    def click_at(self, x: int, y: int, count: int = 1, button: str = "left", hold: str = "") -> None:
         api = self.api
         api.u.SetCursorPos(int(x), int(y))
         time.sleep(0.06)
+        if hold:                                                         # Ctrl or Shift stays down for this one click
+            vk = {"ctrl": 0x11, "shift": 0x10}[hold]
+            api._send([api._key(vk, 0, 0)])
+            time.sleep(0.03)
+            try:
+                return self.click_at(x, y, count, button)
+            finally:
+                time.sleep(0.03)
+                api._send([api._key(vk, 0, 0x0002)])
         for n in range(max(1, count)):
             down, up = api.INPUT(), api.INPUT()
             down.type = up.type = 0                                      # INPUT_MOUSE
@@ -1318,9 +1517,9 @@ class Sight:
             if n + 1 < count:
                 time.sleep(0.06)
 
-    def click(self, thing: dict, count: int = 1, button: str = "left") -> str:
+    def click(self, thing: dict, count: int = 1, button: str = "left", hold: str = "") -> str:
         """Click the thing where it is now (a thing below the screen is scrolled to first), once or twice, with the
-        left or the right button. '' when done, or why not."""
+        left or the right button, alone or with Ctrl or Shift down. '' when done, or why not."""
         if thing.get("below"):
             why = self._into_view(thing)
             if why:
@@ -1339,7 +1538,7 @@ class Sight:
         x, y = int((l + r) / 2), int((t + b) / 2)
         if not (fl <= x <= fr and ft <= y <= fb):                 # never a click beside the thing
             return "it moved off the screen"
-        self.click_at(x, y, **({"count": count} if count != 1 else {}), **({"button": button} if button != "left" else {}))
+        self.click_at(x, y, **({"count": count} if count != 1 else {}), **({"button": button} if button != "left" else {}), **({"hold": hold} if hold else {}))
         self.last_at = (x, y)
         return ""
 
@@ -1491,6 +1690,11 @@ class Sight:
                 if it.get("type") in (T_DOCUMENT, T_EDIT) and it.get("el") is not None:
                     spots.append(it["el"])
             spots.sort(key=lambda e: -self._area(e))
+            pane = (self.last or {}).get("pane")                         # a folder, a list of mails: the list is what is
+            if pane and not (spots and self._area(spots[0]) > 0.5 * (pane[2] - pane[0]) * (pane[3] - pane[1])):    # read, not
+                text = self._read_list(int(limit))                       # the search box over it
+                if text.strip():
+                    return text
         for el in spots[:3]:
             try:
                 pat = el.GetCurrentPattern(10014)                         # UIA_TextPatternId
@@ -1572,6 +1776,19 @@ class Sight:
             return "another window came to the front, so nothing was sent to it"
         return ""
 
+    def _has_keyboard(self, target: int) -> bool:
+        """The window that was read has the keyboard, or a box of its own that is open over it does (Open, Save as,
+        Print, a message): keys belong into that box. 21 Dec: the window under the box was brought to the front before every
+        text, so a file name never arrived and Enter did nothing."""
+        at = int(self.api.foreground() or 0)
+        for _ in range(6):
+            if at == target:
+                return True
+            if not at or not hasattr(self.api, "describe"):
+                return False
+            at = int((self.api.describe(at) or {}).get("owner") or 0)
+        return False
+
     def _focus(self, hwnd: int = 0) -> str:
         """Keys go to the window that has the keyboard, which is not always the one in front (Mirx's own pill
         holds it when it first appears). This gives the keyboard to the window that was read (or to `hwnd`) and
@@ -1586,10 +1803,10 @@ class Sight:
         if not target:
             return "there is no window in front to type into"
         try:
-            if int(self.api.foreground() or 0) != target:
+            if not self._has_keyboard(target):
                 self.api.bring(target)
                 time.sleep(0.18)
-            if int(self.api.foreground() or 0) != target:
+            if not self._has_keyboard(target):
                 return "the window in front did not take the keyboard, so nothing was typed"
         except Exception as exc:  # noqa: BLE001
             return f"could not give the window the keyboard ({type(exc).__name__})"
@@ -1605,7 +1822,7 @@ class Sight:
     def scroll(self, direction: str, amount: float = 1.0) -> str:
         """Turn the wheel over the page by `amount` screenfuls."""
         look = self.last or {}
-        view = look.get("view") or look.get("frame")
+        view = look.get("pane") or look.get("view") or look.get("frame")
         ok = bool(view and view[2] > view[0] and view[3] > view[1])
         why = self._moved()
         if why:

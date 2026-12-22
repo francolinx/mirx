@@ -20,7 +20,7 @@ import time
 import uuid
 
 from .. import see_win as W
-from ..see_cdp import ChromeSight
+from ..see_cdp import MOD, ChromeSight
 
 DESKTOP = "MirxUnseen"
 UNSEEN_FLAGS = ("--disable-features=CalculateNativeWinOcclusion", "--window-position=20,20")
@@ -134,15 +134,15 @@ class UnseenSight(W.Sight):
             return self.last
         return super().look(tries)
 
-    def click(self, thing: dict, count: int = 1, button: str = "left") -> str:
+    def click(self, thing: dict, count: int = 1, button: str = "left", hold: str = "") -> str:
         if thing.get("dialog"):
             return self.hands.click(thing)
-        return super().click(thing, count, button)
+        return super().click(thing, count, button, hold)
 
-    def click_at(self, x: int, y: int, count: int = 1, button: str = "left") -> None:
+    def click_at(self, x: int, y: int, count: int = 1, button: str = "left", hold: str = "") -> None:
         rc = self._doc.CurrentBoundingRectangle                                 # the page as Windows counts it: its width there
         ratio = (rc.right - rc.left) / max(1.0, float(self.hands.page.js("window.innerWidth") or 1.0))       # against its own
-        at = {"x": (x - rc.left) / ratio, "y": (y - rc.top) / ratio}
+        at = {"x": (x - rc.left) / ratio, "y": (y - rc.top) / ratio, **({"modifiers": MOD[hold]} if hold else {})}
         self.hands.page.send("Input.dispatchMouseEvent", {"type": "mouseMoved", **at})
         for n in range(1, count + 1):
             for kind in ("mousePressed", "mouseReleased"):

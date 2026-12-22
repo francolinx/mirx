@@ -71,6 +71,64 @@ def test_an_answer_may_hold_several_steps_a_note_or_two_objects_after_each_other
     assert G.parse_step('{"do":"click","id":3,"times":2}')["times"] == 2 and G.parse_step('{"do":"plan","parts":[]}') is None
 
 
+def test_a_search_for_the_documents_name_is_not_a_search_for_the_bill():
+    """The second look writes down what the thing is known by and what was searched for; the two are compared in code, and
+    its own verdict ("ok") does not count then."""
+    def seen(searched, known=("MA-8407", "Marlow Software"), already=True):
+        return {"already": already, "known_by": list(known), "searched": searched, "conditions": [], "wrong": [], "ok": True}
+    assert "goes by \"MA-8407\"" in G.searched_for_another(seen(["D5"]))
+    for fine in (["MA-8407"], ["ma 8407"], ["D5", "8407"], ["marlow"], []):                       # by its number, a part of it, the sender, or not at all
+        assert G.searched_for_another(seen(fine)) == "", fine
+    assert G.searched_for_another(seen(["D5"], already=False)) == "" and G.searched_for_another(seen(["D5"], known=[])) == ""
+    assert G.searched_for_another({"already": True, "known_by": "MA-8407", "searched": None}) == ""        # not the shape that was asked for
+    assert "search for that first" in G.looked_over(lambda m: json.dumps(seen(["D5"])), "goal", "screen", "click Confirm")
+    form = '# Document D5\n8 Textbox "Bill reference" = "MA-8407"\n— Total | 9 Textbox "Unit price" (required) = "395.40"'
+    assert G.searched_for_another(seen(["MA-8407"], known=["Marlow Software"]), form) == ""                # it stands in the form
+    assert G.searched_for_another(seen(["D5"], known=["Marlow Software"]), form)                           # a heading is no field
+
+
+def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_held():
+    assert G.parse_step('{"do":"click","id":3,"with":"Ctrl"}')["with"] == "ctrl" and "with" not in G.parse_step('{"do":"click","id":3,"with":"alt"}')
+    form = Form()
+    model = say({"steps": [{"do": "click", "id": 1}, {"do": "click", "id": 2, "with": "ctrl"}]}, {"do": "done", "say": "Both are selected."})
+    res = G.run("select both", form, model, **T.KW)
+    assert res["state"] == "done" and form.log == ["click Name", "click Town {'hold': 'ctrl'}"]
+    assert 'ctrl+click Textbox "Town"' in model.seen[1][1]                                                       # and its history says how
+
+
+def test_a_page_is_not_read_twice_for_the_same_thing():
+    form = Form()
+    reads = []
+    form.read_page = lambda: reads.append(1) or "Clothing has 14 days."
+    model = say({"do": "read", "find": "days"}, "14 days", {"do": "read", "find": "days"}, {"do": "read", "find": "who signed it"}, "not there",
+                {"do": "done", "say": "14 days."})
+    res = G.run("how long", form, model, **T.KW)
+    assert res["state"] == "done" and len(reads) == 2                              # the second question was another one
+    assert "You read this page for exactly that already" in model.seen[3][1]
+
+
+def test_a_key_that_changed_nothing_twice_is_not_pressed_a_third_time():
+    """A sheet that saves itself: ctrl+s does nothing, enter moves the cursor, so no two pages looked the same and the job
+    went round for a minute (21 Dec)."""
+    class Sheet:
+        def __init__(self):
+            self.row, self.pressed = 1, []
+
+        def look(self):
+            return T.page("Sheet", "sheets.example/d/4", ("Textbox", f"Cell A{self.row}"), ("Button", "Share"), texts=("Vendor terms",))
+
+        def keys(self, chord):
+            self.pressed.append(chord)
+            self.row += chord == "enter"
+            return ""
+    sheet = Sheet()
+    s, e = {"do": "keys", "keys": "ctrl+s"}, {"do": "keys", "keys": "enter"}
+    model = say(s, e, s, e, s, {"do": "done", "say": "The sheet is there."})
+    res = G.run("save the sheet", sheet, model, **T.KW)
+    assert res["state"] == "done" and sheet.pressed == ["ctrl+s", "enter", "ctrl+s", "enter"]
+    assert "It changed nothing here twice already" in model.seen[5][1]
+
+
 def test_a_whole_form_is_filled_with_one_model_call():
     form = Form()
     model = say({"steps": [{"do": "type", "id": 1, "text": "Dana"}, {"do": "type", "id": 2, "text": "Dayton"}, {"do": "choose", "id": 3, "option": "Ohio"},
@@ -588,6 +646,21 @@ def test_a_filled_form_is_looked_over_before_it_is_saved_and_a_fault_holds_the_c
     assert shown[0][0]["content"] == G.BEFORE and 'about to: click Button "Save"' in shown[0][1]["content"] and "Goal (the person's words): enter Dana from Dayton" in shown[0][1]["content"]
     assert "HELD BACK, not clicked yet. A second look found: The town is Dayton" in model.seen[1][1] and len(shown) == 2
     assert res["steps"][2]["result"].startswith("held back: ")
+
+
+def test_an_answer_cut_short_still_gives_its_verdict_and_a_garbled_one_holds_nothing_back():
+    def over(text):
+        ask = lambda messages: ""  # noqa: E731
+        ask.over = lambda messages: over.seen.append(messages[0]["content"]) or text
+        return ask
+    over.seen = []
+    cut = '{"conditions":[{"need":"ST-9051","did":"typed "D5"","same":false}],"wrong":[],"ok":false,"because":"Search for ST-9051 first."}'
+    assert G.looked_over(over(cut), "top", "screen", "click") == "Search for ST-9051 first."
+    for nothing in ("", "no idea", '{"conditions":[{"need":"x"', '{"ok":true}', '{"ok":false}'):
+        assert G.looked_over(over(nothing), "top", "screen", "click") == "", nothing
+    assert G.ONLY_OPENS not in over.seen[0]
+    G.looked_over(over("{}"), "top", "screen", "click", filled=False)
+    assert G.ONLY_OPENS in over.seen[-1]                                                                 # nothing filled in yet: it may only open the form
 
 
 def test_a_look_that_never_agrees_does_not_hold_a_save_back_for_ever():

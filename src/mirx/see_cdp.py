@@ -89,7 +89,7 @@ class ChromeSight:
         """Chrome's own accessibility tree, joined to where each thing is on the screen, in the page's order."""
         page = self.page
         slots = [page.call("DOMSnapshot.captureSnapshot",
-                           {"computedStyles": ["overflow-x", "overflow-y", "position", "visibility"], "includeDOMRects": False}),
+                           {"computedStyles": ["overflow-x", "overflow-y", "position", "visibility"], "includeDOMRects": True}),
                  page.call("Page.getFrameTree"), page.call("Page.getLayoutMetrics")]
         snap, frames, metrics = (page.cdp.result(s, 20) for s in slots)
         strings, docs = snap["strings"], snap["documents"]
@@ -101,6 +101,7 @@ class ChromeSight:
         kind_of: dict[int, str] = {}                           # backend id -> an input's type
         ids_of: dict[int, str] = {}                            # backend id -> the id of a box one types into
         choices: dict[int, list] = {}                          # backend id of a <select> -> its options
+        panes: list[tuple] = []                                # parts of the page that scroll by themselves: (size, rect, at, view)
 
         def s(i):
             return strings[i] if isinstance(i, int) and 0 <= i < len(strings) else ""
@@ -135,6 +136,15 @@ class ChromeSight:
                     seen[n] = got
                 return got
 
+            rolled, shown = lay.get("scrollRects") or [], lay.get("clientRects") or []
+            for k, ni in enumerate(lay["nodeIndex"]):
+                if k < len(rolled) and k < len(shown) and len(rolled[k]) == 4 and len(shown[k]) == 4 and style[ni][1] in ("auto", "scroll") \
+                        and s(names[ni]) not in ("HTML", "BODY") and rolled[k][3] > shown[k][3] * 1.02 + 2 and shown[k][3] > 60:
+                    c, b = cut(ni), box[ni]
+                    r = (max(c[0], b[0]), max(c[1], b[1]), min(c[2], b[2]), min(c[3], b[3]))
+                    if r[2] > r[0] and r[3] > r[1]:
+                        full, high = float(rolled[k][3]), float(shown[k][3])
+                        panes.append(((r[2] - r[0]) * (r[3] - r[1]), r, 100.0 * rolled[k][1] / max(1.0, full - high), 100.0 * high / full))
             for ni, b in box.items():
                 st = style.get(ni) or ["", "", "", ""]
                 place[backend[ni]] = (b, cut(parent[ni]) if parent[ni] is not None and parent[ni] >= 0 and st[2] != "fixed" else clip,
@@ -242,6 +252,9 @@ class ChromeSight:
         full = float(size.get("height") or vh)
         info = {"vw": vw, "vh": vh, "scroll": {"at": 100.0 * top / max(1.0, full - vh), "view": 100.0 * vh / full}
                 if full > vh * 1.02 else None}
+        most = max(panes, default=None)
+        if info["scroll"] is None and most and most[0] >= 0.2 * vw * vh:      # the page stands still and a part of it scrolls
+            info["pane"], info["scroll"] = most[1], {"at": min(100.0, most[2]), "view": most[3]}
         return raw, info
 
     def look(self, tries: int = 4) -> dict:
@@ -277,7 +290,8 @@ class ChromeSight:
             got = W.arrange(raw, frame)
             got["address"] = re.sub(r"^https?://", "", str(where.get("u") or ""))
             look = {**base, **got, "raw": raw, "title": str(where.get("t") or ""), "page": True, "frame": frame, "view": frame,
-                    "loading": where.get("r") == "loading" and not got["lines"], "scroll": info["scroll"]}
+                    "loading": where.get("r") == "loading" and not got["lines"], "scroll": info["scroll"],
+                    **({"pane": info["pane"]} if info.get("pane") else {})}
             if got["things"] or got["lines"] or attempt >= 1:
                 break
             time.sleep(0.15)
@@ -291,9 +305,11 @@ class ChromeSight:
         if look.get("deep") or look.get("dialog") or not look.get("page"):
             return look
         look["deep"] = True
-        vl, vt, vr, vb = look["view"]
+        vl, vt, vr, vb = look.get("pane") or look["view"]
         reach, back = (vb - vt) * float(screens), (vb - vt) * min(1.2, float(screens))
         raw = look["raw"]
+        if look.get("pane"):                                     # only what lies in the part that scrolls
+            raw = [r if all(abs(r["clip"][k] - look["pane"][k]) < 3 for k in range(4)) else {**r, "rect": (0, 0, 0, 0)} for r in raw]
         for mark, frame, most, wanted in (
                 (W.BELOW, (vl, vb, vr, vb + reach + 4000), (max_things, max_lines),
                  lambda r, mid: mid > vb and r["rect"][1] < vb + reach and r["clip"][3] >= vb - 1),
@@ -361,7 +377,7 @@ class ChromeSight:
                 return int((l + r) / 2), int((t + b) / 2)
         return "it did not come onto the screen (scroll to it and look again)"
 
-    def click(self, thing: dict, count: int = 1, button: str = "left") -> str:
+    def click(self, thing: dict, count: int = 1, button: str = "left", hold: str = "") -> str:
         if thing.get("dialog"):
             self.page.send("Page.handleJavaScriptDialog", {"accept": thing["dialog"] == "OK"})
             time.sleep(0.05)
@@ -370,7 +386,7 @@ class ChromeSight:
         if isinstance(at, str):
             return at
         x, y = at
-        mouse = {"x": x, "y": y, "button": button, "clickCount": 1}
+        mouse = {"x": x, "y": y, "button": button, "clickCount": 1, **({"modifiers": MOD[hold]} if hold else {})}
         self.page.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
         for n in range(1, count + 1):
             for kind in ("mousePressed", "mouseReleased"):
@@ -497,8 +513,9 @@ class ChromeSight:
 
     def scroll(self, direction: str, amount: float = 1.0) -> str:
         w, h = self.size
-        dy = (1 if direction == "down" else -1) * max(0.25, float(amount)) * h * 0.85
-        x, y = self.last_at or (w // 2, h // 2)
+        pane = (self.last or {}).get("pane")
+        dy = (1 if direction == "down" else -1) * max(0.25, float(amount)) * (pane[3] - pane[1] if pane else h) * 0.85
+        x, y = ((pane[0] + pane[2]) // 2, (pane[1] + pane[3]) // 2) if pane else self.last_at or (w // 2, h // 2)
         self._done(self.page.call("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": x, "y": y, "deltaX": 0, "deltaY": dy}))
         time.sleep(0.1)
         return ""

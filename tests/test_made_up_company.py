@@ -3,6 +3,7 @@ Skipped where Chrome is not installed."""
 
 from __future__ import annotations
 
+import re
 import sys
 import time
 from pathlib import Path
@@ -129,3 +130,43 @@ def test_the_bar_of_a_list_is_offered_after_ticking_mails_far_down(body):
     finally:
         eyes.size = size
         eyes._fit()
+
+
+def test_a_part_that_scrolls_inside_a_page_that_stands_still(body):
+    """Gmail, Slack and most programs for work: the page itself does not scroll, so nothing said that there was more."""
+    from mirx import see_win as W
+    eyes, world = body
+    world.new("t1", 1, panes=True)
+    size, eyes.size = eyes.size, (1280, 480)
+    eyes._fit()
+    try:
+        eyes.goto("mail.harbor.test/?folder=Inbox")
+        until(eyes, "Compose")
+        look = eyes.below(eyes.look())
+        assert look["pane"][1] > 30 and 10 < look["scroll"]["view"] < 90 and look["scroll"]["at"] == 0
+        assert "The main part of this page is about 2 screens long; the screen shows screen 1 (the top)." in W.describe(look)
+        more = named(look, "Next page")
+        assert more.get("below") and W.BELOW in look["lines"] and W.ABOVE not in look["lines"]
+        assert eyes.click(more) == ""                                # it is scrolled to and clicked
+        t_end = time.time() + 6
+        while time.time() < t_end and not ("page=2" in eyes.look()["address"] and eyes.last.get("pane")):
+            time.sleep(0.1)
+        assert "page=2" in eyes.last["address"] and eyes.last["scroll"]["at"] == 0
+        eyes.scroll("down", 2)
+        time.sleep(0.3)
+        look = eyes.below(eyes.look())
+        assert look["scroll"]["at"] > 50 and W.ABOVE in look["lines"]
+        above = look["lines"][look["lines"].index(W.ABOVE):]
+        assert not any("Compose" in ln or "Search mail" in ln for ln in above)      # what stands still beside it is on the screen
+    finally:
+        world.new("t1", 1)
+        eyes.size = size
+        eyes._fit()
+
+
+def test_a_products_name_counts_however_it_is_said_and_another_colour_does_not():
+    from mirx.bench.tasks import named
+    for said in ("a Canvas Work Jacket in Red, size L", "Canvas Work Jacket (Red)", "canvas work jacket red", "Canvas Work Jacket, colour: Red"):
+        assert re.search(named("Canvas Work Jacket Red"), said, re.I), said
+    for other in ("a Canvas Work Jacket in Navy and a Red cap", "Canvas Jacket Red", "Canvas Work Jacket Redwood"):
+        assert not re.search(named("Canvas Work Jacket Red"), other, re.I), other
