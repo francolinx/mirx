@@ -92,7 +92,7 @@ did for it, word for word from the list. A search for another word than the need
 nothing, whatever the notes conclude from it.
 2. "wrong": each value on the screen that differs from the page or the words it comes from, or that belongs to another item. The usual choice for a \
 field nobody spoke of is not wrong.
-At most five conditions, those in the person's own words first, each in a few words. Answer with strict JSON and nothing else: \
+Answer with strict JSON and nothing else: \
 {"conditions":[{"need":"...","did":"...","same":true}],"wrong":[],"ok":true} or with "ok":false,"because":"<what is missing or wrong, and what to do \
 first, in one short sentence>". "ok" is false when a condition has "same":false or "wrong" is not empty."""
 ONLY_OPENS = """
@@ -1085,8 +1085,8 @@ def looked_over(ask_model, top: str, screen: str, told: str, filled: bool = True
     """One more pair of eyes just before something is saved or sent: the fault it can point to, or "" when there is none
     (or no answer came). 21 Dec: asked to check first whether a bill was in the books already, the model searched for
     the document's name instead of the bill's number, found nothing, and entered it a second time. Of several ways to ask,
-    this one, which has it write down what had to be looked up beside what was, held that click back 28 times of 32 and
-    one that had been right not once in 36 (`docs/GENERAL.md`)."""
+    this one, which has it write down what had to be looked up beside what was, held that click back 43 times of 48, and 1
+    of 82 that had been right; the first way had held back none of 8 (`docs/GENERAL.md`)."""
     call = getattr(ask_model, "over", ask_model)
     try:
         got = call([{"role": "system", "content": BEFORE + ("" if filled else ONLY_OPENS)},
