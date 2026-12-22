@@ -3,6 +3,7 @@ Skipped where Chrome is not installed."""
 
 from __future__ import annotations
 
+import re
 import sys
 import time
 from pathlib import Path
@@ -161,3 +162,11 @@ def test_a_part_that_scrolls_inside_a_page_that_stands_still(body):
         world.new("t1", 1)
         eyes.size = size
         eyes._fit()
+
+
+def test_a_products_name_counts_however_it_is_said_and_another_colour_does_not():
+    from mirx.bench.tasks import named
+    for said in ("a Canvas Work Jacket in Red, size L", "Canvas Work Jacket (Red)", "canvas work jacket red", "Canvas Work Jacket, colour: Red"):
+        assert re.search(named("Canvas Work Jacket Red"), said, re.I), said
+    for other in ("a Canvas Work Jacket in Navy and a Red cap", "Canvas Jacket Red", "Canvas Work Jacket Redwood"):
+        assert not re.search(named("Canvas Work Jacket Red"), other, re.I), other

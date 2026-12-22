@@ -77,6 +77,11 @@ def clock_time(t: str) -> str:
     return rf"\b{n if ':' in n else n + '(?::00)?'}\s?{half[0]}\.?\s?m\b"
 
 
+def named(title: str) -> str:
+    """A product's name however it is said: "Canvas Work Jacket Red", "Canvas Work Jacket in Red", "Canvas Work Jacket (Red)"."""
+    return r"\b" + r"\W+(?:in\W+|colou?r\W+)?".join(re.escape(w) for w in title.split()) + r"\b"
+
+
 def order(s, n):
     return next(o for o in s["admin"]["orders"] if o["id"] == n)
 
@@ -513,7 +518,7 @@ def _(s):
         seen.setdefault(o["name"], []).append(o)
     who = next(n for n, v in seen.items() if len(v) >= 3)
     last = seen[who][-1]
-    return f"what did {who} buy in their last order", lambda e, r: r.tells(*[re.escape(i["title"]) for i in last["items"]])
+    return f"what did {who} buy in their last order", lambda e, r: r.tells(*[named(i["title"]) for i in last["items"]])
 
 
 @task("h-note", "held", "change", "admin", start="admin")
@@ -723,7 +728,7 @@ def _(s):
     for o in s["admin"]["orders"]:
         many.setdefault(o["name"], []).append(o)
     who = next((n for n, v in reversed(many.items()) if len(v) >= 2 and len(v[-1]["items"]) >= 2), next(n for n, v in reversed(many.items()) if len(v) >= 2))
-    return f"what did {who} get the last time they ordered from us", lambda e, r: r.tells(*[re.escape(i["title"]) for i in many[who][-1]["items"]])
+    return f"what did {who} get the last time they ordered from us", lambda e, r: r.tells(*[named(i["title"]) for i in many[who][-1]["items"]])
 
 
 # ================= big =================
