@@ -1361,19 +1361,19 @@ class Sight:
             self.api.press("ctrl+home")
             time.sleep(0.12)
             chosen = True                                         # from here to the next ctrl+home everything is chosen, and
-            for chord in ("ctrl+a", "ctrl+a", "ctrl+c"):          # a key the person presses would take its place
-                self.api.press(chord)
+            for chord in ("ctrl+a", "ctrl+a", "ctrl+c"):          # a key the person presses would take its place: about
+                self.api.press(chord)                             # 0.3 s on a real Google sheet and doc (21 Dec)
                 time.sleep(0.08)
             t_end = time.time() + wait
             while time.time() < t_end and not text.strip():
                 time.sleep(0.03)
-                if clip.count() != was:                           # a doc is put there in several steps, and at first there
-                    t_end = min(t_end, time.time() + 1.5)         # is no text yet
+                if clip.count() != was:                           # something is there; its text may come a moment later
+                    t_end = min(t_end, time.time() + 1.5)
                     text = clip.text()
-            self.api.press("ctrl+home")                           # the moment it is copied, and not before: sent right behind
-            time.sleep(0.12)                                      # ctrl+c, a real Google sheet lost it and stayed chosen, and
-            self.api.press("ctrl+home")                           # a doc was not copied (21 Dec); twice, for a program that was
-            chosen = False                                        # still busy
+            self.api.press("ctrl+home")
+            time.sleep(0.12)
+            self.api.press("ctrl+home")                           # twice, for a program that was still busy
+            chosen = False
         finally:
             if chosen:
                 self.api.press("ctrl+home")
