@@ -48,6 +48,28 @@ Two of the "before" failures on kept-back tasks were faults of a check, not of M
 - **The words were rewritten.** "Waiting in books" had become "waiting to be paid". A job now runs on the person's own words, and the reading beside them may only put misheard words right.
 - **A typed request failed at once** when the microphone was not open (Windows' own component system was not switched on in that thread). Spoken requests had hidden it.
 
+**In programs that are not web pages** (File Explorer, Notepad, Calculator; `src/mirx/bench/native.py`, the real mouse and keyboard, windows the check opened itself, checked on the files themselves), Monday evening:
+
+| Said | Before | After |
+| --- | --- | --- |
+| "rename the notes file to delivery notes" | right, 6 s | right, 5 s |
+| "move the invoice into the archive folder" | right, 7 s | right, 6 s |
+| "make a new folder called Photos and put both photos in it" | right, 22 s | right, 18 s |
+| "which photo in here is the biggest file" | gave up after 8 steps | right, 5 s |
+| "what day and what time do the pallets come" (a note) | right, 3 s | right, 3 s |
+| "add a line at the end that says order more tape, and save it" | **wrong: "order more aape"** | right, 3 s |
+| "at the end of this note write: Order 12 rolls of tape (the wide one) for Dana's store by 3:30 PM, $4.95 each. Then save it" | not tried | right, 5 s |
+| "work out 1234 times 56 in the calculator and tell me what it says" | right, 5 s | right, 6 s |
+
+What made the difference:
+
+- **Text is pasted into programs that are not browsers.** The Notepad of Windows 11 got 24 of 24 typed lines wrong, letters lost and doubled, also at 20 ms a key; a second run of the job, trying to repair its own line, spoiled the rest of the note. Every pasted line was right. Chrome took 30 of 30 typed lines right, so there it is still typed. The person's clipboard is put back once the text has arrived; a file that was cut stays cut.
+- **The text being worked on is shown,** with the cursor in its place.
+- **What a step changed in the same window is kept in mind.** The size of the first photo was forgotten when the second was clicked.
+- **A row of a folder is one line,** with its date and kind behind the name.
+
+**The practice tasks again** with this version of the loop, one run each: 39 of 40 without learned notes (it left one unpaid order out of "all the orders we still have to ship" and said so), 40 of 40 while it wrote its notes, 40 of 40 when it used them. The long jobs took 0.60 instead of 0.78 minutes with the notes. The notes come from the same tasks, so this says that they do no harm and save steps, not how they do on new work. With sheets drawn on a canvas, the three sheet jobs were right.
+
 **On real sites, signed in nowhere,** read with the product's own Windows eyes: AA batteries under 20 dollars into the Amazon cart (7 steps, 46 s: 13 s went by before the first step in a browser just started, and 10 s on an error page of Amazon's); the cheapest kayak on Facebook Marketplace with its price and place (9 steps, 23 s).
 
 ## Run it
@@ -65,7 +87,7 @@ But for the last one, no window opens on the screen and the mouse is not touched
 
 - The company is made up. Its apps are ordinary web apps with ordinary names on their buttons; real ones are messier.
 - The kept-back tasks have now been scored once with this version. From here on a rise there means something only while nobody reads their traces.
-- Programs that are not web pages (Excel, File Explorer, Notepad) go through the same loop and the same list, and have not been measured: nine jobs for them are written (`src/mirx/bench/native.py`). Programs built on a browser (Slack, Teams, Discord) list what they show; reading one of that kind took 37 ms.
+- Excel, Slack and Teams go through the same loop and the same list, and have not been measured (Excel and Slack are signed in to somebody's account). Programs built on a browser list what they show; reading one of that kind took 37 ms.
 - Google Sheets and Google Docs draw their cells and text, so no list has them. Mirx reads them by copying (all of a public sheet in 0.6 s, rows and columns numbered, nothing left chosen, and the clipboard put back as it was). Writing into one has only been done in the made-up company's sheet.
 - A window with no list at all (a game, a drawing) still needs the pointing model.
-- What the notes learned from past jobs bring has not been measured yet.
+- What the notes learned from past jobs bring on work that is new has not been measured.

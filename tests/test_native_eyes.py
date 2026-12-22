@@ -163,3 +163,10 @@ def test_in_a_form_a_tab_goes_on_and_in_excel_the_cells_are_pasted_at_once():
 def test_a_text_and_the_same_text_on_paper_are_the_same():
     assert W.squeezed("Order more\r\n tape ") == W.squeezed("order\u200e more tape")
     assert W.squeezed("aape") not in W.squeezed("order more tape")
+
+
+def test_an_error_page_is_no_place_to_keep_notes_about():
+    from mirx.know import place_of
+    assert place_of({"browser": True, "address": "chrome-error://chromewebdata/"}) == ""
+    assert place_of({"browser": True, "address": "chrome://newtab/"}) == "" and place_of({"browser": True, "address": "www.example.com/x"}) == "example.com"
+    assert place_of({"exe": "notepad.exe"}) == "notepad"
