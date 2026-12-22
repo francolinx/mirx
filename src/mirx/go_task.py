@@ -938,6 +938,12 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
         if step["do"] in ("click", "goto", "open", "read", "choose") or (step["do"] == "type" and step.get("enter")):
             key = told + "|" + see_win.fingerprint(look)     # the same step from the very same page: once more may help,
             been[key] = been.get(key, 0) + 1                 # a third time is a circle
+            if step["do"] == "read" and been[key] == 2:      # what it said is in the notes
+                row["result"] = "not done: read already"
+                todo.clear()
+                history.append(f"{told}: NOT DONE. You read this page for exactly that already, and nothing on it has changed: the answer is in "
+                               "your notes. Go on from there.")
+                continue
             if been[key] >= 3 and not (step["do"] == "click" and (thing_of(look, step["id"]) or {}).get("name") in paid):
                 rounds += 1
                 row["result"] = "not done: the third time from the same page"
@@ -1119,8 +1125,8 @@ def looked_over(ask_model, top: str, screen: str, told: str, filled: bool = True
     """One more pair of eyes just before something is saved or sent: the fault it can point to, or "" when there is none
     (or no answer came). 21 Dec: asked to check first whether a bill was in the books already, the model searched for
     the document's name instead of the bill's number, found nothing, and entered it a second time. Asked for a verdict, the
-    second look let that click pass in 29 of 48 tries; asked only to write down what the thing is known by and what was
-    searched for, with the two compared here, in none of 48 (`docs/GENERAL.md`)."""
+    second look let that click pass in 29 of 48 tries; asked to write down what the thing is known by and what was
+    searched for, with the two compared here, in 1 of 48 (`docs/GENERAL.md`)."""
     call = getattr(ask_model, "over", ask_model)
     try:
         got = call([{"role": "system", "content": BEFORE + ("" if filled else ONLY_OPENS)},

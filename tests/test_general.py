@@ -93,6 +93,17 @@ def test_several_rows_are_selected_with_ctrl_and_shift_and_other_keys_are_not_he
     assert 'ctrl+click Textbox "Town"' in model.seen[1][1]                                                       # and its history says how
 
 
+def test_a_page_is_not_read_twice_for_the_same_thing():
+    form = Form()
+    reads = []
+    form.read_page = lambda: reads.append(1) or "Clothing has 14 days."
+    model = say({"do": "read", "find": "days"}, "14 days", {"do": "read", "find": "days"}, {"do": "read", "find": "who signed it"}, "not there",
+                {"do": "done", "say": "14 days."})
+    res = G.run("how long", form, model, **T.KW)
+    assert res["state"] == "done" and len(reads) == 2                              # the second question was another one
+    assert "You read this page for exactly that already" in model.seen[3][1]
+
+
 def test_a_key_that_changed_nothing_twice_is_not_pressed_a_third_time():
     """A sheet that saves itself: ctrl+s does nothing, enter moves the cursor, so no two pages looked the same and the job
     went round for a minute (21 Dec)."""
