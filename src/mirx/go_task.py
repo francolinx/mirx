@@ -586,6 +586,8 @@ def gate(step: dict, look: dict, policy=None) -> tuple[str, str, str]:
                 any(host == h or host.endswith("." + h) for h in SEND_HOSTS) or MESSAGE_BOX.search(str(t.get("name") or ""))):
             return "confirm", f"Send this on {host}?", "send"           # a message box sends on Enter, whatever the site
     held = next((t for t in look.get("things") or [] if t.get("focus")), None)           # the box with the keyboard
+    if do == "keys" and step.get("sends"):                   # the second half of "type this and press Enter" in a message box
+        return "confirm", f"Send this on {host or app or base}?", "send"
     if do == "keys" and step["keys"] == "enter" and host and (
             any(host == h or host.endswith("." + h) for h in SEND_HOSTS)
             or (held and held.get("role") == "Textbox" and MESSAGE_BOX.search(str(held.get("name") or "")))):
@@ -959,6 +961,11 @@ def run(goal: str, body, ask_model, *, confirm=None, ask=None, notes=None, stop=
             steps = as_far_as_seen(one_reading(steps))
             step = steps[0]
             todo = [(x, thing_of(look, x["id"]) if x.get("id") is not None else None) for x in steps[1:]]
+        if step["do"] == "type" and step.get("enter") and step.get("id") is not None and gate(step, look, policy)[::2] == ("confirm", "send"):
+            plain = {k: v for k, v in step.items() if k != "enter"}
+            if gate(plain, look, policy)[0] == "allow":          # the words first, where the person can read them and keeps them
+                step = plain                                     # after a no; then the key that sends them, which asks
+                todo.insert(0, ({"do": "keys", "keys": "enter", "sends": True}, None))
         said = words_of(step, look)
         told = words_of(step, look, whole=True)
         row = {"n": len(rows) + 1, "step": said, "do": step["do"], "model_ms": model_ms, "look_ms": look.get("ms"),

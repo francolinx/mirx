@@ -426,6 +426,30 @@ def test_a_button_without_a_name_is_only_clicked_after_a_yes_when_it_may_send_or
     assert G.gate(click, box)[0] == "allow"
 
 
+@pytest.mark.parametrize("yes", [False, True])
+def test_a_message_is_written_first_and_the_key_that_sends_it_asks(yes):
+    """21 Dec: "type it, with Enter" in a chat was asked about before a word stood there; after a no there was no draft either."""
+    class Chat:
+        def __init__(self): self.log, self.box = [], ""
+        def look(self):
+            lk = T.page("Chat", "chat.example/c/ops", ("Textbox", "Message #ops"), ("Button", "Attach"))
+            lk["things"][0].update(value=self.box, focus=bool(self.box))
+            return lk
+        def type_into(self, thing, text, enter=False, **kw):
+            self.box = text
+            self.log.append(f"type {text}" + (" +enter" if enter else ""))
+            return ""
+        def keys(self, chord):
+            self.log.append(chord)
+            self.box = ""
+            return ""
+    chat, asked = Chat(), []
+    model = say({"do": "type", "id": 1, "text": "On my way", "enter": True}, {"do": "done", "say": "Sent."})
+    res = G.run("tell ops I am on my way", chat, model, confirm=lambda q, k: asked.append((q, k)) or yes, **T.KW)
+    assert chat.log == ["type On my way"] + ["enter"] * yes and res["state"] == ("done" if yes else "declined")
+    assert len(asked) == 1 and asked[0][1] == "send" and "On my way" in asked[0][0] and chat.box == ("" if yes else "On my way")
+
+
 def test_an_answer_that_was_cut_off_is_asked_again_with_more_room():
     long_plan = json.dumps({"do": "plan", "parts": ["Answer Ann with a long mail", "Answer Bob", "Answer Cleo"]})
     assert G.cut_off(long_plan[:60]) and G.cut_off("```json\n" + long_plan[:60]) and G.cut_off("hm.</think>" + long_plan[:40])
